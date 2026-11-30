@@ -539,7 +539,6 @@ def _consider_held_test(supervisor, writer, observed, now):
             or (snapshot['completed_rounds']<3 and now<timestamp(writer['expires_at']))
             or not any(t['is_open'] for t in snapshot['trades'])
             or any(o['ft_is_open'] for o in snapshot['orders']) or control.get('capacity_blocker')
-            or control.get('account_gate',{}).get('entry_source')
             or getattr(supervisor,'_held_incompatible_writer',None)==writer['run_id']
             or now.timestamp()<getattr(supervisor,'_held_check_after',0)):
         return
@@ -549,6 +548,13 @@ def _consider_held_test(supervisor, writer, observed, now):
     if getattr(supervisor,'_held_writer',None)!=writer['run_id']:
         supervisor._held_writer,supervisor._held_rejected=writer['run_id'],{}
     try:
+        previous = control.get('account_gate', {}).get('entry_source')
+        if previous is not None:
+            need(isinstance(previous, dict), 'held_TEST_invalid_entry_source')
+            if (previous.get('entry_authority_version') != 1
+                    or previous.get('writer_run_id') != writer['run_id']
+                    or now < timestamp(previous['expires_at'])):
+                return
         # Public market preflight and candidate preparation precede the existing
         # account-slot lock. The authoritative selection is checked again below.
         profile=Path(__file__).resolve().parents[1]/'ordinary-test-profile.json'
@@ -560,7 +566,7 @@ def _consider_held_test(supervisor, writer, observed, now):
                  'selection_changed')
             account=NativeAccountRoot(supervisor.consumer,writer,worker_uid=supervisor.limits.uid)
             try:
-                account.select_equivalent_entry(candidate)
+                account.select_equivalent_entry(candidate, expected_previous=previous)
             except ContractError as err:
                 if str(err)=='held_TEST_entry_recipe_changed':
                     supervisor._held_rejected[candidate['package_sha256']]=str(err)

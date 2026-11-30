@@ -118,7 +118,7 @@ class NativeAccountRoot:
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
 
-    def select_equivalent_entry(self, prepared):
+    def select_equivalent_entry(self, prepared, *, expected_previous=None):
         """Root-only, one prospective TEST entry source while this writer holds trades."""
         writer = self.consumer._authoritative(self.record)
         now = self.clock()
@@ -165,10 +165,17 @@ class NativeAccountRoot:
             now = self.clock()
             need(now < utc(source['expires_at']), 'held_TEST_entry_source_expired')
             previous = account.get('entry_source')
-            if previous and previous['writer_run_id'] == writer['run_id']:
-                need(previous['package_sha256'] == source['package_sha256'] and previous['run_id'] == source['run_id']
-                     and previous['prepared_sha256'] == digest(source), 'held_TEST_source_already_selected')
+            if previous and previous['writer_run_id'] != writer['run_id']:
+                previous = None
+            if previous and previous['package_sha256'] == source['package_sha256']:
+                need(previous['run_id'] == source['run_id'] and previous['prepared_sha256'] == digest(source),
+                     'held_TEST_selection_changed')
                 return previous
+            need(previous == expected_previous, 'held_TEST_selection_changed')
+            if previous:
+                need(previous.get('entry_authority_version') == 1 and now >= utc(previous['expires_at'])
+                     and self.gate.selected_test_entry_record(c, previous, utc(previous['selected_at'])) is not None,
+                     'held_TEST_source_already_selected')
             observation = account.get('observation')
             need(observation and observation['reconciled'] and observation['unknown_orders'] == 0
                  and 0 <= (now-utc(observation['observed_at'])).total_seconds() <= 20
@@ -184,6 +191,28 @@ class NativeAccountRoot:
             choice = dict(entry_authority_version=1,writer_run_id=writer['run_id'],run_id=source['run_id'],
                           package_sha256=source['package_sha256'],prepared_sha256=digest(source),
                           selected_at=stamp(now),expires_at=source['expires_at'])
+            if previous:
+                published = read_fixed(self.base/'control/entry_gate.json', self.owner)
+                projection = published.get('account_gate')
+                need(published.get('run_id') == writer['run_id']
+                     and published.get('package_sha256') == writer['package_sha256']
+                     and published.get('snapshot_sha256') == snapshot['snapshot_sha256']
+                     and isinstance(projection, dict) and projection.get('entry_source') == previous
+                     and projection.get('source_sha256') == observation['source_sha256']
+                     and projection.get('observed_at') == observation['observed_at'],
+                     'held_TEST_current_observation_required')
+                known = c.execute("SELECT order_id,receipt FROM account_gate_intents WHERE scope=? AND state='ORDER_KNOWN'",
+                                  (self.gate.scope,))
+                for order_id, raw in known:
+                    exposure = json.loads(raw) if raw else {}
+                    need(exposure.get('source') == 'ORIGINAL_ENTRY_EXPOSURE' and exposure.get('order_id') == order_id
+                         and exposure.get('source_sha256') == observation['source_sha256']
+                         and number(exposure['unfilled_notional']) == 0, 'held_TEST_unresolved_or_flat')
+                c.execute('CREATE TABLE IF NOT EXISTS held_test_entry_handoffs (scope TEXT,writer_run_id TEXT,'
+                          'previous_digest TEXT,previous_choice TEXT NOT NULL,next_choice TEXT NOT NULL,'
+                          'PRIMARY KEY(scope,writer_run_id,previous_digest))')
+                c.execute('INSERT INTO held_test_entry_handoffs VALUES(?,?,?,?,?)',
+                          (self.gate.scope,writer['run_id'],previous['package_sha256'],encoded(previous),encoded(choice)))
             account['entry_source'] = choice
             self.gate._save(c,account)
             return choice
