@@ -187,6 +187,46 @@ def load(root,raw):
     return _loaded(root,raw)[0]
 
 
+class ActivePlanView:
+    """Read the worker's plan scope without repeatedly reconstructing closed jobs."""
+
+    def __init__(self, root):
+        self._root = Path(root).resolve()
+        self._verified = None
+
+    def read(self, root, supply_version):
+        if Path(root).resolve() != self._root:
+            raise ValueError("closed_jobs_plan_view_root")
+        control = self._root / "state/continuation.json"
+        if not control.exists():
+            self._verified = None
+            return None
+        if control.is_symlink() or control.stat().st_size > MAX_FILE:
+            raise ValueError("control_file_boundary")
+        raw = control.read_bytes()
+        identity = (digest(raw), supply_version)
+        previous = self._verified
+        if previous is not None and previous[0] == identity:
+            for kind, filename, size, sha in previous[2]:
+                _reference(self._root, {"filename": filename, "bytes": size, "sha256": sha}, kind)
+            return decoded(previous[1])
+
+        # A changed control requires full validation. On reuse, every physical
+        # leaf is re-read and checked by the same reference reader as load().
+        state, manifest, _ = _loaded(self._root, raw)
+        supply = state.get("supply", {"version": supply_version})
+        if supply.get("version") != supply_version:
+            raise ValueError("supply_state_version")
+        refs = []
+        if manifest is not None:
+            refs = [("manifests", supply[KEY]["manifest"]), ("legacy", manifest["legacy"])]
+            refs.extend(("chunks", chunk["reference"]) for chunk in manifest["chunks"])
+        plan = state.get("native_test", {}).get("active_plan")
+        self._verified = (identity, encoded(plan), tuple(
+            (kind, ref["filename"], ref["bytes"], ref["sha256"]) for kind, ref in refs))
+        return plan
+
+
 def _current_snapshot(root):
     path=_path(root,"state/continuation.json")
     if not path.exists():return None,{},{},None

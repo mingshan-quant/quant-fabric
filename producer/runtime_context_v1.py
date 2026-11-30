@@ -1240,7 +1240,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/research_funding_clock.py":"producer.research_funding_clock"}
 
 
-def loaded_execution(root, runner, *, native_h9=False):
+def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
     """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
@@ -1309,7 +1309,13 @@ def loaded_execution(root, runner, *, native_h9=False):
         "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
     modules["producer/research_funding_clock.py"] = importlib.import_module("producer.research_funding_clock")
     modules["runner/research_item.py"] = runner
-    active=local_pointer(S.state_locked(root)) if native_mode() else None
+    if plan_view is None:
+        active = local_pointer(S.state_locked(root)) if native_mode() else None
+    else:
+        if (not native_mode() or native_h9 or os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") != "1"
+                or type(plan_view) is not S._job_store().ActivePlanView):
+            raise ValueError("local_active_plan_view_scope")
+        active = plan_view.read(root, S.VERSION)
     active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
     h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
     configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION
