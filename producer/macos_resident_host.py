@@ -305,7 +305,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
        type(symbol)is str and re.fullmatch(r'[^\x00-\x20/\\.]{1,128}',symbol) and not symbol.startswith('-')
        for symbol in pool) for pool in pools),'coarse_run_pools')
   gen=spec['generators']
-  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+|grammar:[a-z_]+:(?:0|[1-9][0-9]*)',g)
+  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+|grammar:[a-z_]+:(?:0|[1-9][0-9]*)(?:\.\.(?:0|[1-9][0-9]*))?',g)
        for g in gen),'coarse_run_generators')
   if any(g.startswith('grammar:') for g in gen):
    need('tools/alpha_grammar.py' in self.pins,'coarse_grammar_source_unpinned')
@@ -373,10 +373,14 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         and all(type(value.get(key))is int and value[key]>=0 for key in
                 ('run_this_call','net_new_effective_this_call','remaining'))
         and value['run_this_call']<=1,'coarse_result_counters')
-   if value['run_this_call']==1 and value['remaining']>0:
+   supply=value.get('grammar_supply',{})
+   need(type(supply)is dict and all(type(supply[k])is bool for k in
+        ('unopened_pages_remain','frontier_advanced') if k in supply),'coarse_supply_counters')
+   if ((value['run_this_call']==1 and value['remaining']>0)
+       or not value['exhausted'] and supply.get('unopened_pages_remain') and supply.get('frontier_advanced')):
     finished['next_at']=now
    return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
-               **{key:value[key] for key in ('run_this_call','net_new_effective_this_call','remaining','wait','stop')})
+               **({'grammar_supply':supply} if supply else {}),**{key:value[key] for key in ('run_this_call','net_new_effective_this_call','remaining','wait','stop')})
   if prior.get('status')=='RUNNING':
    check_at=time.monotonic()
    if check_at<self.observe_after:return None

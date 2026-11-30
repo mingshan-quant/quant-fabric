@@ -124,7 +124,8 @@ with (state/'.lock').open('a') as lock:
     print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
               qualification='NOT_GRANTED',status='RAN',run_this_call=1,
               net_new_effective_this_call=0,remaining=original.get('remaining',0),
-              exhausted=not original.get('remaining'),wait={},stop='MAX_BLOCKS')))
+              exhausted=not original.get('remaining') and not original.get('supply'),
+              grammar_supply=original.get('supply',{}),wait={},stop='MAX_BLOCKS')))
 """
   files={'COARSE.json':H.wire(spec),'config/node_research.json':self.config,
          'tools/run_research_block.py':worker.encode()}
@@ -146,7 +147,7 @@ with (state/'.lock').open('a') as lock:
  def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
   config=self.bundle/'COARSE.json'
   spec=json.loads(config.read_bytes())
-  spec['generators']=['grammar:volume_price:0']
+  spec['generators']=['grammar:volume_price:0','grammar:volume_price:1..2999']
   config.write_bytes(H.wire(spec))
   self.policy['files']['COARSE.json']=H.sha(config.read_bytes())
   with self.assertRaisesRegex(ValueError,'coarse_grammar_source_unpinned'):
@@ -224,6 +225,17 @@ with (state/'.lock').open('a') as lock:
   self.start(coarse,paused,1123)
   self.assertTrue(self.finish(coarse,1124)['exhausted'])
   self.assertEqual(len(journal.read_text().splitlines()),2)
+
+ def test_bounded_frontier_continues_when_no_next_page_is_materialized(self):
+  self.manifest.write_bytes(b'{"supply":{"unopened_pages_remain":true,"frontier_advanced":true}}')
+  coarse=self.monitor()
+  self.start(coarse,{},1000)
+  (self.bundle/'finish').touch()
+  result=self.finish(coarse,1001)
+  self.assertEqual((result['remaining'],result['exhausted'],result['next_at']),(0,False,1001))
+  self.assertTrue(result['grammar_supply']['unopened_pages_remain'])
+  self.permitted=False
+  self.assertEqual(coarse.tick(result,1002)['status'],'WAIT_CONTROL')
 
  def test_failed_state_write_releases_no_research_work(self):
   def fail_record(started):
