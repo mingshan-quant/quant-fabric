@@ -2084,6 +2084,20 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
 def failure_path(directory,hub=False):
  return (Path(directory)/'hub'if hub else Path(directory))/'LAST_FAILURE.json'
 
+def preserve_unknown_alert(path,previous):
+ """Keep the unconfirmed attempt addressable when its mutable slot changes."""
+ if previous.get("alarm_delivery")!="UNKNOWN":return
+ # Only the original send identity is needed to compare bodies in its issue.
+ receipt={k:v for k,v in previous.items() if k.startswith("alarm_") or k in
+  ("source","reason","first_failure_at_epoch","reference_sha256")}
+ if not all(key in receipt for key in ("alarm_target","alarm_body_sha256","alarm_attempt_at_epoch")):
+  receipt=previous  # Legacy slots may only identify distinct attempts by their original failure fields.
+ raw=wire(receipt);saved=path.with_name(path.stem+".unknown-"+sha(raw)+".json")
+ if saved.exists():
+  need(read_file(saved,65536)==raw,"ALERT_RECEIPT_CONFLICT")
+  fsync_dir(saved.parent)
+ else:cas(saved,raw,None,resume=True)
+
 def migrate_hub_failure(directory):
  """Caller holds root lock; preserve the legacy Hub slot before Mini can write."""
  path=failure_path(directory)
@@ -2152,7 +2166,9 @@ def record_source_failure(directory,source,code,run,*,hub):
     "alarm_target","alarm_body_sha256","alarm_attempt_at_epoch"):
     if key in prior:value[key]=prior[key]
    value.setdefault("first_failure_at_epoch",prior.get("at_epoch"))
-  else:value["first_failure_at_epoch"]=value["at_epoch"]
+  else:
+   preserve_unknown_alert(path,prior)
+   value["first_failure_at_epoch"]=value["at_epoch"]
   cas(path,wire(value),old)
 
 def notify_failure(directory,gh,runner=None,*,hub=None):
@@ -2243,6 +2259,7 @@ def notify_stale_busy(directory,gh,stale_after,*,hub=False,runner=None):
   path=directory/"WAIT_BUSY_ALERT.json";raw=read_file(path,65536)if path.exists()else None
   old=decode(raw)if raw else{};identity=sha(wire(reference))
   if old.get("reference_sha256")!=identity:
+   preserve_unknown_alert(path,old)
    old=dict(state="WAIT_BUSY",reason="BACKUP_STALE",source="hub"if hub else"mini",
     reference_sha256=identity,reference=reference,at_epoch=now,stale_after_seconds=stale_after,
     alarm_delivery="PENDING_DELIVERY")

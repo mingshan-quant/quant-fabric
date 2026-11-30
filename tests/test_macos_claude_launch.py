@@ -536,6 +536,131 @@ class ClaudeLaunch(unittest.TestCase):
                 self.assertIn('since=2026-11-20T00:00:06Z',next_calls.call_args_list[0].args[0][2])
                 self.assertEqual(following['revision_ids'],[11]);self.assertEqual(following['read_through'],11)
 
+    def test_field_rotation_tracks_old_new_edits_and_bounds_without_polling_archived_volume(self):
+        old=saved(10);updated='2026-11-20T00:00:01Z'
+        rows={n:json.loads(rest(n,body,issue).stdout) for n,body,issue in (
+            (9,'edited prior original',228),(10,'cursor',228),(11,'late old original',228),(20,'December',949))}
+        rows[9]['updated_at']=updated
+        calls=[];broken=[False]
+        def api(cmd,**kwargs):
+            calls.append(cmd);endpoint=cmd[2]
+            if endpoint=='graphql':
+                issue=int(next(x.split('=')[1] for x in cmd if x.startswith('number=')))
+                if 'comments(last:1)' in cmd[4]:
+                    if broken[0]:return included(response({},1),cmd)
+                    last={228:11,949:20}[issue]
+                    return included(response({'data':{'repository':{'issue':{'url':f'https://github.com/{L.REPOSITORY}/issues/{issue}',
+                        'state':'CLOSED','comments':{'nodes':[{'url':rows[last]['html_url']}]}}}}}),cmd)
+                ids=[] if any(x.startswith('after=') for x in cmd) else {949:[20],955:[30]}[issue]
+                return included(page(ids,issue=issue),cmd)
+            if '/comments?'in endpoint:
+                return included(response([rows[n] for n in (9,11)] if '/228/'in endpoint else []),cmd)
+            return included(response(rows[int(endpoint.rsplit('/',1)[1])]),cmd)
+        with tempfile.TemporaryDirectory() as folder,patch.object(L.subprocess,'run',side_effect=api):
+            path=Path(folder)/'state';path.write_text(json.dumps(old));broken[0]=True
+            first=L.field_comments(old,issue=949)
+            self.assertEqual([n['comment_id'] for n in first['comments']['nodes']],[20])
+            self.assertTrue(first['has_more']);self.assertEqual(first['old_volumes'][0]['status'],'UNKNOWN')
+            L.commit_read(path,old,first,0,output(first));state=L._state(path)
+            self.assertEqual({k:state['old_volumes'][0][k] for k in ('issue_number','cursor','revision_since')},
+                             {k:old[k] for k in ('issue_number','cursor','revision_since')})
+            broken[0]=False
+            # Another roll occurs before the first month's debt has been read.
+            second=L.field_comments(state,issue=955)
+            self.assertEqual([(n['issue_number'],n['comment_id']) for n in second['comments']['nodes']],[(955,30),(228,9),(228,11)])
+            self.assertEqual(second['read_through'],30)
+            before=path.read_bytes()
+            self.assertFalse(L.commit_read(path,state,second,1,output(second)))
+            self.assertEqual(path.read_bytes(),before)
+            with self.assertRaisesRegex(ValueError,'cursor_changed'):
+                L.commit_read(path,{**state,'read_comment_id':21},second,0,output(second))
+            self.assertEqual(path.read_bytes(),before)
+            L.commit_read(path,state,second,0,output(second,[11]));current=L._state(path)
+            self.assertNotIn('old_volumes',current);self.assertEqual(set(current['pending']),{'11'})
+            calls.clear()
+            following=L.field_comments(current,issue=955)
+            self.assertEqual([n['comment_id'] for n in following['comments']['nodes']],[11])
+            self.assertFalse(any('comments(last:1)' in ' '.join(c) or '/228/comments?' in ' '.join(c) for c in calls))
+            self.assertEqual(following['read_through'],30)
+
+    def test_late_old_post_and_prior_edit_follow_first_ack_until_closed_tail_is_read(self):
+        phase=[0];queries=[];changed='2026-11-20T00:00:10Z'
+        rows={n:json.loads(rest(n,issue=228).stdout) for n in (7,10,11,12)}
+        def api(cmd,**kwargs):
+            endpoint=cmd[2];queries.append(cmd)
+            if endpoint=='graphql' and 'comments(last:1)' in cmd[4]:
+                last=11 if phase[0]==0 else 12
+                res=response({'data':{'repository':{'issue':{'url':f'https://github.com/{L.REPOSITORY}/issues/228',
+                    'state':'CLOSED' if phase[0]>=2 else 'OPEN','comments':{'nodes':[{'url':rows[last]['html_url']}]}}}}})
+            elif endpoint=='graphql':res=page([20] if phase[0]==0 else [],issue=949)
+            elif '/228/comments?' in endpoint:
+                res=response([[rows[11]],[{**rows[7],'updated_at':changed},rows[12]],[]][phase[0]])
+            elif '/comments?' in endpoint:res=response([])
+            else:res=response(rows[int(endpoint.rsplit('/',1)[1])])
+            stamp=['00:00:02','00:00:20','00:00:30','00:00:40'][phase[0]]
+            return included(res,cmd,'Fri, 20 Nov 2026 '+stamp+' GMT')
+        with tempfile.TemporaryDirectory() as folder,patch.object(L.subprocess,'run',side_effect=api):
+            path=Path(folder)/'cursor';state=saved(10);path.write_text(json.dumps(state))
+            for index,expected in enumerate(([20,11],[7,12],[],[])):
+                phase[0]=index;queries.clear()
+                if index==1:rows[7].update(updated_at=changed,body='edited during handover')
+                receipt=L.field_comments(state,issue=949)
+                self.assertEqual([n['comment_id'] for n in receipt['comments']['nodes']],expected)
+                if index==1:self.assertEqual(receipt['comments']['nodes'][0]['body'],'edited during handover')
+                L.commit_read(path,state,receipt,0,output(receipt));state=L._state(path)
+                self.assertEqual(state['read_comment_id'],20)
+                self.assertEqual(bool(state.get('old_volumes')),index<2)
+                self.assertEqual(any('comments(last:1)' in ' '.join(cmd) for cmd in queries),index<3)
+            self.assertEqual(state['last_old_coverage'][0]['through_id'],12)
+            self.assertTrue(state['last_old_coverage'][0]['closed_at_scan'])
+
+    def test_unavailable_old_original_does_not_drop_active_read_or_claim_old_coverage(self):
+        old=saved(10);old['issue_number']=949
+        old['pending']={'7':{**L._fingerprint(dict(node(7),issue_number=228)),'revision_review':True,'edit_checked':True}}
+        old['old_volumes']=[dict(issue_number=228,read_comment_id=5,cursor='C5',revision_since=old['revision_since'],
+                                 through_id=7,revision_until=old['revision_since'],closed_at_scan=True,indexed=True)]
+        with tempfile.TemporaryDirectory() as folder,patch.object(L.subprocess,'run',
+                side_effect=self.api([page([21],issue=949)],{7:response({},1)},issue=949)):
+            path=Path(folder)/'cursor';path.write_text(json.dumps(old))
+            receipt=L.field_comments(old,issue=949)
+            self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['read_through'],21)
+            self.assertEqual(receipt['gap']['comment_id'],7);self.assertTrue(receipt['has_more'])
+            L.commit_read(path,old,receipt,0,output(receipt));state=L._state(path)
+            self.assertEqual(state['old_volumes'],old['old_volumes']);self.assertEqual(state['pending'],old['pending'])
+            self.assertNotIn('last_old_coverage',state)
+
+    def test_blocked_old_original_keeps_ack_but_allows_later_old_delta_and_final_index(self):
+        for mode in ('unavailable','oversized'):
+            rows={n:json.loads(rest(n,issue=228).stdout) for n in (7,10,11,22)}
+            rows[11]['body']='x'*14000 if mode=='oversized' else 'unavailable later'
+            phase=[0];probes=[]
+            def api(cmd,**kwargs):
+                endpoint=cmd[2]
+                if endpoint=='graphql' and 'comments(last:1)' in cmd[4]:
+                    probes.append(phase[0]);n=11 if phase[0]==0 else 22
+                    res=response({'data':{'repository':{'issue':{'url':f'https://github.com/{L.REPOSITORY}/issues/228',
+                        'state':'CLOSED' if phase[0]>=1 else 'OPEN','comments':{'nodes':[{'url':rows[n]['html_url']}]}}}}})
+                elif endpoint=='graphql':res=page([20] if phase[0]==0 else [],issue=949)
+                elif '/228/comments?' in endpoint:res=response([rows[11]] if phase[0]==0 else [rows[7],rows[22]])
+                elif '/comments?' in endpoint:res=response([])
+                elif endpoint.endswith('/11') and mode=='unavailable':res=response({},1,stderr=b'HTTP 404')
+                else:res=response(rows[int(endpoint.rsplit('/',1)[1])])
+                return included(res,cmd)
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as folder,patch.object(L.subprocess,'run',side_effect=api):
+                path=Path(folder)/'state';state=saved(10);path.write_text(json.dumps(state));delivered=set()
+                for index in range(4):
+                    phase[0]=index
+                    if index==1:rows[7].update(updated_at='2026-11-21T00:00:01Z',body='edited after the blocked original')
+                    receipt=L.field_comments(state,issue=949,material_limit=6000)
+                    self.assertEqual(receipt['status'],'READ')
+                    delivered.update(n['comment_id'] for n in receipt['comments']['nodes'])
+                    L.commit_read(path,state,receipt,0,output(receipt));state=L._state(path)
+                self.assertEqual(delivered,{7,20,22});self.assertEqual(probes,[0,1])
+                frontier=state['old_volumes'][0]
+                self.assertEqual((frontier['read_comment_id'],frontier['through_id']),(10,22))
+                self.assertTrue(frontier['closed_at_scan']);self.assertEqual(set(state['pending']),{'11'})
+                self.assertNotIn('last_old_coverage',state)
+
     def test_missing_or_invalid_server_date_never_changes_any_cursor(self):
         for prior,issue in ((None,228),(saved(),228),(saved(),300)):
             for date in (None,'invalid-date'):
