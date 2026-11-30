@@ -40,6 +40,15 @@ Family. FAMILY_TABLE maps the fields an expression reads to one of alpha_factory
 whose themes are all read wins, and a returns-only expression is momentum as written and reversal when
 its root is neg (the mirror book), as in the templates. It is a label for the family-max null, not a
 claim: ts_std(ret_1h,24) reads only returns and lands in momentum although it measures risk.
+EXTRA_FAMILY_TABLE is read before FAMILY_TABLE: an expression that reads taker flow is order_flow, else
+one that reads trade size or trade count is activity, whatever else it reads; only then do the six rows
+apply. So the extra inputs move no expression of the six families (each keeps its sequence, position by
+position, when those fields are added), and what the new inputs add is counted in
+alpha_factory.EXTRA_FAMILIES alone.
+
+Fields. The default is alpha_factory.BASE_FIELDS. EXTENDED_FIELDS adds hl_range (risk) and the fields that
+read the kline extras (taker_imb: flow; trade_size, trades: activity), on request only (fields=,
+--extended-fields); the two extra families exist only in a grammar that has their fields.
 
 Templates. By default no emitted expression has the normal form of an alpha_factory template.
 """
@@ -63,11 +72,13 @@ NAMES = ("field",) + UNARY + BINARY
 KIND = {name: i for i, name in enumerate(NAMES)}
 UNTYPED = sorted(set(A.OPS) - set(NAMES) - {"neg"})                  # operators this grammar cannot place
 RANKED = ("cs_rank", "ts_rank", "rank_mul", "rank_div")              # values in (0, 1] or a ratio of them
-NONNEGATIVE = {"log_qvol", "rvol_24h", "hl_range"}
+NONNEGATIVE = {"log_qvol", "rvol_24h", "hl_range", "trades"}        # taker_imb is signed; trade_size is a log
 SOURCE = "alpha_grammar"
+EXTENDED_FIELDS = A.BASE_FIELDS + A.EXTRA_FIELDS                     # every field; needs the panel extras
 
 FIELD_THEME = {"ret_1h": "return", "ret_24h": "return", "log_qvol": "volume", "funding_rate_last": "funding",
-               "rvol_24h": "risk", "hl_range": "risk"}
+               "rvol_24h": "risk", "hl_range": "risk", "taker_imb": "flow", "trade_size": "activity",
+               "trades": "activity"}
 FAMILY_TABLE = (
     # themes that must all be read, family as written, family when the root is neg
     (("funding",), "funding", "funding"),
@@ -75,6 +86,11 @@ FAMILY_TABLE = (
     (("volume",), "liquidity", "liquidity"),
     (("risk",), "volatility", "volatility"),
     (("return",), "momentum", "reversal"),
+)
+EXTRA_FAMILY_TABLE = (
+    # read first, in this order: alpha_factory.EXTRA_FAMILIES
+    (("flow",), "order_flow", "order_flow"),
+    (("activity",), "activity", "activity"),
 )
 
 RULES = {
@@ -189,7 +205,7 @@ def prefilter(expr):
 
 def family_of(fields, negated=False):
     themes = {FIELD_THEME[f] for f in fields}
-    for need, plain, mirror in FAMILY_TABLE:
+    for need, plain, mirror in EXTRA_FAMILY_TABLE + FAMILY_TABLE:
         if themes.issuperset(need):
             return mirror if negated else plain
     raise ValueError("alpha_grammar_no_family:" + ",".join(sorted(fields)))
@@ -212,15 +228,17 @@ class Grammar:
     """
 
     COLUMNS = (("kind", np.int8), ("win", np.int16), ("a", np.int32), ("b", np.int32), ("na", bool), ("nb", bool),
-               ("fs", np.uint8), ("lb", np.int32), ("dep", np.int8), ("nonneg", bool), ("obad", bool), ("tsn", bool))
+               ("fs", np.uint16), ("lb", np.int32), ("dep", np.int8), ("nonneg", bool), ("obad", bool), ("tsn", bool))
 
     def __init__(self, max_depth=3, max_lookback_hours=744, fields=None, windows=None, include_templates=False):
-        have = set(A.FIELDS) - {"hl_range"} if fields is None else set(fields)
+        have = set(A.BASE_FIELDS) if fields is None else set(fields)
         self.fields = tuple(f for f in A.FIELDS if f in have)
         self.windows = tuple(sorted(set(A.WINDOWS if windows is None else windows)))
-        if UNTYPED or have - set(FIELD_THEME) or not 0 < len(self.fields) == len(have) <= 8 \
+        if UNTYPED or have - set(FIELD_THEME) or not 0 < len(self.fields) == len(have) <= 16 \
                 or any(int(d) != d or not 2 <= d < 1 << 15 for d in self.windows):
             raise ValueError("alpha_grammar_vocabulary:" + ",".join(UNTYPED + sorted(have - set(FIELD_THEME))))
+        themes = {FIELD_THEME[f] for f in self.fields}
+        self.families = A.FAMILIES + tuple(f for need, f, _ in EXTRA_FAMILY_TABLE if themes.issuperset(need))
         self.max_depth, self.max_lookback = int(max_depth), int(max_lookback_hours)
         self.t = {name: np.zeros(0, kind) for name, kind in self.COLUMNS}
         for k in range(self.max_depth + 1):
@@ -242,7 +260,7 @@ class Grammar:
         z = np.zeros(n, bool)
         na, nb = z if na is None else na, z if nb is None else nb
         if op == "field":
-            fs = (1 << a).astype(np.uint8)
+            fs = (1 << a).astype(np.uint16)
             inner = np.array([A.FIELDS[f].lookback for f in self.fields])[a]
             nonneg = np.array([f in NONNEGATIVE for f in self.fields])[a]
         else:
@@ -340,7 +358,7 @@ class Grammar:
         family = np.zeros((1 << len(self.fields), 2), np.int8)
         for fs in range(1, 1 << len(self.fields)):
             read = [f for i, f in enumerate(self.fields) if fs >> i & 1]
-            family[fs] = [A.FAMILIES.index(family_of(read, negated)) for negated in (False, True)]
+            family[fs] = [A.ALL_FAMILIES.index(family_of(read, negated)) for negated in (False, True)]
         skip = set()
         for alpha in () if include_templates else A.enumerate_expressions(fields=self.fields):
             try:
@@ -356,7 +374,7 @@ class Grammar:
         codes = codes[~np.isin(codes, np.fromiter(skip, np.int64, len(skip)))]
         fam, dep = family[t["fs"][codes // 2], codes % 2], t["dep"][codes // 2]
         self.lists = {(f, k): codes[(fam == i) & (dep == k)]
-                      for i, f in enumerate(A.FAMILIES) for k in range(self.max_depth + 1)}
+                      for i, f in enumerate(A.ALL_FAMILIES) for k in range(self.max_depth + 1)}
 
     # ---- the stable order
 
@@ -365,11 +383,11 @@ class Grammar:
         return sum(len(v) for (f, k), v in self.lists.items() if k <= top and family in (None, f))
 
     def counts(self):
-        return {f: {str(k): len(self.lists[f, k]) for k in range(self.max_depth + 1)} for f in A.FAMILIES}
+        return {f: {str(k): len(self.lists[f, k]) for k in range(self.max_depth + 1)} for f in self.families}
 
     def take(self, family, start, stop):
         """Alpha values at positions [start, stop) of the family's sequence (depth-major, strided)."""
-        if family not in A.FAMILIES:
+        if family not in A.ALL_FAMILIES:
             raise ValueError("alpha_grammar_family:" + str(family))
         out, base = [], 0
         for k in range(self.max_depth + 1):
@@ -409,7 +427,7 @@ def expressions(max_depth=3, family=None, **options):
     """Every expression, breadth-first by depth; inside a depth by family, then the stable order."""
     g = grammar(max_depth, **options)
     for k in range(g.max_depth + 1):
-        for f in A.FAMILIES if family is None else (family,):
+        for f in g.families if family is None else (family,):
             base = g.count(f, k - 1)
             yield from g.take(f, base, base + len(g.lists[f, k]))
 
@@ -422,11 +440,14 @@ def main(argv=None):
     p.add_argument("--max-depth", type=int, default=3)
     p.add_argument("--max-lookback-hours", type=int, default=744)
     p.add_argument("--include-templates", action="store_true")
+    p.add_argument("--extended-fields", action="store_true",
+                   help="EXTENDED_FIELDS: also hl_range and the fields and families that read the kline extras")
     a = p.parse_args(argv)
     if a.count == bool(a.shard):
         p.error("exactly one of --count and --shard")
     options = dict(max_lookback_hours=a.max_lookback_hours, include_templates=a.include_templates)
-    g = grammar(a.max_depth, **options)
+    fields = EXTENDED_FIELDS if a.extended_fields else None
+    g = grammar(a.max_depth, fields=fields, **options)
     out = dict(schema="QF_ALPHA_GRAMMAR_V1", **A.SCOPE, max_depth=g.max_depth, fields=list(g.fields),
                windows=list(g.windows), **options)
     if a.count:
@@ -435,10 +456,10 @@ def main(argv=None):
                    depth={str(k): sum(v[str(k)] for v in by.values()) for k in range(g.max_depth + 1)})
     else:
         family, index = a.shard[0], int(a.shard[1])
-        if family not in A.FAMILIES:
-            p.error("family must be one of " + ", ".join(A.FAMILIES))
+        if family not in g.families:
+            p.error("family must be one of " + ", ".join(g.families))
         out.update(family=family, index=index, size=a.size, count=g.count(family),
-                   expressions=[x.expr for x in shard(family, index, a.size, a.max_depth, **options)])
+                   expressions=[x.expr for x in shard(family, index, a.size, a.max_depth, fields=fields, **options)])
     print(json.dumps(out))
     return 0
 

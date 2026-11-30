@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -71,6 +72,59 @@ class Fixture:
             member = zipfile.ZipInfo(Path(key).name.removesuffix(".zip") + ".csv", date_time=(2025, 1, 1, 0, 0, 0))
             z.writestr(member, head + "\n" + "\n".join(rows) + ("\n" if rows else ""), zipfile.ZIP_DEFLATED)
         return s.getvalue()
+
+
+def flow(symbol, stamp):
+    """(quote volume, trades, taker-buy quote volume) FlowFixture writes for one bar; exact as decimal text."""
+    hour, k = stamp // H, ("AAAUSDT", "BBBUSDT", "LATEUSDT").index(symbol)
+    quote = 1000 + 10 * (hour % 11) + 100 * k
+    return float(quote), float(3 + hour % 7 + k), quote * (1 + (hour + k) % 5) / 8
+
+
+class FlowFixture(Fixture):
+    """Fixture whose kline columns 7, 8 and 10 move with the hour and the symbol (`taker` overrides column 10)."""
+
+    def __init__(self, taker=None):
+        super().__init__()
+        self.taker = taker
+
+    def archive(self, key):
+        raw, parts = super().archive(key), key.split("/")
+        if parts[4] != "klines":
+            return raw
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            (name,) = z.namelist()
+            head, *lines = z.read(name).decode().splitlines()
+        for i, line in enumerate(lines):
+            c = line.split(",")
+            quote, count, taker = flow(parts[5], int(c[0]))
+            c[7], c[8], c[10] = repr(quote), str(int(count)), self.taker or repr(taker)
+            lines[i] = ",".join(c)
+        s = io.BytesIO()
+        with zipfile.ZipFile(s, "w", zipfile.ZIP_DEFLATED) as z:
+            member = zipfile.ZipInfo(name, date_time=(2025, 1, 1, 0, 0, 0))
+            z.writestr(member, "".join(x + "\n" for x in [head] + lines), zipfile.ZIP_DEFLATED)
+        return s.getvalue()
+
+
+def flow_root(test, **options):
+    t = tempfile.TemporaryDirectory()
+    test.addCleanup(t.cleanup)
+    root, src = Path(t.name).resolve() / "inputs", FlowFixture(**options)
+    P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+    P.discover(root, requests=100, read=src.read)
+    P.collect(root, files=1000, read=src.read)
+    return root
+
+
+def panel_digest(out):
+    """sha256 over the seven values load returns: arrays with shape and dtype, then the report."""
+    ms, opn, close, qvol, funding, known, report = out
+    h = hashlib.sha256()
+    for a in (ms, opn, close, qvol, known) + tuple(a for row in funding for a in row):
+        h.update(str((a.shape, a.dtype.str)).encode() + np.ascontiguousarray(a).tobytes())
+    h.update(json.dumps(report, sort_keys=True, separators=(",", ":")).encode())
+    return h.hexdigest()
 
 
 class Load(unittest.TestCase):
@@ -471,6 +525,78 @@ class Load(unittest.TestCase):
         for runtime in (self.root.parent / "absent", self.root.parent):
             with self.assertRaisesRegex(SystemExit, "panel_runtime_without_research_configuration"):
                 L.main(["--root", str(self.root), "--runtime", str(runtime), "--warmup-hours", "30"])
+
+    # ---- opt-in extras: high, low, the bar's quote volume, trades, taker-buy quote volume
+
+    def test_default_call_returns_what_origin_main_returns_and_extras_only_append(self):
+        self.collect_all()
+        args = dict(end="2025-01-03T12:00:00Z")
+        plain = L.load(self.root, **args)
+        # the digest of this call under origin/main's tools/panel_from_pit.py (a72c08b6), same fixture
+        self.assertEqual(len(plain), 7)
+        self.assertEqual(panel_digest(plain), "992d41c9562e3aab2e00007eb902c92a3969e7ec64e4e27fc531c69fe0a561ac")
+        *same, more = L.load(self.root, **args, extras=True)
+        self.assertEqual(panel_digest(same), panel_digest(plain))
+        ms, opn, close, qvol, funding, known, rep = plain
+        self.assertEqual((tuple(more), L.EXTRAS), (L.EXTRAS, ("high", "low", "quote_volume", "count", "taker_quote")))
+        listed = np.isfinite(close)
+        self.assertTrue(listed[:, :2].all() and not listed[:24, 2].any() and listed[24:, 2].all())
+        for name in L.EXTRAS:
+            self.assertEqual((more[name].shape, more[name].dtype), (close.shape, np.dtype(float)))
+            np.testing.assert_array_equal(np.isfinite(more[name]), listed)       # no candle: NaN in every column
+        # Fixture's row: open p, high p * 1.01, low p * 0.99, close p, volume 7, quote volume 0, 1 trade, taker 0
+        np.testing.assert_array_equal(more["high"][listed], (opn * 1.01)[listed])
+        np.testing.assert_array_equal(more["low"][listed], (opn * 0.99)[listed])
+        self.assertEqual((more["high"][5, 0], more["low"][5, 0]), (10.0 * 1.005 * 1.01, 10.0 * 1.005 * 0.99))
+        for name, value in (("quote_volume", 0.0), ("count", 1.0), ("taker_quote", 0.0)):
+            self.assertTrue((more[name][listed] == value).all(), name)
+        self.assertAlmostEqual(qvol[5, 0], 7 * close[5, 0])    # the panel's qvol is volume x close, not column 7
+
+    def test_flow_columns_sit_on_their_own_bar_and_a_missing_bar_stays_nan(self):
+        root = flow_root(self)
+        ms, opn, close, qvol, funding, known, rep, more = L.load(root, extras=True)
+        self.assertEqual(panel_digest(L.load(root)), panel_digest((ms, opn, close, qvol, funding, known, rep)))
+        names = ("quote_volume", "count", "taker_quote")
+        for j, sym in enumerate(rep["kept"]):
+            for i, stamp in enumerate(ms.tolist()):
+                want = flow(sym, stamp) if not (sym == "LATEUSDT" and i < 24) else (np.nan,) * 3
+                np.testing.assert_array_equal([more[k][i, j] for k in names], want, err_msg="%s %d" % (sym, i))
+        self.assertEqual([more[k][30, 1] for k in names], [1130.0, 10.0, 423.75])        # hour 482166, BBB
+        self.assertTrue(all(len(np.unique(more[k][24:])) > 6 for k in names))            # no constant column
+        self.assertTrue((more["taker_quote"][24:] <= more["quote_volume"][24:]).all())
+        np.testing.assert_array_equal(more["high"], opn * 1.01)
+        later = L.load(root, start="2025-01-01T05:00:00Z", symbols=["LATEUSDT", "BBBUSDT"], extras=True)
+        for name in L.EXTRAS:                                  # another window and pool: the same bars
+            np.testing.assert_array_equal(later[7][name], more[name][5:, 1:])
+        day = P.clock("2025-01-02T00:00:00Z")
+        self.patched(lambda key, task: task.update(state="PENDING") if (task["symbol"], task["kind"], task["start_ms"])
+                     == ("AAAUSDT", "klines", day) else None)
+        *_, rep, gap = L.load(root, extras=True)
+        self.assertEqual([(u["symbol"], u["state"]) for u in rep["uncovered"]], [("AAAUSDT", "PENDING")])
+        for name in L.EXTRAS:                                  # the uncovered day is unknown, never filled
+            self.assertTrue(np.isnan(gap[name][24:48, 0]).all(), name)
+            np.testing.assert_array_equal(gap[name][:24], more[name][:24])
+            np.testing.assert_array_equal(gap[name][48:], more[name][48:])
+            np.testing.assert_array_equal(gap[name][:, 1:], more[name][:, 1:])
+
+    def test_an_invalid_flow_column_stops_the_extras_and_not_the_default_load(self):
+        root = flow_root(self, taker="-1")
+        self.assertEqual(len(L.load(root)), 7)
+        with self.assertRaisesRegex(ValueError, "panel_extras_values:AAAUSDT"):
+            L.load(root, extras=True)
+
+    def test_closed_day_extras_carry_the_page_columns_and_an_unpublished_day_stays_nan(self):
+        self.publish_day("2025-01-01", ["AAAUSDT"])
+        args = dict(start="2025-01-01T00:00:00Z", end="2025-01-02T00:00:00Z", symbols=["BBBUSDT", "AAAUSDT"])
+        plain = L.load_closed_days(self.root, **args)
+        *same, more = L.load_closed_days(self.root, **args, extras=True)
+        self.assertEqual((len(plain), panel_digest(same)), (7, panel_digest(plain)))
+        self.assertEqual(plain[6]["uncovered"][0]["symbol"], "BBBUSDT")
+        # the published row: open 10, high 12, low 8, close 11, volume 5, quote volume 71, 1 trade, taker 0
+        for name, value in zip(L.EXTRAS, (12.0, 8.0, 71.0, 1.0, 0.0)):
+            self.assertEqual(more[name].shape, (24, 2))
+            self.assertTrue((more[name][:, 0] == value).all() and np.isnan(more[name][:, 1]).all(), name)
+        np.testing.assert_array_equal(more["quote_volume"], plain[3])
 
     def test_changed_original_is_refused_not_read(self):
         self.collect_all()
