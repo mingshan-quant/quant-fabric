@@ -346,10 +346,21 @@ def check_stopped_forward_outbox(switch,profile,original_digests):
         return json.loads(raw)
 
     before,after=pinned_config(old,old_pin),pinned_config(new,new_pin)
+
+    def stopped_stamp(container):
+        state=container['State']
+        restart=container['HostConfig'].get('RestartPolicy')
+        stamp=state.get('StartedAt'),state.get('FinishedAt'),container.get('RestartCount')
+        if (state['Status']!='exited' or state['Running'] or state['ExitCode']!=0
+                or restart!={'Name':'no','MaximumRetryCount':0}
+                or not all(type(value) is str and value for value in stamp[:2])
+                or type(stamp[2]) is not int or stamp[2]<0):
+            raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
+        return stamp
+
     stopped=switch['inspect'](old_id)
-    old_state=stopped['State']
-    if (old_state['Status']!='exited' or old_state['Running'] or old_state['ExitCode']!=0
-            or switch['inspect'](new_id)['State']['Status']!='created'):
+    stamp=stopped_stamp(stopped)
+    if switch['inspect'](new_id)['State']['Status']!='created':
         raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
     target='/qf/runtime/outbox'
     mounts=[m for m in stopped['HostConfig']['Mounts'] if m.get('Target')==target]
@@ -379,6 +390,9 @@ def check_stopped_forward_outbox(switch,profile,original_digests):
     out=call(argv,switch['wire'](sorted(original_digests)),20)
     if out.strip()!=b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED':
         raise RuntimeError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+    if (stopped_stamp(switch['inspect'](old_id))!=stamp
+            or switch['inspect'](new_id)['State']['Status']!='created'):
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
 
 
 def current_first_publication_precheck(intent,hub):

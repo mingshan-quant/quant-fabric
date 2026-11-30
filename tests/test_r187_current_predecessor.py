@@ -731,8 +731,11 @@ class CurrentPredecessor(unittest.TestCase):
         raw=switch.wire(config)
         for folder in (old,new):(folder/'RESIDENT_FIXED.json').write_bytes(raw)
         pin=switch.sha(raw)
-        stopped={'State':{'Status':'exited','ExitCode':0,'Running':False},
-            'HostConfig':{'Mounts':[{'Target':dest,'Source':switch.DATA_VOLUME,'Type':'volume',
+        stopped={'State':{'Status':'exited','ExitCode':0,'Running':False,
+                'StartedAt':'2026-11-30T21:00:00Z','FinishedAt':'2026-11-30T21:06:00Z'},
+            'RestartCount':0,
+            'HostConfig':{'RestartPolicy':{'Name':'no','MaximumRetryCount':0},
+                'Mounts':[{'Target':dest,'Source':switch.DATA_VOLUME,'Type':'volume',
                 'VolumeOptions':{'Subpath':'runtime/outbox'}}]},
             'Mounts':[{'Destination':dest,'Name':switch.DATA_VOLUME,'Type':'volume','RW':True}]}
         bindings=(old,new,'old','new',pin,'policy',pin)
@@ -769,6 +772,27 @@ class CurrentPredecessor(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_OUTBOX_CONFIG_CHANGED_INSPECT'):
                 local.check_stopped_forward_outbox(vars(switch),{}, set())
             read.assert_not_called()
+
+    def test_stopped_outbox_rejects_an_automatic_or_interleaved_old_restart(self):
+        switch,local,bindings,stopped,_=self.stopped_outbox_case()
+        created={'State':{'Status':'created'}}
+        stable=[switch.wire([{'Name':switch.DATA_VOLUME}]), b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED\n']
+        started_again=dict(stopped,State=dict(stopped['State'],StartedAt='2026-11-30T21:07:00Z',
+            FinishedAt='2026-11-30T21:07:01Z'),RestartCount=1)
+        automatic=dict(stopped,HostConfig=dict(stopped['HostConfig'],
+            RestartPolicy={'Name':'always','MaximumRetryCount':0}))
+        started_target={'State':{'Status':'running'}}
+        for name,inspections,reads in (
+                ('automatic',[automatic],0),
+                ('old_restarted',[stopped,created,started_again],2),
+                ('target_started',[stopped,created,stopped,started_target],2)):
+            with self.subTest(name=name), \
+                 patch.object(switch,'_switch_bindings',return_value=bindings), \
+                 patch.object(switch,'inspect',side_effect=inspections), \
+                 patch.object(switch,'call',side_effect=stable) as read:
+                with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT'):
+                    local.check_stopped_forward_outbox(vars(switch),{},set())
+                self.assertEqual(read.call_count,reads)
 
     def test_mini_rejects_a_forward_row_written_during_old_core_exit_before_any_new_write(self):
         import base64
