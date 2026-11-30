@@ -6,7 +6,7 @@ Hub每次发布的读回必须执行实际入口`/usr/local/sbin/qf-live status`
 
 ## 依赖身份与固定来源
 
-`requirements-api-snapshot.txt` 供既有 API 准备与云端隔离安装入口取固定依赖。2026-11-06 核到 Hermes 0.23.1 managed 与上一可运行 0.23.0 各有独立目录、源码、解释器和完整锁；这是当时的采用记录，当前运行另核进程绑定与最新采用回执。Git 中旧 0.21.5 / Python <3.14 的依赖材料已退役，恢复沿原采用回执。
+`requirements-api-snapshot.txt` 保留为原 API 环境快照和固定版本来源，整份不再作为安装清单。云端隔离准备沿[既有安装入口](../tools/cloud/install.sh)，只抽取其13个ASGI/密码学固定包并另装既有数值夹具依赖；入口限定现有云开发路径，Hub恢复仍沿原采用回执。2026-11-06 核到 Hermes 0.23.1 managed 与上一可运行 0.23.0 各有独立目录、源码、解释器和完整锁；这是当时的采用记录，当前运行另核进程绑定与最新采用回执。Git 中旧 0.21.5 / Python <3.14 的依赖材料已退役，恢复沿原采用回执。
 
 2026-11-06 只读核到的 Hermes 身份：
 
@@ -14,11 +14,9 @@ Hub每次发布的读回必须执行实际入口`/usr/local/sbin/qf-live status`
 - 源码、实际安装 workspace 与 Mini 保管的完整 `uv.lock` 均为 1244771 B，SHA256 `e7314b3489730fd1832e53d79979bb01986246e657058766ed09372fb30fbf70`。锁含 356 个解析包，实际安装为 104 个，不混计。
 - workspace 的 pyproject 比上游仅少 `exclude-newer = "3 days"` 一行；它是已存在的构建差额，不授权重解析或升级依赖。包元数据 `0.0.0` 不能代替应用版本身份。
 
-以下为 API 隔离依赖准备与固定源码取源示例，不在本批执行；不是 Hermes 完整安装、服务启动或生产切换步骤：
+以下仅为固定源码取源示例，不在本批执行；不是 Hermes 完整安装、服务启动或生产切换步骤：
 
 ```sh
-python3.11 -m venv .work/api-venv
-.work/api-venv/bin/python -m pip install -r deploy/requirements-api-snapshot.txt
 git clone https://github.com/NousResearch/hermes-agent.git .work/hermes-upstream
 git -C .work/hermes-upstream checkout b200f5bc60e31588ba2cb60e288029c4a54ba5fa
 git clone https://github.com/freqtrade/freqtrade.git .work/freqtrade-upstream
