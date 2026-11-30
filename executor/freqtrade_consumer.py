@@ -440,6 +440,35 @@ class Consumer:
             return None
         return digest, run
 
+    def _renewal_root_holdout(self, before):
+        from executor.native_prepare_profile import protected
+
+        def read_receipt(digest, expected_sha):
+            raw = protected(self.live_entry_receipt_path(digest), owner=self.db.stat().st_uid, maximum=8192)
+            if sha256(raw) != expected_sha:
+                raise ContractError('live_renewal_predecessor_receipt_changed')
+            return strict_json(raw)
+
+        prior = before.get('live_entry_admission')
+        if not isinstance(prior, dict) or prior.get('kind') not in (HOLDOUT, RENEWAL):
+            raise ContractError('live_renewal_predecessor_admission')
+        self._recorded_live_admission(before)
+        package = before['package_sha256']
+        receipt = read_receipt(package, prior['receipt_sha256'])
+        if receipt.get('package_sha256') != package or receipt.get('kind') != prior['kind']:
+            raise ContractError('live_renewal_predecessor_admission')
+        if prior['kind'] == HOLDOUT:
+            return {'package_sha256': package, 'receipt_sha256': prior['receipt_sha256']}
+        anchor = prior.get('root_holdout')
+        if (not isinstance(anchor, dict) or set(anchor) != {'package_sha256', 'receipt_sha256'}
+                or any(type(pin) is not str or not HEX.fullmatch(pin) for pin in anchor.values())
+                or receipt['decision'].get('root_holdout') != anchor):
+            raise ContractError('live_renewal_predecessor_admission')
+        root = read_receipt(anchor['package_sha256'], anchor['receipt_sha256'])
+        if root.get('kind') != HOLDOUT or root.get('package_sha256') != anchor['package_sha256']:
+            raise ContractError('live_renewal_predecessor_admission')
+        return anchor
+
     def _rollover_proof(self, c, manifest, files, record, now, previous=None):
         current = rolling_checkpoint_identity(manifest, files, record, with_exports=True)
         if current is None:
@@ -456,6 +485,7 @@ class Consumer:
         before = json.loads(original[1])
         old_manifest, old_files = self._verified_package(digest, utc(original[0]))
         self._check_prepared(before)
+        root_holdout = self._renewal_root_holdout(before)
         old = rolling_checkpoint_identity(old_manifest, old_files, before)
         transition = old is not None and old['sha256'] != current['sha256']
         if transition:
@@ -464,7 +494,7 @@ class Consumer:
             return None
         decision = {'previous_digest': digest, 'previous_run_id': run,
                     'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256'],
-                    'checkpoints': current['checkpoints']}
+                    'checkpoints': current['checkpoints'], 'root_holdout': root_holdout}
         if transition:
             decision['trainer_observation_transition'] = dict(R1314_TRAINER_OBSERVATION)
         advanced = {pair: export for pair, export in current['exports'].items()

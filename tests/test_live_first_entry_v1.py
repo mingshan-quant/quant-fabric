@@ -763,6 +763,38 @@ class LiveFirstPreparation(unittest.TestCase):
                                   execution_mode='LIVE', predecessor=old)
             self.assertEqual(prepared['live_entry_admission']['receipt_sha256'], shown['receipt_sha256'])
 
+    def test_renewal_cannot_grant_first_entry_to_legacy_or_probe_predecessor(self):
+        from executor.native_renewal_custody import retain_trainer_originals
+
+        trained = int(self.now.timestamp())
+        old, files = self.package(trained=trained-20)
+        install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
+        incumbent = self.prepare(old)
+        successor, _ = self.package(trained=trained-10)
+        originals = self.native_originals[successor]
+        custody = self.consumer.directory / 'native_fit_originals'
+        custody.mkdir(mode=0o700)
+        (custody / 'source_pins.json').write_bytes(originals['source_pins.json'])
+        export = next(raw for name, raw in originals.items() if name.endswith('.export.json'))
+        metadata = next(raw for name, raw in originals.items() if name.endswith('.metadata.json'))
+        retain_trainer_originals(self.consumer.directory, os.geteuid(), {'ETH/USDT:USDT': (export, metadata)})
+        with self._live_predecessor(old, incumbent), self.consumer.connect() as c:
+            original = json.loads(c.execute('SELECT record FROM runs WHERE digest=?', (old,)).fetchone()[0])
+            binding = self.consumer.directory / old / 'input/binding.json'
+            for kind in (None, PROBE):
+                with self.subTest(predecessor_kind=kind):
+                    record = dict(original)
+                    if kind is None:
+                        record.pop('live_entry_admission')
+                    else:
+                        record['live_entry_admission'] = dict(original['live_entry_admission'], kind=kind)
+                    binding.write_bytes(canonical(record))
+                    c.execute("UPDATE runs SET record=?,status='RUNNING' WHERE digest=?", (canonical(record), old))
+                    c.commit()
+                    with self.assertRaisesRegex(ContractError, 'live_renewal_predecessor_admission'):
+                        self.consumer.plan_live_renewal(successor, self.profile, now=self.now)
+                    self.assertFalse(self.consumer.live_entry_receipt_path(successor).exists())
+
     def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
         from executor import engineering_source_v1
         from executor.native_renewal_custody import capture_trainer_originals, retain_trainer_originals
@@ -880,6 +912,8 @@ class LiveFirstPreparation(unittest.TestCase):
                 self.prepare(changed_fit)
             following = select_successor()
             self.assertEqual(following['live_entry_admission']['kind'], RENEWAL)
+            self.assertEqual(following['live_entry_admission']['root_holdout'], {
+                'package_sha256': old, 'receipt_sha256': incumbent['live_entry_admission']['receipt_sha256']})
             self.assertFalse(successor_rejections)
             original_path = custody / export['export_sha256'] / 'metadata.json'
             correct = original_path.read_bytes()
@@ -893,3 +927,20 @@ class LiveFirstPreparation(unittest.TestCase):
             with self.assertRaisesRegex(ContractError, 'live_renewal_selection_predecessor_changed'):
                 self.consumer.check_live_selection(new, now=self.now, predecessor='a' * 64)
             self.consumer.check_live_selection(new, now=self.now, predecessor=old)
+
+            third, _ = self.package(trained=stamp)
+            third_files = self.native_originals[third]
+            next_export = next(raw for name, raw in third_files.items() if name.endswith('.export.json'))
+            next_metadata = next(raw for name, raw in third_files.items() if name.endswith('.metadata.json'))
+            retain_trainer_originals(self.consumer.directory, owner, {pair: (next_export, next_metadata)})
+            with self.consumer.connect() as c:
+                c.execute("UPDATE runs SET status='STOPPED' WHERE digest=?", (old,))
+                c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (new,))
+            with self._live_predecessor(new, following):
+                third_receipt = json.loads(self.consumer.plan_live_renewal(third, self.profile, now=self.now))
+                self.assertEqual(third_receipt['decision']['root_holdout'],
+                                 following['live_entry_admission']['root_holdout'])
+                original_receipt = self.consumer.live_entry_receipt_path(old)
+                original_receipt.write_bytes(original_receipt.read_bytes() + b' ')
+                with self.assertRaisesRegex(ContractError, 'live_renewal_predecessor_receipt_changed'):
+                    self.consumer.plan_live_renewal(third, self.profile, now=self.now)
