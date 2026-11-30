@@ -435,27 +435,49 @@ def return_paper_member(name):
   return '/'.join(parts[2:])
 
 
+def return_paper_parent(reference,plan_raw,candidate_raw,source,mechanism_sha256):
+ for raw,pin in ((plan_raw,reference['parent_plan']),(candidate_raw,reference['parent_candidate'])):
+  need(len(raw)==pin['bytes']and sha(raw)==pin['sha256'],'PAPER_RETURN_PIN')
+ plan,candidate=decode(plan_raw),decode(candidate_raw)
+ need(reference['parent_trial_id']==candidate['trial_id']and reference['candidate_id']==candidate['candidate_id']
+  and reference['parent_candidate']==plan['generated_candidate'],'PAPER_RETURN_PARENT')
+ mechanism=plan['source_files']['producer/historical_return_strategy.py']
+ need(mechanism['sha256']==mechanism_sha256 and sha(source[:mechanism['bytes']])==mechanism_sha256,'PAPER_RETURN_PIN')
+ need(plan['base_config'].get('dry_run')is True,'PAPER_RETURN_KEYLESS')
+ return plan
+
+
 def return_paper_bundle(group,raws):
- """Verify only the published unsigned return bundle; never load its strategy."""
+ """Verify published unsigned return originals without loading any source."""
  need(set(raws)==set(RETURN_PAPER_ORIGINALS),'PAPER_RETURN_ORIGINAL_SET')
- frozen,plan,candidate=(decode(raws[n])for n in RETURN_PAPER_ORIGINALS[:3])
- need(frozen.get('schema')=='generated_return_forward/v1'
+ frozen=decode(raws['strategies/FORWARD.json']);schema=frozen.get('schema')
+ need(schema in ('generated_return_forward/v1','generated_return_forward/v2')
   and frozen.get('economic_qualification')=='NOT_GRANTED'
   and frozen.get('counts_as_new_hypothesis')is False,'PAPER_RETURN_SCOPE')
- need(frozen['parent_trial_id']==candidate['trial_id']and frozen['candidate_id']==candidate['candidate_id']
-  and frozen['parent_candidate']==plan['generated_candidate'],'PAPER_RETURN_PARENT')
- for member,pin in (('SOURCE_PLAN.json',frozen['parent_plan']),('CANDIDATE.json',frozen['parent_candidate'])):
-  need(len(raws[member])==pin['bytes']and sha(raws[member])==pin['sha256'],'PAPER_RETURN_PIN')
- source=raws['strategies/strategy.py'];mechanism=plan['source_files']['producer/historical_return_strategy.py']
- need(sha(source)==frozen['strategy_sha256']and mechanism['sha256']==frozen['mechanism_sha256']
-  and sha(source[:mechanism['bytes']])==mechanism['sha256'],'PAPER_RETURN_PIN')
- execution=frozen['execution']
- need(execution.get('dry_run')is True and plan['base_config'].get('dry_run')is True
-  and execution.get('exchange')==dict(name='binance',pair_whitelist=[frozen['pair']],
-   pair_blacklist=[],skip_pair_validation=False,enable_ws=False),'PAPER_RETURN_KEYLESS')
+ source=raws['strategies/strategy.py'];mechanism=frozen['mechanism_sha256']
+ need(sha(source)==frozen['strategy_sha256'],'PAPER_RETURN_PIN')
+ execution=frozen['execution'];pending=[execution]
+ if schema=='generated_return_forward/v1':
+  plan=return_paper_parent(frozen,raws['SOURCE_PLAN.json'],raws['CANDIDATE.json'],source,mechanism)
+  pairs=[frozen['pair']];pending.append(plan['base_config'])
+  identity=dict(parent_trial_id=frozen['parent_trial_id'],pair=frozen['pair'])
+ else:
+  parents=frozen['parent_plans']
+  plans,candidates=(decode(raws[n])for n in ('SOURCE_PLAN.json','CANDIDATE.json'))
+  need(type(parents)is dict and len(parents)>1 and type(plans)is dict and type(candidates)is dict
+   and parents.keys()==plans.keys()==candidates.keys(),'PAPER_RETURN_PARENT')
+  pairs=sorted(parents)
+  for pair in pairs:
+   need(type(plans[pair])is str and type(candidates[pair])is str,'PAPER_RETURN_PARENT')
+   plan=return_paper_parent(parents[pair],plans[pair].encode(),candidates[pair].encode(),source,mechanism)
+   need(plan['recipe_identity']['pair']==pair,'PAPER_RETURN_PARENT')
+   pending.append(plan['base_config'])
+  need(execution.get('max_open_trades')==len(pairs),'PAPER_RETURN_SCOPE')
+  identity=dict(parent_trial_ids={pair:parents[pair]['parent_trial_id']for pair in pairs})
+ need(execution.get('dry_run')is True and execution.get('exchange')==dict(name='binance',pair_whitelist=pairs,
+  pair_blacklist=[],skip_pair_validation=False,enable_ws=False),'PAPER_RETURN_KEYLESS')
  # These originals are public inputs. The executable config is deliberately
  # excluded, as are process locks, caches and unrelated paper directories.
- pending=[execution,plan['base_config']]
  while pending:
   value=pending.pop()
   if type(value)is dict:
@@ -464,7 +486,7 @@ def return_paper_bundle(group,raws):
     for k,v in value.items()),'PAPER_RETURN_KEYLESS')
    pending.extend(value.values())
   elif type(value)is list:pending.extend(value)
- identity={k:frozen[k]for k in('parent_trial_id','pair','settings','forward_start','observation_end','strategy_sha256','execution')}
+ identity.update({k:frozen[k]for k in('settings','forward_start','observation_end','strategy_sha256','execution')})
  canonical=(json.dumps(identity,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode()
  need(group=='return1h-'+sha(canonical),'PAPER_RETURN_IDENTITY')
 
@@ -1163,7 +1185,7 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,archive_reader,archive_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
+  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_parent,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners,
