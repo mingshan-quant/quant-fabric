@@ -650,8 +650,8 @@ GOLDEN_ALPHA_ID = "8047fa3b36742470b77661b345eca8aa117d6d21d65dec12776bbb77c6e68
 
 def _turnover_cases():
     yield from _engine_cases()
-    # no gaps and no cost holes, but every fourth coin drifts up e^3 over the panel: a short carried on one of
-    # them meets twice the first open of its spell without ever doubling inside a single period
+    # no gaps and no cost holes, but every fourth coin drifts up e^3 over the panel: a short on one of them is
+    # above its spell low at most boundaries and re-margins, while it never doubles inside a single period
     ms, opn, close, qvol, funding = V.synthetic(T=1500, N=18, seed=12, gaps=False)
     climb = np.linspace(0, 3.0, 1500)
     opn, close = opn.copy(), close.copy()
@@ -666,7 +666,7 @@ def test_turnover_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_c
     kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0)
     exprs = ["ts_corr(log_qvol,ret_1h,24)", "neg(ts_rank(funding_rate_last,72))", "rank_div(rvol_24h,ts_mean(log_qvol,24))",
              "ts_mean(sign(ret_1h),24)"]
-    statuses, moved, spell_only = set(), 0, 0
+    statuses, moved, stopped_draws = set(), 0, 0
     for ms, opn, close, qvol, funding, cost_known in _turnover_cases():
         common = dict(cost_known=cost_known, rebalances=(24, 168), min_n=5, q=1 / 3, **kw)
         alphas = [(e, "x%d" % i) for i, e in enumerate(exprs)]
@@ -687,8 +687,8 @@ def test_turnover_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_c
                             net_usdt=net, known_net_usdt=known, legs=legs, periods=periods, unknown_legs=unknown,
                             ruined=ruined))
             statuses.add(row["status"])
-            moved += row["status"] == old["status"] == "COMPLETE" and row["net_usdt"] > old["net_usdt"]
-            spell_only += row["status"] == "INCOMPLETE" and old["status"] == "COMPLETE"
+            assert [row[k] for k in KEYS] == [old[k] for k in KEYS]          # the fee model adds no unknown outcome
+            moved += row["status"] == "COMPLETE" and row["net_usdt"] > old["net_usdt"]
             book = A.Book(ms, opn, ok, funding, A._csum((~cost_known).astype(np.int64)), R=row["rebalance"],
                           q=1 / 3, start=kw["start"], end=kw["end"], min_n=5, capital=600.0, fee_bps=10.0,
                           fees="turnover")
@@ -702,9 +702,11 @@ def test_turnover_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_c
                 assert math.isclose(res["known"][b], known, rel_tol=1e-9, abs_tol=1e-9)
                 if net is not None:
                     assert math.isclose(res["net"][b], net, rel_tol=1e-9, abs_tol=1e-9)
-                spell_only += net is None and scalar(keys=k)[0] is not None
+                plain_draw = scalar(keys=k)                               # the same draw under full rotation
+                assert (plain_draw[0] is None, *plain_draw[2:]) == (net is None, legs, periods, unknown, ruined)
+                stopped_draws += net is None
     assert statuses >= {"COMPLETE", "INCOMPLETE"}, statuses
-    assert moved > 10 and spell_only > 5, (moved, spell_only)     # fees did change, the spell check did fire
+    assert moved > 10 and stopped_draws > 10, (moved, stopped_draws)      # fees did change; UNKNOWN draws were seen
 
 
 def test_turnover_family_null_equals_vec_panel_screen_and_moves_with_the_fee_model():
@@ -734,25 +736,24 @@ def test_turnover_family_null_equals_vec_panel_screen_and_moves_with_the_fee_mod
             assert (got[k] is None and want[k] is None) or math.isclose(got[k], want[k]), (drift, k)
 
 
-def test_turnover_book_checks_a_carried_short_against_the_first_open_of_its_spell():
-    ms = np.arange(55, dtype=np.int64) * V.HOUR
-    opn = np.full((55, 3), 100.)
-    opn[40:, 2], opn[50:, 2] = 150., 225.                         # x1.5 per period, never x2 inside one
-    ok = np.ones_like(opn, dtype=bool)
+def test_turnover_book_remargins_a_rising_short_and_carries_one_at_a_new_spell_low():
+    ms = np.arange(65, dtype=np.int64) * V.HOUR
+    ok = np.ones((65, 3), dtype=bool)
     empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
-    kw = dict(R=10, q=.25, start=30, end=50, min_n=3, capital=600., fee_bps=35.)
-    scores = np.array([[1., 0., -1.]] * 2)                        # long coin 0, short coin 2, twice
-    full = A.Book(ms, opn, ok, [empty] * 3, None, **kw).run(scores)
-    book = A.Book(ms, opn, ok, [empty] * 3, None, fees="turnover", **kw)
-    turn = book.run(scores)
-    assert not full["incomplete"][0] and full["can_stop"]
-    assert turn["incomplete"][0] and (turn["periods"][0], turn["legs"][0], turn["unknown"][0]) == (2, 3, 1)
-    assert not turn["can_stop"]                                   # a relabelled draw could carry that short too
-    # a draw that turns the book over at the second period carries nothing: complete, and every fee is paid
-    swapped = np.array([[[0, 1, 2], [2, 1, 0]]], dtype=np.int16)
-    drawn = book.run(scores, swapped)
-    again = A.Book(ms, opn, ok, [empty] * 3, None, **kw).run(scores, swapped)
-    assert not drawn["incomplete"][0] and math.isclose(drawn["net"][0], again["net"][0], rel_tol=1e-12)
+    kw = dict(R=10, q=.25, start=30, end=60, min_n=3, capital=600., fee_bps=35.)
+    scores = np.array([[1., 0., -1.]] * 3)                        # long coin 0 (flat), short coin 2, three times
+    for opens, short_carries in (((150., 225.), 0), ((90., 95.), 1), ((90., 80.), 2)):
+        opn = np.full((65, 3), 100.)
+        opn[40:, 2], opn[50:, 2] = opens                          # the short's opens at the two boundaries
+        full = A.Book(ms, opn, ok, [empty] * 3, None, **kw).run(scores)
+        turn, stats = A.Book(ms, opn, ok, [empty] * 3, None, fees="turnover", **kw).run(scores), {}
+        ref = V.run(ms, opn, opn, opn, [empty] * 3, kind=None, L=None, skip=None, sig=np.tile(scores[0], (65, 1)),
+                    ok=ok, fees="turnover", stats=stats, **kw)
+        for res in (full, turn):                                  # x1.5 twice is complete in both models, and
+            assert not res["incomplete"][0] and res["can_stop"]   # no draw can be UNKNOWN: early NOT as before
+            assert (res["legs"][0], res["periods"][0], res["unknown"][0]) == (6, 3, 0)
+        assert math.isclose(turn["net"][0], ref[0], rel_tol=1e-12)
+        assert stats["continued_legs"] == 2 + short_carries       # the long is carried at both boundaries
     with pytest.raises(ValueError, match="panel_fee_model_unknown"):
         A.Book(ms, opn, ok, [empty] * 3, None, fees="rotation", **kw)
 

@@ -31,20 +31,31 @@ x_i = r_i + R = r_{i+1}); sizing, PnL and funding per period are unchanged:
 qty_{i,j} = equity_i * allocation / 2 / group size / p0. Then
 * entry at r_i: a leg that period i-1 booked on the same side pays
   fee * p0 * |qty_{i,j} - qty_{i-1,j}| (the resize); any other leg fee * p0 * qty;
-* exit at x_i: nothing when period i+1 is in range, booked, and holds the coin
-  on the same side (the signal at x_i, which the next book reads anyway);
-  otherwise fee * p1 * qty. An unbooked period closes every position;
-* a short carried across periods is never re-margined by a close, so besides
-  the per-period short check it is UNKNOWN when the period's peak (held opens
-  and settlement marks) reaches twice the open of the FIRST period of its
-  unbroken same-side spell. Longs keep the per-period check.
-Ruin is checked as before on equity_i; legs carried into the period that finds
-the ruin are not charged a closing fee (net is already <= -capital). The two
-models differ only in fees, so with no continuing leg they agree. Turnover is
-not a guaranteed upper bound on full rotation: the resize fee is sized on
-equity that full rotation had already reduced by the exit fee, so a carried
-position that more than halves in quantity before a period losing most of the
-equity can end lower.
+* exit at x_i: nothing when the leg is carried into period i+1, otherwise
+  fee * p1 * qty. A long is carried when period i+1 is in range, booked, and
+  holds the coin long (the signal at x_i, which the next book reads anyway).
+  An unbooked period or a change of side closes the position;
+* a short is carried across a boundary only if, besides that, the boundary
+  open is <= the lowest boundary open of its unbroken same-side spell so far.
+  Otherwise it is re-margined: closed and reopened at that boundary, paying
+  the exit fee on the old quantity and the entry fee on the new one as full
+  rotation does, and its spell restarts there. Quantity added at lower prices
+  lowers a short's average entry, and the isolated-1x liquidation level is
+  twice the average entry, never below twice the spell's lowest open.
+  Carrying only at spell lows makes that reference the current period's own
+  open (so the spell low is always the previous boundary open), and the
+  per-period check (peak >= 2 * period open -> UNKNOWN) stays exactly as
+  conservative as under full rotation. A re-margined short pays fees the
+  engine may not pay: that error is on the safe side.
+The unknown legs of a period depend on its book only, so turnover adds no
+source of UNKNOWN: both models stop at the same period with the same count
+unless ruin stops one of them first. Ruin is checked as before on equity_i;
+legs carried into the period that finds the ruin are not charged a closing fee
+(net is already <= -capital). The two models differ only in fees, so with no
+carried leg they agree. Turnover is not a guaranteed upper bound on full
+rotation: the resize fee is sized on equity that full rotation had already
+reduced by the exit fee, so a carried position that more than halves in
+quantity before a period losing most of the equity can end lower.
 
 Cost coverage: an optional (T, N) bool `cost_known` marks hours whose funding
 is proven. A leg held across an unproven hour is UNKNOWN exactly like a
@@ -157,7 +168,6 @@ class ExecutionRisk:
         self.short_bad = np.zeros_like(self.long_bad)
         self.high_funding = np.zeros_like(self.long_bad)
         self.funding_per_unit = np.zeros_like(self.long_bad, dtype=float)
-        self.peak = np.full(self.long_bad.shape, np.nan)       # highest held open or settlement mark per period
         self.prefixes = []
         events = []
         for ts, rate, mark in funding:
@@ -171,7 +181,6 @@ class ExecutionRisk:
             high = np.fmax.reduce(held_open, axis=0)
             self.long_bad[i] = ~np.isfinite(opn[x]) | (low <= 0)
             self.short_bad[i] = self.long_bad[i] | (high >= 2 * opening)
-            self.peak[i] = high
             intervals = []
             for j, (ts, rate, mark) in enumerate(events):
                 a, b = np.searchsorted(ts, [ms[r], ms[x]], side="right")
@@ -183,7 +192,6 @@ class ExecutionRisk:
                     self.long_bad[i, j] = self.short_bad[i, j] = True
                     continue
                 self.short_bad[i, j] |= bool((marks >= 2 * opening[j]).any())
-                self.peak[i, j] = np.fmax(self.peak[i, j], marks.max())
                 self.funding_per_unit[i, j] = debits.sum()
                 if np.isfinite(opening[j]) and opening[j] > 0:
                     intervals.append((j, ts[a:b], debits / opening[j]))
@@ -214,21 +222,6 @@ def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps):
     return cache[R]
 
 
-def spell_exposure(live, opening, peak):
-    """(P, N) bool: a short carried in from an earlier period could meet twice the first open of its spell.
-
-    live[i, j]: period i is booked and coin j can be on its book (eligible, finite score). A same-side spell
-    ending at i may have started at any earlier s with live[s..i, j] all true, so the lowest opening price of
-    that chain binds. The period's own open is ExecutionRisk.short_bad and is not repeated here.
-    """
-    out = np.zeros(live.shape, dtype=bool)
-    low = np.full(live.shape[1], np.inf)
-    for i in range(live.shape[0]):
-        out[i] = live[i] & (peak[i] >= 2 * low)
-        low = np.where(live[i], np.fmin(low, opening[i]), np.inf)
-    return out
-
-
 def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps, min_n, keys, cost_known,
                   trace, stats):
     """run() with fees on traded quantity only (module docstring, "Fee models")."""
@@ -245,7 +238,7 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
              for b in books]
     fee = fee_bps / 1e4
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
-    known, held = 0.0, {}                                      # held: coin -> (side, qty, first open of its spell)
+    known, held = 0.0, {}                                      # held: coin -> (side, qty, lowest open of its spell)
     for i, r in enumerate(rows):
         if equity <= 0:
             ruined = True
@@ -265,21 +258,20 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
         for group, side, bad in ((b[0], 1.0, risk.long_bad[i]), (b[1], -1.0, risk.short_bad[i])):
             for j in group.tolist():
                 p0, p1 = opn[r, j], opn[x, j]
-                before = held.get(j)
-                stays = before is not None and before[0] == side
-                first = before[2] if stays else p0
-                if (bad[j] or (cost_known is not None and not cost_known[r:x + 1, j].all())
-                        or (stays and side < 0 and risk.peak[i, j] >= 2 * first)):
+                if bad[j] or (cost_known is not None and not cost_known[r:x + 1, j].all()):
                     unknown += 1
                     continue                                   # rest of the book still counted as known
+                before = held.get(j)                           # a short is carried only at a new low of its spell
+                stays = before is not None and before[0] == side and (side > 0 or p0 <= before[2])
+                low = min(before[2], p0) if stays else p0
                 qty = equity * risk.allocation / 2 / group.size / p0
                 bought = abs(qty - before[1]) if stays else qty          # traded at r: the resize, or the entry
-                sold = 0.0 if after.get(j) == side else qty              # traded at x: nothing when carried on
+                sold = 0.0 if after.get(j) == side and (side > 0 or p1 <= low) else qty   # at x: nothing if carried
                 cost = fee * (p0 * bought + p1 * sold)
                 f = risk.funding_per_unit[i, j]
                 net += side * qty * (p1 - p0) - cost - side * qty * f
                 legs += 1
-                now[j] = (side, qty, first)
+                now[j] = (side, qty, low)
                 if stats is not None:
                     stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + cost
                     stats["continued_legs"] = stats.get("continued_legs", 0) + stays
@@ -412,7 +404,7 @@ def incomplete_null_evidence(draws, unknown_draws, known_exceedances, alpha):
 
 
 def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
-                                 cost_known=None, fee_bps=0.0, _risk_cache=None, fees=FULL_ROTATION, **_):
+                                 cost_known=None, fee_bps=0.0, _risk_cache=None, **_):
     """True only if no relabelled draw of this family can return UNKNOWN.
 
     A relabelling permutes scores among the coins in idx = eligible & finite signal at each
@@ -420,10 +412,8 @@ def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, 
     whether a book exists at r is the same in every draw. Every eligible coin
     must have valid sampled prices and covered costs on either side. If one
     coin's cumulative debit alone could exceed the reserve, use the full null.
-    Under fees="turnover" a relabelling can also carry any such coin short across booked periods, so
-    no chain of them may expose a spell (spell_exposure).
+    The fee model (`fees`) does not enter: it never adds an unknown leg.
     """
-    turnover = fee_model(fees) == TURNOVER
     ok, cache = eligible(opn, qvol), {}
     risks = {} if _risk_cache is None else _risk_cache
     for kind, L, skip, R, q in grid:
@@ -431,20 +421,15 @@ def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, 
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, cost_known)
         sig = cache[(kind, L, skip)]
         risk = _execution_risk(risks, ms, opn, funding, R, start, end, fee_bps)
-        rows = range(start, end - R + 1, R)
-        live = np.zeros((len(rows), opn.shape[1]), dtype=bool)
-        for i, r in enumerate(rows):
+        for i, r in enumerate(range(start, end - R + 1, R)):
             if book(sig[r], ok[r], q, min_n) is None:
                 continue
             idx = np.flatnonzero(ok[r] & np.isfinite(sig[r]))
-            live[i, idx] = True
             x = r + R
             if (risk.long_bad[i, idx] | risk.short_bad[i, idx] | risk.high_funding[i, idx]).any():
                 return False
             if cost_known is not None and not cost_known[r:x + 1][:, idx].all():
                 return False
-        if turnover and spell_exposure(live, opn[rows.start:rows.stop:rows.step], risk.peak).any():
-            return False
     return True
 
 

@@ -25,7 +25,8 @@ to 1e-9). The null relabels coins exactly as run(keys=...) does, with the same r
 family_max_null, vectorized over draws; early NOT follows family_verdict_early_not (fixed B; stop only
 when no draw can be UNKNOWN; BEATS never early). `fees` selects vec_panel_screen's fee model for the
 observed run and every null draw alike: "full_rotation" (default) or "turnover" (fees on traded quantity
-only, tested equal to run(fees="turnover") the same way).
+only, a short re-margined unless it is at a new low of its spell; tested equal to run(fees="turnover")
+the same way, with the same UNKNOWN outcomes as full rotation).
 
 Grammar: fields FIELDS, operators OPS, windows WINDOWS. Canonical form: neg(neg(x)) -> x, neg pulled out
 of linear operators, commutative arguments sorted, x op x rejected, and at the root an outermost
@@ -644,7 +645,7 @@ class Book:
             self.uL = np.where(self.known_long, ((p1 - p0) - fee * (p0 + p1) - f) / p0, 0.0)
             self.uS = np.where(self.known_short, (-(p1 - p0) - fee * (p0 + p1) + f) / p0, 0.0)
             if self.fees == V.TURNOVER:                       # per unit of entry notional, fees apart
-                self.fee, self.p0, self.rel = fee, p0, p1 / p0
+                self.fee, self.rel, self.fell = fee, p1 / p0, p1 <= p0
                 self.gL = np.where(self.known_long, ((p1 - p0) - f) / p0, 0.0)
                 self.gS = np.where(self.known_short, (-(p1 - p0) + f) / p0, 0.0)
 
@@ -653,15 +654,12 @@ class Book:
         D, P, _ = longs.shape
         risk = self.risk
         stay_long, stay_short = np.zeros_like(longs), np.zeros_like(shorts)      # carried in from period p-1
-        stay_long[:, 1:], stay_short[:, 1:] = longs[:, 1:] & longs[:, :-1], shorts[:, 1:] & shorts[:, :-1]
+        stay_long[:, 1:] = longs[:, 1:] & longs[:, :-1]
+        # A short is carried only at a new low of its spell. Every carried step is at a new low, so the spell
+        # low is the open of the period before: the boundary open must not be above it, or the leg re-margins.
+        stay_short[:, 1:] = shorts[:, 1:] & shorts[:, :-1] & self.fell[:-1]
         known_long, known_short = longs & self.known_long, shorts & self.known_short
-        exposure = V.spell_exposure(valid & booked[:, None], self.p0, risk.peak)  # draw independent
         booked_idx = np.flatnonzero(booked).tolist()
-        if exposure.any():                                    # the first open of each draw's short spells
-            first = np.full(longs[:, 0].shape, np.inf)
-            for p in booked_idx:
-                first = np.where(stay_short[:, p], first, self.p0[p])
-                known_short[:, p] &= ~(stay_short[:, p] & (risk.peak[p] >= 2 * first))
         funding_checks = booked & (valid & risk.high_funding).any(-1)
         for i in np.flatnonzero(funding_checks):
             failed = risk.cash_exceeded(i, longs[:, i], shorts[:, i])
@@ -705,7 +703,7 @@ class Book:
                 ruined |= live & (eq <= 0)
         res = dict(net=np.where(inc, np.nan, eq - self.capital), known=total, legs=legs, periods=periods,
                    unknown=unk, ruined=ruined, incomplete=inc)
-        uncertain = valid & (~self.known_long | ~self.known_short | exposure)
+        uncertain = valid & (~self.known_long | ~self.known_short)          # as full rotation: no new unknown
         res["can_stop"] = not funding_checks.any() and not (booked & uncertain.any(-1)).any()
         return res
 
