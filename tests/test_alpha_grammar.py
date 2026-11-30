@@ -1,4 +1,4 @@
-"""Alpha grammar: typed enumeration, canonical identity, each rule's book equality, shards, factory end to end."""
+"""Alpha grammar: typed enumeration, canonical identity, bit-exact rules, shards, factory end to end."""
 
 import io
 import json
@@ -24,7 +24,7 @@ SMALL = dict(fields=("ret_1h", "log_qvol"), windows=(24,))
 RAW = ((("ret_24h", "log_qvol"), (6, 24), 2), (("ret_1h",), (24,), 3))        # alphabets small enough to list raw
 RAW_FULL = (("ret_1h", "funding_rate_last"), (24,), 3)                       # 232,276 raw trees, opt-in
 FULL = pytest.mark.skipif(not os.environ.get("QF_ALPHA_GRAMMAR_FULL"), reason="opt-in: about a minute")
-Q, MIN_N, TOL = 0.2, 6, 1e-9
+Q, MIN_N = 0.2, 6
 
 
 # ---------------------------------------------------------------- an independent reference
@@ -62,7 +62,7 @@ def _reference(fields, windows, max_depth):
         if A.depth(normal) <= max_depth:
             forms[G.text(normal)] = A.depth(normal)
             if hits and A.depth(node) <= max_depth:
-                folded[G.text(G.canonical(node))] = hits[0]
+                folded[G.text(A.canonical(node))] = hits[0]
     return forms, sorted(folded.items())
 
 
@@ -76,33 +76,37 @@ def market():
     ms, opn, close, qvol, funding = V.synthetic(T=1100, N=30, seed=5)
     close = close.copy()
     close[np.random.default_rng(6).random(close.shape) < 0.01] = np.nan     # the cross-section size moves hourly
-    return A.Panel(ms, opn, close, qvol, funding), V.eligible(opn, qvol), range(400, 1076, 24)
+    return A.Panel(ms, opn, close, qvol, funding), V.eligible(opn, qvol), 400
 
 
-def _books(market, expr):
-    """Per rebalance row: the book vec_panel_screen.book takes, and whether the scores decide it. They do
-    not when the scores tie across a quantile edge, or all tie, within TOL of the signal's largest value:
-    the engine then orders the tied coins by floating-point rounding."""
-    panel, ok, rows = market
-    S = panel.eval(expr)
-    used = np.where(ok & np.isfinite(S), np.abs(S), 0.0)[list(rows)]
-    gap, out = TOL * used.max(), []
-    for r in rows:
-        v = np.sort(S[r][ok[r] & np.isfinite(S[r])])
-        n = v.size
-        k = max(1, int(np.floor(n * Q)))
-        decided = n < MIN_N or 2 * k > n or bool(v[-1] - v[0] > gap and v[k] - v[k - 1] > gap
-                                                 and v[n - k] - v[n - k - 1] > gap)
-        b = V.book(S[r], ok[r], Q, MIN_N)
-        out.append((None if b is None else (sorted(b[0].tolist()), sorted(b[1].tolist())), decided))
-    return out
+def _discrete(T=400, N=6):
+    """Values that tie exactly: whole quote volumes and prices on a half tick, so returns tie and are often 0."""
+    rng = np.random.default_rng(2)
+    qvol = (100000 + 1000 * rng.integers(-5, 6, (T, N))).astype(float)
+    close = np.maximum(100 + rng.integers(-3, 4, (T, N)).cumsum(0) * 0.5, 50)
+    ms = np.arange(T, dtype=np.int64) * V.HOUR
+    funding = [(ms[::8], np.full(len(ms[::8]), 1e-4), close[::8, j]) for j in range(N)]
+    return A.Panel(ms, close, close, qvol, funding), V.eligible(close, qvol), min(120, T // 2)
 
 
-def _compare(market, one, two):
-    """(rows that both forms' scores decide, of those the rows whose books differ, rows that differ at all)."""
-    a, b = _books(market, one), _books(market, two)
-    decided = [x[0] == y[0] for x, y in zip(a, b) if x[1] and y[1]]
-    return len(decided), decided.count(False), sum(x[0] != y[0] for x, y in zip(a, b))
+@pytest.fixture(scope="module")
+def discrete():
+    return _discrete()
+
+
+def _books(panel, expr):
+    """The book vec_panel_screen.book takes on every row from the panel's first usable one."""
+    p, ok, start = panel
+    S = p.eval(expr)
+    taken = (V.book(S[r], ok[r], Q, MIN_N) for r in range(start, S.shape[0]))
+    return [None if b is None else [b[0].tolist(), b[1].tolist()] for b in taken]
+
+
+def _identical(panel, one, two):
+    """The eligible coins in the same order with the same ties on every row, and the identical book on every row."""
+    p, ok, start = panel
+    a, b = (np.where(ok, p.eval(e), np.nan)[start:] for e in (one, two))
+    return np.array_equal(A.cs_rank(a), A.cs_rank(b), equal_nan=True) and _books(panel, one) == _books(panel, two)
 
 
 # ---------------------------------------------------------------- vocabulary and typing
@@ -132,11 +136,11 @@ def test_family_comes_from_the_fields_read_by_one_table():
             ({"funding_rate_last", "log_qvol", "ret_1h"}, "funding", "funding")):
         assert (G.family_of(fields), G.family_of(fields, True)) == (plain, mirror)
     every = dict(include_templates=True)                                     # counts that no template list moves
-    assert {f: G.count(f, 1, **every) for f in A.FAMILIES} == dict(momentum=48, reversal=48, volume_price=48,
-                                                                    volatility=84, funding=132, liquidity=60)
+    assert {f: G.count(f, 1, **every) for f in A.FAMILIES} == dict(momentum=52, reversal=52, volume_price=64,
+                                                                    volatility=100, funding=164, liquidity=68)
     assert [x.expr for x in G.shard("funding", 0, 4, **every)] == [
         "funding_rate_last", "neg(funding_rate_last)", "ts_mean(funding_rate_last,6)",
-        "neg(rank_mul(funding_rate_last,log_qvol))"]
+        "neg(rank_div(ret_1h,neg(funding_rate_last)))"]
 
 
 def test_sign_is_typed_out_exactly_where_it_cannot_be_negative(market):
@@ -197,8 +201,7 @@ def test_enumeration_is_exactly_the_normal_forms_of_every_raw_typed_tree(key):
     got = {x.expr: int(x.template[-1]) for x in G.expressions(depth, fields=fields, windows=windows,
                                                               include_templates=True)}
     assert got == forms and len(got) > 2500
-    expected = set(G.RULES) - ({"linear_order"} if len(windows) < 2 else set())      # it needs two windows
-    assert {rule for _, rule in folded} == expected                         # every rule folds something here
+    assert {rule for _, rule in folded} == set(G.RULES)                      # every rule folds something here
     assert not {expr for expr, _ in folded} & set(got)
 
 
@@ -206,13 +209,13 @@ def test_default_enumeration_has_no_duplicate_and_no_template():
     templates = {a.expr for a in A.enumerate_expressions()}
     kept = {G.text(G.normalize(e)) for e in templates}                       # 112 templates, 112 normal forms
     shallow = [x.expr for x in G.expressions(2)]                             # all of depth <= 2
-    assert len(shallow) == G.count(None, 2) == 108054 - len(kept) == len(set(shallow))
+    assert len(shallow) == G.count(None, 2) == 156498 - len(kept) == len(set(shallow))
     assert {G.text(A.canonical(e)) for e in shallow} == set(shallow)
     assert len(kept) == len(templates) > 100 and not (templates | kept) & set(shallow)
     assert {x.expr for x in G.expressions(2, include_templates=True)} - set(shallow) == kept
     g = G.grammar(3)
-    assert g.templates_skipped == len(kept) and g.count() == 2406906 - len(kept)
-    assert g.count(None, 3) - g.count(None, 2) == 2298852
+    assert g.templates_skipped == len(kept) and g.count() == 2701682 - len(kept)
+    assert g.count(None, 3) - g.count(None, 2) == 2545184
     t = {c: g.t[c].astype(np.int64) for c in ("kind", "win", "a", "na", "b", "nb")}
     assert max(t["win"].max(), t["b"].max() + 1) < 1 << 12 and t["a"].max() < 1 << 28
     row = t["kind"] << 56 | t["win"] << 44 | t["a"] << 15 | t["na"] << 14 | t["b"] + 1 << 1 | t["nb"]
@@ -232,7 +235,7 @@ def test_full_default_enumeration_to_depth_3_is_canonical_and_distinct():
     for x in G.expressions(3):
         assert G.text(A.canonical(x.expr)) == x.expr
         seen.add(x.expr)
-    assert len(seen) == G.count() == 2406906 - G.grammar(3).templates_skipped
+    assert len(seen) == G.count() == 2701682 - G.grammar(3).templates_skipped
 
 
 def test_max_lookback_and_max_depth_bound_the_enumeration():
@@ -276,7 +279,7 @@ def test_cli_counts_per_family_per_depth():
         assert G.main(["--count", "--max-depth", "2", "--include-templates"]) == 0
     out = json.loads(buf.getvalue())
     assert out["schema"] == "QF_ALPHA_GRAMMAR_V1" and out["qualification"] == "NOT_GRANTED"
-    assert out["depth"] == {"0": 10, "1": 410, "2": 107634} and out["total"] == 108054
+    assert out["depth"] == {"0": 10, "1": 490, "2": 155998} and out["total"] == 156498
     assert set(out["families"]) == set(A.FAMILIES) and out["templates_skipped"] == 0
     assert all(sum(v.values()) == G.count(f, 2, include_templates=True) for f, v in out["families"].items())
     for argv in ([], ["--count", "--shard", "funding", "0"], ["--shard", "carry", "0"]):
@@ -284,61 +287,80 @@ def test_cli_counts_per_family_per_depth():
             G.main(argv)
 
 
-# ---------------------------------------------------------------- the rules: same book, shown
+# ---------------------------------------------------------------- the rules: the same bits, shown
 
 INSTANCES = {
-    # rule: (folded form, kept form, books identical on every row and not only where the scores decide)
-    "rank_of_rank": [("rank_mul(cs_rank(ret_1h),log_qvol)", "rank_mul(log_qvol,ret_1h)", True),
+    # rule: (folded form, kept form)
+    "rank_of_rank": [("rank_mul(cs_rank(ret_1h),log_qvol)", "rank_mul(log_qvol,ret_1h)"),
                      ("rank_div(neg(cs_rank(log_qvol)),cs_rank(ts_rank(ret_1h,24)))",
-                      "rank_div(neg(log_qvol),ts_rank(ret_1h,24))", True),
-                     ("ts_std(cs_rank(neg(cs_rank(ret_24h))),24)", "ts_std(cs_rank(neg(ret_24h)),24)", True)],
-    "ts_rank_neg": [("ts_rank(neg(ret_24h),72)", "neg(ts_rank(ret_24h,72))", True),
-                    ("rank_mul(ts_rank(neg(ret_1h),24),rvol_24h)", "rank_mul(neg(ts_rank(ret_1h,24)),rvol_24h)", True),
-                    ("ts_std(ts_rank(neg(log_qvol),24),6)", "ts_std(ts_rank(log_qvol,24),6)", False),
-                    ("ts_mean(ts_rank(neg(ret_1h),24),24)", "neg(ts_mean(ts_rank(ret_1h,24),24))", False),
-                    ("ts_rank(ts_rank(neg(ret_1h),24),24)", "neg(ts_rank(ts_rank(ret_1h,24),24))", False),
-                    ("ts_corr(ts_rank(neg(ret_1h),24),log_qvol,24)", "neg(ts_corr(log_qvol,ts_rank(ret_1h,24),24))",
-                     False)],
-    "rank_div_flip": [("rank_div(ts_mean(ret_1h,24),rvol_24h)", "neg(rank_div(rvol_24h,ts_mean(ret_1h,24)))", False),
-                      ("neg(rank_div(ret_24h,log_qvol))", "rank_div(log_qvol,ret_24h)", False)],
-    "rank_div_self": [("rank_div(ret_24h,neg(ret_24h))", "ret_24h", True),
-                      ("rank_div(neg(log_qvol),log_qvol)", "neg(log_qvol)", True),
-                      ("ts_std(cs_rank(rank_div(ret_1h,neg(ret_1h))),24)", "ts_std(cs_rank(ret_1h),24)", True)],
-    "linear_order": [("delta(delta(ret_24h,24),6)", "delta(delta(ret_24h,6),24)", False),
-                     ("delta(delta(ret_1h,72),6)", "delta(delta(ret_1h,6),72)", False),
-                     ("ts_std(delta(delta(log_qvol,72),24),24)", "ts_std(delta(delta(log_qvol,24),72),24)", False)],
-    "rank_neg_linear": [("ts_mean(cs_rank(neg(ret_1h)),24)", "neg(ts_mean(cs_rank(ret_1h),24))", False),
-                        ("delta(cs_rank(neg(log_qvol)),6)", "neg(delta(cs_rank(log_qvol),6))", False),
-                        ("ts_mean(delta(cs_rank(neg(ret_24h)),6),24)", "neg(ts_mean(delta(cs_rank(ret_24h),6),24))",
-                         False)],
+                      "rank_div(neg(log_qvol),ts_rank(ret_1h,24))"),
+                     ("ts_std(cs_rank(neg(cs_rank(ret_24h))),24)", "ts_std(cs_rank(neg(ret_24h)),24)")],
+    "rank_div_self": [("rank_div(ret_24h,neg(ret_24h))", "ret_24h"),
+                      ("rank_div(neg(log_qvol),log_qvol)", "neg(log_qvol)"),
+                      ("ts_std(cs_rank(rank_div(ret_1h,neg(ret_1h))),24)", "ts_std(cs_rank(ret_1h),24)")],
+    "ts_rank_neg": [("ts_rank(neg(ret_24h),72)", "neg(ts_rank(ret_24h,72))"),
+                    ("rank_mul(ts_rank(neg(ret_1h),24),rvol_24h)", "rank_mul(neg(ts_rank(ret_1h,24)),rvol_24h)"),
+                    ("ts_rank(ts_rank(neg(log_qvol),6),24)", "neg(ts_rank(ts_rank(log_qvol,6),24))"),
+                    ("ts_std(cs_rank(ts_rank(neg(log_qvol),6)),6)", "ts_std(cs_rank(neg(ts_rank(log_qvol,6))),6)"),
+                    ("ts_std(ts_rank(ts_rank(neg(ret_1h),6),6),6)", "ts_std(ts_rank(neg(ts_rank(ret_1h,6)),6),6)")],
 }
-NOT_RULES = (
-    # look redundant and are not: the same comparison separates them
-    ("ts_mean(ts_mean(ret_1h,24),24)", "ts_mean(ret_1h,24)"),                # same operator and window, nested
-    ("ts_std(ts_std(ret_1h,24),24)", "ts_std(ret_1h,24)"),
-    ("ts_std(rank_div(log_qvol,ret_1h),24)", "ts_std(rank_div(ret_1h,log_qvol),24)"),   # the flip holds at the root
-    ("rank_mul(ret_24h,neg(ret_24h))", "ret_24h"),                           # not monotone
+TWO_QUESTIONS = (
+    # equal in real arithmetic only, so each side is enumerated; True: their books differ on the discrete panel
+    ("delta(ts_mean(log_qvol,6),6)", "ts_mean(delta(log_qvol,6),6)", False),
+    ("ts_mean(ts_mean(log_qvol,24),6)", "ts_mean(ts_mean(log_qvol,6),24)", False),
+    ("delta(delta(log_qvol,24),6)", "delta(delta(log_qvol,6),24)", False),
+    ("rank_div(ret_1h,log_qvol)", "neg(rank_div(log_qvol,ret_1h))", False),
+    ("ts_mean(cs_rank(neg(log_qvol)),6)", "neg(ts_mean(cs_rank(log_qvol),6))", True),
+    ("delta(cs_rank(neg(ret_1h)),6)", "neg(delta(cs_rank(ret_1h),6))", True),
+    ("delta(ts_rank(neg(log_qvol),6),6)", "neg(delta(ts_rank(log_qvol,6),6))", True),
+    ("ts_std(ts_rank(neg(log_qvol),24),6)", "ts_std(ts_rank(log_qvol,24),6)", False),
+    ("ts_mean(ts_rank(neg(ret_1h),24),24)", "neg(ts_mean(ts_rank(ret_1h,24),24))", False),
+    ("ts_corr(log_qvol,ts_rank(neg(ret_1h),24),24)", "neg(ts_corr(log_qvol,ts_rank(ret_1h,24),24))", False),
+    ("ts_rank(delta(ts_rank(neg(log_qvol),6),6),6)", "neg(ts_rank(delta(ts_rank(log_qvol,6),6),6))", True),
 )
 
 
 @pytest.mark.parametrize("rule", sorted(G.RULES))
-def test_each_rule_folds_two_forms_with_the_same_book(market, rule):
-    assert set(INSTANCES) == set(G.RULES) and len(G.RULES[rule]) == 3
-    for folded, kept, everywhere in INSTANCES[rule]:
+def test_each_rule_folds_two_forms_that_take_the_identical_book_on_every_row(market, discrete, rule):
+    assert set(INSTANCES) == set(G.RULES) == {"rank_of_rank", "rank_div_self", "ts_rank_neg"}
+    for folded, kept in INSTANCES[rule]:
         assert G.text(A.canonical(folded)) != G.text(A.canonical(kept))      # canonical alone keeps both
         assert G.prefilter(folded) == rule and G.prefilter(kept) is None
         assert G.text(G.normalize(folded)) == G.text(A.canonical(kept))
-        decided, differ, differ_anywhere = _compare(market, folded, kept)
-        assert decided >= (20 if everywhere else 10) and differ == 0, (folded, kept)
-        assert not everywhere or differ_anywhere == 0, (folded, kept)
-        booked = [b for b, _ in _books(market, kept) if b is not None]
-        assert len(booked) >= 20 and len({str(b) for b in booked}) > 10       # a real, varying book
+        for panel in (market, discrete):
+            assert _identical(panel, folded, kept), (folded, kept)           # every row, no tie set aside
+            booked = [b for b in _books(panel, kept) if b is not None]
+            assert len(booked) >= 200 and len({str(b) for b in booked}) > 10  # a real, varying book
 
 
-def test_a_mean_is_never_swapped_with_a_difference_or_another_mean():
-    # GPT 7280962164 on #946: ts_mean returns the last row on a window the evaluator finds constant, so it is
-    # not linear there. A jump to a plateau with ripples of 2e-5 that rise across coins for five rows and fall
-    # on the sixth makes the two orders of delta and ts_mean rank the six coins in exactly opposite order.
+def test_a_spread_sample_of_everything_the_rules_fold_is_identical_on_every_row(market, discrete):
+    per_rule = {rule: [] for rule in G.RULES}
+    for key in RAW:
+        for expr, rule in _reference(*key)[1]:
+            per_rule[rule].append(expr)
+    for rule, exprs in per_rule.items():
+        assert len(exprs) >= 60, rule
+        for expr in exprs[::len(exprs) // 20][:20]:
+            kept = G.text(G.normalize(expr))
+            assert kept != expr and G.prefilter(kept) is None
+            assert _identical(market, expr, kept) and _identical(discrete, expr, kept), (rule, expr, kept)
+
+
+def test_forms_equal_only_in_real_arithmetic_stay_two_questions(discrete):
+    g = G.grammar(3, fields=("ret_1h", "log_qvol"), windows=(6, 24), include_templates=True)
+    for one, two, differs in TWO_QUESTIONS:
+        for expr in (one, two):
+            assert G.prefilter(expr) is None and G.text(G.normalize(expr)) == expr and g.holds(expr), expr
+        assert one != two and (not differs or _books(discrete, one) != _books(discrete, two)), (one, two)
+    for absent in ("ts_rank(neg(log_qvol),6)", "rank_div(ret_1h,neg(ret_1h))", "ts_mean(sign(log_qvol),6)",
+                   "rank_mul(log_qvol,cs_rank(ret_1h))", "ts_rank(log_qvol,72)", "ts_rank(ts_rank(log_qvol,6),6))"):
+        assert not g.holds(absent), absent
+
+
+def test_counterexample_a_mean_is_not_linear_on_a_window_it_finds_constant():
+    # GPT 7280962164 on #946: ts_mean returns the last row on a window the evaluator finds constant. A jump to a
+    # plateau with ripples of 2e-5 that rise across coins for five rows and fall on the sixth makes the two
+    # orders of delta and ts_mean rank the six coins in exactly opposite order.
     x = np.ones((19, 6))
     x[7:] = 20
     x[13:18] += np.arange(6) * 2e-5
@@ -346,39 +368,55 @@ def test_a_mean_is_never_swapped_with_a_difference_or_another_mean():
     a, b = A.delta(A.ts_mean(x, 6), 6)[-1], A.ts_mean(A.delta(x, 6), 6)[-1]
     assert np.argsort(a).tolist() == np.argsort(b)[::-1].tolist() == [5, 4, 3, 2, 1, 0]
     assert np.diff(np.sort(a)).min() > 1e-6 and np.diff(np.sort(b)).min() > 1e-6     # no tie decides it
-    for one, two in (("delta(ts_mean(log_qvol,6),6)", "ts_mean(delta(log_qvol,6),6)"),
-                     ("ts_mean(ts_mean(log_qvol,24),6)", "ts_mean(ts_mean(log_qvol,6),24)"),
-                     ("ts_std(delta(ts_mean(rvol_24h,6),24),24)", "ts_std(ts_mean(delta(rvol_24h,24),6),24)")):
-        assert G.prefilter(one) is None and G.prefilter(two) is None
-        assert G.text(G.normalize(one)) == one != G.text(G.normalize(two)) == two
-    both = {x.expr for x in G.expressions(2, fields=("log_qvol",), windows=(6, 24), include_templates=True)}
-    assert {"delta(ts_mean(log_qvol,6),6)", "ts_mean(delta(log_qvol,6),6)", "ts_mean(ts_mean(log_qvol,24),6)",
-            "ts_mean(ts_mean(log_qvol,6),24)", "delta(delta(log_qvol,6),24)"} <= both
-    assert "delta(delta(log_qvol,24),6)" not in both                       # the one swap that is still folded
 
 
-def test_the_book_comparison_separates_forms_that_no_rule_folds(market):
-    for one, two in NOT_RULES:
-        assert G.prefilter(one) is None and G.prefilter(two) is None
-        assert _compare(market, one, two)[1] >= 5, (one, two)                # on rows the scores decide
+def test_counterexample_a_rank_above_turns_the_last_bit_into_a_rank_step():
+    # Main 7283312727 on #946, on the real Panel / eligible / book path: six coins, 48 hours, whole quote volumes.
+    # ts_rank(-x) = 7/6 - ts_rank(x) holds exactly, but through the delta the constant leaves a last-bit
+    # difference; ranks tie exactly, so the outer ts_rank ranks them differently and the books differ.
+    T, N = 48, 6
+    qvol = (100000 + 1000 * np.random.default_rng(2).integers(-5, 6, (T, N))).astype(float)
+    close, ms = np.full((T, N), 100.0), np.arange(T, dtype=np.int64) * V.HOUR
+    funding = [(np.zeros(0, np.int64), np.zeros(0), np.zeros(0))] * N
+    panel = (A.Panel(ms, close, close, qvol, funding), V.eligible(close, qvol), 24)
+    one, two = "ts_rank(delta(ts_rank(neg(log_qvol),6),6),6)", "neg(ts_rank(delta(ts_rank(log_qvol,6),6),6))"
+    a, b = _books(panel, one), _books(panel, two)
+    assert [24 + i for i, (x, y) in enumerate(zip(a, b)) if x != y] == [25, 35, 36]
+    assert (a[12], b[12]) == ([[4], [3]], [[2], [3]])                        # hour 36: long 4 against long 2
+    for expr, top in ((one, [10, 11]), (two, [-3, -2])):                     # the cut is a whole rank step, 1/12
+        assert np.sort(panel[0].eval(expr)[36] * 12).round(9).tolist()[-2:] == top
+    inner = panel[0].eval("delta(ts_rank(neg(log_qvol),6),6)") - panel[0].eval("neg(delta(ts_rank(log_qvol,6),6))")
+    assert 0 < np.nanmax(np.abs(inner)) <= 2.0 ** -52 and (inner[np.isfinite(inner)] != 0).sum() == 107
+    listed = {x.expr for x in G.expressions(3, fields=("log_qvol",), windows=(6,))}
+    assert {one, two, "neg(delta(ts_rank(log_qvol,6),6))", "delta(ts_rank(neg(log_qvol),6),6)"} <= listed
+    assert G.prefilter(one) is None and G.prefilter(two) is None
 
 
-def test_a_spread_sample_of_everything_the_rules_fold_keeps_its_book(market):
-    per_rule = {rule: [] for rule in G.RULES}
-    for key in RAW:
-        for expr, rule in _reference(*key)[1]:
-            per_rule[rule].append(expr)
-    compared = exact = 0
-    for rule, exprs in per_rule.items():
-        assert len(exprs) >= (4 if rule == "linear_order" else 30), rule     # two deltas, two windows: 4 forms
-        for expr in exprs[::max(1, len(exprs) // 30)][:30]:
-            kept = G.text(G.normalize(expr))
-            assert kept != expr and G.prefilter(kept) is None
-            decided, differ, differ_anywhere = _compare(market, expr, kept)
-            assert differ == 0, (rule, expr, kept)
-            compared += decided
-            exact += differ_anywhere == 0
-    assert compared > 3000 and exact >= 120                                  # of 180 pairs; the rest differ on ties
+def test_counterexample_a_sign_above_turns_the_last_bit_into_a_whole_step(discrete):
+    # Main on #946, third counterexample: two differences in either order differ in the last bit around an
+    # exact zero, and sign makes that a step of 1, a mean over six of them a step of 1/6.
+    one = "ts_mean(sign(delta(delta(cs_rank(log_qvol),24),6)),6)"
+    two = "ts_mean(sign(delta(delta(cs_rank(log_qvol),6),24)),6)"
+    a, b = discrete[0].eval(one), discrete[0].eval(two)
+    fin = np.isfinite(a) & np.isfinite(b)
+    assert (int(fin.sum()), int((a[fin] != b[fin]).sum())) == (2184, 96)
+    assert abs(np.abs(a[fin] - b[fin]).max() - 1 / 6) < 1e-12
+    assert sum(x != y for x, y in zip(_books(discrete, one), _books(discrete, two))) == 5
+    g = G.Grammar(5, fields=("log_qvol",), windows=(6, 24))
+    assert g.holds(one) and g.holds(two) and G.prefilter(one) is None and G.prefilter(two) is None
+
+
+def test_the_rewrites_of_alpha_factory_canonical_are_the_same_bits(market, discrete):
+    # exact negation of every term and sum, squares of negated terms, commutative products, a rank of a rank
+    for one, two in (("neg(neg(ret_1h))", "ret_1h"), ("ts_mean(neg(ret_1h),24)", "neg(ts_mean(ret_1h,24))"),
+                     ("ts_mean(neg(funding_rate_last),24)", "neg(ts_mean(funding_rate_last,24))"),
+                     ("delta(neg(log_qvol),6)", "neg(delta(log_qvol,6))"), ("ts_std(neg(ret_1h),24)", "ts_std(ret_1h,24)"),
+                     ("sign(neg(ret_1h))", "neg(sign(ret_1h))"), ("cs_rank(cs_rank(ret_1h))", "cs_rank(ret_1h)"),
+                     ("ts_corr(neg(ret_1h),log_qvol,24)", "neg(ts_corr(ret_1h,log_qvol,24))"),
+                     ("ts_corr(log_qvol,ret_1h,24)", "ts_corr(ret_1h,log_qvol,24)"),
+                     ("rank_mul(log_qvol,ret_1h)", "rank_mul(ret_1h,log_qvol)")):
+        for panel in (market[0], discrete[0]):
+            assert np.array_equal(panel.eval(one), panel.eval(two), equal_nan=True), (one, two)
 
 
 # ---------------------------------------------------------------- into the factory, unchanged
@@ -395,27 +433,3 @@ def test_a_shard_of_100_runs_through_the_factory_end_to_end():
     assert len({r["id"] for r in out["rows"]}) == 100 == out["counts"]["complete"]
     ids = out["effective_ids"]
     assert len(set(ids)) == len(ids) == 100 - out["counts"]["redundant"] > 20
-
-
-def test_a_rule_that_rounds_never_folds_below_a_rank_that_reads_the_rounding():
-    # Main 7283312727 on #946: whole quote volumes tie inside a ts_rank; through a delta the constant of
-    # ts_rank(-x) = 7/6 - ts_rank(x) rounds differently, the outer ts_rank splits the tie and the book
-    # changes on rows the scores decide. Both forms are now questions of their own.
-    T, N = 48, 6
-    qvol = (100000 + 1000 * np.random.default_rng(2).integers(-5, 6, (T, N))).astype(float)
-    close = 100 * np.exp(np.cumsum(np.random.default_rng(3).normal(0, 0.01, (T, N)), 0))
-    panel, ok = A.Panel(np.arange(T) * 3_600_000, close, close, qvol, np.zeros((T, N))), V.eligible(close, qvol)
-    one, two = "ts_rank(delta(ts_rank(neg(log_qvol),6),6),6)", "neg(ts_rank(delta(ts_rank(log_qvol,6),6),6))"
-    books = [[V.book(panel.eval(e)[r], ok[r], Q, MIN_N) for r in range(24, T)] for e in (one, two)]
-    assert sum(str(a) != str(b) for a, b in zip(*books)) >= 3
-    for kept in (one, two, "ts_rank(delta(delta(log_qvol,24),6),6)", "ts_rank(delta(delta(log_qvol,6),24),6)",
-                 "rank_mul(log_qvol,ts_mean(cs_rank(neg(ret_1h)),24))", "ts_rank(ts_std(ts_rank(neg(log_qvol),6),6),6)"):
-        assert G.prefilter(kept) is None and G.text(G.normalize(kept)) == kept, kept
-    deep = {x.expr for x in G.expressions(3, fields=("log_qvol",), windows=(6,))}
-    assert {one, two} <= deep
-    # still folded where only the root reads the rounding, or where the rank reads an exact mirror
-    for folded, kept in (("delta(ts_rank(neg(log_qvol),6),6)", "neg(delta(ts_rank(log_qvol,6),6))"),
-                         ("ts_rank(ts_rank(neg(log_qvol),6),6)", "neg(ts_rank(ts_rank(log_qvol,6),6))"),
-                         ("cs_rank(delta(ts_rank(neg(log_qvol),6),6))", "neg(delta(ts_rank(log_qvol,6),6))"),
-                         ("delta(delta(log_qvol,24),6)", "delta(delta(log_qvol,6),24)")):
-        assert G.text(G.normalize(folded)) == kept and G.prefilter(folded) is not None, folded
