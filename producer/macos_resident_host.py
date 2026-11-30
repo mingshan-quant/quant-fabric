@@ -440,7 +440,7 @@ class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','coarse_blocks'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -463,6 +463,8 @@ class PublicPIT:
         and len(set(symbols))==len(symbols),'pit_host_day_policy')
    self.daily_start=date.fromisoformat(start)
    self.daily_sha=sha(wire(self.daily))
+  self.screen_feed=self.daily
+  self.screen_feed_sha=self.daily_sha if self.daily is not None else None
   self.state=state
   self.persist=persist
   self.permitted=permitted
@@ -471,7 +473,15 @@ class PublicPIT:
   self.coarse=None
   if 'closed_day_screen' in policy:
    need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
-   try:self.screen=ClosedDayPanel(policy['closed_day_screen'],self.root,call,permitted)
+   try:
+    if 'closed_day_screen_feed' in policy:
+     feed=policy['closed_day_screen_feed']
+     need(type(feed)is dict and set(feed)=={'start_utc','symbols'}
+          and type(feed['start_utc'])is str and date.fromisoformat(feed['start_utc']).isoformat()==feed['start_utc']
+          and feed['start_utc']>=self.daily['start_utc'] and type(feed['symbols'])is list and bool(feed['symbols'])
+          and self.daily['symbols'][:len(feed['symbols'])]==feed['symbols'],'pit_panel_feed_prefix')
+     self.screen_feed,self.screen_feed_sha=feed,sha(wire(feed))
+    self.screen=ClosedDayPanel(policy['closed_day_screen'],self.root,call,permitted)
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
   if 'coarse_blocks' in policy:
@@ -480,20 +490,60 @@ class PublicPIT:
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
 
+ def screen_members_complete(self,statuses):
+  return all(statuses.get(s,{}).get('state')=='ACQUIRED' for s in self.screen_feed['symbols'])
+
+ def next_subset_screen(self,prior,old,now):
+  # The acquisition frontier advances consecutively. A date at/below it is
+  # complete only if it cleared the collector's gap list or the collector
+  # separately verified all the screen symbols on that specific gap date.
+  cursor=self.closed_day_cursor(prior)
+  if cursor.get('screen_feed_sha256')!=self.screen_feed_sha:return None
+  first=date.fromisoformat(self.screen_feed['start_utc'])-timedelta(days=1)
+  progress=old.get('progress') or {}
+  if 'through' in progress:through=date.fromisoformat(progress['through'])
+  elif old.get('day'):
+   through=date.fromisoformat(old['day'])-timedelta(days=0 if old.get('receipt') else 1)
+  else:through=first
+  ahead=set(progress.get('published_ahead',()))
+  retry=dict(progress.get('retry_at',{}))
+  gaps=set(cursor['gaps'])-set(cursor.get('screen_ready_gaps',()))
+  day=through+timedelta(days=1)
+  while day.isoformat()<=cursor['frontier']:
+   key=day.isoformat()
+   if key not in gaps and key not in ahead and now>=retry.get(key,0):
+    return key,through,ahead,retry
+   day+=timedelta(days=1)
+  return None
+
  def screen_completed_day(self,prior,now):
   if self.screen is None:return
-  daily=prior.get('closed_day_complete') or prior.get('closed_day') or {}
-  if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
   old=prior.get('closed_day_screen') or {}
-  if (old.get('day')==daily['day'] and old.get('scope_sha256')==self.screen.identity
-      and old.get('feed_sha256')==self.daily_sha
-      and (old.get('receipt') or now<old.get('next_at',0))):
-   return
-  try:observed=self.screen.observe(daily,self.daily)
+  same_screen=old.get('scope_sha256')==self.screen.identity and old.get('feed_sha256')==self.screen_feed_sha
+  if self.screen_feed_sha==self.daily_sha:
+   daily=prior.get('closed_day_complete') or prior.get('closed_day') or {}
+   if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
+  else:
+   item=self.next_subset_screen(prior,old if same_screen else {},now)
+   if item is None:return
+   day,through,ahead,retry=item
+   daily=dict(day=day,complete=True,policy_sha256=self.screen_feed_sha,
+              symbols={s:{'state':'ACQUIRED'} for s in self.screen_feed['symbols']})
+  if (same_screen and old.get('day')==daily['day']
+      and (old.get('receipt') or now<old.get('next_at',0))):return
+  try:observed=self.screen.observe(daily,self.screen_feed)
   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
-   observed=dict(day=daily['day'],scope_sha256=self.screen.identity,feed_sha256=self.daily_sha,
+   observed=dict(day=daily['day'],scope_sha256=self.screen.identity,feed_sha256=self.screen_feed_sha,
                  status='SCREEN_UNAVAILABLE',reason=str(error)[:160])
   if 'receipt' not in observed:observed['next_at']=now+self.policy['interval_seconds']
+  if self.screen_feed_sha!=self.daily_sha:
+   if 'receipt' in observed:
+    retry.pop(day,None);ahead.add(day)
+    while (through+timedelta(days=1)).isoformat() in ahead:
+     through+=timedelta(days=1);ahead.remove(through.isoformat())
+   else:retry[day]=observed['next_at']
+   if same_screen and old.get('day','')>day:observed=dict(old)
+   observed['progress']=dict(through=through.isoformat(),published_ahead=sorted(ahead),retry_at=retry)
   self.save(closed_day_screen=observed)
 
  def manifest(self):
@@ -588,12 +638,24 @@ class PublicPIT:
     need(type(venue_wait)is int and venue_wait>=0 and not complete,'pit_host_day_throttle')
    if self.daily is not None and requested['policy_sha256']==self.daily_sha:
     cursor=self.closed_day_cursor(prior)
-    if throttled is None:
+    # A venue throttle still sets next_at for the whole collector. Once it
+    # expires, a hole restricted to extra symbols must not pin the core cohort
+    # to an old day. Keep the hole for the very same bounded retry lane.
+    extra_gap=(not complete and self.screen_feed_sha!=self.daily_sha
+               and self.screen_members_complete(daily['symbols']))
+    if throttled is None or extra_gap:
      day=daily['day']
      retry=day in cursor['gaps']
      gaps=[old for old in cursor['gaps'] if old!=day]
      if not complete:gaps.append(day)
-     cursor=dict(cursor,frontier=max(day,cursor['frontier']),gaps=gaps,last_retry=retry)
+     cursor=dict(cursor,frontier=max(day,cursor['frontier']),gaps=gaps,last_retry=retry or extra_gap)
+    if self.screen_feed_sha!=self.daily_sha:
+     ready_gaps=(set(cursor.get('screen_ready_gaps',())) if
+                 cursor.get('screen_feed_sha256')==self.screen_feed_sha else set())
+     ready_gaps.intersection_update(cursor['gaps'])
+     if extra_gap:ready_gaps.add(daily['day'])
+     else:ready_gaps.discard(daily['day'])
+     cursor=dict(cursor,screen_feed_sha256=self.screen_feed_sha,screen_ready_gaps=sorted(ready_gaps))
     advance['closed_day_cursor']=cursor
     latest=prior.get('closed_day_complete') or prior.get('closed_day') or {}
     if latest.get('policy_sha256')!=self.daily_sha or not latest.get('complete'):latest={}
