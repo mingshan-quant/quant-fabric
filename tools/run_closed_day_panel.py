@@ -6,9 +6,33 @@ from datetime import date, timedelta
 import io
 import json
 from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
 
 import panel_from_pit
 from vec_panel_screen import default_grid
+
+
+def reservation_mismatch(runtime, raw):
+    from continuing_plan import node_research, research_reserved_windows
+
+    frozen = research_reserved_windows(runtime)
+    if not 0 < len(raw) <= 32768:
+        return "ACTIVE_RESEARCH_CONFIG_BOUND"
+    with TemporaryDirectory() as directory:
+        reader = Path(directory).resolve()
+        (reader / "config").mkdir()
+        (reader / "config/node_research.json").write_bytes(raw)
+        try:
+            if node_research(reader) is None:
+                return "ACTIVE_RESEARCH_CONFIG_MISSING"
+            active = research_reserved_windows(reader)
+        except (ValueError, KeyError, TypeError):
+            return "ACTIVE_RESEARCH_CONFIG_INVALID"
+    # The evaluator still consumes the original frozen policy and exclusions.
+    if set(frozen.values()) != set(active.values()):
+        return "ACTIVE_RESEARCH_RESERVATIONS_CHANGED"
+    return None
 
 
 def main():
@@ -18,7 +42,13 @@ def main():
     parser.add_argument("--day", required=True)
     parser.add_argument("--start", required=True)
     parser.add_argument("--symbols", nargs="+", required=True)
+    parser.add_argument("--bind-active-reservations", action="store_true")
     args = parser.parse_args()
+    if args.bind_active_reservations:
+        reason = reservation_mismatch(args.policy.parent, sys.stdin.buffer.read(32769))
+        if reason is not None:
+            print(json.dumps(dict(status="WAIT_RESEARCH_CONFIGURATION", reason=reason)))
+            return
     config = json.loads(args.policy.read_bytes())
     draws = config.get("null_draws", 0)
     _, required = panel_from_pit.full_grid_geometry(default_grid(), config["warmup_hours"])

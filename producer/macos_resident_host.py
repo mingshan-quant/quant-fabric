@@ -125,7 +125,7 @@ class ClosedDayPanel:
  """Consume complete collector days; this worker never touches the signing container."""
 
  def __init__(self,policy,root,call,permitted):
-  need(type(policy)is dict and set(policy)=={'config_volume','files'},'pit_panel_host_policy')
+  need(type(policy)is dict and set(policy)=={'research_volume','files'},'pit_panel_host_policy')
   self.bundle=HERE/'pit-panel'
   self.policy=self.bundle/'PANEL.json'
   self.runtime_config=self.bundle/'config/node_research.json'
@@ -139,8 +139,8 @@ class ClosedDayPanel:
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in policy['files'].values()),
       'pit_panel_frozen_files')
   self.pins=policy['files']
-  self.volume=policy['config_volume']
-  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'pit_panel_config_volume')
+  self.volume=policy['research_volume']
+  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'pit_panel_research_volume')
   self.identity=sha(wire(policy))
   self.root=root
   self.call=call
@@ -162,22 +162,28 @@ class ClosedDayPanel:
   draws=config.get('null_draws',0)
   need(type(draws)is int and draws>=0,'pit_panel_null_draws')
 
- def config_current(self):
+ def active_config(self):
   rows=self.call(['ps','--filter','volume='+self.volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
-  if rows.returncode:return False
+  if rows.returncode:return None
   ids=rows.stdout.decode().splitlines()
-  if len(ids)!=1 or not re.fullmatch('[a-f0-9]{64}',ids[0]):return False
+  if len(ids)!=1 or not re.fullmatch('[a-f0-9]{64}',ids[0]):return None
   mounts=self.call(['inspect','--format','{{json .Mounts}}',ids[0]],timeout=5)
-  if mounts.returncode:return False
-  matching=[m for m in json.loads(mounts.stdout) if m['Destination']=='/qf/runtime/config']
-  if len(matching)!=1 or matching[0].get('Name')!=self.volume or matching[0]['RW'] is not False:return False
-  # Docker archive export fails on some read-only file overlays. Read only
-  # the named public file in the already running, uniquely matched consumer.
+  if mounts.returncode:return None
+  links=json.loads(mounts.stdout)
+  for target in ('state','records','config'):
+   matching=[m for m in links if m['Destination']=='/qf/runtime/'+target]
+   if len(matching)!=1 or matching[0].get('Type')!='volume':return None
+   mount=matching[0]
+   if target=='config':
+    if mount['RW'] is not False:return None
+   elif mount.get('Name')!=self.volume or mount['RW'] is not True:return None
+  # The persistent journal identifies the writer across research-config mounts.
   read=self.call(['exec',ids[0],'python','-I','-B','-c',
-                  'import hashlib; from pathlib import Path; '
-                  'f=Path("/qf/runtime/config/node_research.json").open("rb"); data=f.read(32769); '
-                  'print(hashlib.sha256(data).hexdigest() if 0 < len(data) <= 32768 else "")'],timeout=5)
-  return read.returncode==0 and read.stdout.strip()==self.pins['config/node_research.json'].encode()
+                  'import sys; from pathlib import Path; '
+                  'p=Path("/qf/runtime/config/node_research.json"); '
+                  'assert p.resolve()==p and p.is_file(); '
+                  'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
+  return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
 
  def observe(self,daily,feed):
   day=daily['day']
@@ -194,20 +200,23 @@ class ClosedDayPanel:
   else:
    if not self.permitted():return dict(intent,status='WAIT_CONTROL')
    self.verify()
-   if not self.config_current():return dict(intent,status='WAIT_RESEARCH_CONFIGURATION')
+   active=self.active_config()
+   if active is None:return dict(intent,status='WAIT_RESEARCH_CONFIGURATION',reason='ACTIVE_RESEARCH_CONFIG_UNAVAILABLE')
    result=subprocess.run([sys.executable,'-I','-B','-c',
        'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("run_closed_day_panel",run_name="__main__")',
        str(self.bundle/'tools'),'--policy',str(self.policy),'--root',str(self.root),
-       '--day',day,'--start',feed['start_utc'],'--symbols',*feed['symbols']],
+       '--day',day,'--start',feed['start_utc'],'--bind-active-reservations','--symbols',*feed['symbols']],
        cwd=self.bundle,env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},
-       stdin=subprocess.DEVNULL,capture_output=True,timeout=20)
+       input=active,capture_output=True,timeout=20)
    need(result.returncode==0 and 0<len(result.stdout)<=262144,'pit_panel_child_failed')
    value=strict_json(result.stdout)
+   if value.get('status')=='WAIT_RESEARCH_CONFIGURATION':
+    return dict(intent,status=value['status'],reason=value['reason'])
    need(value['load']['source']=='PUBLISHED_CLOSED_UTC_DAYS' and value['load']['qualification']=='NOT_GRANTED'
         and value['load']['reserved_checked'] is True,'pit_panel_result_scope')
    if value['status']=='WAIT_CLOSED_DAY_COHORT':
     return dict(intent,status=value['status'],uncovered=value['load']['uncovered'])
-   receipt=dict(intent=intent,result=value)
+   receipt=dict(intent=intent,result=value,active_research_config_sha256=sha(active))
    output.parent.mkdir(parents=True,exist_ok=True)
    atomic(output,receipt)
    raw=output.read_bytes()
