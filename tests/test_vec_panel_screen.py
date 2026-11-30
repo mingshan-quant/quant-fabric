@@ -704,3 +704,36 @@ def test_bounded_verdict_decides_only_where_both_ends_agree():
     # unknown draws that could: UNKNOWN, with the evidence the runner reads unchanged
     out = v.bounded_verdict(19, best, [(0.0, 0.0)] * 18 + [None], .05)
     assert out["verdict"] == "UNKNOWN" and out["incomplete_null"] == v.incomplete_null_evidence(19, 1, 0, .05)
+
+
+def _liquidated_after(rate_short_after, rate_long_after):
+    """Main 6118761280 on #959: 600 capital, 12 cash, 5 bp. The short's settlement mark reaches 205 at hour 32,
+    so it was liquidated by then; five later settlements (40..72) are after its exit."""
+    T = 100
+    ms = np.arange(T, dtype=np.int64) * H
+    opn = np.full((T, 2), 100.0)
+    close = opn.copy()
+    close[29, 1] = 110.0                                       # long coin 1, short coin 0
+    qvol = np.ones((T, 2))
+    later = ms[[40, 48, 56, 64, 72]] + 5
+    fund = [(np.r_[ms[32] + 5, later], np.r_[0.0, [rate_short_after] * 5], np.r_[205.0, [100.0] * 5]),
+            (later, np.array([rate_long_after] * 5), np.array([100.0] * 5))]
+    return ms, opn, close, qvol, fund
+
+
+def test_cash_check_ignores_settlements_after_the_latest_possible_liquidation():
+    kw = dict(start=30, end=80, capital=600.0, fee_bps=5.0, min_n=2)
+    grid = [("mom", 5, 0, 50, .5)]
+    w = 600 * .98 / 1.0005 / 2
+    # the surviving long pays 1% five times, 14.69 > 12 cash: the short's later +1% credits are not its any more
+    data = _liquidated_after(0.01, 0.01)
+    assert math.isclose(5 * .01 * w, 14.69265367, rel_tol=1e-8)
+    row = v.screen(*data, grid, **kw)[0]
+    assert row["status"] == "INCOMPLETE", row
+    # reversed: only the exited short "pays" later; the account pays nothing after it, so the path is complete
+    row = v.screen(*data[:4], _liquidated_after(-0.01, 0.0)[4], grid, **kw)[0]
+    assert row["status"] == "COMPLETE" and row["liquidated_legs"] == 1
+    assert row["net_usdt"] == row["net_usdt_high"]             # its only settlement before exit paid 0
+    for fund in (data[4], _liquidated_after(-0.01, 0.0)[4]):
+        risk = v.ExecutionRisk(data[0], data[1], fund, range(30, 31), 50, 5.0)
+        assert risk.short_liq[0, 0] and tuple(risk.liq_funding[0, 0]) == (0.0, 0.0)

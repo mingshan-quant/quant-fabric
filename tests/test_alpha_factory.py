@@ -1297,3 +1297,30 @@ def test_engine_equals_run_when_shorts_liquidate_in_observed_and_relabelled_book
                     assert res["net"][b] <= res["net_high"][b]
                 seen += bounds["liquidated_legs"] > 0
     assert seen                                                # the case exercised a liquidation at least once
+
+
+def test_engine_equals_run_on_the_cash_after_liquidation_counterexample():
+    # Main 6118761280 on #959, both directions, observed book and every relabelling of the two coins
+    from test_vec_panel_screen import _liquidated_after
+    for rates, want in (((0.01, 0.01), "INCOMPLETE"), ((-0.01, 0.0), "COMPLETE")):
+        ms, opn, close, qvol, fund = _liquidated_after(*rates)
+        sig = np.tile([0.0, 1.0], (opn.shape[0], 1))             # long coin 1, short coin 0
+        kw = dict(start=30, end=80, capital=600.0, fee_bps=5.0)
+        book = A.Book(ms, opn, V.eligible(opn, qvol), fund, None, R=50, q=.5, min_n=2, **kw)
+        keys = [np.tile(k, (opn.shape[0], 1)) for k in ([0.1, 0.9], [0.9, 0.1])]
+        kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
+        res = book.run(sig[book.rows], kr)
+        obs = book.run(sig[book.rows])
+        assert _status(obs) == want
+        for b, k in enumerate(keys):
+            bounds = {}
+            net = V.run(ms, opn, close, qvol, fund, kind=None, L=None, skip=None, R=50, q=.5, min_n=2, sig=sig,
+                        keys=k, bounds=bounds, **kw)
+            assert bool(res["incomplete"][b]) == (net[0] is None)
+            assert res["unknown"][b] == net[4] and res["liquidated"][b] == bounds["liquidated_legs"]
+            if net[0] is not None:
+                assert math.isclose(res["net"][b], net[0], rel_tol=1e-12)
+
+
+def _status(res):
+    return A._status(res)

@@ -25,11 +25,18 @@ or unsampled intrabar prices.
 Liquidation (EXECUTION_MODEL "liquidation"; full rotation only): a short
 opened at p0 whose sampled price (a later open in the period, the exit open,
 or a settlement mark) reaches 2 * p0 has reached the bankruptcy price of an
-isolated 1x position and is liquidated. Isolation caps the loss at its margin,
-qty * p0: the leg loses that margin and the entry fee, pays no exit fee and
-keeps no later price move. When it was liquidated is not sampled, so the
-funding it received first lies between the lowest and the highest running
-sum of its settlements in the period, zero included. That interval covers both
+isolated 1x position and is liquidated. This is the coarse screen's 1x
+bankruptcy proxy on the sampled prices it already uses for risk: Binance
+liquidates on the mark price, so a trade open at 2x with the mark below it
+is still counted as liquidated here (Main 6118761280 on #959). Isolation caps
+the loss at its margin, qty * p0: the leg loses that margin and the entry
+fee, pays no exit fee and keeps no later price move. It was liquidated no
+later than its first sample at 2x (liq_until); a settlement after that is
+never its own, in its return or in the account's cash check. When before that
+it was liquidated is not sampled, so the funding it received lies between the
+lowest and the highest running sum of its settlements up to liq_until, zero
+included, and the cash check charges it the largest debit it could have
+paid by each instant. That interval covers both
 ways an exchange may book isolated funding (out of the lost margin, or in the
 wallet). Every period's book return is linear in each leg and the next size is
 proportional to equity, so a path's final equity is monotone in every leg:
@@ -187,7 +194,9 @@ class ExecutionRisk:
         self.funding_per_unit = np.zeros_like(self.long_bad, dtype=float)
         self.short_liq = np.zeros_like(self.long_bad)         # short_bad only because it reached 2x: liquidated
         self.liq_funding = np.zeros(self.long_bad.shape + (2,))   # per unit qty: [min, max] received before it
-        self.prefixes = []
+        never = np.iinfo(np.int64).max
+        self.liq_until = np.full(self.long_bad.shape, never)  # ms: the first sample at 2x, latest possible exit
+        self.prefixes, self.liq_prefixes = [], []
         events = []
         for ts, rate, mark in funding:
             order = np.argsort(ts, kind="stable")
@@ -201,6 +210,9 @@ class ExecutionRisk:
             self.long_bad[i] = ~np.isfinite(opn[x]) | (low <= 0)
             doubled = high >= 2 * opening
             self.short_bad[i] = self.long_bad[i] | doubled
+            with np.errstate(invalid="ignore"):
+                hit = held_open >= 2 * opening
+            self.liq_until[i] = np.where(hit.any(0), ms[r + 1 + hit.argmax(0)], never)
             intervals = []
             for j, (ts, rate, mark) in enumerate(events):
                 a, b = np.searchsorted(ts, [ms[r], ms[x]], side="right")
@@ -211,12 +223,16 @@ class ExecutionRisk:
                 if not np.isfinite(debits).all() or not np.isfinite(marks).all() or (marks <= 0).any():
                     self.long_bad[i, j] = self.short_bad[i, j] = True
                     continue
-                over = bool((marks >= 2 * opening[j]).any())
-                self.short_bad[i, j] |= over
-                doubled[j] |= over
+                crossed = np.flatnonzero(marks >= 2 * opening[j])
+                if crossed.size:
+                    self.short_bad[i, j] = doubled[j] = True
+                    self.liq_until[i, j] = min(self.liq_until[i, j], ts[a + crossed[0]])
                 self.funding_per_unit[i, j] = debits.sum()
-                running = np.cumsum(debits)                   # what a short has received by each settlement
-                self.liq_funding[i, j] = min(0.0, running.min()), max(0.0, running.max())
+                # what a short has received by each settlement up to its latest possible liquidation; a
+                # settlement after that is never its own (Main 6118761280 on #959)
+                running = np.cumsum(debits[ts[a:b] <= self.liq_until[i, j]])
+                if running.size:
+                    self.liq_funding[i, j] = min(0.0, running.min()), max(0.0, running.max())
                 if np.isfinite(opening[j]) and opening[j] > 0:
                     intervals.append((j, ts[a:b], debits / opening[j]))
             self.short_liq[i] = doubled & ~self.long_bad[i]  # invalid funding set long_bad too
@@ -229,15 +245,26 @@ class ExecutionRisk:
                 np.add.at(debits[:, j], np.searchsorted(clock, ts), values)
             prefix = np.cumsum(debits, axis=0)
             self.high_funding[i] = np.max(np.abs(prefix), axis=0) > self.cash_limit
-            self.prefixes.append(prefix if self.high_funding[i].any() else None)
+            if not self.high_funding[i].any():
+                self.prefixes.append(None)
+                self.liq_prefixes.append(None)
+                continue
+            self.prefixes.append(prefix)
+            # A liquidated short's cash debit at t is -prefix(min(t, exit)) for an exit no later than liq_until:
+            # its worst case is the running maximum of -prefix (0 included) up to t, frozen after liq_until.
+            # Never larger than |prefix|, so high_funding still gates every check that can fail.
+            within = clock[:, None] <= self.liq_until[i][None, :]
+            worst = np.maximum.accumulate(np.where(within, -prefix, -np.inf), axis=0)
+            self.liq_prefixes.append(np.maximum(worst, 0.0))
 
     def cash_exceeded(self, i, longs, shorts):
         selected = longs | shorts
         maybe = (selected & self.high_funding[i]).any(axis=-1)
         if not maybe.any():
             return maybe
-        signs = longs.astype(float) - shorts
-        debit = signs @ self.prefixes[i].T
+        liq = shorts & self.short_liq[i]
+        signs = longs.astype(float) - (shorts & ~liq)
+        debit = signs @ self.prefixes[i].T + liq.astype(float) @ self.liq_prefixes[i].T
         return maybe & (debit.max(axis=-1) > self.cash_limit * selected.sum(axis=-1))
 
 
