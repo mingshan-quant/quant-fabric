@@ -174,7 +174,7 @@ def modules(m):
     return locals()
 
 
-def current_execution_commission(p, *, publish=False, refresh=False):
+def current_execution_commission(p, *, publish=False, refresh=False, expected_capture_sha256=None):
     """Use the verified release's reader before any new Child/trade DB exists.
 
     Precheck captures only. Only the existing Owner continuation publishes;
@@ -193,6 +193,8 @@ def current_execution_commission(p, *, publish=False, refresh=False):
     required_pairs = p['m'].get('required_execution_commission_pairs')
     need(required_pairs is None or set(required_pairs) <= set(captured['obtained_pairs']),
          'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
+    if expected_capture_sha256 is not None:
+        need(sha(captured['raw'])==expected_capture_sha256,'CURRENT_FEE_CAPTURE_CHANGED_BEFORE_PUBLICATION')
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',

@@ -517,6 +517,174 @@ class CurrentPredecessor(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'CURRENT_ORIGINAL_FORWARD_RECEIPT_AMBIGUOUS_OR_MISSING_INSPECT'):
                 local.current_resume_precheck(intent)
 
+
+    def pre_ready_quote_case(self):
+        self.plan['commission_source']['coverage']={'pairs':['ETH/USDT:USDT']}
+        self.plan['required_execution_commission_pairs']=['ETH/USDT:USDT']
+        original_plan=self.o.wire(self.plan)
+        (self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(original_plan)
+        self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(original_plan)
+        g,pin=self.freeze_predecessor()
+        meta,_=self.o.before_post_meta()
+        now=datetime.now(timezone.utc)-timedelta(seconds=8)
+        names=(
+            ('ADOPTION_INTENT',dict(state='READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN',
+                old_run=meta['old_run_id'],old_package_sha256=meta['old_package_sha256'],
+                source_commit=meta['source_commit'])),
+            ('BEFORE_POST_PARENT_HELD',dict(old_parent_stopped=True,old_child_retained=True,
+                start_fence_armed=True,old_child_quiet=False,old_new_entries_allowed=False,
+                new_run_required=False)),
+            ('R187_API_LOADED_BEFORE_MINI',dict(state='API_RECEIVER_ALREADY_LOADED',
+                source_commit=meta['receiver_source_commit'],api_adoption_performed=False,intake_ready_passed=True)),
+            ('BEFORE_POST_HOLD_FAILED_INSPECT_ONLY',dict(error_type='RuntimeError',possible_post=False,
+                api_adoption_requested=False,old_parent_auto_restart=False)),
+            ('R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',dict(
+                error_code='CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING',old_parent_auto_restart=False)),
+        )
+        for offset,(name,value) in enumerate(names):
+            (self.h.WORK/(name+'.json')).write_bytes(self.o.wire(
+                dict(value,atUTC=(now+timedelta(seconds=offset)).isoformat())))
+        return g,pin,meta
+
+    def test_pre_ready_resume_requires_an_original_proof_that_no_post_was_possible(self):
+        g,pin,meta=self.pre_ready_quote_case()
+        originals,fee=self.h.current_held_publication(g,meta,pin)
+        self.assertIsNone(fee)
+        self.assertEqual(len(originals),5)
+        path=self.h.WORK/'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json'
+        initial=path.read_bytes()
+        for key in ('possible_post','api_adoption_requested'):
+            with self.subTest(key=key):
+                path.write_bytes(self.o.wire(dict(json.loads(initial),**{key:True})))
+                with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_QUOTE_FAILURE_REQUIRED'):
+                    self.h.current_held_publication(g,meta,pin)
+        path.write_bytes(initial)
+        stop=self.h.WORK/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json'
+        stop.write_bytes(self.o.wire(dict(json.loads(stop.read_bytes()),
+            error_code='CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')))
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_QUOTE_FAILURE_REQUIRED'):
+            self.h.current_held_publication(g,meta,pin)
+
+    def pre_ready_resume_context(self):
+        g,pin,meta=self.pre_ready_quote_case()
+        sources,_=self.h.current_held_publication(g,meta,pin)
+        self.h._EXPECTED_FIRST_PUBLICATION=True
+        public={'old_run':meta['old_run_id'],'source_commit':meta['source_commit']}
+        values={name:self.h.sha(sources[name]) for name in self.h.CURRENT_PUBLICATION_FAILURES}
+        p0=dict(m=meta,public=public,pre_ready_failure_hashes=values,before_post_meta_sha256=pin,api={})
+        g.update(CFGDIR=self.h.WORK,existing_lock=lambda _:nullcontext('one-transition'),
+                 window=Mock(),hold_before_post=Mock(),prepare=Mock(),finish_after_post=Mock())
+        return g,pin,meta,p0
+
+    def test_first_publication_resumes_without_repeating_hold_and_later_recovers_the_same_ready(self):
+        g,pin,meta,p0=self.pre_ready_resume_context()
+        events=[]
+        expected='f'*64
+        now=datetime.now(timezone.utc)
+        fee=dict(sha256=expected,valid_until=(now+timedelta(minutes=8)).isoformat(),
+                 observed_at=now.isoformat(),reader_source_commit=meta['source_commit'])
+        def observe(p,**kwargs):
+            if kwargs.get('publish'):
+                self.assertEqual(kwargs,{'publish':True,'expected_capture_sha256':expected})
+                self.assertTrue((self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT).is_file())
+                self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
+                events.append('published')
+                return dict(fee,state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True)
+            self.assertEqual(kwargs,{'refresh':True})
+            events.append('captured')
+            return fee
+        g['current_execution_commission']=observe
+        with patch.object(self.h,'recover_held',return_value=p0), \
+             patch.object(self.h,'api_adopt')as api, \
+             patch.object(self.h,'ready_frame',return_value={'state':'HUB_HELD_READY_FOR_MINI'}), \
+             patch.object(self.h,'read_publication',side_effect=RuntimeError('PUBLICATION_EOF_INSPECT_NO_REPLAY'))as wait, \
+             patch('builtins.print') as stdout:
+            with self.assertRaisesRegex(RuntimeError,'PUBLICATION_EOF_INSPECT_NO_REPLAY'):
+                self.h.resume(g)
+            self.assertEqual(json.loads(stdout.call_args.args[0])['state'],'HUB_HELD_READY_FOR_MINI')
+            self.assertGreater(wait.call_args.kwargs['timeout'],30)
+        self.assertEqual(events,['captured','published'])
+        g['hold_before_post'].assert_not_called()
+        api.assert_not_called()
+        g['prepare'].assert_not_called()
+        sources,recovered_fee=self.h.current_held_publication(g,meta,pin)
+        self.assertEqual(recovered_fee['sha256'],expected)
+        ready=json.loads(sources[self.h.CURRENT_PUBLICATION_READY])
+        self.assertTrue(ready['first_publication_intent_sha256'])
+        advanced={k:v for k,v in p0.items() if k!='pre_ready_failure_hashes'}
+        with patch.object(self.h,'recover_held',return_value=advanced), \
+             patch.object(self.h,'read_publication')as wait:
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_RESUME_PHASE_CHANGED_RECHECK'):
+                self.h.resume(g)
+            wait.assert_not_called()
+
+    def test_failed_quote_capture_creates_no_attempt_but_unknown_publication_blocks_replay(self):
+        g,pin,meta,p0=self.pre_ready_resume_context()
+        intent=self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT
+        ready=self.h.WORK/self.h.CURRENT_PUBLICATION_READY
+        full=dict(sha256='e'*64,valid_until=(datetime.now(timezone.utc)+timedelta(minutes=8)).isoformat())
+        quote=Mock(side_effect=RuntimeError('CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'))
+        g['current_execution_commission']=quote
+        with patch.object(self.h,'recover_held',return_value=p0):
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
+                self.h.resume(g)
+            self.assertFalse(intent.exists())
+            self.assertFalse(ready.exists())
+            short=dict(full,valid_until=(datetime.now(timezone.utc)+timedelta(seconds=1)).isoformat())
+            quote.side_effect=None
+            quote.return_value=short
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY'):
+                self.h.resume(g)
+            self.assertFalse(intent.exists())
+            self.assertFalse(ready.exists())
+            quote.side_effect=[full,RuntimeError('CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')]
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT'):
+                self.h.resume(g)
+        self.assertTrue(intent.exists())
+        self.assertFalse(ready.exists())
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_FIRST_PUBLICATION_RESULT_UNKNOWN_INSPECT'):
+            self.h.current_held_publication(g,meta,pin)
+
+    def test_mini_first_publication_rechecks_original_cold_source_local_phases_and_every_outbox_row(self):
+        local=load('OWNER_R187_COORDINATED_ADOPT')
+        local.OUT=self.h.WORK
+        phases=local.OUT/'OWNER_R187_COORDINATED_PHASES.jsonl'
+        phases.write_text('{"state":"UNKNOWN_INSPECT_NO_REPLAY","last_phase":"HUB_HOLD_REQUESTED"}\n')
+        pin,plan='a'*64,'b'*64
+        old_id,new_id='1'*64,'2'*64
+        local.HEALTHY_REFRESH_PLAN_SHA256='c'*64
+        fee=dict(producer_id='research-01',account_scope=['LIVE','binance','synthetic'],
+                 reader_source_commit='3'*40,obtained_pairs=['ETH/USDT:USDT'])
+        hub=dict(state='ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY',
+                 before_post_meta_sha256=pin,current_predecessor_plan_sha256=plan,old_run='old',
+                 source_commit='3'*40,financial_write=False,current_execution_commission=fee)
+        refresh=dict(plan_sha256='c'*64,new_container_id=new_id,config_sha256='d'*64,
+            source_commit='3'*40,host_started=False,pairs=['ETH/USDT:USDT'],producer_id='research-01',
+            commission_read={key:fee[key] for key in ('account_scope','reader_source_commit')},
+            profile={'old_container_id':old_id})
+        original=dict(hub={'meta_sha256':pin,'current_predecessor_plan_sha256':plan,'public':hub},
+            mini={'old_container_id':old_id},forward_outbox_before={'rows':[{'digest':'original'}]},
+            healthy_refresh=refresh)
+        preview=subprocess.CompletedProcess([],0,json.dumps(hub).encode(),b'')
+        reader=Mock(return_value={'rows':[]})
+        with patch.object(local,'healthy_refresh_profile',return_value={'new_container_id':new_id}), \
+             patch.object(local,'healthy_refresh_plan',return_value=refresh), \
+             patch.object(local.subprocess,'run',return_value=preview), \
+             patch.object(local,'original',return_value={'read_original_forward_rows':reader}):
+            result=local.current_resume_precheck(original)
+            self.assertEqual(result['state'],'CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY')
+            reader.assert_called_once_with(old_id,{'original'})
+            reader.return_value={'rows':[{'digest':'new','status':'REJECTED'}]}
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT'):
+                local.current_resume_precheck(original)
+            phases.write_text('{"state":"HUB_HELD_READY_FOR_MINI"}\n')
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_LOCAL_POST_POSSIBLE_INSPECT'):
+                local.current_resume_precheck(original)
+        argv=local.remote_argv('--resume',expected_before_post_meta_sha256=pin,first_publication=True)
+        command=shlex.split(argv[-1])[-1]
+        self.assertIn("'_EXPECTED_FIRST_PUBLICATION': True",command)
+        self.assertIn(repr(pin),command)
+
     def test_initial_local_call_passes_its_fresh_preview_hash_to_the_original_adopt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT');local.OUT=self.h.WORK
         check={'hub':{'meta_sha256':'a'*64,'current_predecessor_plan_sha256':'b'*64}}

@@ -85,7 +85,7 @@ def original(name):
     if sha(raw)!=PINS[name]:raise RuntimeError('FIXED_LOCAL_SOURCE_CHANGED:'+name)
     return runpy.run_path(str(p),run_name='r187_owner_import')
 
-def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
+def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,first_publication=False):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
     current=mode.startswith('--resume') and expected_before_post_meta_sha256 is not None
@@ -99,6 +99,10 @@ def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
                 or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256)):
             raise RuntimeError('CURRENT_PRECHECK_HASH_REQUIRED')
         initial['_EXPECTED_BEFORE_POST_META_SHA256']=expected_before_post_meta_sha256
+    if first_publication:
+        if mode!='--resume' or not current:
+            raise RuntimeError('CURRENT_FIRST_PUBLICATION_MODE_REQUIRED')
+        initial['_EXPECTED_FIRST_PUBLICATION']=True
     code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
@@ -308,8 +312,40 @@ def published_resume_precheck():
     return answer
 
 
+def current_first_publication_precheck(intent,hub):
+    """Recheck the original cold target and prove that Mini never saw READY."""
+    for name in ('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json',
+                 'OWNER_R187_CURRENT_RESUME_INTENT.json'):
+        if os.path.lexists(OUT/name):
+            raise RuntimeError('LATER_LOCAL_PUBLICATION_INSPECT_NO_REPLAY')
+    phases=OUT/'OWNER_R187_COORDINATED_PHASES.jsonl'
+    if phases.resolve()!=phases or not phases.is_file() or not 0<phases.stat().st_size<=200000:
+        raise RuntimeError('CURRENT_PRE_READY_LOCAL_PHASES_REQUIRED')
+    rows=[json.loads(line) for line in phases.read_bytes().splitlines()]
+    if not rows or any(row.get('state')!='UNKNOWN_INSPECT_NO_REPLAY'
+            or row.get('last_phase') not in ('HUB_HOLD_REQUESTED','HUB_HELD_RESUME_REQUESTED')
+            for row in rows):
+        raise RuntimeError('CURRENT_PRE_READY_LOCAL_POST_POSSIBLE_INSPECT')
+    refresh=healthy_refresh_plan()
+    original_refresh=intent['healthy_refresh']
+    if (refresh is None or any(refresh[k]!=original_refresh[k] for k in
+            ('plan_sha256','new_container_id','config_sha256','source_commit'))
+            or refresh.get('host_started') is not False):
+        raise RuntimeError('CURRENT_RESUME_MINI_PLAN_CHANGED')
+    refresh_fee_identity(refresh,hub['current_execution_commission'])
+    previous={row['digest'] for row in intent['forward_outbox_before']['rows']}
+    old_id=intent['mini']['old_container_id']
+    if old_id!=refresh['profile']['old_container_id']:
+        raise RuntimeError('CURRENT_RESUME_ORIGINAL_PUBLISHER_CHANGED')
+    rows=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')['read_original_forward_rows'](old_id,previous)
+    if rows['rows']:
+        raise RuntimeError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT')
+    return dict(intent,state='CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY',
+                healthy_refresh=refresh,financial_write=False)
+
+
 def current_resume_precheck(intent):
-    """Find one already-issued receipt without replaying Mini or Hub hold stages."""
+    """Find an original receipt or verify a known interruption before the first publication."""
     hub=intent['hub'];mini=intent['healthy_refresh']
     pin=hub['meta_sha256'];plan=hub['current_predecessor_plan_sha256']
     profile=healthy_refresh_profile()
@@ -321,10 +357,14 @@ def current_resume_precheck(intent):
     if r.returncode:raise RuntimeError('CURRENT_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
     h=json.loads(r.stdout)
     if h['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':return h
-    if (h['state']!='ORIGINAL_OWNER_HOLD_RECOVERED_READONLY' or h.get('financial_write')is not False
+    if (h['state'] not in ('ORIGINAL_OWNER_HOLD_RECOVERED_READONLY',
+                          'ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY')
+            or h.get('financial_write')is not False
             or h.get('before_post_meta_sha256')!=pin or h.get('current_predecessor_plan_sha256')!=plan
             or (h['old_run'],h['source_commit'])!=(hub['public']['old_run'],hub['public']['source_commit'])):
         raise RuntimeError('CURRENT_HUB_HOLD_NOT_RECOVERED')
+    if h['state']=='ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY':
+        return current_first_publication_precheck(intent,h)
     original_path=OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json'
     previous={r['digest'] for r in intent['forward_outbox_before']['rows']}
     publisher=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
@@ -391,13 +431,14 @@ def resume_precheck():
 
 
 def adopt(*,continuation=False):
-    published=False;reuse_publisher_intent=False
+    published=False;reuse_publisher_intent=False;pre_ready_resume=False
     if continuation:
         check=resume_precheck()
         if check['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
             print(json.dumps(check,ensure_ascii=False));return check
         if check['state']=='CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY':
             return resume_current_hold(check)
+        pre_ready_resume=check['state']=='CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY'
         published=check.get('resume_existing_publisher')is True
         if published:
             if check['state']not in('SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY',
@@ -432,7 +473,8 @@ def adopt(*,continuation=False):
                 if identity(before)!=identity(check):raise RuntimeError('LOCAL_SUCCESSOR_INTENT_CHANGED_INSPECT')
                 reuse_publisher_intent=True
             else:record('OWNER_R187_RESUME_INTENT.json',check,folder=folder)
-        elif not check.get('resume_existing'):record('OWNER_R187_RESUME_INTENT.json',check)
+        elif not pre_ready_resume and not check.get('resume_existing'):
+            record('OWNER_R187_RESUME_INTENT.json',check)
     else:
         if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
         check=precheck();record('OWNER_R187_COORDINATED_INTENT.json',check)
@@ -447,8 +489,8 @@ def adopt(*,continuation=False):
     phase='HUB_HELD_RESUME_REQUESTED'if continuation else'HUB_HOLD_REQUESTED';process=None
     try:
         stderr_path=folder/('OWNER_R187_HUB_RESUME.stderr'if continuation else'OWNER_R187_HUB_COORDINATE.stderr')
-        append=check.get('resume_existing')or reuse_publisher_intent
-        if append:
+        append=pre_ready_resume or check.get('resume_existing')or reuse_publisher_intent
+        if append and not pre_ready_resume:
             emit(json.dumps({'phase':'CONTINUE_INSPECTED_FAILED_START',
                 'stderr_prior_bytes':stderr_path.stat().st_size if stderr_path.exists()else 0}))
         if reuse_publisher_intent:
@@ -456,7 +498,9 @@ def adopt(*,continuation=False):
                 else'ROOT_CONFIRMED_NO_EFFECT_SAME_INTENT'),'precheck':check}))
         with stderr_path.open('ab'if append else'xb')as errorlog:
             kwargs=({'expected_before_post_meta_sha256':check['hub']['meta_sha256']}
-                if not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None else{})
+                if (not continuation or pre_ready_resume) and
+                    check['hub'].get('current_predecessor_plan_sha256') is not None else{})
+            if pre_ready_resume:kwargs['first_publication']=True
             process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt',**kwargs),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
             # the engineering session off before those bounded steps finish.
@@ -488,7 +532,8 @@ def adopt(*,continuation=False):
                 or published and hold.get('child_managing')is not False):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
-            current=not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None
+            current=(not continuation or pre_ready_resume) and (
+                check['hub'].get('current_predecessor_plan_sha256') is not None)
             # Reserve time for the last original read and delivery before the Hub deadline.
             publication_until=publication_deadline(hold,current=current)
             partial=check.get('partial_refresh')
