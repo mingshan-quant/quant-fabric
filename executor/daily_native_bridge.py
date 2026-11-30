@@ -507,6 +507,11 @@ class DailyNativeRuntime:
             if self.journal.context.get() is not None:
                 try:
                     self.authorize_entry()
+                    scope = self.binding.get('account_gate_scope', {})
+                    if 'entry_sizing' in scope:
+                        from executor.position_policy import MINIMUM_ENTRY_SIZING, check_minimum_at_submit
+                        need(scope['entry_sizing'] == MINIMUM_ENTRY_SIZING, 'native_entry_sizing_profile')
+                        check_minimum_at_submit(self.writer.bot, scope['account_policy'], kwargs)
                     need(is_dynamic(self.binding) or dec(kwargs['amount'])*dec(kwargs['rate'])*dec('1.05') <=
                          min(dec(50),dec(self.config['capital_usdt'])*dec('.10')), 'native_dry_worst_fill_cap')
                 except Exception:

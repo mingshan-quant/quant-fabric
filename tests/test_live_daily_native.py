@@ -217,6 +217,37 @@ class DailyWireRecovery(unittest.TestCase):
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],2)
         self.assertEqual(ordinary.account.request.read_bytes(),original)
 
+    def test_daily_minimum_changes_before_account_create(self):
+        from executor.position_policy import dynamic_policy
+        from test_dynamic_position_policy import native_fixture, PAIR as fixture_pair
+        import time
+
+        runtime, _ = self.shared_runtime()
+        runtime.binding['account_gate_scope'].update(entry_sizing='VENUE_MINIMUM', account_policy=dynamic_policy())
+        bot, _, _ = native_fixture()
+        filters = [{'filterType': kind, 'minQty': '.01', 'maxQty': '10', 'stepSize': '.01'}
+                   for kind in ('LOT_SIZE', 'MARKET_LOT_SIZE')]
+        bot.exchange.markets[fixture_pair]['info'] = {'filters': filters + [{'filterType':'MIN_NOTIONAL','notional':'5'}]}
+        bot.exchange.fetch_funding_rate = Mock(return_value={'symbol': fixture_pair,
+            'timestamp': int(time.time()*1000), 'info': {'markPrice': '83.34'}})
+        runtime.writer = NS(bot=bot)
+        cycle = dict(cycle='original-cycle', entry_id=self.request, status='ENTRY_INTENT',
+                     entry_dispatched=True, config_sha256=runtime.journal.config_sha256)
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute('INSERT INTO daily_probe_cycles VALUES(?,?)',(cycle['cycle'],encoded(cycle)))
+            c.execute("INSERT INTO daily_native_intents VALUES(?,?, 'ENTRY', '{}', 'DISPATCHED', NULL)",
+                      (self.request, cycle['cycle']))
+            c.execute("INSERT INTO account_native_requests VALUES(?, '{}', 'ARMED', NULL, 'AUTHORIZED')",(self.request,))
+        runtime.journal.context.set(self.request)
+        with patch.object(runtime,'authorize_entry'), patch.object(runtime.account,'before_create') as submit:
+            with self.assertRaisesRegex(ValueError, '^dynamic_minimum_entry_quantity_changed$'):
+                runtime.before_create(dict(pair=fixture_pair, amount=.07, rate=100., leverage=1., ordertype='market'))
+            submit.assert_not_called()
+        self.assertEqual(runtime.journal.lookup(self.request)['state'], 'NO_CREATE')
+        with closing(sqlite3.connect(self.db)) as c:
+            self.assertEqual(c.execute('SELECT phase,order_id FROM account_native_requests WHERE client_id=?',
+                                       (self.request,)).fetchone(), ('ABORTED_BEFORE_CREATE',None))
+
     def test_recovery_gate_blocks_daily_and_terminal_no_fill_unblocks_ordinary(self):
         from executor.daily_probe_ctl import Blocked
         runtime, ordinary = self.shared_runtime()
@@ -338,7 +369,7 @@ class SharedBootstrap(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         guard.db = Path(temporary.name).resolve()/'entry_attempts.sqlite3'
         with closing(sqlite3.connect(guard.db)): pass
-        account = NS(cfg={}, row=lambda connection, client: None)
+        account = NS(cfg={}, owner=os.getuid(), row=lambda connection, client: None)
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
             writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},
