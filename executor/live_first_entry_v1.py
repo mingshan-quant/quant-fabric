@@ -24,6 +24,9 @@ _SCALER = {'scale', 'min', 'clip', 'inverse_clips', 'feature_range'}
 _SCOPE = ('environment', 'exchange', 'account_id', 'account_policy', 'entry_sizing')
 _HEX = re.compile(r'[0-9a-f]{64}\Z')
 _TRAINER_SOURCE = 'freqai/QFMultiTargetRegressor.py'
+# Payload-stripped AST of the R1314 strategy whose Root fee reader was
+# exercised on the signed package. Other bodies retain their entire cost map.
+_R1314_CURRENT_FEE_AST = '0d2b37388b3681c7b6df943a6b0761bca56f98ca52247c1701167596764ea291'
 # R1314's original trainer -> the same fit with native observations. The
 # compiled edge is directional and excludes any other recipe or source change.
 R1314_TRAINER_OBSERVATION = {
@@ -392,9 +395,26 @@ def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False,
                 or commission is not None and commission['model_valid_until'] != payloads['MODEL_VALID_UNTIL']):
             return None
         fee_scope = {k: v for k, v in commission.items() if k != 'model_valid_until'} if commission else None
+        strategy_body = ast.dump(tree, include_attributes=False)
+        costs = payloads['COMMISSION_OBSERVATIONS']
+        if commission is not None:
+            verified_reader = hashlib.sha256(strategy_body.encode()).hexdigest() == _R1314_CURRENT_FEE_AST
+            for pair in pairs:
+                row = costs[pair]['60']
+                if (not isinstance(row, dict) or row.get('complete') is not True
+                        or any(not isinstance(row.get(side), dict) for side in ('long', 'short'))):
+                    return None
+                if verified_reader:
+                    # These exact values are replaced before the frozen strategy
+                    # can see them; all remaining values still bind the recipe.
+                    for field in ('observed_at', 'valid_until', 'source_ref'):
+                        row.pop(field, None)
+                    for side in ('long', 'short'):
+                        for field in ('entry_fee_rate', 'exit_fee_rate'):
+                            row[side].pop(field, None)
         identity = dict(origin=trial, experiment=experiment, engine=evidence['freqtrade_version'],
                         producer=manifest['producer_id'], strategy=manifest['strategy_class'],
-                        ast=ast.dump(tree, include_attributes=False), fragment=fragment,
+                        ast=strategy_body, fragment=fragment, commission_observations=costs,
                         parameters=hashlib.sha256(files['params.json']).hexdigest(), recipes=recipes,
                         fee_scope=fee_scope, account_scope={k: scope[k] for k in _SCOPE},
                         execution_profile=record['execution_profile_sha256'])

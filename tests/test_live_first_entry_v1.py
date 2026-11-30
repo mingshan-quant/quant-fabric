@@ -27,7 +27,7 @@ from producer.package_v1 import build
 
 def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='registered',
                account='account-a', extra='', fit=None, lifetime=60, signed_files=False, native_originals=None,
-               origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
+               origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None, costs=None):
     pair = 'ETH/USDT:USDT'
     deadline = datetime.fromtimestamp(stamp+lifetime, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     scaler = dict(scale=[1], min=[0], clip=False, inverse_clips=False, feature_range=[-1, 1])
@@ -44,8 +44,11 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
         _native_fit_fixture(model, native_originals, trainer, observer, recipe_sources)
     fee = dict(mode='ROOT_CURRENT_V1', account_scope=['LIVE', 'binance', account],
                reader_source_commit='a' * 40, model_valid_until={pair: deadline})
+    if costs is None:
+        costs = {'60': {'complete': True, 'long': {'entry_fee_rate': 0.0003},
+                       'short': {'entry_fee_rate': 0.0003}}}
     source = (f'FROZEN_EXPORTS = { {pair: model}!r}\n'
-              f'COMMISSION_OBSERVATIONS = { {pair: {"observed": stamp}}!r}\n'
+              f'COMMISSION_OBSERVATIONS = { {pair: costs}!r}\n'
               f'MODEL_VALID_UNTIL = { {pair: deadline}!r}\n'
               f'EXECUTION_COMMISSION_READ = {fee!r}\n'
               f'class Frozen:\n    threshold = {threshold!r}\n{extra}')
@@ -95,6 +98,14 @@ def _native_fit_fixture(model, originals, trainer, observer, recipe_sources):
 
 
 class RollingCheckpointIdentity(unittest.TestCase):
+    def test_cost_shape_and_unverified_fee_consumer_remain_bound(self):
+        complete = {'complete': True, 'long': {'entry_fee_rate': 0.0003}, 'short': {'entry_fee_rate': 0.0003}}
+        for invalid in (dict(complete, complete=False), dict(complete, short=None)):
+            with self.subTest(invalid=invalid):
+                self.assertIsNone(checkpoint(costs={'60': invalid}))
+        candidate = checkpoint(110, costs={'60': dict(complete, short={'entry_fee_rate': 0.02})})
+        self.assertFalse(is_forward_checkpoint(candidate, checkpoint(), observed_at=120))
+
     def test_updated_weights_and_observation_keep_recipe_when_training_advances(self):
         previous = checkpoint()
         self.assertTrue(is_forward_checkpoint(checkpoint(110), previous, observed_at=120))
