@@ -160,6 +160,10 @@ def static_rules_for(pit, root, targets, symbols, interval):
             if not valid or not all(isinstance(items, list) and items and all(isinstance(v,str) and v for v in items)
                                     and len(set(items)) == len(items) for items in enums):
                 return dict(status='UNKNOWN',reason='STATIC_SDK_FILTERS_INCOMPLETE',target=target.isoformat(),symbol=symbol)
+            if tick == 0:
+                # The venue disables this rule, but the pinned SDK still needs
+                # a positive tick for price_to_precision in TICK_SIZE mode.
+                return dict(status='UNKNOWN',reason='STATIC_SDK_ZERO_PRICE_TICK',target=target.isoformat(),symbol=symbol)
             # The static SDK consumes complete market records, including order types.
             rules[symbol] = dict(row, filters=sorted(row['filters'], key=lambda entry: entry['filterType']),
                                  orderTypes=sorted(row['orderTypes']), timeInForce=sorted(row['timeInForce']))

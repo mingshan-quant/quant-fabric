@@ -188,6 +188,10 @@ def unused_read(url):"""
             self.record(target,read=lambda _:P.canonical({'symbols':[incomplete]}))
             self.assertEqual(V.static_rules_for(P,self.root,[target],['ETHUSDT'],900)['reason'],'STATIC_SDK_FILTERS_INCOMPLETE')
         target=later+timedelta(hours=4);explicit=market(5)
-        next(f for f in explicit['filters'] if f['filterType']=='PRICE_FILTER').update(minPrice='0',maxPrice='0',tickSize='0')
+        price=next(f for f in explicit['filters'] if f['filterType']=='PRICE_FILTER')
+        price.update(minPrice='0',maxPrice='0')
         self.record(target,read=lambda _:P.canonical({'symbols':[explicit]}))
         self.assertEqual(V.static_rules_for(P,self.root,[target],['ETHUSDT'],900)['status'],'STATIC_RULES_FOR_OBSERVED_ACTIONS')
+        target+=timedelta(hours=1);price['tickSize']='0'
+        self.record(target,read=lambda _:P.canonical({'symbols':[explicit]}))
+        self.assertEqual(V.static_rules_for(P,self.root,[target],['ETHUSDT'],900)['reason'],'STATIC_SDK_ZERO_PRICE_TICK')
