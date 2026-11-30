@@ -519,7 +519,7 @@ def _prune_finished_stage_dirs(stage):
     try:os.close(fd)
     except OSError as error:diagnostic(error,'close')
 
-def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None):
+def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None):
  import copy,resource
  import supply_core as S
  from producer import runtime_context_v1 as R
@@ -531,7 +531,8 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
  if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
- _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_stage_source_changed')
+ closure_options={'plan_view':plan_view}if plan_view is not None else{}
+ _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_stage_source_changed')
  intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
  prior={k:(hasattr(core,k),getattr(core,k,None))for k in('ROOT','PY','INPUT_BINDING')}
  def running(path,receipt):
@@ -550,7 +551,7 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
   for key,(existed,value)in prior.items():
    if existed:setattr(core,key,value)
    else:delattr(core,key)
-  _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_source_changed_after_data_scope')
+  _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_source_changed_after_data_scope')
  after=resource.getrusage(resource.RUSAGE_CHILDREN)
  checkpoint=item/(tag+'.execution.json');receipt=S.load(checkpoint)
  _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(spec['core_invocation'])
@@ -748,6 +749,7 @@ def _inside_worker(root,item):
       and job.get('research_funding_contract') is None):
    launcher=core.warm_backtest_launcher()
   options={'backtest_launcher':launcher}if launcher is not None else{}
+  if launcher is not None and R.native_mode():options['plan_view']=S._job_store().ActivePlanView(root)
   for tag,interval in stages:
    row=_original_api_stage(root,job,execution,core,tag,interval,**options);record['runs'].append(row)
    if h9:record['native_h9_budget_observation']=_native_h9_usage(record,budget)
