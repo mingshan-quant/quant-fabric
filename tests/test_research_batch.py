@@ -57,6 +57,15 @@ class Batch(unittest.TestCase):
         self.assertEqual(one["counts"], two["counts"])
         self.assertEqual(one["net_new_ids"], two["net_new_ids"])
 
+    def test_single_job_keeps_same_output_without_starting_workers(self):
+        one = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
+        with mock.patch("concurrent.futures.ProcessPoolExecutor", side_effect=AssertionError("unexpected pool")):
+            two = B.batch(self.root, windows=[W2], pools=[POOL2], workers=2, **KW2)
+        self.assertEqual((two["cost"]["workers"], two["cost"]["workers_used"]), (2, 1))
+        for result in (one, two):
+            del result["cost"]
+        self.assertEqual(one, two)
+
     def test_real_batch_declares_full_axis_only_when_every_hour_is_observed(self):
         # Main 6105711582 on #917, through batch -> run_family -> screen -> clusters.
         full = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
