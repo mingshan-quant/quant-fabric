@@ -137,7 +137,9 @@ class Controller:
                  kind + '_publisher_release_scope')
             profile = release / 'live-profile.json'
             publisher_source = deployment['source_commit']
-            if manifest.get('runtime_financial_profile_separate') is True:
+            if 'runtime_financial_profile_separate' in manifest or 'component_sources' in manifest:
+                need(manifest.get('runtime_financial_profile_separate') is True,
+                     kind + '_publisher_component_sources')
                 components = manifest.get('component_sources')
                 need(type(components) is dict and set(components) == members.keys() - {'live-profile.json'},
                      kind + '_publisher_component_sources')
@@ -147,7 +149,9 @@ class Controller:
                 need(type(publisher_source) is str and re.fullmatch('[0-9a-f]{40}', publisher_source)
                      and all(value == publisher_source for value in components.values()),
                      kind + '_publisher_component_sources')
-                need(read_fixed(profile, 0, 16384).get('source_commit') == deployment['source_commit'],
+                financial_profile = read_fixed(profile, 0, 16384)
+                need(type(financial_profile) is dict
+                     and financial_profile.get('source_commit') == deployment['source_commit'],
                      kind + '_publisher_financial_profile')
             need(source == publisher_source and Path(__file__).resolve().parents[1] == release,
                  kind + '_publisher_release_changed')

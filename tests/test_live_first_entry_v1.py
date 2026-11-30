@@ -657,6 +657,22 @@ class LiveFirstPreparation(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'probe_publisher_component_sources'):
                     with controller._admission_publisher(source, 'probe', set()):
                         self.fail('incomplete or mixed publisher provenance accepted')
+            cases = [{key: value for key, value in composite.items() if key != 'runtime_financial_profile_separate'}]
+            cases.extend(dict(composite, runtime_financial_profile_separate=marker) for marker in (False, 1, 'true'))
+            for unmarked in cases:
+                manifest.write_bytes(canonical(unmarked))
+                with self.assertRaisesRegex(ValueError, 'probe_publisher_component_sources'):
+                    with controller._admission_publisher(financial_source, 'probe', set()):
+                        self.fail('composite publisher fell back to aggregate provenance')
+
+            profile_path = release / 'live-profile.json'
+            foreign = dict(json.loads(profile_path.read_bytes()), source_commit='f' * 40)
+            profile_path.write_bytes(canonical(foreign))
+            manifest.write_bytes(canonical(dict(composite,
+                files=dict(pins, **{'live-profile.json': sha256(profile_path.read_bytes())}))))
+            with self.assertRaisesRegex(ValueError, 'probe_publisher_financial_profile'):
+                with controller._admission_publisher(source, 'probe', set()):
+                    self.fail('composite publisher accepted a foreign financial profile')
 
     def test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals(self):
         digest, files = self.package()
