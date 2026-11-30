@@ -15,6 +15,14 @@ import loop as L
 from producer import closed_jobs_v1 as J
 from test_r41_closed_jobs_v1 import job,proof,Files
 
+_REAL_STATVFS = os.statvfs
+
+def backup_fixture_statvfs(path):
+ actual = _REAL_STATVFS(path)
+ # The tiny SQLite/tar fixtures do not need the production free-space reserve.
+ return SimpleNamespace(f_bavail=(128 * 1024**3) // actual.f_frsize,
+                        f_frsize=actual.f_frsize, f_flag=actual.f_flag)
+
 def channel_runner(send,issue=412):
  """Offline fixture: queue resolution is a GET, only sends reach the stub."""
  def run(argv,**kw):
@@ -214,6 +222,7 @@ class Backups(unittest.TestCase):
 
  def setUp(self):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
+  self.enterContext(patch.object(B.os,'statvfs',side_effect=backup_fixture_statvfs))
  def archive(self,root,**kw):
   out=io.BytesIO();meta=B.capture_tree(root,out,**kw);return out.getvalue(),meta
  def paired(self,count=3,pending=False,forward=False,science=False):
