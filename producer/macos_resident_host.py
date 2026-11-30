@@ -286,12 +286,20 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    need(path.resolve()==path and path.is_file() and path.stat().st_size<=262144
         and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
   spec=strict_json((self.bundle/'COARSE.json').read_bytes())
-  need(type(spec)is dict and set(spec)=={'start','end','pools','generators',*self.numeric,*self.integers}
+  fields={'start','end','pools','generators',*self.numeric,*self.integers}
+  need(type(spec)is dict and set(spec)-{'partial_quarters'}==fields
+       and type(spec.get('partial_quarters',False))is bool
        and all(type(spec[k])is int and spec[k]>0 for k in self.integers)
        and all(type(spec[k])in (int,float) and math.isfinite(spec[k]) and spec[k]>0 for k in self.numeric),
        'coarse_run_policy')
-  need(all(type(spec[k])is str and date.fromisoformat(spec[k]).isoformat()==spec[k] for k in ('start','end'))
-       and spec['start']<spec['end'],'coarse_run_window')
+  need(all(type(spec[k])is str for k in ('start','end')),'coarse_run_window')
+  start,end=(date.fromisoformat(spec[k]) for k in ('start','end'))
+  need(start.isoformat()==spec['start'] and end.isoformat()==spec['end'] and start<end,'coarse_run_window')
+  partial=spec.get('partial_quarters',False)
+  if partial:
+   # The pinned half-open window may end on a quarter boundary.
+   last=end-timedelta(days=1)
+   need(start.year==last.year and (start.month-1)//3==(last.month-1)//3,'coarse_partial_quarter_window')
   pools=spec['pools']
   need(type(pools)is list and pools and all(type(pool)is list and pool and all(
        type(symbol)is str and re.fullmatch(r'[^\x00-\x20/\\.]{1,128}',symbol) and not symbol.startswith('-')
@@ -308,6 +316,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   # Each child owns at most one block. Continuations return through the
   # original Host loop and recheck the research control before claiming.
   args+=['--max-blocks','1']
+  if partial:args.append('--partial-quarters')
   if 'FUNDING.json' in self.pins:args+=['--exact-settlements',str(self.bundle/'FUNDING.json')]
   return args,spec['budget_seconds']
 
