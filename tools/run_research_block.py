@@ -770,7 +770,7 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
                          independent_clusters=total(recent, "independent_clusters"),
                          survivors=total(recent, "survivors_fdr")),
         order=[dict(block_id=b["block_id"], generator=b["spec"]["generator"], window=b["spec"]["window"],
-                    pool=b["spec"]["pool"]) for b in (queue if a.dry_run else queue[:len(ran)])],
+                    pool=b["spec"]["pool"]) for b in (queue if a.dry_run else ran)],
         order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
 
 
@@ -793,16 +793,25 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None):
     credited = credited_ids(state, lines)
     if not a.dry_run:
         write_handoff(state)                                 # a crash after the last line left it stale
+    deferred_generators = set()
     for block in () if a.dry_run else queue:
         if a.max_blocks is not None and len(ran) >= a.max_blocks:
             stop = "MAX_BLOCKS"
             break
-        past = [x["wall_seconds"] for x in lines if x["status"] == "DONE"
-                and x["spec"]["generator"] == block["spec"]["generator"]]
+        generator = block["spec"]["generator"]
+        if generator in deferred_generators:
+            continue
+        past = [x["wall_seconds"] for x in lines if x["status"] == "DONE" and x["spec"]["generator"] == generator]
+        estimate = statistics.median(past) if past else None
         spent = _clock() - t0
-        if spent >= a.budget_seconds or (past and spent + statistics.median(past) > a.budget_seconds):
-            stop = "BUDGET"                                  # a generator with no measured block is started once
+        if spent >= a.budget_seconds:
+            stop = "BUDGET"
             break
+        if estimate is not None and spent + estimate > a.budget_seconds:
+            # All remaining blocks from this generator share its estimate. Other generators can still fit.
+            deferred_generators.add(generator)
+            stop = "BUDGET"
+            continue
         started = _clock()
         pending = start_attempt(state, block, index, reserved)
         # run_xs submits one batch job; it and run_alpha execute in this process.
