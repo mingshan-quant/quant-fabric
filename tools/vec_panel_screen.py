@@ -27,8 +27,11 @@ held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 Fee models (`fees`): "full_rotation" (default) is the text above, every leg
 pays fee * qty * (p0 + p1) in every period. "turnover" pays the fee only on
 traded quantity. Books are formed first for every period i (rows r_i,
-x_i = r_i + R = r_{i+1}); sizing, PnL and funding per period are unchanged:
-qty_{i,j} = equity_i * allocation / 2 / group size / p0. Then
+x_i = r_i + R = r_{i+1}). At the boundary the account pays for every
+quantity change. Each leg targets equal entry notional, reduced if necessary
+so that total 1x margin plus the actual trading fees fit the equity remaining
+after the 2% cash reserve. If no positive size fits, carried positions close
+at that open; no next-period price move is earned on unfinanced positions.
 * entry at r_i: a leg that period i-1 booked on the same side pays
   fee * p0 * |qty_{i,j} - qty_{i-1,j}| (the resize); any other leg fee * p0 * qty;
 * exit at x_i: nothing when the leg is carried into period i+1, otherwise
@@ -47,15 +50,10 @@ qty_{i,j} = equity_i * allocation / 2 / group size / p0. Then
   per-period check (peak >= 2 * period open -> UNKNOWN) stays exactly as
   conservative as under full rotation. A re-margined short pays fees the
   engine may not pay: that error is on the safe side.
-The unknown legs of a period depend on its book only, so turnover adds no
-source of UNKNOWN: both models stop at the same period with the same count
-unless ruin stops one of them first. Ruin is checked as before on equity_i;
-legs carried into the period that finds the ruin are not charged a closing fee
-(net is already <= -capital). The two models differ only in fees, so with no
-carried leg they agree. Turnover is not a guaranteed upper bound on full
-rotation: the resize fee is sized on equity that full rotation had already
-reduced by the exit fee, so a carried position that more than halves in
-quantity before a period losing most of the equity can end lower.
+Price and funding coverage checks apply to periods the account actually enters.
+Closing costs that exhaust the account stop it at the boundary. With no carried
+leg the two models size and charge the same round trip. Fee savings and feasible
+position sizes affect subsequent returns; compare realized paths directly.
 
 Cost coverage: an optional (T, N) bool `cost_known` marks hours whose funding
 is proven. A leg held across an unproven hour is UNKNOWN exactly like a
@@ -222,6 +220,39 @@ def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps):
     return cache[R]
 
 
+def turnover_notional(equity, marked, legs, allocation, fee):
+    """Equal entry notional after reserving cash, 1x margin, and fees on actual trades.
+
+    One row per account. marked contains boundary notionals of positions carried
+    on the same side; everything else is already closed. All legs share one budget.
+    """
+    target = np.maximum(equity, 0.0) * allocation / legs
+    if not fee:
+        return target
+    # The normal target already reserves fees for a complete new book. A resize
+    # needs a smaller target only if the actual traded notional exceeds that book.
+    extra = np.where(marked > 0, np.abs(marked - target[:, None]) - target[:, None], 0.0).sum(axis=1)
+    for i in np.flatnonzero((target > 0) & (extra > 0)):
+        old = marked[i, marked[i] > 0]
+        budget = equity[i] * (1 - EXECUTION_MODEL["cash_reserve_fraction"])
+        # Margin + fee * sum(abs(w - old)) is piecewise linear. Find its
+        # rightmost affordable size up to the target, including partial reductions.
+        knots = np.unique(np.r_[0.0, old[old < target[i]], target[i]])
+        # Between consecutive knots each held leg above this size is reduced;
+        # every other leg is increased. Walk the fee slopes without an N-by-N array.
+        reducing = old.size - np.searchsorted(np.sort(old), knots[:-1], side="right")
+        slope = legs + fee * (legs - 2 * reducing)
+        used = fee * old.sum() + np.r_[0.0, np.cumsum(slope * np.diff(knots))]
+        feasible = np.flatnonzero(used <= budget)
+        if not feasible.size:
+            target[i] = 0.0
+        elif feasible[-1] < len(knots) - 1:
+            lo = feasible[-1]
+            fraction = (budget - used[lo]) / (used[lo + 1] - used[lo])
+            target[i] = knots[lo] + fraction * (knots[lo + 1] - knots[lo])
+    return target
+
+
 def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps, min_n, keys, cost_known,
                   trace, stats):
     """run() with fees on traded quantity only (module docstring, "Fee models")."""
@@ -240,13 +271,33 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
     known, held = 0.0, {}                                      # held: coin -> (side, qty, lowest open of its spell)
     for i, r in enumerate(rows):
-        if equity <= 0:
-            ruined = True
-            break
         x = r + R
         b = books[i]
         if b is None:
+            if equity <= 0:
+                ruined = True
+                break
             held = {}                                          # the period before paid every exit
+            continue
+        retained = {j: qty * opn[r, j] for j, (side, qty, low) in held.items()
+                    if sides[i].get(j) == side and (side > 0 or opn[r, j] <= low)}
+        notional = max(equity, 0.0) * risk.allocation / (2 * len(b[0]))
+        if retained:
+            marked = np.array([list(retained.values())])
+            notional = turnover_notional(np.array([equity]), marked, 2 * len(b[0]), risk.allocation, fee)[0]
+        if notional == 0:
+            closing_fee = fee * sum(retained.values())
+            equity -= closing_fee
+            known -= closing_fee
+            if stats is not None:
+                stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + closing_fee
+            if closing_fee and trace is not None:
+                timestamp, previous = trace[-1]               # the previous period ended at this open
+                trace[-1] = (timestamp, previous - closing_fee)
+            held = {}
+            if equity <= 0:
+                ruined = True
+                break
             continue
         if risk.high_funding[i, np.r_[b[0], b[1]]].any():
             longs, shorts = np.zeros((2, opn.shape[1]), dtype=bool)
@@ -262,9 +313,9 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
                     unknown += 1
                     continue                                   # rest of the book still counted as known
                 before = held.get(j)                           # a short is carried only at a new low of its spell
-                stays = before is not None and before[0] == side and (side > 0 or p0 <= before[2])
+                stays = j in retained
                 low = min(before[2], p0) if stays else p0
-                qty = equity * risk.allocation / 2 / group.size / p0
+                qty = notional / p0
                 bought = abs(qty - before[1]) if stays else qty          # traded at r: the resize, or the entry
                 sold = 0.0 if after.get(j) == side and (side > 0 or p1 <= low) else qty   # at x: nothing if carried
                 cost = fee * (p0 * bought + p1 * sold)
@@ -283,7 +334,7 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
             return None, known, legs, periods, unknown, ruined
         equity += net
         held = now
-    return equity - capital, known, legs, periods, unknown, ruined
+    return equity - capital, known, legs, periods, unknown, bool(ruined or equity <= 0)
 
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,

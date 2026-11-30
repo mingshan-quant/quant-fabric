@@ -25,8 +25,8 @@ to 1e-9). The null relabels coins exactly as run(keys=...) does, with the same r
 family_max_null, vectorized over draws; early NOT follows family_verdict_early_not (fixed B; stop only
 when no draw can be UNKNOWN; BEATS never early). `fees` selects vec_panel_screen's fee model for the
 observed run and every null draw alike: "full_rotation" (default) or "turnover" (fees on traded quantity
-only, a short re-margined unless it is at a new low of its spell; tested equal to run(fees="turnover")
-the same way, with the same UNKNOWN outcomes as full rotation).
+only, affordable 1x quantities after boundary fees, a short re-margined unless at a new low of its spell).
+Price and funding coverage are checked on positions the account actually holds.
 
 Grammar: fields FIELDS, operators OPS, windows WINDOWS. Canonical form: neg(neg(x)) -> x, neg pulled out
 of linear operators, commutative arguments sorted, x op x rejected, and at the root an outermost
@@ -665,7 +665,8 @@ class Book:
             failed = risk.cash_exceeded(i, longs[:, i], shorts[:, i])
             known_long[failed, i] = known_short[failed, i] = False
         known = known_long | known_short
-        carried = (stay_long | stay_short) & known
+        retained = stay_long | stay_short                      # boundary identity, independent of future coverage
+        carried = retained & known
         leaving = known.copy()                                # the exit at x trades unless p+1 keeps the side
         leaving[:, :-1] &= ~(stay_long[:, 1:] | stay_short[:, 1:])
         with np.errstate(invalid="ignore"):
@@ -677,30 +678,35 @@ class Book:
         legs, periods, unk = (np.zeros(D, np.int64) for _ in range(3))
         ruined, inc, live = np.zeros(D, bool), np.zeros(D, bool), np.ones(D, bool)
         for p in booked_idx:
-            z = live & (eq <= 0)
-            ruined |= z
-            live &= ~z
             if not live.any():
                 break
-            w = eq * share[p]
+            w = np.maximum(eq, 0.0) * share[p]
+            marked = None
+            if retained[:, p].any():
+                marked = before[:, None] * np.where(retained[:, p], self.rel[p - 1], 0.0)
+                w = V.turnover_notional(eq, marked, 2 * k[p], risk.allocation, self.fee)
+            traded = live & (w > 0)
             net = w * flat[:, p]
-            if carried[:, p].any():                           # resize: |qty - previous qty| at this open
-                with np.errstate(invalid="ignore"):
-                    moved = np.abs(w[:, None] - before[:, None] * self.rel[p - 1])
-                net = net - self.fee * np.where(carried[:, p], moved, 0.0).sum(-1)
+            if marked is not None:
+                moved = np.abs(w[:, None] - marked)
+                net -= self.fee * np.where(carried[:, p], moved, 0.0).sum(-1)
+                # A flat boundary closes the prior positions even if forward data
+                # are missing. It earns no return and opens no leg for this period.
+                net = np.where(w == 0, -self.fee * marked.sum(-1), net)
             total = np.where(live, total + net, total)
-            periods += live
-            legs += np.where(live, nlegs[:, p], 0)
-            u = np.where(live, nunk[:, p], 0)
+            periods += traded
+            legs += np.where(traded, nlegs[:, p], 0)
+            u = np.where(traded, nunk[:, p], 0)
             unk += u
             stop = u > 0
             inc |= stop
             live &= ~stop
             eq = np.where(live, eq + net, eq)
+            exhausted = live & ~traded & (eq <= 0)
+            ruined |= exhausted
+            live &= ~exhausted
             before = w
-        else:
-            if booked_idx and booked_idx[-1] < P - 1:
-                ruined |= live & (eq <= 0)
+        ruined |= live & (eq <= 0)                            # includes the last charged exit
         res = dict(net=np.where(inc, np.nan, eq - self.capital), known=total, legs=legs, periods=periods,
                    unknown=unk, ruined=ruined, incomplete=inc)
         uncertain = valid & (~self.known_long | ~self.known_short)          # as full rotation: no new unknown

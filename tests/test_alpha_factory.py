@@ -758,6 +758,78 @@ def test_turnover_book_remargins_a_rising_short_and_carries_one_at_a_new_spell_l
         A.Book(ms, opn, ok, [empty] * 3, None, fees="rotation", **kw)
 
 
+@pytest.mark.parametrize("bps,long_at_boundary,short_at_boundary,funding_paid,expected", [
+    (35., .6868930612244947, 199.99, 11.99, "ruined"),
+    (500., 4.7, 199., 0., "ruined"),
+    (35., .689965, 199.99, 11.99, "resized"),
+    (35., .688965, 199.99, 11.99, "flat"),
+])
+def test_turnover_settles_boundary_before_next_interval(bps, long_at_boundary, short_at_boundary,
+                                                        funding_paid, expected):
+    capital, fee = 600., bps / 1e4
+    first = capital * .98 / (1 + fee) / 2
+    ms = np.arange(61) * V.HOUR
+    p = np.full((61, 3), 100.)
+    p[40:, 0], p[40:, 2] = long_at_boundary, short_at_boundary
+    p[50:, 0] *= 100                                         # a later rally cannot rescue an insolvent account
+    score = np.tile([1., 0., -1.], (61, 1))
+    ok = np.ones_like(p, dtype=bool)
+    empty = (np.array([], dtype=int), np.array([]), np.array([]))
+    funding = [(ms[31:32], np.array([funding_paid / first]), np.array([100.])), empty, empty]
+    limits = dict(R=10, q=.25, start=30, end=50, capital=capital, fee_bps=bps, min_n=3)
+
+    # Independent cash ledger: both initial opens, the exit of the rising short, then
+    # the reduction of the retained long. The new short is a fresh 1x isolated leg.
+    old_long, old_short = first * p[40, 0] / 100, first * p[40, 2] / 100
+    before = capital + old_long - old_short - funding_paid - fee * (2 * first + old_short)
+    legacy_target = .98 * before / (1 + fee) / 2
+    assert before > 0 and old_long > legacy_target
+    after_fees = before - fee * old_long                      # fee*((old_long-w) + w) at this boundary
+    if expected == "resized":
+        assert 0 < after_fees < legacy_target                  # even the one legacy short margin is excessive
+        new_leg = (.98 * before - fee * old_long) / 2
+        assert 0 < 2 * new_leg <= after_fees
+    else:
+        assert (after_fees <= 0) == (expected == "ruined")
+        assert .98 * before < fee * old_long
+        new_leg = 0.
+    final = after_fees + 99 * new_leg - fee * (100 + 1) * new_leg
+    trace, stats = [], {}
+    scalar = V.run(ms, p, p, p, funding, kind=None, L=None, skip=None, fees="turnover", sig=score, ok=ok,
+                   stats=stats, trace=trace, **limits)
+    book = A.Book(ms, p, ok, funding, None, fees="turnover", **limits)
+    engine = book.run(score[book.rows])
+    expected_legs = 4 if new_leg else 2
+    for net, known, legs, periods, unknown, ruined in (
+        scalar, tuple(engine[key][0] for key in ("net", "known", "legs", "periods", "unknown", "ruined"))
+    ):
+        assert capital + net == pytest.approx(final, abs=1e-10)
+        assert known == pytest.approx(net, abs=1e-10)
+        assert (legs, periods, unknown, ruined) == (expected_legs, expected_legs // 2, 0, expected == "ruined")
+    expected_fees = fee * (2 * first + old_short + old_long + 101 * new_leg)
+    assert stats["fees_usdt"] == pytest.approx(expected_fees)
+    assert len(trace) == expected_legs // 2 and sum(step[1] for step in trace) == pytest.approx(final - capital)
+
+    if expected == "ruined":
+        limits["end"] = 40                                    # compulsory exit is the final observation
+        terminal = V.run(ms, p, p, p, funding, kind=None, L=None, skip=None, fees="turnover", sig=score, ok=ok,
+                         **limits)
+        book = A.Book(ms, p, ok, funding, None, fees="turnover", **limits)
+        assert terminal[5] and book.run(score[book.rows])["ruined"][0]
+    if expected == "flat":
+        limits["end"] = 60                                    # a solvent flat book can enter the next period
+        next_leg = final * .98 / (1 + fee) / 2
+        final -= 4 * fee * next_leg
+        recovered = V.run(ms, p, p, p, funding, kind=None, L=None, skip=None, fees="turnover", sig=score, ok=ok,
+                          **limits)
+        book = A.Book(ms, p, ok, funding, None, fees="turnover", **limits)
+        vector = book.run(score[book.rows])
+        assert recovered[2:] == (4, 2, 0, False)
+        assert 600 + recovered[0] == pytest.approx(final, abs=1e-10)
+        assert vector["legs"][0] == 4 and not vector["ruined"][0]
+        assert 600 + vector["net"][0] == pytest.approx(final, abs=1e-10)
+
+
 def test_turnover_book_and_run_agree_on_ruin():
     T, N = 75, 4
     ms = np.arange(T, dtype=np.int64) * V.HOUR

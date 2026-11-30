@@ -429,6 +429,21 @@ def _ledger(ms, opn, funding, books, rows, R, capital, fee_bps):
             continue
         carried += len(held)
         notional = equity * .98 / (1 + fee) / 2 / len(b[0])
+        # Independent cash ledger: debit each actual trade and see whether the
+        # remaining cash covers 1x margin and the original funding reserve.
+        def affordable(w):
+            cost = sum(fee * abs(side * w - held.get(j, 0.0) * opn[r, j]) for j, side in want.items())
+            return len(want) * w + cost <= .98 * equity
+
+        if held and not affordable(notional):
+            lo, hi = 0.0, notional
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                if affordable(mid):
+                    lo = mid
+                else:
+                    hi = mid
+            notional = lo
         for j, side in want.items():
             trade(j, side * notional / opn[r, j], opn[r, j])
             if side < 0:
@@ -508,10 +523,9 @@ def test_turnover_beats_full_rotation_on_ordinary_panels_and_ties_only_when_noth
     assert ties < 20                                           # of 360 runs
 
 
-def test_turnover_net_is_not_a_bound_when_a_carried_leg_shrinks_before_a_crash():
-    # The ordering above holds on ordinary panels; it is not an invariant of the model, so nothing may assert
-    # it. The resize fee is sized on equity that full rotation had already reduced by the exit fee: coin 0 is
-    # carried long through a tenfold rise (its quantity falls to a quarter), then the whole new book loses 90%.
+def test_turnover_funds_resize_when_a_carried_leg_shrinks_before_a_crash():
+    # Coin 0 rises tenfold, then the new book loses 90%. Reducing the oversized old
+    # long costs more than a fresh entry. The revised target must still fit the cash ledger.
     T, N = 51, 12
     ms = np.arange(T, dtype=np.int64) * H
     opn, qvol, sig = np.full((T, N), 100.0), np.ones((T, N)), np.zeros((T, N))
@@ -526,8 +540,7 @@ def test_turnover_net_is_not_a_bound_when_a_carried_leg_shrinks_before_a_crash()
     full = v.run(ms, opn, opn, qvol, [empty] * N, stats=paid, **kw)
     turn = v.run(ms, opn, opn, qvol, [empty] * N, fees="turnover", stats=stats, **kw)
     assert full[2:] == turn[2:] == (12, 2, 0, False) and stats["continued_legs"] == 1
-    assert stats["fees_usdt"] < paid["fees_usdt"]              # fewer fees are paid,
-    assert -2.0 < turn[0] - full[0] < -1.0                     # yet the account ends lower
+    assert stats["fees_usdt"] < paid["fees_usdt"]
     books = [v.book(sig[r], np.ones(N, bool), .25, 12) for r in (30, 40)]
     assert math.isclose(turn[0], _ledger(ms, opn, [empty] * N, books, (30, 40), 10, 600.0, 35.0)[0], rel_tol=1e-9)
 
