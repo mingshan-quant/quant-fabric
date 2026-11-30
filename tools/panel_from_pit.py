@@ -43,6 +43,9 @@ downloads, and never grants eligibility or an economic result.
   qvol; an hour with no candle stays NaN. load reads the three flow columns
   from the same checksummed archive the selected rows were cut from. Without
   the option nothing more is read and the returned tuple is what it was.
+  Both loaders refuse (panel_extras_contract:<rule>:<symbol>) a symbol whose
+  extras break extras_problem: taker-buy above the bar's quote volume, low
+  above high, a fractional trade count, a non-positive price. Never clipped.
 """
 
 import argparse
@@ -64,6 +67,38 @@ from producer import pit_history as P  # noqa: E402
 
 HOUR = 3_600_000
 EXTRAS = ("high", "low", "quote_volume", "count", "taker_quote")       # kline columns 2, 3, 7, 8, 10
+
+
+def extras_problem(high=None, low=None, quote_volume=None, count=None, taker_quote=None):
+    """The first rule of the kline extras contract that the given arrays break, or None.
+
+    NaN is a bar not known and passes; every known value is finite, prices are positive, low <= high,
+    the number of trades is a whole number >= 0, and taker-buy quote volume lies in [0, quote volume].
+    A value that breaks it is refused, never clipped into range.
+    """
+    given = dict(high=high, low=low, quote_volume=quote_volume, count=count, taker_quote=taker_quote)
+    arr = {k: np.asarray(v, float) for k, v in given.items() if v is not None}
+    for name, a in arr.items():
+        if np.isinf(a).any() or (a < 0).any():
+            return "negative_or_infinite:" + name
+    for name in ("high", "low"):
+        if name in arr and (arr[name] == 0).any():
+            return "nonpositive_price:" + name
+    if {"high", "low"} <= arr.keys() and (arr["low"] > arr["high"]).any():
+        return "low_above_high"
+    if "count" in arr:
+        n = arr["count"][np.isfinite(arr["count"])]
+        if (n != np.floor(n)).any():
+            return "count_not_integer"
+    if {"quote_volume", "taker_quote"} <= arr.keys() and (arr["taker_quote"] > arr["quote_volume"]).any():
+        return "taker_above_quote_volume"
+    return None
+
+
+def _contract(more, symbol, rows=slice(None), col=slice(None)):
+    problem = extras_problem(**{name: more[name][rows, col] for name in EXTRAS})
+    if problem:
+        raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
 
 
 def _rows(task):
@@ -194,6 +229,7 @@ def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):
                     raise ValueError("panel_extras_values:" + sym)
                 for name, column in zip(EXTRAS, rest.T):
                     more[name][offset:offset + 24, col] = column
+                _contract(more, sym, slice(offset, offset + 24), col)
             known[offset:offset + 24, col] = True
             times.extend(r["fundingTime"] for r in events)
             rates.extend(cost_values[:, 0])
@@ -307,6 +343,8 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
                         raise ValueError("panel_extras_missing:" + sym)
                     for name, value in zip(EXTRAS, (high, low) + flow[stamp]):
                         more[name][i, j] = value
+        if flow is not None:
+            _contract(more, sym, col=j)
         ev, rate, mark = [], [], []
         events, clock = {}, {}
         acquired = [t for t in by.get((sym, "fundingRate"), []) if t["state"] == "ACQUIRED"]

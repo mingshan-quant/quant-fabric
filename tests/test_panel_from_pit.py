@@ -585,6 +585,43 @@ class Load(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "panel_extras_values:AAAUSDT"):
             L.load(root, extras=True)
 
+    def test_impossible_flow_columns_are_refused_by_load_not_clipped(self):
+        # GPT 6116213906: taker 2000 with quote volume 1000-1300 passed load and gave taker_imb up to 3.0
+        root = flow_root(self, taker="2000")
+        self.assertEqual(len(L.load(root)), 7)                 # the default load reads none of it
+        with self.assertRaisesRegex(ValueError, "^panel_extras_contract:taker_above_quote_volume:AAAUSDT$"):
+            L.load(root, extras=True)
+
+    def test_the_extras_contract_rules(self):
+        ok = dict(high=[[2.0, np.nan]], low=[[1.0, np.nan]], quote_volume=[[5.0, 0.0]], count=[[3.0, 0.0]],
+                  taker_quote=[[5.0, 0.0]])
+        self.assertIsNone(L.extras_problem(**ok))             # boundaries: taker == quote volume, 0 trades, NaN
+        for name, value, rule in (("taker_quote", 5.000001, "taker_above_quote_volume"),
+                                  ("count", 2.5, "count_not_integer"), ("low", 3.0, "low_above_high"),
+                                  ("high", 0.0, "nonpositive_price:high"),
+                                  ("quote_volume", np.inf, "negative_or_infinite:quote_volume")):
+            bad = dict(ok, **{name: [[value, np.nan]]})
+            self.assertEqual(L.extras_problem(**bad), rule, name)
+
+    def test_closed_day_extras_refuse_a_page_whose_taker_exceeds_its_quote_volume(self):
+        self.publish_day("2025-01-01", ["AAAUSDT"])
+        args = dict(start="2025-01-01T00:00:00Z", end="2025-01-02T00:00:00Z", symbols=["AAAUSDT"])
+        real = P.read_closed_day
+
+        def bent(root, day, sym, now=None):
+            got = real(root, day, sym, now=now)
+            if got is None:
+                return got
+            pages, sha = got
+            rows = [list(r) for r in pages["klines"]]
+            rows[3][10] = str(float(rows[3][7]) * 2)           # taker-buy twice the bar's quote volume
+            return dict(pages, klines=rows), sha
+        P.read_closed_day = bent
+        self.addCleanup(setattr, P, "read_closed_day", real)
+        self.assertEqual(len(L.load_closed_days(self.root, **args)), 7)
+        with self.assertRaisesRegex(ValueError, "^panel_extras_contract:taker_above_quote_volume:AAAUSDT$"):
+            L.load_closed_days(self.root, **args, extras=True)
+
     def test_closed_day_extras_carry_the_page_columns_and_an_unpublished_day_stays_nan(self):
         self.publish_day("2025-01-01", ["AAAUSDT"])
         args = dict(start="2025-01-01T00:00:00Z", end="2025-01-02T00:00:00Z", symbols=["BBBUSDT", "AAAUSDT"])

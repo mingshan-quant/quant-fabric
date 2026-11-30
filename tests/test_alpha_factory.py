@@ -58,6 +58,7 @@ def _perturb(p, r, seed=99):
     for k in ("opn", "close", "high", "low"):
         q[k][r:] = rng.uniform(1, 200, (T - r, N))
         q[k][r:][rng.random((T - r, N)) < 0.1] = np.nan
+    q["low"][r:] = np.minimum(q["low"][r:], q["high"][r:])     # still a bar: low <= high (extras contract)
     q["qvol"][r:] = rng.uniform(0, 3e6, (T - r, N))
     q["qvol"][r:][rng.random((T - r, N)) < 0.1] = 0.0
     q["cost_known"][r:] = rng.random((T - r, N)) > 0.5
@@ -1028,9 +1029,10 @@ def test_extra_fields_in_closed_form_from_the_last_closed_hour_only():
         [log(17.0), log(3.0), log(2.0)], [log(2.0), log(2.0), log(2.0)]])
     imb = pan.eval("taker_imb")
     assert np.nanmin(imb) == -1.0 and np.nanmax(imb) == 1.0
-    # without the bar's own quote volume the panel's qvol (500 everywhere) is the denominator
+    # without the bar's own quote volume: trade_size divides the panel's qvol (500 everywhere); taker_imb is
+    # unavailable, since taker-buy volume is bounded only by the bar's own quote volume (GPT 6116213906)
     fallback = A.Panel(**base, extras=dict(taker_quote=extras["taker_quote"], count=extras["count"]))
-    assert fallback.eval("taker_imb")[1].tolist()[:2] == [2 * 25.0 / 500.0 - 1, 2 * 80.0 / 500.0 - 1]
+    assert "taker_imb" not in fallback.available()
     assert fallback.eval("trade_size")[1, 0] == log(500.0 / 4.0) and fallback.eval("trades")[1, 0] == log(5.0)
     # point in time: bar t (and later) does not reach row t; bar t-1 does
     for name in A.EXTRA_FIELDS[1:]:
@@ -1065,7 +1067,8 @@ def test_a_field_without_its_input_is_unavailable_as_hl_range_is():
                 bare.eval(expr)
     have = lambda **kw: A.Panel(**base, **kw).available() - set(A.BASE_FIELDS)
     assert have(extras=dict(count=extras["count"])) == {"trade_size", "trades"}
-    assert have(extras=dict(taker_quote=extras["taker_quote"])) == {"taker_imb"}
+    assert have(extras=dict(taker_quote=extras["taker_quote"])) == set()
+    assert have(extras=dict(taker_quote=extras["taker_quote"], quote_volume=extras["quote_volume"])) == {"taker_imb"}
     assert have(extras=dict(quote_volume=extras["quote_volume"])) == set()
     assert have(high=high, low=low) == have(extras=dict(high=high, low=low)) == {"hl_range"}
     assert have(high=high) == have(extras=dict(low=low, count=None)) == set()
@@ -1201,3 +1204,28 @@ def test_cli_extended_fields_loads_the_extras_and_waits_for_an_input_the_panel_l
         ("WAIT_FIELDS", ["taker_imb"]), ("WAIT_FIELDS", ["trade_size"])]
     assert {(r["expr"], r["rebalance"]): r["id"] for r in waiting["rows"]}.items() <= wide_ids.items()
     assert any("hl_range" in r["expr"] for r in waiting["rows"])   # the input it does have is used
+
+
+def test_impossible_extras_are_refused_at_the_panel_not_clipped():
+    """GPT 6116213906: taker-buy quote volume above the bar's quote volume gave taker_imb up to 3.0."""
+    base, extras = _tiny()
+    high, low = base["close"] * 1.01, base["close"] * 0.99
+    A.Panel(**base, high=high, low=low, extras=extras)            # the valid panel, every boundary included
+    bad = []
+    over = dict(extras, taker_quote=extras["taker_quote"].copy()); over["taker_quote"][2, 0] = 40.0 + 1e-9
+    bad.append((dict(extras=over), "taker_above_quote_volume"))
+    frac = dict(extras, count=extras["count"].copy()); frac["count"][3, 1] = 2.5
+    bad.append((dict(extras=frac), "count_not_integer"))
+    neg = dict(extras, quote_volume=extras["quote_volume"].copy()); neg["quote_volume"][4, 2] = -1.0
+    bad.append((dict(extras=neg), "negative_or_infinite:quote_volume"))
+    inf = dict(extras, count=extras["count"].copy()); inf["count"][0, 0] = np.inf
+    bad.append((dict(extras=inf), "negative_or_infinite:count"))
+    bad.append((dict(high=low, low=high), "low_above_high"))
+    zero = low.copy(); zero[1, 1] = 0.0
+    bad.append((dict(high=high, low=zero), "nonpositive_price:low"))
+    for kw, rule in bad:
+        with pytest.raises(ValueError, match="^alpha_extras_contract:%s$" % rule):
+            A.Panel(**base, **kw)
+    with pytest.raises(ValueError, match="^alpha_extras_contract:taker_above_quote_volume$"):
+        A.factory(*(base[k] for k in ("ms", "opn", "close", "qvol", "funding")), [A.Alpha("taker_imb", "order_flow", "")],
+                  start=1, end=5, rebalances=(24,), extras=over)

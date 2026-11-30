@@ -287,7 +287,7 @@ def _bar_quote(p):
 
 
 def _f_taker_imb(p):
-    v, buy = _bar_quote(p), _prev(p.taker_quote, np.nan)
+    v, buy = _prev(p.quote_volume, np.nan), _prev(p.taker_quote, np.nan)     # the bar's own figure only
     ok = np.isfinite(v) & np.isfinite(buy) & (v > 0) & (buy >= 0)
     return np.where(ok, 2 * np.where(ok, buy, 0.0) / np.where(ok, v, 1.0) - 1, np.nan)
 
@@ -322,7 +322,7 @@ FIELDS = {
     "trades": Field(_f_trades, 1, "count", "log(1 + number of trades) of the last closed hour: activity"),
 }
 EXTRAS = ("high", "low", "quote_volume", "count", "taker_quote")       # Panel inputs beyond the load tuple
-INPUTS = {"high_low": ("high", "low"), "taker_quote": ("taker_quote",), "count": ("count",)}   # Field.needs
+INPUTS = {"high_low": ("high", "low"), "taker_quote": ("taker_quote", "quote_volume"), "count": ("count",)}   # Field.needs
 BASE_FIELDS = ("ret_1h", "ret_24h", "log_qvol", "funding_rate_last", "rvol_24h")       # no extras needed
 EXTRA_FIELDS = tuple(f for f in FIELDS if f not in BASE_FIELDS)
 
@@ -591,7 +591,8 @@ class Panel:
     """Panel arrays plus an LRU cache of evaluated sub-expressions (read-only arrays).
 
     `extras`: any of EXTRAS as (T, N) arrays aligned like close (the dict panel_from_pit.load(extras=True)
-    returns); high/low given by keyword win. A field whose input is absent is unavailable.
+    returns); high/low given by keyword win. A field whose input is absent is unavailable. Arrays that break
+    panel_from_pit.extras_problem (e.g. taker-buy above quote volume) are refused, not clipped.
     """
 
     def __init__(self, ms, opn, close, qvol, funding, cost_known=None, high=None, low=None,
@@ -606,6 +607,11 @@ class Panel:
                 if value.shape != np.shape(close):
                     raise ValueError("alpha_extras_shape:" + name)
             setattr(self, name, value)
+        if given:                              # the loaders' contract, also for arrays handed in directly
+            from panel_from_pit import extras_problem
+            problem = extras_problem(**{name: getattr(self, name) for name in EXTRAS})
+            if problem:
+                raise ValueError("alpha_extras_contract:" + problem)
         self.cache, self.cache_bytes, self._bytes = OrderedDict(), cache_bytes, 0
 
     def available(self):
