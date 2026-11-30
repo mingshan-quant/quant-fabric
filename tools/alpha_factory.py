@@ -667,11 +667,22 @@ def _status(res, i=0):
     return "NO_REBALANCE" if res["periods"][i] == 0 else "COMPLETE"
 
 
+def valid_rho_max(value):
+    """Keep the signed correlation cutoff in its domain before selecting or counting alphas."""
+    try:
+        rho = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("alpha_rho_max_not_a_number") from None
+    if not math.isfinite(rho) or not -1.0 <= rho <= 1.0:
+        raise ValueError("alpha_rho_max_outside_minus1_1")
+    return rho
+
+
 class Diversity:
     """Accepted-set self-correlation filter on cross-sectional percentile ranks (pooled, signed)."""
 
     def __init__(self, rho_max=0.7):
-        self.rho_max, self.names, self._K = rho_max, [], 0
+        self.rho_max, self.names, self._K = valid_rho_max(rho_max), [], 0
         self._X = self._X2 = self._M = None
 
     @staticmethod
@@ -889,6 +900,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
             alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
             attempt=None):
+    rho_max = valid_rho_max(rho_max)
     t0 = time.perf_counter()
     T, N = opn.shape
     rebalances = tuple(rebalances)
@@ -1060,7 +1072,8 @@ def main(argv=None):
     p.add_argument("--draws", type=int, default=0)
     p.add_argument("--draws-for-power", action="store_true",
                    help="raise --draws so one family can survive the FDR level at the planned family count")
-    p.add_argument("--rho-max", type=float, default=0.7)
+    p.add_argument("--rho-max", type=valid_rho_max, default=0.7,
+                   help="signed correlation cutoff in [-1, 1] for accepted-set redundancy")
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--fdr", choices=("by", "bh"), default="by")
     p.add_argument("--record", help="locked net-new counter file (research_batch.commit_new)")
