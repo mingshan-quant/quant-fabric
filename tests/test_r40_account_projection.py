@@ -69,6 +69,23 @@ class AccountProjection(Fixtures, unittest.TestCase):
         with sqlite3.connect(self.consumer) as db:
             db.execute("UPDATE account_gate_intents SET state=?,reason=? WHERE intent_id=?", (state, "SYNTHETIC_STATE", key))
 
+    def test_policy_identity_follows_original_run_and_bound_scope(self):
+        def assert_original():
+            with sqlite3.connect(self.consumer) as db:
+                raw = db.execute("SELECT CAST(record AS BLOB) FROM runs WHERE digest=?", (DIGEST,)).fetchone()[0]
+                policy = db.execute("SELECT policy_hash FROM account_gate_scope WHERE scope=?", (self.account.scope,)).fetchone()[0]
+            result = self.observation()
+            self.assertEqual(result["run_record_sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(result["account_policy_sha256"], policy)
+            return result["run_record_sha256"]
+
+        before = assert_original()
+        self.record_change(original_extension="new revision")
+        self.assertNotEqual(before, assert_original())
+        self.gate["account_gate"]["scope"] = "wrong"
+        self.write_gate()
+        self.assertNotIn("account_policy_sha256", self.observation())
+
     def test_wait_without_unknown_is_not_a_fault(self):
         result = self.observation()
         self.assertEqual(result["state"], "PASS")

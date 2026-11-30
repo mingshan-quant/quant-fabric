@@ -98,3 +98,45 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertEqual(_risk_source('log', dict(path=str(path), sha256=S.file_hash(path))), raw)
         with self.assertRaisesRegex(ValueError, 'return_prepare_equity_original_changed'):
             _risk_source('log', dict(path=str(path), sha256=S.digest(raw)))
+
+    def test_unpinned_rule_uses_current_loaded_account_policy_and_its_independent_ledger(self):
+        from generated_return_replay import _utc
+        from generated_return_risk import scoped_policy_limit
+
+        now = '2026-11-30T17:24:02Z'
+        scope = dict(account_scope=['LIVE','binance','SYNTHETIC'])
+        registration = {'result':{'promotion':{'kind':'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION'}}}
+        ident = dict(run_id='live-test',package_sha256='1'*64)
+        policy = dict(schema_version=2,capital_source='ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE',drawdown_fraction='0.17')
+        hashes = dict(account_scope_sha256=S.digest(scope['account_scope']),account_policy_sha256=S.digest(policy),
+                      loaded_runtime_sha256='2'*64,record_sha256='3'*64)
+        readback = dict(source='14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy',
+                        at=now,account_policy=policy,**hashes,**ident,
+                        record_source=dict(source_commit='4'*40,**ident),
+                        loaded_runtime_source=dict(account_gate_config_sha256='5'*64,
+                                                   account_gate_source_commit='4'*40,**ident))
+        proof = dict(source='4'*40,at=now,account_gate_config_sha256='5'*64,
+                     original_matches_record_and_loaded=True,**hashes,**ident)
+        independent = dict(scope=S.canonical(scope['account_scope']).decode(),
+                           account_policy_sha256=hashes['account_policy_sha256'],run_record_sha256=hashes['record_sha256'])
+        obs = dict(**ident,fresh=True,run_status='RUNNING',source_sha256='6'*64,source_at=now,
+                   valid_until='2026-11-30T17:24:20Z', account_reconciliation=independent)
+        status = dict(generated_at=now,simulation=dict(
+            prepared_runs=[dict(mode='LIVE',status='RUNNING',**ident)],native_observations=[obs]))
+
+        def read(doc=readback, selected=status, original=proof):
+            return scoped_policy_limit(doc, registration, scope, selected, _utc(now),original)
+
+        self.assertEqual(read(),.17)
+        with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_scope'):
+            read(doc=dict(readback,source='OTHER_POLICY'))
+        with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_loaded_binding'):
+            read(original=dict(proof,record_sha256='8'*64))
+        for field in ('scope','run_record_sha256','account_policy_sha256'):
+            with self.subTest(field=field):
+                with patch.dict(independent,{field:'MISMATCH'}):
+                    with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_account_binding'):
+                        read()
+        with patch.dict(obs,{'valid_until':now}):
+            with self.assertRaisesRegex(ValueError,'return_prepare_current_risk_selection_expired'):
+                read()

@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import re
 
@@ -10,6 +11,75 @@ from producer.node_runtime_v1 import LOCAL_IMAGE
 from producer.paper_account_snapshot import drawdown_bound, native_profit
 import generated_return_replay as R
 import supply_core as S
+
+
+def scoped_policy_limit(document, registration, scope, status, at, proof):
+    """Use the preregistered threshold or a protected, currently selected LIVE original."""
+    registered = registration['result']['promotion'].get('drawdown_policy_sha256')
+    if registered is not None:
+        # Caller verifies the full preregistered original's bytes. Explicitly
+        # conflicting typed fields must not be reinterpreted as account risk.
+        E._need(document.get('maximum_drawdown_source', 'existing_account_drawdown_fraction')
+                == 'existing_account_drawdown_fraction' and
+                ('account_scope' not in document or document['account_scope'] == scope['account_scope']),
+                'return_prepare_registered_risk_scope')
+        value = E._number(document.get('policy', document)['drawdown_fraction'])
+    else:
+        source = '14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy'
+        E._need(document.get('source') == source and document.get('account_scope_sha256') == S.digest(scope['account_scope'])
+                and scope['account_scope'][:2] == ['LIVE','binance'], 'return_prepare_current_risk_scope')
+        policy = document.get('account_policy')
+        E._need(type(policy) is dict and policy.get('schema_version') == 2
+                and policy.get('capital_source') == 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE'
+                and S.digest(policy) == document.get('account_policy_sha256'),
+                'return_prepare_current_risk_policy')
+        identity = (document['run_id'], document['package_sha256'])
+        record, loaded = document['record_source'], document['loaded_runtime_source']
+        E._need(type(proof) is dict and proof.get('original_matches_record_and_loaded') is True
+                and all((obj.get('run_id'), obj.get('package_sha256')) == identity for obj in (record, loaded, proof))
+                and re.fullmatch(r'[0-9a-f]{64}', identity[1])
+                and re.fullmatch(r'[0-9a-f]{40}', record['source_commit'])
+                and record['source_commit'] == loaded.get('account_gate_source_commit') == proof.get('source')
+                and re.fullmatch(r'[0-9a-f]{64}', proof.get('account_gate_config_sha256',''))
+                and proof['account_gate_config_sha256'] == loaded.get('account_gate_config_sha256')
+                and all(re.fullmatch(r'[0-9a-f]{64}', document.get(k,'')) and document[k] == proof.get(k)
+                        for k in ('record_sha256','loaded_runtime_sha256','account_policy_sha256','account_scope_sha256')),
+                'return_prepare_current_risk_loaded_binding')
+        # The native control can be closed to new entries and still provide
+        # the actual selection. A second active row makes that selection unknown.
+        sim = status.get('simulation', {})
+        active = [r for r in sim.get('prepared_runs', []) if r.get('status') in ('RUNNING','STARTING','UNVERIFIED')]
+        controls = [r for r in sim.get('native_observations', [])
+                    if (r.get('run_id'), r.get('package_sha256')) == identity]
+        E._need(len(active) == len(controls) == 1 and active[0].get('mode') == 'LIVE'
+                and (active[0].get('run_id'), active[0].get('package_sha256')) == identity
+                and controls[0].get('run_status') == active[0]['status'] and controls[0].get('fresh') is True
+                and re.fullmatch(r'[0-9a-f]{64}', controls[0].get('source_sha256','')),
+                'return_prepare_current_risk_selected')
+        account = controls[0].get('account_reconciliation') or {}
+        E._need(account.get('scope') == S.canonical(scope['account_scope']).decode()
+                and account.get('run_record_sha256') == document['record_sha256']
+                and account.get('account_policy_sha256') == document['account_policy_sha256'],
+                'return_prepare_current_risk_account_binding')
+        E._need(max(R._utc(document['at']), R._utc(proof['at'])) <= R._utc(status['generated_at']) and R._utc(controls[0]['source_at'])
+                <= R._utc(status['generated_at']) <= at < R._utc(controls[0]['valid_until']),
+                'return_prepare_current_risk_selection_expired')
+        value = E._number(policy['drawdown_fraction'])
+    E._need(0 < value < 1, 'return_prepare_original_drawdown_limit')
+    return value
+
+
+def require_pinned_risk(root, registration_sha, source_sha, proof_ref):
+    """The resident verifies this separately mounted config against its Host SHA before startup."""
+    path = root / 'config/forward_prepare.json'
+    E._need(path == path.resolve() and path.is_file() and path.stat().st_nlink == 1 and
+            os.statvfs(path).f_flag & os.ST_RDONLY, 'return_prepare_readonly_risk_binding_required')
+    config = S.load(path)
+    E._need(config.get('generated_return_selection', {}).get('prereg_sha256') == registration_sha and
+            config.get('eligibility_inputs', {}).get('risk_original_sha256') == source_sha and
+            type(proof_ref) is dict and set(proof_ref) == {'path','sha256'} and
+            config['eligibility_inputs'].get('risk_scope_proof') == proof_ref,
+            'return_prepare_readonly_risk_binding_changed')
 
 
 def retained_book_bound(raws, *, config, freeze, trades, orders, prepared_at):

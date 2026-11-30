@@ -6,6 +6,7 @@ filters, costs and reconciliation remain with the existing execution services.
 import ast
 import hashlib
 import json
+from datetime import timedelta
 from decimal import Decimal
 
 from producer.cost_quote_window_v2 import cost_probe_window, stamp
@@ -35,6 +36,23 @@ def _sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _parent_settings(candidate, settings):
+    # The original v2 bundle retained the dependency-universe hash but omitted
+    # its interval list. Only a whole dependency window can be reconstructed
+    # from the frozen clock. The native reader must verify its original hash.
+    if "dependency_membership_intervals" not in candidate:
+        context = candidate["frozen_context"]
+        _check("universe_content_sha256" in context, "parent_membership_pin")
+        window, = context["split"]["windows"]
+        start = stamp(window["start"]) - timedelta(hours=settings["lookback_hours"])
+        end = stamp(window["end"]) + timedelta(seconds=(
+            candidate["holding_rule"]["label_window_seconds"] + candidate["decision_delay_seconds"]))
+        interval = dict(symbol=candidate["symbol"], start=start.isoformat().replace("+00:00", "Z"),
+                        end=end.isoformat().replace("+00:00", "Z"))
+        candidate = dict(candidate, dependency_membership_intervals=[interval])
+    return from_candidate(candidate)
+
+
 def _verify_pair(pair, member, plan_text, candidate_text, settings):
     for ref, body in ((member["parent_plan"], plan_text), (member["parent_candidate"], candidate_text)):
         raw = body.encode()
@@ -46,7 +64,7 @@ def _verify_pair(pair, member, plan_text, candidate_text, settings):
            and candidate["candidate_id"] == member["candidate_id"] == identity["generator_mechanism"]
            and identity["strategy"] == "QFHistoricalReturn" and identity["timeframe"] == "1h"
            and identity["pair"] == pair and candidate["symbol"] == pair.replace("/USDT:USDT", "USDT")
-           and identity["return_settings"] == settings == from_candidate(candidate), "parent_rule")
+           and identity["return_settings"] == settings == _parent_settings(candidate, settings), "parent_rule")
 
 
 def _methods(source, name, keys):

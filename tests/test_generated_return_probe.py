@@ -8,13 +8,52 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from producer import frozen_return_paper_strategy, generated_return_probe as probe, historical_return_strategy
+from producer import frozen_return_paper_strategy, generated_return_probe as probe
+from producer.historical_return_strategy import from_candidate
 from producer.freqai_research import digest
+
+
+# Original callbacks from the registered v2 paper strategy (a2774131).
+# Its historical and forward clocks are independent of subsequent research revisions.
+FROZEN_HISTORICAL_CALLBACKS = '''class QFHistoricalReturn:
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(dataframe["date"])
+        if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
+            raise ValueError("historical_return_candle_clock")
+        close = pd.to_numeric(dataframe["close"], errors="coerce")
+        # Volume is absent from the frozen price expression, including on
+        # a valid closed bar whose volume is zero.
+        recent, past = close.shift(1), close.shift(1 + self.lookback_hours)
+        clocks = dataframe["date"]
+        contiguous = (clocks - clocks.shift(1)).eq(pd.Timedelta(hours=1))
+        contiguous &= (clocks.shift(1) - clocks.shift(1 + self.lookback_hours)).eq(
+            pd.Timedelta(hours=self.lookback_hours))
+        valid = contiguous & np.isfinite(recent) & np.isfinite(past) & recent.gt(0) & past.gt(0)
+        dataframe["closed_return"] = (recent / past - 1).where(valid)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        # Freqtrade consumes the signal on the next bar. An opportunity whose
+        # fixed exit cannot be observed inside the window is censored.
+        known_exit = dataframe["date"] + pd.Timedelta(hours=1 + self.hold_hours) < self.end
+        dataframe["enter_long"] = (known_exit & dataframe["closed_return"].gt(self.threshold)).astype(int)
+        dataframe["enter_tag"] = "historical_delayed_closed_return"
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        if current_time >= trade.open_date_utc + timedelta(hours=self.hold_hours):
+            return "historical_return_duration"
+        return None
+'''
 
 
 class GeneratedReturnProbe(unittest.TestCase):
     def setUp(self):
-        base = Path(historical_return_strategy.__file__).read_text()
+        base = FROZEN_HISTORICAL_CALLBACKS
         paper = Path(frozen_return_paper_strategy.__file__).read_text()
         # Reuse the paper generator's v2 membership change for this synthetic callback fixture.
         self.assertEqual(paper.count("pair != self._pair"), 1)
@@ -81,3 +120,62 @@ class GeneratedReturnProbe(unittest.TestCase):
         raw = json.dumps(row, sort_keys=True).encode()
         with self.assertRaisesRegex(ValueError, "return_cost_probe_unsupported_paper_source"):
             probe.render(raw, originals, expected_prereg_sha256=digest(raw), authorization_source="SYNTHETIC")
+
+
+class ParentMembership(unittest.TestCase):
+    def setUp(self):
+        # The four registered parents omit the interval list. This BNB example
+        # keeps the actual content pin, split, clock and expression from its parent.
+        self.pair = 'BNB/USDT:USDT'
+        self.window = dict(start='2024-02-01T00:00:00Z', end='2024-12-23T00:00:00Z')
+        self.context = dict(split=dict(windows=[self.window]),
+            universe_content_sha256='06a7dba7097171df44b9b2c059ca1efe6f82502fce9fa19c74936b2db944ab3b')
+        self.interval = dict(symbol='BNBUSDT', start='2024-01-04T00:00:00Z', end='2024-12-27T01:00:00Z')
+        self.settings = dict(lookback_hours=672, hold_hours=96, threshold=.15)
+        self.candidate = dict(grammar_version='typed_expression/v1', cross_sectional=False, baseline='flat',
+            observation_clock_seconds=3600, decision_delay_seconds=3600,
+            data_visibility_policy='closed_and_available_at_decision_no_future_revisions',
+            expression=dict(op='gt', args=[
+                dict(op='past_return', duration_seconds=672*3600, args=[dict(op='field', name='close')]),
+                dict(op='const', type='ratio', value=.15)]),
+            holding_rule=dict(kind='elapsed_duration', duration_seconds=96*3600, label_window_seconds=96*3600,
+                              expiry_policy='censor', unfilled_exit_policy='unresolved'),
+            symbol='BNBUSDT', trial_id='synthetic-trial', candidate_id='synthetic-candidate',
+            frozen_context=self.context)
+
+    def verify(self, candidate):
+        def pin(text):
+            return dict(sha256=digest(text.encode()), bytes=len(text.encode()))
+        text = json.dumps(candidate)
+        candidate_ref = pin(text)
+        plan = json.dumps(dict(generated_candidate=candidate_ref, recipe_identity=dict(
+            generator_mechanism=candidate['candidate_id'], strategy='QFHistoricalReturn',
+            timeframe='1h', pair=self.pair, return_settings=self.settings)))
+        member = dict(parent_plan=pin(plan), parent_candidate=candidate_ref,
+                      parent_trial_id=candidate['trial_id'], candidate_id=candidate['candidate_id'])
+        probe._verify_pair(self.pair, member, plan, text, self.settings)
+
+    def test_full_dependency_window_requires_original_content_pin(self):
+        with self.assertRaisesRegex(ValueError, 'historical_return_entry_membership_missing'):
+            from_candidate(self.candidate)
+        self.verify(self.candidate)
+        self.verify(dict(self.candidate, dependency_membership_intervals=[self.interval]))
+        self.assertNotIn('dependency_membership_intervals', self.candidate)
+        self.context['universe_content_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'historical_return_entry_membership_identity'):
+            self.verify(self.candidate)
+        del self.context['universe_content_sha256']
+        with self.assertRaisesRegex(ValueError, 'return_cost_probe_parent_membership_pin'):
+            self.verify(self.candidate)
+
+    def test_partial_membership_cannot_render_as_full_even_if_content_is_repinned(self):
+        partial = dict(self.interval, end='2024-07-01T00:00:00Z')
+        content = dict(membership_intervals=[partial], coverage='UNKNOWN')
+        self.context['universe_content_sha256'] = digest(json.dumps(
+            content, sort_keys=True, separators=(',', ':')).encode())
+        complete = dict(self.candidate, dependency_membership_intervals=[partial])
+        self.assertIn('entry_windows_ms', from_candidate(complete))
+        with self.assertRaisesRegex(ValueError, 'return_cost_probe_parent_rule'):
+            self.verify(complete)
+        with self.assertRaisesRegex(ValueError, 'historical_return_entry_membership_identity'):
+            self.verify(self.candidate)

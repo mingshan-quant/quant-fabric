@@ -645,8 +645,9 @@ class ReadProjection:
                             or not re.fullmatch(r"[0-9a-f]{64}", body.get("package_sha256", ""))):
                         raise ContractError("read_account_intent_binding")
                     rows.append({"intent_id": intent, "state": state, "body_sha256": sha256(raw.encode() if isinstance(raw, str) else raw)})
+                run_record_sha256 = sha256(records[0][0].encode() if isinstance(records[0][0], str) else records[0][0])
                 result.update(held_intents=len(rows), unknown_intents=sum(r["state"] == "UNKNOWN" for r in rows),
-                    ledger_snapshot_sha256=sha256(canonical({"run_record_sha256": sha256(records[0][0].encode() if isinstance(records[0][0], str) else records[0][0]),
+                    ledger_snapshot_sha256=sha256(canonical({"run_record_sha256": run_record_sha256,
                         "scope": scope, "policy_hash": policy_hash, "scope_body_sha256": sha256(scope_raw.encode() if isinstance(scope_raw, str) else scope_raw), "held": rows})))
                 observation = scope_state.get("observation")
                 if type(observation) is dict:
@@ -675,6 +676,7 @@ class ReadProjection:
                 age = (self.clock() - utc(result["source_at"])).total_seconds()
                 if age < 0:
                     raise ContractError("read_account_future_observation")
+                result.update(run_record_sha256=run_record_sha256, account_policy_sha256=policy_hash)
                 result["fresh"] = age <= 20
                 if not observation["reconciled"]:
                     return {**result, "state": "UNRECONCILED", "reason": "ACCOUNT_OBSERVATION_UNRECONCILED"}

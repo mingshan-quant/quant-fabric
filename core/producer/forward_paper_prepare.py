@@ -321,7 +321,7 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
                 pin = S.digest(packet)
                 if risk_settings:
                     from generated_return_package import original_status_read
-                    original_status_read(root, packet, commission_scope, trial['pairs'])
+                    inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
                 fee_ref = replay._DIR+pin+'.fee'
                 S.exclusive(root/fee_ref,packet)
                 inputs['execution_fee_quote'] = dict(sha256=pin,source_ref=fee_ref,valid_until=doc['valid_until'],
@@ -347,7 +347,7 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
         if generated_return_selection is not None:
             E._need(model_selection is None and commission_observations is None and analysis_path is None
                     and runtime_commission is False and successor_after is None and execution_commission_path is None
-                    and set(eligibility_inputs) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
+                    and (set(eligibility_inputs) - {'risk_scope_proof'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','equity_history_path','equity_history_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','paper_bound_originals'}),
                     'prepare_return_mixed_contract')
