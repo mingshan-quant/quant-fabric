@@ -92,6 +92,11 @@ def extras_problem(high=None, low=None, quote_volume=None, count=None, taker_quo
             return "count_not_integer"
     if {"quote_volume", "taker_quote"} <= arr.keys() and (arr["taker_quote"] > arr["quote_volume"]).any():
         return "taker_above_quote_volume"
+    if "count" in arr:                   # no trade, no volume: (4, 4, 0) would read as the strongest buying (GPT 6118869886)
+        none = arr["count"] == 0
+        for name in ("quote_volume", "taker_quote"):
+            if name in arr and (none & (arr[name] > 0)).any():
+                return "volume_without_trades"
     return None
 
 
@@ -121,7 +126,8 @@ def exact_extras(symbol, high, low, quote_volume, count, taker_quote):
     h, l, quote, n, taker = values
     problem = ("nonpositive_price:high" if h == 0 else "nonpositive_price:low" if l == 0 else
                "low_above_high" if l > h else "count_not_integer" if n != n.to_integral_value() else
-               "taker_above_quote_volume" if taker > quote else None)
+               "taker_above_quote_volume" if taker > quote else
+               "volume_without_trades" if n == 0 and quote > 0 else None)
     if problem:
         raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
     return tuple(float(v) for v in values)

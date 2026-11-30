@@ -636,6 +636,15 @@ class Load(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "^panel_extras_contract:%s:X$" % rule):
                 L.exact_extras("X", *args)
         self.assertEqual(L.exact_extras("X", "2", "1", "5", 3, "5"), (2.0, 1.0, 5.0, 3.0, 5.0))
+        # GPT 6118869886: (quote, taker, trades) = (4, 4, 0) read as all-out buying on no trade at all
+        for quote, taker, count, rule in (("4", "4", "0", "volume_without_trades"), ("4", "12", "1", "taker_above_quote_volume"),
+                                          ("0", "1", "1", "taker_above_quote_volume"), ("4", "0", "0", "volume_without_trades")):
+            with self.assertRaisesRegex(ValueError, "^panel_extras_contract:%s:X$" % rule):
+                L.exact_extras("X", "2", "1", quote, count, taker)
+        self.assertEqual(L.exact_extras("X", "2", "1", "0", "0", "0")[2:], (0.0, 0.0, 0.0))     # a true idle hour
+        root = flow_root(self, edit=row("4", "0", "4"))
+        with self.assertRaisesRegex(ValueError, "^panel_extras_contract:volume_without_trades:AAAUSDT$"):
+            L.load(root, extras=True)
 
     def test_the_extras_contract_rules(self):
         ok = dict(high=[[2.0, np.nan]], low=[[1.0, np.nan]], quote_volume=[[5.0, 0.0]], count=[[3.0, 0.0]],
@@ -660,6 +669,8 @@ class Load(unittest.TestCase):
             pages, sha = got
             rows = [list(r) for r in pages["klines"]]
             rows[3][10] = self.taker_text(rows[3][7])
+            if getattr(self, "no_trades", False):
+                rows[3][8] = 0
             return dict(pages, klines=rows), sha
         P.read_closed_day = bent
         self.addCleanup(setattr, P, "read_closed_day", real)
@@ -670,6 +681,9 @@ class Load(unittest.TestCase):
                 L.load_closed_days(self.root, **args, extras=True)
         self.taker_text = str                                                        # an exact tie passes
         self.assertEqual(L.load_closed_days(self.root, **args, extras=True)[7]["taker_quote"][3, 0], 71.0)
+        self.no_trades = True                                                        # 71 quote volume on 0 trades
+        with self.assertRaisesRegex(ValueError, "^panel_extras_contract:volume_without_trades:AAAUSDT$"):
+            L.load_closed_days(self.root, **args, extras=True)
 
     def test_closed_day_extras_carry_the_page_columns_and_an_unpublished_day_stays_nan(self):
         self.publish_day("2025-01-01", ["AAAUSDT"])

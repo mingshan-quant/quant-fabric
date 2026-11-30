@@ -74,6 +74,8 @@ def _perturb(p, r, seed=99):
     q["count"][r:] = np.floor(more.uniform(0, 900, (T - r, N)))
     q["quote_volume"][r:] = more.uniform(0, 3e6, (T - r, N))
     q["taker_quote"][r:] = q["quote_volume"][r:] * more.random((T - r, N))
+    q["quote_volume"][r:][q["count"][r:] == 0] = 0.0          # no trade, no volume (extras contract)
+    q["taker_quote"][r:][q["count"][r:] == 0] = 0.0
     for k in FLOW:
         q[k][r:][more.random((T - r, N)) < 0.1] = np.nan
     return q
@@ -1007,7 +1009,7 @@ def _tiny():
     nan = np.nan
     quote = np.array([[100., 80., 0.], [200., nan, 50.], [40., 10., 10.], [8., 8., 8.], [1., 2., 4.], [9., 9., 9.]])
     taker = np.array([[25., 80., 0.], [150., 5., nan], [0., 5., 10.], [4., 2., 6.], [1., 1., 1.], [3., 3., 3.]])
-    count = np.array([[4., 0., 0.], [50., 7., nan], [1., 2., 5.], [16., 2., 1.], [1., 1., 1.], [3., 3., 3.]])
+    count = np.array([[4., 3., 0.], [50., 7., nan], [1., 2., 5.], [16., 2., 1.], [1., 1., 1.], [3., 3., 3.]])
     return base, dict(quote_volume=quote, taker_quote=taker, count=count)
 
 
@@ -1020,13 +1022,13 @@ def test_extra_fields_in_closed_form_from_the_last_closed_hour_only():
         [nan, nan, nan], [-0.5, 1.0, nan], [0.5, nan, nan], [-1.0, 0.0, 1.0], [0.0, -0.5, 0.5], [1.0, 0.0, -0.5]])
     # log(quote / trades); NaN without a trade (0 or missing) or without quote volume; negative below one unit
     np.testing.assert_array_equal(pan.eval("trade_size"), [
-        [nan, nan, nan], [log(25.0), nan, nan], [log(4.0), nan, nan], [log(40.0), log(5.0), log(2.0)],
+        [nan, nan, nan], [log(25.0), log(80.0 / 3.0), nan], [log(4.0), nan, nan], [log(40.0), log(5.0), log(2.0)],
         [log(0.5), log(4.0), log(8.0)], [0.0, log(2.0), log(4.0)]])
     assert pan.eval("trade_size")[4, 0] < 0
     # log(1 + trades), as the field computes it (np.log1p; log(n + 1) may differ by 1 ulp, Main 6118828762):
     # an hour without a trade is 0, a missing bar is NaN
     np.testing.assert_array_equal(pan.eval("trades"), np.log1p(np.vstack([[nan] * 3, extras["count"][:-1]])))
-    assert pan.eval("trades")[1].tolist() == [np.log1p(4.0), 0.0, 0.0] and np.isnan(pan.eval("trades")[2, 2])
+    assert pan.eval("trades")[1].tolist() == [np.log1p(4.0), np.log1p(3.0), 0.0] and np.isnan(pan.eval("trades")[2, 2])
     imb = pan.eval("taker_imb")
     assert np.nanmin(imb) == -1.0 and np.nanmax(imb) == 1.0
     # without the bar's own quote volume: trade_size divides the panel's qvol (500 everywhere); taker_imb is
@@ -1223,6 +1225,8 @@ def test_impossible_extras_are_refused_at_the_panel_not_clipped():
     bad.append((dict(high=low, low=high), "low_above_high"))
     zero = low.copy(); zero[1, 1] = 0.0
     bad.append((dict(high=high, low=zero), "nonpositive_price:low"))
+    idle = dict(extras, count=extras["count"].copy()); idle["count"][3, 1] = 0.0      # (8, 2, 0): GPT 6118869886
+    bad.append((dict(extras=idle), "volume_without_trades"))
     for kw, rule in bad:
         with pytest.raises(ValueError, match="^alpha_extras_contract:%s$" % rule):
             A.Panel(**base, **kw)
