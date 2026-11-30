@@ -34,3 +34,10 @@
 | 11/06回撤前源、11/12取代关系及10月工程预算 | [原摘句](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读。其中旧数额及已取代条款仅作历史取证；工程预算不由交易条款自动取代，原数额不证明当前实载，未独立见原会话的来源关系仍UNKNOWN。 |
 | 11/28同账户划转、币安现货/合约及Hub职责的来源 | [PR849原话转存](https://github.com/aba415319ming/quant-fabric/pull/849#issuecomment-7241819311)。保Claude云会话语音转存身份，不冒别席独立取得原会话；账户内划转不扩大为对外提现。 |
 | 历史经验原件定位及六处适用条件修正 | [旧整理稿](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251153309)与[原审7采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)。原稿不是最终规则，R335/R395/R322/R267/BACKUP/R275差额沿原项采用修正；原日期缺证、未验后效仍保原状态。 |
+
+## 2026年11月决定索引
+
+- [11/06—11/29 实盘授权、币安账户内划转与原话保留范围的修订](#项目原话与经验来源)
+- [11/29 原话与经验迁出后的 Drive 清退回执](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7254240582)
+- 11/30 [研究出题、组合与互督换卷的决定](https://github.com/aba415319ming/quant-fabric/pull/903) · [历史留出核查与前瞻验证](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7281375719)
+- [11月互督记录](https://github.com/aba415319ming/quant-fabric/issues/228) · [12月开卷时承接的未决项](https://github.com/aba415319ming/quant-fabric/issues/949)
