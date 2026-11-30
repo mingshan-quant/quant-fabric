@@ -17,7 +17,7 @@ from executor.intake_v1 import Intake, unpack
 from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
                                          holdout_candidate_sha256, is_forward_checkpoint,
                                          rolling_checkpoint_identity)
-from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate
+from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate, atomic
 from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
 from producer.contract_v1 import ContractError, canonical, sha256
 from producer.freqai_fit_observation import FIT_METADATA, fitted_weights_sha256
@@ -1054,7 +1054,7 @@ class LiveFirstPreparation(unittest.TestCase):
                         record.pop('live_entry_admission')
                     else:
                         record['live_entry_admission'] = dict(original['live_entry_admission'], kind=kind)
-                    binding.write_bytes(canonical(record))
+                    atomic(binding, canonical(record), before=binding.read_bytes(), mode=0o444)
                     c.execute("UPDATE runs SET record=?,status='RUNNING' WHERE digest=?", (canonical(record), old))
                     c.commit()
                     with self.assertRaisesRegex(ContractError, 'live_renewal_predecessor_admission'):
@@ -1077,7 +1077,7 @@ class LiveFirstPreparation(unittest.TestCase):
                                      receipt_sha256=sha256(path.read_bytes()),
                                      original_sha256=previous['original_sha256'], **extra)
                     record = dict(original, live_entry_admission=admission)
-                    binding.write_bytes(canonical(record))
+                    atomic(binding, canonical(record), before=binding.read_bytes(), mode=0o444)
                     c.execute("UPDATE runs SET record=?,status='RUNNING' WHERE digest=?", (canonical(record), old))
                     c.commit()
                     with self.assertRaisesRegex(ContractError, 'live_holdout_first_exposure_needs_independent_evidence'):
