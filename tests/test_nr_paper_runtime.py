@@ -55,6 +55,16 @@ def _child():
                     break
                 if op == 'enter':
                     result = bot.execute_entry(pair, 20., 100., enter_tag=tag)
+                elif op == 'enter_changed_minimum':
+                    from freqtrade.exceptions import DependencyException
+                    filters = bot.exchange.markets[pair]['info']['filters']
+                    floor = next(row for row in filters if row['filterType'] == 'MIN_NOTIONAL')
+                    with patch.dict(floor, notional='15'), case.assertRaisesRegex(
+                            DependencyException, '^dynamic_minimum_entry_quantity_changed$'):
+                        bot.execute_entry(pair, 20., 100., enter_tag=tag)
+                    with closing(sqlite3.connect(bot._qf_guard.db)) as db:
+                        result = db.execute('SELECT phase,order_id FROM account_native_requests').fetchall()
+                    case.assertEqual(Trade.get_open_trades(), [])
                 elif op == 'gate':
                     result = bot._qf_guard.allow()
                 elif op == 'gate_at_expiry':
@@ -90,12 +100,15 @@ class NativePaperRuntime(unittest.TestCase):
     def test_same_engine_TEST_minimum_quantity(self):
         self._run_round(dynamic_fees=False, minimum=True)
 
+    def test_permitted_quantity_no_longer_matches_exchange_floor(self):
+        self._run_round(dynamic_fees=False, minimum=True, change_minimum=True)
+
     @unittest.skipUnless(os.environ.get('QF_TEST_PAPER_WRITE') and os.environ.get('QF_TEST_FEE_READONLY'),
                          'requires isolated named paper and fee volumes')
     def test_real_fee_original_at_minimum_quantity(self):
         self._run_round(dynamic_fees=True, minimum=True)
 
-    def _run_round(self, *, dynamic_fees, minimum=False):
+    def _run_round(self, *, dynamic_fees, minimum=False, change_minimum=False):
         from executor.account_native_client import atomic
         from executor.account_native_root import NativeAccountRoot
         from executor.daily_probe_ctl import stamp
@@ -279,6 +292,10 @@ class NativePaperRuntime(unittest.TestCase):
         poll()
         self.assertFalse(order('enter'))
         self.assertEqual(poll()[0]['permit_state'], 'AUTHORIZED')
+        if change_minimum:
+            self.assertEqual(order('enter_changed_minimum'), [['ABORTED_BEFORE_CREATE', None]])
+            self.assertFalse(order('enter'))
+            return
         self.assertTrue(order('enter'))
         before_fill = json.loads(control.read_bytes())
         poll()

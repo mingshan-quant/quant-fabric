@@ -198,6 +198,21 @@ def _minimum_price(exchange, pair, ordertype, price, ttl):
     return mark
 
 
+def check_minimum_at_submit(bot, policy, order):
+    """Check the permitted quantity against the current mark and engine floor."""
+    pair, ordertype = order['pair'], order['ordertype']
+    rate, leverage = decimal(order['rate']), decimal(order['leverage'])
+    exchange = bot.exchange
+    price = _minimum_price(exchange, pair, ordertype, rate, policy['signal_ttl_seconds'])
+    minimum = exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
+    if minimum is None:
+        raise ValueError('dynamic_minimum_entry_engine_floor_missing')
+    amount = minimum_entry_quantity(exchange.markets[pair]['info']['filters'], ordertype, price,
+                                    decimal(minimum) * leverage / rate)
+    if amount != decimal(order['amount']):
+        raise ValueError('dynamic_minimum_entry_quantity_changed')
+
+
 def _nr_peer_input(row, strategy, binding, pair, opened):
     """Keep the original same-candle analysis seen by the planner."""
     from executor.current_commission import check_quote

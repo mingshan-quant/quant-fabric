@@ -1177,6 +1177,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
+            scope = binding.get('account_gate_scope', {})
+            if 'entry_sizing' in scope and scope['entry_sizing'] == position_policy.MINIMUM_ENTRY_SIZING:
+                owner = botref[0]
+                if owner is None or owner.exchange is not exchange:
+                    raise DependencyException('qf_minimum_original_bot_required')
+                try:
+                    position_policy.check_minimum_at_submit(owner, scope['account_policy'], kw)
+                except ValueError as exc:
+                    raise DependencyException(str(exc)) from exc
             try:
                 if mini_paper and binding.get('paper_commission') is not None:
                     botref[0]._qf_paper_fees.check_plan_source(context['position_plan'], kw['pair'])

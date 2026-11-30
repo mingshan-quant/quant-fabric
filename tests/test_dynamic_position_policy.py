@@ -93,12 +93,27 @@ class AllocationContract(unittest.TestCase):
         self.assertEqual(Decimal(order['amount']), Decimal('.07'))
         self.assertLess(Decimal(position['original_allocation_notional']), Decimal(order['notional']))
         self.assertEqual(position['leverage'], '1')
+        dispatch = dict(pair=PAIR, ordertype='market', rate=100., leverage=1., amount=.07)
+        for mark, permitted, current in [('83.33', .07, .07), ('83.34', .07, .06), ('83.33', .06, .07)]:
+            with self.subTest(mark=mark, permitted=permitted):
+                quote['info']['markPrice'] = mark
+                dispatch['amount'] = permitted
+                if permitted != current:
+                    with self.assertRaisesRegex(ValueError, '^dynamic_minimum_entry_quantity_changed$'):
+                        P.check_minimum_at_submit(bot, scope['account_policy'], dispatch)
+                P.check_minimum_at_submit(bot, scope['account_policy'], dict(dispatch, amount=current))
+        reads = bot.exchange.fetch_funding_rate.call_count
+        P.check_minimum_at_submit(bot, scope['account_policy'], dict(dispatch, ordertype='limit', amount=.05))
+        self.assertEqual(bot.exchange.fetch_funding_rate.call_count, reads)
+        quote['info']['markPrice'] = '80'
         control['account_gate']['unreflected_reservations'] = '3'
         with self.assertRaisesRegex(ValueError, 'dynamic_native_minimum_or_available_balance'):
             plan(bot, binding, control)
         quote['timestamp'] -= 120000
         with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_mark_stale_or_unknown'):
             plan(bot, binding, control)
+        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_mark_stale_or_unknown'):
+            P.check_minimum_at_submit(bot, scope['account_policy'], dispatch)
         bot.exchange.create_order.assert_not_called()
 
     def test_minimum_mark_uses_official_wrapper_and_ccxt_public_response_parser(self):
