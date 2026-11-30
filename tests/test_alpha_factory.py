@@ -1,5 +1,6 @@
 """Alpha factory: point-in-time operators, canonical grammar, equality with vec_panel_screen, diversity, null."""
 
+import hashlib
 import io
 import json
 import math
@@ -39,7 +40,15 @@ def _panel(T=420, N=7, seed=3):
             ev, rate = np.r_[ev, ev[bars.size // 2]], np.r_[rate, 5e-4]
         funding.append((ev, rate, close[np.minimum(bars, T - 1), j] if j != 1 else np.r_[close[bars, j], 50.0]))
     cost_known = rng.random((T, N)) > 0.02
-    return dict(ms=ms, opn=opn, close=close, qvol=qvol, funding=funding, cost_known=cost_known, high=high, low=low)
+    more = np.random.default_rng([seed, 1])                        # a second stream: the arrays above keep their values
+    count = np.floor(more.uniform(0, 500, (T, N)))
+    count[more.random((T, N)) < 0.02] = 0.0                        # an hour without a trade
+    quote = np.where(count > 0, qvol * more.uniform(0.95, 1.05, (T, N)), 0.0)    # the bar's own quote volume
+    taker = quote * more.random((T, N))
+    for a in (count, quote, taker):
+        a[~np.isfinite(close)] = np.nan                            # no candle: no flow columns either
+    return dict(ms=ms, opn=opn, close=close, qvol=qvol, funding=funding, cost_known=cost_known, high=high, low=low,
+                count=count, taker_quote=taker, quote_volume=quote)
 
 
 def _perturb(p, r, seed=99):
@@ -60,12 +69,21 @@ def _perturb(p, r, seed=99):
         funding.append((np.r_[ev[keep], extra], np.r_[rate[keep], rng.normal(0, 1e-2, extra.size)],
                         np.r_[mark[keep], rng.uniform(1, 9, extra.size)]))
     q["funding"] = funding
+    more = np.random.default_rng([seed, 1])
+    q["count"][r:] = np.floor(more.uniform(0, 900, (T - r, N)))
+    q["quote_volume"][r:] = more.uniform(0, 3e6, (T - r, N))
+    q["taker_quote"][r:] = q["quote_volume"][r:] * more.random((T - r, N))
+    for k in FLOW:
+        q[k][r:][more.random((T - r, N)) < 0.1] = np.nan
     return q
+
+
+FLOW = ("count", "taker_quote", "quote_volume")
 
 
 def _mk(p):
     return A.Panel(p["ms"], p["opn"], p["close"], p["qvol"], p["funding"], cost_known=p["cost_known"],
-                   high=p["high"], low=p["low"])
+                   high=p["high"], low=p["low"], extras={k: p[k] for k in FLOW})
 
 
 def _operator_nodes():
@@ -435,10 +453,10 @@ def test_nan_exit_makes_coordinate_incomplete_and_family_unknown():
 
 # (g) ------------------------------------------------------------------------------------------------
 
-def _cli_root(tmp_path):
+def _cli_root(tmp_path, fixture="Fixture"):
     import test_panel_from_pit as TP
     root = tmp_path / "inputs"
-    src = TP.Fixture()
+    src = getattr(TP, fixture)()
     TP.P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
     TP.P.discover(root, requests=100, read=src.read)
     TP.P.collect(root, files=1000, read=src.read)
@@ -918,3 +936,268 @@ def test_canonical_is_a_fixed_point_when_neg_leaves_a_sign_on_a_sign():
         assert A.canonical(once) == once, source
     for alpha in A.enumerate_expressions():                    # every existing template keeps its text and id
         assert A._text(A.canonical(alpha.expr)) == alpha.expr
+
+
+# (i) extra inputs: taker flow, trade size and trade count, and the two families that read them ----------
+
+OLD_FIELDS = A.BASE_FIELDS + ("hl_range",)                         # every field before the extras
+GOLDEN = dict(                                                     # origin/claude/alpha-grammar 26b136f6
+    enumeration="d3a8a17e45c3ba70e51f5ebf557897e5e491398d0eeeddb9502cd9fe46fa31e8",
+    seed7="a5d0b33d7eccd7d5b1afbc96b9758e7c7bd3b230d373e48f73c4092505ee2b0c",
+    both_signs="de8ac8b6cc777de4b8e604380f76cff88ce855406b46c198e6d1dfeaf78c7778",
+    with_hl_range="7f697e886ca7d94a0e711bb213f776423c3d11fe5dc1f8c1be2ac24f87604808",
+    ids="01405688d6cf0d003936187fcf7ea6000aafdf78f145a32d7653bb2971fc0ab8",
+    templates="0d895aaee22e26a54833a7e5a7bba257bf9dc984ae11ac5ea47acac19aeefdb6",
+    coordinates=dict(momentum="b1b2299f6a3d61f725a22c6a0fc93a736b8190929e73a68b398b48886aac29ca",
+                     reversal="59b9a57c37c61caaf685ef8f28324e9b77e7621a2b6b0446b0fbd5101509acad",
+                     volume_price="5a211c0f6b2e5b9ef6d4798f33fc7530364982067ab2eeb2471e450cfdb5bcdf",
+                     volatility="3a6a9aae892f67e65c8835b00c87736f4cd113df1d65a38006a15971c25556aa",
+                     funding="4a7622665b8cc1ac44b56c732ccb772d4a6c250ad76ae57ee4dad96ed84cc5fc",
+                     liquidity="c79f32da1c93e9f9bd066a457bfef3747245e17ab6c80dbc4e196443b875f1ff"))
+
+
+def _sha(value):                                                   # as run_research_block._sha (coordinates_sha256)
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _flow(close, qvol, seed=11):
+    """Synthetic extras for a panel without gaps: every EXTRAS array, independent of prices and of each other."""
+    rng = np.random.default_rng(seed)
+    quote = (qvol + 1.0) * rng.uniform(0.97, 1.03, close.shape)    # positive also in an hour the panel shows as 0
+    spread = np.abs(rng.normal(0, 0.004, (2,) + close.shape))
+    return dict(high=close * (1 + spread[0]), low=close * (1 - spread[1]), quote_volume=quote,
+                count=np.floor(rng.lognormal(5, 1, close.shape)) + 1, taker_quote=quote * rng.beta(5, 5, close.shape))
+
+
+def test_the_112_existing_expressions_their_ids_and_family_hashes_do_not_move():
+    listed = lambda xs: [list(x) for x in xs]
+    old = A.enumerate_expressions()
+    assert len(old) == 112 and _sha(listed(old)) == GOLDEN["enumeration"]
+    assert _sha(listed(A.enumerate_expressions(seed=7))) == GOLDEN["seed7"]
+    assert _sha(listed(A.enumerate_expressions(both_signs=True))) == GOLDEN["both_signs"]
+    question = (24, 0.2, ["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"], ["BBBUSDT", "AAAUSDT", "CCCUSDT"],
+                5.0, 600.0, 30)
+    assert _sha([A.alpha_id(x.expr, *question) for x in old]) == GOLDEN["ids"]
+    assert A.FAMILIES == tuple(GOLDEN["coordinates"]) and A.ALL_FAMILIES == A.FAMILIES + ("order_flow", "activity")
+    for family, digest in GOLDEN["coordinates"].items():           # what a block of generator alpha:<family> hashes
+        assert _sha([x.expr for x in old if x.family == family]) == digest, family
+    six = [[f, t, {k: list(v) for k, v in slots.items()}, doc] for f, t, slots, doc in A.TEMPLATES if f in A.FAMILIES]
+    assert len(six) == 45 and _sha(six) == GOLDEN["templates"]
+    assert {f for f, *_ in A.TEMPLATES[:45]} == set(A.FAMILIES)
+    assert {f for f, *_ in A.TEMPLATES[45:]} == set(A.EXTRA_FAMILIES)
+    # the old families give the same list whatever fields are added: the extra families are shuffled after them
+    assert A.BASE_FIELDS == ("ret_1h", "ret_24h", "log_qvol", "funding_rate_last", "rvol_24h")
+    assert old == A.enumerate_expressions(fields=A.BASE_FIELDS)
+    with_hl = A.enumerate_expressions(fields=OLD_FIELDS)
+    assert len(with_hl) == 115 and _sha(listed(with_hl)) == GOLDEN["with_hl_range"]
+    assert {x for x in with_hl if "hl_range" not in x.expr} == set(old)
+    every = A.enumerate_expressions(fields=A.FIELDS)
+    assert tuple(A.FIELDS) == OLD_FIELDS + ("taker_imb", "trade_size", "trades") == A.BASE_FIELDS + A.EXTRA_FIELDS
+    assert [x for x in every if x.family in A.FAMILIES] == with_hl and len(every) == 144
+    assert {x.family for x in every[:8]} == set(A.ALL_FAMILIES)   # a truncated list keeps every family
+
+
+def _tiny():
+    T, N = 6, 3
+    ms = 1_700_000_000_000 // H * H + np.arange(T, dtype=np.int64) * H
+    close = np.full((T, N), 10.0)
+    base = dict(ms=ms, opn=close.copy(), close=close, qvol=np.full((T, N), 500.0),
+                funding=[(np.zeros(0, np.int64), np.zeros(0), np.zeros(0))] * N)
+    nan = np.nan
+    quote = np.array([[100., 80., 0.], [200., nan, 50.], [40., 10., 10.], [8., 8., 8.], [1., 2., 4.], [9., 9., 9.]])
+    taker = np.array([[25., 80., 0.], [150., 5., nan], [0., 5., 10.], [4., 2., 6.], [1., 1., 1.], [3., 3., 3.]])
+    count = np.array([[4., 0., 0.], [50., 7., nan], [1., 2., 5.], [16., 2., 1.], [1., 1., 1.], [3., 3., 3.]])
+    return base, dict(quote_volume=quote, taker_quote=taker, count=count)
+
+
+def test_extra_fields_in_closed_form_from_the_last_closed_hour_only():
+    base, extras = _tiny()
+    nan, log = np.nan, np.log
+    pan = A.Panel(**base, extras=extras)
+    # row t reads bar t-1: 2 * taker / quote - 1; NaN without quote volume (0 or missing) or without taker volume
+    np.testing.assert_array_equal(pan.eval("taker_imb"), [
+        [nan, nan, nan], [-0.5, 1.0, nan], [0.5, nan, nan], [-1.0, 0.0, 1.0], [0.0, -0.5, 0.5], [1.0, 0.0, -0.5]])
+    # log(quote / trades); NaN without a trade (0 or missing) or without quote volume; negative below one unit
+    np.testing.assert_array_equal(pan.eval("trade_size"), [
+        [nan, nan, nan], [log(25.0), nan, nan], [log(4.0), nan, nan], [log(40.0), log(5.0), log(2.0)],
+        [log(0.5), log(4.0), log(8.0)], [0.0, log(2.0), log(4.0)]])
+    assert pan.eval("trade_size")[4, 0] < 0
+    # log(1 + trades): an hour without a trade is 0, a missing bar is NaN
+    np.testing.assert_array_equal(pan.eval("trades"), [
+        [nan, nan, nan], [log(5.0), 0.0, 0.0], [log(51.0), log(8.0), nan], [log(2.0), log(3.0), log(6.0)],
+        [log(17.0), log(3.0), log(2.0)], [log(2.0), log(2.0), log(2.0)]])
+    imb = pan.eval("taker_imb")
+    assert np.nanmin(imb) == -1.0 and np.nanmax(imb) == 1.0
+    # without the bar's own quote volume the panel's qvol (500 everywhere) is the denominator
+    fallback = A.Panel(**base, extras=dict(taker_quote=extras["taker_quote"], count=extras["count"]))
+    assert fallback.eval("taker_imb")[1].tolist()[:2] == [2 * 25.0 / 500.0 - 1, 2 * 80.0 / 500.0 - 1]
+    assert fallback.eval("trade_size")[1, 0] == log(500.0 / 4.0) and fallback.eval("trades")[1, 0] == log(5.0)
+    # point in time: bar t (and later) does not reach row t; bar t-1 does
+    for name in A.EXTRA_FIELDS[1:]:
+        for r in (2, 4):
+            late = {k: v.copy() for k, v in extras.items()}
+            for v in late.values():
+                v[r:] = v[r:] * 3 + 7
+            np.testing.assert_array_equal(A.Panel(**base, extras=late).eval(name)[:r + 1], pan.eval(name)[:r + 1])
+            for v in late.values():
+                v[r - 1] = v[r - 1] * 3 + 7
+            assert not np.array_equal(A.Panel(**base, extras=late).eval(name)[r], pan.eval(name)[r], equal_nan=True)
+    assert all(A.FIELDS[f].lookback == 1 for f in A.EXTRA_FIELDS)
+
+
+def test_no_lookahead_is_not_vacuous_for_the_extra_fields():
+    p = _panel()
+    base, r = _mk(p), 300
+    for f in A.EXTRA_FIELDS:                                       # _perturb moves every extra at hours >= its row
+        np.testing.assert_array_equal(base.eval(f)[:r + 1], _mk(_perturb(p, r)).eval(f)[:r + 1])
+        assert not np.array_equal(base.eval(f)[r], _mk(_perturb(p, r - 1)).eval(f)[r], equal_nan=True), f
+        assert np.isfinite(base.eval(f)[1:]).mean() > 0.9
+
+
+def test_a_field_without_its_input_is_unavailable_as_hl_range_is():
+    base, extras = _tiny()
+    high, low = base["close"] * 1.01, base["close"] * 0.99
+    bare = A.Panel(**base)                                         # an old caller: no extras
+    assert bare.available() == set(A.BASE_FIELDS)
+    for f in A.EXTRA_FIELDS:
+        for expr in (f, "ts_mean(%s,2)" % f, "rank_mul(ret_1h,%s)" % f):
+            with pytest.raises(ValueError, match="^alpha_field_unavailable:%s$" % f):
+                bare.eval(expr)
+    have = lambda **kw: A.Panel(**base, **kw).available() - set(A.BASE_FIELDS)
+    assert have(extras=dict(count=extras["count"])) == {"trade_size", "trades"}
+    assert have(extras=dict(taker_quote=extras["taker_quote"])) == {"taker_imb"}
+    assert have(extras=dict(quote_volume=extras["quote_volume"])) == set()
+    assert have(high=high, low=low) == have(extras=dict(high=high, low=low)) == {"hl_range"}
+    assert have(high=high) == have(extras=dict(low=low, count=None)) == set()
+    assert have(extras=dict(extras, high=high, low=low)) == set(A.EXTRA_FIELDS)
+    assert A.Panel(**base, high=high, extras=dict(high=low, low=low)).high is high        # the keyword wins
+    np.testing.assert_array_equal(A.Panel(**base, extras=dict(high=high, low=low)).eval("hl_range"),
+                                  A.Panel(**base, high=high, low=low).eval("hl_range"))
+    with pytest.raises(ValueError, match="alpha_extras_unknown:volume"):
+        A.Panel(**base, extras=dict(volume=high))
+    with pytest.raises(ValueError, match="alpha_extras_shape:count"):
+        A.Panel(**base, extras=dict(count=extras["count"][1:]))
+
+
+def test_extra_family_templates_parse_are_canonical_and_evaluate():
+    every = A.enumerate_expressions(fields=A.FIELDS)
+    new = [x for x in every if x.family in A.EXTRA_FAMILIES]
+    assert [sum(x.family == f for x in new) for f in A.EXTRA_FAMILIES] == [14, 15]
+    flow_only = A.enumerate_expressions(fields=A.BASE_FIELDS + ("taker_imb",))
+    assert {x.family for x in flow_only} == set(A.FAMILIES) | {"order_flow"} and len(flow_only) == 112 + 14
+    data = V.synthetic(T=600, N=12, seed=4, gaps=False)
+    pan = A.Panel(*data, extras=_flow(data[2], data[3]))
+    doc = {(f, t): d for f, t, _, d in A.TEMPLATES}
+    for x in new:
+        node = A.parse(x.expr)
+        assert A._text(A.canonical(x.expr)) == x.expr and A.canonical(node) == node
+        assert A.depth(node) <= 2 and A.lookback(node) + A.ELIGIBILITY_HOURS <= 744
+        read = A.fields_of(node)
+        assert ("taker_imb" in read) == (x.family == "order_flow")
+        assert x.family != "activity" or read & {"trade_size", "trades"}
+        assert read <= {"ret_1h", "ret_24h", "taker_imb", "trade_size", "trades"} and len(doc[x.family, x.template]) > 30
+        values = pan.eval(x.expr)[400:]                            # the synthetic panel has one coin with a gap
+        assert np.isfinite(values).mean() > 0.8 and (np.nanstd(values, 1) > 0).all(), x.expr
+    mirrored = A.enumerate_expressions(fields=A.FIELDS, both_signs=True)
+    assert sum(x.family in A.EXTRA_FAMILIES for x in mirrored) == 2 * len(new)
+
+
+def test_factory_screens_the_extra_families_and_leaves_the_old_ones_as_they_were():
+    data = V.synthetic(T=1400, N=24, seed=2, gaps=False)
+    extras = _flow(data[2], data[3])
+    old = A.enumerate_expressions(30)
+    new = [x for x in A.enumerate_expressions(fields=A.FIELDS) if x.family in A.EXTRA_FAMILIES]
+    settings = dict(start=700, end=1399, rebalances=(24,), min_n=6, draws=19, seed=1)
+    assert A.warmup_split(old + new, 700) == (old + new, []) and {x.family for x in old} == set(A.FAMILIES)
+    rows = lambda out: [{k: v for k, v in r.items() if k != "attempt_id"} for r in out["rows"]]
+    verdicts = lambda out: [{k: v for k, v in f.items() if k != "survives_fdr"} for f in out["families"]]
+    arrays = lambda out: out["attempt"]["actual_evaluation"]["arrays"]
+    plain = A.factory(*data, old, **settings)
+    assert "wait_fields" not in plain and "wait_fields" not in plain["counts"]
+    assert set(arrays(plain)) == {"clock", "open", "close", "quote_volume", "cost_known", "high", "low"}
+    # the same questions on a panel that also carries extras: every result identical, another attempt
+    fed = A.factory(*data, old, extras=extras, **settings)
+    assert rows(fed) == rows(plain) and fed["families"] == plain["families"] and fed["counts"] == plain["counts"]
+    assert fed["effective_ids"] == plain["effective_ids"] and len(plain["rows"]) == 30
+    assert all(a["attempt_id"] != b["attempt_id"] for a, b in zip(plain["rows"], fed["rows"]))
+    assert set(arrays(fed)) - set(arrays(plain)) == {"extra_quote_volume", "extra_count", "extra_taker_quote"}
+    assert arrays(plain)["high"] is None and arrays(fed)["high"]["shape"] == [1400, 24]
+    # with the extra families after them
+    out = A.factory(*data, old + new, extras=extras, **settings)
+    fam = {f["family"]: f for f in out["families"]}
+    assert rows(out)[:30] == rows(plain) and verdicts(out)[:6] == verdicts(plain)
+    assert [(f, fam[f]["status"], fam[f]["expressions"]) for f in A.EXTRA_FAMILIES] == [
+        ("order_flow", "SCREENED", 14), ("activity", "SCREENED", 15)]
+    for f in A.EXTRA_FAMILIES:
+        assert fam[f]["verdict"] in ("BEATS", "NOT") and fam[f]["complete"] == fam[f]["accepted_coordinates"] > 5
+    assert out["counts"]["screened"] == 8 and "wait_fields" not in out
+    assert len({r["id"] for r in out["rows"]}) == 59 == out["counts"]["complete"]
+    # the same request on a panel without extras: no error, the extra families wait and are not tested
+    bare = A.factory(*data, old + new, **settings)
+    fam = {f["family"]: f for f in bare["families"]}
+    for family, missing, n in (("order_flow", ["taker_imb"], 14), ("activity", ["trade_size", "trades"], 15)):
+        assert fam[family] == dict(family=family, expressions=0, accepted_coordinates=0, wait_fields=n, missing=missing,
+                                   status="WAIT_FIELDS", verdict="UNKNOWN", p=None, survives_fdr=False)
+    assert rows(bare) == rows(plain) and bare["families"][:6] == plain["families"]
+    assert bare["effective_ids"] == plain["effective_ids"] and bare["fdr_power"] == plain["fdr_power"]
+    assert bare["counts"] == dict(plain["counts"], families=8, wait_fields=29)
+    assert [(w["expr"], w["family"]) for w in bare["wait_fields"]] == [(x.expr, x.family) for x in new]
+    assert all(w["missing"] == sorted(A.fields_of(A.parse(w["expr"])) - set(A.BASE_FIELDS)) for w in bare["wait_fields"])
+    json.dumps(A._clean(bare))
+    # one input present, another absent; and a family that keeps its evaluable part
+    mixed = [("neg(rvol_24h)", "volatility"), ("neg(ts_mean(hl_range,24))", "volatility"), ("neg(taker_imb)", "order_flow")]
+    half = A.factory(*data, mixed, high=extras["high"], low=extras["low"], **settings)
+    assert [(f["family"], f["status"], f["expressions"]) for f in half["families"]] == [
+        ("volatility", "SCREENED", 2), ("order_flow", "WAIT_FIELDS", 0)]
+    none = A.factory(*data, mixed, **settings)
+    assert [(f["family"], f["status"], f["expressions"], f["wait_fields"], f["missing"]) for f in none["families"]] == [
+        ("volatility", "SCREENED", 1, 1, ["hl_range"]), ("order_flow", "WAIT_FIELDS", 0, 1, ["taker_imb"])]
+    assert [r["expr"] for r in none["rows"]] == ["neg(rvol_24h)"] and none["counts"]["wait_fields"] == 2
+    with pytest.raises(ValueError, match="alpha_extras_unknown:volume"):
+        A.factory(*data, mixed, extras=dict(volume=extras["count"]), **settings)
+
+
+def test_cli_extended_fields_loads_the_extras_and_waits_for_an_input_the_panel_lacks(tmp_path):
+    import continuing_plan as C
+    import panel_from_pit as L
+    root = _cli_root(tmp_path, "FlowFixture")
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-03T00:00:00Z",
+            "--end", "2025-01-03T16:00:00Z", "--warmup-hours", "48", "--min-n", "2", "--draws", "3",
+            "--rebalance", "4", "8"]                               # ends at the last settlement the archive proves
+    real = L.load
+
+    def high_low_only(*a, **kw):                                   # a source that has candles' range and no flow
+        *head, more = real(*a, **kw)
+        return (*head, {k: v for k, v in more.items() if k in ("high", "low")})
+
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}):
+        with mock.patch.object(L, "load", wraps=real) as load:
+            plain = _run(args)
+        assert "extras" not in load.call_args.kwargs               # the default call is the call of before
+        with mock.patch.object(L, "load", wraps=real) as load:
+            wide = _run(args + ["--extended-fields"])
+        assert load.call_args.kwargs["extras"] is True
+        with mock.patch.object(L, "load", side_effect=high_low_only):
+            waiting = _run(args + ["--extended-fields"])
+    assert plain["expressions_planned"] == 112 and "extended_fields" not in plain and "wait_fields" not in plain
+    assert plain["rows"] and {f["family"] for f in plain["families"]} <= set(A.FAMILIES)
+    assert wide["expressions_planned"] == 144 and wide["extended_fields"] is True and wide["status"] == "SCREENED"
+    fam = {f["family"]: f for f in wide["families"]}
+    assert set(A.EXTRA_FAMILIES) <= set(fam) <= set(A.ALL_FAMILIES) and "wait_fields" not in wide
+    ready = {f: sorted({r["expr"] for r in wide["rows"] if r["family"] == f}) for f in A.EXTRA_FAMILIES}
+    assert ready == dict(activity=["ts_mean(trade_size,24)"], order_flow=[
+        "neg(rank_mul(ret_1h,taker_imb))", "neg(taker_imb)", "neg(ts_rank(taker_imb,24))",
+        "ts_mean(cs_rank(taker_imb),24)", "ts_mean(taker_imb,24)", "ts_mean(taker_imb,6)"])
+    for f in A.EXTRA_FAMILIES:                                     # FlowFixture's columns differ by coin: real books
+        assert fam[f]["status"] == "SCREENED" and fam[f]["complete"] > 0, fam[f]
+    old_ids = {(r["expr"], r["rebalance"]): r["id"] for r in plain["rows"]}
+    wide_ids = {(r["expr"], r["rebalance"]): r["id"] for r in wide["rows"]}
+    assert old_ids and old_ids.items() <= wide_ids.items()         # the same question keeps its id
+    assert any("hl_range" in e for e, _ in wide_ids) and not any("hl_range" in e for e, _ in old_ids)
+    fam = {f["family"]: f for f in waiting["families"]}
+    assert waiting["status"] == "SCREENED" and waiting["counts"]["wait_fields"] == 7
+    assert [(fam[f]["status"], fam[f]["missing"]) for f in A.EXTRA_FAMILIES] == [
+        ("WAIT_FIELDS", ["taker_imb"]), ("WAIT_FIELDS", ["trade_size"])]
+    assert {(r["expr"], r["rebalance"]): r["id"] for r in waiting["rows"]}.items() <= wide_ids.items()
+    assert any("hl_range" in r["expr"] for r in waiting["rows"])   # the input it does have is used
