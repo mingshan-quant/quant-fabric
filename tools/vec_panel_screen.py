@@ -16,8 +16,11 @@ Point-in-time rules:
   None, known_net_usdt is diagnostic only). A family with any INCOMPLETE
   coordinate, observed or in a null draw, has an UNKNOWN verdict.
 
-Account: one equity path. Each side gets equity/2 at the rebalance; realized
-period net updates equity; equity <= 0 stops the run (ruined=True).
+Account: one equity path. Keep 2% cash for funding and reserve the opening
+fee before splitting the remaining notional equally. Realized net updates
+equity. A funding cash deficit or an observed nonpositive isolated leg makes
+the coordinate incomplete. This is sampled 1x accounting, with no model of
+maintenance margin, liquidation fills, or unsampled intrabar prices.
 Costs: fee_bps per side on every open and close notional. Funding: for a leg
 held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 
@@ -43,6 +46,9 @@ from itertools import product
 import numpy as np
 
 HOUR = 3_600_000
+EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v1", "cash_reserve_fraction": 0.02,
+                   "risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS",
+                   "funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND"}
 
 
 def _cum(funding, value):
@@ -85,7 +91,7 @@ def eligible(opn, qvol):
     cs = np.vstack([np.zeros((1, N)), np.cumsum(act, 0)])
     ok = np.zeros((T, N), dtype=bool)
     ok[24:] = (cs[24:T] - cs[0:T - 24]) == 24
-    return ok & np.isfinite(opn)
+    return ok & np.isfinite(opn) & (opn > 0)
 
 
 def book(sig_r, ok_r, q, min_n):
@@ -108,15 +114,81 @@ def book(sig_r, ok_r, q, min_n):
     return longs, shorts
 
 
+class ExecutionRisk:
+    """Shared price and funding evidence for each pair of rebalance boundaries."""
+
+    def __init__(self, ms, opn, funding, rows, period, fee_bps):
+        if not np.isfinite(fee_bps) or fee_bps < 0:
+            raise ValueError("panel_fee_bps")
+        self.allocation = (1 - EXECUTION_MODEL["cash_reserve_fraction"]) / (1 + fee_bps / 1e4)
+        self.cash_limit = EXECUTION_MODEL["cash_reserve_fraction"] / self.allocation
+        self.long_bad = np.zeros((len(rows), opn.shape[1]), dtype=bool)
+        self.short_bad = np.zeros_like(self.long_bad)
+        self.high_funding = np.zeros_like(self.long_bad)
+        self.funding_per_unit = np.zeros_like(self.long_bad, dtype=float)
+        self.prefixes = []
+        events = []
+        for ts, rate, mark in funding:
+            order = np.argsort(ts, kind="stable")
+            events.append(tuple(np.asarray(column)[order] for column in (ts, rate, mark)))
+        for i, r in enumerate(rows):
+            x = r + period
+            opening = opn[r]
+            held_open = opn[r + 1:x + 1]
+            low = np.fmin.reduce(held_open, axis=0)
+            high = np.fmax.reduce(held_open, axis=0)
+            self.long_bad[i] = ~np.isfinite(opn[x]) | (low <= 0)
+            self.short_bad[i] = self.long_bad[i] | (high >= 2 * opening)
+            intervals = []
+            for j, (ts, rate, mark) in enumerate(events):
+                a, b = np.searchsorted(ts, [ms[r], ms[x]], side="right")
+                if a == b:
+                    continue
+                marks = mark[a:b]
+                debits = rate[a:b] * marks
+                if not np.isfinite(debits).all() or not np.isfinite(marks).all() or (marks <= 0).any():
+                    self.long_bad[i, j] = self.short_bad[i, j] = True
+                    continue
+                self.short_bad[i, j] |= bool((marks >= 2 * opening[j]).any())
+                self.funding_per_unit[i, j] = debits.sum()
+                if np.isfinite(opening[j]) and opening[j] > 0:
+                    intervals.append((j, ts[a:b], debits / opening[j]))
+            if not intervals:
+                self.prefixes.append(None)
+                continue
+            clock = np.unique(np.concatenate([ts for _, ts, _ in intervals]))
+            debits = np.zeros((len(clock), opn.shape[1]))
+            for j, ts, values in intervals:
+                np.add.at(debits[:, j], np.searchsorted(clock, ts), values)
+            prefix = np.cumsum(debits, axis=0)
+            self.high_funding[i] = np.max(np.abs(prefix), axis=0) > self.cash_limit
+            self.prefixes.append(prefix if self.high_funding[i].any() else None)
+
+    def cash_exceeded(self, i, longs, shorts):
+        selected = longs | shorts
+        maybe = (selected & self.high_funding[i]).any(axis=-1)
+        if not maybe.any():
+            return maybe
+        signs = longs.astype(float) - shorts
+        debit = signs @ self.prefixes[i].T
+        return maybe & (debit.max(axis=-1) > self.cash_limit * selected.sum(axis=-1))
+
+
+def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps):
+    if R not in cache:
+        cache[R] = ExecutionRisk(ms, opn, funding, range(start, end - R + 1, R), R, fee_bps)
+    return cache[R]
+
+
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
-        min_n=6, keys=None, sig=None, ok=None, fpu=None, cost_known=None, trace=None):
+        min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None):
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
-    fpu = _cum(funding, "fpu") if fpu is None else fpu
+    risk = risk if risk is not None else _execution_risk({}, ms, opn, funding, R, start, end, fee_bps)
     fee = fee_bps / 1e4
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
     known = 0.0
-    for r in range(start, end - R + 1, R):
+    for i, r in enumerate(range(start, end - R + 1, R)):
         if equity <= 0:
             ruined = True
             break
@@ -129,16 +201,20 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
         b = book(s, ok[r], q, min_n)
         if b is None:
             continue
+        if risk.high_funding[i, np.r_[b[0], b[1]]].any():
+            longs, shorts = np.zeros((2, opn.shape[1]), dtype=bool)
+            longs[b[0]], shorts[b[1]] = True, True
+            if risk.cash_exceeded(i, longs, shorts):
+                return None, known, legs, periods + 1, b[0].size + b[1].size, ruined
         net = 0.0
-        for group, side in ((b[0], 1.0), (b[1], -1.0)):
+        for group, side, bad in ((b[0], 1.0, risk.long_bad[i]), (b[1], -1.0, risk.short_bad[i])):
             for j in group:
                 p0, p1 = opn[r, j], opn[x, j]
-                if not np.isfinite(p1) or (cost_known is not None and not cost_known[r:x + 1, j].all()):
+                if bad[j] or (cost_known is not None and not cost_known[r:x + 1, j].all()):
                     unknown += 1
                     continue                                   # rest of the book still counted as known
-                qty = equity / 2 / group.size / p0
-                ev, cs = fpu[j]
-                f = cs[np.searchsorted(ev, ms[x], "right")] - cs[np.searchsorted(ev, ms[r], "right")]
+                qty = equity * risk.allocation / 2 / group.size / p0
+                f = risk.funding_per_unit[i, j]
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
                 legs += 1
         known += net
@@ -151,16 +227,18 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
     return equity - capital, known, legs, periods, unknown, ruined
 
 
-def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, **kw):
-    ok, fpu, cache, out = eligible(opn, qvol), _cum(funding, "fpu"), {}, []
+def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, _risk_cache=None, **kw):
+    ok, cache, out = eligible(opn, qvol), {}, []
     known_cost = kw.get("cost_known")
+    risks = {} if _risk_cache is None else _risk_cache
     for kind, L, skip, R, q in grid:
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, known_cost)
         path = [] if trace else None
+        risk = _execution_risk(risks, ms, opn, funding, R, kw["start"], kw["end"], kw["fee_bps"])
         net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
-                                                  R=R, q=q, sig=cache[(kind, L, skip)], ok=ok, fpu=fpu,
-                                                  keys=keys, trace=path, **kw)
+                                                  R=R, q=q, sig=cache[(kind, L, skip)], ok=ok,
+                                                  keys=keys, trace=path, risk=risk, **kw)
         row = dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
                    known_net_usdt=known,
                    status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
@@ -174,6 +252,7 @@ def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, **kw):
 def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     rng = np.random.default_rng(seed)
     maxima = []
+    kw.setdefault("_risk_cache", {})
     for _ in range(draws):
         keys = rng.random(opn.shape)
         rows = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
@@ -201,28 +280,28 @@ def family_verdict(rows, null, alpha=0.05):
 
 
 def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
-                                 cost_known=None, **_):
+                                 cost_known=None, fee_bps=0.0, _risk_cache=None, **_):
     """True only if no relabelled draw of this family can return UNKNOWN.
 
     A relabelling permutes scores among the coins in idx = eligible & finite signal at each
     rebalance bar r; idx, its size and whether every score ties are permutation invariant, so
-    whether a book exists at r is the same in every draw. A draw can be UNKNOWN only through a
-    booked leg whose exit open or held cost hour is unproven, and any coin of idx can be booked by
-    some relabelling. So: every coin of idx at every booked bar of every coordinate must have a
-    finite exit open and, when cost coverage is given, proven costs over [r, r+R]. Conservative:
-    an equity path ruined early is ignored (it can only book fewer bars).
+    whether a book exists at r is the same in every draw. Every eligible coin
+    must have valid sampled prices and covered costs on either side. If one
+    coin's cumulative debit alone could exceed the reserve, use the full null.
     """
     ok, cache = eligible(opn, qvol), {}
+    risks = {} if _risk_cache is None else _risk_cache
     for kind, L, skip, R, q in grid:
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, cost_known)
         sig = cache[(kind, L, skip)]
-        for r in range(start, end - R + 1, R):
+        risk = _execution_risk(risks, ms, opn, funding, R, start, end, fee_bps)
+        for i, r in enumerate(range(start, end - R + 1, R)):
             if book(sig[r], ok[r], q, min_n) is None:
                 continue
             idx = np.flatnonzero(ok[r] & np.isfinite(sig[r]))
             x = r + R
-            if not np.isfinite(opn[x, idx]).all():
+            if (risk.long_bad[i, idx] | risk.short_bad[i, idx] | risk.high_funding[i, idx]).any():
                 return False
             if cost_known is not None and not cost_known[r:x + 1][:, idx].all():
                 return False
@@ -247,6 +326,7 @@ def family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, *, draws
     traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
     if any(r["net_usdt"] is None for r in rows) or not traded or draws < 1:
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0)
+    kw.setdefault("_risk_cache", {})
     can_stop = null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
     best, rng, h, unknown = max(traded), np.random.default_rng(seed), 0, False
     for n in range(1, draws + 1):
@@ -322,8 +402,9 @@ def main(argv=None):
             t0 = time.perf_counter()
             res = screen(*data, grid, **kw)
             dt = time.perf_counter() - t0
-            best = max((r for r in res if r["net_usdt"] is not None), key=lambda r: r["net_usdt"])
-            line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best)
+            best = max((r for r in res if r["status"] == "COMPLETE"), key=lambda r: r["net_usdt"], default=None)
+            line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best,
+                        execution_model=EXECUTION_MODEL)
             if a.draws:
                 null = family_max_null(*data, grid, draws=a.draws, seed=1, **kw)
                 line["verdict"], line["null_rank_p"] = family_verdict(res, null)

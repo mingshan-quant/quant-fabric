@@ -260,6 +260,21 @@ def test_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_cost_cover
     assert statuses >= {"COMPLETE", "INCOMPLETE"}, statuses
 
 
+def test_book_relabel_can_expose_mark_risk_not_seen_in_observed_book():
+    ms = np.arange(45, dtype=np.int64) * V.HOUR
+    opn = np.full((45, 3), 100.)
+    ok = np.ones_like(opn, dtype=bool)
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    funding = [empty, (np.array([ms[31] + 3]), np.array([0.]), np.array([203.])), empty]
+    book = A.Book(ms, opn, ok, funding, None,
+                  R=10, q=.25, start=30, end=40, min_n=3, capital=600., fee_bps=35.)
+    scores = np.array([[1., 0., -1.]])
+    result = book.run(scores)
+    assert not result["can_stop"] and not result["incomplete"][0]
+    preview = book.run(scores, np.array([[[0, 2, 1]]], dtype=np.int16))
+    assert preview["incomplete"][0] and preview["unknown"][0] == 1
+
+
 def _engine_case(ms, opn, close, qvol, funding, cost_known):
     kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0)
     exprs = ["ts_corr(log_qvol,ret_1h,24)", "neg(ts_rank(funding_rate_last,72))", "rank_div(rvol_24h,ts_mean(log_qvol,24))",
@@ -280,7 +295,7 @@ def _engine_case(ms, opn, close, qvol, funding, cost_known):
                         ruined=ruined))
         statuses.add(row["status"])
         ok = V.eligible(opn, qvol)
-        book = A.Book(opn, ok, A._fpu_matrix(ms, funding), A._csum((~cost_known).astype(np.int64)),
+        book = A.Book(ms, opn, ok, funding, A._csum((~cost_known).astype(np.int64)),
                       R=row["rebalance"], q=1 / 3, start=kw["start"], end=kw["end"], min_n=5, capital=600.0,
                       fee_bps=10.0)
         kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)

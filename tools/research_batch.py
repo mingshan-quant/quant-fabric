@@ -294,9 +294,10 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         ms, opn, close, qvol, lo - warmup * HOUR, hi, cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
               cost_known=cost_known)
-    rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, **kw)
+    risks = {}
+    rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, _risk_cache=risks, **kw)
     res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=draws, seed=seed,
-                                     alpha=alpha, **kw) if draws else dict(verdict="UNKNOWN", p=None,
+                                     alpha=alpha, _risk_cache=risks, **kw) if draws else dict(verdict="UNKNOWN", p=None,
                                                                          p_low=None, draws_used=0)
     p = res["p"] if res["p"] is not None else res.get("p_low")
     done = [r for r in rows if r["status"] == "COMPLETE"]
@@ -394,6 +395,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
         for row in f["rows"]:
             row.pop("trace", None)
     return dict(schema="QF_RESEARCH_BATCH_V2", **SCOPE, alpha=alpha, fdr=fdr, draws=draws, fee_bps=fee_bps,
+                execution_model=V.EXECUTION_MODEL,
                 families=families,
                 counts=dict(families=len(families), merged_duplicates=merged,
                             pool_below_min_n=sum(f["status"] == "WAIT_POOL_BELOW_MIN_N" for f in families),
