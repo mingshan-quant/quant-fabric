@@ -175,6 +175,8 @@ def modules(m):
     sys.path.insert(0,m['release'])
     from executor import freqtrade_native_supervisor as N,native_recovery_v1 as R
     from executor.freqtrade_consumer import Consumer,config_for
+    # The target must recheck admission during both preparation and selection.
+    need(callable(getattr(Consumer,'check_live_selection',None)),'TARGET_LIVE_SELECTION_UNSUPPORTED')
     from executor.live_ctl import Controller
     from executor.native_test_rotation import atomic,runtime_configuration
     from executor.live_selection_v1 import selection_lock

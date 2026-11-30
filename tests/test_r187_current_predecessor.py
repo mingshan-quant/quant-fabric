@@ -148,6 +148,28 @@ class CurrentPredecessor(unittest.TestCase):
                 with self.o.hold_before_post({'before_post':True}):self.fail('hold entered')
         lock.assert_not_called()
 
+    def test_legacy_target_without_live_selection_rejects_before_observing_predecessor(self):
+        from executor import freqtrade_consumer
+
+        class LegacyConsumer(freqtrade_consumer.Consumer):
+            check_live_selection = None
+
+        operator=load('OWNER_R187_R166_SPLIT_DRAFT')
+        target=dict(source_commit=operator.SOURCE_BASE,release=str(self.h.WORK),
+                    manifest_sha256='a'*64,profile_sha256='b'*64,tag='target',
+                    old_release='unused',old_manifest_sha256='c'*64,old_package_sha256='e'*64)
+        with (patch.object(operator,'before_post_meta',return_value=(target,'d'*64)),
+              patch.object(operator,'verify_release',return_value=({'tag':'target'},{})),
+              patch.object(operator.os,'geteuid',return_value=0),
+              patch.dict(operator.os.environ),patch.object(operator.sys,'path',list(operator.sys.path)),
+              patch.object(freqtrade_consumer,'Consumer',LegacyConsumer),
+              patch.object(operator,'read_preimages',side_effect=AssertionError('predecessor observed'))as observe,
+              patch.object(operator,'current_execution_commission')as commission):
+            with self.assertRaisesRegex(RuntimeError,'TARGET_LIVE_SELECTION_UNSUPPORTED'):
+                operator.prepare_before_post()
+        observe.assert_not_called()
+        commission.assert_not_called()
+
     def test_prior_metadata_or_unknown_attempt_is_never_rebound(self):
         for name in (self.o.BEFORE_POST_META_NAME,'ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS'):
             with self.subTest(name=name):
