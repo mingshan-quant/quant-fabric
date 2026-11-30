@@ -20,6 +20,9 @@ POOL = ["AAAUSDT", "BBBUSDT", "LATEUSDT"]
 KW = dict(grid=GRID, warmup=24, draws=9, fee_bps=5.0, min_n=3)
 W1 = (P.clock("2025-01-02T00:00:00Z"), P.clock("2025-01-02T20:00:00Z"))
 W2 = (P.clock("2025-01-02T20:00:00Z"), P.clock("2025-01-03T12:00:00Z"))
+# A and B are fully observed over W2 and its 24h warmup; LATE lists inside that warmup, which the
+# observation check cannot tell from a gap, so the full-axis cases use the two-coin pool.
+POOL2, KW2 = ["AAAUSDT", "BBBUSDT"], dict(KW, min_n=2)
 
 
 class Batch(unittest.TestCase):
@@ -54,7 +57,7 @@ class Batch(unittest.TestCase):
 
     def test_real_batch_declares_full_axis_only_when_every_hour_is_observed(self):
         # Main 6105711582 on #917, through batch -> run_family -> screen -> clusters.
-        full = B.batch(self.root, windows=[W2], pools=[POOL], **KW)
+        full = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
         self.assertIs(full["families"][0]["window_fully_observed"], True)
         self.assertEqual(full["counts"]["cluster_week_axis"],
                          {"FULL_WINDOW_EMPTY_WEEKS_ZERO": 1, "OBSERVATION_INCOMPLETE_UNDECIDABLE": 0})
@@ -68,7 +71,7 @@ class Batch(unittest.TestCase):
             return ms, opn, close, qvol, funding, cost_known, report
 
         with mock.patch.object(B.L, "load", gap):
-            holed = B.batch(self.root, windows=[W2], pools=[POOL], **KW)
+            holed = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
         fam = holed["families"][0]
         self.assertEqual(fam["status"], "SCREENED")
         self.assertTrue(any(r["status"] == "COMPLETE" for r in fam["rows"]))   # the gap does not fail the row
@@ -83,6 +86,31 @@ class Batch(unittest.TestCase):
                          [r["question_id"] for r in full["families"][0]["rows"]])
         self.assertEqual((c["coordinates"], c["effective_tests"]),
                          (full["counts"]["coordinates"], full["counts"]["effective_tests"]))
+
+    def test_real_batch_funding_gap_in_the_lookback_is_not_full(self):
+        # Main 6105751555 on #917: window candles complete, funding unknown before the window start drops a
+        # carry decision; the window must not be declared full. ids and counts are kept.
+        full = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
+        self.assertIs(full["families"][0]["window_fully_observed"], True)
+        latelisted = B.batch(self.root, windows=[W2], pools=[POOL], **KW)
+        self.assertIs(latelisted["families"][0]["window_fully_observed"], False)   # listing inside warmup
+        real = B.L.load
+
+        def lookback_gap(*a, **k):
+            ms, opn, close, qvol, funding, cost_known, report = real(*a, **k)
+            cost_known = cost_known.copy()
+            cost_known[ms < W2[0], 0] = False                   # only the warmup, never the window itself
+            return ms, opn, close, qvol, funding, cost_known, report
+
+        with mock.patch.object(B.L, "load", lookback_gap):
+            out = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
+        fam = out["families"][0]
+        self.assertIs(fam["window_fully_observed"], False)
+        self.assertEqual(out["counts"]["cluster_week_axis"],
+                         {"FULL_WINDOW_EMPTY_WEEKS_ZERO": 0, "OBSERVATION_INCOMPLETE_UNDECIDABLE": 1})
+        self.assertEqual([r["question_id"] for r in fam["rows"]],
+                         [r["question_id"] for r in full["families"][0]["rows"]])
+        self.assertEqual(out["counts"]["coordinates"], full["counts"]["coordinates"])
 
     def test_missing_pool_member_waits_and_is_not_counted(self):
         out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
@@ -343,6 +371,10 @@ class Clusters(unittest.TestCase):
             arrs = [full, full, full]
             arrs[k] = holed
             self.assertFalse(B.window_fully_observed(ms, *arrs, lo, lo + 4 * 3_600_000))
+        known = np.ones((4, 2), dtype=bool)
+        self.assertTrue(B.window_fully_observed(ms, full, full, full, lo, lo + 4 * 3_600_000, cost_known=known))
+        known[0, 0] = False
+        self.assertFalse(B.window_fully_observed(ms, full, full, full, lo, lo + 4 * 3_600_000, cost_known=known))
 
     def test_batch_reports_clusters_not_above_effective_tests(self):
         with tempfile.TemporaryDirectory() as t:

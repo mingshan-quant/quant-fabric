@@ -283,7 +283,8 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_SYMBOLS", verdict="UNKNOWN", p=None, rows=[])
     if opn.shape[0] < warmup + 2:
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
-    fam["window_fully_observed"] = window_fully_observed(ms, opn, close, qvol, lo, hi)
+    fam["window_fully_observed"] = window_fully_observed(ms, opn, close, qvol, lo - warmup * HOUR, hi,
+                                                         cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
               cost_known=cost_known)
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, **kw)
@@ -298,11 +299,16 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
                 best=max(done, key=lambda r: r["net_usdt"]) if done else None, rows=rows)
 
 
-def window_fully_observed(ms, opn, close, qvol, lo, hi):
-    """Every hour of [lo, hi) is on the grid and every declared coin has finite open, close and volume
-    there (Main 6105711582 on #917). Only then may an hour with no exit count as a zero for clustering."""
+def window_fully_observed(ms, opn, close, qvol, lo, hi, cost_known=None):
+    """Every hour of [lo, hi) is on the grid and every declared coin has finite open, close and volume and,
+    when given, proven funding there. Only then may a week with no exit count as a zero for clustering
+    (Main 6105711582 on #917: a gap inside the window). run_family passes lo = window start - warmup, the
+    whole read range every signal lookback and the 24h liquidity check draw from (Main 6105751555: a funding
+    gap before the window dropped a carry decision while the window's own candles were complete)."""
     win = (ms >= lo) & (ms < hi)
     if int(win.sum()) != (int(hi) - int(lo)) // HOUR:
+        return False
+    if cost_known is not None and not np.asarray(cost_known)[win].all():
         return False
     return bool(np.isfinite(opn[win]).all() and np.isfinite(close[win]).all() and np.isfinite(qvol[win]).all())
 
