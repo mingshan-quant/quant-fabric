@@ -705,6 +705,16 @@ with open(state / ".lock", "a") as lock:
         self.assertFalse(preserved.exists())
         self.assertEqual((self.lines(), self.verify(code=1)["net_new_credited"]), ([], 0))
 
+        changed = json.loads(original)
+        changed["attempt_start"]["pid"] += 1
+        P.atomic(rolling, changed)
+        before = {p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "RECEIPT_UNCOMMITTED_IDENTITY"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual({p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}, before)
+        self.assertFalse(preserved.exists())
+        rolling.write_bytes(original)
+
         with mock.patch.object(R, "append", stop_before_terminal), self.assertRaisesRegex(OSError, "before terminal"):
             self.call("--max-blocks", "0", generators=("xs_grid",))
         self.assertEqual(preserved.read_bytes(), original)
@@ -728,6 +738,26 @@ with open(state / ".lock", "a") as lock:
         self.assertEqual((verdict["status"], verdict["attempts"], verdict["net_new_credited"]), ("VERIFIED", 2, 1))
         preserved.unlink()
         self.assertIn("RECEIPT_UNCOMMITTED_MISSING", [p["problem"] for p in self.verify(code=1)["problems"]])
+
+    def test_earlier_attempt_receipt_is_not_attributed_to_next_interruption(self):
+        self.collect()
+        prior_attempt = ("f" * 64, "ERROR", None, "CONTROLLED_ERROR", dict(tool={}))
+        with mock.patch.object(R, "run_block", return_value=prior_attempt):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        first, = self.lines()
+        path = self.state / "receipts" / R.receipt_name(first)
+        previous = path.read_bytes()
+        with mock.patch.object(R, "run_block", side_effect=OSError("after next start")), \
+                self.assertRaisesRegex(OSError, "after next start"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        self.assertNotEqual(pending["attempt_id"], first["attempt_start"]["attempt_id"])
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        interrupted = self.lines()[-1]
+        self.assertEqual(interrupted["attempt_outcome"], "INTERRUPTED")
+        self.assertNotIn("uncommitted_receipt_sha256", interrupted)
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
 
     def test_commit_before_pending_cleanup_recovers_without_false_interruption_or_double_credit(self):
         self.collect()

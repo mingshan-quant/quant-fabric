@@ -530,7 +530,10 @@ def preserve_uncommitted_receipt(state, pending):
         raw, value = read_staged_receipt(rolling)
     except FileNotFoundError:
         raw, value = None, {}
-    if value.get("attempt_start") != attempt:
+    staged_attempt = value.get("attempt_start")
+    if staged_attempt != attempt:
+        if isinstance(staged_attempt, dict) and staged_attempt.get("attempt_id") == attempt["attempt_id"]:
+            raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
         raw = None
     try:
         saved_raw, saved_value = read_staged_receipt(saved)
