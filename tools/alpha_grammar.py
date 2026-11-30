@@ -29,10 +29,14 @@ Identity. One expression per normal form: alpha_factory.canonical plus RULES. Ea
 with the same book (the same long and short coins at every rebalance row); tests/test_alpha_grammar.py
 shows each on a random panel. The rules are identities in real arithmetic. In floating point
 rank_of_rank and rank_div_self are exact; the others reorder arithmetic, so values that tie exactly
-(ranks, signs, a piecewise-constant field) can round to a different order, and the engine orders tied
-scores by that rounding. The two forms may then take a different one of two tied coins at the quantile
-edge, or rank tied values differently inside a ts_rank or cs_rank above. That is a different tie-break
-of one question, not a new question.
+(ranks, signs, a piecewise-constant field) can round to a different order. Where that rounding reaches
+only the root, the engine orders tied scores by it and the two forms may take a different one of two
+tied coins at the quantile edge: a different tie-break of one question. Where a rank operator above
+(ts_rank, cs_rank, rank_mul, rank_div) reads it, a tie in exact arithmetic becomes two ranks 1/2d or 1/2n
+apart and the book changes on rows the scores decide (Main 7283312727 on #946: integer quote volumes,
+ts_rank(delta(ts_rank(neg(log_qvol),6),6),6) against its folded form, 3 of 24 rows). So a rule that
+rounds (ts_rank_neg through arithmetic, linear_order, rank_neg_linear) folds only where no rank operator
+reads its rounding; there both forms are kept as different questions.
 
 Family. FAMILY_TABLE maps the fields an expression reads to one of alpha_factory.FAMILIES; the first row
 whose themes are all read wins, and a returns-only expression is momentum as written and reversal when
@@ -81,19 +85,23 @@ RULES = {
                      "rank_mul and rank_div rank their operands and cs_rank is idempotent"),
     "ts_rank_neg": ("ts_rank(neg(x),d)", "neg(ts_rank(x,d))",
                     "ts_rank(-x,d) = (d+1)/d - ts_rank(x,d): the mirror plus one constant for every cell, which "
-                    "each operator above cancels or carries to the root, where only the order is read"),
+                    "each operator above cancels or carries to the root, where only the order is read. Not where "
+                    "a rank operator reads it through arithmetic (delta, ts_mean, ts_std, ts_corr, sign): the "
+                    "constant rounds differently there and splits ties the rank above reads"),
     "rank_div_flip": ("rank_div(y,x)", "neg(rank_div(x,y))",
                       "ranks are positive and v -> -1/v is increasing there, so at the root, where only the "
                       "cross-sectional order is read, the swapped ratio is the mirror; text order is kept"),
     "rank_div_self": ("rank_div(x,neg(x))", "x", "rank(x) / ((n+1)/n - rank(x)) is increasing in rank(x)"),
     "linear_order": ("delta(delta(x,e),d)", "delta(delta(x,d),e)",
-                     "two differences commute term by term; the smaller window is kept inside (d < e). Not "
+                     "two differences commute term by term; the smaller window is kept inside (d < e), where no "
+                     "rank operator reads the two groupings' different rounding. Not "
                      "ts_mean: the evaluator returns the last row instead of the mean on a window it finds "
                      "constant, so delta(ts_mean(x,d),e), ts_mean(delta(x,e),d) and two means in either "
                      "order are different books (a step with ripples of 2e-5 reverses the whole ranking)"),
     "rank_neg_linear": ("ts_mean(cs_rank(neg(x)),d)", "neg(ts_mean(cs_rank(x),d))",
                         "cs_rank(-x) = (n+1)/n - cs_rank(x); through ts_mean and delta that is the mirror plus "
-                        "one number per row, which leaves the cross-sectional order unchanged"),
+                        "one number per row, which leaves the cross-sectional order unchanged; at the root only, "
+                        "since a rank operator above would read the rounding"),
 }
 TYPING = {"sign_of_nonnegative": "sign(x) for a non-negative x is 1 except on exact zeros; for a rank it is 1"}
 
@@ -127,36 +135,43 @@ def _nonnegative(node):
     return node[0] in RANKED or node[0] == "ts_std" or node[0] == "ts_mean" and _nonnegative(node[1][0])
 
 
-def _linear(op, a, d, hit):
-    """op(a, d): a delta over a wider delta is written with the windows ascending outward. A ts_mean is
-    never moved (see RULES["linear_order"])."""
-    if op == "delta" and _is(a, "delta") and a[2] > d:
+def _linear(op, a, d, hit, ranked=False):
+    """op(a, d): a delta over a wider delta is written with the windows ascending outward, unless a rank
+    operator above reads the two groupings' rounding (ranked). A ts_mean is never moved (see
+    RULES["linear_order"])."""
+    if op == "delta" and _is(a, "delta") and a[2] > d and not ranked:
         hit("linear_order")
         return ("delta", (_linear("delta", a[1][0], d, hit),), a[2])
     return (op, (a,), d)
 
 
-def _norm(node, ctx, hit):
+RANK_OPS = ("cs_rank", "ts_rank", "rank_mul", "rank_div")             # read their operands' order, ties exact
+
+
+def _norm(node, ctx, hit, ranked=False, arith=False):
     """Normal form of a canonical node. ctx R: the root, where only the cross-sectional order is read; O: an
     operand of cs_rank, rank_mul or rank_div, the same; L: a ts_mean/delta chain directly below R or O;
-    V: the values are read."""
+    V: the values are read. ranked: a rank operator (RANK_OPS) is above this node; arith: an arithmetic
+    operator lies between this node and the nearest such rank operator. A rule that rounds folds only
+    where no rank operator reads its rounding (see the module docstring)."""
     if isinstance(node, str):
         return node
     op, args, d = node
     if op == "neg":
-        return _neg(_norm(args[0], ctx, hit))
+        return _neg(_norm(args[0], ctx, hit, ranked, arith))
     if op == "cs_rank":
-        a = _norm(args[0], "O", hit)
-        if ctx in "RO":
+        if ctx in "RO":                                   # transparent here: its operand takes its place
             hit("rank_of_rank")
-            return a
-        if ctx == "L" and _is(a, "neg"):
+            return _norm(args[0], "O", hit, ranked, arith)
+        a = _norm(args[0], "O", hit, True, False)
+        if ctx == "L" and not ranked and _is(a, "neg"):
             hit("rank_neg_linear")
             return _neg(("cs_rank", (a[1][0],), None))
         return ("cs_rank", (a,), None)
     if op in BINARY:
-        ranked = op != "ts_corr"
-        (a, fa), (b, fb) = [(_norm(x, "O", hit), False) if ranked else _split(_norm(x, "V", hit)) for x in args]
+        rk = op != "ts_corr"
+        (a, fa), (b, fb) = [(_norm(x, "O", hit, True, False), False) if rk
+                            else _split(_norm(x, "V", hit, ranked, True)) for x in args]
         if text(a) == text(b):
             raise ValueError("alpha_trivial_same_arguments:" + text(node))
         if op == "rank_div" and ctx in "RO" and text(_neg(a)) == text(b):
@@ -169,7 +184,8 @@ def _norm(node, ctx, hit):
             a, b = sorted((a, b), key=text)
         return _neg((op, (a, b), d)) if fa != fb else (op, (a, b), d)
     linear = op in ("ts_mean", "delta")
-    a, flip = _split(_norm(args[0], "L" if linear and ctx in "ROL" else "V", hit))
+    below = (True, False) if op == "ts_rank" else (ranked, True)
+    a, flip = _split(_norm(args[0], "L" if linear and ctx in "ROL" else "V", hit, *below))
     if op == "ts_std":
         return ("ts_std", (a,), d)
     if op == "sign":
@@ -178,11 +194,13 @@ def _norm(node, ctx, hit):
             raise Untyped("alpha_sign_of_nonnegative:" + text(node))
         out = a if _is(a, "sign") else ("sign", (a,), None)
     elif op == "ts_rank":
+        if flip and ranked and arith:                     # a rank above reads (d+1)/d's rounding: kept
+            return ("ts_rank", (_neg(a),), d)
         if flip:
             hit("ts_rank_neg")
         out = ("ts_rank", (a,), d)
     else:
-        out = _linear(op, a, d, hit)
+        out = _linear(op, a, d, hit, ranked)
     return _neg(out) if flip else out
 
 
@@ -198,7 +216,13 @@ def normalize(expr, hits=None):
     """The kept representative (node) of an expression's book. Raises ValueError where
     alpha_factory.canonical does, and Untyped for an expression that holds a sign of a non-negative."""
     hit = (lambda name: None) if hits is None else hits.append
-    return A.canonical(_norm(canonical(expr), "R", hit))
+    node = canonical(expr)
+    for _ in range(8):                  # a cs_rank or rank_div folded at the root lifts its operand to the root
+        out = canonical(_norm(node, "R", hit))
+        if out == node:
+            return out
+        node = out
+    raise AssertionError("alpha_grammar_normal_form_not_reached:" + text(node))
 
 
 def prefilter(expr):
@@ -231,14 +255,17 @@ class Grammar:
 
     Columns: kind/win the root operator and window; a, b the operand rows and na, nb their neg; fs the
     fields read (bit set); lb alpha_factory.lookback; dep the depth; nonneg for the sign typing; csn a
-    cs_rank of a negated operand or a ts_mean/delta chain over one (rank_neg_linear); obad rows that are
-    folded wherever only the order is read (a cs_rank, such a chain, rank_div(x,neg(x))); flip a rank_div
-    whose operands are not in text order, folded at the root only.
+    cs_rank of a negated operand or a ts_mean/delta chain over one (rank_neg_linear, folded at the root
+    only); obad rows that are folded wherever only the order is read (a cs_rank, rank_div(x,neg(x))); flip a
+    rank_div whose operands are not in text order, folded at the root only; tsn a ts_rank of a negated
+    operand, folded unless arithmetic lies between it and a rank operator above; need a row that is normal
+    only below a rank operator (RANK_OPS): arithmetic over a tsn, or a delta over a wider delta
+    (linear_order), and arithmetic over such a row.
     """
 
     COLUMNS = (("kind", np.int8), ("win", np.int16), ("a", np.int32), ("b", np.int32), ("na", bool), ("nb", bool),
                ("fs", np.uint8), ("lb", np.int32), ("dep", np.int8), ("nonneg", bool), ("csn", bool), ("obad", bool),
-               ("flip", bool))
+               ("flip", bool), ("tsn", bool), ("need", bool))
 
     def __init__(self, max_depth=3, max_lookback_hours=744, fields=None, windows=None, include_templates=False):
         have = set(A.FIELDS) - {"hl_range"} if fields is None else set(fields)
@@ -263,7 +290,7 @@ class Grammar:
 
     # ---- table construction
 
-    def _put(self, k, op, d, a, b=None, na=None, nb=None, obad=None, flip=None):
+    def _put(self, k, op, d, a, b=None, na=None, nb=None, obad=None, flip=None, tsn=None, need=None):
         t, n = self.t, len(a)
         z = np.zeros(n, bool)
         na, nb = z if na is None else na, z if nb is None else nb
@@ -276,11 +303,16 @@ class Grammar:
             inner = t["lb"][a] if b is None else np.maximum(t["lb"][a], t["lb"][b])
             nonneg = ~z if op in RANKED or op == "ts_std" else t["nonneg"][a] if op == "ts_mean" else z
             csn = na if op == "cs_rank" else t["csn"][a] if op in ("ts_mean", "delta") else z
+            if op not in RANK_OPS:                                     # arithmetic carries need up
+                need = (z if need is None else need) | t["need"][a] | t["tsn"][a]
+                if b is not None:
+                    need = need | t["need"][b] | t["tsn"][b]
         lb = inner + (d if op == "delta" else d - 1 if d else 0)        # alpha_factory.lookback
         row = dict(kind=np.full(n, KIND[op]), win=np.full(n, d), a=a, b=np.full(n, -1) if b is None else b,
                    na=na, nb=nb, fs=fs, lb=lb, dep=np.full(n, k), nonneg=nonneg, csn=csn,
-                   obad=(~z if op == "cs_rank" else csn) | (z if obad is None else obad),
-                   flip=z if flip is None else flip)
+                   obad=(~z if op == "cs_rank" else z) | (z if obad is None else obad),
+                   flip=z if flip is None else flip, tsn=z if tsn is None else tsn,
+                   need=z if need is None or op in RANK_OPS or op == "field" else need)
         keep = lb <= self.max_lookback
         self._new.append({name: np.asarray(row[name])[keep] for name, _ in self.COLUMNS})
 
@@ -289,7 +321,7 @@ class Grammar:
         p = np.flatnonzero(t["dep"] == k - 1)
         kind, win = t["kind"][p], t["win"][p]
         self._put(k, "sign", 0, p[(kind != KIND["sign"]) & ~t["nonneg"][p]])
-        ordered = p[~t["obad"][p]]
+        ordered = p[~t["obad"][p] & ~t["tsn"][p]]
         for negated in (False, True):
             self._put(k, "cs_rank", 0, ordered, na=np.full(len(ordered), negated))
         for d in self.windows:
@@ -297,9 +329,12 @@ class Grammar:
         for d in self.windows:
             self._put(k, "ts_std", d, p)
         for d in self.windows:
-            self._put(k, "delta", d, p[(kind != KIND["delta"]) | (win <= d)])
+            self._put(k, "delta", d, p, need=(kind == KIND["delta"]) & (win > d))
+        plain = p[~t["tsn"][p]]
         for d in self.windows:
-            self._put(k, "ts_rank", d, p)
+            self._put(k, "ts_rank", d, plain)
+        for d in self.windows:
+            self._put(k, "ts_rank", d, plain, na=np.ones(len(plain), bool), tsn=np.ones(len(plain), bool))
 
     def _binary(self, k):
         t = self.t
@@ -308,7 +343,7 @@ class Grammar:
         deepest = np.maximum(t["dep"][feature[i]], t["dep"][feature[j]]) == k - 1
         for d in self.windows:
             self._put(k, "ts_corr", d, feature[i][deepest], feature[j][deepest])
-        ordered = feature[~t["obad"][feature]]
+        ordered = feature[~t["obad"][feature] & ~t["tsn"][feature]]
         u, g = np.repeat(ordered, 2), np.tile([False, True], len(ordered))      # signed operands
         names = [text(_neg(self.node(x)) if y else self.node(x)) for x, y in zip(u.tolist(), g.tolist())]
         rank = np.empty(len(names), np.int64)
@@ -376,7 +411,8 @@ class Grammar:
                 if u is not None:
                     skip.add(2 * u + negated)
         self.templates_skipped = len(skip)
-        root = np.flatnonzero(~t["obad"] & ~t["flip"] & (t["kind"] != KIND["sign"]))
+        root = np.flatnonzero(~t["obad"] & ~t["flip"] & ~t["csn"] & ~t["tsn"] & ~t["need"]
+                              & (t["kind"] != KIND["sign"]))
         codes = np.stack([2 * root, 2 * root + 1], 1).ravel()
         codes = codes[~np.isin(codes, np.fromiter(skip, np.int64, len(skip)))]
         fam, dep = family[t["fs"][codes // 2], codes % 2], t["dep"][codes // 2]

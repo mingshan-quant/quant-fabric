@@ -211,8 +211,8 @@ def test_default_enumeration_has_no_duplicate_and_no_template():
     assert len(kept) == len(templates) > 100 and not (templates | kept) & set(shallow)
     assert {x.expr for x in G.expressions(2, include_templates=True)} - set(shallow) == kept
     g = G.grammar(3)
-    assert g.templates_skipped == len(kept) and g.count() == 2335946 - len(kept)
-    assert g.count(None, 3) - g.count(None, 2) == 2227892
+    assert g.templates_skipped == len(kept) and g.count() == 2406906 - len(kept)
+    assert g.count(None, 3) - g.count(None, 2) == 2298852
     t = {c: g.t[c].astype(np.int64) for c in ("kind", "win", "a", "na", "b", "nb")}
     assert max(t["win"].max(), t["b"].max() + 1) < 1 << 12 and t["a"].max() < 1 << 28
     row = t["kind"] << 56 | t["win"] << 44 | t["a"] << 15 | t["na"] << 14 | t["b"] + 1 << 1 | t["nb"]
@@ -232,7 +232,7 @@ def test_full_default_enumeration_to_depth_3_is_canonical_and_distinct():
     for x in G.expressions(3):
         assert G.text(A.canonical(x.expr)) == x.expr
         seen.add(x.expr)
-    assert len(seen) == G.count() == 2335946 - G.grammar(3).templates_skipped
+    assert len(seen) == G.count() == 2406906 - G.grammar(3).templates_skipped
 
 
 def test_max_lookback_and_max_depth_bound_the_enumeration():
@@ -395,3 +395,27 @@ def test_a_shard_of_100_runs_through_the_factory_end_to_end():
     assert len({r["id"] for r in out["rows"]}) == 100 == out["counts"]["complete"]
     ids = out["effective_ids"]
     assert len(set(ids)) == len(ids) == 100 - out["counts"]["redundant"] > 20
+
+
+def test_a_rule_that_rounds_never_folds_below_a_rank_that_reads_the_rounding():
+    # Main 7283312727 on #946: whole quote volumes tie inside a ts_rank; through a delta the constant of
+    # ts_rank(-x) = 7/6 - ts_rank(x) rounds differently, the outer ts_rank splits the tie and the book
+    # changes on rows the scores decide. Both forms are now questions of their own.
+    T, N = 48, 6
+    qvol = (100000 + 1000 * np.random.default_rng(2).integers(-5, 6, (T, N))).astype(float)
+    close = 100 * np.exp(np.cumsum(np.random.default_rng(3).normal(0, 0.01, (T, N)), 0))
+    panel, ok = A.Panel(np.arange(T) * 3_600_000, close, close, qvol, np.zeros((T, N))), V.eligible(close, qvol)
+    one, two = "ts_rank(delta(ts_rank(neg(log_qvol),6),6),6)", "neg(ts_rank(delta(ts_rank(log_qvol,6),6),6))"
+    books = [[V.book(panel.eval(e)[r], ok[r], Q, MIN_N) for r in range(24, T)] for e in (one, two)]
+    assert sum(str(a) != str(b) for a, b in zip(*books)) >= 3
+    for kept in (one, two, "ts_rank(delta(delta(log_qvol,24),6),6)", "ts_rank(delta(delta(log_qvol,6),24),6)",
+                 "rank_mul(log_qvol,ts_mean(cs_rank(neg(ret_1h)),24))", "ts_rank(ts_std(ts_rank(neg(log_qvol),6),6),6)"):
+        assert G.prefilter(kept) is None and G.text(G.normalize(kept)) == kept, kept
+    deep = {x.expr for x in G.expressions(3, fields=("log_qvol",), windows=(6,))}
+    assert {one, two} <= deep
+    # still folded where only the root reads the rounding, or where the rank reads an exact mirror
+    for folded, kept in (("delta(ts_rank(neg(log_qvol),6),6)", "neg(delta(ts_rank(log_qvol,6),6))"),
+                         ("ts_rank(ts_rank(neg(log_qvol),6),6)", "neg(ts_rank(ts_rank(log_qvol,6),6))"),
+                         ("cs_rank(delta(ts_rank(neg(log_qvol),6),6))", "neg(delta(ts_rank(log_qvol,6),6))"),
+                         ("delta(delta(log_qvol,24),6)", "delta(delta(log_qvol,6),24)")):
+        assert G.text(G.normalize(folded)) == kept and G.prefilter(folded) is not None, folded
