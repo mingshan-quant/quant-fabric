@@ -1,0 +1,494 @@
+"""Resident, resumable coarse-research block runner: each call runs the next unseen blocks within a budget.
+
+Research only, coarse tier; no qualification, never touches live or the native ledger. A scheduler calls it
+every hour; each call leaves hash-bound receipts and machine counts in --state and prints one summary.
+
+Block = (generator, window, pool). Generators: "xs_grid" (research_batch.batch on vec_panel_screen.default_grid)
+and "alpha:<family>" (alpha_factory.factory on that template family alone). Windows are research_batch.quarters
+over the hour-floored [--start, --end); pools are declared lists. block_id = sha256 of the canonical spec
+(generator, window, sorted pool, fee, capital, min_n, warmup, draws policy, sha256 of the generator's
+coordinate list, tool schemas): a changed grid, template list, warmup or draw count is a different block.
+
+State (receipts by temp file + fsync + rename, appends under an exclusive flock; one runner at a time through
+.lock, a second invocation prints status BUSY and exits 75):
+* blocks.jsonl       one line per finished attempt, never rewritten; a block's last line is its state.
+* receipts/<id>.json the tool output of the latest attempt, written before the line that binds its sha256.
+* ids.txt            the net-new counter (research_batch.commit_new), committed before the line: a crash in
+                     between leaves ids recorded but credited to no line, never counted twice.
+* survivors.jsonl    the hand-off list for fine screening, append-only.
+DONE (a decided family null, BEATS or NOT) is never rerun. WAIT is retried only when its input_fingerprint
+changes; ERROR at most --max-error-retries more times, keeping its text. A screened family whose verdict is
+UNKNOWN (an unpriced exit or unproven cost hour, typically the edge of the acquired funding clock) waits as
+VERDICT_UNKNOWN instead of being spent; it stays in the FDR denominator with no p, as research_batch counts it.
+
+input_fingerprint = sha256 of (task key, state, selected sha256) of the manifest tasks the block reads (pool
+symbols; klines, mark, funding; window plus warmup; funding padded two days as panel_from_pit.load does), the
+pool symbols the manifest does not know and the reserved-interval names, from the manifest as read at the
+start of the call. A task that is neither ACQUIRED nor MISSING makes the block wait as UNCOVERED without
+loading; MISSING is final and left to the tools (those hours stay unknown).
+
+Multiple testing: each block is one family null of its tool (fixed draws; early NOT only when no draw can be
+UNKNOWN, reported by its lower bound, which is above alpha). Across blocks: Benjamini-Yekutieli
+(research_batch.bh) over every screened block of the state, recomputed whenever a block finishes. A block
+inside the set and not yet listed is appended to survivors.jsonl; a later, stricter level never deletes a
+line, so the summary gives survivors_listed beside survivors_current_level, and counts.survivors_fdr on a
+line is the block's standing when it finished. fdr.power tells whether the smallest Monte-Carlo p,
+1/(draws+1), can still pass rank 1 at the current m; without that power zero survivors is no negative result.
+
+independent_clusters: xs_grid takes research_batch's batch_window_clusters (realized weekly PnL); an alpha
+block counts the accepted expressions (alpha_factory's rank-correlation filter) among its effective
+coordinates. Both describe redundancy inside one block, not additive scientific independence.
+
+Ordering (results steer supply) is core/producer/research_allocation.rank_pool; no second rule lives here.
+Arms = generators, cpu_seconds_per_unit = wall seconds of all attempts / DONE blocks; observations = each
+block's last line (DONE -> COMPLETE with survived = inside the current BY set and opportunity_count =
+independent_clusters, WAIT -> PENDING, ERROR -> INFRA_FAILED); seed = lines in blocks.jsonl; as_of = the
+latest finished_utc. cost_thompson ranks the measured arms; arms it blocks for an unknown cost go first, in
+rank_pool's pilot order; both decision receipts are printed. --steer-on family_beats changes only the success
+criterion to the block's own family null (BEATS, uncorrected): for ordering alone, never for the hand-off
+list; it keeps responding where the BY level has no power left. The one addition to rank_pool is the
+exploration floor: a family holding fewer than --explore-floor * n of the first n blocks (default 0.15 /
+families) is served before the ranking continues. Inside a family, newest window first.
+"""
+
+import argparse
+import fcntl
+import json
+import os
+import statistics
+import sys
+import time
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "core" / "producer")]
+import alpha_factory as A  # noqa: E402
+import research_allocation as RA  # noqa: E402
+import research_batch as B  # noqa: E402
+
+L, V = B.L, B.V
+P = L.P
+HOUR, DAY = B.HOUR, 24 * B.HOUR
+SCHEMA = "QF_RESEARCH_BLOCK_RUN_V1"
+TOOL_SCHEMA = {"xs_grid": "QF_RESEARCH_BATCH_V2", "alpha": "QF_ALPHA_FACTORY_V1"}
+ALPHA, SEED, BUSY = 0.05, 1, 75
+FACTORY = dict(rebalances=[24, 168], quantile=0.2, rho_max=0.7)
+CRITERION = dict(by_survivor="block_inside_global_by_set_alpha_0.05",
+                 family_beats="block_family_null_beats_alpha_0.05")
+WORK_UNIT = "block=(generator,window,pool)"
+WAITS = {"WAIT_SYMBOLS": "SYMBOLS", "WAIT_WARMUP": "WARMUP", "WAIT_POOL_BELOW_MIN_N": "POOL_BELOW_MIN_N"}
+COUNTS = ("coordinates", "effective_tests", "net_new_effective", "independent_clusters", "survivors_fdr")
+_clock = time.perf_counter
+
+
+def _sha(value):
+    return P.digest(P.canonical(value))
+
+
+def _utc():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def all_generators():
+    return ["xs_grid"] + ["alpha:" + f for f in A.FAMILIES]
+
+
+def expressions(generator):
+    return [a for a in A.enumerate_expressions() if "alpha:" + a.family == generator]
+
+
+def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, min_n, draws, warmup=None):
+    """Deterministic block list: generators as given, newest window first, pools sorted."""
+    lo, hi = int(start_ms) // HOUR * HOUR, int(end_ms) // HOUR * HOUR     # identity uses the hours the reader loads
+    windows, pools, _ = B.canonical_jobs(B.quarters(lo, hi), pools, min_n)
+    if not windows:
+        raise ValueError("block_window_empty_after_hour_floor")
+    blocks = []
+    for g in dict.fromkeys(generators):
+        if g not in all_generators():
+            raise ValueError("block_generator_unknown:" + g)
+        xs = g == "xs_grid"
+        cells = [list(c) for c in V.default_grid()] if xs else [a.expr for a in expressions(g)]
+        hours = warmup if warmup is not None else L.full_grid_geometry(V.default_grid(), 744)[0] if xs else 744
+        for w in sorted(windows, reverse=True):
+            for pool in sorted(pools):
+                spec = dict(generator=g, window=[B._iso(w[0]), B._iso(w[1])], pool=list(pool), fee_bps=float(fee_bps),
+                            capital=float(capital), min_n=int(min_n), warmup_hours=int(hours),
+                            draws=dict(draws=int(draws), seed=SEED, alpha=ALPHA,
+                                       early_not="ONLY_WHEN_NO_DRAW_CAN_BE_UNKNOWN"),
+                            params=dict({} if xs else FACTORY, coordinates_sha256=_sha(cells)),
+                            schemas=dict(runner=SCHEMA, tool=TOOL_SCHEMA["xs_grid" if xs else "alpha"]))
+                blocks.append(dict(block_id=_sha(spec), spec=spec))
+    return blocks
+
+
+def read_jsonl(path):
+    if not Path(path).exists():
+        return []
+    with open(path) as fh:
+        fcntl.flock(fh, fcntl.LOCK_SH)
+        text = fh.read()
+    if text and not text.endswith("\n"):
+        raise ValueError("block_state_torn_line:" + Path(path).name)
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def append(path, rows):
+    """Whole lines under an exclusive lock; earlier lines are never rewritten."""
+    with open(path, "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.write("".join(P.canonical(r).decode() + "\n" for r in rows))
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def latest_of(lines):
+    return {line["block_id"]: line for line in lines}
+
+
+def manifest_index(root):
+    state = P.load_manifest(root)
+    tasks = {}
+    for key, t in state["tasks"].items():
+        if t["kind"] in P.KINDS:
+            tasks.setdefault(t["symbol"], []).append(
+                (key, t["kind"], t["start_ms"], t["end_ms"], t["state"], (t.get("selected") or {}).get("sha256")))
+    return dict(symbols=set(state["symbols"]), tasks=tasks)
+
+
+def inputs_of(index, spec, reserved):
+    """(fingerprint, WAIT reason or None, detail) from the manifest snapshot; no archive is read."""
+    lo, hi = P.clock(spec["window"][0]) - spec["warmup_hours"] * HOUR, P.clock(spec["window"][1])
+    rows, open_tasks = [], 0
+    for sym in spec["pool"]:
+        for key, kind, a, b, state, sha in index["tasks"].get(sym, ()):
+            pad = 2 * DAY if kind == "fundingRate" else 0
+            if a < hi + pad and b > lo - pad:
+                rows.append([key, state, sha])
+                open_tasks += state not in ("ACQUIRED", "MISSING") and a < hi and b > lo
+    absent = sorted(set(spec["pool"]) - index["symbols"])
+    reason = ("POOL_BELOW_MIN_N" if len(spec["pool"]) < max(spec["min_n"], 2) else
+              "SYMBOLS" if absent else "UNCOVERED" if open_tasks else None)
+    return (_sha(dict(tasks=sorted(rows), absent=absent, reserved=sorted(reserved or ()))), reason,
+            dict(missing=absent, tasks_not_final=open_tasks))
+
+
+def run_xs(root, spec, reserved, workers):
+    out = B.batch(root, windows=[tuple(P.clock(x) for x in spec["window"])], pools=[spec["pool"]],
+                  reserved=reserved, warmup=spec["warmup_hours"], draws=spec["draws"]["draws"], seed=SEED,
+                  fee_bps=spec["fee_bps"], capital=spec["capital"], min_n=spec["min_n"], alpha=ALPHA, workers=workers)
+    fam = out["families"][0]
+    best = fam.get("best")
+    return dict(tool=out, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"], p_exact=fam.get("p_exact"),
+                coordinates=out["counts"]["coordinates"], effective_ids=out["net_new_ids"],   # seen=(): all effective
+                clusters=out["counts"]["batch_window_clusters"],
+                best=best and dict(cell=[best[k] for k in ("kind", "lookback", "skip", "rebalance", "quantile")],
+                                   question_id=best["question_id"], net_usdt=best["net_usdt"]))
+
+
+def run_alpha(root, spec, reserved):
+    """alpha_factory.main's load -> warmup_split -> factory path, for one template family."""
+    warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
+    ready, waiting = A.warmup_split(planned, warmup)
+    ms, opn, close, qvol, funding, cost_known, report = L.load(
+        root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
+        reserved=reserved)
+    load = A._clean({k: v for k, v in report.items() if k != "uncovered"})    # the task list can be long
+    load["uncovered_count"] = len(report["uncovered"])
+    base = dict(load=load, window=spec["window"], expressions_planned=len(planned), wait_warmup=waiting)
+    missing = sorted(set(spec["pool"]) - set(report["kept"]))
+    if missing or opn.shape[0] < warmup + 2 or not ready:
+        status = "WAIT_SYMBOLS" if missing else "WAIT_WARMUP"
+        return dict(tool=dict(base, status=status, missing=missing), tool_status=status)
+    out = A.factory(ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
+                    rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
+                    min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"],
+                    draws=spec["draws"]["draws"], seed=SEED, alpha=ALPHA, window=spec["window"], pool=report["kept"],
+                    attempt=dict(warmup_hours=warmup, load_sha256=_sha(load)))
+    fam, ids = out["families"][0], out["effective_ids"]
+    best = fam.get("best")
+    return dict(tool=dict(base, **out), tool_status=fam["status"], verdict=fam["verdict"],
+                p=fam["p"] if fam["p"] is not None else fam.get("p_low"), p_exact=fam["p"] is not None,
+                coordinates=out["counts"]["coordinates"], effective_ids=ids,
+                clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),
+                best=best and dict(expr=best["expr"], rebalance=best["rebalance"], quantile=FACTORY["quantile"],
+                                   question_id=best["id"], net_usdt=best["net_usdt"]))
+
+
+def run_block(root, spec, index, reserved, workers=1):
+    """One attempt, read-only: (fingerprint, status, wait_reason, error, result)."""
+    fp, reason, detail = inputs_of(index, spec, reserved)
+    if reason:
+        return fp, "WAIT", reason, None, dict(tool=dict(detail, status="WAIT_" + reason))
+    try:
+        xs = spec["generator"] == "xs_grid"
+        res = run_xs(root, spec, reserved, workers) if xs else run_alpha(root, spec, reserved)
+        if res["tool_status"] in WAITS:
+            return fp, "WAIT", WAITS[res["tool_status"]], None, res
+        if res["tool_status"] != "SCREENED" or res["tool"].get("schema") != spec["schemas"]["tool"]:
+            raise ValueError("block_tool_contract:%s:%s" % (res["tool_status"], res["tool"].get("schema")))
+        if res["verdict"] == "UNKNOWN":                      # screened, but an unknown price or cost hid the test
+            return fp, "WAIT", "VERDICT_UNKNOWN", None, res
+        return fp, "DONE", None, None, res
+    except Exception as e:                                   # the attempt is recorded and the runner goes on
+        text = (type(e).__name__ + ":" + str(e))[:2000]
+        if isinstance(e, ValueError) and str(e).startswith("panel_reserved_window"):
+            return fp, "WAIT", "RESERVED_WINDOW", None, dict(tool=dict(status="WAIT_RESERVED_WINDOW", detail=text))
+        return fp, "ERROR", None, text, dict(tool=dict(status="ERROR", detail=text))
+
+
+def by_survivors(latest):
+    """(block ids inside the Benjamini-Yekutieli set, m) over every screened block of the state: DONE, and
+    VERDICT_UNKNOWN which stays in m with no p (the research_batch denominator rule)."""
+    tested = [x for x in latest.values() if x["status"] == "DONE" or x["wait_reason"] == "VERDICT_UNKNOWN"]
+    return {tested[i]["block_id"] for i in B.bh([x["p"] for x in tested], ALPHA, "by")}, len(tested)
+
+
+def list_survivors(state, latest):
+    """Append the blocks inside the current BY set that are not listed yet; nothing is ever removed."""
+    inside, m = by_survivors(latest)
+    listed = {row["block_id"] for row in read_jsonl(state / "survivors.jsonl")}
+    new = [dict(latest[b]["best"], block_id=b, family=latest[b]["spec"]["generator"], p=latest[b]["p"],
+                window=latest[b]["spec"]["window"], pool=latest[b]["spec"]["pool"], listed_utc=_utc(),
+                by=dict(alpha=ALPHA, m=m)) for b in sorted(inside - listed)]
+    if new:
+        append(state / "survivors.jsonl", new)
+    return len(new)
+
+
+def commit(state, block, attempt, wall, lines):
+    """ids -> receipt -> line -> survivors, in that order; returns (line, survivors appended)."""
+    fp, status, reason, error, res = attempt
+    counts = dict.fromkeys(COUNTS, 0)
+    line = dict(block, status=status, wait_reason=reason, error=error, input_fingerprint=fp, p=None, p_exact=None,
+                best=None, verdict="UNKNOWN" if reason == "VERDICT_UNKNOWN" else None)
+    receipt = dict(schema=SCHEMA + "_RECEIPT", **B.SCOPE, block_id=block["block_id"], spec=block["spec"],
+                   status=status, wait_reason=reason, error=error, input_fingerprint=fp, output=A._clean(res["tool"]))
+    if status == "DONE":
+        ids = receipt["effective_ids"] = list(res["effective_ids"])
+        fresh = B.commit_new(str(state / "ids.txt"), ids)
+        counts.update(coordinates=res["coordinates"], effective_tests=len(ids), net_new_effective=len(fresh),
+                      independent_clusters=res["clusters"])
+        line.update(A._clean({k: res[k] for k in ("verdict", "p", "p_exact", "best")}))
+    path = state / "receipts" / (block["block_id"] + ".json")
+    P.atomic(path, receipt)
+    line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=round(wall, 3),
+                finished_utc=_utc())
+    latest = latest_of(lines + [line])
+    counts["survivors_fdr"] = int(block["block_id"] in by_survivors(latest)[0])
+    append(state / "blocks.jsonl", [line])
+    return line, list_survivors(state, latest)
+
+
+def runnable(blocks, lines, index, reserved, max_error_retries):
+    latest, errors = latest_of(lines), Counter(x["block_id"] for x in lines if x["status"] == "ERROR")
+    out = []
+    for b in blocks:
+        last = latest.get(b["block_id"])
+        if (last is None or (last["status"] == "ERROR" and errors[b["block_id"]] <= max_error_retries)
+                or (last["status"] == "WAIT"
+                    and last["input_fingerprint"] != inputs_of(index, b["spec"], reserved)[0])):
+            out.append(b)
+    return out
+
+
+def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
+    """The frozen research_allocation_pool/v1 projection of blocks.jsonl (see the module docstring)."""
+    latest = latest_of(lines)
+    won = by_survivors(latest)[0] if steer == "by_survivor" else {b for b, x in latest.items()
+                                                                  if x["verdict"] == "BEATS"}
+    arms = []
+    for g in sorted(generators):
+        spent = sum(x["wall_seconds"] for x in lines if x["spec"]["generator"] == g)
+        done = sum(x["status"] == "DONE" and x["spec"]["generator"] == g for x in latest.values())
+        arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=max(spent / done, 1e-3) if done else None,
+                         cost_evidence_ref="blocks.jsonl:wall_seconds_all_attempts/DONE_blocks=%d" % done
+                         if done else None))
+    state = {"DONE": "COMPLETE", "WAIT": "PENDING", "ERROR": "INFRA_FAILED"}
+    obs = [dict(unit_id=x["block_id"], arm_id=x["spec"]["generator"], criterion_id=CRITERION[steer],
+                state=state[x["status"]], survived=x["block_id"] in won, completed_at=x["finished_utc"],
+                opportunity_count=x["counts"]["independent_clusters"],
+                evidence_ref="receipts/%s.json#sha256=%s" % (x["block_id"], x["receipt_sha256"]))
+           for x in latest.values() if x["spec"]["generator"] in generators]
+    return dict(schema="research_allocation_pool/v1", criterion_id=CRITERION[steer], work_unit=WORK_UNIT,
+                policy="cost_thompson", seed=len(lines) if seed is None else seed, arms=arms, observations=obs,
+                as_of=max((x["finished_utc"] for x in lines), default="1970-01-01T00:00:00Z"))
+
+
+def rank_families(lines, generators, seed=None, steer="by_survivor"):
+    """(family order, posterior per family, rank_pool decision receipts)."""
+    pool = allocation_pool(lines, generators, seed, steer)
+    measured = RA.rank_pool(pool)
+    cold = {row["arm_id"] for row in measured["blocked_arms"]}
+    decisions, order = [measured], []
+    if cold:                                                 # never completed: no cost yet, so pilot them first
+        pilot = RA.rank_pool(dict(pool, policy="pilot", pilot_budget=dict(max_candidates=len(cold),
+                                                                          max_scanned=len(cold))))
+        decisions.insert(0, pilot)
+        order = [row["arm_id"] for row in pilot["rankings"] if row["arm_id"] in cold]
+    order += [row["arm_id"] for row in measured["rankings"]]
+    rows = {row["arm_id"]: row for d in decisions for row in d["rankings"]}
+    posterior = {g: dict(successes=rows[g]["successes"], failures=rows[g]["failures"],
+                         mean=(1 + rows[g]["successes"]) / (2 + rows[g]["successes"] + rows[g]["failures"]),
+                         cpu_seconds_per_unit=None if g in cold else rows[g]["cpu_seconds_per_unit"]) for g in order}
+    return order, posterior, decisions
+
+
+def interleave(queues, ranking, share):
+    """Ranking order with the exploration floor: a family holding fewer than share * n of the first n blocks
+    is owed one and is served before the ranking continues."""
+    queues = {f: list(q) for f, q in queues.items() if q}
+    out, given = [], Counter()
+    while queues:
+        live = [f for f in ranking if f in queues]
+        owed = [f for f in live if given[f] < share * (len(out) + 1)]
+        f = (owed or live)[0]
+        out.append(queues[f].pop(0))
+        given[f] += 1
+        if not queues[f]:
+            del queues[f]
+    return out
+
+
+def plan(blocks, lines, index, reserved, a):
+    """(blocks to attempt, in order; the steering record for the summary), as of the start of the call."""
+    generators = list(dict.fromkeys(b["spec"]["generator"] for b in blocks))
+    order, posterior, decisions = rank_families(lines, generators, steer=a.steer_on)
+    share = a.explore_floor if a.explore_floor is not None else 0.15 / len(generators)
+    todo = runnable(blocks, lines, index, reserved, a.max_error_retries)
+    queue = interleave({g: [b for b in todo if b["spec"]["generator"] == g] for g in generators}, order, share)
+    return queue, dict(family_order=order, family_posteriors=posterior, explore_floor_share_per_family=share,
+                       steer_on=a.steer_on,
+                       allocation=dict(module="core/producer/research_allocation.py", decisions=decisions))
+
+
+def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
+    latest = latest_of(lines)
+    mine = [latest[b["block_id"]] for b in blocks if b["block_id"] in latest]
+    inside, m = by_survivors(latest)
+    total = lambda rows, key: sum(x["counts"][key] for x in rows)
+    recent = [x for x in lines if P.clock(x["finished_utc"]) >= time.time() * 1000 - DAY]
+    windows = {tuple(b["spec"]["window"]) for b in blocks}
+    ids = state / "ids.txt"
+    return dict(
+        schema=SCHEMA, **B.SCOPE, status="DRY_RUN" if a.dry_run else "RAN", stop=stop, blocks_total=len(blocks),
+        # a window that is not a whole calendar quarter moves with --end: a sliding --end mints new blocks
+        windows=dict(total=len(windows), whole_quarters=sum(
+            len(B.quarters(P.clock(lo) - 1, P.clock(hi) + 1)) == 3 for lo, hi in windows)),
+        done=sum(x["status"] == "DONE" for x in mine), error=sum(x["status"] == "ERROR" for x in mine),
+        wait=dict(Counter(x["wait_reason"] for x in mine if x["status"] == "WAIT")),
+        run_this_call=len(ran), net_new_effective_this_call=total(ran, "net_new_effective"),
+        independent_clusters_this_call=total(ran, "independent_clusters"), survivors_this_call=listed,
+        totals=dict({k: total(lines, k) for k in COUNTS[:4]}, attempts=len(lines), blocks_screened=m,
+                    survivors_listed=len(read_jsonl(state / "survivors.jsonl")), survivors_current_level=len(inside),
+                    ids_recorded=len(ids.read_text().split()) if ids.exists() else 0),
+        remaining=left, exhausted=left == 0,
+        supply_exhausted_at_utc=lines[-1]["finished_utc"] if left == 0 and lines else None,
+        fdr=dict(method="benjamini_yekutieli", alpha=ALPHA, m=m, power=B.fdr_power(m, a.draws, ALPHA, "by")),
+        rolling_24h=dict(attempts=len(recent), net_new_effective=total(recent, "net_new_effective"),
+                         independent_clusters=total(recent, "independent_clusters"),
+                         survivors=total(recent, "survivors_fdr")),
+        order=[dict(block_id=b["block_id"], generator=b["spec"]["generator"], window=b["spec"]["window"],
+                    pool=b["spec"]["pool"]) for b in (queue if a.dry_run else queue[:len(ran)])],
+        order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
+
+
+def run_call(a, state, blocks, reserved):
+    t0 = _clock()
+    index = manifest_index(a.root)
+    lines = read_jsonl(state / "blocks.jsonl")
+    queue, steer = plan(blocks, lines, index, reserved, a)
+    ran, listed, stop = [], 0, "DRY_RUN" if a.dry_run else "QUEUE_EMPTY"
+    for block in () if a.dry_run else queue:
+        if a.max_blocks is not None and len(ran) >= a.max_blocks:
+            stop = "MAX_BLOCKS"
+            break
+        past = [x["wall_seconds"] for x in lines if x["status"] == "DONE"
+                and x["spec"]["generator"] == block["spec"]["generator"]]
+        spent = _clock() - t0
+        if spent >= a.budget_seconds or (past and spent + statistics.median(past) > a.budget_seconds):
+            stop = "BUDGET"                                  # a generator with no measured block is started once
+            break
+        started = _clock()
+        attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
+        line, new = commit(state, block, attempt, _clock() - started, lines)
+        lines.append(line)
+        ran.append(line)
+        listed += new
+    left = len(runnable(blocks, lines, index, reserved, a.max_error_retries))
+    return summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop)
+
+
+def verify(state):
+    """Every block's last line must bind the receipt on disk; the counter and the survivor list must agree."""
+    lines = read_jsonl(state / "blocks.jsonl")
+    latest, problems = latest_of(lines), []
+    for block_id, line in sorted(latest.items()):
+        path = state / "receipts" / (block_id + ".json")
+        if not path.is_file():
+            problems.append(dict(block_id=block_id, problem="RECEIPT_MISSING"))
+        elif P.digest(path.read_bytes()) != line["receipt_sha256"]:
+            problems.append(dict(block_id=block_id, problem="RECEIPT_SHA256_MISMATCH"))
+    ids = (state / "ids.txt").read_text().split() if (state / "ids.txt").exists() else []
+    credited = sum(x["counts"]["net_new_effective"] for x in lines)
+    if credited > len(ids) or len(set(ids)) != len(ids):
+        problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
+    for row in read_jsonl(state / "survivors.jsonl"):
+        if latest.get(row["block_id"], {}).get("status") != "DONE":
+            problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
+    return dict(schema=SCHEMA, **B.SCOPE, status="VERIFY_FAILED" if problems else "VERIFIED", blocks=len(latest),
+                attempts=len(lines), net_new_credited=credited, ids_recorded=len(ids), problems=problems)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--state", required=True, help="state directory, created if missing")
+    p.add_argument("--verify", action="store_true", help="only check the state; exit 1 on any mismatch")
+    for name in ("--root", "--runtime", "--start", "--end"):
+        p.add_argument(name)
+    p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
+    p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
+    p.add_argument("--generators", nargs="+", help="default: " + " ".join(all_generators()))
+    for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
+                                ("--draws", int, 199), ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
+                                ("--max-error-retries", int, 1)):
+        p.add_argument(name, type=kind, default=default)
+    p.add_argument("--warmup-hours", type=int, help="default: the full grid lookback (xs_grid), 744 (alpha)")
+    p.add_argument("--workers", type=int, default=1, help="passed to research_batch.batch (one family per block)")
+    p.add_argument("--explore-floor", type=float, help="share of a call owed to each family (default 0.15 / families)")
+    p.add_argument("--steer-on", choices=sorted(CRITERION), default="by_survivor", help="success when ranking families")
+    p.add_argument("--dry-run", action="store_true", help="print the order without running or writing")
+    a = p.parse_args(argv)
+    state = Path(a.state)
+    if a.verify:
+        out = verify(state)
+        print(json.dumps(out))
+        return int(out["status"] != "VERIFIED")
+    pools = a.pool + (json.loads(Path(a.pools_file).read_text()) if a.pools_file else [])
+    if not (a.root and a.runtime and a.start and a.end and pools):
+        p.error("--root, --runtime, --start, --end and --pool/--pools-file are required unless --verify")
+    from continuing_plan import node_research, research_reserved_windows
+    if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:     # the panel_from_pit runtime check
+        raise SystemExit("panel_runtime_without_research_configuration")
+    reserved = research_reserved_windows(a.runtime)
+    blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
+                              fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
+                              warmup=a.warmup_hours)
+    if a.dry_run:
+        print(json.dumps(run_call(a, state, blocks, reserved)))
+        return 0
+    (state / "receipts").mkdir(parents=True, exist_ok=True)
+    with open(state / ".lock", "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(json.dumps(dict(schema=SCHEMA, **B.SCOPE, status="BUSY", run_this_call=0)))
+            return BUSY
+        print(json.dumps(run_call(a, state, blocks, reserved)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

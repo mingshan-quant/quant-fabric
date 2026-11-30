@@ -1,0 +1,468 @@
+"""Resident block runner: identity, resume, waits, receipts, ordering, lock and budget. Synthetic inputs only."""
+
+from collections import Counter
+import contextlib
+from datetime import datetime, timezone
+import fcntl
+import io
+import itertools
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests"), str(ROOT / "core" / "producer")]
+from producer import pit_history as P  # noqa: E402
+import continuing_plan as C  # noqa: E402
+import research_allocation as RA  # noqa: E402
+import run_research_block as R  # noqa: E402
+from test_panel_from_pit import Fixture  # noqa: E402
+
+GRID = [("mom", 2, 0, 4, 1 / 3), ("rev", 2, 0, 4, 1 / 3)]
+P2, P3, PX = ["AAAUSDT", "BBBUSDT"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"], ["AAAUSDT", "NOPEUSDT"]
+START, END = "2024-12-30T07:00:00Z", "2025-01-03T12:00:00Z"      # two windows: the quarter turns on Jan 1
+KW = dict(fee_bps=5.0, capital=600.0, min_n=2, draws=9, warmup=31)
+
+
+def synthetic(generator, i, p, status="DONE", clusters=3, wall=2.0, reason=None):
+    """A blocks.jsonl line as the runner writes it, without running anything."""
+    spec = dict(generator=generator, window=["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"], pool=["S%d" % i])
+    return dict(block_id=R._sha(spec), spec=spec, status=status, wait_reason=reason, error=None,
+                input_fingerprint="0" * 64, verdict="NOT", p=p, p_exact=True, receipt_sha256="1" * 64,
+                best=dict(cell=["mom", 24, 0, 24, 0.2], question_id=R._sha(spec), net_usdt=1.0),
+                counts=dict(coordinates=4, effective_tests=4, net_new_effective=4, independent_clusters=clusters,
+                            survivors_fdr=0), wall_seconds=wall, finished_utc="2026-01-01T00:00:%02dZ" % i)
+
+
+class Source(Fixture):
+    """The shared PIT fixture with every archive built once. It builds the checksum and the body separately,
+    and a zip member carries a two-second clock: a tick in between is a pit_checksum_mismatch, the task turns
+    RETRYABLE_ERROR and its block would wait as UNCOVERED (measured: 2 of 26,501 builds)."""
+
+    def __init__(self):
+        super().__init__()
+        self.built = {}
+
+    def archive(self, key):
+        if key not in self.built:
+            self.built[key] = super().archive(key)
+        return self.built[key]
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.tmp = Path(t.name).resolve()
+        self.root, self.state, self.src, self.reserved = self.tmp / "inputs", self.tmp / "state", Source(), {}
+        P.initialize(self.root, "2024-12-29T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+        P.discover(self.root, requests=100, read=self.src.read)
+        for target, name, kw in ((C, "node_research", dict(return_value={"declared": "fixture"})),
+                                 (C, "research_reserved_windows", dict(side_effect=lambda runtime: self.reserved)),
+                                 (R.V, "default_grid", dict(return_value=GRID))):
+            patch = mock.patch.object(target, name, **kw)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def collect(self, **kw):
+        P.collect(self.root, files=1000, read=self.src.read, **kw)
+
+    def call(self, *extra, pools=(P2,), generators=("xs_grid", "alpha:reversal"), code=0):
+        argv = ["--root", str(self.root), "--runtime", str(self.tmp), "--state", str(self.state), "--start", START,
+                "--end", END, "--generators", *generators, "--draws", "9", "--min-n", "2", "--warmup-hours", "31",
+                *extra]
+        for pool in pools:
+            argv += ["--pool", *pool]
+        return self.main(argv, code)
+
+    def main(self, argv, code=0):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(R.main(argv), code)
+        return json.loads(out.getvalue())
+
+    def verify(self, code=0):
+        return self.main(["--state", str(self.state), "--verify"], code)
+
+    def lines(self):
+        return R.read_jsonl(self.state / "blocks.jsonl")
+
+    def stub(self, p_of):
+        """A decided block without the tools: p by generator, one effective id, two clusters."""
+        def run_block(root, spec, index, reserved, workers=1):
+            qid = R._sha(spec)
+            res = dict(tool=dict(schema=spec["schemas"]["tool"], status="SCREENED"), tool_status="SCREENED",
+                       verdict="BEATS", p=p_of.get(spec["generator"], 0.9), p_exact=True, coordinates=4,
+                       effective_ids=[qid], clusters=2,
+                       best=dict(cell=["mom", 2, 0, 4, 0.2], question_id=qid, net_usdt=12.5))
+            return "f" * 64, "DONE", None, None, res
+        return mock.patch.object(R, "run_block", run_block)
+
+    # (a) ------------------------------------------------------------------------------------------
+    def test_enumeration_is_deterministic_and_identity_ignores_pool_order_and_second_offsets(self):
+        gens = R.all_generators()
+        s, e = P.clock("2024-10-15T00:00:00Z"), P.clock("2025-04-01T00:00:00Z")
+        one = R.enumerate_blocks(gens, s, e, [P3, P2], **KW)
+        # research_batch.canonical_jobs refuses the one-second sliver after a quarter edge; the runner floors first
+        two = R.enumerate_blocks(gens, s + 1000, e + 1000, [P2[::-1], P3[::-1], P2], **KW)
+        self.assertEqual(one, two)
+        ids = [b["block_id"] for b in one]
+        self.assertEqual((len(ids), len(set(ids))), (len(gens) * 2 * 2, len(gens) * 2 * 2))
+        self.assertEqual(gens, ["xs_grid"] + ["alpha:" + f for f in R.A.FAMILIES])
+        self.assertEqual([(b["spec"]["generator"], b["spec"]["window"][0], b["spec"]["pool"]) for b in one[:5]],
+                         [("xs_grid", "2025-01-01T00:00:00Z", P2), ("xs_grid", "2025-01-01T00:00:00Z", P3),
+                          ("xs_grid", "2024-10-15T00:00:00Z", P2), ("xs_grid", "2024-10-15T00:00:00Z", P3),
+                          ("alpha:momentum", "2025-01-01T00:00:00Z", P2)])
+        self.assertEqual(one[0]["block_id"], R._sha(one[0]["spec"]))
+        for change in (dict(fee_bps=7.0), dict(capital=500.0), dict(min_n=3), dict(draws=19), dict(warmup=48)):
+            other = R.enumerate_blocks(gens, s, e, [P3, P2], **dict(KW, **change))
+            self.assertFalse(set(ids) & {b["block_id"] for b in other}, change)
+        with mock.patch.object(R.V, "default_grid", return_value=GRID[:1]):       # another grid is another block
+            regrid = R.enumerate_blocks(gens, s, e, [P3, P2], **KW)
+        self.assertEqual([a["block_id"] == b["block_id"] for a, b in zip(one, regrid)], [False] * 4 + [True] * 24)
+        with self.assertRaisesRegex(ValueError, "block_generator_unknown"):
+            R.enumerate_blocks(["alpha:nope"], s, e, [P2], **KW)
+        with self.assertRaisesRegex(ValueError, "batch_duplicate_symbols_in_pool"):
+            R.enumerate_blocks(gens, s, e, [P2 + P2[:1]], **KW)
+        with self.assertRaisesRegex(ValueError, "block_window_empty_after_hour_floor"):
+            R.enumerate_blocks(gens, s, s + 1000, [P2], **KW)
+
+    # (b) ------------------------------------------------------------------------------------------
+    def test_second_call_runs_only_the_rest_and_net_new_is_counted_once(self):
+        self.collect()
+        ran, real = [], R.run_block
+
+        def spy(root, spec, *args, **kw):
+            ran.append(R._sha(spec))
+            return real(root, spec, *args, **kw)
+        with mock.patch.object(R, "run_block", spy):
+            first = self.call("--max-blocks", "2")
+            second = self.call()
+            third = self.call()
+        self.assertEqual((first["schema"], first["scope"], first["qualification"]),
+                         ("QF_RESEARCH_BLOCK_RUN_V1", "COARSE_RESEARCH_ONLY", "NOT_GRANTED"))
+        self.assertEqual((first["blocks_total"], first["run_this_call"], first["stop"], first["remaining"],
+                          first["exhausted"]), (4, 2, "MAX_BLOCKS", 2, False))
+        self.assertEqual((second["run_this_call"], second["remaining"], second["exhausted"]), (2, 0, True))
+        self.assertEqual((third["run_this_call"], third["done"], third["wait"], third["error"]), (0, 4, {}, 0))
+        self.assertEqual((len(ran), len(set(ran))), (4, 4))                     # a DONE block is never rerun
+        lines = self.lines()
+        self.assertEqual([x["status"] for x in lines], ["DONE"] * 4)
+        self.assertEqual([x["block_id"] for x in lines][:2], [o["block_id"] for o in first["order"]])
+        ids = (self.state / "ids.txt").read_text().split()
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(sum(x["counts"]["net_new_effective"] for x in lines), len(ids))
+        self.assertGreater(len(ids), 0)
+        self.assertEqual(first["net_new_effective_this_call"] + second["net_new_effective_this_call"], len(ids))
+        self.assertEqual((third["totals"]["net_new_effective"], third["totals"]["ids_recorded"]), (len(ids),) * 2)
+        self.assertEqual(third["rolling_24h"], dict(attempts=4, net_new_effective=len(ids), survivors=0,
+                                                    independent_clusters=third["totals"]["independent_clusters"]))
+        for x in lines:
+            self.assertLessEqual(x["counts"]["independent_clusters"], x["counts"]["effective_tests"])
+            self.assertEqual((x["verdict"], x["p_exact"]), ("NOT", False))        # nine draws: an early NOT,
+            self.assertGreater(x["p"], R.ALPHA)                                   # reported by its lower bound
+        # another draw count is another block but the same questions: nothing is new twice
+        again = self.call("--draws", "7")
+        self.assertEqual((again["run_this_call"], again["net_new_effective_this_call"]), (4, 0))
+        self.assertGreater(sum(x["counts"]["effective_tests"] for x in self.lines()[4:]), 0)
+        self.assertEqual((self.state / "ids.txt").read_text().split(), ids)
+        with mock.patch.object(R.time, "time", return_value=time.time() + 2 * 86_400):
+            later = self.call()
+        self.assertEqual(later["rolling_24h"],
+                         dict(attempts=0, net_new_effective=0, independent_clusters=0, survivors=0))
+        self.assertEqual(later["totals"]["net_new_effective"], len(ids))
+
+    # (c) ------------------------------------------------------------------------------------------
+    def test_wait_is_retried_only_when_its_fingerprint_changes(self):
+        self.collect(symbols=["AAAUSDT"])                        # BBB is still PENDING, NOPE is unknown
+        first = self.call(pools=(P2, PX), generators=("xs_grid",))
+        self.assertEqual((first["run_this_call"], first["wait"], first["done"]),
+                         (4, {"UNCOVERED": 2, "SYMBOLS": 2}, 0))
+        self.assertTrue(first["exhausted"])                      # (h) nothing runnable: all WAIT, inputs unchanged
+        before = self.lines()
+        second = self.call(pools=(P2, PX), generators=("xs_grid",))
+        self.assertEqual((second["run_this_call"], second["exhausted"]), (0, True))
+        self.assertEqual(self.lines(), before)
+        self.assertEqual(second["supply_exhausted_at_utc"], first["supply_exhausted_at_utc"])
+        self.collect()                                           # BBB arrives: only the blocks that read it move
+        third = self.call(pools=(P2, PX), generators=("xs_grid",))
+        self.assertEqual((third["run_this_call"], third["done"], third["wait"]), (2, 2, {"SYMBOLS": 2}))
+        lines = self.lines()
+        self.assertEqual(lines[:4], before)                      # earlier lines are never rewritten
+        self.assertEqual([x["spec"]["pool"] for x in lines[4:]], [P2, P2])
+        waited = {x["block_id"]: x["input_fingerprint"] for x in before}
+        self.assertTrue(all(x["input_fingerprint"] != waited[x["block_id"]] for x in lines[4:]))
+        # the missing symbol is part of the fingerprint: once the manifest knows it, the block is due again
+        spec, index = before[-1]["spec"], R.manifest_index(self.root)
+        same = R.inputs_of(index, spec, {})
+        self.assertEqual((same[0], same[1]), (before[-1]["input_fingerprint"], "SYMBOLS"))
+        index["symbols"].add("NOPEUSDT")
+        self.assertNotEqual(R.inputs_of(index, spec, {})[0], same[0])
+        self.assertNotEqual(R.inputs_of(R.manifest_index(self.root), spec, {"20250301-20250315": None})[0], same[0])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    # (d) ------------------------------------------------------------------------------------------
+    def test_receipts_bind_lines_and_verify_detects_tampering(self):
+        self.collect()
+        self.call(pools=(P2, P3))
+        lines = self.lines()
+        self.assertEqual(len(lines), 8)
+        for x in lines:
+            raw = (self.state / "receipts" / (x["block_id"] + ".json")).read_bytes()
+            self.assertEqual(P.digest(raw), x["receipt_sha256"])
+            receipt = json.loads(raw)
+            self.assertEqual((receipt["block_id"], receipt["spec"], receipt["status"], receipt["qualification"]),
+                             (x["block_id"], x["spec"], x["status"], "NOT_GRANTED"))
+            self.assertNotIn("trace", raw.decode())              # bulky per-period paths are not kept
+            if x["status"] == "DONE":
+                self.assertEqual(len(receipt["effective_ids"]), x["counts"]["effective_tests"])
+                self.assertEqual(receipt["output"]["schema"], x["spec"]["schemas"]["tool"])
+        self.assertEqual(sorted(p.name for p in (self.state / "receipts").iterdir()),
+                         sorted(x["block_id"] + ".json" for x in lines))
+        ok = self.verify()
+        self.assertEqual((ok["status"], ok["blocks"], ok["problems"]), ("VERIFIED", 8, []))
+        victim = self.state / "receipts" / (lines[3]["block_id"] + ".json")
+        victim.write_bytes(victim.read_bytes().replace(b"NOT_GRANTED", b"GRANTED"))
+        bad = self.verify(code=1)
+        self.assertEqual((bad["status"], bad["problems"]),
+                         ("VERIFY_FAILED", [dict(block_id=lines[3]["block_id"], problem="RECEIPT_SHA256_MISMATCH")]))
+        victim.unlink()
+        self.assertEqual(self.verify(code=1)["problems"][0]["problem"], "RECEIPT_MISSING")
+        ids = self.state / "ids.txt"
+        ids.write_text("".join(ids.read_text().splitlines(keepends=True)[1:]))     # a credited id disappears
+        R.append(self.state / "survivors.jsonl", [dict(block_id="0" * 64)])         # a survivor nobody screened
+        self.assertEqual([x["problem"] for x in self.verify(code=1)["problems"]],
+                         ["RECEIPT_MISSING", "NET_NEW_COUNTER_MISMATCH", "SURVIVOR_WITHOUT_DONE_BLOCK"])
+
+    # (e) ------------------------------------------------------------------------------------------
+    def test_family_with_survivors_leads_in_most_seeds_and_the_floor_schedules_every_family(self):
+        gens, lucky = R.all_generators(), "alpha:funding"
+        lines = [synthetic(g, i, 0.0005 if g == lucky else 0.8) for g in gens for i in range(5)]
+        inside, m = R.by_survivors(R.latest_of(lines))
+        self.assertEqual((m, len(inside)), (35, 5))
+        leaders = Counter(R.rank_families(lines, gens, seed)[0][0] for seed in range(200))
+        self.assertGreater(leaders[lucky], 180)
+        order, posterior, decisions = R.rank_families(lines, gens)             # seed = number of finished lines
+        self.assertEqual((order, decisions), R.rank_families(list(lines), gens)[::2])   # reproducible
+        self.assertEqual((decisions[0]["seed"], decisions[0]["policy"], len(decisions)), (35, "cost_thompson", 1))
+        self.assertEqual(posterior[lucky], dict(successes=5, failures=0, mean=6 / 7, cpu_seconds_per_unit=2.0))
+        self.assertEqual({posterior[g]["mean"] for g in gens if g != lucky}, {1 / 7})
+        queues = {g: [(g, k) for k in range(100)] for g in gens}
+        queue = R.interleave(queues, order, 0.15 / len(gens))
+        self.assertEqual(sorted(queue), sorted(x for q in queues.values() for x in q))
+        self.assertEqual([g for g, _ in queue[:7]], order)                     # the floor: every family at once
+        head = Counter(g for g, _ in queue[:100])
+        self.assertGreaterEqual(min(head[g] for g in gens), 2)                 # 0.15 / 7 of 100, per family
+        self.assertGreaterEqual(head[order[0]], 80)                            # the rest follows the ranking
+        for g in gens:                                                         # inside a family the order is kept
+            self.assertEqual([k for f, k in queue if f == g], list(range(100)))
+        self.assertEqual([g for g, _ in R.interleave(queues, order, 0.0)[:100]], [order[0]] * 100)
+
+    def test_family_order_is_rank_pool_on_a_hand_built_pool(self):
+        gens = ["alpha:funding", "alpha:momentum", "xs_grid"]
+        lines = ([synthetic(gens[0], i, 0.0005, wall=4.0) for i in range(3)]
+                 + [synthetic(gens[1], i, 0.9, wall=1.0) for i in range(3)]
+                 + [synthetic(gens[1], 3, None, status="WAIT", reason="UNCOVERED", wall=0.5, clusters=0)]
+                 + [synthetic(gens[2], i, 0.7, wall=2.0) for i in range(2)]
+                 + [synthetic(gens[2], 2, None, status="ERROR", wall=1.0, clusters=0),
+                    synthetic(gens[2], 3, 0.6, wall=3.0, clusters=0)])
+        costs = {gens[0]: 12.0 / 3, gens[1]: 3.5 / 3, gens[2]: 8.0 / 3}        # all attempts / DONE blocks
+        state = {"DONE": "COMPLETE", "WAIT": "PENDING", "ERROR": "INFRA_FAILED"}
+        pool = {"schema": "research_allocation_pool/v1", "as_of": "2026-01-01T00:00:03Z", "seed": len(lines),
+                "criterion_id": "same", "work_unit": "block", "policy": "cost_thompson",
+                "arms": [{"arm_id": g, "cpu_seconds_per_unit": costs[g], "cost_evidence_ref": "hand"} for g in gens],
+                "observations": [{"unit_id": x["block_id"], "arm_id": x["spec"]["generator"], "criterion_id": "same",
+                                  "state": state[x["status"]], "survived": x["spec"]["generator"] == gens[0],
+                                  "opportunity_count": x["counts"]["independent_clusters"],
+                                  "completed_at": x["finished_utc"], "evidence_ref": "hand"} for x in lines]}
+        want = RA.rank_pool(pool)
+        order, posterior, decisions = R.rank_families(lines, gens)
+        keys = ("arm_id", "score", "sampled_survival_probability", "cpu_seconds_per_unit", "successes", "failures",
+                "excluded_observations")
+        self.assertEqual([[row[k] for k in keys] for row in decisions[0]["rankings"]],
+                         [[row[k] for k in keys] for row in want["rankings"]])
+        self.assertEqual(order, [row["arm_id"] for row in want["rankings"]])
+        by = {row["arm_id"]: row for row in want["rankings"]}
+        self.assertEqual([(by[g]["successes"], by[g]["failures"]) for g in gens], [(3, 0), (0, 3), (0, 2)])
+        self.assertEqual(by[gens[2]]["excluded_observations"], {"INFRA_FAILED": 1, "NO_OPPORTUNITY": 1})
+        self.assertEqual({g: posterior[g]["mean"] for g in gens}, {gens[0]: 4 / 5, gens[1]: 1 / 5, gens[2]: 1 / 4})
+        # cold start: no arm has a measured cost, so rank_pool's pilot policy orders them
+        order, posterior, decisions = R.rank_families([], gens)
+        self.assertEqual([d["policy"] for d in decisions], ["pilot", "cost_thompson"])
+        self.assertEqual(order, [row["arm_id"] for row in decisions[0]["rankings"]])
+        self.assertEqual((sorted(order), decisions[1]["status"]), (gens, "WAIT_EVIDENCE"))
+        self.assertEqual({row["reason"] for row in decisions[1]["blocked_arms"]}, {"COMPLETE_UNIT_CPU_COST_UNKNOWN"})
+        self.assertEqual({posterior[g]["mean"] for g in gens}, {0.5})
+        # mixed: the unmeasured arms are piloted first, the measured ones keep their cost_thompson order
+        order, _, decisions = R.rank_families(lines[:7], gens)
+        self.assertEqual((order[0], sorted(order[1:])), ("xs_grid", gens[:2]))
+        self.assertEqual(order[1:], [row["arm_id"] for row in decisions[1]["rankings"]])
+
+    def test_results_steer_the_next_call_and_survivors_are_never_deleted(self):
+        self.collect()
+        gens = ("xs_grid", "alpha:reversal", "alpha:funding")
+        with self.stub({"xs_grid": 0.004}):
+            first = self.call(generators=gens)
+        self.assertEqual((first["run_this_call"], first["survivors_this_call"], first["fdr"]["m"]), (6, 2, 6))
+        self.assertEqual((first["totals"]["survivors_listed"], first["totals"]["survivors_current_level"]), (2, 2))
+        self.assertEqual(first["rolling_24h"]["survivors"], 2)
+        self.assertFalse(first["fdr"]["power"]["any_can_survive"])       # 9 draws: min p 0.1, said out loud
+        listed = R.read_jsonl(self.state / "survivors.jsonl")
+        done = {x["block_id"]: x for x in self.lines()}
+        self.assertEqual({x["block_id"] for x in listed},
+                         {b for b, x in done.items() if x["spec"]["generator"] == "xs_grid"})
+        for row in listed:
+            line = done[row["block_id"]]
+            self.assertEqual((row["family"], row["p"], row["net_usdt"], row["cell"], row["question_id"]),
+                             ("xs_grid", 0.004, 12.5, ["mom", 2, 0, 4, 0.2], line["best"]["question_id"]))
+            self.assertEqual((row["window"], row["pool"]), (line["spec"]["window"], P2))
+            self.assertEqual(line["counts"]["survivors_fdr"], 1)
+        with self.stub({}):
+            plan = self.call("--dry-run", pools=(P2, P3), generators=gens)
+            post = plan["family_posteriors"]
+            self.assertEqual([(post[g]["successes"], post[g]["failures"]) for g in gens], [(2, 0), (0, 2), (0, 2)])
+            ranked = plan["allocation"]["decisions"][-1]
+            self.assertEqual((ranked["schema"], ranked["policy"], ranked["seed"]),
+                             ("research_allocation_decision/v1", "cost_thompson", 6))
+            self.assertEqual(plan["family_order"], [row["arm_id"] for row in ranked["rankings"]])
+            self.assertEqual([o["generator"] for o in plan["order"][:3]], plan["family_order"])
+            self.assertEqual((plan["status"], plan["run_this_call"], len(plan["order"])), ("DRY_RUN", 0, 6))
+            self.assertEqual(len(self.lines()), 6)                        # a dry run writes nothing
+            second = self.call(pools=(P2, P3), generators=gens)           # six more blocks, none below 0.9
+        self.assertEqual([o["block_id"] for o in second["order"]], [o["block_id"] for o in plan["order"]])
+        self.assertEqual((second["run_this_call"], second["survivors_this_call"], second["fdr"]["m"]), (6, 0, 12))
+        self.assertEqual((second["totals"]["survivors_listed"], second["totals"]["survivors_current_level"]), (2, 0))
+        self.assertEqual(R.read_jsonl(self.state / "survivors.jsonl"), listed)   # a stricter level deletes nothing
+        # the stricter level also took every success away from the default criterion; the block's own family
+        # null still tells families apart (ordering only: the hand-off list is the same file)
+        after = [self.call("--dry-run", "--steer-on", how, pools=(P2, P3), generators=gens)
+                 for how in ("by_survivor", "family_beats")]
+        self.assertEqual([[x["family_posteriors"][g]["successes"] for g in gens] for x in after],
+                         [[0, 0, 0], [4, 4, 4]])                          # the stub decides BEATS everywhere
+        self.assertEqual([x["allocation"]["decisions"][-1]["criterion_id"] for x in after],
+                         [R.CRITERION["by_survivor"], R.CRITERION["family_beats"]])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    # (f) ------------------------------------------------------------------------------------------
+    def test_second_invocation_while_a_block_runs_is_busy_and_runs_nothing(self):
+        self.collect()
+        real, busy = R.run_block, []
+
+        def during(*args, **kw):
+            if not busy:
+                busy.append(self.call(code=R.BUSY))              # a second invocation in the middle of a block
+            return real(*args, **kw)
+        with mock.patch.object(R, "run_block", during):
+            out = self.call()
+        self.assertEqual((busy[0]["status"], busy[0]["run_this_call"], busy[0]["qualification"]),
+                         ("BUSY", 0, "NOT_GRANTED"))
+        ids = [x["block_id"] for x in self.lines()]
+        self.assertEqual((out["run_this_call"], len(ids), len(set(ids))), (4, 4, 4))
+        with open(self.state / ".lock", "a") as held:            # the lock is the kernel's, not this process's
+            fcntl.flock(held, fcntl.LOCK_EX)
+            self.assertEqual(self.call("--draws", "7", code=R.BUSY)["status"], "BUSY")
+        self.assertEqual(len(self.lines()), 4)
+        self.assertEqual(self.call("--draws", "7")["run_this_call"], 4)
+
+    # (g) ------------------------------------------------------------------------------------------
+    def test_budget_stop_leaves_a_consistent_state(self):
+        self.collect()
+        ticks = itertools.count(0, 10)                           # every clock read is ten seconds later
+        with mock.patch.object(R, "_clock", lambda: next(ticks)):
+            first = self.call("--budget-seconds", "15", pools=(P2, P3))
+        # an unmeasured generator is started once; the next block would begin after the budget
+        self.assertEqual((first["stop"], first["run_this_call"], first["remaining"], first["exhausted"]),
+                         ("BUDGET", 1, 7, False))
+        lines = self.lines()
+        self.assertEqual((len(lines), lines[0]["wall_seconds"]), (1, 10.0))
+        self.assertEqual([p.name for p in (self.state / "receipts").iterdir()], [lines[0]["block_id"] + ".json"])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+        # with a measured median the runner does not start a block it cannot finish inside the budget
+        generator = lines[0]["spec"]["generator"]
+        ticks = itertools.count(0, 4)
+        with mock.patch.object(R, "_clock", lambda: next(ticks)):
+            tight = self.call("--budget-seconds", "13", pools=(P2, P3), generators=(generator,))
+        self.assertEqual((tight["stop"], tight["run_this_call"], len(self.lines())), ("BUDGET", 0, 1))
+        rest = self.call(pools=(P2, P3))
+        self.assertEqual((rest["stop"], rest["run_this_call"], rest["remaining"], rest["exhausted"]),
+                         ("QUEUE_EMPTY", 7, 0, True))
+        ids = [x["block_id"] for x in self.lines()]
+        self.assertEqual((len(ids), len(set(ids))), (8, 8))
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    # (h) ------------------------------------------------------------------------------------------
+    def test_exhausted_when_every_block_is_done_or_waits_on_unchanged_inputs(self):
+        self.collect()
+        first = self.call(pools=(P2, P3))
+        # LATE has no candle before Jan 2: the tools report it missing for the December window
+        self.assertEqual((first["blocks_total"], first["done"], first["wait"], first["error"]),
+                         (8, 6, {"SYMBOLS": 2}, 0))
+        self.assertEqual((first["remaining"], first["exhausted"], first["stop"]), (0, True, "QUEUE_EMPTY"))
+        self.assertEqual(first["windows"], dict(total=2, whole_quarters=0))
+        waits = [x for x in self.lines() if x["status"] == "WAIT"]
+        self.assertEqual({(x["spec"]["generator"], x["spec"]["window"][0], tuple(x["spec"]["pool"])) for x in waits},
+                         {(g, "2024-12-30T07:00:00Z", tuple(P3)) for g in ("xs_grid", "alpha:reversal")})
+        self.assertTrue(all(sum(x["counts"].values()) == 0 for x in waits))
+        again = self.call(pools=(P2, P3))
+        self.assertEqual((again["run_this_call"], again["exhausted"]), (0, True))
+        self.assertEqual(again["supply_exhausted_at_utc"], first["supply_exhausted_at_utc"])
+        self.assertEqual(again["supply_exhausted_at_utc"], self.lines()[-1]["finished_utc"])
+        more = self.call("--dry-run", pools=(P2, P3), generators=("xs_grid", "alpha:reversal", "alpha:funding"))
+        self.assertEqual((more["exhausted"], more["remaining"], more["supply_exhausted_at_utc"]), (False, 4, None))
+
+    def test_verdict_unknown_waits_and_stays_in_the_denominator(self):
+        self.collect()
+        # a window that runs to the edge of the acquired funding clock cannot prove its last cost hours
+        out = self.call("--end", "2025-01-04T00:00:00Z", generators=("xs_grid",))
+        self.assertEqual((out["done"], out["wait"], out["fdr"]["m"], out["exhausted"]),
+                         (1, {"VERDICT_UNKNOWN": 1}, 2, True))
+        unknown = next(x for x in self.lines() if x["status"] == "WAIT")
+        self.assertEqual((unknown["verdict"], unknown["p"], sum(unknown["counts"].values())), ("UNKNOWN", None, 0))
+        self.assertEqual(self.call("--end", "2025-01-04T00:00:00Z", generators=("xs_grid",))["run_this_call"], 0)
+
+    def test_error_is_retried_at_most_once_and_keeps_its_text(self):
+        self.collect()
+        with mock.patch.object(R, "run_xs", side_effect=RuntimeError("boom")):
+            first = self.call(generators=("xs_grid",))
+            self.assertEqual((first["error"], first["remaining"], first["exhausted"]), (2, 2, False))
+            second = self.call(generators=("xs_grid",))
+            self.assertEqual((second["run_this_call"], second["error"], second["exhausted"]), (2, 2, True))
+            self.assertEqual(self.call(generators=("xs_grid",))["run_this_call"], 0)
+        self.assertEqual([(x["status"], x["error"]) for x in self.lines()], [("ERROR", "RuntimeError:boom")] * 4)
+        self.assertEqual(self.call(generators=("xs_grid",))["run_this_call"], 0)      # still spent
+        healed = self.call("--max-error-retries", "2", generators=("xs_grid",))
+        self.assertEqual((healed["run_this_call"], healed["done"], healed["error"]), (2, 2, 0))
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_reserved_window_waits_through_the_tool_until_the_reservation_changes(self):
+        self.collect()
+        day = lambda d: datetime(2025, 1, d, tzinfo=timezone.utc)
+        self.reserved = {"20250102-20250103": (day(2), day(3))}
+        first = self.call()
+        self.assertEqual((first["done"], first["wait"], first["exhausted"]), (2, {"RESERVED_WINDOW": 2}, True))
+        self.assertEqual({x["spec"]["window"][0] for x in self.lines() if x["status"] == "DONE"},
+                         {"2024-12-30T07:00:00Z"})
+        self.assertEqual(self.call()["run_this_call"], 0)
+        self.reserved = {}
+        self.assertEqual(self.call()["done"], 4)
+
+    def test_cli_refuses_a_runtime_without_research_configuration_and_missing_inputs(self):
+        with mock.patch.object(C, "node_research", return_value=None), \
+                self.assertRaisesRegex(SystemExit, "panel_runtime_without_research_configuration"):
+            self.call()
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+            R.main(["--state", str(self.state)])
+        self.assertEqual(e.exception.code, 2)
+        pools = self.tmp / "pools.json"
+        pools.write_text(json.dumps([P2, P3]))
+        self.collect()
+        out = self.call("--dry-run", "--pools-file", str(pools), pools=())
+        self.assertEqual((out["blocks_total"], out["order_planned"], self.state.exists()), (8, 8, False))
+
+
+if __name__ == "__main__":
+    unittest.main()
