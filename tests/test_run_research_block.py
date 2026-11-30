@@ -402,6 +402,29 @@ class Runner(unittest.TestCase):
             self.assertEqual(R.attempted_families(rows, [changed]), {})
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
+    def test_old_scope_wait_does_not_defer_a_new_ready_window(self):
+        self.collect()
+        arms = ["grammar:momentum", "grammar:funding"]
+        scope = [g + ":0..100" for g in arms]
+        def waiting(root, spec, index, reserved, workers):
+            return R.inputs_of(index, spec, reserved)[0], "WAIT", "WARMUP", None, dict(tool=dict(status="WAIT_WARMUP"))
+        with mock.patch.object(R, "rank_families", return_value=(arms, {}, [])):
+            for i in range(20):
+                with mock.patch.object(R, "run_block", waiting):
+                    self.call("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1", generators=scope[:1])
+                with self.stub({}):
+                    fresh = self.call("--start", "2025-01-01T00:00:00Z", "--max-blocks", "1",
+                                      "--explore-floor", "0.4", generators=scope)
+                self.assertNotIn("one_turn_wait_deferral", fresh)
+                if i == 0:
+                    self.assertEqual(fresh["order"][0]["generator"], "grammar:momentum:0")
+                    self.assertEqual(fresh["exploration_actual_attempts"], {})
+        rows = self.lines()
+        self.assertEqual(Counter(x["status"] for x in rows), {"WAIT": 20, "DONE": 20})
+        self.assertEqual(Counter(R.allocation_arm(x["spec"]["generator"]) for x in rows if x["status"] == "DONE"),
+                         {arms[0]: 12, arms[1]: 8})
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
     def test_range_reopens_wait_on_pit_change_and_rebinds_version_under_same_page_number(self):
         import alpha_grammar as grammar
         opts = ("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1")

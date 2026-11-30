@@ -896,7 +896,9 @@ def plan(blocks, lines, index, reserved, a, *, generators=None, defer_wait=False
     deferred = None
     if defer_wait and lines and lines[-1]["status"] == "WAIT":
         held = allocation_arm(lines[-1]["spec"]["generator"])
-        if held in order and any(allocation_arm(b["spec"]["generator"]) != held for b in todo):
+        same_scope = any(allocation_arm(b["spec"]["generator"]) == held
+                         and grammar_context(b["spec"]) == grammar_context(lines[-1]["spec"]) for b in todo)
+        if same_scope and held in order and any(allocation_arm(b["spec"]["generator"]) != held for b in todo):
             order = [g for g in order if g != held] + [held]
             deferred = held
     given = attempted_families(lines, todo)
