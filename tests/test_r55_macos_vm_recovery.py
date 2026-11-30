@@ -514,6 +514,70 @@ publish(0,result)
   self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
   self.assertEqual(seen,['2026-11-28','2026-11-29','2026-11-30'])
 
+ def test_screen_configuration_wait_survives_midnight_gap_retries_and_restart(self):
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  original=dict(start_utc='2026-11-28',symbols=core)
+  def run(extra):
+   self.state={};self.manifest.write_text('{"acquired":4}')
+   self.policy.update(files=5,interval_seconds=900,closed_day_feed=original,closed_day_screen={})
+   marker=self.root/'extra-fails'
+   if extra:
+    self.policy.update(closed_day_feed=dict(original,symbols=[*core,'BNBUSDT']),closed_day_screen_feed=original)
+    marker.write_text('unknown')
+   published=[];waiting=[]
+   def observe(daily,feed):
+    self.assertEqual(feed,original)
+    day=daily['day']
+    at=H.datetime.fromtimestamp(self.now,H.timezone.utc)
+    row=dict(day=day,scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)))
+    if day=='2026-11-29' and at.day==30:
+     waiting.append(day);return dict(row,status='WAIT_RESEARCH_CONFIGURATION')
+    published.append(day);return dict(row,status='COMPLETE',receipt='verified-'+day)
+   def monitor():
+    with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+            H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=observe)):
+     return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+   def cycle(at):
+    self.now=H.datetime.fromisoformat(at+'+00:00').timestamp()
+    job=monitor();self.tick(job)
+    if job.child is not None:self.finish(job);self.tick(job)
+   for time in ('2026-11-29T23:30','2026-11-30T23:30','2026-11-30T23:45','2026-12-01T00:00'):
+    cycle(time)
+   if extra:marker.unlink()
+   for time in ('00:15','00:30','00:45','01:00'):cycle('2026-12-01T'+time)
+   self.assertEqual(waiting,['2026-11-29']*2)
+   self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+   return published
+  reference=run(False)
+  self.assertEqual(reference,['2026-11-28','2026-11-29','2026-11-30'])
+  self.assertEqual(run(True),reference)
+
+ def test_latest_collected_day_does_not_prove_intermediate_core_gap(self):
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  self.policy.update(files=5,closed_day_feed=dict(start_utc='2026-11-28',symbols=[*core,'BNBUSDT']),
+                     closed_day_screen_feed=dict(start_utc='2026-11-28',symbols=core),closed_day_screen={})
+  published=[]
+  def capture(daily,feed):
+   day=daily['day'];published.append(day)
+   return dict(day=day,scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),receipt='verified-'+day)
+  with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+          H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=capture)):
+   job=H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  self.manifest.write_text('{"acquired":4}')
+  gaps=self.root/'day-gaps.json';gaps.write_text('{"2026-11-29":["ETHUSDT","BNBUSDT"]}')
+  self.now=H.datetime(2026,12,1,1,tzinfo=H.timezone.utc).timestamp()
+  for _ in range(5):
+   self.tick(job);self.finish(job);job.screen_completed_day(self.state['pit_archive'],self.now)
+   self.now+=120
+  self.assertEqual(published,['2026-11-28','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],['2026-11-29'])
+  gaps.unlink();self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(published,['2026-11-28','2026-11-30','2026-11-29'])
+  latest=self.state['pit_archive']['closed_day_screen']
+  self.assertEqual(latest['day'],'2026-11-30')
+  self.assertEqual(latest['progress'],dict(through='2026-11-30',published_ahead=[],retry_at={}))
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+
  def test_closed_day_local_gaps_allow_later_cohorts_and_recover_across_restart(self):
   self.manifest.write_text('{"acquired":4}')
   self.policy['files']=2

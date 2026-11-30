@@ -493,6 +493,29 @@ class PublicPIT:
  def screen_members_complete(self,statuses):
   return all(statuses.get(s,{}).get('state')=='ACQUIRED' for s in self.screen_feed['symbols'])
 
+ def next_subset_screen(self,prior,old,now):
+  # The acquisition frontier advances consecutively. A date at/below it is
+  # complete only if it cleared the collector's gap list or the collector
+  # separately verified all the screen symbols on that specific gap date.
+  cursor=self.closed_day_cursor(prior)
+  if cursor.get('screen_feed_sha256')!=self.screen_feed_sha:return None
+  first=date.fromisoformat(self.screen_feed['start_utc'])-timedelta(days=1)
+  progress=old.get('progress') or {}
+  if 'through' in progress:through=date.fromisoformat(progress['through'])
+  elif old.get('day'):
+   through=date.fromisoformat(old['day'])-timedelta(days=0 if old.get('receipt') else 1)
+  else:through=first
+  ahead=set(progress.get('published_ahead',()))
+  retry=dict(progress.get('retry_at',{}))
+  gaps=set(cursor['gaps'])-set(cursor.get('screen_ready_gaps',()))
+  day=through+timedelta(days=1)
+  while day.isoformat()<=cursor['frontier']:
+   key=day.isoformat()
+   if key not in gaps and key not in ahead and now>=retry.get(key,0):
+    return key,through,ahead,retry
+   day+=timedelta(days=1)
+  return None
+
  def screen_completed_day(self,prior,now):
   if self.screen is None:return
   old=prior.get('closed_day_screen') or {}
@@ -501,21 +524,11 @@ class PublicPIT:
    daily=prior.get('closed_day_complete') or prior.get('closed_day') or {}
    if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
   else:
-   # Extra symbols may still be missing or throttled. Only the published membership
-   # of this screen determines its progress; backfilling an older day cannot rewind it.
-   eligible=[]
-   for key in ('closed_day','closed_day_complete'):
-    result=prior.get(key) or {}
-    if (result.get('policy_sha256') not in (self.daily_sha,self.screen_feed_sha)
-        or result.get('day','')<self.screen_feed['start_utc']):continue
-    statuses=result.get('symbols',{})
-    if self.screen_members_complete(statuses):
-     eligible.append(result)
-   if not eligible:return
-   latest=max(eligible,key=lambda row:row['day'])
-   if same_screen and latest['day']<old.get('day',''):return
-   daily=dict(day=latest['day'],complete=True,policy_sha256=self.screen_feed_sha,
-              symbols={s:latest['symbols'][s] for s in self.screen_feed['symbols']})
+   item=self.next_subset_screen(prior,old if same_screen else {},now)
+   if item is None:return
+   day,through,ahead,retry=item
+   daily=dict(day=day,complete=True,policy_sha256=self.screen_feed_sha,
+              symbols={s:{'state':'ACQUIRED'} for s in self.screen_feed['symbols']})
   if (same_screen and old.get('day')==daily['day']
       and (old.get('receipt') or now<old.get('next_at',0))):return
   try:observed=self.screen.observe(daily,self.screen_feed)
@@ -523,6 +536,14 @@ class PublicPIT:
    observed=dict(day=daily['day'],scope_sha256=self.screen.identity,feed_sha256=self.screen_feed_sha,
                  status='SCREEN_UNAVAILABLE',reason=str(error)[:160])
   if 'receipt' not in observed:observed['next_at']=now+self.policy['interval_seconds']
+  if self.screen_feed_sha!=self.daily_sha:
+   if 'receipt' in observed:
+    retry.pop(day,None);ahead.add(day)
+    while (through+timedelta(days=1)).isoformat() in ahead:
+     through+=timedelta(days=1);ahead.remove(through.isoformat())
+   else:retry[day]=observed['next_at']
+   if same_screen and old.get('day','')>day:observed=dict(old)
+   observed['progress']=dict(through=through.isoformat(),published_ahead=sorted(ahead),retry_at=retry)
   self.save(closed_day_screen=observed)
 
  def manifest(self):
@@ -628,6 +649,13 @@ class PublicPIT:
      gaps=[old for old in cursor['gaps'] if old!=day]
      if not complete:gaps.append(day)
      cursor=dict(cursor,frontier=max(day,cursor['frontier']),gaps=gaps,last_retry=retry or extra_gap)
+    if self.screen_feed_sha!=self.daily_sha:
+     ready_gaps=(set(cursor.get('screen_ready_gaps',())) if
+                 cursor.get('screen_feed_sha256')==self.screen_feed_sha else set())
+     ready_gaps.intersection_update(cursor['gaps'])
+     if extra_gap:ready_gaps.add(daily['day'])
+     else:ready_gaps.discard(daily['day'])
+     cursor=dict(cursor,screen_feed_sha256=self.screen_feed_sha,screen_ready_gaps=sorted(ready_gaps))
     advance['closed_day_cursor']=cursor
     latest=prior.get('closed_day_complete') or prior.get('closed_day') or {}
     if latest.get('policy_sha256')!=self.daily_sha or not latest.get('complete'):latest={}
