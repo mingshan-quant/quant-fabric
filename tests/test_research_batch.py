@@ -52,6 +52,38 @@ class Batch(unittest.TestCase):
         self.assertEqual(one["counts"], two["counts"])
         self.assertEqual(one["net_new_ids"], two["net_new_ids"])
 
+    def test_real_batch_declares_full_axis_only_when_every_hour_is_observed(self):
+        # Main 6105711582 on #917, through batch -> run_family -> screen -> clusters.
+        full = B.batch(self.root, windows=[W2], pools=[POOL], **KW)
+        self.assertIs(full["families"][0]["window_fully_observed"], True)
+        self.assertEqual(full["counts"]["cluster_week_axis"],
+                         {"FULL_WINDOW_EMPTY_WEEKS_ZERO": 1, "OBSERVATION_INCOMPLETE_UNDECIDABLE": 0})
+        real = B.L.load
+
+        def gap(*a, **k):
+            ms, opn, close, qvol, funding, cost_known, report = real(*a, **k)
+            hole = ms >= W2[1] - 2 * 3_600_000                     # last two hours of the window, one coin
+            opn, close, qvol = opn.copy(), close.copy(), qvol.copy()
+            opn[hole, 0] = close[hole, 0] = qvol[hole, 0] = float("nan")
+            return ms, opn, close, qvol, funding, cost_known, report
+
+        with mock.patch.object(B.L, "load", gap):
+            holed = B.batch(self.root, windows=[W2], pools=[POOL], **KW)
+        fam = holed["families"][0]
+        self.assertEqual(fam["status"], "SCREENED")
+        self.assertTrue(any(r["status"] == "COMPLETE" for r in fam["rows"]))   # the gap does not fail the row
+        self.assertIs(fam["window_fully_observed"], False)
+        c = holed["counts"]
+        self.assertEqual(c["cluster_week_axis"],
+                         {"FULL_WINDOW_EMPTY_WEEKS_ZERO": 0, "OBSERVATION_INCOMPLETE_UNDECIDABLE": 1})
+        self.assertEqual(c["cluster_windows_undecidable"], 1)
+        self.assertEqual(c["batch_window_clusters"], len({r["cluster"] for r in fam["rows"] if "cluster" in r}))
+        # coordinates, ids and attempts are unchanged by the observation flag
+        self.assertEqual([r["question_id"] for r in fam["rows"]],
+                         [r["question_id"] for r in full["families"][0]["rows"]])
+        self.assertEqual((c["coordinates"], c["effective_tests"]),
+                         (full["counts"]["coordinates"], full["counts"]["effective_tests"]))
+
     def test_missing_pool_member_waits_and_is_not_counted(self):
         out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
         fam = out["families"][0]
@@ -288,6 +320,29 @@ class Clusters(unittest.TestCase):
             B.clusters([], 0.7, window=(hi, lo))
         # a window ending exactly on Monday 00:00 does not open the next week
         self.assertEqual(B.clusters([], 0.7, window=(lo, hi))[1], 6)
+
+    def test_unobserved_window_is_never_declared_full(self):
+        # Main 6105711582 on #917: a gap makes run() skip rebalances and the row can still be COMPLETE, so a
+        # missing week must not be read as a zero week. Distinct paths never merge without full observation.
+        a, b = self.wk([1, 2, 3]), self.wk([3, 2, 1])
+        lo, hi = B.MONDAY, B.MONDAY + 6 * B.WEEK
+        label, weeks, ok = B.clusters([(6.0, "a", a), (6.0, "b", b)], 0.0, window=(lo, hi), observed=False)
+        self.assertFalse(ok)
+        self.assertEqual((len(set(label)), weeks), (2, 6))
+        mirror, _, _ = B.clusters([(6.0, "a", a), (-6.0, "m", self.wk([-1, -2, -3]))], 0.0, window=(lo, hi),
+                                  observed=False)
+        self.assertEqual(len(set(mirror)), 1)                       # identical/mirror still one group
+        import numpy as np
+        ms = np.arange(lo, lo + 4 * 3_600_000, 3_600_000)
+        full = np.ones((4, 2))
+        self.assertTrue(B.window_fully_observed(ms, full, full, full, lo, lo + 4 * 3_600_000))
+        self.assertFalse(B.window_fully_observed(ms, full, full, full, lo, lo + 5 * 3_600_000))  # hour missing
+        holed = full.copy()
+        holed[2, 1] = np.nan
+        for k in range(3):
+            arrs = [full, full, full]
+            arrs[k] = holed
+            self.assertFalse(B.window_fully_observed(ms, *arrs, lo, lo + 4 * 3_600_000))
 
     def test_batch_reports_clusters_not_above_effective_tests(self):
         with tempfile.TemporaryDirectory() as t:
