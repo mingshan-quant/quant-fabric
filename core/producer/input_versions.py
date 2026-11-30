@@ -209,7 +209,7 @@ def managed_bytes(root):
     """Physical new download files, including incomplete attempts; never reset."""
     total = 0
     for rel in ("data/futures", "data/input_versions", "data/input_staging",
-                "state/native_input_versions", "state/native_input_staging"):
+                "state/native_input_versions", "state/native_input_staging", "state/native_input_seeds"):
         directory = safe(root, rel)
         if not directory.exists():
             continue
@@ -451,6 +451,10 @@ def make_native_plan(root, at=None, attempt=1):
             sources[C.NODE_RESEARCH_PATH] = S.digest(slot_raw)
             if S.file_hash(safe(root, C.NODE_RESEARCH_PATH)) != sources[C.NODE_RESEARCH_PATH]:
                 raise ValueError("research_queue_changed_during_planning")
+            seed = slot.get("archive_seeds", {}).get(configuration["sha256"])
+            if seed is not None:
+                identity["archive_seed_sha256"] = seed
+                sources[archive_seed_manifest(seed)] = seed
         plan_id = S.digest(identity);left,right = value["training_interval"].split("-")
         return dict(ready=True, identity=identity, plan_id=plan_id, execution_id=plan_id+"-%04d"%attempt,
             attempt=attempt, download_timerange=(day(left)-timedelta(hours=value["preheat_hours"])).strftime("%Y%m%d")+"-"+right)
@@ -587,12 +591,16 @@ def _adopt(root, plan, version):
             if old!=plan["identity"]["previous_input_version"]:
                 raise ValueError("input_publish_cursor_conflict")
             before=safe(root,"records/native-input-adoption/"+plan["plan_id"]+"/continuation.before.json")
+            if state.get("native_input_publication_base") is None:
+                base, _ = _native_publication_chain(root, state)
+                state["native_input_publication_base"] = base
             if not before.exists():
                 S.exclusive(before,safe(root,"state/continuation.json").read_bytes())
             elif S.load(before).get("input_version_current")!=old:
                 raise ValueError("native_input_preimage_conflict")
-            state.update(input_version_current=version,input_update={"state":"PUBLISHED","version":version,
-                "plan_id":plan["plan_id"],"timerange":plan["identity"]["timerange"],"published_at":S.now(),
+            state.update(input_version_current=version,
+                input_update={"state":"PUBLISHED","version":version,"plan_id":plan["plan_id"],
+                "timerange":plan["identity"]["timerange"],"published_at":S.now(),
                 "new_download_bytes":managed_bytes(root),"download_limit_bytes":DOWNLOAD_LIMIT})
             S.save_state(root,state)
             return version
@@ -603,6 +611,86 @@ def _adopt(root, plan, version):
               "plan_id": plan["plan_id"], "timerange": plan["identity"]["timerange"], "published_at": S.now(),
               "new_download_bytes": managed_bytes(root), "download_limit_bytes": DOWNLOAD_LIMIT})
     return version
+
+
+def _publication_original(root, relative):
+    path = safe(root, relative)
+    try:
+        path.stat()
+    except FileNotFoundError:
+        return None
+    value = json.loads(_context_bytes(root, relative, S.MAX_STATE))
+    if type(value) is not dict:
+        raise ValueError("native_input_publication_originals")
+    return value
+
+
+def _native_publication_chain(root, state):
+    base = state.get("native_input_publication_base")
+    recover = base is None
+    if not recover and (not isinstance(base, str) or not re.fullmatch("[0-9a-f]{64}", base)):
+        raise ValueError("native_input_publication_cursor")
+    version = state.get("input_version_current")
+    originals = []
+    seen = set()
+    while version != base:
+        if not isinstance(version, str) or not re.fullmatch("[0-9a-f]{64}", version) or version in seen:
+            raise ValueError("native_input_publication_chain")
+        seen.add(version)
+        path = version_path(root, version, native=True) / "MANIFEST.json"
+        if recover and not path.exists():
+            legacy = _publication_original(root, version_path(root, version).relative_to(root) / "MANIFEST.json")
+            if (legacy is None or legacy.get("version") != version
+                    or S.digest(legacy.get("identity")) != version or native_plan(legacy)):
+                raise ValueError("native_input_publication_chain")
+            base = version
+            break
+        raw = _context_bytes(root, path.relative_to(root), S.MAX_STATE)
+        manifest = json.loads(raw)
+        if manifest.get("version") != version or S.digest(manifest.get("identity")) != version:
+            raise ValueError("native_input_publication_manifest")
+        identity = manifest["identity"]
+        if recover and "reviewed_profile_order" not in identity:
+            # The immutable manifest identifies where the reviewed queue began.
+            # Missing commit files alone cannot truncate this recovered queue.
+            base = version
+            break
+        if recover:
+            order = identity["reviewed_profile_order"]
+            if (not isinstance(order, list) or not order
+                    or not all(isinstance(item, str) and re.fullmatch("[0-9a-f]{64}", item) for item in order)):
+                raise ValueError("native_input_publication_manifest")
+        if not native_plan(manifest) or native_preheat(manifest):
+            raise ValueError("native_input_publication_manifest")
+        receipt = manifest["download_receipt"]
+        plan_id = receipt.get("plan_id")
+        if (type(plan_id) is not str or not re.fullmatch("[0-9a-f]{64}", plan_id)
+                or not re.fullmatch(plan_id + "-[0-9]{4}", str(receipt.get("execution_id")))
+                or receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0
+                or receipt.get("resource_stop") or receipt.get("engine_version") != "2026.10"):
+            raise ValueError("native_input_publication_receipt")
+        pin = dict(path=str(path), bytes=len(raw), sha256=S.digest(raw))
+        intent_path = "state/input_download/" + plan_id + ".publish.json"
+        if recover:
+            # Older continuations have the original commit files but no explicit base.
+            intent = _publication_original(root, intent_path)
+            terminal = _publication_original(root, "state/input_download/" + receipt["execution_id"] + ".receipt.json")
+            before = _publication_original(root, "records/native-input-adoption/" + plan_id + "/continuation.before.json")
+            if terminal != receipt or before is None or before.get("input_version_current") != identity["previous_input_version"]:
+                raise ValueError("native_input_publication_originals")
+        else:
+            intent = json.loads(_context_bytes(root, intent_path, S.MAX_STATE))
+        if intent != {"version": version, "manifest_sha256": pin["sha256"]}:
+            raise ValueError("native_input_publication_intent")
+        originals.append((pin, identity["timerange"]))
+        version = identity["previous_input_version"]
+    return base, list(reversed(originals))
+
+
+def committed_native_inputs(root):
+    """Read native publications after the first committed predecessor, in order."""
+    _, publications = _native_publication_chain(root, S.state_locked(root))
+    return publications
 
 
 def publish(root, plan, receipt):
@@ -884,8 +972,88 @@ def seed_reviewed_snapshot(root, plan, prior):
             "source_input_version": prior["input_version"], "funding_completion": funding}
 
 
+def archive_seed_manifest(pin):
+    if type(pin) is not str or not re.fullmatch(r"[a-f0-9]{64}", pin):
+        raise ValueError("input_archive_seed_identity")
+    return f"state/native_input_seeds/{pin}/MANIFEST.json"
+
+
+def seed_archive_snapshot(root, plan, *, deadline):
+    """Replay reviewed closed archive inputs through the ordinary publisher."""
+    from bisect import bisect_left
+    from urllib.parse import parse_qs, urlsplit
+
+    seed = plan["identity"]["archive_seed_sha256"]
+    manifest_path = archive_seed_manifest(seed)
+    raw = _context_bytes(root, manifest_path, S.MAX_STATE)
+    if S.digest(raw) != seed or plan["identity"]["sources"].get(manifest_path) != seed:
+        raise ValueError("input_archive_seed_identity")
+    manifest = json.loads(raw)
+    names = input_names(plan)
+    if (type(manifest) is not dict
+            or set(manifest) != {"schema_version", "download_timerange", "archive_manifest_sha256", "files"}
+            or type(manifest["schema_version"]) is not int or manifest["schema_version"] != 1
+            or manifest["download_timerange"] != plan["download_timerange"]
+            or type(manifest["archive_manifest_sha256"]) is not str
+            or not re.fullmatch(r"[a-f0-9]{64}", manifest["archive_manifest_sha256"])
+            or type(manifest["files"]) is not dict or set(manifest["files"]) != set(names)):
+        raise ValueError("input_archive_seed_scope")
+    source = Path(manifest_path).parent
+    target = stage_path(root, plan)
+    left, right = (int(day(value).timestamp() * 1000) for value in plan["download_timerange"].split("-"))
+    for pin in manifest["files"].values():
+        if (type(pin) is not dict or set(pin) != {"bytes", "sha256"}
+                or type(pin["bytes"]) is not int or not 0 < pin["bytes"] <= FILE_LIMIT
+                or type(pin["sha256"]) is not str or not re.fullmatch(r"[a-f0-9]{64}", pin["sha256"])):
+            raise ValueError("input_archive_seed_file")
+    if managed_bytes(root) + sum(pin["bytes"] for pin in manifest["files"].values()) > DOWNLOAD_LIMIT:
+        raise ValueError("download_new_data_limit")
+
+    def read_pinned(name):
+        body = _context_bytes(root, source / name, FILE_LIMIT)
+        pin = manifest["files"][name]
+        if len(body) != pin["bytes"] or S.digest(body) != pin["sha256"]:
+            raise ValueError("input_archive_seed_file")
+        return body
+
+    funding_files = {}
+    for name in names:
+        if name.endswith("-funding_rate.json"):
+            funding_files[name.removesuffix("_USDT_USDT-1h-funding_rate.json") + "USDT"] = name
+        else:
+            S.exclusive(target / "futures" / name, read_pinned(name))
+
+    active_symbol, events, times = None, [], []
+
+    def read(url):
+        nonlocal active_symbol, events, times
+        request = parse_qs(urlsplit(url).query)
+        symbol = request["symbol"][0]
+        if symbol != active_symbol:
+            events = json.loads(read_pinned(funding_files[symbol]))
+            if (type(events) is not list or not 0 < len(events) <= 500000
+                    or any(type(event) is not dict or event.get("symbol") != symbol
+                           or type(event.get("fundingTime")) is not int
+                           or not left <= event["fundingTime"] < right for event in events)):
+                raise ValueError("input_archive_seed_funding_scope")
+            times = [event["fundingTime"] for event in events]
+            if times != sorted(times):
+                raise ValueError("input_archive_seed_funding_scope")
+            active_symbol = symbol
+        start = bisect_left(times, int(request["startTime"][0]))
+        end = bisect_left(times, int(request["endTime"][0]) + 1)
+        return S.canonical(events[start:min(end, start + int(request["limit"][0]))])
+
+    completion = complete_public_funding(root, plan, deadline=deadline, read=read)
+    return {"state": "REUSED_REVIEWED_ARCHIVE_SNAPSHOT", "phases": [],
+            "archive_seed_sha256": seed, "archive_manifest_sha256": manifest["archive_manifest_sha256"],
+            "funding_completion": completion}
+
+
 def seed_stage(root, plan):
     if native_plan(plan):
+        if "archive_seed_sha256" in plan["identity"]:
+            return seed_archive_snapshot(root, plan, deadline=time.monotonic() + 600)
         # Coordinates and shadow selectors do not create new market data.
         # Reuse only the exact already-verified closed snapshot; changed
         # windows, warmup, fees, pairs or evaluation keep the normal downloader.
@@ -1212,7 +1380,7 @@ def child(root, plan, python):
             receipt["engine_version"] = expected_engine
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
             seed = seed_stage(root, plan)
-            if seed.get("state") == "REUSED_REVIEWED_CLOSED_SNAPSHOT":
+            if "funding_completion" in seed:
                 receipt["funding_completion"] = seed.pop("funding_completion")
             receipt.update(seed=seed, phases=[])
             if native_plan(plan) and seed.get('state')=='REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD':
@@ -1271,6 +1439,8 @@ def child(root, plan, python):
                    "input_funding_schema","input_funding_timeout","input_funding_source_mismatch",
                    "input_funding_rate_type_missing","input_funding_rate_type_unknown",
                    "input_funding_conflicting_event","input_funding_boundary_not_complete",
+                   "input_archive_seed_identity","input_archive_seed_scope","input_archive_seed_file",
+                   "input_archive_seed_funding_scope",
                    "input_funding_typed_contract_required","input_typed_funding_requires_raw_replay"}
         reason = (str(exc) if type(exc) is ValueError and str(exc) in allowed else
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else

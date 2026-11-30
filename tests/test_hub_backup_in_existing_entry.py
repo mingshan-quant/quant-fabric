@@ -1,17 +1,18 @@
 """Real SQLite/WAL snapshots and cold readbacks; no Hub, credentials or orders."""
 from pathlib import Path
-import ast, base64, contextlib, copy, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+import ast, base64, contextlib, copy, inspect, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from producer import macos_backup_v1 as B
-from test_macos_backup_v1 import channel_runner
+from test_macos_backup_v1 import backup_fixture_statvfs, channel_runner
 
 
 class HubBackupTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.base=Path(self.tmp.name).resolve()
+  self.enterContext(patch.object(B.os,'statvfs',side_effect=backup_fixture_statvfs))
   self.root=self.base/'hub';self.root.mkdir();(self.root/'08_backups').mkdir()
   self.ledger=self.base/'ledger.json';self.ledger.write_bytes(B.wire({'revision':486,'history':['preserve']}))
   self.run='live-synthetic';self.digest='a'*64
@@ -239,7 +240,7 @@ class HubBackupTests(unittest.TestCase):
   run='b'*32;request=dict(run=run,action='prepare');text=B.hub_helper_source(request)
   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
-   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code, diagnostic=diagnostic)')]
   frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
   last=dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',sqlite_error=None,frames=frames)
   raw=B.wire(dict(stage='status_begin'))+B.wire(dict(stage='status_done'))
@@ -902,6 +903,9 @@ class HubBackupTests(unittest.TestCase):
   source=source.replace("root=Path('/opt/quant-fabric')",'root=Path('+repr(str(self.root))+')')
   source=source.replace("ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json')",'ledger=Path('+repr(str(self.ledger))+')')
   source=source.replace("before=observe();run=before.get('run_id')","observe=lambda:"+repr(self.observe())+";before=observe();run=before.get('run_id')")
+  # The isolated child owns its interpreter and cannot inherit the fixture.
+  source=("import os\nfrom types import SimpleNamespace\n_REAL_STATVFS = os.statvfs\n"
+          +inspect.getsource(backup_fixture_statvfs)+"\nos.statvfs = backup_fixture_statvfs\n"+source)
   result=subprocess.run([sys.executable,'-I','-S','-B','-'],input=source.encode(),capture_output=True,timeout=15)
   self.assertEqual(result.returncode,0,result.stderr.decode());pin=B.decode(result.stdout)
   path=self.root/'08_backups'/('.qf-transfer-'+run)/'archive.tar.gz'

@@ -481,9 +481,19 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
                     or set(value) != {"kind", "state", "spec"}):
                 raise ValueError("offline_registration_state")
             registration_key = _offline_spec_key(value["spec"])
+        body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
+        if correction_of is not None:
+            body.update(classification="FREQAI_EXPERIMENT_CORRECTION", correction_of=correction_of)
+        # Stamped decisions take the timestamp after the existing journal read
+        # while holding the same lock as the daily window seal.
+        record_id = None if stamp_decided_at else digest(body)
+        signature = None if stamp_decided_at else core.journal_signature(path)
         collision = False
+        identity_present = False
         if path.exists():
             for row in core.journal_rows(path):
+                if record_id is not None and row.get("record_id") == record_id:
+                    identity_present = True
                 if row.get("experiment_id") == experiment_id:
                     if first is None:
                         first = row
@@ -494,11 +504,9 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
                     except (KeyError, TypeError, ValueError, AttributeError, OSError):
                         # A damaged historical recipe stays a reader inspection item.
                         continue
-        body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
         if correction_of is not None:
             if latest is None or latest["record_id"] != correction_of:
                 raise ValueError("freqai_correction_parent")
-            body.update(classification="FREQAI_EXPERIMENT_CORRECTION", correction_of=correction_of)
         elif first is not None:
             if first["result"] == value:
                 return first
@@ -506,10 +514,11 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
         elif collision:
             raise ValueError("offline_recipe_already_registered")
         if stamp_decided_at:
-            # The daily reader holds this same lock while sealing its window.
             body["result"] = dict(value, decided_at=core.now())
-        body["record_id"] = digest(body)
-        core.append_once(path, body, "record_id", body["record_id"])
+            record_id = digest(body)
+        body["record_id"] = record_id
+        core.append_once(path, body, "record_id", record_id,
+                         prescan=None if stamp_decided_at else (signature, identity_present))
         return body
 
 
@@ -1098,6 +1107,7 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
         journal_rows = _core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
     records = {}
+    recorded_recipes = {}
     if not path.exists():
         raise ValueError("offline_experiment_not_registered")
     transitions = {"READY": {"RUNNING"}, "RUNNING": {"RESULT", "FAILED"}, "RESULT": {"DECIDED"}}
@@ -1117,9 +1127,10 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
                 raise ValueError("offline_registration_state")
             records[name] = dict(origin=row, latest=row, result=None)
         else:
+            recorded = recorded_recipes.setdefault(name, body.get("recipe_key"))
             if (body.get("state") not in transitions.get(previous["latest"]["result"]["state"], set())
                     or body.get("registration_record_id") != previous["origin"]["record_id"]
-                    or body.get("recipe_key") != _offline_spec_key(previous["origin"]["result"]["spec"])):
+                    or body.get("recipe_key") != recorded):
                 raise ValueError("offline_journal_transition")
             previous["latest"] = row
             if body["state"] == "RESULT":
@@ -1128,13 +1139,20 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
                 raise ValueError("offline_decision_result")
     if set(records) != set(experiment_ids):
         raise ValueError("offline_experiment_not_registered")
+    # Read the pinned recipe once for each requested chain, after all its
+    # transitions have agreed on the recorded identity.
+    keys = {}
+    for name, record in records.items():
+        key = _offline_spec_key(record["origin"]["result"]["spec"])
+        if name in recorded_recipes and key != recorded_recipes[name]:
+            raise ValueError("offline_journal_transition")
+        keys[key] = name
     isolated = dict(count=0, examples=[])
     if selection_only and all(v["latest"]["result"]["state"] in ("DECIDED", "FAILED") for v in records.values()):
         # The verified terminal chains offer no work to select. Active pages
         # and parent-decision checks still compare against the whole journal.
         return records, isolated
     # Scan all registrations, retaining only the at-most-eight requested keys.
-    keys = {_offline_spec_key(v["origin"]["result"]["spec"]):n for n,v in records.items()}
     if len(keys) != len(records):
         raise ValueError("offline_duplicate_recipe")
     seen_keys = set()
@@ -1486,16 +1504,19 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     snapshot_checked = False
     snapshot_key, snapshot, duplicate_snapshot = None, None, None
 
+    def charge(raw):
+        return len(raw) + 128
+
     def decode_line(raw):
         nonlocal remaining
         row = decoded.get(raw)
         if row is not None:
             return row
         row = json.loads(raw)
-        charge = len(raw) + 128
-        if charge <= remaining:
+        cost = charge(raw)
+        if cost <= remaining:
             decoded[raw] = row
-            remaining -= charge
+            remaining -= cost
         return row
 
     class SnapshotBudgetExceeded(Exception):
@@ -1510,33 +1531,50 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         if not snapshot_checked:
             snapshot_checked = True
             before = journal_identity(journal)
-            if before[2] <= snapshot_limit:
-                # The first streaming page may already have decoded rows.
-                # The snapshot and streaming fallback share that same budget.
-                decoded.clear()
-                remaining = snapshot_limit
-                budget = snapshot_limit
+            # Validate every line, but retain only rows that can affect a
+            # requested chain or recipe check. Named conflicts of any kind
+            # and malformed offline records must stay visible.
+            retained = 0
+            rows, duplicate_rows = [], []
 
-                def decode_snapshot(raw):
-                    nonlocal budget
-                    budget -= len(raw) + 128
-                    if budget < 0:
+            def decode_snapshot(raw):
+                nonlocal retained, remaining
+                row = decoded.get(raw)
+                if row is None:
+                    row = json.loads(raw)
+                if type(row) is not dict:
+                    return row  # journal_rows rejects the same invalid line.
+                cost = charge(raw)
+                body = row.get('result')
+                duplicate = (row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
+                             and type(body) is dict and body.get('kind') == OFFLINE_BATCH_KIND)
+                if type(row.get('experiment_id')) is str or duplicate:
+                    retained += cost
+                    if retained > snapshot_limit:
                         raise SnapshotBudgetExceeded
-                    return decode_line(raw)
+                    # Keep named rows for the snapshot first. Exact-byte
+                    # decoding for the outer scan uses only unused capacity.
+                    while remaining < retained:
+                        discarded, _ = decoded.popitem()
+                        remaining += charge(discarded)
+                    rows.append(row)
+                    if duplicate:
+                        duplicate_rows.append(row)
+                if raw not in decoded and cost <= remaining - retained:
+                    decoded[raw] = row
+                    remaining -= cost
+                return row
 
-                try:
-                    rows = tuple(core.journal_rows(journal, decode=decode_snapshot))
-                except SnapshotBudgetExceeded:
+            try:
+                for _ in core.journal_rows(journal, decode=decode_snapshot):
                     pass
-                else:
-                    # A writer may append or replace the journal during capture.
-                    if journal_identity(journal) == before:
-                        snapshot_key, snapshot = before, rows
-                        duplicate_snapshot = tuple(
-                            row for row in rows
-                            if row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
-                            and type(row.get('result')) is dict and row['result'].get('kind') == OFFLINE_BATCH_KIND
-                        )
+            except SnapshotBudgetExceeded:
+                pass
+            else:
+                if journal_identity(journal) == before:
+                    remaining -= retained
+                    snapshot_key, snapshot = before, rows
+                    duplicate_snapshot = duplicate_rows
         if snapshot is not None:
             if journal_identity(journal) == snapshot_key:
                 return iter(snapshot)
@@ -1646,12 +1684,17 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         selected=found if found is not None and found['state']in('RESULT','RUNNING')else ready or found
         if (selected is not None and selected['state']=='READY' and previous is not None
                 and 'parent_decision_record_id' not in selected):
+            previous_name = previous.get('experiment_id')
+            if type(previous_name) is not str:
+                previous_name = None
             try:
-                records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows, duplicate_rows=read_duplicates)
-                latest=records[previous['experiment_id']]['latest']
+                if previous_name is None:
+                    raise ValueError('offline_parent_decision_identity')
+                records,_=_offline_records(root, [previous_name], journal_rows=read_rows, duplicate_rows=read_duplicates)
+                latest=records[previous_name]['latest']
                 if latest==previous:selected['parent_decision_record_id']=previous['record_id']
-            except (ValueError,KeyError,TypeError,AttributeError):
-                note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
+            except (ValueError,KeyError,TypeError,AttributeError) as error:
+                note(dict(experiment_id=previous_name,state='INSPECT',reason=str(error)[:256]))
         return selected
     finally:
         snapshot = None

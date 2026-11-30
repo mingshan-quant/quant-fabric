@@ -502,6 +502,57 @@ class HostContract(unittest.TestCase):
             N.prepare(self.root, self.name, self.spec)
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
 
+    def test_non_btc_trend_window_uses_exact_costs_and_reserves_full_warmup(self):
+        from producer import research_funding_clock as funding
+
+        pair = 'LINK/USDT:USDT'
+        symbol = 'LINKUSDT'
+        self.trend_year(2024, asset='LINK')
+        start, end = (int(datetime(year, 1, 1, tzinfo=timezone.utc).timestamp()) * 1000 for year in (2024, 2025))
+        first = start - 24 * 3_600_000
+        rows = [dict(symbol=symbol, rateType='Regular', fundingTime=t, fundingRate='.0001', markPrice='1')
+                for t in range(first, end + 1, 8 * 3_600_000)]
+        source = 'producer/research_funding_clock.py'
+        self.plan['source_files'][source] = self.pin(self.root/source, path=False)
+        identity = self.plan['recipe_identity']
+        identity['funding_interval_hours'] = {pair: 8}
+
+        def set_funding(events):
+            pages = []
+            # The official cursor includes the last event from the full page.
+            for offset in range(0, len(events) - 1, 999):
+                records = events[offset:offset+1000]
+                page = self.data/f'public-funding/{symbol}/{records[0]["fundingTime"]}.json'
+                self.write(page, records)
+                pages.append(dict(self.pin(page, path=False), path=page.relative_to(self.data).as_posix(), rows=len(records)))
+            stream = dict(event_identity=funding.EVENT_IDENTITY, verified_original_events=True,
+                          event_count=len(events), rows=len(events), rate_types=['Regular'], start_ms=first,
+                          end_ms=end + 1, raw_replay_required=False, pages=pages)
+            manifest = self.data/'MANIFEST.json'
+            self.write(manifest, {'download_receipt': {'funding_completion': {'LINK_USDT_USDT-1h-funding_rate.json': stream}}})
+            self.plan['raw_funding_manifest'] = self.pin(manifest)
+            identity['raw_funding_manifest_sha256'] = self.plan['raw_funding_manifest']['sha256']
+            self.write(self.plan_path, self.plan)
+            self.spec['inputs']['plan'] = self.pin(self.plan_path)
+
+        set_funding(rows)
+        (self.root/'records/qfthin_research.jsonl').touch()
+        # This seal lies in the 4h warmup, but outside a mistaken 1500-hour span.
+        reserved = {'warmup': (datetime(2023, 8, 1, tzinfo=timezone.utc), datetime(2023, 8, 2, tzinfo=timezone.utc))}
+        with patch('continuing_plan.research_reserved_windows', return_value=reserved):
+            with self.assertRaisesRegex(ValueError, 'historical_trend_reserved_window'):
+                N._build(self.root, self.name, self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        with patch.object(funding, '__file__', str(self.root/source)):
+            set_funding(rows[:120] + rows[121:])
+            with self.assertRaisesRegex(ValueError, 'historical_trend_funding_coverage'):
+                N._build(self.root, self.name, self.spec)
+            self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+            set_funding(rows)
+            context = N._build(self.root, self.name, self.spec)
+            binding = context['request']['binding']['research_funding_clock']['contract']
+            self.assertEqual(binding['pairs'][pair]['event_count'], len(rows))
+
     def test_declared_warmup_with_a_missing_frozen_bar_is_rejected(self):
         self.trend_year(2023, missing_preheat=True)
         self.register()
@@ -990,7 +1041,71 @@ class FreshFreqAIHost(unittest.TestCase):
         ready=patch.object(N,'_freqai_deps_ready',return_value=True)
         ready.start();self.addCleanup(ready.stop)
 
-    def cached_case(self, coin="BTC", cache_pin=None, linked_artifact=False):
+    def scoped_minute_plan(self):
+        from datetime import timedelta
+
+        c = self.case
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = start + timedelta(days=1)
+        epoch = lambda date: int(date.timestamp()) * 1000
+        start_ms, end_ms = epoch(start), epoch(end)
+        hour, minute = 3_600_000, 60_000
+        warmup = 14 * 1440 + 300
+        pair = 'BTC/USDT:USDT'
+        symbol = 'BTC_USDT_USDT-'
+        first_mark = start_ms - 24 * hour
+        projections = {
+            '1m-futures': [[t, 100, 100, 100, 100, 0]
+                           for t in range(start_ms - warmup * minute, end_ms + 1, minute)],
+            '1h-mark': [[t, 100, 100, 100, 100, 0] for t in range(first_mark, end_ms + 1, hour)],
+            '1h-funding_rate': [[t, .0001] for t in range(first_mark, end_ms + 1, 8 * hour)],
+        }
+        for suffix, rows in projections.items():
+            data = c.data/'futures'/(symbol + suffix + '.json.gz')
+            data.write_bytes(gzip.compress(json.dumps(rows).encode(), mtime=0))
+            c.plan['data_files'][data.name] = c.pin(data, path=False)
+        clock = c.data/f'public-funding/BTCUSDT/{first_mark}.json'
+        c.write(clock, [dict(symbol='BTCUSDT', rateType='Regular', fundingTime=t, fundingRate='.0001',
+                             markPrice='100') for t, _ in projections['1h-funding_rate']])
+        source = dict(event_identity='SYMBOL_TIME_RATE_TYPE_V1', verified_original_events=True,
+                      event_count=7, rows=7, rate_types=['Regular'], start_ms=first_mark, end_ms=end_ms+1,
+                      raw_replay_required=False,
+                      pages=[dict(c.pin(clock, path=False), path=clock.relative_to(c.data).as_posix(), rows=7)])
+        manifest = c.data/'MANIFEST.json'
+        c.write(manifest, dict(download_receipt=dict(funding_completion={symbol+'1h-funding_rate.json':source})))
+        c.plan.update(warmup_bars=warmup, raw_funding_manifest=c.pin(manifest),
+                      backtest_valuation_grid=dict(start=start.isoformat(),end=end.isoformat(),step_seconds=86400))
+        c.plan['recipe_identity'].update(timerange='20260201-20260202', funding_interval_hours={pair:8},
+                      raw_funding_manifest_sha256=c.plan['raw_funding_manifest']['sha256'],
+                      data_sha256={n:pin['sha256'] for n,pin in c.plan['data_files'].items()})
+        files = json.loads((c.root/'NODE_SOURCE_MANIFEST.json').read_bytes())['files']
+        name = 'producer/research_funding_clock.py'
+        c.plan['source_files'][name] = {k:files[name][k] for k in ('bytes','sha256')}
+        c.write(c.plan_path,c.plan)
+        c.spec['inputs']['plan'] = c.pin(c.plan_path)
+        c.register(running=False)
+
+    def test_scoped_minute_window_with_exact_startup_and_funding_prepares(self):
+        c = self.case
+        self.scoped_minute_plan()
+        from producer import research_funding_clock
+        with patch.object(research_funding_clock,'__file__',str(c.root/'producer/research_funding_clock.py')):
+            context = N._build(c.root,c.name,c.spec)
+        binding = context['request']['binding']['research_funding_clock']['contract']
+        self.assertEqual(binding['pairs']['BTC/USDT:USDT']['event_count'],7)
+        self.assertIn('20260201-20260202',context['request']['argv'])
+
+    def test_scoped_minute_window_checks_warmup_reservation_before_opening_data(self):
+        c = self.case
+        self.scoped_minute_plan()
+        reserved = {'pretraining': (datetime(2026,1,20,tzinfo=timezone.utc),datetime(2026,1,21,tzinfo=timezone.utc))}
+        with patch('continuing_plan.research_reserved_windows',return_value=reserved), patch.object(
+                N,'_exact_history_coverage',side_effect=AssertionError('reserved data opened')):
+            with self.assertRaisesRegex(ValueError,'historical_freqai_reserved_window'):
+                N._build(c.root,c.name,c.spec)
+        self.assertFalse((c.root/'records'/c.name/'native_history').exists())
+
+    def cached_case(self, coin="BTC", cache_pin=None, linked_artifact=False, timerange="20250101-20260101"):
         """Synthetic original journal/pins; no actual Feather decoding or fit."""
         c=self.case;c.name='TEST_CACHE_PARENT'
         if coin != 'BTC':
@@ -1004,6 +1119,7 @@ class FreshFreqAIHost(unittest.TestCase):
             c.plan['data_files'] = pins
             identity['data_sha256'] = {k:v['sha256'] for k,v in pins.items()}
             c.plan['base_config']['exchange']['pair_whitelist'] = [identity['pair']]
+        c.plan['recipe_identity'].update(timerange=timerange)
         c.plan['recipe_identity']['model_recipe']['identifier']='qf_1m_0123456789abcdef'
         c.write(c.plan_path,c.plan);c.spec['inputs']['plan']=c.pin(c.plan_path)
         origin=c.register(running=False)
@@ -1013,8 +1129,11 @@ class FreshFreqAIHost(unittest.TestCase):
         modeldir=c.root/'records'/c.name/'native_history/user_data/models/qf_1m_0123456789abcdef'
         predictions=modeldir/'backtesting_predictions';predictions.mkdir(parents=True)
         files={}
-        for day in range(365):
-            stamp=str(1735689600+day*86400);name='cb_'+coin.lower()+'_'+stamp
+        start,end = (datetime.strptime(value,'%Y%m%d').replace(tzinfo=timezone.utc)
+                     for value in timerange.split('-'))
+        for day in range((end-start).days):
+            stamp = str(int(start.timestamp()) + day * 86400)
+            name = 'cb_'+coin.lower()+'_'+stamp
             p=predictions/(name+'_prediction.feather');p.write_bytes(b'TEST PIN ONLY '+stamp.encode())
             files[p.name]=c.pin(p,path=False)
             p=modeldir/('sub-train-'+coin+'_'+stamp)/(name+'_metadata.json');c.write(p,{'TEST':stamp})
@@ -1039,7 +1158,7 @@ class FreshFreqAIHost(unittest.TestCase):
             decision={}),correction_of=result['record_id'])
         parent=c.name;c.name='TEST_CACHE_CHILD';c.plan=deepcopy(c.plan)
         c.plan['recipe_identity']['threshold_multiple'] = 2
-        if coin == 'BTC':
+        if coin == 'BTC' and timerange == '20250101-20260101':
             c.plan['recipe_identity']['residual_calibration'] = dict(
                 method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440)
         c.plan['prediction_cache']=dict(experiment_id=parent,result_record_id=result['record_id'],files=files)
@@ -1047,6 +1166,22 @@ class FreshFreqAIHost(unittest.TestCase):
         c.plan_path=c.root/'records/input/cached-plan.json';c.write(c.plan_path,c.plan)
         c.spec=dict(c.spec,inputs={'plan':c.pin(c.plan_path)})
         return predictions
+
+    def test_cache_requires_each_day_of_the_exact_short_window(self):
+        c = self.case
+        directory = self.cached_case('ETH', timerange='20260201-20260215')
+        pins, metadata = N._prediction_cache(c.root, c.plan)
+        self.assertEqual((len(pins), len(metadata)), (14, 14))
+        first = sorted(directory.glob('*.feather'))[0]
+        first.rename(directory/'cb_eth_1771113600_prediction.feather')
+        with self.assertRaisesRegex(ValueError, 'historical_cache_window_required'):
+            N._prediction_cache(c.root, c.plan)
+
+    def test_new_btc_window_does_not_inherit_the_legacy_unbound_cache(self):
+        c = self.case
+        self.cached_case('BTC', cache_pin='f'*64, timerange='20260201-20260215')
+        with self.assertRaisesRegex(ValueError, 'historical_cache_parent_predictions'):
+            N._prediction_cache(c.root,c.plan)
 
     def test_cache_parent_identity_private_metadata_and_original_child_completion(self):
         c=self.case;predictions=self.cached_case();before={p.name:p.read_bytes()for p in predictions.iterdir()}

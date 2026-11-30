@@ -17,6 +17,7 @@ MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 MINI_GUEST_PHASES = MINI_PHASES+("transfer",)
 MINI_TRANSFER_CHUNK = 16*1048576
 MINI_TRANSFER_SECONDS = 1800
+MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -434,27 +435,49 @@ def return_paper_member(name):
   return '/'.join(parts[2:])
 
 
+def return_paper_parent(reference,plan_raw,candidate_raw,source,mechanism_sha256):
+ for raw,pin in ((plan_raw,reference['parent_plan']),(candidate_raw,reference['parent_candidate'])):
+  need(len(raw)==pin['bytes']and sha(raw)==pin['sha256'],'PAPER_RETURN_PIN')
+ plan,candidate=decode(plan_raw),decode(candidate_raw)
+ need(reference['parent_trial_id']==candidate['trial_id']and reference['candidate_id']==candidate['candidate_id']
+  and reference['parent_candidate']==plan['generated_candidate'],'PAPER_RETURN_PARENT')
+ mechanism=plan['source_files']['producer/historical_return_strategy.py']
+ need(mechanism['sha256']==mechanism_sha256 and sha(source[:mechanism['bytes']])==mechanism_sha256,'PAPER_RETURN_PIN')
+ need(plan['base_config'].get('dry_run')is True,'PAPER_RETURN_KEYLESS')
+ return plan
+
+
 def return_paper_bundle(group,raws):
- """Verify only the published unsigned return bundle; never load its strategy."""
+ """Verify published unsigned return originals without loading any source."""
  need(set(raws)==set(RETURN_PAPER_ORIGINALS),'PAPER_RETURN_ORIGINAL_SET')
- frozen,plan,candidate=(decode(raws[n])for n in RETURN_PAPER_ORIGINALS[:3])
- need(frozen.get('schema')=='generated_return_forward/v1'
+ frozen=decode(raws['strategies/FORWARD.json']);schema=frozen.get('schema')
+ need(schema in ('generated_return_forward/v1','generated_return_forward/v2')
   and frozen.get('economic_qualification')=='NOT_GRANTED'
   and frozen.get('counts_as_new_hypothesis')is False,'PAPER_RETURN_SCOPE')
- need(frozen['parent_trial_id']==candidate['trial_id']and frozen['candidate_id']==candidate['candidate_id']
-  and frozen['parent_candidate']==plan['generated_candidate'],'PAPER_RETURN_PARENT')
- for member,pin in (('SOURCE_PLAN.json',frozen['parent_plan']),('CANDIDATE.json',frozen['parent_candidate'])):
-  need(len(raws[member])==pin['bytes']and sha(raws[member])==pin['sha256'],'PAPER_RETURN_PIN')
- source=raws['strategies/strategy.py'];mechanism=plan['source_files']['producer/historical_return_strategy.py']
- need(sha(source)==frozen['strategy_sha256']and mechanism['sha256']==frozen['mechanism_sha256']
-  and sha(source[:mechanism['bytes']])==mechanism['sha256'],'PAPER_RETURN_PIN')
- execution=frozen['execution']
- need(execution.get('dry_run')is True and plan['base_config'].get('dry_run')is True
-  and execution.get('exchange')==dict(name='binance',pair_whitelist=[frozen['pair']],
-   pair_blacklist=[],skip_pair_validation=False,enable_ws=False),'PAPER_RETURN_KEYLESS')
+ source=raws['strategies/strategy.py'];mechanism=frozen['mechanism_sha256']
+ need(sha(source)==frozen['strategy_sha256'],'PAPER_RETURN_PIN')
+ execution=frozen['execution'];pending=[execution]
+ if schema=='generated_return_forward/v1':
+  plan=return_paper_parent(frozen,raws['SOURCE_PLAN.json'],raws['CANDIDATE.json'],source,mechanism)
+  pairs=[frozen['pair']];pending.append(plan['base_config'])
+  identity=dict(parent_trial_id=frozen['parent_trial_id'],pair=frozen['pair'])
+ else:
+  parents=frozen['parent_plans']
+  plans,candidates=(decode(raws[n])for n in ('SOURCE_PLAN.json','CANDIDATE.json'))
+  need(type(parents)is dict and len(parents)>1 and type(plans)is dict and type(candidates)is dict
+   and parents.keys()==plans.keys()==candidates.keys(),'PAPER_RETURN_PARENT')
+  pairs=sorted(parents)
+  for pair in pairs:
+   need(type(plans[pair])is str and type(candidates[pair])is str,'PAPER_RETURN_PARENT')
+   plan=return_paper_parent(parents[pair],plans[pair].encode(),candidates[pair].encode(),source,mechanism)
+   need(plan['recipe_identity']['pair']==pair,'PAPER_RETURN_PARENT')
+   pending.append(plan['base_config'])
+  need(execution.get('max_open_trades')==len(pairs),'PAPER_RETURN_SCOPE')
+  identity=dict(parent_trial_ids={pair:parents[pair]['parent_trial_id']for pair in pairs})
+ need(execution.get('dry_run')is True and execution.get('exchange')==dict(name='binance',pair_whitelist=pairs,
+  pair_blacklist=[],skip_pair_validation=False,enable_ws=False),'PAPER_RETURN_KEYLESS')
  # These originals are public inputs. The executable config is deliberately
  # excluded, as are process locks, caches and unrelated paper directories.
- pending=[execution,plan['base_config']]
  while pending:
   value=pending.pop()
   if type(value)is dict:
@@ -463,7 +486,7 @@ def return_paper_bundle(group,raws):
     for k,v in value.items()),'PAPER_RETURN_KEYLESS')
    pending.extend(value.values())
   elif type(value)is list:pending.extend(value)
- identity={k:frozen[k]for k in('parent_trial_id','pair','settings','forward_start','observation_end','strategy_sha256','execution')}
+ identity.update({k:frozen[k]for k in('settings','forward_start','observation_end','strategy_sha256','execution')})
  canonical=(json.dumps(identity,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode()
  need(group=='return1h-'+sha(canonical),'PAPER_RETURN_IDENTITY')
 
@@ -637,7 +660,23 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
  else:meta['paper_prospective']=prospective_paper_scope(volume,cohort)
  meta.setdefault('paper_databases',{})
  meta['paper_consistency']='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT'
+ rolling_scope='papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
+ prediction_name=re.escape(rolling_scope)+r'/user_data/models/[^/]+/historic_predictions\.pkl'
+ pairs={name.removesuffix('.pkl')+'.backup.pkl':name for name in paths if re.fullmatch(prediction_name,name)}
+ pairs={fallback:primary for fallback,primary in pairs.items() if fallback in paths}
+ refreshed=set()
  for name,path in sorted(paths.items()):
+  if name in pairs:
+   # The inventory can precede this pair by other paper and database reads.
+   # Re-anchor both before the first read, and require an identical captured
+   # pair for a newly saved generation. The original in-read checks still apply.
+   primary=pairs[name];current_pair={member:paths[member].lstat() for member in (name,primary)}
+   observed={member:ident(info) for member,info in current_pair.items()}
+   if any(ids[member]!=identity for member,identity in observed.items()):
+    if all(stat.S_ISREG(info.st_mode) and info.st_nlink==1
+           and ids[member][:2]+ids[member][-1:]==observed[member][:2]+observed[member][-1:]
+           for member,info in current_pair.items()):
+     ids.update(observed);refreshed.add(primary)
   current=path.lstat()
   if paper_observation_file(name) and stat.S_ISREG(current.st_mode) and current.st_nlink==1:
    # Pin one complete generation, even if a new candle published it after inventory.
@@ -701,16 +740,11 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
  # recovery file. A later save cannot invalidate an identical pair that this
  # capture already read stably. Keep both files and reject removal, replacement,
  # permission changes, or drift when the captured pair did not agree.
- rolling_scope='papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
- prediction_name=re.escape(rolling_scope)+r'/user_data/models/[^/]+/historic_predictions\.pkl'
- for primary in paths:
-  if not re.fullmatch(prediction_name,primary):
-   continue
-  fallback=primary.removesuffix('.pkl')+'.backup.pkl'
+ for fallback,primary in pairs.items():
   pair=(primary,fallback)
-  if fallback not in paths or any(name not in after_ids for name in pair):
-   continue
-  if meta['files'][primary]!=meta['files'][fallback]:
+  if primary in refreshed:
+   paper_unchanged(meta['files'][primary],meta['files'][fallback],'prediction_pair_generation',primary)
+  if any(name not in after_ids for name in pair) or meta['files'][primary]!=meta['files'][fallback]:
    continue
   if all(ids[name][:2]+ids[name][-1:]==after_ids[name][:2]+after_ids[name][-1:] for name in pair):
    for name in pair:after_ids[name]=ids[name]
@@ -774,8 +808,9 @@ def unsigned_journal_scope(value):
 def capture_unsigned_journal(tf,root,scope,meta,limits):
  """Keep the unsigned source separate, using its existing writer fence."""
  unsigned_journal_scope(scope)
- # Defer before expensive paper capture if the independent writer is busy.
- with snapshot_boundary(Path(root)/'runtime',timeout=0,stage='unsigned_snapshot'):
+ # Queue at the existing gate before paper capture. A running iteration
+ # finishes under its fence, then the bounded snapshot gets the journal.
+ with snapshot_boundary(Path(root)/'runtime',stage='unsigned_snapshot'):
   with journal_reader(Path(root)/JOURNAL,limits['data'])as reader:
    need(reader.size>0,'UNSIGNED_JOURNAL_EMPTY')
    total=meta['logical_bytes']+reader.size
@@ -1026,7 +1061,10 @@ def restore_tree(data,dest,limits=None,modules=None):
  need(dest.is_dir()and not list(dest.iterdir()),"EMPTY_ISOLATED_RESTORE")
  data=io.BytesIO(data)if isinstance(data,bytes)else data;data.seek(0)
  with tarfile.open(fileobj=data,mode="r:gz")as tf:
-  for m in tf.getmembers()[:-1]:
+  # The preceding validation already checked the complete member list and tail.
+  # Extract in archive order so gzip does not scan and rewind before writing.
+  for m in tf:
+   if m.name==MANIFEST:break
    p=dest/m.name
    if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
    # Flush each file with its final mode once. The loop below flushes every
@@ -1147,7 +1185,7 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,archive_reader,archive_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
+  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_parent,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners,
@@ -1241,9 +1279,13 @@ class Docker:
   self.prefix=[selected["docker"],"--context","colima-quant-fabric"];self.runner=subprocess.run if runner is None else runner
   self.phase_sink=phase_sink
   self.model_source_manifest=model_source_manifest
- def call(self,args,timeout=30,input=None,stdout=None):
+  self.transfer_route=None
+  self.transfer_daemon=None
+ def call(self,args,timeout=30,input=None,stdout=None,*,route=None):
+  prefix,env=route if route is not None else (self.prefix,None)
   incoming={'stdin':input}if input is not None and not isinstance(input,bytes)else{'input':input}
-  try:r=self.runner([*self.prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
+  if env is not None:incoming['env']=env
+  try:r=self.runner([*prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
    stderr=subprocess.PIPE,timeout=timeout,**incoming)
   except subprocess.TimeoutExpired as e:
    diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__);diagnostic["timeout_seconds"]=e.timeout
@@ -1254,6 +1296,27 @@ class Docker:
    raise Refusal("DOCKER_STDERR_BOUND",diagnostic=stderr_diagnostic(r.stderr,r.returncode))
   if stdout is None:need(len(r.stdout or b"")<=524288,"DOCKER_RESPONSE_BOUND")
   return r
+ def guest_transfer_route(self):
+  """Stream only archive chunks via the VM-local socket of the same daemon."""
+  if self.transfer_route is None:
+   docker=Path(self.prefix[0]);colima=docker.with_name('colima')
+   if not docker.is_absolute() or not colima.is_file() or not os.access(colima,os.X_OK):
+    need(self.transfer_daemon is None,'DOCKER_RESULT_UNKNOWN')
+    return None
+   env=dict(os.environ)
+   env['PATH']=str(colima.parent)+os.pathsep+(env.get('PATH') or os.defpath)
+   route=([str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker'],env)
+   identity=['info','--format','{{.ID}}']
+   host=self.call(identity,timeout=MINI_TRANSFER_IDENTITY_TIMEOUT)
+   guest=self.call(identity,timeout=MINI_TRANSFER_IDENTITY_TIMEOUT,route=route)
+   need(host.returncode==guest.returncode==0 and bool(host.stdout.strip())
+    and bool(guest.stdout.strip()),'DOCKER_RESULT_UNKNOWN')
+   daemon=host.stdout.strip()
+   need(daemon==guest.stdout.strip() and self.transfer_daemon in (None,daemon),
+    'GUEST_TRANSFER_DAEMON_MISMATCH')
+   self.transfer_daemon=daemon
+   self.transfer_route=route
+  return self.transfer_route
  def current(self,s):
   r=self.call(["inspect",s["cid"]]);need(r.returncode==0,"WAIT_DEPENDENCY");rows=decode(r.stdout)
   need(type(rows)is list and len(rows)==1,"CONTAINER_INSPECT_SHAPE");v=container_contract(s,rows[0])
@@ -1353,7 +1416,8 @@ class Docker:
    # Restore includes a durable flush of every file and the normal Core reader.
    budget=MINI_PHASE_TIMEOUT.get("restore" if purpose=="paper-owners" else purpose,MINI_INIT_TIMEOUT)
    if init_mode is None:
-    result=self.call(a,timeout=budget,input=input,stdout=stdout)
+    route=self.guest_transfer_route() if purpose=="transfer" else None
+    result=self.call(a,timeout=budget,input=input,stdout=stdout,route=route)
    else:
     need(root and purpose=="init" and image==ENGINE_DIGEST and init_mode in ("create","resume")
      and input is None and stdout is None,"GUEST_INIT_SCOPE")
@@ -1700,10 +1764,12 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
   exclusive(partial,b'')
  check=transfer_prefix(partial,offset,digest)
  deadline=time.monotonic()+MINI_TRANSFER_SECONDS
+ retried_route=False
  while offset<expected["bytes"]:
   # Start only a bounded chunk within this invocation. Hub runs independently
   # after this Mini invocation and retains its own pending-state policy.
-  if time.monotonic()+MINI_PHASE_TIMEOUT["transfer"]>=deadline:return offset
+  probe_budget=2*MINI_TRANSFER_IDENTITY_TIMEOUT if docker.transfer_route is None else 0
+  if time.monotonic()+probe_budget+MINI_PHASE_TIMEOUT["transfer"]>=deadline:return offset
   length=min(MINI_TRANSFER_CHUNK,expected["bytes"]-offset)
   with tempfile.TemporaryFile(dir=partial.parent) as scratch:
    try:
@@ -1713,6 +1779,15 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
    except Refusal as error:
     if error.code=="DOCKER_RESULT_UNKNOWN":return offset
     raise
+   if (not retried_route and docker.transfer_route is not None and result.returncode==1
+       and scratch.tell()==0 and re.fullmatch(
+        rb'time="[^"\r\n]{1,64}" level=fatal msg="colima \[profile=quant-fabric\] not running"\r?\n?',
+        result.stderr or b"")):
+    # Recheck host and guest daemon identities before retrying the same offset.
+    # The loop's original deadline also bounds this retry.
+    docker.transfer_route=None
+    retried_route=True
+    continue
    if result.returncode not in (0,2):return offset
    need(result.returncode==0,"GUEST_TRANSFER_REJECTED")
    need(scratch.tell()==length,"GUEST_TRANSFER_SHORT")
@@ -1733,6 +1808,7 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
      and after.st_size==offset+length,"GUEST_TRANSFER_LOCAL_CHANGED")
   offset+=length
   commit(offset,check.hexdigest())
+  retried_route=False
  need(archive_pin(partial)=={k:expected[k] for k in ("bytes","sha256")},"GUEST_TRANSFER_HASH")
  return offset
 
@@ -2046,7 +2122,8 @@ def record_source_failure(directory,source,code,run,*,hub):
   value["source"]="hub"if hub else"mini"
   # A mutable phase slot is evidence only for the explicitly supplied run.
   if hexval(run,32):
-   for phase in reversed(MINI_GUEST_PHASES):
+   phases=("capture",) if code=="CAPTURE_FAILED" else reversed(MINI_GUEST_PHASES)
+   for phase in phases:
     meta=source/(phase+".stderr.json")
     if not meta.exists():continue
     try:
@@ -2689,7 +2766,7 @@ def hub_selection_refusal_frames(text,request):
  capture+=',**capture_options)'if 'reuse_hermes'in request else ')'
  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
   ('hub_remote_archive',capture),
-  ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+  ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code, diagnostic=diagnostic)')]
  return [dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
 
 def hub_truncated_selection_refusal_retry(prior,meta,raw):
@@ -2707,7 +2784,7 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
  # This exact Root program has one selection-change throw, before archive_begin.
  # Any source change requires its own evidence; never infer this from an error name.
  template=hub_helper_source(dict(run='0'*32,action='prepare'))
- need(sha(template.encode())=='17f1e0064cfab4deb7ac1e214b45434f367b9b1de9b32098222527f5db96d5e6',
+ need(sha(template.encode())=='2f82437ad6f647b92303b30dea0ca7e5c5e4a74d999ba254c1aad412f7a46642',
   'HUB_SOURCE_REFUSAL_TRUNCATED_HELPER_CHANGED')
  text=hub_helper_source(request)
  need(meta.get('helper_sha256')==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')

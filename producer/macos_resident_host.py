@@ -1,6 +1,7 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
-import argparse,fcntl,hashlib,json,os,re,signal,stat,subprocess,sys,time
+from datetime import date,datetime,timedelta,timezone
+import argparse,errno,fcntl,hashlib,io,json,math,os,re,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -104,6 +105,783 @@ def paper_monitor(c,parent,call,inspect,state,persist):
      forward_sha=c['forward_prepare']['sha256'],parent=parent,image=IMAGE,call=call,
      inspect=inspect,state=state,persist=persist,module_bytes=raw)
 
+def pit_control_allows_read(result):
+ """Read a tar returned by docker cp, without starting code in the signer."""
+ if result.returncode or not 0<len(result.stdout)<=16384:return False
+ try:
+  with tarfile.open(fileobj=io.BytesIO(result.stdout),mode='r:')as archive:
+   item=archive.next()
+   if item is None or item.name!='research_control.json' or not item.isfile() or not 0<item.size<=4096:return False
+   with archive.extractfile(item)as stream:control=strict_json(stream.read())
+   if archive.next()is not None:return False
+ except (ValueError,OSError,RecursionError,tarfile.TarError):
+  return False
+ return (type(control)is dict and set(control)=={'schema_version','pause_new','pause_upload'}
+         and type(control['schema_version'])is int and control['schema_version']==1
+         and type(control['pause_upload'])is bool and control['pause_new']is False)
+
+
+def active_research_config(call,volume):
+ rows=call(['ps','--filter','volume='+volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
+ if rows.returncode:return None
+ ids=rows.stdout.decode().splitlines()
+ if not ids or len(set(ids))!=len(ids) or any(not re.fullmatch('[a-f0-9]{64}',i) for i in ids):return None
+ mounts=call(['inspect','--format','{{json .Mounts}}',*ids],timeout=5)
+ if mounts.returncode:return None
+ mapped=[json.loads(row) for row in mounts.stdout.splitlines()]
+ if len(mapped)!=len(ids) or any(type(links)is not list or any(type(m)is not dict for m in links)
+                                 for links in mapped):return None
+ # Paper processes also mount the native volume to read published fees.
+ # Only a writable mount can compete with the journal's active writer.
+ writers=[(cid,links) for cid,links in zip(ids,mapped)
+          if any(m.get('Name')==volume and m.get('RW') is not False for m in links)]
+ if len(writers)!=1:return None
+ writer,links=writers[0]
+ for target in ('state','records','config'):
+  matching=[m for m in links if m['Destination']=='/qf/runtime/'+target]
+  if len(matching)!=1 or matching[0].get('Type')!='volume':return None
+  mount=matching[0]
+  if target=='config':
+   if mount['RW'] is not False:return None
+  elif mount.get('Name')!=volume or mount['RW'] is not True:return None
+ # The persistent journal identifies the writer across research-config mounts.
+ read=call(['exec',writer,'python','-I','-B','-c',
+            'import sys; from pathlib import Path; '
+            'p=Path("/qf/runtime/config/node_research.json"); '
+            'assert p.resolve()==p and p.is_file(); '
+            'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
+ return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
+
+
+class ClosedDayPanel:
+ """Consume complete collector days; this worker never touches the signing container."""
+
+ def __init__(self,policy,root,call,permitted):
+  need(type(policy)is dict and set(policy)=={'research_volume','files'},'pit_panel_host_policy')
+  self.bundle=HERE/'pit-panel'
+  self.policy=self.bundle/'PANEL.json'
+  self.runtime_config=self.bundle/'config/node_research.json'
+  self.files={
+      'PANEL.json','config/node_research.json','tools/run_closed_day_panel.py',
+      'tools/panel_from_pit.py','tools/vec_panel_screen.py','producer/__init__.py',
+      'producer/pit_history.py','core/producer/continuing_plan.py',
+      'core/producer/historical_research_v1.py','core/producer/supply_core.py',
+      'core/producer/semantic_ast_v1.py'}
+  need(type(policy['files'])is dict and set(policy['files'])==self.files and all(
+      type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in policy['files'].values()),
+      'pit_panel_frozen_files')
+  self.pins=policy['files']
+  self.volume=policy['research_volume']
+  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'pit_panel_research_volume')
+  self.identity=sha(wire(policy))
+  self.root=root
+  self.call=call
+  self.permitted=permitted
+
+ def verify(self):
+  for name,pin in self.pins.items():
+   path=self.bundle/name
+   need(path.resolve()==path and path.is_file() and 0<path.stat().st_size<=131072
+        and sha(path.read_bytes())==pin,'pit_panel_bundle_changed:'+name)
+  config=strict_json(self.policy.read_bytes())
+  required={'window_days','warmup_hours','min_symbols','capital','fee_bps'}
+  need(type(config)is dict and set(config)-{'history_start_utc','null_draws'}==required
+      and all(type(config[k])is int and config[k]>0 for k in required),'pit_panel_run_policy')
+  if 'history_start_utc' in config:
+   start=config['history_start_utc']
+   need(type(start)is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}',start)
+        and date.fromisoformat(start).isoformat()==start,'pit_panel_history_start_utc')
+  draws=config.get('null_draws',0)
+  need(type(draws)is int and draws>=0,'pit_panel_null_draws')
+
+ def active_config(self):
+  return active_research_config(self.call,self.volume)
+
+ def observe(self,daily,feed):
+  day=daily['day']
+  need(re.fullmatch(r'\d{4}-\d{2}-\d{2}',day)and date.fromisoformat(day)>=date.fromisoformat(feed['start_utc']),
+       'pit_panel_published_day')
+  intent=dict(day=day,scope_sha256=self.identity,feed_sha256=sha(wire(feed)))
+  output=self.root/'closed-day-screens'/(sha(wire(intent))+'.json')
+  need(output.resolve()==output,'pit_panel_output_boundary')
+  if output.exists():
+   raw=output.read_bytes()
+   receipt=strict_json(raw)
+   need(receipt['intent']==intent and receipt['result']['load']['qualification']=='NOT_GRANTED',
+        'pit_panel_original_result_changed')
+  else:
+   if not self.permitted():return dict(intent,status='WAIT_CONTROL')
+   self.verify()
+   active=self.active_config()
+   if active is None:return dict(intent,status='WAIT_RESEARCH_CONFIGURATION',reason='ACTIVE_RESEARCH_CONFIG_UNAVAILABLE')
+   result=subprocess.run([sys.executable,'-I','-B','-c',
+       'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("run_closed_day_panel",run_name="__main__")',
+       str(self.bundle/'tools'),'--policy',str(self.policy),'--root',str(self.root),
+       '--day',day,'--start',feed['start_utc'],'--bind-active-reservations','--symbols',*feed['symbols']],
+       cwd=self.bundle,env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},
+       input=active,capture_output=True,timeout=20)
+   need(result.returncode==0 and 0<len(result.stdout)<=262144,'pit_panel_child_failed')
+   value=strict_json(result.stdout)
+   if value.get('status')=='WAIT_RESEARCH_CONFIGURATION':
+    return dict(intent,status=value['status'],reason=value['reason'])
+   need(value['load']['source']=='PUBLISHED_CLOSED_UTC_DAYS' and value['load']['qualification']=='NOT_GRANTED'
+        and value['load']['reserved_checked'] is True,'pit_panel_result_scope')
+   if value['status']=='WAIT_CLOSED_DAY_COHORT':
+    return dict(intent,status=value['status'],uncovered=value['load']['uncovered'])
+   receipt=dict(intent=intent,result=value,active_research_config_sha256=sha(active))
+   output.parent.mkdir(parents=True,exist_ok=True)
+   atomic(output,receipt)
+   raw=output.read_bytes()
+  return dict(intent,status=receipt['result']['status'],receipt=str(output),receipt_sha256=sha(raw))
+
+
+class CoarseBlocks:
+ """Run bounded attempts on the original research journal outside the Host loop."""
+
+ files={
+     'COARSE.json','config/node_research.json','tools/run_research_block.py',
+     'tools/research_batch.py','tools/alpha_factory.py','tools/panel_from_pit.py',
+     'tools/vec_panel_screen.py','producer/__init__.py','producer/pit_history.py',
+     'core/producer/research_allocation.py','core/producer/continuing_plan.py',
+     'core/producer/research_generator.py',
+     'core/producer/historical_research_v1.py','core/producer/supply_core.py',
+     'core/producer/semantic_ast_v1.py'}
+ numeric=('capital','fee_bps','budget_seconds')
+ integers=('min_n','draws','confirm_draws','warmup_hours','workers')
+ # Only the manifest is copied. The archive objects in it keep their original
+ # content-addressed paths. No acquisition lock is held during evaluation.
+ evaluate="""import os,runpy,shutil,signal,sys,tempfile
+from pathlib import Path
+def terminate(signum,frame):
+    raise SystemExit(128+signum)
+signal.signal(signal.SIGTERM,terminate)
+identity,fd,program,*args=sys.argv[1:]
+if os.read(0,1)!=b'1':
+    raise SystemExit(76)
+with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
+    with os.fdopen(int(fd),'rb') as original, (Path(snapshot)/'manifest.json').open('xb') as copy:
+        shutil.copyfileobj(original,copy)
+    sys.argv=[program,'--root',snapshot,*args]
+    runpy.run_path(program,run_name='__main__')
+"""
+
+ def __init__(self,policy,root,call,permitted,interval,record_started):
+  need(type(policy)is dict and set(policy)=={'research_volume','files'},'coarse_host_policy')
+  self.volume=policy['research_volume']
+  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
+  self.pins=policy['files']
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py'}==self.files and all(
+      type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
+  self.bundle=HERE/'pit-coarse'
+  self.state_root=root/'coarse-blocks'
+  self.identity=sha(wire(policy))
+  self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
+  self.child=None
+  self.observe_after=0
+  self.record_started=record_started
+
+ def arguments(self):
+  for name,pin in self.pins.items():
+   path=self.bundle/name
+   need(path.resolve()==path and path.is_file() and path.stat().st_size<=262144
+        and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
+  spec=strict_json((self.bundle/'COARSE.json').read_bytes())
+  fields={'start','end','pools','generators',*self.numeric,*self.integers}
+  need(type(spec)is dict and set(spec)-{'partial_quarters'}==fields
+       and type(spec.get('partial_quarters',False))is bool
+       and all(type(spec[k])is int and spec[k]>0 for k in self.integers)
+       and all(type(spec[k])in (int,float) and math.isfinite(spec[k]) and spec[k]>0 for k in self.numeric),
+       'coarse_run_policy')
+  need(all(type(spec[k])is str for k in ('start','end')),'coarse_run_window')
+  start,end=(date.fromisoformat(spec[k]) for k in ('start','end'))
+  need(start.isoformat()==spec['start'] and end.isoformat()==spec['end'] and start<end,'coarse_run_window')
+  partial=spec.get('partial_quarters',False)
+  if partial:
+   # The pinned half-open window may end on a quarter boundary.
+   last=end-timedelta(days=1)
+   need(start.year==last.year and (start.month-1)//3==(last.month-1)//3,'coarse_partial_quarter_window')
+  pools=spec['pools']
+  need(type(pools)is list and pools and all(type(pool)is list and pool and all(
+       type(symbol)is str and re.fullmatch(r'[^\x00-\x20/\\.]{1,128}',symbol) and not symbol.startswith('-')
+       for symbol in pool) for pool in pools),'coarse_run_pools')
+  gen=spec['generators']
+  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+|grammar:[a-z_]+:(?:0|[1-9][0-9]*)',g)
+       for g in gen),'coarse_run_generators')
+  if any(g.startswith('grammar:') for g in gen):
+   need('tools/alpha_grammar.py' in self.pins,'coarse_grammar_source_unpinned')
+  need(self.state_root.resolve()==self.state_root,'coarse_state_boundary')
+  args=[str(self.bundle/'tools/run_research_block.py'),
+        '--runtime',str(self.bundle),'--state',str(self.state_root),
+        '--start',spec['start']+'T00:00:00Z','--end',spec['end']+'T00:00:00Z','--generators',*gen]
+  for pool in pools:args+=['--pool',*pool]
+  for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
+  # Each child owns at most one block. Continuations return through the
+  # original Host loop and recheck the research control before claiming.
+  args+=['--max-blocks','1']
+  if partial:args.append('--partial-quarters')
+  if 'FUNDING.json' in self.pins:args+=['--exact-settlements',str(self.bundle/'FUNDING.json')]
+  return args,spec['budget_seconds']
+
+ @staticmethod
+ def observe_child(prior):
+  pid,identity=prior.get('pid'),prior.get('child_identity')
+  if type(pid)is not int or pid<=1 or type(identity)is not str or not re.fullmatch(r'qf-coarse-[a-f0-9]{32}',identity):
+   return 'IDENTITY_UNKNOWN'
+  if sys.platform=='linux':
+   # The ARM64 isolation image need not install a separate ps binary.
+   try:
+    with Path('/proc',str(pid),'cmdline').open('rb') as f:argv=f.read(4096)
+   except FileNotFoundError:return 'EXITED'
+   except OSError:return 'IDENTITY_UNKNOWN'
+   return 'PRESENT' if identity.encode() in argv.split(b'\0') else 'EXITED'
+  try:
+   result=subprocess.run(['/bin/ps','-ww','-p',str(pid),'-o','command='],
+                         stdin=subprocess.DEVNULL,capture_output=True,timeout=2)
+  except (OSError,subprocess.TimeoutExpired):
+   return 'IDENTITY_UNKNOWN'
+  if result.returncode==1 and not result.stdout and not result.stderr:return 'EXITED'
+  if result.returncode!=0 or not result.stdout:return 'IDENTITY_UNKNOWN'
+  return 'PRESENT' if identity.encode() in result.stdout.split() else 'EXITED'
+
+ def tick(self,prior,now):
+  if self.child is not None:
+   code=self.child.poll()
+   if code is None:
+    if (not prior.get('over_budget') and
+        time.monotonic()-self.started_monotonic>self.budget_seconds):
+     return dict(self.started,over_budget=True)
+    return None
+   self.child=None
+   try:
+    self.output.seek(0);raw=self.output.read(262145)
+    self.errors.seek(0);error=self.errors.read(2048)
+   finally:
+    self.output.close();self.errors.close()
+   finished=dict(self.started,next_at=now+self.interval,over_budget=prior.get('over_budget',False))
+   if code==76:return dict(finished,status='START_NOT_RELEASED')
+   if code not in (0,75):
+    return dict(finished,status='FAILED',exit_code=code,reason=error.decode(errors='replace').strip())
+   need(0<len(raw)<=262144,'coarse_result_bound')
+   value=strict_json(raw)
+   need(type(value)is dict and value.get('schema')=='QF_RESEARCH_BLOCK_RUN_V1'
+        and value.get('scope')=='COARSE_RESEARCH_ONLY'
+        and value.get('qualification')=='NOT_GRANTED','coarse_result_scope')
+   if code==75:
+    need(value.get('status')=='BUSY','coarse_busy_result')
+    return dict(finished,status='WAIT_RUNNING',result_sha256=sha(raw))
+   need(value.get('status')=='RAN' and type(value.get('exhausted'))is bool
+        and all(type(value.get(key))is int and value[key]>=0 for key in
+                ('run_this_call','net_new_effective_this_call','remaining'))
+        and value['run_this_call']<=1,'coarse_result_counters')
+   if value['run_this_call']==1 and value['remaining']>0:
+    finished['next_at']=now
+   return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
+               **{key:value[key] for key in ('run_this_call','net_new_effective_this_call','remaining','wait','stop')})
+  if prior.get('status')=='RUNNING':
+   check_at=time.monotonic()
+   if check_at<self.observe_after:return None
+   self.observe_after=check_at+5
+   observed=self.observe_child(prior)
+   if observed=='EXITED':
+    return dict(prior,status='RECONCILE_ORIGINAL',observation=observed,next_at=now)
+   overdue=now>prior.get('budget_until',now)
+   if prior.get('observation')!=observed or overdue!=prior.get('over_budget',False):
+    return dict(prior,observation=observed,over_budget=overdue)
+   return None
+  if prior.get('scope_sha256')==self.identity and now<prior.get('next_at',0):return None
+  manifest=(self.root/'manifest.json').stat()
+  scope=dict(scope_sha256=self.identity,manifest_revision=[manifest.st_ino,manifest.st_size,manifest.st_mtime_ns],
+             next_at=now+self.interval)
+  if (prior.get('exhausted') is True and prior.get('scope_sha256')==self.identity
+      and prior.get('manifest_revision')==scope['manifest_revision']
+      and (self.state_root/'blocks.jsonl').is_file()
+      and not (self.state_root/'pending_attempt.json').exists()):return None
+  if not self.permitted():return dict(scope,status='WAIT_CONTROL')
+  args,budget=self.arguments()
+  active=active_research_config(self.call,self.volume)
+  if active is None or sha(active)!=self.pins['config/node_research.json']:
+   return dict(scope,status='WAIT_RESEARCH_CONFIGURATION')
+  # Acquisition replaces this file atomically. Open it once so a publish
+  # during calculation cannot change the evaluator's input fingerprint.
+  with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb') as manifest:
+   info=os.fstat(manifest.fileno())
+   need(stat.S_ISREG(info.st_mode),'coarse_manifest_file')
+   scope['manifest_revision']=[info.st_ino,info.st_size,info.st_mtime_ns]
+   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
+   return self.start(args,scope,active,manifest.fileno(),now,budget)
+
+ def start(self,args,scope,active,archive_fd,now,budget):
+  identity='qf-coarse-'+os.urandom(16).hex()
+  self.output=tempfile.TemporaryFile()
+  try:
+   self.errors=tempfile.TemporaryFile()
+   try:
+    command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),*args]
+    self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.output,
+       stderr=self.errors,pass_fds=(archive_fd,),
+       env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
+   except OSError:
+    self.errors.close()
+    raise
+  except OSError:
+   self.output.close()
+   raise
+  self.started_monotonic=time.monotonic()
+  self.budget_seconds=budget
+  self.started=dict(scope,status='RUNNING',pid=self.child.pid,child_identity=identity,budget_until=now+budget,
+                    active_research_config_sha256=sha(active),journal=str(self.state_root/'blocks.jsonl'))
+  # A death before the existing state write closes the pipe without a byte.
+  # A death after release leaves the original child identity on disk.
+  with self.child.stdin as release:
+   self.record_started(self.started)
+   try:os.write(release.fileno(),b'1')
+   except BrokenPipeError:pass
+
+
+class PublicPIT:
+ """Bound public archive work inside the existing Host lifetime."""
+
+ def __init__(self,policy,state,persist,permitted,call=None):
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+       'pit_host_policy')
+  need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
+       and policy['batches']>=2,'pit_host_bounded_batches')
+  self.root=Path(policy['root'])
+  area=(Path.home()/'.local/state/quant-fabric').resolve()
+  need(self.root.is_relative_to(area) and self.root.resolve(strict=True)==self.root,'pit_host_original_root')
+  self.source=HERE/'pit_history.py'
+  self.receipt=HERE/'runtime-state/PIT_LAST_COLLECT.json'
+  self.pin=policy['source_sha256']
+  need(type(self.pin)is str and re.fullmatch('[a-f0-9]{64}',self.pin),'pit_host_source_pin')
+  self.policy=policy
+  self.daily=policy.get('closed_day_feed')
+  if self.daily is not None:
+   need(type(self.daily)is dict and set(self.daily)=={'start_utc','symbols'},'pit_host_day_policy')
+   start=self.daily['start_utc']
+   symbols=self.daily['symbols']
+   need(type(start)is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}',start)
+        and type(symbols)is list and 0<len(symbols)<=policy['files']
+        and all(type(s)is str and re.fullmatch(r'[^\x00-\x20/\\.\-][^\x00-\x20/\\.]{0,127}',s) for s in symbols)
+        and len(set(symbols))==len(symbols),'pit_host_day_policy')
+   self.daily_start=date.fromisoformat(start)
+   self.daily_sha=sha(wire(self.daily))
+  self.screen_feed=self.daily
+  self.screen_feed_sha=self.daily_sha if self.daily is not None else None
+  self.state=state
+  self.persist=persist
+  self.permitted=permitted
+  self.child=None
+  self.screen=None
+  self.coarse=None
+  self.weekly={}
+  self.weekly_errors={}
+  self.next_weekly_check=0
+  if 'weekly_replay_inputs' in policy:
+   try:
+    pins=policy['weekly_replay_inputs']
+    need(type(pins)is list and pins and all(type(p)is str and re.fullmatch('[a-f0-9]{64}',p) for p in pins)
+         and len(set(pins))==len(pins),'pit_weekly_freeze_pins')
+    need(self.source.resolve()==self.source and 0<self.source.stat().st_size<=65536,'pit_host_source_file')
+    source=self.source.read_bytes()
+    need(sha(source)==self.pin,'pit_host_source_changed')
+    # The release already pins this standalone public collector. Never fall back
+    # to a module on the operator's Python path.
+    functions={'__name__':'_qf_pinned_pit','__file__':str(self.source)}
+    exec(compile(source,str(self.source),'exec'),functions)
+    for pin in pins:
+     try:self.weekly[pin]=functions['WeeklyReplayInputs'](HERE/'pit-weekly'/(pin+'.json'),pin)
+     except (KeyError,ValueError,OSError,TypeError) as error:
+      self.weekly_errors[pin]=dict(status='CONFIGURATION_ERROR',reason=str(error)[:180])
+    if self.weekly_errors:self.save(weekly_replay_inputs=self.weekly_errors)
+   except (KeyError,ValueError,OSError,TypeError) as error:
+    self.save(weekly_replay_error=str(error)[:180])
+  self.venue_child=None
+  self.venue_after=0
+  self.venue_pin=policy.get('weekly_venue_sha256')
+  self.venue_targets=[]
+  if self.venue_pin is not None:
+   if not self.weekly or type(self.venue_pin)is not str or not re.fullmatch('[a-f0-9]{64}',self.venue_pin):
+    self.save(weekly_venue=dict(status='CONFIGURATION_ERROR',reason='weekly_inputs_and_observer_pin_required'))
+   else:
+    # Earliest entry/roll, the frozen one-hour delayed entry, and terminal
+    # management share one public observation when the two cohorts coincide.
+    self.venue_targets=sorted({(plan.start+timedelta(weeks=i,hours=delay)).timestamp()
+      for plan in self.weekly.values() for i in range(8) for delay in ((0,1) if i<7 else (0,))})
+  if 'closed_day_screen' in policy:
+   need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
+   try:
+    if 'closed_day_screen_feed' in policy:
+     feed=policy['closed_day_screen_feed']
+     need(type(feed)is dict and set(feed)=={'start_utc','symbols'}
+          and type(feed['start_utc'])is str and date.fromisoformat(feed['start_utc']).isoformat()==feed['start_utc']
+          and feed['start_utc']>=self.daily['start_utc'] and type(feed['symbols'])is list and bool(feed['symbols'])
+          and self.daily['symbols'][:len(feed['symbols'])]==feed['symbols'],'pit_panel_feed_prefix')
+     self.screen_feed,self.screen_feed_sha=feed,sha(wire(feed))
+    self.screen=ClosedDayPanel(policy['closed_day_screen'],self.root,call,permitted)
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
+  if 'coarse_blocks' in policy:
+   try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'],
+                                lambda started:self.save(coarse_blocks=started))
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
+
+ def screen_members_complete(self,statuses):
+  return all(statuses.get(s,{}).get('state')=='ACQUIRED' for s in self.screen_feed['symbols'])
+
+ def next_subset_screen(self,prior,old,now):
+  # The acquisition frontier advances consecutively. A date at/below it is
+  # complete only if it cleared the collector's gap list or the collector
+  # separately verified all the screen symbols on that specific gap date.
+  cursor=self.closed_day_cursor(prior)
+  if cursor.get('screen_feed_sha256')!=self.screen_feed_sha:return None
+  first=date.fromisoformat(self.screen_feed['start_utc'])-timedelta(days=1)
+  progress=old.get('progress') or {}
+  if 'through' in progress:through=date.fromisoformat(progress['through'])
+  elif old.get('day'):
+   through=date.fromisoformat(old['day'])-timedelta(days=0 if old.get('receipt') else 1)
+  else:through=first
+  ahead=set(progress.get('published_ahead',()))
+  retry=dict(progress.get('retry_at',{}))
+  gaps=set(cursor['gaps'])-set(cursor.get('screen_ready_gaps',()))
+  day=through+timedelta(days=1)
+  while day.isoformat()<=cursor['frontier']:
+   key=day.isoformat()
+   if key not in gaps and key not in ahead and now>=retry.get(key,0):
+    return key,through,ahead,retry
+   day+=timedelta(days=1)
+  return None
+
+ def screen_completed_day(self,prior,now):
+  if self.screen is None:return
+  old=prior.get('closed_day_screen') or {}
+  same_screen=old.get('scope_sha256')==self.screen.identity and old.get('feed_sha256')==self.screen_feed_sha
+  if self.screen_feed_sha==self.daily_sha:
+   daily=prior.get('closed_day_complete') or prior.get('closed_day') or {}
+   if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
+  else:
+   item=self.next_subset_screen(prior,old if same_screen else {},now)
+   if item is None:return
+   day,through,ahead,retry=item
+   daily=dict(day=day,complete=True,policy_sha256=self.screen_feed_sha,
+              symbols={s:{'state':'ACQUIRED'} for s in self.screen_feed['symbols']})
+  if (same_screen and old.get('day')==daily['day']
+      and (old.get('receipt') or now<old.get('next_at',0))):return
+  try:observed=self.screen.observe(daily,self.screen_feed)
+  except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+   observed=dict(day=daily['day'],scope_sha256=self.screen.identity,feed_sha256=self.screen_feed_sha,
+                 status='SCREEN_UNAVAILABLE',reason=str(error)[:160])
+  if 'receipt' not in observed:observed['next_at']=now+self.policy['interval_seconds']
+  if self.screen_feed_sha!=self.daily_sha:
+   if 'receipt' in observed:
+    retry.pop(day,None);ahead.add(day)
+    while (through+timedelta(days=1)).isoformat() in ahead:
+     through+=timedelta(days=1);ahead.remove(through.isoformat())
+   else:retry[day]=observed['next_at']
+   if same_screen and old.get('day','')>day:observed=dict(old)
+   observed['progress']=dict(through=through.isoformat(),published_ahead=sorted(ahead),retry_at=retry)
+  self.save(closed_day_screen=observed)
+
+ def manifest(self):
+  path=self.root/'manifest.json'
+  with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb')as stream:
+   info=os.fstat(stream.fileno())
+   need(stat.S_ISREG(info.st_mode),'pit_host_manifest_file')
+   checksum=hashlib.sha256()
+   while block:=stream.read(1024*1024):
+    checksum.update(block)
+   return {'bytes':info.st_size,'mtime_ns':info.st_mtime_ns,'sha256':checksum.hexdigest()}
+
+ def save(self,**fields):
+  self.state['pit_archive']=dict(self.state.get('pit_archive',{}),**fields)
+  self.persist(self.state)
+
+ def closed_day_cursor(self,prior):
+  cursor=prior.get('closed_day_cursor') or {}
+  if cursor.get('policy_sha256')==self.daily_sha:return cursor
+  saved=prior.get('closed_day') or {}
+  frontier=(self.daily_start-timedelta(days=1)).isoformat()
+  gaps=[]
+  if saved.get('policy_sha256')==self.daily_sha:
+   frontier=saved['day']
+   if not saved['complete']:gaps.append(frontier)
+  return dict(policy_sha256=self.daily_sha,frontier=frontier,gaps=gaps,last_retry=False)
+
+ def next_closed_day(self,prior,now):
+  if self.daily is None:return None
+  latest=(datetime.fromtimestamp(now,timezone.utc).date()-timedelta(days=1)).isoformat()
+  cursor=self.closed_day_cursor(prior)
+  following=(date.fromisoformat(cursor['frontier'])+timedelta(days=1)).isoformat()
+  gap=next((day for day in cursor['gaps'] if day<=latest),None)
+  # Use the same bounded child slot, alternating when both lanes have work.
+  if gap and (following>latest or not cursor['last_retry']):return gap
+  return following if following<=latest else None
+
+ def result(self,prior):
+  try:
+   with os.fdopen(os.open(self.receipt,os.O_RDONLY|os.O_NOFOLLOW),'rb')as source:
+    stat_result=os.fstat(source.fileno())
+    need(stat.S_ISREG(stat_result.st_mode) and 0<stat_result.st_size<=16384,'pit_host_receipt_file')
+    value=strict_json(source.read(16385))
+  except FileNotFoundError:return None
+  attempt=prior.get('attempt')
+  if type(attempt)is not str or not re.fullmatch('[a-f0-9]{64}',attempt):return None
+  if type(value)is not dict or value.get('attempt')!=attempt:return None
+  need(type(value['exit_code'])is int and value['exit_code']in (0,75),'pit_host_receipt_code')
+  return value
+
+ def finish(self,prior,receipt,now):
+  code=receipt['exit_code']
+  if code==75:
+   self.save(phase='WAIT_LOCK',exit_code=code,next_at=now+self.policy['interval_seconds'],blocked_on=None)
+   return
+  result=receipt['result']
+  tasks=result['tasks']
+  batches=result['batches']
+  before=result['manifest_before_sha256']
+  after=result['manifest_after_sha256']
+  need(type(tasks)is dict and type(batches)is list and 0<len(batches)<=self.policy['batches']
+       and all(type(batch)is dict for batch in batches)
+       and all(type(value)is str and re.fullmatch('[a-f0-9]{64}',value)for value in (before,after)),
+       'pit_host_batch_result')
+  postimage=self.manifest()
+  aligned=postimage['sha256']==after
+  last=prior.get('last')or {}
+  contiguous=(last.get('after',{}).get('sha256')==before and not last.get('after_observed_differs')
+              and not prior.get('unobserved_child'))
+  observed=dict(attempt=prior['attempt'],started_at=prior['started_at'],finished_at=now,
+                before={'sha256':before},after={'sha256':after},after_observed_differs=not aligned,
+                contiguous_with_previous=bool(contiguous),batches=batches,tasks=tasks)
+  drained=aligned and not tasks.get('PENDING')
+  failed=any(batch.get('RETRYABLE_ERROR')for batch in batches)
+  daily=result.get('closed_day')
+  advance={}
+  venue_wait=0
+  requested=prior.get('requested_closed_day')
+  if requested is not None:
+   need(type(daily)is dict and daily.get('day')==requested['day'] and type(daily.get('complete'))is bool
+        and type(daily.get('symbols'))is dict and bool(daily['symbols'])
+        and set(daily['symbols'])<=set(requested['symbols'])
+        and all(type(v)is dict for v in daily['symbols'].values()),'pit_host_day_result')
+   complete=set(daily['symbols'])==set(requested['symbols']) and all(
+      v.get('state')=='ACQUIRED' for v in daily['symbols'].values())
+   need(daily['complete']==complete,'pit_host_day_result')
+   observed_day=dict(daily,policy_sha256=requested['policy_sha256'])
+   advance['closed_day']=observed_day
+   throttled=next((v for v in daily['symbols'].values() if v.get('http_status')in (418,429)),None)
+   if throttled is not None:
+    venue_wait=throttled.get('retry_after_seconds',0)
+    need(type(venue_wait)is int and venue_wait>=0 and not complete,'pit_host_day_throttle')
+   if self.daily is not None and requested['policy_sha256']==self.daily_sha:
+    cursor=self.closed_day_cursor(prior)
+    # A venue throttle still sets next_at for the whole collector. Once it
+    # expires, a hole restricted to extra symbols must not pin the core cohort
+    # to an old day. Keep the hole for the very same bounded retry lane.
+    extra_gap=(not complete and self.screen_feed_sha!=self.daily_sha
+               and self.screen_members_complete(daily['symbols']))
+    if throttled is None or extra_gap:
+     day=daily['day']
+     retry=day in cursor['gaps']
+     gaps=[old for old in cursor['gaps'] if old!=day]
+     if not complete:gaps.append(day)
+     cursor=dict(cursor,frontier=max(day,cursor['frontier']),gaps=gaps,last_retry=retry or extra_gap)
+    if self.screen_feed_sha!=self.daily_sha:
+     ready_gaps=(set(cursor.get('screen_ready_gaps',())) if
+                 cursor.get('screen_feed_sha256')==self.screen_feed_sha else set())
+     ready_gaps.intersection_update(cursor['gaps'])
+     if extra_gap:ready_gaps.add(daily['day'])
+     else:ready_gaps.discard(daily['day'])
+     cursor=dict(cursor,screen_feed_sha256=self.screen_feed_sha,screen_ready_gaps=sorted(ready_gaps))
+    advance['closed_day_cursor']=cursor
+    latest=prior.get('closed_day_complete') or prior.get('closed_day') or {}
+    if latest.get('policy_sha256')!=self.daily_sha or not latest.get('complete'):latest={}
+    if complete and daily['day']>=latest.get('day',''):latest=observed_day
+    if latest:advance['closed_day_complete']=latest
+   if not complete:drained=False;failed=True
+  if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
+  else:phase='WAIT_NEXT_AFTER_ERROR'if failed else'WAIT_NEXT'
+  self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
+            next_at=now+max(self.policy['interval_seconds'],venue_wait) if failed else prior['next_at'],
+            blocked_on=postimage if drained else None,unobserved_child=False,**advance)
+
+ def finish_venue(self,prior,now,code=None):
+  pending=prior['venue_pending']
+  target=datetime.fromisoformat(pending['target'])
+  interval=pending['interval']
+  path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+  limit_end=target.timestamp()+interval
+  receipt=None;status='UNKNOWN_CHILD_OUTCOME'
+  if path.exists():
+   try:
+    need(path.resolve()==path and 0<path.stat().st_size<=4096,'weekly_venue_receipt_path')
+    raw=path.read_bytes();reply=strict_json(raw);original=self.root/'objects'/(sha(raw)+'.json')
+    need(original.resolve()==original and original.read_bytes()==raw,'weekly_venue_receipt_original')
+    need(type(reply)is dict and reply.get('target')==pending['target'] and reply.get('interval_seconds')==interval
+         and reply.get('attempt')==sha(wire(pending)) and reply.get('url')=='https://fapi.binance.com/fapi/v1/exchangeInfo'
+         and reply.get('status')in('OBSERVED_BEFORE_BOUNDARY','LATE_OR_CLOCK_INVALID','SOURCE_UNAVAILABLE'),
+         'weekly_venue_receipt_identity')
+    received=datetime.fromisoformat(reply['received_utc']);request=datetime.fromisoformat(reply['request_utc'])
+    need(received.utcoffset()==timedelta(0) and request.utcoffset()==timedelta(0),'weekly_venue_receipt_clock')
+    if reply.get('http_status')in(418,429):
+     delay=reply.get('retry_after_seconds',0)
+     need(type(delay)is int and delay>=0 and request<=received,'weekly_venue_throttle')
+     # Count from the response itself, including if the parent restarted much later.
+     limit_end=received.timestamp()+max(interval,delay)
+    else:limit_end=0
+    receipt={k:v for k,v in reply.items()if k!='original'}
+   except (OSError,ValueError,TypeError,KeyError) as exc:
+    status='UNKNOWN_CHILD_RECEIPT:'+str(exc)[:100]
+  elif code==75:
+   # The collector proved it never acquired the source lease or issued a GET.
+   self.venue_after=now+min(5,interval);self.save(venue_pending=None);return False
+  elif code is None and now<limit_end:
+   # The detached read may still finish; continue local work, hold only public HTTP.
+   if prior.get('weekly_venue',{}).get('status')!=status:
+    self.save(weekly_venue=dict(status=status,target=pending['target']))
+   return True
+  if receipt is None:receipt=dict(status=status,target=pending['target'],exit_code=code)
+  # A finished target already has a durable receipt. The next distinct target
+  # may be due immediately after a long parent outage.
+  self.venue_after=0
+  self.save(weekly_venue=receipt,venue_pending=None,venue_not_before=max(prior.get('venue_not_before',0),limit_end),
+            next_at=max(prior.get('next_at',0),limit_end))
+  return False
+
+ def venue_step(self,prior,now):
+  if prior.get('venue_pending'):
+   if self.venue_child is None:return self.finish_venue(prior,now)
+   code=self.venue_child.poll()
+   if code is None:return True
+   self.venue_child.communicate();self.venue_child=None
+   return self.finish_venue(prior,now,code)
+  if not self.venue_targets or now<max(self.venue_after,prior.get('venue_not_before',0)):return False
+  if prior.get('phase')=='WAIT_NEXT_AFTER_ERROR' and now<prior.get('next_at',0):return False
+  interval=self.policy['interval_seconds']
+  for epoch in self.venue_targets:
+   if 0<epoch-now<=interval:
+    target=datetime.fromtimestamp(epoch,timezone.utc)
+    path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+    if path.exists():continue
+    self.venue_after=now+min(5,interval)
+    if not self.permitted():return False
+    program=HERE/'weekly_venue_observation.py'
+    need(program.resolve()==program and 0<program.stat().st_size<=32768,'weekly_venue_observer_path')
+    raw=program.read_bytes();need(sha(raw)==self.venue_pin,'weekly_venue_observer_pin')
+    pending=dict(target=target.isoformat(),interval=interval,collector_sha256=self.pin,observer_sha256=self.venue_pin)
+    self.save(venue_pending=pending)
+    self.venue_child=subprocess.Popen([sys.executable,'-I','-B','-c',raw.decode(),str(self.root),
+         str(self.source),self.pin,target.isoformat(),str(interval),sha(wire(pending))],cwd=self.root,
+         env={'PATH':os.defpath},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    return True
+  return False
+
+ def tick(self):
+  prior=self.state.get('pit_archive',{})
+  now=time.time()
+  if self.weekly and now>=self.next_weekly_check:
+   self.next_weekly_check=now+self.policy['interval_seconds']
+   if self.permitted():
+    seen=dict(self.weekly_errors)
+    for pin,reader in self.weekly.items():
+     try:seen[pin]=reader.observe(self.root,datetime.fromtimestamp(now,timezone.utc))
+     except (KeyError,ValueError,OSError,TypeError) as error:
+      seen[pin]=dict(status='INPUT_INDEX_UNAVAILABLE',reason=str(error)[:180])
+    deadlines=[]
+    for item in seen.values():
+     if item['status']=='WAIT_CLOSED_UTC_DAY':
+      deadlines.append(datetime.fromisoformat(item['available_utc']).timestamp())
+     elif item['status'] not in ('CONFIGURATION_ERROR','TERMINAL_INPUTS_INDEXED'):
+      deadlines.append(now+self.policy['interval_seconds'])
+    self.next_weekly_check=min(deadlines,default=math.inf)
+    if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
+  if self.coarse is not None:
+   try:coarse=self.coarse.tick(prior.get('coarse_blocks',{}),now)
+   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+    coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
+                reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
+   if coarse is not None:self.save(coarse_blocks=coarse)
+   prior=self.state.get('pit_archive',{})
+  if self.child is not None:
+   code=self.child.poll()
+   if code is None:return
+   _,stderr=self.child.communicate()
+   self.child=None
+   if code in (0,75):
+    receipt=self.result(prior)
+    if receipt is None:
+     self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+    else:
+     need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
+     self.finish(prior,receipt,now)
+    return
+   if code:
+    observed=self.manifest()
+    stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
+    self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
+              last_error=stderr[-2048:].decode(errors='replace'))
+    return
+  if prior.get('phase')in ('STARTING','UNKNOWN_ORPHANED'):
+   receipt=self.result(prior)
+   if receipt is not None:self.finish(prior,receipt,now)
+   elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+   return
+  self.screen_completed_day(prior,now)
+  if self.venue_targets or prior.get('venue_pending'):
+   try:
+    if self.venue_step(prior,now):return
+   except (OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as error:
+    self.venue_after=now+self.policy['interval_seconds']
+    self.save(weekly_venue=dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180]))
+   prior=self.state.get('pit_archive',{})
+  if now<prior.get('next_at',0):return
+  closed_day=self.next_closed_day(prior,now)
+  blocked=prior.get('blocked_on')
+  if blocked and closed_day is None:
+   if (self.root/'manifest.json').stat().st_mtime_ns==blocked['mtime_ns']:return
+   observed=self.manifest()
+   if observed['sha256']==blocked['sha256']:
+    self.save(blocked_on=observed)
+    return
+  # A detached child and concurrent operators use the original collector lock.
+  with (self.root/'.acquire.lock').open('a')as lease:
+   try:fcntl.flock(lease.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+   except BlockingIOError:
+    self.save(phase='WAIT_LOCK',next_at=now+self.policy['interval_seconds'])
+    return
+   if not self.permitted():
+    self.save(phase='WAIT_CONTROL',next_at=now+self.policy['interval_seconds'])
+    return
+   need(not self.source.is_symlink() and self.source.is_file()
+        and 0<self.source.stat().st_size<=65536,'pit_host_source_file')
+   raw=self.source.read_bytes()
+   need(sha(raw)==self.pin,'pit_host_source_changed')
+   args=[sys.executable,'-I','-B','-c',raw.decode(),'--root',str(self.root),'collect']
+   for key in ('files','workers','batches'):
+    args.extend(('--'+key,str(self.policy[key])))
+   hint=self.manifest()
+   request=None
+   if closed_day is not None:
+    request=dict(day=closed_day,policy_sha256=self.daily_sha,symbols=self.daily['symbols'])
+    args.extend(('--closed-day',closed_day,'--closed-day-symbols',*request['symbols']))
+   attempt=sha(wire({'root':str(self.root),'source':self.pin,'started_at':now,'manifest':hint,'closed_day':request}))
+   args.extend(('--host-receipt',str(self.receipt),'--host-attempt',attempt))
+   self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],
+             launch_hint=hint,attempt=attempt,blocked_on=None,requested_closed_day=request)
+  # Only the frozen public reader is inherited. No host key, process environment or shell.
+  try:
+   self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  except OSError as error:
+   # An interpreter or cwd rejection reports a failed exec, so no receipt can exist.
+   if (error.errno not in (errno.ENOENT,errno.EACCES,errno.ENOTDIR)
+       or error.filename not in (args[0],str(self.root))):
+    raise
+   now=time.time()
+   self.save(phase='WAIT_SPAWN',next_at=now+self.policy['interval_seconds'],
+             spawn_failure={'attempt':attempt,'at':now,'errno':error.errno,
+                            'target':'interpreter'if error.filename==args[0]else'workdir'})
+
+
 def run(pin):
  c=cfg(pin);state_dir=HERE/'runtime-state';state_dir.mkdir(mode=0o700,exist_ok=True);sync_directory(HERE);statefile=state_dir/'HOST_STATE.json'
  with(state_dir/'HOST.lock').open('a+b')as lock:
@@ -163,6 +941,15 @@ def run(pin):
   try:paper=paper_monitor(c,value,call,inspect,state,lambda s:atomic(statefile,s))
   except (ValueError,KeyError,TypeError,OSError) as error:
    paper=None;state['native_paper_observation']='PAPER_FIXED_CONFIG_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
+  pit=None
+  if c.get('pit_archive')is not None:
+   def pit_permitted():
+    try:r=call(['cp',cid+':/qf/runtime/state/research_control.json','-'],timeout=5)
+    except subprocess.TimeoutExpired:return False
+    return pit_control_allows_read(r)
+   try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted,call=call)
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    state['pit_archive_observation']='PIT_FIXED_POLICY_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
   (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))
   if value['State'].get('Paused')or value['State'].get('Restarting')or value['State'].get('Dead'):return hold('container_transition_inspect_required')
   if stop[0]:return 0
@@ -198,6 +985,11 @@ def run(pin):
     if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
     if history is not None:history.tick()
     if paper is not None:paper.tick()
+    if pit is not None:
+     try:pit.tick()
+     except (ValueError,KeyError,TypeError,OSError) as error:
+      state['pit_archive_observation']='PIT_HOST_INSPECT:'+type(error).__name__;atomic(statefile,state)
+      pit=None
     time.sleep(1)
   try:observed=inspect(cid)['State']
   except (ValueError,OSError,subprocess.TimeoutExpired):

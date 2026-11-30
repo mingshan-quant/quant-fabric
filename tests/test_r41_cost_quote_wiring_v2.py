@@ -5,9 +5,8 @@ import copy,hashlib,importlib,importlib.util,json,os,sqlite3,sys,tempfile,types,
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
 C=M=HERE.parent
-for name in ("producer","executor"):
-    pkg=types.ModuleType(name);pkg.__path__=[str(C/name),str(M/name)]
-    sys.modules[name]=pkg
+if __name__ == "__main__":
+    sys.path.insert(0, str(M))
 sys.path.insert(0,str((M / ("core" if (M / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 Q=importlib.import_module("producer.cost_quote_window_v2")
 sys.modules["cost_quote_window_v2"]=Q

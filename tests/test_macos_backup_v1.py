@@ -15,6 +15,14 @@ import loop as L
 from producer import closed_jobs_v1 as J
 from test_r41_closed_jobs_v1 import job,proof,Files
 
+_REAL_STATVFS = os.statvfs
+
+def backup_fixture_statvfs(path):
+ actual = _REAL_STATVFS(path)
+ # The tiny SQLite/tar fixtures do not need the production free-space reserve.
+ return SimpleNamespace(f_bavail=(128 * 1024**3) // actual.f_frsize,
+                        f_frsize=actual.f_frsize, f_flag=actual.f_flag)
+
 def channel_runner(send,issue=412):
  """Offline fixture: queue resolution is a GET, only sends reach the stub."""
  def run(argv,**kw):
@@ -214,6 +222,7 @@ class Backups(unittest.TestCase):
 
  def setUp(self):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
+  self.enterContext(patch.object(B.os,'statvfs',side_effect=backup_fixture_statvfs))
  def archive(self,root,**kw):
   out=io.BytesIO();meta=B.capture_tree(root,out,**kw);return out.getvalue(),meta
  def paired(self,count=3,pending=False,forward=False,science=False):
@@ -904,6 +913,122 @@ class Backups(unittest.TestCase):
   self.assertEqual(capture[capture.index("--log-driver")+1],"none")
   self.assertNotIn("--log-driver",restore)
 
+ def test_only_guest_archive_transfer_uses_colima_after_daemon_identity_check(self):
+  colima=self.root/'colima';colima.touch();colima.chmod(0o700)
+  host=[str(self.root/'docker'),'--context','colima-quant-fabric']
+  guest=[str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker']
+  check=['info','--format','{{.ID}}'];run='a'*32
+  mount='type=volume,src=qf-backup-restore-'+run+',dst=/restore,readonly,volume-nocopy'
+  for same in (False,True):
+   with self.subTest(same_daemon=same),tempfile.TemporaryFile() as out:
+    calls=[]
+    def runner(argv,**kwargs):
+     calls.append((argv,kwargs))
+     identity=b'same-engine\n' if same or argv==host+check else b'other-engine\n'
+     return subprocess.CompletedProcess(argv,0,identity if argv[-3:]==check else b'',b'')
+    docker=B.Docker({'docker':host[0]},runner)
+    def transfer():
+     return docker.helper(run,'transfer',B.ENGINE_DIGEST,[mount],'fixed transfer',stdout=out)
+    if not same:
+     with self.assertRaisesRegex(B.Refusal,'GUEST_TRANSFER_DAEMON_MISMATCH'):transfer()
+     self.assertEqual([argv for argv,_ in calls],[host+check,guest+check])
+     continue
+    with patch.dict(os.environ,{'PATH':'/usr/bin:/bin'}):
+     transfer();transfer()
+    docker.helper(run,'capture',B.ENGINE_DIGEST,[],'fixed capture')
+    self.assertEqual([argv for argv,_ in calls[:2]],[host+check,guest+check])
+    for argv,kwargs in calls[2:4]:
+     self.assertEqual(argv[:len(guest)+1],guest+['run'])
+     self.assertEqual(argv[argv.index('--mount')+1],mount)
+     self.assertEqual(argv[argv.index('--user')+1],'1000:1000')
+     self.assertEqual(argv[argv.index('--network')+1],'none')
+     self.assertIs(kwargs['stdout'],out)
+     self.assertEqual(kwargs['env']['PATH'],str(self.root)+os.pathsep+'/usr/bin:/bin')
+    self.assertEqual(len(calls),5)
+    self.assertEqual(calls[-1][0][:4],host+['run'])
+
+ def test_staged_transfer_retries_unknown_daemon_identity_but_preserves_real_mismatch(self):
+  # Tiny real archives keep this transport regression independent of host free space.
+  for side,mode in [('host','nonzero'),('guest','nonzero'),('host','empty'),('guest','empty'),
+                    ('host','timeout'),('guest','timeout'),('guest','mismatch')]:
+   with self.subTest(side=side,mode=mode),tempfile.TemporaryDirectory(dir=self.root)as temporary, \
+        patch.object(B,'LIMITS',dict(B.LIMITS,archive=2_000_000)), \
+        patch.object(B,'MINI_LIMITS',dict(B.MINI_LIMITS,archive=2_000_000,data=2_000_000,manifest=2_000_000)):
+    root=Path(temporary);source=root/'data';source.mkdir();data_fixture(source)
+    plist,_,value=selector_fixture(root);fake=FakeDocker(source,value)
+    self.addCleanup(fake.close)
+    directory=root/'backups';first=B.once(plist,directory,fake)
+    self.assertEqual(first['state'],'VERIFIED')
+    old=(directory/'LATEST_VERIFIED.json').read_bytes()
+    raw=(directory/(first['run_id']+'.tar.gz')).read_bytes()
+    archive=root/'archive.tar.gz';archive.write_bytes(raw);archive.chmod(0o400)
+    pin=B.guest_archive_pin(archive)
+    with patch.object(B,'core_modules',return_value=(S,F)):
+     proof=B.restore_guest_archive(archive,pin,root/'restored')
+    run='c'*32;volume='qf-backup-restore-'+run
+    fake.volumes[volume]=dict(Name=volume,Labels={'qf.backup.run_id':run,'qf.backup.purpose':'restore'})
+    partial=directory/(run+'.partial');B.exclusive(partial,raw[:512])
+    stage=dict(first,run_id=run,state='GUEST_TRANSFERRING',guest_stage=True,
+     guest_archive=pin,guest_restore=proof,received_bytes=512,received_sha256=B.sha(raw[:512]),
+     transfer_stalls=0,previous_verified_retained=True,
+     data_storage=dict(Name='data-vol',Driver='local',CreatedAt=fake.data_created_at))
+    statepath=directory/'RUN_STATE.json';B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
+    colima=root/'colima';colima.touch();colima.chmod(0o700)
+    selected=B.selector(plist);selected['docker']=str(root/'docker')
+    host=[selected['docker'],'--context','colima-quant-fabric']
+    guest=[str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker']
+    identity=['info','--format','{{.ID}}'];available=False;offsets=[];checks=[]
+    def runner(argv,**kwargs):
+     is_guest=argv[:len(guest)]==guest;args=argv[len(guest):]if is_guest else argv[3:]
+     def reply(code=0,out=b'',err=b''):return subprocess.CompletedProcess(argv,code,out,err)
+     if args==identity:
+      target='guest'if is_guest else'host';checks.append((target,available))
+      if not available and target==side:
+       if mode=='timeout':raise subprocess.TimeoutExpired(argv,kwargs['timeout'],stderr=b'identity unavailable')
+       if mode=='nonzero':return reply(1,err=b'identity unavailable')
+       if mode=='empty':return reply(out=b' \n')
+       if mode=='mismatch':return reply(out=b'another-engine\n')
+      return reply(out=b'same-engine\n')
+     if args[:4]==['volume','inspect','--format','{{.Name}}']:
+      return reply(out=volume.encode()+b'\n')
+     if 'qf.backup.purpose=transfer'in argv:
+      self.assertTrue(available,'identity failure must not launch a transfer helper')
+      self.assertTrue(is_guest)
+      line=next(line.strip()for line in args[-1].splitlines()
+        if line.strip().startswith('guest_archive_range(Path('))
+      parsed=ast.parse(line).body[0].value.args
+      bound,offset=(ast.literal_eval(arg)for arg in parsed[1:3]);offsets.append(offset)
+      B.guest_archive_range(archive,bound,offset,kwargs['stdout'])
+      return reply()
+     self.assertNotIn('qf.backup.purpose=capture',argv)
+     self.assertNotIn('qf.backup.purpose=restore',argv)
+     return fake(host+args,**kwargs)
+    with patch.object(B,'selector',return_value=selected),patch.object(B,'MINI_TRANSFER_CHUNK',512):
+     waiting=B.once(plist,directory,runner,guest_stage=True)
+     self.assertEqual(waiting['run_id'],run)
+     self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+     self.assertEqual(partial.read_bytes(),raw[:512]);self.assertEqual(offsets,[])
+     saved=B.decode(statepath.read_bytes())
+     self.assertEqual((saved['received_bytes'],saved['received_sha256']),(512,B.sha(raw[:512])))
+     if mode=='mismatch':
+      self.assertEqual((waiting['state'],waiting['reason']),('INSPECT_REQUIRED','GUEST_TRANSFER_DAEMON_MISMATCH'))
+      self.assertEqual(checks,[('host',False),('guest',False)])
+      continue
+     self.assertEqual(waiting['state'],'TRANSFER_PENDING')
+     self.assertEqual(saved['state'],'GUEST_TRANSFERRING')
+     delayed=B.once(plist,directory,runner,guest_stage=True)
+     self.assertEqual((delayed['state'],delayed['run_id']),('TRANSFER_DELAYED',run))
+     self.assertEqual(B.decode(statepath.read_bytes())['state'],'GUEST_TRANSFERRING')
+     self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+     self.assertEqual(partial.read_bytes(),raw[:512]);self.assertEqual(offsets,[])
+     available=True
+     done=B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual((done['state'],done['run_id']),('VERIFIED',run))
+    self.assertEqual(offsets[0],512)
+    self.assertEqual(checks[-2:],[('host',True),('guest',True)])
+    self.assertEqual((directory/(run+'.tar.gz')).read_bytes(),raw)
+    self.assertNotEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+
  def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
   self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
@@ -1060,13 +1185,19 @@ class Backups(unittest.TestCase):
   def run_exported_capture(argv,**options):
    if 'qf.backup.purpose=capture' not in argv:return fake(argv,**options)
    source=argv[-1].replace("'/unsigned-source'",repr(str(unsigned)))
+   # Exercise the helper's terminal refusal without waiting the production budget.
+   wait="snapshot_boundary(Path(root)/'runtime',stage='unsigned_snapshot')"
+   self.assertEqual(source.count(wait),1)
+   source=source.replace(wait,"snapshot_boundary(Path(root)/'runtime',timeout=0,stage='unsigned_snapshot')")
    return subprocess.run([sys.executable,'-I','-B','-c',source],stdout=options['stdout'],
                          stderr=subprocess.PIPE,timeout=10)
   with (unsigned_runtime/'state/.core-snapshot-gate.lock').open('rb')as lock:
    import fcntl
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-   with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
-    self.archive(d,unsigned_journal=(unsigned,identity))
+   boundary=B.snapshot_boundary
+   with patch.object(B,'snapshot_boundary',side_effect=lambda root,*,stage:boundary(root,timeout=0,stage=stage)):
+    with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
+     self.archive(d,unsigned_journal=(unsigned,identity))
    busy=B.once(p,directory,run_exported_capture,unsigned_journal_volume='unsigned-vol')
   self.assertEqual((busy['state'],busy['reason']),('WAIT_BUSY','WAIT_BUSY'))
   report=(directory/'capture.stderr.raw').read_bytes()
@@ -1218,9 +1349,20 @@ class Backups(unittest.TestCase):
  def test_snapshot_waits_for_both_writers_and_blocks_new_cycle(self):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   entered=threading.Event();release=threading.Event();next_entered=threading.Event();errors=[]
+  archived=io.BytesIO()
+  meta=dict(files={},directories={},logical_bytes=0)
+  scope=dict(volume='unsigned-vol',created_at='stable-created-time')
   def backup():
    try:
-    with B.snapshot_boundary(runtime,timeout=3):entered.set();release.wait(3)
+    with tarfile.open(fileobj=archived,mode='w')as archive:
+     addfile=archive.addfile
+     def capture_line(info,body=None):
+      if info.name==B.UNSIGNED_JOURNAL:
+       entered.set()
+       self.assertTrue(release.wait(3))
+      return addfile(info,body)
+     with patch.object(archive,'addfile',side_effect=capture_line):
+      B.capture_unsigned_journal(archive,source,scope,meta,B.MINI_LIMITS)
    except Exception as e:errors.append(e)
   def next_writer():
    with L.snapshot_writes(runtime):next_entered.set()
@@ -1240,6 +1382,8 @@ class Backups(unittest.TestCase):
      if time.monotonic()>deadline:self.fail("backup did not acquire gate")
      time.sleep(.01)
     self.assertFalse(entered.is_set())
+    with (source/B.JOURNAL).open('ab')as writer:
+     writer.write(B.wire(dict(fixture='current_iteration_finished')))
     nxt=threading.Thread(target=next_writer);nxt.start()
     self.assertFalse(next_entered.is_set())
    finally:gate.close()
@@ -1247,6 +1391,10 @@ class Backups(unittest.TestCase):
    self.assertTrue(entered.wait(3));self.assertFalse(next_entered.is_set())
   finally:release.set();t.join(3);nxt.join(3)
   self.assertFalse(errors);self.assertTrue(next_entered.is_set())
+  journal=(source/B.JOURNAL).read_bytes()
+  with tarfile.open(fileobj=io.BytesIO(archived.getvalue()),mode='r:')as archive:
+   self.assertEqual(archive.extractfile(B.UNSIGNED_JOURNAL).read(),journal)
+  self.assertEqual(meta['files'][B.UNSIGNED_JOURNAL]['sha256'],B.sha(journal))
   with patch.object(B,"core_modules",return_value=(S,F)):
    out=io.BytesIO();B.capture_consistent(source,out)
   self.assertEqual(B.validate_archive(out.getvalue())["schema"],B.SCHEMA)
@@ -1366,6 +1514,7 @@ class Backups(unittest.TestCase):
 
  def test_cli_capture_failure_updates_existing_alarm_slot(self):
   directory=B.private_dir(self.root/"backups");run="a"*32;error=b"capture-original\xff\n"
+  B.phase_stderr(directory,run,"init",B.stderr_diagnostic(b"",0))
   B.phase_stderr(directory,run,"capture",B.stderr_diagnostic(error,2))
   with patch.object(B,"once",return_value=dict(state="FAILED",reason="CAPTURE_FAILED",run_id=run)),contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])
@@ -1824,6 +1973,55 @@ class Backups(unittest.TestCase):
   self.assertEqual(B.decode(receipt)['instance'],capture_identity)
   self.assertFalse((directory/'LATEST_VERIFIED.json.tmp').exists())
   self.assertFalse(fake.volumes)
+
+ def test_transfer_rechecks_same_daemon_once_after_colima_profile_error(self):
+  archive=self.root/"synthetic.tar.gz"
+  archive.write_bytes(b"same archive bytes")
+  archive.chmod(0o400)
+  expected=B.guest_archive_pin(archive)
+  root=self.root/"docker-cli";root.mkdir()
+  (root/"colima").touch();(root/"colima").chmod(0o700)
+  reason=b'time="2026-11-28T04:47:29+09:00" level=fatal msg="colima [profile=quant-fabric] not running"\n'
+  cases=(("recover",2,4),("repeat",2,4),("partial",1,2),("different_daemon",1,4),
+         ("both_daemons_changed",1,4),("near_deadline",1,2),("route_missing",1,2))
+  for behavior,tries,identities in cases:
+   (root/"colima").touch();(root/"colima").chmod(0o700)
+   with self.subTest(behavior=behavior):
+    checks=[];offsets=[];saved=[]
+    dest=self.root/("scratch-"+behavior+".partial")
+    B.exclusive(dest,b"same")
+    def runner(argv,**kwargs):
+     if argv[-3:]==["info","--format","{{.ID}}"]:
+      checks.append(argv)
+      changed=(behavior=="different_daemon" and len(checks)==4
+               or behavior=="both_daemons_changed" and len(checks)>=3)
+      identity=b"other-daemon" if changed else b"same-daemon"
+      return subprocess.CompletedProcess(argv,0,identity,b"")
+     self.assertTrue("/usr/bin/docker" in argv,"retry fell back to the host CLI")
+     code=argv[-1]
+     line=next(x.strip() for x in code.splitlines() if x.strip().startswith("guest_archive_range(Path("))
+     offset=ast.literal_eval(ast.parse(line).body[0].value.args[2]);offsets.append(offset)
+     if len(offsets)==1 or behavior=="repeat":
+      if behavior=="partial":kwargs["stdout"].write(b"unknown bytes")
+      if behavior=="route_missing":(root/"colima").unlink()
+      return subprocess.CompletedProcess(argv,1,None,reason)
+     B.guest_archive_range(archive,expected,offset,kwargs["stdout"])
+     return subprocess.CompletedProcess(argv,0,None,b"")
+    docker=B.Docker({"docker":str(root/"docker")},runner)
+    def transfer():
+     return B.receive_guest_archive(docker,"a"*32,B.ENGINE_DIGEST,"synthetic",dest,expected,
+          4,B.sha(b"same"),lambda *value:saved.append(value))
+    if behavior in ("different_daemon","both_daemons_changed"):
+     with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_DAEMON_MISMATCH"):transfer()
+    elif behavior=="near_deadline":
+     # There is time for a normal chunk, but not for the daemon probes too.
+     with patch.object(B.time,"monotonic",side_effect=(0,0,B.MINI_TRANSFER_SECONDS-100)):
+      self.assertEqual(transfer(),4)
+    else:self.assertEqual(transfer(),expected["bytes"] if behavior=="recover" else 4)
+    self.assertEqual(len(checks),identities)
+    self.assertEqual(offsets,[4]*tries)
+    self.assertEqual(saved,[(expected["bytes"],expected["sha256"])] if behavior=="recover" else [])
+    self.assertEqual(dest.read_bytes(),archive.read_bytes() if behavior=="recover" else b"same")
 
  def test_guest_promotion_rejects_same_archive_receipt_with_wrong_scope(self):
   run='c'*32; directory=self.root/'backups';directory.mkdir(mode=0o700)

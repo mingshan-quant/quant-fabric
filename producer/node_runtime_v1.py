@@ -16,7 +16,7 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
- 'producer/generated_history_supply.py','core/producer/research_generator.py')
+ 'producer/generated_history_supply.py','core/producer/research_generator.py','core/producer/research_allocation.py')
 
 SOURCE_FILES += (
     'core/producer/generated_return_package.py',
@@ -526,7 +526,7 @@ def _prune_finished_stage_dirs(stage):
     try:os.close(fd)
     except OSError as error:diagnostic(error,'close')
 
-def _original_api_stage(root,job,execution,core,tag,interval):
+def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None):
  import copy,resource
  import supply_core as S
  from producer import runtime_context_v1 as R
@@ -538,7 +538,8 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
- _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_stage_source_changed')
+ closure_options={'plan_view':plan_view}if plan_view is not None else{}
+ _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_stage_source_changed')
  intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
  prior={k:(hasattr(core,k),getattr(core,k,None))for k in('ROOT','PY','INPUT_BINDING')}
  def running(path,receipt):
@@ -550,13 +551,14 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  try:
   for key,value in spec['data_context'].items():setattr(core,key,copy.deepcopy(value))
   options={'on_running':running}
+  if backtest_launcher is not None:options['backtest_launcher']=backtest_launcher
   if h9 or configured and analysis:options['auxiliary_limits']=copy.deepcopy(spec['core_invocation']['auxiliary_limits'])
   original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),**options)
  finally:
   for key,(existed,value)in prior.items():
    if existed:setattr(core,key,value)
    else:delattr(core,key)
-  _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_source_changed_after_data_scope')
+  _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_source_changed_after_data_scope')
  after=resource.getrusage(resource.RUSAGE_CHILDREN)
  checkpoint=item/(tag+'.execution.json');receipt=S.load(checkpoint)
  _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(spec['core_invocation'])
@@ -748,8 +750,15 @@ def _inside_worker(root,item):
     recursive={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'})
   _check_local_result_engine(execution['plan'],record,R.engine_metadata())
   stages=_local_stages(job,core)
+  launcher=None
+  if (os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1' and not h9 and configured_policy is None
+      and job.get('research_pair') is not None and not job.get('execution_pairs')
+      and job.get('research_funding_contract') is None):
+   launcher=core.warm_backtest_launcher()
+  options={'backtest_launcher':launcher}if launcher is not None else{}
+  if launcher is not None and R.native_mode():options['plan_view']=S._job_store().ActivePlanView(root)
   for tag,interval in stages:
-   row=_original_api_stage(root,job,execution,core,tag,interval);record['runs'].append(row)
+   row=_original_api_stage(root,job,execution,core,tag,interval,**options);record['runs'].append(row)
    if h9:record['native_h9_budget_observation']=_native_h9_usage(record,budget)
    if row['metrics']is None or h9 and not record['native_h9_budget_observation']['within_single_candidate_bound']:
     if h9:record['failed_stage']=tag
@@ -799,6 +808,16 @@ def _inside_worker(root,item):
   return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
 
+# This runner transition adds a launch path only. The prior bound
+# terminal result retains its own runner/intent/ZIP identities.
+_RETAINED_WARM_RUNNER_TRANSITION = (
+    {"git_path": "core/runner/research_item.py", "bytes": 26206, "mode": "100644",
+     "sha256": "4c5a0dbb73f1e5f1ab73b72eef278cbd796751fca4d62839f55f2221adf1646e"},
+    {"git_path": "core/runner/research_item.py", "bytes": 29946, "mode": "100644",
+     "sha256": "9593cf2b6ee3d1dfcf9c312006ad5c2389f8d5ae69eea37284f355f0c178ba74"},
+)
+
+
 def _retained_local_runtime(root,job,record,current):
  """Read a committed execution; never relabel it as the current reader."""
  import copy
@@ -820,10 +839,11 @@ def _retained_local_runtime(root,job,record,current):
    and pin['git_path']==expected[name]['git_path']and type(pin['bytes'])is int and 0<pin['bytes']<=262144
    and type(pin['sha256'])is str and re.fullmatch('[0-9a-f]{64}',pin['sha256'])
    and pin['mode']in('100644','100755'),'local_result_retained_runtime_binding')
+ previous_runner=pins['runner/research_item.py'];current_runner=expected['runner/research_item.py']
  _need(old['engine_image']==current['engine_image']==LOCAL_IMAGE
   and old['contextlib_source_sha256']==current['contextlib_source_sha256']
   and old['pyc_policy']==current['pyc_policy']
-  and pins['runner/research_item.py']==expected['runner/research_item.py'],
+  and (previous_runner==current_runner or (previous_runner,current_runner)==_RETAINED_WARM_RUNNER_TRANSITION),
   'local_result_retained_runtime_engine_or_runner')
  # The caller still reconstructs and verifies every frozen intent, execution
  # receipt, raw log, ZIP/report/config, analysis conclusion and assessment.

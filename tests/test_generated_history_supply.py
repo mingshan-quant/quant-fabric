@@ -2,12 +2,224 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
+
+
+class ArchiveEvaluatorBinding(unittest.TestCase):
+    def test_new_archive_rebinds_every_evaluator_leaf(self):
+        names = ("core/producer/supply_core.py", "producer/freqai_historical_run.py",
+                 "producer/freqai_research.py", "producer/research_funding_clock.py")
+        original = {name: dict(bytes=3, sha256="a" * 64) for name in names}
+        files = {name.removeprefix("core/"): dict(git_path=name, bytes=4, sha256="b" * 64)
+                 for name in names}
+        template = {"source_files": original}
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+                supply.node_runtime_v1, "_local_source_contract", return_value={"files": files}):
+            supply._bind_archive_evaluator_sources(template)
+        self.assertEqual(template["source_files"], {name: dict(bytes=4, sha256="b" * 64) for name in names})
+        self.assertTrue(all(pin["sha256"] == "a" * 64 for pin in original.values()))
+
+    def test_unbound_evaluator_leaf_rejects_without_partial_rebind(self):
+        original = {"producer/freqai_historical_run.py": dict(bytes=3, sha256="a" * 64)}
+        template = {"source_files": original}
+        files = {"producer/freqai_historical_run.py": dict(
+            git_path="producer/unrelated.py", bytes=4, sha256="b" * 64)}
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+                supply.node_runtime_v1, "_local_source_contract", return_value={"files": files}):
+            with self.assertRaisesRegex(ValueError, "coarse_archive_evaluator_source"):
+                supply._bind_archive_evaluator_sources(template)
+        self.assertIs(template["source_files"], original)
+
+
+class CoarseAttemptResources(unittest.TestCase):
+    """Real immutable files and lifecycle; the SDK arithmetic is a fixture."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        (self.root / 'state').mkdir()
+        self.name = 'cb1_' + 'a' * 64
+        self.base = self.root / 'records' / self.name
+        self.trials = ['rg1_' + value * 64 for value in ('b', 'c')]
+        self.plan = dict(cursor=dict(scope='d' * 64, scanned=2),
+                         members={trial: {} for trial in self.trials}, rejected=[], minimum_trades=2)
+        ready = supply._coarse_seal(self.root, self.base / 'READY.json', self.plan)
+        self.origin = research.append_trial(self.root, self.name, dict(kind=supply.COARSE_KIND,
+            state='READY', ready=ready, scope='d' * 64, scanned=2, members=self.trials))
+        self.journal = self.root / 'records/qfthin_research.jsonl'
+        for target, name, replacement in (
+            (history, '_build', lambda root, trial, spec, **kw: dict(
+                request={'trial': trial}, cache=None, cache_port=0)),
+            (supply, '_configured_member', lambda request: (request['trial'], {}, 'one-group')),
+        ):
+            mocked = patch.object(target, name, side_effect=replacement)
+            mocked.start()
+            self.addCleanup(mocked.stop)
+        server = patch.object(supply.public_market_proxy_v1, 'Server')
+        server.start()
+        self.addCleanup(server.stop)
+
+    @staticmethod
+    def evaluation(requests, *, emit, **kwargs):
+        # A little actual process CPU lets recovery prove it retains the first
+        # attempt instead of replacing it with summary-only timing.
+        began = time.process_time()
+        while time.process_time() - began < .01:
+            pass
+        for request in requests:
+            trial = request['trial']
+            emit(trial, dict(candidate=trial, state='REJECT', trades=[], costs={'net_usdt': '0'}))
+
+    def run_block(self, evaluator=None):
+        with patch.object(supply, '_evaluate_block', side_effect=evaluator or self.evaluation):
+            return supply._coarse_result(self.root, self.origin, self.base, self.plan)
+
+    def result(self):
+        return next(row['result'] for row in supply._coarse_scan(self.root)
+                    if row['result']['state'] == 'RESULT')
+
+    def test_closed_attempt_is_pinned_and_repeated_result_does_not_charge_again(self):
+        final = self.run_block()
+        usage = self.result()['resource_usage']
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (1, 0))
+        self.assertEqual(usage['coverage'], 'RECORDED_ATTEMPTS_CLOSED')
+        self.assertEqual(usage['scope'], 'CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT')
+        self.assertTrue(usage['includes_concurrent_preparation'])
+        self.assertEqual(usage['work_unit_cost_status'], 'UNKNOWN')
+        self.assertIsNone(usage['work_unit_cpu_seconds'])
+        self.assertFalse(usage['ranking_eligible'])
+        self.assertGreater(usage['observed_process_cpu_seconds'], .009)
+        start = supply._read(self.root, usage['attempts'][0]['start'])
+        end = supply._read(self.root, usage['attempts'][0]['end'])
+        self.assertEqual(start['registration_record_id'], self.origin['record_id'])
+        self.assertEqual(end['start'], usage['attempts'][0]['start'])
+        self.assertEqual(end['outcome'], 'COMPLETE')
+        before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(self.run_block(lambda *a, **kw: self.fail('already decided')), final)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, before)
+
+    def test_result_append_recovery_retains_cost_and_immutable_member_evidence(self):
+        original = research.append_trial
+
+        def lost_append(root, name, value, **kwargs):
+            if value['state'] == 'RESULT':
+                raise OSError('RESULT append interrupted')
+            return original(root, name, value, **kwargs)
+
+        with patch.object(research, 'append_trial', side_effect=lost_append):
+            with self.assertRaisesRegex(OSError, 'RESULT append interrupted'):
+                self.run_block()
+        members = {p: p.read_bytes() for p in (self.base / 'members').iterdir()}
+        summary = (self.base / 'RESULT.json').read_bytes()
+        first = self.base / 'resource_attempts/000001.end.json'
+        self.assertTrue(first.is_file())
+        first_bytes = first.read_bytes()
+        first_cpu = json.loads(first_bytes)['process_cpu_seconds']
+        self.run_block(lambda *a, **kw: self.fail('durable members must not rerun'))
+        usage = self.result()['resource_usage']
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (2, 0))
+        self.assertGreaterEqual(usage['observed_process_cpu_seconds'], first_cpu)
+        self.assertEqual(first.read_bytes(), first_bytes)
+        self.assertEqual((self.base / 'RESULT.json').read_bytes(), summary)
+        self.assertEqual({p: p.read_bytes() for p in members}, members)
+
+    def test_dead_process_leaves_an_open_attempt_and_resumes_only_missing_members(self):
+        script = '''
+import json, os, sys
+from pathlib import Path
+from unittest.mock import patch
+from producer import generated_history_supply as s
+from producer import freqai_historical_run as h
+root=Path(sys.argv[1]); origin=json.loads(sys.argv[2]); base,plan=s._coarse_plan(root,origin)
+def evaluate(requests, *, emit, **kwargs):
+    trial=requests[0]['trial']
+    emit(trial,dict(candidate=trial,state='REJECT',trades=[],costs={'net_usdt':'0'}))
+    os._exit(23)
+with patch.object(h,'_build',side_effect=lambda root,trial,spec,**kw:dict(request={'trial':trial},cache=None,cache_port=0)), patch.object(s,'_configured_member',side_effect=lambda r:(r['trial'],{},'one-group')), patch.object(s.public_market_proxy_v1,'Server'), patch.object(s,'_evaluate_block',side_effect=evaluate):
+    s._coarse_result(root,origin,base,plan)
+'''
+        child = subprocess.run([sys.executable, '-B', '-c', script, str(self.root), json.dumps(self.origin)],
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(child.returncode, 23, child.stderr)
+        first_member = (self.base / 'members' / (self.trials[0] + '.json')).read_bytes()
+        seen = []
+
+        def resume(requests, **kwargs):
+            seen.extend(request['trial'] for request in requests)
+            self.evaluation(requests, **kwargs)
+
+        self.run_block(resume)
+        usage = self.result()['resource_usage']
+        self.assertEqual(seen, self.trials[1:])
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (1, 1))
+        self.assertEqual(usage['coverage'], 'GAPS')
+        self.assertIn('UNFINISHED_ATTEMPT', usage['gaps'])
+        self.assertIsNone(usage['attempts'][0]['end'])
+        self.assertIsNone(usage['work_unit_cpu_seconds'])
+        self.assertEqual((self.base / 'members' / (self.trials[0] + '.json')).read_bytes(), first_member)
+
+    def test_legacy_running_members_do_not_become_complete_cost_on_summary_recovery(self):
+        research.append_trial(self.root, self.name, dict(kind=supply.COARSE_KIND, state='RUNNING',
+            registration_record_id=self.origin['record_id']), correction_of=self.origin['record_id'])
+        for trial in self.trials:
+            value = dict(candidate=trial, state='REJECT', trades=[], costs={'net_usdt': '0'})
+            supply._coarse_seal(self.root, self.base / 'members' / (trial + '.json'), dict(
+                registration_record_id=self.origin['record_id'], value=value, sha256=supply.core.digest(value)))
+        self.run_block(lambda *a, **kw: self.fail('legacy members must not rerun'))
+        usage = self.result()['resource_usage']
+        self.assertEqual(usage['coverage'], 'GAPS')
+        self.assertIn('PRIOR_WORK_UNOBSERVED', usage['gaps'])
+        self.assertEqual(usage['work_unit_cost_status'], 'UNKNOWN')
+
+    def test_fixed_failure_keeps_the_attempt_endpoint(self):
+        def evaluate(*args, **kwargs):
+            raise supply._CoarseFrozenFailure('fixed-input')
+        final = self.run_block(evaluate)
+        self.assertEqual(final['result']['state'], 'FAILED')
+        usage = final['result']['resource_usage']
+        end = supply._read(self.root, usage['attempts'][0]['end'])
+        self.assertEqual(end['outcome'], 'FIXED_FAILURE')
+
+    def test_uncertain_exception_records_resources_without_ending_the_trial(self):
+        with self.assertRaisesRegex(InterruptedError, 'uncertain I/O'):
+            self.run_block(lambda *a, **kw: (_ for _ in ()).throw(InterruptedError('uncertain I/O')))
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
+        end = json.loads((self.base / 'resource_attempts/000001.end.json').read_bytes())
+        self.assertEqual(end['outcome'], 'INTERRUPTED')
+        self.run_block()
+        self.assertEqual(self.result()['resource_usage']['closed_attempts'], 2)
+
+    def test_resource_endpoint_write_failure_preserves_original_recovery(self):
+        seal = supply._coarse_seal
+
+        def no_endpoint(root, path, value):
+            if str(path).endswith('.end.json'):
+                raise OSError('resource endpoint unavailable')
+            return seal(root, path, value)
+
+        with patch.object(supply, '_coarse_seal', side_effect=no_endpoint):
+            with self.assertRaisesRegex(OSError, 'resource endpoint unavailable'):
+                self.run_block()
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
+        self.run_block(lambda *a, **kw: self.fail('completed members must not rerun'))
+        self.assertEqual(self.result()['resource_usage']['coverage'], 'GAPS')
+
+    def test_resource_directory_cannot_redirect_writes_outside_the_original_root(self):
+        with tempfile.TemporaryDirectory() as outside:
+            (self.base / 'resource_attempts').symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'continuing_path|continuing_symlink'):
+                self.run_block(lambda *a, **kw: self.fail('unsafe resource path'))
+            self.assertEqual(list(Path(outside).iterdir()), [])
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
 
 
 class NativeGeneratedSupply(unittest.TestCase):
@@ -112,6 +324,40 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(costs['commission_bps'], '14')
         self.assertEqual(costs['slippage_bps'], '1')
 
+    def test_external_volume_shape_reaches_original_ready_and_cost_binding(self):
+        campaign = supply._read(self.root, self.request['campaign'])
+        campaign['families'] = [dict(family_id='abnormal_volume_attention_adaptation',
+            source_ref='https://sites.duke.edu/sgervais/research/gervais-kaniel-mingelgrin-2001/',
+            expression=dict(op='gt', args=[dict(op='safe_div', args=[
+                dict(op='field', name='volume'),
+                dict(op='rolling_mean', duration='6h', args=[dict(op='field', name='volume')])]),
+                dict(op='const', type='ratio', value=2)]), parameter_grid={}, baseline='flat')]
+        self.request['campaign'] = self.pin(self.root / 'volume-campaign.json', campaign)
+        self.pin(self.root / supply.REQUEST, self.request)
+        # This uses the actual generator and original immutable registration
+        # path; synthetic data pins do not claim market or host execution.
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        self.assertEqual(origin['result']['state'], 'READY')
+        spec = origin['result']['spec']
+        self.assertEqual(spec['hypothesis'], 'abnormal_volume_attention_adaptation')
+        plan = supply._read(self.root, spec['inputs']['plan'])
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        self.assertEqual(candidate['source_ref'], campaign['families'][0]['source_ref'])
+        self.assertEqual(candidate['expression']['args'][0]['args'][0]['name'], 'volume')
+        settings, costs = history._generated_return(plan, origin['experiment_id'])
+        self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=2,
+                         signal_kind='volume_mean_ratio', end='2026-10-15T00:00:00Z'))
+        self.assertEqual(costs['commission_bps'], '14')
+        self.assertEqual(costs['slippage_bps'], '1')
+        self.assertEqual(costs['funding'], 'actual_signed')
+        # A different frozen threshold cannot borrow this trial or its plan.
+        changed = json.loads(json.dumps(candidate))
+        changed['expression']['args'][1]['value'] = 3
+        bad = dict(plan, generated_candidate=self.pin(self.root / 'changed-volume.json', changed))
+        with self.assertRaisesRegex(ValueError, 'historical_return_trial_binding'):
+            history._generated_return(bad, origin['experiment_id'])
+
     def test_native_candidate_original_retains_merged_source_attribution(self):
         from copy import deepcopy
         campaign = supply._read(self.root, self.request['campaign'])
@@ -134,6 +380,35 @@ class NativeGeneratedSupply(unittest.TestCase):
         settings, _ = history._generated_return(plan, origin['experiment_id'])
         self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=0,
                                        end='2026-10-15T00:00:00Z'))
+
+    def test_freezing_full_window_preserves_membership_for_the_native_reader(self):
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        plan = supply._read(self.root, origin['result']['spec']['inputs']['plan'])
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        self.assertTrue(candidate['dependency_membership_intervals'])
+        settings, _ = history._generated_return(plan, origin['experiment_id'])
+        self.assertNotIn('entry_windows_ms', settings)
+
+    def test_native_reader_rejects_missing_membership_even_with_fresh_file_pin(self):
+        universe = supply._read(self.root, self.request['universe'])
+        cutoff = "2026-10-10T08:30:00Z"
+        universe['events'].append(dict(universe['events'][0], eligible=False,
+                                      known_at="2026-10-09T00:00:00Z", effective_at=cutoff))
+        self.request['universe'] = self.pin(self.root/'cutoff-universe.json', universe)
+        self.pin(self.root/supply.REQUEST, self.request)
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        plan = supply._read(self.root, origin['result']['spec']['inputs']['plan'])
+        trial = origin['experiment_id']
+        settings, _ = history._generated_return(plan, trial)
+        self.assertEqual(settings['entry_windows_ms'][0][1], supply._screen_milliseconds(cutoff))
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        candidate.pop('dependency_membership_intervals')
+        plan['generated_candidate'] = self.pin(self.root/'omitted-membership.json', candidate)
+        plan['recipe_identity']['return_settings'].pop('entry_windows_ms')
+        with self.assertRaisesRegex(ValueError, 'historical_return_entry_membership_missing'):
+            history._generated_return(plan, trial)
 
     def automatic_fixture(self, *, survivors=1, starts=("01", "02")):
         """One declaration; data profiles are frozen inputs, not successor jobs."""
@@ -213,6 +488,184 @@ class NativeGeneratedSupply(unittest.TestCase):
                                        correction_of=running["record_id"])
         return research.append_trial(root, origin["experiment_id"], dict(binding, state="DECIDED", result=result["record_id"]),
                                      correction_of=result["record_id"])
+
+    def allocated_fixture(self):
+        space = self.automatic_fixture(starts=("01",))
+        request = supply._automatic_request(self.root, space, 0)
+        del request["automatic_space"], request["range_index"]
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        page = supply.generator.generate_page(campaign, universe, [], limit=1, scan_limit=1)
+        self.assertEqual(len(supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]), 2)
+        decision = dict(schema="research_allocation_decision/v1", policy="pilot",
+            criterion_id="fixture", work_unit="one_page", selected_arm_id="B",
+            rankings=[{"arm_id": "B"}], carried_unattempted_arms=["B"], unattempted_arms=[],
+            selected_page_limits=dict(candidates=1, scan=1),
+            pilot_budget=dict(max_candidates=1, max_scanned=1), scan_budget=dict(limit=1, scanned=1, remaining=0))
+        page["allocation"] = decision
+        previous = dict(schema=page["schema"], allocation=dict(decision, selected_arm_id=None,
+                        unattempted_arms=[{"arm_id": "B"}]))
+        request["allocation"] = dict(page=self.pin(self.root/"pilot.json", page),
+            previous=self.pin(self.root/"pilot-prior.json", previous), arm_previous=None)
+        self.pin(self.root/supply.REQUEST, request)
+        return request, page
+
+    def test_allocated_pilot_ready_preserves_one_coordinate_even_after_state_loss(self):
+        from producer import runtime_context_v1
+        request, page = self.allocated_fixture()
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            chain = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in chain], ["READY", "RUNNING", "RESULT", "DECIDED"])
+            self.assertEqual(chain[0]["result"]["members"], [page["candidates"][0]["trial_id"]])
+            _, ready = supply._coarse_plan(self.root, chain[0])
+            self.assertEqual(ready["cursor"]["cursor"], page["next_cursor"])
+            self.assertEqual(ready["cursor"]["allocation_page"], request["allocation"]["page"])
+            self.assertEqual(ready["cursor"]["scanned"], 1)
+            (self.root/supply.SCAN_STATE).unlink()
+            supply.refill(self.root)
+            supply.refill(self.root)
+            self.assertEqual(list(supply._coarse_scan(self.root)), chain)
+
+    def test_allocated_next_page_starts_from_same_arms_original_cursor(self):
+        from producer import runtime_context_v1
+        request, first = self.allocated_fixture()
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        second = supply.generator.generate_page(campaign, universe, [], cursor=first["next_cursor"], limit=1, scan_limit=1)
+        second["allocation"] = dict(first["allocation"], carried_unattempted_arms=[])
+        first_pin = request["allocation"]["page"]
+        following = dict(request, allocation=dict(page=self.pin(self.root/"second.json", second),
+                         previous=first_pin, arm_previous=first_pin))
+        request["successor_request"] = self.pin(self.root/"second-request.json", following)
+        self.pin(self.root/supply.REQUEST, request)
+
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            for _ in range(4):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual(json.loads((self.root/supply.REQUEST).read_bytes()), following)
+            accepted = [row for row in supply._coarse_scan(self.root) if row["result"]["state"] == "READY"]
+            self.assertEqual([row["result"]["scanned"] for row in accepted], [1, 2])
+            self.assertEqual([row["result"]["members"] for row in accepted],
+                [[first["candidates"][0]["trial_id"]], [second["candidates"][0]["trial_id"]]])
+
+    def test_native_allocation_source_publishes_two_pages_and_stops_at_shared_budget(self):
+        import loop
+        from producer import runtime_context_v1
+        space = self.automatic_fixture(starts=("01",))
+        original = supply._automatic_request(self.root, space, 0)
+        del original["automatic_space"], original["range_index"]
+        campaign = supply._read(self.root, original["campaign"])
+        universe = supply._read(self.root, original["universe"])
+        expected = supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]
+        self.assertEqual(len(expected), 2)
+        arm = self.pin(self.root/"arm.json", original)
+        source = self.pin(self.root/"source.json", dict(schema="native_pilot_pool/v1",
+            as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page",
+            seed=0, pilot_budget=dict(max_candidates=1,max_scanned=1), arms={"B":arm}, total_scan_budget=2))
+        self.pin(self.root/supply.REQUEST, {"allocation_source":source})
+
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            for _ in range(6):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            chain = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in chain],
+                             ["READY", "RUNNING", "RESULT", "DECIDED"] * 2)
+            self.assertEqual([chain[0]["result"]["members"], chain[4]["result"]["members"]],
+                             [[candidate["trial_id"]] for candidate in expected])
+            request = json.loads((self.root/supply.REQUEST).read_bytes())
+            self.assertEqual(supply._read(self.root, request["allocation_progress"])["scanned"], 2)
+            self.assertEqual(supply._read(self.root, request["allocation"]["page"])["allocation"]["scan_budget"]["scanned"], 1)
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
+            self.assertEqual(list(supply._coarse_scan(self.root)), chain)
+
+    def test_frozen_missing_data_scans_each_coordinate_once_after_publish_interruption(self):
+        from producer import runtime_context_v1
+        space = self.automatic_fixture(starts=("01",))
+        arm = supply._automatic_request(self.root, space, 0)
+        del arm["automatic_space"], arm["range_index"]
+        campaign = supply._read(self.root, arm["campaign"])
+        universe = supply._read(self.root, arm["universe"])
+        arm["universe"] = self.pin(self.root / "partial-universe.json", dict(universe, coverage="incomplete"))
+        source = self.pin(self.root / "pending-pool.json", dict(schema="native_pilot_pool/v1",
+            as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page",
+            seed=0, pilot_budget=dict(max_candidates=1, max_scanned=1), total_scan_budget=5,
+            arms={"B": self.pin(self.root / "pending-arm.json", arm)}))
+        pointer = self.root / supply.REQUEST
+        self.pin(pointer, {"allocation_source": source})
+        page_dir = self.root / "freeze/generated_spaces" / source["sha256"] / "allocation"
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            with patch.object(supply, "_activate_request", side_effect=OSError("pointer interrupted")):
+                with self.assertRaisesRegex(OSError, "pointer interrupted"):
+                    supply.refill(self.root)
+            self.assertEqual(json.loads(pointer.read_bytes()), {"allocation_source": source})
+            sealed = {path.name: path.read_bytes() for path in page_dir.glob("*.json")}
+            self.assertEqual(len(sealed), 2)
+            for scan in (1, 2):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+                progress = supply._read(self.root, json.loads(pointer.read_bytes())["allocation_progress"])
+                self.assertEqual(progress["scanned"], scan)
+                cursor = supply._allocation_cursor(supply._read(self.root, progress["arm_pages"]["B"]), "B")
+                self.assertEqual(cursor["next_index"] if cursor else None, 1 if scan == 1 else None)
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_EXHAUSTED")
+            self.assertEqual(list(supply._coarse_scan(self.root)), [])
+            self.assertEqual({name: (page_dir / name).read_bytes() for name in sealed}, sealed)
+
+    def test_allocated_page_replays_selected_limits_past_trailing_duplicates(self):
+        request, _ = self.allocated_fixture()
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        first, second = supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]
+        history = [{"trial_id": second["trial_id"], "status": "RESULT"}]
+        pool = dict(schema="research_allocation_pool/v1", as_of=campaign["source_cutoff"],
+            criterion_id="fixture", work_unit="one_page", policy="pilot", seed=0, observations=[],
+            pilot_budget=dict(max_candidates=2, max_scanned=2),
+            arms=[dict(arm_id="B", spec=campaign, universe=universe, cpu_seconds_per_unit=None)])
+        page = supply.allocation_rules.allocate_page(pool, lambda: iter(history), limit=2, scan_limit=2)
+        self.assertEqual([row["trial_id"] for row in page["candidates"]], [first["trial_id"]])
+        self.assertEqual(page["counts"]["duplicate_reused"], 1)
+        binding = dict(page=self.pin(self.root / "trailing-duplicate.json", page), previous=None, arm_previous=None)
+        checked, _ = supply._allocated_coarse_page(self.root, binding, campaign, universe, history, block_size=2)
+        self.assertEqual(checked, page)
+
+    def test_allocated_pilot_refuses_changed_proposal_budget_or_previous_before_ready(self):
+        from copy import deepcopy
+        from producer import runtime_context_v1
+        request, page = self.allocated_fixture()
+        budget, proposal = deepcopy(page), deepcopy(page)
+        budget["allocation"]["scan_budget"]["limit"] = 2
+        proposal["candidates"][0]["trial_id"] = "rg1_" + "b"*64
+        reasons = ("coarse_allocation_budget", "coarse_allocation_page_changed", "coarse_allocation_previous")
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            for num, (value, reason) in enumerate(zip((budget, proposal, page), reasons)):
+                changed = deepcopy(request)
+                changed["allocation"]["page"] = self.pin(self.root/f"invalid-{num}.json", value)
+                if num == 2:
+                    changed["allocation"]["previous"] = None
+                self.pin(self.root/supply.REQUEST, changed)
+                with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                    supply.refill(self.root)
+                self.assertEqual(list(supply._coarse_scan(self.root)), [])
 
     def test_automatic_ranges_register_next_before_empty_and_stream_one_global_U(self):
         from producer import runtime_context_v1
@@ -1069,6 +1522,49 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertNotIn(origin["experiment_id"], pending)
         new, = pending.values()
         self.assertNotEqual(new["result"]["scope"], origin["result"]["scope"])
+
+    def test_opt_in_screen_receipt_resumes_without_rebuilding_native_inputs(self):
+        request = dict(self.request, coarse={"block_size": 2, "screen_rejections": True})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        origin = supply._coarse_next(self.root, request, "a" * 64, "b" * 64, {}, campaign, universe)
+        base, plan = supply._coarse_plan(self.root, origin)
+        self.assertEqual(plan["screen_evaluator_sha256"], supply._screen_evaluator_sha256())
+        self.assertTrue(plan["members"])
+        file_hash = supply.core.file_hash
+
+        def changed_funding_reader(path):
+            if path == supply.research_funding_clock.__file__:
+                return "0" * 64
+            return file_hash(path)
+
+        with patch.object(supply.core, "file_hash", side_effect=changed_funding_reader):
+            with self.assertRaisesRegex(ValueError, "coarse_screen_evaluator_changed"):
+                supply._coarse_result(self.root, origin, base, plan)
+        self.assertEqual(supply._coarse_latest(self.root, origin)["result"]["state"], "READY")
+        self.assertFalse((base / "resource_attempts").exists())
+        for trial, spec in plan["members"].items():
+            path = base / "screened" / (trial + ".json")
+            verdict = dict(state="INSUFFICIENT", net_usdt="0", trades=0, clocks_sha256="1" * 64)
+            document = dict(schema="coarse_screen_receipt/v1", registration_record_id=origin["record_id"],
+                            trial=trial, plan_sha256=supply.core.digest(spec),
+                            evaluator_sha256=plan["screen_evaluator_sha256"], verdict=verdict)
+            supply._coarse_seal(self.root, path, document)
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b'"evaluator_sha256":"', b'"evaluator_sha256":"0', 1))
+        with patch.object(history, "_build") as prepare:
+            with self.assertRaisesRegex(ValueError, "coarse_screen_receipt_changed"):
+                supply._coarse_result(self.root, origin, base, plan)
+            self.assertFalse((base / "RESULT.json").exists())
+            path.write_bytes(original)
+            with patch.object(supply.core, "file_hash", side_effect=changed_funding_reader):
+                terminal = supply._coarse_result(self.root, origin, base, plan)
+            prepare.assert_not_called()
+        self.assertEqual(terminal["result"]["state"], "DECIDED")
+        result = json.loads((base / "RESULT.json").read_bytes())
+        self.assertEqual(result["members"], [])
+        self.assertEqual(result["advance"], [])
+        self.assertEqual({row["trial"] for row in result["screened"]}, set(plan["members"]))
 
     def test_coarse_prefix_reader_does_not_hold_the_original_append_lock(self):
         original = research.append_trial(self.root, "probe1", {"test": 1})

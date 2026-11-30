@@ -13,12 +13,14 @@ import json
 import multiprocessing
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from xml.sax.saxutils import escape
 import zipfile
 
@@ -106,6 +108,61 @@ class PublicFixture:
 
 
 class Acquisition(unittest.TestCase):
+    def test_closed_day_public_originals_resume_without_publishing_a_gap(self):
+        start = P.clock('2026-11-28T00:00:00Z')
+        end = start + 86_400_000
+        now = datetime(2026, 11, 29, 0, 0, 5, tzinfo=timezone.utc)
+        calls = []
+        gap = True
+
+        def market(url):
+            query = parse_qs(urlsplit(url).query)
+            symbol, = query['symbol']
+            self.assertEqual(query['startTime'], [str(start)])
+            self.assertEqual(query['endTime'], [str(end - 1)])
+            calls.append((symbol, urlsplit(url).path))
+            if urlsplit(url).path.endswith('/fundingRate'):
+                return P.canonical([dict(symbol=symbol, fundingTime=start+5, fundingRate='0.0001',
+                                         markPrice='100', rateType='Regular'),
+                                    dict(symbol=symbol, fundingTime=start+5, fundingRate='0.001',
+                                         markPrice='100', rateType='Special')])
+            hours = range(23 if gap and symbol=='SOLUSDT' else 24)
+            return P.canonical([[t,'100','101','99','100','0',t+3_600_000-1,'0',0,'0','0','0']
+                                for t in (start + h*3_600_000 for h in hours)])
+
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            result=P.collect_closed_day(root,'2026-11-28',['ETHUSDT','SOLUSDT'],read=market,now=now)
+            self.assertFalse(result['complete']);self.assertEqual(result['symbols']['SOLUSDT']['state'],'DEFERRED')
+            assets=root/'closed-days/2026-11-28'
+            self.assertFalse((assets/'SOLUSDT.json').exists())
+            eth=assets/'ETHUSDT.json'; original=eth.read_bytes()
+            gap=False;calls.clear()
+            result=P.collect_closed_day(root,'2026-11-28',['ETHUSDT','SOLUSDT'],read=market,now=now)
+            self.assertTrue(result['complete']);self.assertEqual([s for s,_ in calls],['SOLUSDT']*3)
+            self.assertEqual(eth.read_bytes(),original)
+            with self.assertRaisesRegex(ValueError,'pit_day_not_closed_utc'):
+                P.collect_closed_day(root,'2026-11-29',['ETHUSDT'],read=market,now=now)
+            self.assertEqual(json.loads(original)['originals']['fundingRate']['rows'],2)
+
+    def test_closed_day_venue_throttle_stops_other_symbols_and_preserves_delay(self):
+        now = datetime(2026, 11, 29, 0, 0, 5, tzinfo=timezone.utc)
+        calls = []
+
+        def throttle(url):
+            calls.append(url)
+            raise HTTPError(url, 429, 'limited', {'Retry-After': '600'}, None)
+
+        report = P.collect_closed_day(self.root, '2026-11-28', ['ETHUSDT', 'SOLUSDT'],
+                                      read=throttle, now=now)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(report['symbols'], {'ETHUSDT': {
+            'state': 'DEFERRED', 'kind': 'klines', 'error': 'HTTPError',
+            'http_status': 429, 'retry_after_seconds': 600,
+        }})
+        self.assertFalse(report['complete'])
+        self.assertFalse((self.root/'closed-days'/'2026-11-28').exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()/'inputs'
@@ -156,6 +213,104 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(out['pit_eligibility'], 'DEFER_NOT_FAILED')
         self.assertTrue(any('%E5' in url for url in self.source.calls))
 
+    def test_bounded_batches_keep_checkpoints_and_stop_on_new_retryable_failure(self):
+        self.discover()
+        keys = list(self.state()['tasks'])
+        missing = P.ARCHIVE + quote(keys[0]) + '.CHECKSUM'
+        interrupted = P.ARCHIVE + quote(keys[2]) + '.CHECKSUM'
+        self.source.failures[missing] = HTTPError(missing, 404, 'fixture missing', None, None)
+        self.source.failures[interrupted] = TimeoutError('fixture timed out')
+        first = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(first['batches'], [{'MISSING': 1, 'ACQUIRED': 1},
+                                           {'RETRYABLE_ERROR': 1, 'ACQUIRED': 1}])
+        before = self.state()['tasks']
+        self.assertEqual(first['tasks'], {'MISSING': 1, 'ACQUIRED': 2, 'RETRYABLE_ERROR': 1, 'PENDING': 5})
+        calls_before = self.source.calls.copy()
+        with self.assertRaisesRegex(ValueError, 'pit_retry_is_single_batch'):
+            P.collect(self.root, files=2, batches=2, retry=True, read=self.source.read)
+        self.assertEqual(self.source.calls, calls_before)
+
+        resumed = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(resumed['batches'], [{'ACQUIRED': 2}, {'ACQUIRED': 2}, {'ACQUIRED': 1}])
+        self.assertEqual(resumed['tasks'], {'MISSING': 1, 'ACQUIRED': 7, 'RETRYABLE_ERROR': 1})
+        after = self.state()['tasks']
+        for key in keys[:4]:
+            self.assertEqual(after[key], before[key])
+        self.assertTrue(all(self.source.calls[url] == count for url, count in calls_before.items()))
+        for key in keys:
+            checkpoint = self.root / 'receipts' / (P.digest(key.encode()) + '.json')
+            self.assertEqual(json.loads(checkpoint.read_bytes()), {'key': key, 'task': after[key]})
+
+    def test_multi_batch_run_owns_the_original_lock_between_commits(self):
+        self.discover()
+        collect_batch = P._collect_batch
+        checkpoints = []
+
+        def verify_lock(*args, **kwargs):
+            result = collect_batch(*args, **kwargs)
+            with self.assertRaises(BlockingIOError):
+                with P.locked(self.root):
+                    self.fail('another collector acquired the original lock mid-invocation')
+            checkpoints.append(result[0]['tasks']['ACQUIRED'])
+            return result
+
+        with patch.object(P, '_collect_batch', new=verify_lock):
+            before = P.digest((self.root/'manifest.json').read_bytes())
+            recorded = []
+            def record(report):
+                with self.assertRaises(BlockingIOError):
+                    with P.locked(self.root):
+                        self.fail('batch receipt was outside the collector lock')
+                recorded.append(report)
+            result = P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read, record=record)
+        self.assertEqual(checkpoints, [2, 4])
+        self.assertEqual(recorded, [result])
+        self.assertEqual(result['manifest_before_sha256'], before)
+        self.assertEqual(result['manifest_after_sha256'], P.digest((self.root/'manifest.json').read_bytes()))
+        with P.locked(self.root):
+            self.assertEqual(sum(task['state']=='PENDING' for task in self.state()['tasks'].values()), 5)
+            receipt = self.root/'runtime-state/PIT_LAST_COLLECT.json'
+            busy = subprocess.run([sys.executable, '-B', '-m', 'producer.pit_history',
+                                   '--root', str(self.root), 'collect', '--batches', '2',
+                                   '--host-receipt', str(receipt), '--host-attempt', 'a'*64],
+                                  cwd=ROOT, capture_output=True, text=True, timeout=5)
+        self.assertEqual(busy.returncode, 75)
+        self.assertEqual(busy.stderr.strip(), 'PIT_ACQUIRE_BUSY')
+        self.assertEqual(busy.stdout, '')
+        self.assertEqual(json.loads(receipt.read_text()), {'attempt':'a'*64, 'exit_code':75})
+
+    def test_host_budget_completes_a_market_before_spreading_to_all_funding(self):
+        self.discover()
+        snapshots = []
+
+        def record(report):
+            snapshots.append({(task['symbol'], task['kind']) for task in self.state()['tasks'].values()
+                              if task['state'] == 'ACQUIRED'})
+
+        first = P.collect(self.root, files=2, workers=2, batches=2,
+                          read=self.source.read, record=record)
+        self.assertEqual({kind for symbol, kind in snapshots[0] if symbol == 'BTCUSDT'},
+                         {'fundingRate', 'klines', 'markPriceKlines'})
+        self.assertEqual(len(snapshots[0]), 4)
+        second = P.collect(self.root, files=2, workers=2, batches=2,
+                           read=self.source.read, record=record)
+        self.assertEqual(second['manifest_before_sha256'], first['manifest_after_sha256'])
+        self.assertEqual(len(snapshots[1] - snapshots[0]), 4)
+        self.assertTrue(all(count == 1 for url, count in self.source.calls.items()
+                            if url.startswith(P.ARCHIVE)))
+
+    def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
+        raw = b'original public archive bytes'
+        path = self.root/'objects'/(P.digest(raw)+'.zip')
+        with patch.object(P.os, 'link', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            P.original(self.root, raw, '.zip')
+        self.assertFalse(path.exists())
+        self.assertEqual(P.pinned(P.original(self.root, raw, '.zip')), raw)
+        path.write_bytes(raw[:4])
+        with self.assertRaisesRegex(ValueError, 'pit_original_changed'):
+            P.original(self.root, raw, '.zip')
+        self.assertEqual(path.read_bytes(), raw[:4])
+
     def test_missing_and_checksum_failure_are_not_zero_funding_or_success(self):
         self.discover()
         first = next(iter(self.state()['tasks']))
@@ -176,6 +331,45 @@ class Acquisition(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'pin_changed'):
             P.export_native(self.root, ['BTC/USDT:USDT'])
 
+    def test_delisted_market_cutoff_uses_only_relevant_originals(self):
+        root = self.root.parent / 'delisted'
+        symbol = 'OLDUSDT'
+        pair = 'OLD/USDT:USDT'
+        P.initialize(root, '2025-01-30T00:00:00Z', '2025-02-02T00:00:00Z')
+        public = PublicFixture(symbols=(symbol,))
+        P.discover(root, requests=100, read=public.read)
+        manifest = root / 'manifest.json'
+        state = P.load_manifest(root)
+        delivery = P.clock('2025-01-30T09:00:00Z')
+        state['symbols'][symbol].update(contract_type='PERPETUAL',
+            current_metadata=dict(status='SETTLING', deliveryDate=delivery))
+        february = next(key for key, task in state['tasks'].items()
+                        if task['kind']=='fundingRate' and '2025-02' in key)
+        missing_url = P.ARCHIVE + february + '.CHECKSUM'
+        public.failures[missing_url] = HTTPError(missing_url, 404, 'after delivery', None, None)
+        P.atomic(manifest, state)
+        P.collect(root, files=6, read=public.read)
+
+        # Complete January inputs up to a terminal open must be independently
+        # readable even though the post-delivery funding archive is absent.
+        cutoff = delivery - 3600000
+        exported = P.export_native(root, [pair], cutoff_ms=cutoff)
+        raw = Path(exported['datadir']) / 'futures/OLD_USDT_USDT-1h-futures.json.gz'
+        rows = json.loads(gzip.decompress(raw.read_bytes()))
+        self.assertEqual(rows[-1], [cutoff, 100., 100., 100., 100., 0])
+        self.assertEqual(exported['pit_eligibility'], 'DEFER_NOT_FAILED')
+        original = P.load_manifest(root)
+        self.assertEqual(original['tasks'][february]['state'], 'MISSING')
+        for invalid in (delivery, delivery + 3600000, None):
+            with self.subTest(cutoff=invalid):
+                with self.assertRaisesRegex(ValueError, 'pit_native_beyond_recorded_delivery'):
+                    P.export_native(root, [pair], cutoff_ms=invalid)
+        january = next(task for task in original['tasks'].values()
+                       if task['kind']=='fundingRate' and task['state']=='ACQUIRED')
+        Path(january['selected']['path']).write_bytes(b'[]')
+        with self.assertRaisesRegex(ValueError, 'pit_pin_changed'):
+            P.export_native(root, [pair], cutoff_ms=cutoff)
+
     def test_killed_batch_uses_one_durable_receipt_and_no_duplicate_network_fetch(self):
         self.discover()
         writer = P.atomic
@@ -193,6 +387,47 @@ class Acquisition(unittest.TestCase):
         for url,count in calls.items():self.assertEqual(self.source.calls[url],count)
         self.assertEqual(sum(Path(c.args[0]).name=='manifest.json' for c in writes.call_args_list),1)
         self.assertEqual(len(list((self.root/'receipts').glob('*.json'))),9)
+
+    def test_parallel_reads_share_original_order_and_recovery(self):
+        self.discover()
+        keys = list(self.state()['tasks'])[:2]
+        checks = {P.ARCHIVE + key + '.CHECKSUM' for key in keys}
+        together = threading.Barrier(2)
+        checked = set()
+        owner = threading.get_ident()
+        written = []
+        writer = P.atomic
+
+        def read(url):
+            if url in checks and url not in checked:
+                checked.add(url)
+                together.wait(timeout=2)
+            return self.source.read(url)
+
+        def stop_after_first_receipt(path, value):
+            self.assertEqual(threading.get_ident(), owner)
+            writer(path, value)
+            if Path(path).parent.name == 'receipts':
+                written.append(value['key'])
+                raise KeyboardInterrupt('after receipt')
+
+        with patch.object(P, 'atomic', side_effect=stop_after_first_receipt):
+            with self.assertRaises(KeyboardInterrupt):
+                P.collect(self.root, files=2, workers=2, read=read)
+        self.assertEqual(checked, checks)
+        self.assertEqual(written, keys[:1])
+        first = P.ARCHIVE + keys[0]
+        before = self.source.calls.copy()
+        # The next read sees the committed first receipt despite the old
+        # manifest. A missing second archive keeps its own failure and count.
+        missing = P.ARCHIVE + keys[1] + '.CHECKSUM'
+        self.source.failures[missing] = HTTPError(missing, 404, 'fixture absent', None, None)
+        P.collect(self.root, files=2, workers=2, read=self.source.read)
+        state = self.state()['tasks']
+        self.assertEqual(self.source.calls[first], before[first])
+        self.assertEqual(self.source.calls[first + '.CHECKSUM'], before[first + '.CHECKSUM'])
+        self.assertEqual(state[keys[0]]['state'], 'ACQUIRED')
+        self.assertEqual((state[keys[1]]['state'], state[keys[1]]['attempts']), ('MISSING', 1))
 
     def test_mismatch_and_transport_error_can_retry_without_advancing_input_state(self):
         self.discover()
@@ -384,6 +619,173 @@ class Acquisition(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'native_template_contract'):
                 P.register_native(self.root,self.root/'runtime',template,hypothesis='INVALID',as_of='2026-01-02T00:00:00Z')
         self.assertFalse((self.root/'runtime/records/qfthin_research.jsonl').exists())
+
+    def test_archive_registration_cannot_replace_prepared_exact_funding(self):
+        template = self.template()
+        plan = json.loads(template.read_bytes())
+        plan['recipe_identity']['timerange'] = '20260201-20260228'
+        plan.update(warmup_bars=721, raw_funding_manifest={'sha256': 'a' * 64},
+                    backtest_valuation_grid=dict(start='2026-02-01T00:00:00Z',
+                        end='2026-02-28T00:00:00Z', step_seconds=86400))
+        template.write_bytes(P.canonical(plan))
+        runtime = self.root / 'runtime'
+        with self.assertRaisesRegex(ValueError, 'pit_archive_projection_has_no_exact_settlement_marks'):
+            P.register_native(self.root, runtime, template, hypothesis='exact funding input',
+                              as_of='2026-03-01T00:00:00Z')
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    def exact_funding_input(self):
+        self.root = Path(self.temp.name).resolve() / 'exact'
+        self.source = PublicFixture(('BTCUSDT', 'OLDUSDT'))
+        P.initialize(self.root, '2025-01-01T00:00:00Z', '2025-02-04T00:00:00Z')
+        self.discover()
+        P.collect(self.root, files=100, read=self.source.read)
+        template = self.template()
+        plan = json.loads(template.read_bytes())
+        first_iso, last_iso = '2025-02-01T00:00:00Z', '2025-02-03T00:00:00Z'
+        first, last = map(P.clock, (first_iso, last_iso))
+        hour = 3_600_000
+        runtime = self.root / 'runtime'
+        data = runtime / 'records' / 'exact-input'
+        (data / 'futures').mkdir(parents=True)
+        data_files, sources = {}, {}
+        for pair in plan['recipe_identity']['pairs']:
+            market = pair.split('/')[0]
+            name = market + '_USDT_USDT-1h-'
+            def store(suffix, rows):
+                path = data / 'futures' / (name + suffix + '.json.gz')
+                raw = gzip.compress(P.canonical(rows), mtime=0)
+                path.write_bytes(raw)
+                data_files[path.name] = dict(bytes=len(raw), sha256=P.digest(raw))
+            for suffix, seed in (('futures', N.PANEL_WARMUP_BARS), ('mark', 24)):
+                series = [[t, 100., 110., 90., 101., 5.] for t in range(first - seed * hour, last, hour)]
+                store(suffix, [*series, [last, 100., 100., 100., 100., 0]])
+            funding_hours = list(range(first - 24 * hour, last + 1, 8 * hour))
+            store('funding_rate', [[t, .0001] for t in funding_hours])
+            relative = f'public-funding/{market}USDT/{funding_hours[0]}.json'
+            page = data / relative
+            page.parent.mkdir(parents=True)
+            rows = [dict(symbol=market+'USDT', fundingTime=t+15, fundingRate='0.0001',
+                         markPrice='100', rateType='Regular') for t in funding_hours]
+            page.write_bytes(P.canonical(rows))
+            sources[name+'funding_rate.json'] = dict(verified_original_events=True, rows=len(rows),
+                event_count=len(rows), event_identity='SYMBOL_TIME_RATE_TYPE_V1', start_ms=funding_hours[0],
+                end_ms=last+16, rate_types=['Regular'], raw_replay_required=False,
+                pages=[dict(path=relative, bytes=page.stat().st_size, sha256=P.digest(page.read_bytes()), rows=len(rows))])
+        manifest = data / 'MANIFEST.json'
+        manifest.write_bytes(P.canonical(dict(download_receipt=dict(funding_completion=sources))))
+        pin = dict(path=str(manifest), bytes=manifest.stat().st_size, sha256=P.digest(manifest.read_bytes()))
+        plan.update(warmup_bars=N.PANEL_WARMUP_BARS, raw_funding_manifest=pin, datadir=str(data),
+                    data_files=data_files, backtest_valuation_grid=dict(start=first_iso, end=last_iso, step_seconds=86400))
+        plan['source_files']['producer/research_funding_clock.py'] = dict(
+            bytes=(ROOT/'producer/research_funding_clock.py').stat().st_size,
+            sha256=P.digest((ROOT/'producer/research_funding_clock.py').read_bytes()))
+        plan['recipe_identity'].update(timerange='20250201-20250203', raw_funding_manifest_sha256=pin['sha256'],
+            funding_interval_hours={pair:8 for pair in plan['recipe_identity']['pairs']},
+            data_sha256={key: row['sha256'] for key, row in data_files.items()})
+        template.write_bytes(P.canonical(plan))
+        return template, runtime, dict(hypothesis='exact archived test input', as_of='2025-02-04T00:00:00Z')
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_prepared_exact_funding_registers_once_without_reprojecting(self):
+        template, runtime, args = self.exact_funding_input()
+        source = template.read_bytes()
+        first = P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
+        self.assertEqual(first['qualification'], 'NOT_GRANTED')
+        self.assertEqual(first['settlement_mark'], 'PINNED_FUNDING_PAGE_ONLY')
+        self.assertEqual(first['archive_checked'], ['candle_rows', 'funding_time_ms', 'funding_rate'])
+        spec = self.origin_spec(runtime, first)
+        self.assertEqual(N.pinned(spec['inputs']['plan'], limit=500000).read_bytes(), source)
+        self.assertFalse((self.root / 'native').exists())
+        history = F._core_supply(runtime).journal_rows(runtime / 'records/qfthin_research.jsonl')
+        self.assertEqual(len(list(history)), 1)
+
+    def test_exact_registration_refuses_caller_claim_of_acquisition(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['pit_acquisition'] = {'qualification': 'PIT_VERIFIED'}
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_template_acquisition_claim'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_variable_funding_archive_must_match_the_acquired_object(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['recipe_identity']['funding_interval_hours']['BTC/USDT:USDT'] = 'ARCHIVE_EXACT'
+        manifest_path = Path(plan['raw_funding_manifest']['path'])
+        manifest = json.loads(manifest_path.read_bytes())
+        stream = manifest['download_receipt']['funding_completion']['BTC_USDT_USDT-1h-funding_rate.json']
+        state = P.load_manifest(self.root)
+        acquired = [task['originals']['archive'] for key, task in sorted(state['tasks'].items())
+                    if task['kind'] == 'fundingRate' and task['symbol'] == 'BTCUSDT']
+
+        def freeze(change):
+            pins = []
+            for month, pin in enumerate(acquired, 1):
+                relative = f'public-funding/BTCUSDT/BTCUSDT-fundingRate-2025-{month:02d}.zip'
+                copy = manifest_path.parent / relative
+                copy.write_bytes(P.pinned(pin))
+                if change:
+                    with zipfile.ZipFile(copy, 'a') as archive:
+                        archive.comment = b'different ZIP with identical settlement values'
+                pins.append(dict(path=relative, bytes=copy.stat().st_size, sha256=P.digest(copy.read_bytes())))
+            stream['official_settlement_archives'] = pins
+            raw = P.canonical(manifest)
+            manifest_path.write_bytes(raw)
+            plan['raw_funding_manifest'].update(bytes=len(raw), sha256=P.digest(raw))
+            plan['recipe_identity']['raw_funding_manifest_sha256'] = P.digest(raw)
+            template.write_bytes(P.canonical(plan))
+
+        freeze(change=True)
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_archive_changed:BTCUSDT'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+        freeze(change=False)
+        first = P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
+        self.assertEqual(first['state'], 'READY')
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_funding_plan_with_rehashed_changed_candle_is_rejected(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        name = 'BTC_USDT_USDT-1h-futures.json.gz'
+        path = Path(plan['datadir']) / 'futures' / name
+        rows = json.loads(gzip.decompress(path.read_bytes()))
+        rows[0][4] = 102.
+        raw = gzip.compress(P.canonical(rows), mtime=0)
+        path.write_bytes(raw)
+        plan['data_files'][name] = dict(bytes=len(raw), sha256=P.digest(raw))
+        plan['recipe_identity']['data_sha256'][name] = P.digest(raw)
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_candles_differ:BTCUSDT:klines'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_funding_rejects_clock_drift_with_unchanged_hourly_projection(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        manifest = Path(plan['raw_funding_manifest']['path'])
+        original = json.loads(manifest.read_bytes())
+        pin = original['download_receipt']['funding_completion']['BTC_USDT_USDT-1h-funding_rate.json']['pages'][0]
+        page = manifest.parent / pin['path']
+        events = json.loads(page.read_bytes())
+        events[1]['fundingTime'] += 2
+        raw = P.canonical(events)
+        page.write_bytes(raw)
+        pin.update(bytes=len(raw), sha256=P.digest(raw))
+        raw = P.canonical(original)
+        manifest.write_bytes(raw)
+        plan['raw_funding_manifest'].update(bytes=len(raw), sha256=P.digest(raw))
+        plan['recipe_identity']['raw_funding_manifest_sha256'] = P.digest(raw)
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_settlement_differs:BTCUSDT'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_full_fixture_uses_existing_ready_reader_and_reuses_registration(self):

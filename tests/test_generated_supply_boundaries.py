@@ -5,6 +5,7 @@ are fixture-controlled. Pins, generator IDs, journals, CAS, quota recovery and
 cursor writes are the actual implementation. These are not throughput or
 economic measurements. expectedFailure names an open requirement, not a pass.
 """
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import gzip
@@ -757,13 +758,14 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), request)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
-    def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False, preheat_days=1):
+    def archive_source(self, first, last, *, gap=False, missing_mark=False, missing_market_file=False,
+                       legacy_terminal=False, preheat_days=1, market="BTCUSDT"):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
         begin_ms = int((start - timedelta(days=preheat_days)).timestamp()) * 1000
         end_ms = int(end.timestamp()) * 1000
-        asset = "BTC_USDT_USDT-1h-"
+        asset = market.removesuffix("USDT") + "_USDT_USDT-1h-"
         raw = {f"{asset}{kind}.json": supply.core.canonical(
             [[at, 100, 110, 90, 104, 20] for at in range(begin_ms, end_ms, hour)
              if not (gap and kind == "futures" and at == begin_ms + 26 * hour)]) + b"\n"
@@ -771,6 +773,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         fund = [[at, .0001] for at in range(begin_ms, end_ms, 8 * hour)]
         funding_name = f"{asset}funding_rate.json"
         raw[funding_name] = supply.core.canonical(fund) + b"\n"
+        if missing_market_file:
+            del raw[f"{asset}mark.json"]
         identity = dict(timerange=f"{first}-{last}", files={
             name: dict(bytes=len(body), sha256=sha256(body).hexdigest()) for name, body in raw.items()})
         if preheat_days > 1:
@@ -780,11 +784,11 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         (base / "futures").mkdir(parents=True)
         for name, body in raw.items():
             (base / "futures" / name).write_bytes(body)
-        page_name = f"public-funding/BTCUSDT/{begin_ms}.json"
+        page_name = f"public-funding/{market}/{begin_ms}.json"
         page_times = [at for at, _ in fund]
         if legacy_terminal:
             page_times.append(end_ms)
-        page = self.fixture.pin(base / page_name, [dict(symbol="BTCUSDT", fundingTime=at,
+        page = self.fixture.pin(base / page_name, [dict(symbol=market, fundingTime=at,
             fundingRate="0.0001", markPrice=None if missing_mark and at == fund[0][0] else "100") for at in page_times])
         return self.fixture.pin(base / "MANIFEST.json", dict(version=version, identity=identity,
             download_receipt={"funding_completion": {funding_name: dict(verified_original_events=True,
@@ -803,6 +807,460 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             exit_buffer_days=3, block_size=2)
         self.fixture.pin(path, config)
         return path
+
+    def test_appended_archive_keeps_cursor_and_only_opens_new_window(self):
+        old, _, _ = self.ended_declaration()
+        original = self.archive_source("20261001", "20261015")
+        added = self.archive_source("20261018", "20261102")
+        path = self.archive_policy(old, [original])
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+            research.run_registered_batch(self.root, [pending["experiment_id"]])
+        self.assertEqual(self.drive(), [None] * 20)
+        journal = self.root / "records/qfthin_research.jsonl"
+        settled = journal.read_bytes()
+        old_origins = self.origins()
+        config = supply.core.load(path)
+        config["generated_archive_supply"]["sources"].append(added)
+        self.fixture.pin(path, config)
+
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [added])
+        request = supply.core.load(self.root / supply.REQUEST)
+        self.assertEqual(supply._read(self.root, request["automatic_space"])["archive_slot"]["index"], 1)
+        self.drive()
+        current = self.origins()
+        self.assertEqual(current[:-1], old_origins)
+        new_members = set(current[-1]["result"]["members"])
+        self.assertEqual(len(new_members), 2)
+        self.assertFalse(new_members.intersection(
+            member for row in old_origins for member in row["result"]["members"]))
+        self.assertTrue(journal.read_bytes().startswith(settled))
+
+    def stage_native_publication(self, pin, previous, *, commit=True, exact_funding=True, reviewed=True):
+        import input_versions as inputs
+        source = supply._read(self.root, pin)
+        identity = dict(source["identity"], native_profile=inputs.NATIVE_PROFILE,
+                        previous_input_version=previous)
+        if reviewed:
+            identity["reviewed_profile_order"] = ["1" * 64]
+        plan_identity = {key: value for key, value in identity.items() if key != "files"}
+        plan_id = supply.core.digest(plan_identity)
+        plan = {"identity": plan_identity, "plan_id": plan_id}
+        version = supply.core.digest(identity)
+        receipt = dict(source["download_receipt"], plan_id=plan_id, execution_id=plan_id + "-0001",
+                       status="EXITED", exit_code=0, engine_version="2026.10", resource_stop=None)
+        if not exact_funding:
+            receipt.pop("funding_completion")
+        new = inputs.version_path(self.root, version, native=True)
+        Path(pin["path"]).parent.rename(new)
+        published = self.fixture.pin(new / "MANIFEST.json",
+                                     dict(identity=identity, version=version, download_receipt=receipt))
+        intent = self.root / ("state/input_download/" + plan_id + ".publish.json")
+        self.fixture.pin(intent, dict(version=version, manifest_sha256=published["sha256"]))
+        self.fixture.pin(intent.with_name(receipt["execution_id"] + ".receipt.json"), receipt)
+        if commit:
+            inputs._adopt(self.root, plan, version)
+        return published, plan, version, intent
+
+    def test_committed_native_publications_continue_unchanged_archive_in_order(self):
+        import input_versions as inputs
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        file = self.archive_policy(old, [first])
+        config = file.read_bytes()
+        def settle_generated_work():
+            self.drive()
+            pending = research.next_registered_evaluation(self.root)
+            if pending is not None:
+                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                    research.run_registered_batch(self.root, [pending["experiment_id"]])
+        settle_generated_work()
+        prior = self.origins()
+        self.assertEqual(self.drive(), [None] * 20)
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        a, plan, ver, _ = self.stage_native_publication(
+            self.archive_source("20261001", "20261102"), base, commit=False)
+        self.assertEqual(self.drive(), [None] * 20)
+        inputs._adopt(self.root, plan, ver)
+        gap, _, newer, _ = self.stage_native_publication(
+            self.archive_source("20260910", "20260925"), ver, exact_funding=False)
+        b, _, _, _ = self.stage_native_publication(self.archive_source("20261001", "20261119"), newer)
+        # An older node can have valid publications and an exhausted archive
+        # before it gets an explicit publication base. Refill consumes them
+        # without waiting for another publication or changing the old cursor first.
+        supply.core.observe(self.root, input_update={"state": "WAIT_INPUT"},
+                            native_input_publication_base=None)
+        cursor_before_refill = supply.core.load(self.root / supply.REQUEST)
+        preceding_space = supply._read(self.root, cursor_before_refill["automatic_space"])
+        policy = supply.core.load(file)["generated_archive_supply"]
+        self.assertIsNone(supply._archive_slot(policy, preceding_space))
+        self.assertEqual(len(inputs.committed_native_inputs(self.root)), 3)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            settle_generated_work()
+            settle_generated_work()
+        self.assertEqual([call.args[1] for call in read.call_args_list], [a, gap, b])
+        self.assertEqual([(call.args[5].strftime("%Y%m%d"), call.args[6].strftime("%Y%m%d"))
+                          for call in read.call_args_list if call.args[1] != gap],
+                         [("20261012", "20261030"), ("20261030", "20261116")])
+        req = supply.core.load(self.root / supply.REQUEST)
+        slot = supply._read(self.root, req["automatic_space"])["archive_slot"]
+        self.assertEqual(slot["index"], 3)
+        skipped = self.root / "records/native-generated-archive" / slot["policy_sha256"] / "2/UNAVAILABLE.json"
+        self.assertEqual(supply.core.load(skipped)["reason"], "MISSING_PINNED_FUNDING_ORIGINALS")
+        observed = self.origins()
+        self.assertEqual(observed[:-2], prior)
+        self.assertEqual(len({candidate for row in observed for candidate in row["result"]["members"]}),
+                         sum(len(row["result"]["members"]) for row in observed))
+        self.assertEqual(file.read_bytes(), config)
+        self.assertEqual(self.drive(), [None] * 20)
+        before = (self.root / supply.REQUEST).read_bytes()
+        supply.core.observe(self.root, native_input_publication_base=None)
+        self.assertEqual(inputs.committed_native_inputs(self.root), [(a, "20261001-20261102"),
+            (gap, "20260910-20260925"), (b, "20261001-20261119")])
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
+    def add_committed_market_metadata(self, path):
+        fixed = supply.core.load(path)
+        existing = fixed["generated_archive_supply"]["markets"]["BTCUSDT"]
+        template = supply._read(self.root, existing["template"])
+        folder = self.root / "new-market-public"
+        listing = dict(symbol="BNBUSDT", contractType="PERPETUAL", quoteAsset="USDT", marginAsset="USDT",
+                       status="TRADING", onboardDate=1, deliveryDate=4133404800000)
+        meta = self.fixture.pin(folder / "exchangeInfo.json", {"symbols": [listing]})
+        plan = "e" * 64
+        ledger = self.fixture.pin(folder / "ledger.json", dict(schema_version=1, plan_id=plan,
+            max_new_bytes=2_000_000_000, charged_new_bytes=meta["bytes"],
+            cache={key: meta[key] for key in ("bytes", "sha256")}))
+        freeze = self.fixture.pin(folder / "FREEZE.json", dict(plan_id=plan, metadata_sha256=meta["sha256"],
+                                                               endpoint=supply.public_market_proxy_v1.ENDPOINT))
+        template.update(public_cache_dir=str(folder), public_freeze=freeze["path"],
+                        public_freeze_sha256=freeze["sha256"], public_ledger_sha256=ledger["sha256"],
+                        base_config={"exchange": {"pair_whitelist": ["BTC/USDT:USDT"]}})
+        template["recipe_identity"]["public_metadata_sha256"] = meta["sha256"]
+        existing["template"] = self.fixture.pin(self.root / "market-template.json", template)
+        self.fixture.pin(path, fixed)
+        return fixed
+
+    def settle_archive_evaluation(self):
+        self.drive()
+        work = research.next_registered_evaluation(self.root)
+        if work is not None:
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                research.run_registered_batch(self.root, [work["experiment_id"]])
+
+    def test_committed_new_market_continues_exhausted_archive_without_rewriting_prefix(self):
+        import input_versions as inputs
+
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        path = self.archive_policy(old, [first])
+        fixed = self.add_committed_market_metadata(path)
+
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [None] * 20)
+        before = self.origins()
+        predecessor = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=predecessor)
+        independent = self.archive_source("20261001", "20261015", market="BNBUSDT")
+        publication, publication_plan, version, _ = self.stage_native_publication(
+            independent, predecessor, commit=False)
+        self.assertEqual(self.drive(), [None] * 20)
+        inputs._adopt(self.root, publication_plan, version)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        request = supply.core.load(self.root / supply.REQUEST)
+        expanded = supply._read(self.root, request["automatic_space"])
+        profile = expanded["profiles"][0]
+        self.assertEqual(set(profile["templates"]), {"BNBUSDT"})
+        self.assertEqual(supply.core.load(Path(profile["data_snapshot"]["source_ref"]))["source"], publication)
+        legacy = fixed["generated_archive_supply"]
+        self.assertEqual(expanded["archive_slot"]["policy_sha256"], supply.core.digest(legacy))
+        self.assertEqual(expanded["archive_slot"]["next_index"], 1)
+        marker = Path(profile["data_snapshot"]["source_ref"]).with_name("MARKET_COMPLETED.json")
+        self.assertFalse(marker.exists())
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual(supply.core.load(marker)["space_sha256"], request["automatic_space"]["sha256"])
+        self.assertEqual(self.origins()[:len(before)], before)
+        self.assertGreater(len(self.origins()), len(before))
+        self.assertEqual(supply.core.load(path), fixed)
+
+    def test_committed_market_runs_while_unrelated_fixed_window_is_reserved(self):
+        self.check_committed_market_during_reservation(
+            new_window=("20261018", "20261101"), preheat_days=1,
+            reserved=["2026-10-10T00:00:00Z", "2026-10-11T00:00:00Z"],
+            expected_cursor=2)
+
+    def test_committed_market_runs_when_every_fixed_slot_is_still_reserved(self):
+        self.check_committed_market_during_reservation(
+            new_window=("20261001", "20261015"), preheat_days=4,
+            reserved=["2026-09-28T00:00:00Z", "2026-09-29T00:00:00Z"],
+            expected_cursor=None)
+
+    def check_committed_market_during_reservation(self, *, new_window, preheat_days, reserved, expected_cursor):
+        old, _, prefix = self.ended_declaration()
+        prior = self.archive_source("20261001", "20261015", preheat_days=preheat_days)
+        path = self.archive_policy(old, [prior])
+        fixed = self.add_committed_market_metadata(path)
+        fixed["sealed_interval_utc"] = reserved
+        self.fixture.pin(path, fixed)
+        self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        predecessor = Path(prior["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=predecessor)
+        new_market = self.archive_source(*new_window, market="BNBUSDT")
+        publication, _, _, _ = self.stage_native_publication(new_market, predecessor)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as payload:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertNotIn(prior, [call.args[1] for call in payload.call_args_list])
+        pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        space = supply._read(self.root, pin)
+        if expected_cursor is None:
+            self.assertNotIn("archive_slot", space)
+        else:
+            self.assertEqual(space["archive_slot"]["next_index"], expected_cursor)
+            self.assertEqual(space["archive_slot"]["reserved_waits"], {"0": "/".join(reserved)})
+        profile, = space["profiles"]
+        self.assertEqual(set(profile["templates"]), {"BNBUSDT"})
+        archive = Path(profile["data_snapshot"]["source_ref"])
+        self.assertEqual(supply.core.load(archive)["source"], publication)
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        self.assertEqual(supply.core.load(archive.with_name("MARKET_COMPLETED.json"))["space_sha256"], pin["sha256"])
+
+        del fixed["sealed_interval_utc"]
+        self.fixture.pin(path, fixed)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as payload:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in payload.call_args_list], [prior])
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(prefix))
+        self.assertEqual(len(self.origins()), 3)
+
+    def test_first_new_publication_preserves_recovered_prefix_and_rejects_partial_proof(self):
+        import input_versions as inputs
+        _, base_plan, base, base_intent = self.stage_native_publication(
+            self.archive_source("20260901", "20260919"), "2" * 64, commit=False, reviewed=False)
+        base_intent.unlink()
+        base_intent.with_name(base_plan["plan_id"] + "-0001.receipt.json").unlink()
+        supply.core.observe(self.root, input_version_current=base)
+        source, plan, version, intent = self.stage_native_publication(
+            self.archive_source("20261001", "20261015"), base)
+        supply.core.observe(self.root, native_input_publication_base=None)
+        state = self.root / "state/continuation.json"
+        before = state.read_bytes()
+        receipt = intent.with_name(plan["plan_id"] + "-0001.receipt.json")
+        original = receipt.read_bytes()
+        receipt.unlink()
+        with self.assertRaisesRegex(ValueError, "native_input_publication_originals"):
+            inputs.committed_native_inputs(self.root)
+        self.assertEqual(state.read_bytes(), before)
+        receipt.write_bytes(original)
+        self.assertEqual(inputs.committed_native_inputs(self.root), [(source, "20261001-20261015")])
+        self.assertEqual(state.read_bytes(), before)
+        successor, _, _, _ = self.stage_native_publication(
+            self.archive_source("20261021", "20261107"), version)
+        self.assertEqual(supply.core.load(state)["native_input_publication_base"], base)
+        self.assertEqual(inputs.committed_native_inputs(self.root),
+                         [(source, "20261001-20261015"), (successor, "20261021-20261107")])
+        # Losing all three files for an interior reviewed publication must
+        # not convert that member into a legacy boundary.
+        supply.core.observe(self.root, native_input_publication_base=None)
+        preimage = self.root / "records/native-input-adoption" / plan["plan_id"] / "continuation.before.json"
+        for path in (receipt, intent, preimage):
+            path.unlink()
+        before = state.read_bytes()
+        with self.assertRaisesRegex(ValueError, "native_input_publication_originals"):
+            inputs.committed_native_inputs(self.root)
+        self.assertEqual(state.read_bytes(), before)
+        current = supply.core.load(state)["input_version_current"]
+        _, pending, pending_version, _ = self.stage_native_publication(
+            self.archive_source("20261111", "20261124"), current, commit=False)
+        with self.assertRaisesRegex(ValueError, "native_input_publication_originals"):
+            inputs._adopt(self.root, pending, pending_version)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertFalse((preimage.parent.parent / pending["plan_id"] / preimage.name).exists())
+
+    def test_corrupt_native_publication_intent_does_not_move_archive_pointer(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        self.archive_policy(old, [first])
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        if pending is not None:
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                research.run_registered_batch(self.root, [pending["experiment_id"]])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        _, _, version, intent = self.stage_native_publication(
+            self.archive_source("20261018", "20261102"), base)
+        supply.core.observe(self.root, native_input_publication_base=None)
+        before = (self.root / supply.REQUEST).read_bytes()
+        self.fixture.pin(intent, dict(version=version, manifest_sha256="0" * 64))
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}) as lookup:
+            self.assertIsNone(supply.refill(self.root))
+        lookup.assert_called_once_with(self.root)
+        with self.assertRaisesRegex(ValueError, "native_input_publication_intent"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
+    def test_unclosed_publication_cannot_reorder_the_archive_prefix(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        config = self.archive_policy(old, [first])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        _, _, future, _ = self.stage_native_publication(self.archive_source("20990101", "20990114"), base)
+        self.stage_native_publication(self.archive_source("20261018", "20261102"), future)
+        policy = supply.core.load(config)["generated_archive_supply"]
+        with self.assertRaisesRegex(ValueError, "coarse_published_archive_not_closed"):
+            supply._published_archive_sources(self.root, policy, {})
+
+    def test_same_window_publication_recovers_only_the_unavailable_archive_slot(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        config = self.archive_policy(old, [first])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        missing, _, version, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101", missing_market_file=True), base)
+
+        def settle():
+            self.drive()
+            pending = research.next_registered_evaluation(self.root)
+            if pending is not None:
+                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                    research.run_registered_batch(self.root, [pending["experiment_id"]])
+
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        policy = supply.core.load(config)["generated_archive_supply"]
+        original_archive = dict(policy, sources=[first, missing])
+        receipt = (self.root / "records/native-generated-archive"
+                   / supply.core.digest(original_archive) / "1/UNAVAILABLE.json")
+        before = receipt.read_bytes()
+        self.assertEqual(json.loads(before)["reason"], "MISSING_PINNED_MARKET_FILES")
+        repaired_receipt = receipt.with_name("REPAIRED.json")
+        journal = self.root / "records/qfthin_research.jsonl"
+        prefix = journal.read_bytes()
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        old_origins = self.origins()
+
+        _, _, same_complete, _ = self.stage_native_publication(
+            self.archive_source("20261001", "20261015", preheat_days=2), version)
+        bad, _, same_bad, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101", missing_mark=True), same_complete)
+        fixed, _, same_fixed, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101"), same_bad)
+        later, _, _, _ = self.stage_native_publication(
+            self.archive_source("20261104", "20261119"), same_fixed)
+        reserved = {"20261108-20261109": (
+            datetime(2026, 11, 8, tzinfo=timezone.utc), datetime(2026, 11, 9, tzinfo=timezone.utc))}
+        atomic = supply.core.atomic
+
+        def interrupted(path, value):
+            if path == self.root / supply.REQUEST:
+                raise OSError("repair pointer interrupted")
+            return atomic(path, value)
+
+        with patch.object(supply.paths, "research_reserved_windows", return_value=reserved), \
+             patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read, \
+             patch.object(supply.core, "atomic", side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, "repair pointer interrupted"):
+                supply.refill(self.root)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [bad, fixed])
+        self.assertEqual(receipt.read_bytes(), before)
+        self.assertFalse(repaired_receipt.exists())
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+        self.assertEqual(journal.read_bytes(), prefix)
+
+        with patch.object(supply.paths, "research_reserved_windows", return_value=reserved):
+            with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual([call.args[1] for call in read.call_args_list], [fixed])
+            pointer = supply.core.load(self.root / supply.REQUEST)
+            repaired = supply._read(self.root, pointer["automatic_space"])
+            extended = dict(policy, sources=[first, missing, later])
+            self.assertEqual(repaired["archive_slot"], dict(policy_sha256=supply.core.digest(extended),
+                index=1, next_index=3, reserved_waits={"2": next(iter(reserved))}, published_inputs=True))
+            self.assertFalse(repaired_receipt.exists())
+            settle()
+            self.assertEqual(len(self.origins()), len(old_origins)+1)
+            self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        mark = repaired_receipt.read_bytes()
+        self.assertEqual(json.loads(mark)["space_sha256"], pointer["automatic_space"]["sha256"])
+
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [later])
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual(self.origins()[:len(old_origins)], old_origins)
+        self.assertEqual(len(self.origins()), len(old_origins)+2)
+        self.assertTrue(journal.read_bytes().startswith(prefix))
+        self.assertEqual(receipt.read_bytes(), before)
+        self.assertEqual(repaired_receipt.read_bytes(), mark)
+
+    def test_appended_archive_uses_original_unavailable_receipt(self):
+        old, _, _ = self.ended_declaration()
+        valid = self.archive_source("20261001", "20261015")
+        missing = self.archive_source("20261018", "20261102", missing_mark=True)
+        later_gap = self.archive_source("20261104", "20261120", gap=True)
+        added = self.archive_source("20260901", "20260915")
+        policy = supply.core.load(self.archive_policy(old, [valid, missing]))["generated_archive_supply"]
+        scope = "a" * 64
+        previous = supply._next_archive_space(self.root, policy, {}, scope)
+        self.assertIsNone(supply._next_archive_space(self.root, policy, previous, scope))
+        old_path = (self.root / "records/native-generated-archive" /
+                    supply.core.digest(policy) / "1/UNAVAILABLE.json")
+        receipt = old_path.read_bytes()
+        changed_receipt = dict(json.loads(receipt), source_sha256=added["sha256"])
+        old_path.write_bytes(supply.core.canonical(changed_receipt))
+        intermediate = dict(policy, sources=[valid, missing, later_gap])
+        with self.assertRaisesRegex(ValueError, "coarse_archive_unavailable_receipt"):
+            supply._next_archive_space(self.root, intermediate, previous, scope)
+        old_path.write_bytes(receipt)
+        # This append produces only a gap receipt, so the SPACE cursor still
+        # belongs to the original policy when another source is appended.
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertIsNone(supply._next_archive_space(self.root, intermediate, previous, scope))
+        self.assertEqual([call.args[1] for call in read.call_args_list], [later_gap])
+        intermediate_path = (self.root / "records/native-generated-archive" /
+                             supply.core.digest(intermediate) / "2/UNAVAILABLE.json")
+        intermediate_receipt = intermediate_path.read_bytes()
+        extended = dict(intermediate, sources=[*intermediate["sources"], added])
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            resumed = supply._next_archive_space(self.root, extended, previous, scope)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [added])
+        self.assertEqual(resumed["archive_slot"]["index"], 3)
+        self.assertEqual(old_path.read_bytes(), receipt)
+        self.assertEqual(intermediate_path.read_bytes(), intermediate_receipt)
+        self.assertFalse((self.root / "records/native-generated-archive" /
+                          supply.core.digest(extended) / "1/UNAVAILABLE.json").exists())
+
+    def test_archive_append_carries_reserved_indices_only_for_same_prefix(self):
+        old, _, _ = self.ended_declaration()
+        reserved = self.archive_source("20261018", "20261102")
+        valid = self.archive_source("20261001", "20261015")
+        added = self.archive_source("20261104", "20261120")
+        policy = supply.core.load(self.archive_policy(old, [reserved, valid]))["generated_archive_supply"]
+        old_slot = {"archive_slot": dict(policy_sha256=supply.core.digest(policy), index=1,
+                                        next_index=2, reserved_waits={"0": "original_seal"})}
+        extended = dict(policy, sources=[reserved, valid, added])
+        _, index, _, waits = supply._archive_slot(extended, old_slot)
+        self.assertEqual((index, waits), (2, {"0": "original_seal"}))
+        past_prefix = {"archive_slot": dict(old_slot["archive_slot"], next_index=3)}
+        with self.assertRaisesRegex(ValueError, "coarse_archive_slot"):
+            supply._archive_slot(extended, past_prefix)
+        for changed in (dict(extended, sources=[valid, reserved, added]),
+                        dict(extended, exit_buffer_days=4)):
+            with self.subTest(changed=changed):
+                _, index, _, waits = supply._archive_slot(changed, old_slot)
+                self.assertEqual((index, waits), (0, {}))
 
     def test_frozen_archive_policy_derives_two_new_spaces_and_retries_publication(self):
         old, _, prefix = self.ended_declaration()
@@ -1189,6 +1647,40 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
         self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
 
+    def test_archive_preserves_entry_restriction_and_prior_eligible_days(self):
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102")
+        policy = supply.core.load(self.archive_policy(old, [source]))["generated_archive_supply"]
+        market = policy["markets"]["BTCUSDT"]
+        universe = supply._read(self.root, market["universe"])
+        previous = universe["events"][0]
+        timestamp = "2026-10-24T08:30:00Z"
+        universe["events"].append(dict(previous, eligible=False,
+                                       known_at="2026-10-23T00:00:00Z", effective_at=timestamp))
+        market["universe"] = self.fixture.pin(self.root / "freeze/pit-entry-restriction.json", universe)
+        space = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        profile, = space["profiles"]
+        frozen = supply._read(self.root, profile["universe"])
+        self.assertEqual(frozen["events"], universe["events"])
+        page = supply.generator.generate_page(supply._read(self.root, space["campaign"]), frozen, [], limit=2)
+        candidate = page["candidates"][0]
+        self.assertEqual(candidate["status"], "PROPOSED")
+        self.assertEqual(candidate["membership_intervals"], [
+            dict(symbol="BTCUSDT", start="2026-10-18T00:00:00Z", end=timestamp),
+        ])
+        settings = supply.from_candidate(candidate)
+        self.assertEqual(settings["entry_windows_ms"][0][1], supply._screen_milliseconds(timestamp))
+        prepared = supply._prepare(self.root, candidate, profile["templates"]["BTCUSDT"],
+                                   profile["source_cutoff"], space["campaign"]["sha256"], reserved=None,
+                                   scope="a" * 64)
+        plan = supply._read(self.root, prepared["inputs"]["plan"])
+        native, _ = supply.history._generated_return(plan, candidate["trial_id"])
+        self.assertEqual(native["entry_windows_ms"], settings["entry_windows_ms"])
+        broken = deepcopy(candidate)
+        broken["dependency_membership_intervals"][0]["end"] = "2026-10-25T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "historical_return_entry_membership_identity"):
+            supply.from_candidate(broken)
+
     def test_archive_point_in_time_eligibility_checks_warmup_and_effective_date(self):
         old, _, _ = self.ended_declaration()
         first = self.archive_source("20261018", "20261102")
@@ -1387,6 +1879,93 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             supply.refill(self.root)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+
+    def test_completed_automatic_declaration_enters_configured_pilot_after_original_work(self):
+        old_pin, next_space, before = self.ended_declaration()
+        next_pin = self.fixture.pin(self.root / "pilot-space.json", next_space)
+        arm = supply._automatic_request(self.root, next_pin, 0)
+        del arm["automatic_space"], arm["range_index"]
+        campaign = supply._read(self.root, arm["campaign"])
+        source = self.fixture.pin(self.root / "pilot-pool.json", dict(
+            schema="native_pilot_pool/v1", as_of=campaign["source_cutoff"],
+            criterion_id="fixture", work_unit="one_page", seed=0, total_scan_budget=1,
+            pilot_budget=dict(max_candidates=1, max_scanned=1),
+            arms={"BTC": self.fixture.pin(self.root / "pilot-arm.json", arm)}))
+        entry = {"allocation_source": source}
+        original = (self.root / supply.REQUEST).read_bytes()
+        journal = self.root / "records/qfthin_research.jsonl"
+        self.continuation_policy(old_pin, entry)
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}):
+            self.assertIsNone(supply.refill(self.root))
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertEqual(journal.read_bytes(), before)
+        self.continuation_policy(old_pin, {"allocation_source": dict(source, sha256="0" * 64)})
+        with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.continuation_policy(old_pin, entry)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), entry)
+        self.assertEqual(journal.read_bytes(), before)
+        self.drive()
+        old, new = self.origins()
+        self.assertTrue(set(old["result"]["members"]).isdisjoint(new["result"]["members"]))
+        self.assertEqual(len(new["result"]["members"]), 1)
+        self.assertTrue(journal.read_bytes().startswith(before))
+
+    def test_exhausted_pilot_offers_only_explicit_successor_without_repeating_its_budget(self):
+        old_pin, pilot_space, _ = self.ended_declaration()
+        pilot_pin = self.fixture.pin(self.root / "pilot-space.json", pilot_space)
+        arm = supply._automatic_request(self.root, pilot_pin, 0)
+        del arm["automatic_space"], arm["range_index"]
+        campaign = supply._read(self.root, arm["campaign"])
+        source = self.fixture.pin(self.root / "pilot-pool.json", dict(
+            schema="native_pilot_pool/v1", as_of=campaign["source_cutoff"],
+            criterion_id="fixture", work_unit="one_page", seed=0, total_scan_budget=1,
+            pilot_budget=dict(max_candidates=1, max_scanned=1),
+            arms={"BTC": self.fixture.pin(self.root / "pilot-arm.json", arm)}))
+        entry = {"allocation_source": source}
+        self.continuation_policy(old_pin, entry)
+        with patch.object(supply, "_coarse_result", side_effect=lambda *args, **kw:
+                self.fixture.complete_automatic_block(*args, verdict="REJECT", **kw)):
+            self.drive()
+        pointer = self.root / supply.REQUEST
+        journal = self.root / "records/qfthin_research.jsonl"
+        before, prefix = pointer.read_bytes(), journal.read_bytes()
+        progress = supply._read(self.root, json.loads(before)["allocation_progress"])
+        self.assertEqual(progress["scanned"], 1)
+        self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+        self.assertEqual(pointer.read_bytes(), before)
+
+        # An allocation -> declaration -> same allocation cycle cannot advance.
+        self.continuation_policy(source, supply._read(self.root, old_pin))
+        config_path = self.root / supply.paths.NODE_RESEARCH_PATH
+        config = supply.core.load(config_path)
+        config["generated_space_continuations"][old_pin["sha256"]] = entry
+        self.fixture.pin(config_path, config)
+        with self.assertRaisesRegex(ValueError, "coarse_continuation_cycle"):
+            supply.refill(self.root)
+        self.assertEqual(pointer.read_bytes(), before)
+        self.assertEqual(journal.read_bytes(), prefix)
+
+        successor = self.space(starts=("03",), survivors=1)
+        pointer.write_bytes(before)
+        self.continuation_policy(source, successor)
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}):
+            self.assertIsNone(supply.refill(self.root))
+        self.assertEqual(pointer.read_bytes(), before)
+        self.assertEqual(journal.read_bytes(), prefix)
+        with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual(journal.read_bytes(), prefix)
+        self.drive()
+        new = self.origins()[-1]["result"]
+        pin = sha256(supply.core.canonical(successor) + b"\n").hexdigest()
+        self.assertEqual(new["automatic_space"]["sha256"], pin)
+        previous = {item for row in self.origins()[:-1] for item in row["result"]["members"]}
+        self.assertTrue(new["members"])
+        self.assertTrue(previous.isdisjoint(new["members"]))
+        self.assertTrue(journal.read_bytes().startswith(prefix))
 
     def observe_scope_boundary(self):
         # Identity unit boundary, not two installed-release compatibility.

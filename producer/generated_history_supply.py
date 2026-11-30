@@ -16,13 +16,18 @@ from tempfile import TemporaryDirectory
 import threading
 import time
 
+import numpy as np
+
 import continuing_plan as paths
+import research_allocation as allocation_rules
 import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
-from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
-from producer.backtest_observation import _terminal_open_only
-from producer.historical_return_strategy import cost_breakdown, from_candidate, precise_sdk_json_candles
+from producer import historical_return_strategy, node_runtime_v1, public_market_proxy_v1, research_funding_clock
+from producer.backtest_observation import _terminal_open_only, precise_sdk_json_candles
+from producer.historical_return_strategy import (
+    QFHistoricalReturn, cost_breakdown, from_candidate,
+)
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
@@ -180,6 +185,8 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope,
             "decision_delay_seconds", "data_visibility_policy", "candidate_id",
             "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
     legacy_candidate = {k: candidate[k] for k in keys}
+    if "dependency_membership_intervals" in candidate:
+        legacy_candidate["dependency_membership_intervals"] = candidate["dependency_membership_intervals"]
     candidate_original = dict(legacy_candidate, family_id=candidate["family_id"],
                               source_ref=candidate["source_ref"])
     if "family_provenance" in candidate:
@@ -232,6 +239,8 @@ def refill(root):
     try:
         with core.lock(root / "state/.core-research.lock", wait=False):
             request = json.loads(raw)
+            if set(request) in ({"allocation_source"}, {"allocation_source", "allocation_progress"}):
+                return _publish_next_allocation(root, request, request_sha, previous_scope=None)
             if set(request) == {"automatic_space"}:
                 following = _automatic_request(root, request["automatic_space"], 0)
                 return _activate_request(root, request_sha, following, previous_scope=None)
@@ -472,8 +481,10 @@ def _configured_member(request):
         raise _CoarseFrozenFailure("coarse_supported_recipe")
     settings = config["qf_return_history"]
     fields = {"lookback_hours", "hold_hours", "threshold", "end"}
-    if settings.get("signal_kind") == "near_high_ratio":
+    if settings.get("signal_kind") in {"near_high_ratio", "volume_mean_ratio"}:
         fields.add("signal_kind")
+    if "entry_windows_ms" in settings:
+        fields.add("entry_windows_ms")
     if (set(settings) != fields
             or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
             or type(settings["threshold"]) not in (int, float) or not math.isfinite(settings["threshold"])):
@@ -493,6 +504,241 @@ def _configured_member(request):
     common_binding = {k: binding[k] for k in ("data_sha256", "strategy_sha256",
         "research_funding_clock", "generated_return_costs", "backtest_valuation_grid")}
     return trial, settings, (common, common_args, common_binding, request["engine"])
+
+
+_SCREEN_HOUR_MS = 3_600_000
+
+
+def _screen_funding_between(prefix, entry, exit_):
+    """Prefix has leading zero; include settlements strictly after entry to exit."""
+    return prefix[np.asarray(exit_) + 1] - prefix[np.asarray(entry) + 1]
+
+
+def _screen_funding_prefix(stamps, event_stamps, event_values):
+    """Keep exact event milliseconds; +1ms after entry belongs to this holding."""
+    positions = np.searchsorted(stamps, event_stamps, side="left")
+    if np.any(positions >= len(stamps)) or np.any(np.asarray(event_stamps) < stamps[0]):
+        raise ValueError("funding event outside supplied price support")
+    events = np.zeros(len(stamps))
+    np.add.at(events, positions, event_values)
+    return np.r_[0.0, events.cumsum()]
+
+
+# Only this byte-for-byte strategy has been compared against the native SDK.
+_SCREEN_STRATEGY_SHA256 = "62bee25370615c976c48417d014d897dfabf84394487e5918c2fa40aebb94642"
+_SCREEN_REJECT_MARGIN = Decimal("0.005")
+_SCREEN_ENGINE = {"system": "Linux", "machine": "aarch64", "python": "3.14.10", "freqtrade": "2026.10",
+          "numpy": "2.5.4", "pandas": "3.0.6", "psutil": "7.2.2", "executable": "/usr/local/bin/python3.14"}
+
+
+class _ScreenUnsupported(ValueError):
+    """A prepared SDK run is outside this comparator's supported scope."""
+
+
+def _screen_milliseconds(timestamp):
+    return int(datetime.fromisoformat(timestamp.replace('Z', '+00:00')).timestamp() * 1000)
+
+
+def _screen_signal(stamps, candles, settings, start, end):
+    if not np.all(np.diff(stamps) == _SCREEN_HOUR_MS):
+        raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    if not len(stamps) or stamps[0] > start or stamps[-1] < end - _SCREEN_HOUR_MS:
+        raise _ScreenUnsupported('incomplete_price_window')
+    result = np.zeros(len(stamps), dtype=bool)
+    openings = (stamps >= start + _SCREEN_HOUR_MS) & (stamps + settings['hold_hours'] * _SCREEN_HOUR_MS < end)
+    if "entry_windows_ms" in settings:
+        allowed = np.zeros(len(stamps), dtype=bool)
+        for left, right in settings["entry_windows_ms"]:
+            allowed |= (stamps >= left) & (stamps < right)
+        openings &= allowed
+    eligible = np.flatnonzero(openings)
+    if not len(eligible):
+        return result
+    # The strategy shifts to the prior closed bar and Freqtrade consumes the
+    # resulting entry flag on the next bar after that signal.
+    observed = eligible - 2
+    lookback = settings['lookback_hours']
+    if observed[0] < lookback:
+        raise _ScreenUnsupported('missing_signal_warmup')
+    close = candles[:, 3]
+    from numpy.lib.stride_tricks import sliding_window_view
+
+    if settings.get('signal_kind') == 'near_high_ratio':
+        peaks = sliding_window_view(candles[:, 1], lookback).max(axis=1)
+        result[eligible] = close[observed] / peaks[observed - lookback + 1] >= settings['threshold']
+    else:
+        result[eligible] = close[observed] / close[observed - lookback] - 1 > settings['threshold']
+    return result
+
+
+def _screen_entries(signal, hold):
+    possible = np.flatnonzero(signal)
+    cursor = 0
+    entries = []
+    while cursor < len(possible):
+        entry = int(possible[cursor])
+        entries.append(entry)
+        # Native backtesting checks an entry before closing the existing trade
+        # on this candle. It can next enter strictly after its exit candle.
+        cursor = int(np.searchsorted(possible, entry + hold, side='right'))
+    return np.asarray(entries, dtype=np.int64)
+
+
+def _screen_read_market(context, config, pair):
+    import ccxt
+    import pandas as pd
+    from freqtrade.configuration import TimeRange
+    from freqtrade.data.btanalysis.historic_precision import get_tick_size_over_time
+    from freqtrade.data.history import load_data
+    from freqtrade.enums import CandleType
+
+    data = Path(config['datadir'])
+    request = context['request']
+    binding = request['binding']
+    stem = pair.replace('/', '_').replace(':', '_')
+    filename = f'{stem}-1h-futures.json.gz'
+    pin = context['plan']['data_files'][filename]
+    path = history.pinned(dict(pin, path=str(data / 'futures' / filename)), limit=16_000_000)
+    with gzip.open(path, 'rb') as source:
+        rows = json.load(source)
+    raw_stamps = np.asarray([row[0] for row in rows], dtype=np.int64)
+    if not len(raw_stamps) or not np.all(np.diff(raw_stamps) == _SCREEN_HOUR_MS):
+        raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    argv = request['argv']
+    timerange = TimeRange.parse_timerange(argv[argv.index('--timerange') + 1])
+    bounds = binding['backtest_valuation_grid']
+    if (timerange.startts * 1000 != _screen_milliseconds(bounds['start'])
+            or timerange.stopts * 1000 != _screen_milliseconds(bounds['end'])):
+        raise _ScreenUnsupported('native_price_timerange')
+    startup = config['qf_return_history']['lookback_hours'] + 2
+    # Use the same selected candles and monthly tick calculation as
+    # Backtesting.load_bt_data, including the original startup range.
+    with precise_sdk_json_candles():
+        frame = load_data(datadir=data, pairs=[pair], timeframe='1h', timerange=timerange,
+                          startup_candles=startup, fail_without_data=True,
+                          data_format=config['dataformat_ohlcv'], candle_type=CandleType.FUTURES)[pair]
+    dates = pd.DatetimeIndex(frame['date'])
+    stamps = np.asarray(dates.as_unit('ms').asi8, dtype=np.int64)
+    candles = frame[['open', 'high', 'low', 'close', 'volume']].to_numpy(dtype=float)
+    if not len(stamps) or not np.isfinite(candles).all() or (candles[:, :4] <= 0).any():
+        raise _ScreenUnsupported('missing_or_invalid_price')
+    ticks = get_tick_size_over_time(frame).asof(dates).to_numpy(dtype=float)
+    settled = research_funding_clock.load_events(binding['research_funding_clock']['contract']).get(pair)
+    if settled is None:
+        raise _ScreenUnsupported('missing_market_settlements')
+    bounded = [(at, rate * mark) for at, rate, mark in settled if stamps[0] <= at <= stamps[-1]]
+    if not bounded:
+        raise _ScreenUnsupported('missing_settlements_on_price_grid')
+    prefix = _screen_funding_prefix(stamps, *zip(*bounded))
+    symbol = pair.split('/')[0] + 'USDT'
+    metadata = [row for row in json.loads(context['cache'].raw)['symbols'] if row['symbol'] == symbol]
+    if len(metadata) != 1:
+        raise _ScreenUnsupported('market_metadata_cardinality')
+    market = ccxt.binance({'options': {'defaultType': 'future'}}).parse_market(metadata[0])
+    if market['symbol'] != pair:
+        raise _ScreenUnsupported('different_market_metadata')
+    return stamps, candles, prefix, market, ticks
+
+
+def _screen_stake(prices, market, desired, reserve):
+    limits = market['limits']
+    contract = market['contractSize']
+    # This models the SDK's 1x isolated long branch, including the -5% minimum
+    # stake calculation and wallet's 30% upward adjustment limit.
+    min_cost = (limits['cost']['min'] or 0) * contract * min(1.5, reserve / .95)
+    min_amount = (limits['amount']['min'] or 0) * contract * prices * reserve
+    maximum = np.minimum((limits['cost']['max'] or np.inf) * contract,
+                         (limits['amount']['max'] or np.inf) * contract * prices)
+    minimum = np.maximum(min_cost, min_amount)
+    allowed = (minimum <= 1.3 * desired) & (minimum <= maximum)
+    return allowed, np.minimum(np.maximum(desired, minimum), maximum)
+
+
+def _screen_calculate(config, settings, binding, market_data, minimum_trades):
+    from ccxt import ROUND_UP, TICK_SIZE
+    from freqtrade.exchange import amount_to_contract_precision, price_to_precision
+
+    kind = settings.get('signal_kind', 'past_return')
+    if kind not in {'near_high_ratio', 'past_return'} or config.get('timeframe_detail'):
+        raise _ScreenUnsupported('signal_or_detail_timeframe')
+    if config.get('protections') or config.get('position_adjustment_enable'):
+        raise _ScreenUnsupported('protections_or_position_adjustment')
+    stamps, candles, funding, market, historical_ticks = market_data
+    if not market['contractSize'] or not market['precision']['amount']:
+        raise _ScreenUnsupported('missing_amount_precision')
+    start = _screen_milliseconds(binding['backtest_valuation_grid']['start'])
+    end = _screen_milliseconds(settings['end'])
+    prices = candles[:, 0]
+    signal = _screen_signal(stamps, candles, settings, start, end)
+    ticks = np.where(np.isnan(historical_ticks), market['precision'].get('price') or np.nan, historical_ticks)
+    # Entry rounding precedes stake eligibility in the SDK. Check every
+    # signal before applying the unrounded stake limits below.
+    for i in np.flatnonzero(signal):
+        tick = float(ticks[i])
+        price = float(prices[i])
+        if not math.isfinite(tick) or tick <= 0 or price_to_precision(price, tick, TICK_SIZE) != price:
+            raise _ScreenUnsupported('native_entry_price_precision')
+    eligible, amounts = _screen_stake(prices, market, config['stake_amount'],
+                               1 + config.get('amount_reserve_percent', .05))
+    hold = settings['hold_hours']
+    entries = _screen_entries(signal & eligible, hold)
+    exits = entries + hold
+    # _exit_trade rounds with the tick stored on the opened trade. A tick
+    # change between the two bars must not create a false rejection here.
+    if any(price_to_precision(float(prices[j]), float(ticks[i]), TICK_SIZE) != float(prices[j])
+           for i, j in zip(entries, exits, strict=True)):
+        raise _ScreenUnsupported('native_exit_price_precision')
+    low = candles[:, 2]
+    stoploss = config.get('stoploss', QFHistoricalReturn.stoploss)
+    stop_ratio = 1 - abs(stoploss / 1.0)  # The frozen strategy is a 1x long.
+    for i, j in zip(entries, exits, strict=True):
+        # LocalTrade.adjust_stop_loss rounds a long's stop up at the entry tick.
+        stop = price_to_precision(float(prices[i]) * stop_ratio, float(ticks[i]),
+                                  TICK_SIZE, rounding_mode=ROUND_UP)
+        if low[i:j + 1].min() <= stop:
+            raise _ScreenUnsupported('intrabar_stop_scope')
+    quantity = np.asarray([amount_to_contract_precision(float(amounts[i] / prices[i]),
+                          market['precision']['amount'], TICK_SIZE, market['contractSize']) for i in entries])
+    if (quantity <= 0).any():
+        raise _ScreenUnsupported('amount_rounds_to_zero')
+    opening, closing = prices[entries], prices[exits]
+    settlement = -quantity * _screen_funding_between(funding, entries, exits)
+    net = quantity * (closing - opening - config['fee'] * (opening + closing)) + settlement
+    # With one slot, the sum of all losing fills bounds the free wallet from
+    # below. If the largest modeled stake might hit it, retain SDK semantics.
+    balance_floor = min(config['dry_run_wallet'], config['available_capital']) + np.minimum(net, 0).sum()
+    if balance_floor * config.get('tradable_balance_ratio', .99) <= float(amounts[entries].max(initial=0)):
+        raise _ScreenUnsupported('possible_wallet_cap')
+    pnl = sum((Decimal(str(round(float(n), 8))) for n in net), Decimal(0))
+    verdict = 'INSUFFICIENT' if len(entries) < minimum_trades else 'ADVANCE' if pnl > 0 else 'REJECT'
+    return pnl, verdict, list(zip(stamps[entries].tolist(), stamps[exits].tolist(), quantity.tolist()))
+
+
+def _screen_evaluator_sha256():
+    return core.digest([core.file_hash(path) for path in (
+        __file__, history.__file__, historical_return_strategy.__file__, research_funding_clock.__file__,
+    )])
+
+
+def _screen_negative(context, config, settings, binding, minimum_trades):
+    import ccxt
+
+    if (context["request"]["engine"] != _SCREEN_ENGINE or ccxt.__version__ != "4.5.90"
+            or binding["strategy_sha256"] != _SCREEN_STRATEGY_SHA256):
+        return None
+    if config.get("startup_candle_count", settings["lookback_hours"] + 2) != settings["lookback_hours"] + 2:
+        return None
+    if settings.get("signal_kind") not in (None, "near_high_ratio"):
+        return None
+    try:
+        market = _screen_read_market(context, config, config["exchange"]["pair_whitelist"][0])
+        net, verdict, trades = _screen_calculate(config, settings, binding, market, minimum_trades)
+    except _ScreenUnsupported:
+        return None
+    if verdict == "ADVANCE" or (verdict == "REJECT" and net >= -_SCREEN_REJECT_MARGIN):
+        return None
+    return dict(state=verdict, net_usdt=str(net), trades=len(trades),
+                clocks_sha256=core.digest(trades))
 
 
 def _evaluate_block(requests, *, minimum_trades, has_result, emit):
@@ -628,6 +874,71 @@ def _coarse_seal(root, path, value):
     return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
 
+def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size):
+    """Consume one pinned pilot page within the bounds selected by the allocator."""
+    page = _read(root, allocation["page"])
+    receipt = page.get("allocation", {})
+    arm = receipt.get("selected_arm_id")
+    if (page.get("schema") != "research_candidate_page/v1"
+            or page.get("registration_status") != "NOT_REGISTERED"
+            or page.get("evaluation_status") != "NOT_EVALUATED"
+            or receipt.get("schema") != "research_allocation_decision/v1"
+            or receipt.get("policy") != "pilot" or type(arm) is not str or not arm):
+        raise ValueError("coarse_allocation_page")
+    candidates = page["candidates"]
+    scanned = page["counts"]["proposed"]
+    budget = receipt["scan_budget"]
+    ceiling = receipt["pilot_budget"]
+    limits = receipt["selected_page_limits"]
+    if (any(type(n) is not int for n in (scanned, budget["scanned"], budget["limit"], budget["remaining"],
+                                       ceiling["max_scanned"], ceiling["max_candidates"],
+                                       limits["candidates"], limits["scan"]))
+            or not 0 < len(candidates) <= limits["candidates"] <= min(ceiling["max_candidates"], block_size)
+            or not any(candidate["status"] == "PROPOSED" for candidate in candidates)
+            or not 0 < scanned <= budget["scanned"] <= budget["limit"] <= ceiling["max_scanned"]
+            or budget["remaining"] != budget["limit"] - budget["scanned"]
+            or limits["scan"] != budget["remaining"] + scanned):
+        raise ValueError("coarse_allocation_budget")
+
+    def earlier(pin):
+        previous = _read(root, pin)
+        decision = previous.get("allocation", {})
+        if (previous.get("schema") != page["schema"]
+                or any(decision.get(key) != receipt[key] for key in ("schema", "criterion_id", "work_unit"))):
+            raise ValueError("coarse_allocation_previous")
+        return previous, decision
+
+    pending = []
+    if allocation["previous"] is not None:
+        _, prior_decision = earlier(allocation["previous"])
+        ranked = {row["arm_id"] for row in receipt["rankings"]}
+        pending = list(dict.fromkeys(row["arm_id"] for row in prior_decision["unattempted_arms"]
+                                    if row["arm_id"] in ranked))
+    if receipt.get("carried_unattempted_arms") != pending:
+        raise ValueError("coarse_allocation_previous")
+
+    cursor = None
+    if allocation["arm_previous"] is not None:
+        earlier_page, _ = earlier(allocation["arm_previous"])
+        cursor = _allocation_cursor(earlier_page, arm)
+        if cursor is None:
+            raise ValueError("coarse_allocation_cursor")
+    # Check the selected coordinates and original dedup history before READY.
+    # Revalidation is bounded to this page; it may never draw a larger successor.
+    checked = generator.generate_page(campaign, universe, rows, cursor=cursor,
+                                      limit=limits["candidates"], scan_limit=limits["scan"])
+    binding = ("counts", "invalids", "scanned_total", "emitted_total",
+               "next_cursor", "space_size", "exhausted", "budget_exhausted")
+    # Unrelated rows may change the coverage diagnostic between allocation
+    # and admission. Matching candidates must still survive the live dedup.
+    def identities(entries):
+        return [{key: value for key, value in row.items() if key != "dedup_status"} for row in entries]
+    if (any(page.get(key) != checked[key] for key in binding)
+            or identities(candidates) != identities(checked["candidates"])):
+        raise ValueError("coarse_allocation_page_changed")
+    return page, cursor
+
+
 def _coarse_next(root, request, scope, request_sha, current, campaign, universe):
     """Reserve one finite page. A committed READY also retains its continuation."""
     started = time.monotonic()
@@ -637,9 +948,16 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     prior = current.get("cursor")
-    cursor = _restore_cursor(root, scope, prior)
     rows = _coarse_rows(_coarse_scan(root), {})
-    page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
+    allocation = request.get("allocation")
+    block_size = request["coarse"]["block_size"]
+    if allocation is None:
+        page = generator.generate_page(campaign, universe, rows, cursor=_restore_cursor(root, scope, prior), limit=block_size)
+    else:
+        try:
+            page, prior = _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size)
+        except (AttributeError, KeyError, TypeError) as error:
+            raise ValueError("coarse_allocation_page") from error
     specs = {}
     rejected = []
     covered_inputs = set()  # At most this page's templates; never retained across blocks.
@@ -705,6 +1023,10 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                        space_size=page["space_size"], space_exhausted=page["exhausted"],
                        budget_exhausted=page["budget_exhausted"],
                        unscanned_coordinates=page["space_size"] - scanned)
+        if allocation is not None:
+            if core.file_hash(paths._safe(root, REQUEST)) != request_sha:
+                raise ValueError("coarse_allocation_request_changed")
+            updated.update(stop="FROZEN_CAMPAIGN_SCANNED", allocation_page=allocation["page"])
         if "automatic_space" in request:
             updated["cursor"] = _seal_cursor(root, scope, updated["cursor"])
             updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
@@ -741,6 +1063,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
             ready = dict(cursor=updated, members=specs, rejected=rejected,
                          minimum_trades=campaign["selection"]["minimum_trades"])
+            if specs and request["coarse"].get("screen_rejections"):
+                ready["screen_evaluator_sha256"] = _screen_evaluator_sha256()
             raw = core.canonical(ready) + b"\n"
             if len(raw) > core.MAX_STATE:
                 raise ValueError("coarse_ready_bound")
@@ -766,6 +1090,13 @@ def _coarse_plan(root, origin):
             or value["cursor"]["scope"] != origin["result"]["scope"]
             or value["cursor"]["scanned"] != origin["result"]["scanned"]):
         raise ValueError("coarse_ready_membership")
+    allocation = value["cursor"].get("allocation_page")
+    if allocation is not None:
+        page = _read(root, allocation)
+        candidate_ids = {candidate["trial_id"] for candidate in page["candidates"]}
+        if (page["scanned_total"] != origin["result"]["scanned"]
+                or not set(origin["result"]["members"]) <= candidate_ids):
+            raise ValueError("coarse_allocation_ready")
     return base, value
 
 
@@ -900,17 +1231,149 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
     return reused
 
 
+def _coarse_attempt_resources(root, origin, base):
+    """Read closed process-clock intervals; missing endpoints remain unknown.
+
+    The original research lock serializes these attempts. Process CPU includes
+    every thread, including concurrent preparation of another block, and omits
+    child processes. It is never a complete per-arm or pipeline cost.
+    """
+    folder = paths._safe(root, base / "resource_attempts")
+    files = {path.name: path for path in folder.glob("*.json")}
+    starts = sorted(name for name in files if name.endswith(".start.json"))
+    attempts, gaps, expected = [], set(), set()
+    observed_cpu = observed_wall = 0.0
+    previous = None
+
+    def read(path):
+        raw = history._regular(path, 100_000)
+        pin = dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
+        return pin, json.loads(raw)
+
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+    for index, name in enumerate(starts, 1):
+        if name != f"{index:06d}.start.json":
+            raise ValueError("coarse_resource_attempt_sequence")
+        expected.add(name)
+        pin, start = read(files[name])
+        if (start.get("schema") != "coarse_process_attempt/v1"
+                or start.get("registration_record_id") != origin["record_id"]
+                or start.get("experiment_id") != origin["experiment_id"]
+                or start.get("sequence") != index or start.get("previous_start") != previous
+                or type(start.get("prior_work_unknown")) is not bool
+                or not finite(start.get("process_cpu_started"))
+                or not finite(start.get("monotonic_started"))):
+            raise ValueError("coarse_resource_attempt_binding")
+        if start["prior_work_unknown"]:
+            gaps.add("PRIOR_WORK_UNOBSERVED")
+        end_name = name.replace(".start.json", ".end.json")
+        end_pin = None
+        if end_name in files:
+            expected.add(end_name)
+            end_pin, end = read(files[end_name])
+            if (end.get("schema") != "coarse_process_attempt_end/v1" or end.get("start") != pin
+                    or end.get("outcome") not in {"COMPLETE", "FIXED_FAILURE", "INTERRUPTED"}
+                    or end.get("pid") != start.get("pid")
+                    or not finite(end.get("process_cpu_seconds")) or not finite(end.get("wall_seconds"))):
+                raise ValueError("coarse_resource_endpoint_binding")
+            observed_cpu += end["process_cpu_seconds"]
+            observed_wall += end["wall_seconds"]
+        else:
+            gaps.add("UNFINISHED_ATTEMPT")
+        attempts.append(dict(start=pin, end=end_pin))
+        previous = pin
+    if expected != set(files):
+        raise ValueError("coarse_resource_orphan_endpoint")
+    if not attempts:
+        gaps.add("NO_RECORDED_ATTEMPTS")
+    closed = sum(item["end"] is not None for item in attempts)
+    return dict(schema="coarse_attempt_resources/v1",
+        scope="CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT", includes_concurrent_preparation=True,
+        exclusions=["outside_attempt_samples", "child_processes", "terminal_journal_and_decision"],
+        coverage="GAPS" if gaps else "RECORDED_ATTEMPTS_CLOSED", gaps=sorted(gaps),
+        attempts=attempts, closed_attempts=closed, unclosed_attempts=len(attempts) - closed,
+        observed_process_cpu_seconds=observed_cpu, observed_wall_seconds=observed_wall,
+        work_unit_cost_status="UNKNOWN", work_unit_cpu_seconds=None, ranking_eligible=False)
+
+
+def _coarse_attempt_start(root, origin, base, *, fresh, existing_members, wall, cpu):
+    prior = _coarse_attempt_resources(root, origin, base)["attempts"]
+    sequence = len(prior) + 1
+    value = dict(schema="coarse_process_attempt/v1", sequence=sequence,
+        experiment_id=origin["experiment_id"], registration_record_id=origin["record_id"],
+        previous_start=prior[-1]["start"] if prior else None,
+        prior_work_unknown=not prior and (not fresh or bool(existing_members)),
+        existing_members=sorted(existing_members), pid=os.getpid(), started_at=core.now(),
+        monotonic_started=wall, process_cpu_started=cpu,
+        coarse_evaluator_sha256=core.file_hash(__file__),
+        node_source_manifest_sha256=os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256"))
+    path = paths._safe(root, base / "resource_attempts" / f"{sequence:06d}.start.json")
+    return _coarse_seal(root, path, value)
+
+
+def _coarse_attempt_end(root, origin, base, start_pin, outcome):
+    wall, cpu = time.monotonic(), time.process_time()
+    start = _read(root, start_pin)
+    if (start["pid"] != os.getpid() or cpu < start["process_cpu_started"]
+            or wall < start["monotonic_started"]):
+        raise ValueError("coarse_resource_clock_changed")
+    value = dict(schema="coarse_process_attempt_end/v1", start=start_pin, outcome=outcome,
+        pid=os.getpid(), ended_at=core.now(), wall_seconds=wall - start["monotonic_started"],
+        process_cpu_seconds=cpu - start["process_cpu_started"])
+    path = Path(start_pin["path"]).with_name(f"{start['sequence']:06d}.end.json")
+    _coarse_seal(root, path, value)
+    return _coarse_attempt_resources(root, origin, base)
+
+
 def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
-    """Resume only the missing members of the same READY, using the original SDK."""
+    """Resume the original READY; only SDK results can advance to fine evaluation."""
     state = _coarse_latest(root, origin)
     if state["result"]["state"] in ("DECIDED", "FAILED"):
         return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
-    if state["result"]["state"] == "READY" and reserved_interval is None:
-        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
-                                     correction_of=state["record_id"])
+    evaluator = plan.get("screen_evaluator_sha256")
+    if evaluator is not None and (type(evaluator) is not str or not re.fullmatch(r"[0-9a-f]{64}", evaluator)):
+        raise ValueError("coarse_screen_identity")
+    fresh = state["result"]["state"] == "READY"
     by_trial = {}
+    screened = {}
+
+    def screen_path(trial):
+        return base / "screened" / (trial + ".json")
+
+    def screen_document(trial, verdict):
+        return dict(schema="coarse_screen_receipt/v1", registration_record_id=origin["record_id"],
+                    trial=trial, plan_sha256=core.digest(plan["members"][trial]),
+                    evaluator_sha256=evaluator, verdict=verdict)
+
+    def read_screen(trial):
+        path = screen_path(trial)
+        if not path.exists() and not path.is_symlink():
+            return False
+        try:
+            raw = history._regular(path, 65536)
+            doc = json.loads(raw)
+            verdict = doc["verdict"]
+            count, outcome = verdict["trades"], verdict["state"]
+            net = Decimal(verdict["net_usdt"])
+            valid = evaluator is not None and (
+                set(verdict) == {"state", "net_usdt", "trades", "clocks_sha256"}
+                and type(count) is int and count >= 0 and net.is_finite()
+                and re.fullmatch(r"[0-9a-f]{64}", verdict["clocks_sha256"])
+                and (outcome == "INSUFFICIENT" and count < plan["minimum_trades"]
+                     or outcome == "REJECT" and count >= plan["minimum_trades"] and net < -_SCREEN_REJECT_MARGIN)
+                and doc == screen_document(trial, verdict)
+                and core.canonical(doc) + b"\n" == raw)
+        except (OSError, ValueError, TypeError, KeyError, ArithmeticError) as error:
+            raise ValueError("coarse_screen_receipt_changed") from error
+        if not valid:
+            raise ValueError("coarse_screen_receipt_changed")
+        screened[trial] = dict(trial=trial, state=outcome, trades=count, path=str(path),
+                               sha256=sha256(raw).hexdigest(), source="FAST_SCREEN_NOT_SDK")
+        return True
 
     def known(trial):
         path = base / "members" / (trial + ".json")
@@ -925,6 +1388,13 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
             costs=result["costs"], path=str(path), sha256=core.file_hash(path))
         return True
 
+    def read_member(trial):
+        native = known(trial)
+        fast = read_screen(trial) if evaluator is not None else False
+        if native and fast:
+            raise ValueError("coarse_member_multiple_receipts")
+        return native or fast
+
     def emit(trial, result):
         path = base / "members" / (trial + ".json")
         document = dict(registration_record_id=origin["record_id"], value=result, sha256=core.digest(result))
@@ -937,29 +1407,45 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
         return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
             decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
 
-    def fail(reason, **details):
+    def fail(reason, *, resource_usage=None, **details):
         completed = [by_trial[key] for key in sorted(by_trial)]
-        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        unobserved = sorted(set(plan["members"]) - by_trial.keys() - screened.keys())
+        if screened:
+            details["screened"] = [screened[key] for key in sorted(screened)]
         filename = COARSE_RESERVED_FAILURE if reserved_interval is not None else "FAILURE.json"
         pin = _coarse_seal(root, base / filename, dict(reason=reason, completed=completed,
             unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
+        usage = resource_usage if resource_usage is not None else _coarse_attempt_resources(root, origin, base)
         return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
-            completed_at=core.now(), **details), correction_of=state["record_id"])
+            completed_at=core.now(), resource_usage=usage, **details), correction_of=state["record_id"])
 
     if state["result"]["state"] == "RESULT":
         summary = _read(root, state["result"]["output"])
-        if (not all(known(trial) for trial in plan["members"])
-                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
+        if (not all(read_member(trial) for trial in plan["members"])
+                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]
+                or summary.get("screened", []) != [screened[key] for key in sorted(screened)]):
             raise ValueError("coarse_result_members_changed")
         return decide(state)
 
     if reserved_interval is not None:
         for trial in plan["members"]:
-            known(trial)
+            read_member(trial)
         return fail("coarse_pending_input_reserved", failure_kind="RESERVED_WINDOW",
                     reserved_interval=reserved_interval)
 
+    # Fully written receipts can finish under a different reader. Incomplete
+    # work must reconnect the original evaluator before recording an attempt.
+    evaluator_changed = evaluator is not None and _screen_evaluator_sha256() != evaluator
+    if evaluator_changed and not all(read_member(trial) for trial in plan["members"]):
+        raise ValueError("coarse_screen_evaluator_changed")
+    if fresh:
+        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
+                                     correction_of=state["record_id"])
+
     wall, cpu = time.monotonic(), time.process_time()
+    existing = [trial for trial in plan["members"] if (base / "members" / (trial + ".json")).is_file()]
+    attempt = _coarse_attempt_start(root, origin, base, fresh=fresh,
+                                   existing_members=existing, wall=wall, cpu=cpu)
     try:
         with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
             scratch = Path(stage)
@@ -968,15 +1454,24 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
             local_journal.touch()
             (scratch / "state").mkdir()
             groups = {}
-            for trial, spec in plan["members"].items():
-                if known(trial):
-                    continue
+            pending = {} if evaluator_changed else {
+                trial: spec for trial, spec in plan["members"].items() if not read_member(trial)
+            }
+            for trial, spec in pending.items():
                 # The ordinary immutable stage is temporary here. Frozen sources
                 # and data are the original pins, and a coarse run never creates
                 # a single-candidate child or claims its fine-evaluation namespace.
                 context = history._build(scratch, trial, spec, admit=False)
                 native_request = context["request"]
-                key = core.digest(_configured_member(native_request)[2])
+                _, settings, common = _configured_member(native_request)
+                if evaluator is not None:
+                    config, _, historical_binding, _ = common
+                    verdict = _screen_negative(context, config, settings, historical_binding, plan["minimum_trades"])
+                    if verdict is not None:
+                        _coarse_seal(root, screen_path(trial), screen_document(trial, verdict))
+                        read_screen(trial)
+                        continue
+                key = core.digest(common)
                 group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
                 group[2].append(native_request)
             for cache, port, requests in groups.values():
@@ -991,21 +1486,30 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
                     server.shutdown()
                     server.server_close()
                     worker.join()
+        if by_trial.keys() | screened.keys() != plan["members"].keys():
+            raise ValueError("coarse_block_incomplete")
+        # Keep the reproducible result independent of attempts, so publishing
+        # it before a crash does not conflict with a later recovery summary.
+        summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
+                       advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
+                       ranking_eligible=False)
+        if screened:
+            summary["screened"] = [screened[key] for key in sorted(screened)]
+        pin = _coarse_seal(root, base / "RESULT.json", summary)
     except _CoarseFrozenFailure as error:
         # Only fixed-input or fixed-result contract failures use this terminal
         # path. Uncertain I/O and interrupted execution keep the original claim.
-        return fail(str(error))
-    if set(by_trial) != set(plan["members"]):
-        raise ValueError("coarse_block_incomplete")
+        usage = _coarse_attempt_end(root, origin, base, attempt, "FIXED_FAILURE")
+        return fail(str(error), resource_usage=usage)
+    except BaseException:
+        _coarse_attempt_end(root, origin, base, attempt, "INTERRUPTED")
+        raise
     # If RESULT publication was interrupted after all member writes, recompute
     # only the summary from the bytes already present. Timings belong to the
     # execution attempt, separate from the reproducible member evidence.
-    summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
-                   advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
-                   ranking_eligible=False)
-    pin = _coarse_seal(root, base / "RESULT.json", summary)
+    usage = _coarse_attempt_end(root, origin, base, attempt, "COMPLETE")
     state = research.append_trial(root, name, dict(binding, state="RESULT", output=pin, completed_at=core.now(),
-        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu),
+        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu, resource_usage=usage),
         correction_of=state["record_id"])
     return decide(state)
 
@@ -1128,22 +1632,34 @@ def _coarse_fine_handoff(root, scope, current, campaign):
 
 
 def _valid_coarse_block(coarse):
-    return (type(coarse) is dict and set(coarse) == {"block_size"}
+    return (type(coarse) is dict and set(coarse) - {"screen_rejections"} == {"block_size"}
+            and type(coarse.get("screen_rejections", False)) is bool
             and type(coarse["block_size"]) is int and coarse["block_size"] >= 2)
 
 
 def _validate_coarse_request(request):
     if (type(request) is not dict
-            or set(request) - {"successor_request", "automatic_space", "range_index"}
+            or set(request) - {"successor_request", "automatic_space", "range_index", "allocation",
+                               "allocation_source", "allocation_progress"}
                 != {"campaign", "universe", "templates", "coarse"}
             or not _valid_coarse_block(request["coarse"])
             or type(request["templates"]) is not dict):
         raise ValueError("coarse_campaign_fields")
     if ("automatic_space" in request) != ("range_index" in request):
         raise ValueError("coarse_automatic_range_binding")
-    if "automatic_space" in request and ("successor_request" in request
+    if "automatic_space" in request and ("successor_request" in request or "allocation" in request
             or type(request["range_index"]) is not int or request["range_index"] < 0):
         raise ValueError("coarse_automatic_range_binding")
+    source_fields = {"allocation_source", "allocation_progress"} & set(request)
+    if source_fields and (len(source_fields) != 2 or "allocation" not in request or "successor_request" in request):
+        raise ValueError("coarse_allocation_source_binding")
+    if "allocation" in request:
+        allocation = request["allocation"]
+        if (type(allocation) is not dict or set(allocation) != {"page", "previous", "arm_previous"}
+                or type(allocation["page"]) is not dict
+                or any(allocation[key] is not None and type(allocation[key]) is not dict
+                       for key in ("previous", "arm_previous"))):
+            raise ValueError("coarse_allocation_request")
 
 
 def _automatic_space(root, pin):
@@ -1174,7 +1690,8 @@ def _validate_automatic_space(root, value):
         raise ValueError("coarse_automatic_profile_limits")
     if "archive_slot" in value:
         slot = value["archive_slot"]
-        if (type(slot) is not dict or set(slot) - {"next_index", "reserved_waits"} != {"policy_sha256", "index"}
+        if (type(slot) is not dict or set(slot) - {"next_index", "reserved_waits", "published_inputs"} != {"policy_sha256", "index"}
+                or ("published_inputs" in slot and slot["published_inputs"] is not True)
                 or not re.fullmatch(r"[a-f0-9]{64}", str(slot["policy_sha256"]))
                 or type(slot["index"]) is not int or slot["index"] < 0):
             raise ValueError("coarse_archive_slot")
@@ -1524,6 +2041,13 @@ def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, cover
     return funding, payload, files
 
 
+def _archive_policy_prefixes(policy):
+    """Hash shorter source lists with every other policy field unchanged."""
+    sources = policy["sources"]
+    for length in range(len(sources) - 1, 0, -1):
+        yield length, core.digest(dict(policy, sources=sources[:length]))
+
+
 def _archive_slot(policy, old):
     """Select the next slot in this frozen input order, independently of returns."""
     fields = {"campaign", "sources", "markets", "exit_buffer_days", "block_size"}
@@ -1540,17 +2064,104 @@ def _archive_slot(policy, old):
     policy_sha = core.digest(policy)
     count = len(policy["sources"]) * len(markets)
     prior = old.get("archive_slot")
-    if prior and prior["policy_sha256"] == policy_sha:
+    previous_count = 0
+    if prior:
+        previous_sha = prior["policy_sha256"]
+        if previous_sha == policy_sha:
+            previous_count = count
+        else:
+            previous_sources = next((length for length, digest in _archive_policy_prefixes(policy)
+                                     if digest == previous_sha), 0)
+            previous_count = previous_sources * len(markets)
+    if previous_count:
         index = prior.get("next_index", prior["index"] + 1)
+        if index > previous_count:
+            raise ValueError("coarse_archive_slot")
         waits = dict(prior.get("reserved_waits", {}))
+    elif prior and prior.get("published_inputs"):
+        raise ValueError("coarse_archive_publication_prefix")
     else:
         index, waits = 0, {}
-    if index > count:
-        raise ValueError("coarse_archive_slot")
     return (policy_sha, index, markets, waits) if index < count or waits else None
 
 
-def _archive_space(root, policy, slot, scope):
+def _published_archive_sources(root, archive, old_space, *, publications=None):
+    """Derive an append-only suffix from the native publisher's commit chain."""
+    if publications is None:
+        from input_versions import committed_native_inputs
+
+        publications = committed_native_inputs(root)
+    if not publications:
+        return archive, {}
+    start_buffer = timedelta(days=archive.get("start_buffer_days", 0))
+    exit_buffer = timedelta(days=archive["exit_buffer_days"])
+    now = datetime.now(timezone.utc)
+
+    def bounds(window):
+        return tuple(datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc)
+                     for day in window.split("-"))
+
+    windows = {_read(root, pin)["identity"]["timerange"] for pin in archive["sources"]}
+    occupied = [(left + start_buffer, right - exit_buffer)
+                for left, right in map(bounds, windows)]
+    pins, published_starts = [], {}
+    for pin, window in publications:
+        left, right = bounds(window)
+        if right > now:
+            raise ValueError("coarse_published_archive_not_closed")
+        start, end = left + start_buffer, right - exit_buffer
+        # An expanding publisher can repeat the old history in its raw file.
+        # Offer only its unexamined suffix, independent of all outcomes.
+        start = max([start] + [until for since, until in occupied if since < end and start < until])
+        if window in windows or start >= end:
+            continue
+        windows.add(window)
+        occupied.append((start, end))
+        pins.append(pin)
+        published_starts[pin["sha256"]] = start
+    if not pins:
+        return archive, {}
+    derived = dict(archive, sources=[*archive["sources"], *pins])
+    old = old_space.get("archive_slot")
+    if old is not None:
+        identities = chain([core.digest(derived)], (digest for _, digest in _archive_policy_prefixes(derived)))
+        if old["policy_sha256"] not in identities:
+            raise ValueError("coarse_archive_publication_prefix")
+    return derived, published_starts
+
+
+def _bind_archive_evaluator_sources(template):
+    """Bind a new archive plan to the verified evaluator loaded in this node."""
+    source = Path(history.__file__).resolve().parents[1]
+    if not (source / "NODE_SOURCE_MANIFEST.json").is_file():
+        return
+    files = node_runtime_v1._local_source_contract(source)["files"]
+    rebound = {}
+    for name in template["source_files"]:
+        installed = files.get(name.removeprefix("core/"))
+        if installed is None or installed["git_path"] != name:
+            raise ValueError("coarse_archive_evaluator_source")
+        rebound[name] = {key: installed[key] for key in ("bytes", "sha256")}
+    template["source_files"] = rebound
+
+
+def _archive_input_span(original, fee_source, earliest, archive_start, cutoff):
+    days = original.get("preheat_days", 0)
+    if type(days) is not int or days < 0:
+        raise ValueError("coarse_archive_preheat")
+    archived_start = min(earliest, archive_start - timedelta(days=days))
+    archived_end = cutoff
+    if fee_source and "start_ms" in fee_source:
+        archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
+        archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
+    elif fee_source and fee_source.get("pages"):
+        first_page = Path(fee_source["pages"][0]["path"]).stem
+        archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
+        archived_end = cutoff + timedelta(milliseconds=1)
+    return archived_start, archived_end
+
+
+def _archive_space(root, policy, slot, scope, *, published_start=None, replacement=None):
     """Build one immutable SPACE from reviewed originals, without evaluating returns."""
     policy_sha, index, markets = slot
     windows = [_read(root, pin)["identity"]["timerange"] for pin in policy["sources"]]
@@ -1561,7 +2172,7 @@ def _archive_space(root, policy, slot, scope):
     market = policy["markets"][symbol]
     if type(market) is not dict or set(market) != {"template", "universe"}:
         raise ValueError("coarse_archive_market_source")
-    source_pin = policy["sources"][source_index]
+    source_pin, original_gap = (policy["sources"][source_index], None) if replacement is None else replacement
     manifest = _read(root, source_pin)
     original = manifest["identity"]
     version = core.digest(original)
@@ -1577,6 +2188,11 @@ def _archive_space(root, policy, slot, scope):
         raise ValueError("coarse_archive_window")
     start = archive_start + timedelta(days=start_buffer)
     template = _read(root, market["template"])
+    if published_start is not None:
+        if not start <= published_start < end:
+            raise ValueError("coarse_published_archive_window")
+        start = published_start
+    _bind_archive_evaluator_sources(template)
     pair = symbol[:-4] + "/USDT:USDT"
     identity = template["recipe_identity"]
     if identity["pair"] != pair or identity["timeframe"] != "1h":
@@ -1594,34 +2210,28 @@ def _archive_space(root, policy, slot, scope):
     campaign["split"]["windows"] = [dict(role="development", start=start_iso, end=end_iso)]
     universe = _read(root, market["universe"])
     matching = [event for event in universe["events"] if event["symbol"] == symbol]
-    if len(matching) != 1:
+    if not matching:
         raise ValueError("coarse_archive_market_pit")
-    event = matching[0]
-    known, effective = (datetime.fromisoformat(event[key].replace("Z", "+00:00"))
-                        for key in ("known_at", "effective_at"))
-    unavailable = None
-    if not event["eligible"] or known > start or effective > start:
-        unavailable = "MARKET_UNAVAILABLE_AT_WINDOW_START"
     # Partial warmup coverage is checked against each candidate's true
     # expression lookback, not the broader downloaded or engine warmup.
     universe["events"] = matching
+    rule = campaign["universe_rule"]
+    intervals, _ = generator._universe(universe, rule, [(start, end)], cutoff)
+    available = bool(intervals and intervals[0]["start"] == start_iso)
+    unavailable = None if available else "MARKET_UNAVAILABLE_AT_WINDOW_START"
+    observed, observed_source = min(
+        ((generator._time(event["known_at"]), event["known_at"])
+         for event in matching if event["eligible"] and all(event.get(key) == rule[key]
+                                                            for key in ("exchange", "market", "quote"))),
+        default=(start, start_iso),
+    )
     # Account for the complete archived funding pages and original warmup
     # before reading them, even though the SDK trades inside a shorter window.
-    days = original.get("preheat_days", 0)
-    if type(days) is not int or days < 0:
-        raise ValueError("coarse_archive_preheat")
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
-    fee_source = manifest["download_receipt"]["funding_completion"].get(name)
-    archived_start = min(earliest, archive_start - timedelta(days=days))
-    archived_end = cutoff
-    if fee_source and "start_ms" in fee_source:
-        archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
-        archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
-    elif fee_source and fee_source.get("pages"):
-        first_page = Path(fee_source["pages"][0]["path"]).stem
-        archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
-        # Legacy page requests use an inclusive end in exchange milliseconds.
-        archived_end = cutoff + timedelta(milliseconds=1)
+    receipt = manifest["download_receipt"]
+    clocks = receipt.get("funding_completion", {}) if published_start is not None else receipt["funding_completion"]
+    fee_source = clocks.get(name)
+    archived_start, archived_end = _archive_input_span(original, fee_source, earliest, archive_start, cutoff)
     reserved = paths.research_reserved_overlap(paths.research_reserved_windows(root), [(archived_start, archived_end)])
     if reserved is not None:
         _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=reserved,
@@ -1648,8 +2258,8 @@ def _archive_space(root, policy, slot, scope):
                     data_snapshot=dict(sha256=data_sha, bar_duration="1h", available_start=iso(earliest),
                                        available_end=iso(coverage_end), source_ref=str(context / "ARCHIVE.json")))
     campaign["evaluator"]["sha256"] = history._generated_digest(evaluation)
-    universe["symbol_coverage"] = [dict(symbol=symbol, start=iso(max(earliest, known)), end=iso(coverage_end),
-        known_at=matching[0]["known_at"], data_sha256=data_sha, receipt_sha256=source_pin["sha256"])]
+    universe["symbol_coverage"] = [dict(symbol=symbol, start=iso(max(earliest, observed)), end=iso(coverage_end),
+        known_at=observed_source, data_sha256=data_sha, receipt_sha256=source_pin["sha256"])]
     generator._prepare(campaign, universe)
     history.pinned_sources(Path(history.__file__).resolve().parents[1], template["source_files"])
     with TemporaryDirectory() as folder:
@@ -1663,10 +2273,13 @@ def _archive_space(root, policy, slot, scope):
             raise ValueError("coarse_archive_funding_binding")
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
-        _coarse_seal(root, context / "ARCHIVE.json", dict(source=source_pin, market=symbol,
+        description = dict(source=source_pin, market=symbol,
             archive_read_span=[value.isoformat().replace('+00:00', 'Z') for value in (archived_start, archived_end)],
             checked_hourly_coverage=[iso(earliest), iso(coverage_end)],
-            execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE"))
+            execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE")
+        if original_gap is not None:
+            description["original_gap"] = original_gap
+        _coarse_seal(root, context / "ARCHIVE.json", description)
         for name, raw in payload.items():
             core.exclusive(paths._safe(root, data / name), raw)
         template_pin = _coarse_seal(root, context / "TEMPLATE.json", template)
@@ -1680,43 +2293,187 @@ def _archive_space(root, policy, slot, scope):
                 archive_slot=dict(policy_sha256=policy_sha, index=index))
 
 
-def _next_archive_space(root, policy, old_space, scope):
+def _archive_gap(root, policy_sha, index, market, source_sha):
+    path = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}/UNAVAILABLE.json")
+    identity = dict(policy_sha256=policy_sha, index=index, market=market, source_sha256=source_sha)
+    skipped = core.load(path, None)
+    if skipped is not None and (
+            type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
+            or any(skipped[key] != value for key, value in identity.items())
+            or type(skipped["reason"]) is not str or not skipped["reason"]):
+        raise ValueError("coarse_archive_unavailable_receipt")
+    return path, identity, skipped
+
+
+def _seal_archive_gap(root, path, identity, error):
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        _coarse_seal(root, path, dict(identity, reason=str(error)))
+
+
+def _next_archive_space(root, policy, old_space, scope, *, published=None, publications=()):
     position = _archive_slot(policy, old_space)
     if position is None:
-        return None
+        if not publications:
+            return None
+        markets = sorted(policy["markets"])
+        position = core.digest(policy), len(policy["sources"]) * len(markets), markets, {}
     policy_sha, next_index, markets, waits = position
     count = len(policy["sources"]) * len(markets)
+    previous_sha = (old_space.get("archive_slot") or {}).get("policy_sha256")
+    previous_policies = []
+    if previous_sha and previous_sha != policy_sha:
+        for length, digest in _archive_policy_prefixes(policy):
+            previous_policies.append((length * len(markets), digest))
+            if digest == previous_sha:
+                break
+        else:
+            previous_policies.clear()
     # Retry earlier reservations without rewinding the never-attempted suffix.
     # Both are frozen input order; availability cannot select by returns.
     for index in chain(sorted(map(int, waits)), range(next_index, count)):
         next_index = max(next_index, index + 1)
         slot = policy_sha, index, markets
         source_index, market_index = divmod(index, len(markets))
-        identity = dict(policy_sha256=policy_sha, index=index, market=markets[market_index],
-                        source_sha256=policy["sources"][source_index]["sha256"])
-        receipt = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}/UNAVAILABLE.json")
-        skipped = core.load(receipt, None)
+        market = markets[market_index]
+        source_sha = policy["sources"][source_index]["sha256"]
+        receipt, identity, skipped = _archive_gap(root, policy_sha, index, market, source_sha)
+        # A prefix can record immutable gaps without publishing another SPACE.
+        # Check each matching prefix since the last runnable slot.
+        for previous_count, digest in previous_policies:
+            if skipped is not None:
+                break
+            if index < previous_count:
+                _, _, skipped = _archive_gap(root, digest, index, market, source_sha)
         if skipped is None:
             try:
-                following = _archive_space(root, policy, slot, scope)
+                if published and source_sha in published:
+                    following = _archive_space(root, policy, slot, scope, published_start=published[source_sha])
+                else:
+                    following = _archive_space(root, policy, slot, scope)
             except _ArchiveReserved as error:
                 waits[str(index)] = str(error)
                 continue
             except _ArchiveUnavailable as error:
-                with core.snapshot_writes(root, wait=False):
-                    _require_unpaused(root)
-                    _coarse_seal(root, receipt, dict(identity, reason=str(error)))
+                _seal_archive_gap(root, receipt, identity, error)
             else:
                 waits.pop(str(index), None)
+                if published:
+                    following["archive_slot"]["published_inputs"] = True
                 if waits or next_index > index + 1:
                     following["archive_slot"].update(next_index=next_index, reserved_waits=waits)
                 return following
-        elif (type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
-              or any(skipped[k] != v for k, v in identity.items())
-              or type(skipped["reason"]) is not str or not skipped["reason"]):
-            raise ValueError("coarse_archive_unavailable_receipt")
         waits.pop(str(index), None)
-    return COARSE_WAIT if waits else None
+    repair = _next_archive_repair(root, policy, scope, publications, published or {}) if publications else None
+    if repair not in (None, COARSE_WAIT):
+        # The active repair records its original coordinate as index. The
+        # separate ordinary cursor and reservations remain monotonic.
+        repair["archive_slot"].update(policy_sha256=policy_sha, next_index=next_index,
+                                      reserved_waits=waits, published_inputs=True)
+        return repair
+    expanded = _next_committed_archive_market(
+        root, policy, old_space, scope, publications, next_index=next_index, waits=waits)
+    if expanded is not None:
+        return expanded
+    return COARSE_WAIT if waits or repair == COARSE_WAIT else None
+
+
+def _archive_repair_identity(gap, pin, start):
+    return "repair-" + core.digest(dict(archive_gap=gap, alternate=pin, start=start.isoformat()))
+
+
+def _archive_repair_receipt(root, gap):
+    path, _, original = _archive_gap(root, gap["policy_sha256"], gap["index"], gap["market"], gap["source_sha256"])
+    if original != gap or gap["reason"] != "MISSING_PINNED_MARKET_FILES":
+        raise ValueError("coarse_archive_repair_original_gap")
+    path = path.with_name("REPAIRED.json")
+    receipt = core.load(path, None)
+    if receipt is not None and (type(receipt) is not dict or set(receipt) != {"gap_sha256", "space_sha256"}
+            or receipt["gap_sha256"] != core.digest(gap)
+            or not re.fullmatch(r"[a-f0-9]{64}", str(receipt["space_sha256"]))):
+        raise ValueError("coarse_archive_repair_receipt")
+    return path, receipt
+
+
+def _record_closed_archive_repair(root, pin, space):
+    """Keep SPACE and cursor compatible with the previous resident reader."""
+    if "archive_slot" not in space or len(space["profiles"]) != 1:
+        return
+    profile = space["profiles"][0]
+    reference = profile["data_snapshot"].get("source_ref")
+    if not isinstance(reference, str):
+        return
+    source = Path(reference)
+    if (source.name != "ARCHIVE.json" or source.parent.parent.parent != root / "records/native-generated-archive"
+            or not re.fullmatch(r"repair-[a-f0-9]{64}", source.parent.parent.name)):
+        return
+    current = core.load(paths._safe(root, source))
+    gap = current["original_gap"]
+    start = datetime.fromisoformat(current["execution_window"][0].replace("Z", "+00:00"))
+    alternate = current["source"]
+    if (source.parent.name != str(gap["index"]) or current["market"] != gap["market"]
+            or source.parent.parent.name != _archive_repair_identity(gap, alternate, start)
+            or alternate["sha256"] != _read(root, profile["templates"][gap["market"]])["raw_funding_manifest"]["sha256"]):
+        raise ValueError("coarse_archive_repair_identity")
+    path, previous = _archive_repair_receipt(root, gap)
+    receipt = dict(gap_sha256=core.digest(gap), space_sha256=pin["sha256"])
+    if previous is None:
+        with core.snapshot_writes(root, wait=False):
+            _require_unpaused(root)
+            _coarse_seal(root, path, receipt)
+    elif previous != receipt:
+        raise ValueError("coarse_archive_repair_receipt")
+
+
+def _next_archive_repair(root, policy, scope, publications, starts):
+    """Use a complete committed same-window source only for a recorded missing market."""
+    markets = sorted(policy["markets"])
+    prefixes = [*_archive_policy_prefixes(policy)][::-1]
+    prefixes.append((len(policy["sources"]), core.digest(policy)))
+    committed = {}
+    for pin, window in publications:
+        committed.setdefault(window, []).append(pin)
+    waiting = False
+    for source_index, incumbent in enumerate(policy["sources"]):
+        original = _read(root, incumbent)["identity"]
+        window = original["timerange"]
+        alternatives = [pin for pin in committed.get(window, ()) if pin != incumbent]
+        if not alternatives:
+            continue
+        start = starts.get(incumbent["sha256"]) or (
+            datetime.strptime(window.split("-")[0], "%Y%m%d").replace(tzinfo=timezone.utc)
+            + timedelta(days=policy.get("start_buffer_days", 0)))
+        for market_index, market in enumerate(markets):
+            index = source_index * len(markets) + market_index
+            names = {f"{market[:-4]}_USDT_USDT-1h-{kind}.json" for kind in ("futures", "mark", "funding_rate")}
+            if names <= original["files"].keys():
+                continue
+            gap = None
+            for length, digest in prefixes:
+                if source_index < length:
+                    _, _, gap = _archive_gap(root, digest, index, market, incumbent["sha256"])
+                    if gap is not None:
+                        break
+            if gap is None or gap["reason"] != "MISSING_PINNED_MARKET_FILES":
+                continue
+            _, completed = _archive_repair_receipt(root, gap)
+            if completed is not None:
+                continue
+            for pin in alternatives:
+                if not names <= _read(root, pin)["identity"]["files"].keys():
+                    continue
+                repair_sha = _archive_repair_identity(gap, pin, start)
+                receipt, identity, skipped = _archive_gap(root, repair_sha, index, market, pin["sha256"])
+                if skipped is not None:
+                    continue
+                try:
+                    return _archive_space(root, policy, (repair_sha, index, markets), scope,
+                                          published_start=start, replacement=(pin, gap))
+                except _ArchiveReserved:
+                    waiting = True
+                except _ArchiveUnavailable as error:
+                    _seal_archive_gap(root, receipt, identity, error)
+    return COARSE_WAIT if waiting else None
 
 
 def _automatic_continuation(root, request, request_sha, current):
@@ -1738,35 +2495,360 @@ def _automatic_continuation(root, request, request_sha, current):
             or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_space["profiles"])))
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
+    _record_closed_archive_repair(root, old, old_space)
+    _record_closed_archive_market(root, old, old_space)
+    publications = None
+    publication_error = None
     if digest not in edges and old_space.get("archive_slot") is not None:
         try:
             archive_exhausted = _archive_slot(archive, old_space) is None
         except ValueError:
             # Keep fine work ahead of diagnosing a malformed successor policy.
             archive_exhausted = False
-        if archive_exhausted:
-            return None
+        if archive_exhausted and core.state_locked(root).get("native_input_publication_base") is None:
+            from input_versions import committed_native_inputs
+
+            try:
+                publications = committed_native_inputs(root)
+            except (ValueError, OSError, KeyError, TypeError) as error:
+                # Other registered work still takes precedence over this archive.
+                publication_error = error
+            if publications == []:
+                return None
     if research.next_registered_evaluation(root) is not None:
         return None
+    if publication_error is not None:
+        raise publication_error
     if digest in edges:
-        # Explicit reviewed edges retain precedence and their original cycle check.
-        seen = {digest}
-        next_space = _validate_automatic_space(root, edges[digest])
-        while digest in edges:
-            digest = sha256(core.canonical(edges[digest]) + b"\n").hexdigest()
-            if digest in seen:
-                raise ValueError("coarse_continuation_cycle")
-            seen.add(digest)
-    else:
-        next_space = _next_archive_space(root, archive, old_space, current["scope"])
-        if next_space in (None, COARSE_WAIT):
-            return next_space
+        return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=current["scope"])
+    if publications is None:
+        from input_versions import committed_native_inputs
+
+        publications = committed_native_inputs(root)
+    archive, published = _published_archive_sources(root, archive, old_space, publications=publications)
+    next_space = _next_archive_space(root, archive, old_space, current["scope"],
+                                     published=published, publications=publications)
+    if next_space in (None, COARSE_WAIT):
+        return next_space
+    return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
+
+
+def _record_closed_archive_market(root, pin, space):
+    if len(space["profiles"]) != 1:
+        return
+    profile = space["profiles"][0]
+    ref = profile["data_snapshot"].get("source_ref")
+    if not isinstance(ref, str):
+        return
+    source = Path(ref)
+    if (source.name != "ARCHIVE.json" or source.parent.name != "0"
+            or source.parent.parent.parent != root / "records/native-generated-archive"
+            or not re.fullmatch(r"market-[a-f0-9]{64}", source.parent.parent.name)):
+        return
+    archive = core.load(paths._safe(root, source))
+    template = _read(root, profile["templates"][archive["market"]])
+    if template["raw_funding_manifest"]["sha256"] != archive["source"]["sha256"]:
+        raise ValueError("coarse_archive_market_completion_source")
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        _coarse_seal(root, source.with_name("MARKET_COMPLETED.json"),
+                     dict(space_sha256=pin["sha256"], source=archive["source"], market=archive["market"]))
+
+
+def _committed_market_readiness(root, pin, manifest, symbol, *, cutoff, start, markets):
+    pair = symbol[:-4] + "/USDT:USDT"
+    position = markets.get(symbol)
+    if (position is None or position["contractType"] != "PERPETUAL"
+            or position["quoteAsset"] != "USDT" or position["marginAsset"] != "USDT"
+            or position["status"] != "TRADING"):
+        raise _ArchiveUnavailable("MARKET_NOT_SUPPORTED_BY_FROZEN_RETURN_EXECUTOR")
+    start_ms = int(start.timestamp() * 1000)
+    cutoff_ms = int(cutoff.timestamp() * 1000)
+    if not 0 < position["onboardDate"] < start_ms < cutoff_ms <= position["deliveryDate"]:
+        raise _ArchiveUnavailable("MARKET_LIFECYCLE_OUTSIDE_ARCHIVE_WINDOW")
+    name = pair.replace("/", "_").replace(":", "_") + "-1h-futures.json"
+    source = manifest["identity"]["files"][name]
+    path = paths._safe(root, Path(pin["path"]).parent / "futures" / name)
+    raw = history._regular(path, 16 * 1024 * 1024)
+    if len(raw) != source["bytes"] or sha256(raw).hexdigest() != source["sha256"]:
+        raise ValueError("coarse_archive_candle_changed")
+    # A later metadata snapshot proves executor compatibility. Eligibility at
+    # the historical decision comes from a previously closed, traded candle.
+    for stamp, opening, high, low, close, volume in json.loads(raw):
+        closed = stamp + 3_600_000
+        if position["onboardDate"] <= stamp < closed <= start_ms and min(opening, high, low, close, volume) > 0:
+            return datetime.fromtimestamp(closed / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raise _ArchiveUnavailable("NO_POSITIVE_CLOSED_BAR_BEFORE_DEVELOPMENT")
+
+
+def _next_committed_archive_market(root, policy, old_space, scope, publications, *, next_index, waits):
+    """Use committed markets when the fixed archive has no runnable work."""
+    if not publications:
+        return None
+    fixed_markets = policy["markets"]
+    parent = fixed_markets[sorted(fixed_markets)[0]]["template"]
+    base = _read(root, parent)
+    metadata = None
+    waiting = False
+    for pin, window in publications:
+        manifest = _read(root, pin)
+        files = manifest["identity"]["files"]
+        exact = manifest["download_receipt"].get("funding_completion", {})
+        candidates = set()
+        for name, source in exact.items():
+            match = re.fullmatch(r"([A-Z0-9]{1,24})_USDT_USDT-1h-funding_rate\.json", name)
+            if match and source.get("verified_original_events") is True and source.get("pages"):
+                prefix = name.removesuffix("funding_rate.json")
+                if all(prefix + kind + ".json" in files for kind in ("futures", "mark", "funding_rate")):
+                    candidates.add(match[1] + "USDT")
+        for symbol in sorted(candidates - fixed_markets.keys()):
+            left, right = (datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc) for day in window.split("-"))
+            first = left + timedelta(days=policy.get("start_buffer_days", 0))
+            if first >= right - timedelta(days=policy["exit_buffer_days"]):
+                continue
+            key = "market-" + core.digest(dict(window=window, market=symbol, template=parent,
+                campaign=policy["campaign"], start_buffer_days=policy.get("start_buffer_days", 0),
+                exit_buffer_days=policy["exit_buffer_days"], block_size=policy["block_size"]))
+            context = paths._safe(root, f"records/native-generated-archive/{key}/0")
+            if (context / "MARKET_COMPLETED.json").exists():
+                done = core.load(context / "MARKET_COMPLETED.json")
+                if (type(done) is not dict or set(done) != {"space_sha256", "source", "market"}
+                        or done["market"] != symbol or not re.fullmatch(r"[a-f0-9]{64}", str(done["space_sha256"]))
+                        or done["source"] != core.load(context / "ARCHIVE.json").get("source")):
+                    raise ValueError("coarse_archive_market_completion_receipt")
+                continue
+            identity = dict(policy_sha256=key, index=0, market=symbol, source_sha256=pin["sha256"])
+            receipt = context / ("UNAVAILABLE-" + pin["sha256"] + ".json")
+            if receipt.exists():
+                previous = core.load(receipt)
+                if not isinstance(previous, dict) or any(previous.get(k) != v for k, v in identity.items()):
+                    raise ValueError("coarse_archive_unavailable_receipt")
+                continue
+            if metadata is None:
+                cache = public_market_proxy_v1.FrozenPublicCache(base["public_cache_dir"], base["public_freeze"],
+                    ledger_sha256=base["public_ledger_sha256"], freeze_sha256=base["public_freeze_sha256"])
+                if cache.sha256 != base["recipe_identity"]["public_metadata_sha256"]:
+                    raise ValueError("coarse_archive_market_public_source")
+                metadata = {row["symbol"]: row for row in public_market_proxy_v1.document(cache.raw)["symbols"]}
+            try:
+                stem = symbol[:-4] + "_USDT_USDT-1h-funding_rate.json"
+                earliest = first - timedelta(hours=max(base["warmup_bars"], 24))
+                span = _archive_input_span(manifest["identity"], exact[stem], earliest, left, right)
+                reserved = paths.research_reserved_overlap(paths.research_reserved_windows(root), [span])
+                if reserved is not None:
+                    _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=reserved,
+                                 archive_slot=dict(policy_sha256=key, index=0))
+                    raise _ArchiveReserved(reserved)
+                observed = _committed_market_readiness(root, pin, manifest, symbol,
+                                                       cutoff=right, start=first, markets=metadata)
+                pair = symbol[:-4] + "/USDT:USDT"
+                template = deepcopy(base)
+                template["recipe_identity"]["pair"] = pair
+                template["base_config"]["exchange"]["pair_whitelist"] = [pair]
+                universe = dict(schema="pit_universe/v1", source_kind="historical_events", coverage="incomplete",
+                    events=[dict(symbol=symbol, market="perpetual", exchange="binance_usdm", quote="USDT",
+                        eligible=True, known_at=observed, effective_at=observed)])
+                prep = context / pin["sha256"]
+                with core.snapshot_writes(root, wait=False):
+                    _require_unpaused(root)
+                    market = dict(template=_coarse_seal(root, prep / "ADMISSION_TEMPLATE.json", template),
+                                  universe=_coarse_seal(root, prep / "ADMISSION_UNIVERSE.json", universe))
+                single = dict(policy, sources=[pin], markets={symbol: market})
+                successor = _archive_space(root, single, (key, 0, [symbol]), scope)
+            except _ArchiveReserved:
+                waiting = True
+                continue
+            except _ArchiveUnavailable as error:
+                _seal_archive_gap(root, receipt, identity, error)
+                continue
+            # Keep the original published prefix interpretable by the prior
+            # reader. Granular market completion is tied to ARCHIVE.json.
+            old_index = old_space.get("archive_slot", {}).get("index", 0)
+            if not 0 <= old_index < next_index:
+                raise ValueError("coarse_archive_market_prefix")
+            index = old_index if str(old_index) not in waits else next(
+                (i for i in range(next_index) if str(i) not in waits), None)
+            if index is None:
+                # Every fixed slot is still reserved. Leave the fixed cursor
+                # unadvanced so it scans the original order after this market.
+                del successor["archive_slot"]
+            else:
+                successor["archive_slot"] = dict(policy_sha256=core.digest(policy), index=index,
+                    next_index=next_index, reserved_waits=waits, published_inputs=True)
+            return successor
+    return COARSE_WAIT if waiting else None
+
+
+def _activate_configured_successor(root, digest, edges, request_sha, *, previous_scope):
+    """Check cycles across both declaration identities before moving the pointer."""
+    following = edges[digest]
+    seen = set()
+    while digest in edges:
+        if digest in seen:
+            raise ValueError("coarse_continuation_cycle")
+        seen.add(digest)
+        edge = edges[digest]
+        if type(edge) is dict and set(edge) == {"allocation_source"}:
+            pin = edge["allocation_source"]
+            _allocation_source(root, pin)
+            digest = pin["sha256"]
+        else:
+            _validate_automatic_space(root, edge)
+            digest = sha256(core.canonical(edge) + b"\n").hexdigest()
+    if set(following) == {"allocation_source"}:
+        return _activate_request(root, request_sha, following, previous_scope=previous_scope)
+    return _activate_automatic_successor(root, following, request_sha, previous_scope=previous_scope)
+
+
+def _activate_automatic_successor(root, next_space, request_sha, *, previous_scope):
     digest = sha256(core.canonical(next_space) + b"\n").hexdigest()
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         pin = _coarse_seal(root, paths._safe(root, f"freeze/generated_spaces/{digest}/SPACE.json"), next_space)
     following = _automatic_request(root, pin, 0)
-    return _activate_request(root, request_sha, following, previous_scope=current["scope"])
+    return _activate_request(root, request_sha, following, previous_scope=previous_scope)
+
+
+def _allocation_cursor(page, arm):
+    receipt = page["allocation"]
+    if receipt.get("selected_arm_id") == arm:
+        return page["next_cursor"]
+    for skipped in receipt["skipped_pages"]:
+        if skipped["arm_id"] == arm and skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
+            return skipped["next_cursor"]
+    raise ValueError("coarse_allocation_cursor")
+
+
+def _allocation_source(root, pin):
+    source = _read(root, pin)
+    expected = {"schema", "as_of", "criterion_id", "work_unit", "seed", "pilot_budget", "arms", "total_scan_budget"}
+    if (type(source) is not dict or set(source) != expected or source["schema"] != "native_pilot_pool/v1"
+            or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
+            or type(source["arms"]) is not dict or not source["arms"]):
+        raise ValueError("coarse_allocation_source")
+    return source
+
+
+def _continue_exhausted_allocation(root, pin, request_sha, *, previous_scope):
+    _, policy = paths._read_research_slot(root)
+    if not isinstance(policy, dict):
+        return None
+    edges = policy.get("generated_space_continuations", {})
+    digest = pin["sha256"]
+    if digest not in edges:
+        return None
+    if paths._profile_queue(policy) is None:
+        raise ValueError("coarse_continuation_policy_scope")
+    return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=previous_scope)
+
+
+def _publish_next_allocation(root, request, request_sha, *, previous_scope):
+    """Publish one page or its wait receipt using the original coarse pointer."""
+    from producer import runtime_context_v1
+
+    if not runtime_context_v1.execution_guard(root)["ok"]:
+        return None
+    journal = root / "records/qfthin_research.jsonl"
+    if (journal.is_file() and history.other_running(root, None)
+            or research.next_registered_evaluation(root) is not None):
+        return None
+    pending = {}
+    for _ in _coarse_rows(_coarse_scan(root), pending):
+        pass
+    if pending:
+        _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending))
+        return COARSE_WAIT
+    source_pin = request["allocation_source"]
+    source = _allocation_source(root, source_pin)
+    now = datetime.now(timezone.utc)
+    cutoff = datetime.fromisoformat(source["as_of"].replace("Z", "+00:00"))
+    if cutoff.tzinfo is None or cutoff > now:
+        raise ValueError("coarse_allocation_source_clock")
+    progress = dict(source_sha256=source_pin["sha256"], previous=None, arm_pages={}, scanned=0)
+    if "allocation_progress" in request:
+        progress = _read(root, request["allocation_progress"])
+        if (type(progress) is not dict or set(progress) != {"source_sha256", "previous", "arm_pages", "scanned"}
+                or progress["source_sha256"] != source_pin["sha256"]
+                or type(progress["scanned"]) is not int or not 0 <= progress["scanned"] <= source["total_scan_budget"]
+                or type(progress["arm_pages"]) is not dict or not set(progress["arm_pages"]) <= set(source["arms"])):
+            raise ValueError("coarse_allocation_progress")
+    remaining = source["total_scan_budget"] - progress["scanned"]
+    if remaining == 0:
+        successor = _continue_exhausted_allocation(root, source_pin, request_sha, previous_scope=previous_scope)
+        if successor is not None:
+            return successor
+        _coarse_wait(root, "FROZEN_ALLOCATION_BUDGET_USED", source_sha256=source_pin["sha256"], scanned=progress["scanned"])
+        return COARSE_WAIT
+    arms, requests = [], {}
+    waiting = []
+    reserved = paths.research_reserved_windows(root)
+    for name, pin in sorted(source["arms"].items()):
+        if type(name) is not str or not name:
+            raise ValueError("coarse_allocation_arm")
+        original = _read(root, pin)
+        _validate_coarse_request(original)
+        if set(original) != {"campaign", "universe", "templates", "coarse"}:
+            raise ValueError("coarse_allocation_arm_request")
+        spec = _read(root, original["campaign"])
+        if (datetime.fromisoformat(spec["source_cutoff"].replace("Z", "+00:00")) > cutoff
+                or paths.research_reserved_overlap(reserved, _campaign_spans(spec)) is not None):
+            waiting.append(name)
+            continue
+        arm = dict(arm_id=name, spec=spec, universe=_read(root, original["universe"]), cpu_seconds_per_unit=None)
+        prior = progress["arm_pages"].get(name)
+        if prior is not None:
+            cursor = _allocation_cursor(_read(root, prior), name)
+            if cursor is None:
+                continue
+            arm["cursor"] = cursor
+        requests[name] = original
+        arms.append(arm)
+    if not arms:
+        if not waiting:
+            successor = _continue_exhausted_allocation(root, source_pin, request_sha, previous_scope=previous_scope)
+            if successor is not None:
+                return successor
+        observation = "WAIT_ALLOCATED_FROZEN_INPUT" if waiting else "FROZEN_ALLOCATION_EXHAUSTED"
+        _coarse_wait(root, observation, source_sha256=source_pin["sha256"], arms=waiting)
+        return COARSE_WAIT
+
+    pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
+    pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
+    previous_pin = progress["previous"]
+    previous = _read(root, previous_pin) if previous_pin is not None else None
+
+    def history_rows():
+        return _coarse_rows(_coarse_scan(root), {})
+
+    page = allocation_rules.allocate_page(pool, history_rows,
+        limit=min(item["coarse"]["block_size"] for item in requests.values()),
+        scan_limit=remaining, previous=previous)
+    decision = page["allocation"]
+    if decision["scan_budget"]["scanned"] == 0:
+        _coarse_wait(root, "WAIT_ALLOCATED_FROZEN_INPUT", source_sha256=source_pin["sha256"],
+                     arms=waiting, detail=decision["skipped_pages"])
+        return COARSE_WAIT
+    selected = decision["selected_arm_id"]
+    raw = core.canonical(page) + b"\n"
+    directory = root / "freeze/generated_spaces" / source_pin["sha256"] / "allocation"
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        page_pin = _coarse_seal(root, directory / (sha256(raw).hexdigest() + ".json"), page)
+        arm_pages = dict(progress["arm_pages"])
+        for skipped in decision["skipped_pages"]:
+            if skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
+                arm_pages[skipped["arm_id"]] = page_pin
+        if selected is not None:
+            arm_pages[selected] = page_pin
+        following_progress = dict(progress, previous=page_pin, arm_pages=arm_pages,
+                                  scanned=progress["scanned"] + decision["scan_budget"]["scanned"])
+        payload = core.canonical(following_progress) + b"\n"
+        progress_pin = _coarse_seal(root, directory / (sha256(payload).hexdigest() + ".json"), following_progress)
+    following = dict(allocation_source=source_pin, allocation_progress=progress_pin)
+    if selected is not None:
+        following.update(requests[selected], allocation=dict(page=page_pin, previous=previous_pin,
+                         arm_previous=progress["arm_pages"].get(selected)))
+    return _activate_request(root, request_sha, following, previous_scope=previous_scope)
 
 
 def _coarse_advance_scope(root, request, request_sha, scope):
@@ -1775,7 +2857,11 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     following = _read(root, request["successor_request"])
     _validate_coarse_request(following)
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
-        raise ValueError("coarse_successor_unchanged_campaign")
+        old_allocation, new_allocation = request.get("allocation"), following.get("allocation")
+        if (old_allocation is None or new_allocation is None
+                or new_allocation["previous"] != old_allocation["page"]
+                or new_allocation["page"] == old_allocation["page"]):
+            raise ValueError("coarse_successor_unchanged_campaign")
     campaign = _read(root, following["campaign"])
     reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
@@ -1826,9 +2912,30 @@ def _coarse_locked(root, request, request_sha):
         raise ValueError("coarse_automatic_request_changed")
     scope = _request_scope(request, request_sha)
     current = core.load(root / SCAN_STATE, {})
+    allocation = request.get("allocation")
+    settled_prior_allocation = ("allocation_source" in request and allocation is not None
+        and current.get("allocation_page") == allocation["page"] and current.get("scope") not in (None, scope)
+        and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED" and current.get("fine_handoff_complete") is True)
+    allocation_scope = current["scope"] if settled_prior_allocation else scope
     pending = {}
-    for _ in _coarse_rows(_coarse_scan(root), pending):
-        pass
+    allocation_ready = None
+    for row in _coarse_rows(_coarse_scan(root), pending):
+        result = row.get("result", {})
+        if (allocation is not None and isinstance(result, dict) and result.get("kind") == COARSE_KIND
+                and result["state"] == "READY" and result["scope"] == allocation_scope):
+            if allocation_ready is not None:
+                raise ValueError("coarse_allocation_duplicate_ready")
+            allocation_ready = row
+    if allocation_ready is not None:
+        _, ready = _coarse_plan(root, allocation_ready)
+        if ready["cursor"].get("allocation_page") != request["allocation"]["page"]:
+            raise ValueError("coarse_allocation_ready")
+        if not settled_prior_allocation and (
+                current.get("scope") != scope or current.get("scanned", 0) < ready["cursor"]["scanned"]):
+            with core.snapshot_writes(root, wait=False):
+                _require_unpaused(root)
+                current = ready["cursor"]
+                core.atomic(root / SCAN_STATE, current)
     if pending and runtime_context_v1.execution_guard(root)["ok"]:
         _coarse_close_reserved_pending(root, pending, paths.research_reserved_windows(root))
     if any(((row["result"].get("automatic_space") != request["automatic_space"]
@@ -1838,6 +2945,10 @@ def _coarse_locked(root, request, request_sha):
         return COARSE_WAIT
     # First consult the original terminal checkpoint before clearing a cursor
     # whose loaded-source identity differs. Only fully settled work can move on.
+    if settled_prior_allocation and not pending:
+        if allocation_ready is None or current["scanned"] != ready["cursor"]["scanned"]:
+            raise ValueError("coarse_allocation_terminal_binding")
+        return _publish_next_allocation(root, request, request_sha, previous_scope=allocation_scope)
     if (automatic and not pending and current.get("automatic_space") == request["automatic_space"]
             and current.get("range_index") == request["range_index"]
             and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED" and current.get("fine_handoff_complete") is True
@@ -1877,6 +2988,8 @@ def _coarse_locked(root, request, request_sha):
         return None
     settled = not pending and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED"
     completed = settled and current.get("fine_handoff_complete") is True
+    if completed and "allocation_source" in request:
+        return _publish_next_allocation(root, request, request_sha, previous_scope=scope)
     if completed and "successor_request" not in request:
         return None
     if not runtime_context_v1.execution_guard(root)["ok"]:

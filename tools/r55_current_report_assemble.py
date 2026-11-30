@@ -21,6 +21,9 @@ AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Sou
 ACCOUNT_READOUT = ROOT / 'tools/report_sources/r55_account_readout.Source.py'
 ACCOUNT_SOURCE = ROOT / 'tools/account_report_source.py'
 CURRENT_SUMMARY = ROOT / 'tools/report_sources/r55_current_daily_summary.Source.py'
+WALLET_OVERVIEW = ROOT / 'tools/report_sources/r55_wallet_overview.Source.py'
+WALLET_SOURCES = ('tools/account_wallet_source.py', 'executor/__init__.py',
+                  'executor/live_credentials_v1.py', 'executor/live_venue_v1.py')
 
 
 def need(value, reason):
@@ -146,6 +149,22 @@ def compose_result_reader(snapshot, reader, *, instruction_budget=False):
     return result
 
 
+def compose_development_registry_reader(snapshot, reader):
+    """Replace the bound registry reader without replacing the active snapshot."""
+    def locate(raw):
+        found = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)
+                 and n.name == 'read_development_bindings']
+        need(len(found) == 1, 'EXACT_DEVELOPMENT_REGISTRY_READER')
+        return found[0]
+    old, new = locate(snapshot), locate(reader)
+    lines = snapshot.decode().splitlines(True)
+    source = reader.decode().splitlines(True)
+    lines[old.lineno-1:old.end_lineno] = source[new.lineno-1:new.end_lineno]
+    result = ''.join(lines).encode()
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_source_scopes(snapshot):
     """Wire the new readers at the existing collector, after module definitions."""
     nodes = [n for n in ast.parse(snapshot).body if isinstance(n, ast.FunctionDef)
@@ -213,7 +232,7 @@ def compose_paired_retirement(snapshot):
     return result
 
 
-def compose_service_sender(source, sender):
+def compose_service_sender(source, sender, *, sdk_only=False):
     """Rebind the installed sender to the selected Hermes SDK and interpreter."""
     assignments = []
     for body in (source, sender):
@@ -224,13 +243,64 @@ def compose_service_sender(source, sender):
         assignments.append(nodes[0])
     old, new = assignments
     before, after = ast.literal_eval(old.value), ast.literal_eval(new.value)
-    runtime_paths = {'sdk_root', 'python'}
+    runtime_paths = {'sdk_root'} if sdk_only else {'sdk_root', 'python'}
     need(before['schema'] == after['schema'] == 'report_native_service_sdk_binding_v2'
          and before.keys() == after.keys()
          and {k for k in before if before[k] != after[k]} == runtime_paths,
          'SERVICE_SENDER_RUNTIME_ONLY')
     lines = source.splitlines(keepends=True)
     lines[old.lineno-1:old.end_lineno] = sender.splitlines(keepends=True)[new.lineno-1:new.end_lineno]
+    result = b''.join(lines)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def compose_service_sender_binding_diagnostics(source):
+    """Distinguish the three original runtime predicates without changing admission."""
+    combined = (
+        b"    _native_need(Path(root).resolve() == Path('/opt/quant-fabric')\n"
+        b"        and Path(sys.executable).resolve() == Path(binding['python']).resolve()\n"
+        b"        and os.environ.get('HERMES_HOME') == binding['hermes_home'],\n"
+        b"        'INTERPRETER', 'REPORT_RUNTIME_BINDING')\n"
+    )
+    individual = (
+        b"    _native_need(Path(root).resolve() == Path('/opt/quant-fabric'),\n"
+        b"        'INTERPRETER', 'REPORT_ROOT_BINDING')\n"
+        b"    _native_need(Path(sys.executable).resolve() == Path(binding['python']).resolve(),\n"
+        b"        'INTERPRETER', 'REPORT_EXECUTABLE_BINDING')\n"
+        b"    _native_need(os.environ.get('HERMES_HOME') == binding['hermes_home'],\n"
+        b"        'INTERPRETER', 'REPORT_HERMES_HOME_BINDING')\n"
+    )
+    predicates = b"'INTERPRETER_BOUND','REPORT_RUNTIME_BINDING','INTERPRETER_PIN_DRIFT',"
+    need(source.count(combined) == 1 and source.count(predicates) == 1, 'EXACT_SERVICE_SENDER_RUNTIME_GUARD')
+    result = source.replace(combined, individual).replace(
+        predicates, predicates + b"\n        'REPORT_ROOT_BINDING','REPORT_EXECUTABLE_BINDING','REPORT_HERMES_HOME_BINDING',")
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def compose_service_sender_import(source, sender):
+    """Bind the installed parent resolver and child hooks to the same SDK module."""
+    def locate(tree, name, reason):
+        matches = [node for node in tree.body
+                   if isinstance(node, ast.FunctionDef) and node.name == name]
+        need(len(matches) == 1, reason)
+        return matches[0]
+
+    tree = ast.parse(source)
+    old = locate(tree, '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
+    new = locate(ast.parse(sender), '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
+    need(ast.dump(old.args, include_attributes=False) == ast.dump(new.args, include_attributes=False),
+         'SERVICE_SENDER_SYMBOL_SIGNATURE')
+    child = locate(tree, '_native_report_child_impl', 'EXACT_SERVICE_SENDER_CHILD')
+    legacy_import = b'    import tools.send_message_tool as tool\n'
+    lines, incoming = source.splitlines(keepends=True), sender.splitlines(keepends=True)
+    imports = [node for node in child.body if isinstance(node, ast.Import)
+               and lines[node.lineno-1:node.end_lineno] == [legacy_import]]
+    need(len(imports) == 1, 'EXACT_SERVICE_SENDER_CHILD_IMPORT')
+    hook = imports[0]
+    lines[hook.lineno-1:hook.end_lineno] = [b"    tool = symbols['sender_module']\n"]
+    lines[old.lineno-1:old.end_lineno] = incoming[new.lineno-1:new.end_lineno]
     result = b''.join(lines)
     compile(result, 'operating_report.py', 'exec')
     return result
@@ -364,6 +434,31 @@ def compose_account_readout(snapshot, projection, collector, *, replace_existing
     return result
 
 
+def compose_wallet_overview(snapshot, projection, sources):
+    names = {node.name for node in ast.parse(snapshot).body if isinstance(node, ast.FunctionDef)}
+    need({'_account_window_readout', '_attach_account_readout', '_owner_scale_markdown'} <= names
+         and b'_daily_wallet_sources' not in snapshot, 'WALLET_OVERVIEW_PREIMAGE')
+    need(set(sources) == set(WALLET_SOURCES), 'WALLET_OVERVIEW_SOURCE_SET')
+    for name in WALLET_SOURCES:
+        compile(sources[name], name, 'exec')
+    bodies = {name: sources[name] for name in WALLET_SOURCES}
+    result = snapshot + b'\n\n_daily_wallet_sources = ' + repr(bodies).encode() + b'\n\n' + projection
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
+def compose_wallet_pair(snapshot, projection, previous_pin):
+    seam = b'\n\n_wallet_previous_window_readout = '
+    prefix, found, tail = snapshot.rpartition(seam)
+    need(found and snapshot.count(seam) == 1 and prefix.count(b'\n\n_daily_wallet_sources = ') == 1,
+         'WALLET_PAIR_EXACT_PROJECTION')
+    previous = seam.removeprefix(b'\n\n') + tail
+    need(pin(previous) == previous_pin, 'WALLET_PAIR_PREVIOUS_PROJECTION_PIN')
+    result = prefix + b'\n\n' + projection
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_account_revision(operating):
     generate = [n for n in ast.parse(operating).body
                 if isinstance(n, ast.FunctionDef) and n.name == 'generate']
@@ -376,6 +471,32 @@ def compose_account_revision(operating):
         b'            from reporting_snapshot import preserve_sealed_account_readout\n'
         b'            preserve_sealed_account_readout(snapshot, ready[0])\n', 1)
     compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def compose_owner_money_sql_budget(snapshot, addon):
+    """Install only the LIVE daily money reader and its SQL clock."""
+    helper = '_OwnerMoneyConsumer'
+    reader = '_owner_daily_money'
+
+    def one(tree, kind, name):
+        nodes = [node for node in tree.body if isinstance(node, kind) and node.name == name]
+        need(len(nodes) == 1, 'EXACT_OWNER_MONEY_SQL_BUDGET_SOURCE')
+        return nodes[0]
+
+    previous = ast.parse(snapshot)
+    incoming = ast.parse(addon)
+    need(not any(isinstance(node, ast.ClassDef) and node.name == helper for node in previous.body),
+         'OWNER_MONEY_SQL_BUDGET_ALREADY_PRESENT')
+    old = one(previous, ast.FunctionDef, reader)
+    new = one(incoming, ast.FunctionDef, reader)
+    clock = one(incoming, ast.ClassDef, helper)
+    lines = addon.splitlines(keepends=True)
+    block = b''.join(lines[clock.lineno-1:clock.end_lineno] + [b'\n\n'] +
+                     lines[new.lineno-1:new.end_lineno])
+    lines = snapshot.splitlines(keepends=True)
+    result = b''.join(lines[:old.lineno-1] + [block] + lines[old.end_lineno:])
+    compile(result, 'reporting_snapshot.py', 'exec')
     return result
 
 
@@ -437,15 +558,18 @@ def compose_current_daily_summary(snapshot, source):
 
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
-          account_source=None, current_summary=None):
+          account_source=None, current_summary=None, wallet_projection=None, wallet_sources=None,
+          development_registry_reader=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
+                    'service_sender_import_v1', 'service_sender_binding_diagnostics_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
-                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
+                    'wallet_overview_v1', 'wallet_pair_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -463,7 +587,13 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                 operating = compose_automatic_correction(operating, body)
                 need(pin(operating) == manifest['outputs']['operating_report'],
                      'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
-    if update == 'retirement_reader_v2':
+    if update == 'development_registry_paths_v1':
+        registry = manifest['git_inputs'].get('development_registry_reader')
+        need(isinstance(registry, dict) and registry.get('path') == 'runtime/hub/reporting_snapshot.py'
+             and development_registry_reader is not None and pin(development_registry_reader) == registry.get('pin'),
+             'DEVELOPMENT_REGISTRY_READER_PIN')
+        snapshot = compose_development_registry_reader(captured['reporting_snapshot.py'], development_registry_reader)
+    elif update == 'retirement_reader_v2':
         need('retirement_reader' in manifest['git_inputs'], 'RETIREMENT_READER_SOURCE_PIN')
         snapshot = compose_retirement_reader(captured['reporting_snapshot.py'], retirement_reader, replace_existing=True)
     elif update in ('account_readout_v1', 'account_sample_comparison_v1'):
@@ -483,6 +613,21 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         need(current_summary is not None and ref['path'] == CURRENT_SUMMARY.relative_to(ROOT).as_posix()
              and pin(current_summary) == ref['pin'], 'CURRENT_SUMMARY_SOURCE_PIN')
         snapshot = compose_current_daily_summary(captured['reporting_snapshot.py'], current_summary)
+    elif update == 'owner_money_sql_budget_v1':
+        snapshot = compose_owner_money_sql_budget(captured['reporting_snapshot.py'], addon)
+    elif update == 'wallet_pair_v1':
+        ref = manifest['git_inputs']['wallet_projection']
+        need(wallet_projection is not None and ref['path'] == WALLET_OVERVIEW.relative_to(ROOT).as_posix()
+             and ref['pin'] == pin(wallet_projection), 'WALLET_PAIR_PROJECTION_PIN')
+        snapshot = compose_wallet_pair(captured['reporting_snapshot.py'], wallet_projection,
+                                       manifest['previous_wallet_projection'])
+    elif update == 'wallet_overview_v1':
+        ref = manifest['git_inputs']['wallet_projection']
+        need(wallet_projection is not None and ref['path'] == WALLET_OVERVIEW.relative_to(ROOT).as_posix()
+             and ref['pin'] == pin(wallet_projection), 'WALLET_OVERVIEW_PROJECTION_PIN')
+        need(wallet_sources is not None and {name: pin(body) for name, body in wallet_sources.items()}
+             == manifest['git_inputs']['wallet_sources'], 'WALLET_OVERVIEW_SOURCE_PIN')
+        snapshot = compose_wallet_overview(captured['reporting_snapshot.py'], wallet_projection, wallet_sources)
     elif update == 'owner_scale_v1':
         snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
     elif update == 'publication_retirement':
@@ -490,9 +635,21 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         need(pin(operating) == manifest['outputs']['operating_report']
              and pin(dimensions) == manifest['outputs']['dimensions'], 'FIXED_PUBLICATION_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
-    elif update == 'service_sender':
-        need(sender is not None and pin(sender) == manifest['git_inputs']['sender']['pin'], 'SENDER_SOURCE_PIN')
-        operating = compose_service_sender(operating, sender)
+    elif update in ('service_sender', 'service_sender_import_v1'):
+        ref = manifest['git_inputs']['sender']
+        need(sender is not None and pin(sender) == ref['pin'], 'SENDER_SOURCE_PIN')
+        if update == 'service_sender':
+            operating = compose_service_sender(operating, sender)
+        else:
+            need(ref.get('path') == SENDER.relative_to(ROOT).as_posix(), 'SENDER_SOURCE_PATH')
+            operating = compose_service_sender_import(operating, sender)
+            if 'sender_sdk_rebind' in manifest:
+                need(manifest['sender_sdk_rebind'] is True, 'SENDER_SDK_REBIND_FLAG')
+                operating = compose_service_sender(operating, sender, sdk_only=True)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    elif update == 'service_sender_binding_diagnostics_v1':
+        operating = compose_service_sender_binding_diagnostics(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update == 'pm_link_identity_v1':
@@ -603,19 +760,29 @@ def main(argv=None):
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
     account = manifest.get('source_update') in ('account_readout_v1', 'account_sample_comparison_v1')
+    wallet = manifest.get('source_update') in ('wallet_overview_v1', 'wallet_pair_v1')
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
                    automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
-                   sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None,
+                   sender=physical_read(SENDER)
+                       if manifest.get('source_update') in ('service_sender', 'service_sender_import_v1') else None,
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,
                    account_source=physical_read(ACCOUNT_SOURCE) if account else None,
+                   wallet_projection=physical_read(WALLET_OVERVIEW) if wallet else None,
+                   wallet_sources={name: physical_read(ROOT / name) for name in WALLET_SOURCES}
+                       if manifest.get('source_update') == 'wallet_overview_v1' else None,
                    current_summary=physical_read(CURRENT_SUMMARY)
-                       if manifest.get('source_update') == 'current_daily_summary_v1' else None)
+                       if manifest.get('source_update') == 'current_daily_summary_v1' else None,
+                   development_registry_reader=physical_read(ROOT / 'runtime/hub/reporting_snapshot.py')
+                       if manifest.get('source_update') == 'development_registry_paths_v1' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
         'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
+        'sender_import_changed': manifest.get('source_update') == 'service_sender_import_v1',
+        'sender_sdk_changed': manifest.get('source_update') == 'service_sender_import_v1'
+                              and manifest.get('sender_sdk_rebind') is True,
         'scheduled_pm_dependency': scheduled_pm_dependency(result['generations/new/operating_report.py']),
         'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}

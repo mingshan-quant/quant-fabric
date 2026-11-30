@@ -31,6 +31,7 @@ ALLOWED={
     '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
     '/fapi/v1/income':(FAPI,frozenset({'symbol','incomeType','startTime','endTime','page','limit'})),
     '/sapi/v1/account/apiRestrictions':(SAPI,frozenset()),
+    '/sapi/v1/asset/wallet/balance':(SAPI,frozenset({'quoteAsset'})),
 }
 
 
@@ -60,6 +61,8 @@ def pair(symbol):
 
 
 class BinanceReads:
+    _routes=ALLOWED
+
     def __init__(self,credentials_file,*,credential_identity=None,opener=None,clock=None):
         self.credentials=load_protected(credentials_file,credential_identity)
         self.clock=clock or time.time
@@ -68,8 +71,8 @@ class BinanceReads:
         self.sources=[]
 
     def read(self,path,params=None):
-        if path not in ALLOWED:raise ReadError('live_read_endpoint')
-        origin,allowed=ALLOWED[path];args=dict(params or {})
+        if path not in self._routes:raise ReadError('live_read_endpoint')
+        origin,allowed=self._routes[path];args=dict(params or {})
         if set(args)-allowed:raise ReadError('live_read_parameters')
         args.update(timestamp=int(self.clock()*1000),recvWindow=5000)
         query=urllib.parse.urlencode(args)

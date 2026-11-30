@@ -1,11 +1,14 @@
 """Host failure transitions on synthetic files; no Docker, VM or key access."""
 import hashlib
 import importlib.util
+import io
+import errno
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -34,6 +37,768 @@ class RepeatedKeys(unittest.TestCase):
    with patch.object(H,'HERE',root),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
     H.history_monitor(c,None,None,None,{},lambda state:None)
 
+
+
+class ClosedDayReceipt(unittest.TestCase):
+ def test_receipt_keeps_one_hash_leaf_on_a_deep_archive_root(self):
+  with tempfile.TemporaryDirectory()as place:
+   base=Path(place).resolve()
+   root=base.joinpath(*('nested-'+x*194 for x in 'abcd'))
+   root.mkdir(parents=True)
+   panel=H.ClosedDayPanel.__new__(H.ClosedDayPanel)
+   panel.identity='f'*64;panel.root=root;panel.bundle=base;panel.policy=base/'policy.json'
+   panel.permitted=lambda:True;panel.verify=lambda:None;panel.active_config=lambda:b'{}'
+   reply=SimpleNamespace(returncode=0,stdout=H.wire(dict(status='WAIT_WARMUP',load={
+    'source':'PUBLISHED_CLOSED_UTC_DAYS','qualification':'NOT_GRANTED','reserved_checked':True})))
+   day={'day':'2026-11-28'};feed={'start_utc':'2026-11-28','symbols':['ETHUSDT']}
+   with patch.object(H.subprocess,'run',return_value=reply)as child:
+    first=panel.observe(day,feed)
+    self.assertEqual(first,panel.observe(day,feed))
+    child.assert_called_once()
+    self.assertEqual(child.call_args.kwargs['input'],b'{}')
+   leaf=Path(first['receipt'])
+   expected=H.sha(H.wire(dict(day=day['day'],scope_sha256=panel.identity,feed_sha256=H.sha(H.wire(feed)))))
+   self.assertEqual(leaf.relative_to(root).parts,('closed-day-screens',expected+'.json'))
+   self.assertEqual(H.sha(leaf.read_bytes()),first['receipt_sha256'])
+   self.assertEqual(json.loads(leaf.read_bytes())['active_research_config_sha256'],H.sha(b'{}'))
+
+ def test_active_config_follows_the_one_persistent_research_writer(self):
+  panel=H.ClosedDayPanel.__new__(H.ClosedDayPanel)
+  panel.volume='qf-r-original-ledger'
+  running=('a'*64+'\n').encode()
+  mounts=[{'Destination':'/qf/runtime/'+target,'Type':'volume','Name':panel.volume,'RW':True}
+          for target in ('state','records')]
+  mounts.append({'Destination':'/qf/runtime/config','Type':'volume','Name':'qf-r-next-profile','RW':False})
+
+  def run(ids, paths):
+   reply=lambda raw:SimpleNamespace(returncode=0,stdout=raw)
+   wire=b''.join(H.wire(links) for links in paths)
+   with patch.object(panel,'call',create=True,side_effect=[reply(ids),reply(wire),reply(b'{}')]) as call:
+    result=panel.active_config()
+    if result is not None:self.assertEqual(call.call_args.args[0][1],'a'*64)
+    return result,call.call_count
+
+  self.assertEqual(run(running,[mounts]),(b'{}',3))
+  both=running+('b'*64+'\n').encode()
+  readonly=[dict(Destination='/fee-shared',Type='volume',Name=panel.volume,RW=False)]
+  self.assertEqual(run(both,[mounts,readonly]),(b'{}',3))
+  self.assertEqual(run(both,[mounts,mounts]),(None,2))
+  self.assertEqual(run(both,[mounts,[dict(readonly[0],RW=True)]]),(None,2))
+  self.assertEqual(run(running,[mounts[1:]]),(None,2))
+
+
+class CoarseBlocks(unittest.TestCase):
+ def setUp(self):
+  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+  self.home=Path(tmp.name).resolve()
+  self.archive=self.home/'PIT';self.archive.mkdir()
+  self.manifest=self.archive/'manifest.json';self.manifest.write_bytes(b'{"input":1}')
+  self.bundle=self.home/'pit-coarse'
+  self.config=b'{"training_interval":"20260101-20260201"}'
+  spec=dict(start='2026-01-01',end='2026-04-01',pools=[['ETHUSDT','SOLUSDT']],
+            generators=['xs_grid'],capital=600,fee_bps=35,min_n=2,draws=19,confirm_draws=99,
+            warmup_hours=168,budget_seconds=5,workers=1)
+  worker="""
+import fcntl,json,os,sys,time
+from pathlib import Path
+assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
+assert sys.argv[sys.argv.index('--max-blocks')+1] == '1'
+assert sys.argv[sys.argv.index('--pool')+1:sys.argv.index('--pool')+3] == ['ETHUSDT','SOLUSDT']
+field=lambda name:Path(sys.argv[sys.argv.index(name)+1])
+root,state,runtime=(field(name) for name in ('--root','--state','--runtime'))
+state.mkdir(exist_ok=True)
+with (state/'.lock').open('a') as lock:
+    try: fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
+                              qualification='NOT_GRANTED',status='BUSY')))
+        sys.exit(75)
+    (runtime/'ready').touch()
+    until=time.monotonic()+5
+    while not (runtime/'finish').exists():
+        if time.monotonic()>until:sys.exit(2)
+        time.sleep(.02)
+    original=json.loads((root/'manifest.json').read_bytes())
+    with (state/'blocks.jsonl').open('a') as journal:
+        journal.write(json.dumps(original)+'\\n')
+    print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
+              qualification='NOT_GRANTED',status='RAN',run_this_call=1,
+              net_new_effective_this_call=0,remaining=original.get('remaining',0),
+              exhausted=not original.get('remaining'),wait={},stop='MAX_BLOCKS')))
+"""
+  files={'COARSE.json':H.wire(spec),'config/node_research.json':self.config,
+         'tools/run_research_block.py':worker.encode()}
+  for name in H.CoarseBlocks.files:
+   path=self.bundle/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(files.get(name,b''))
+  self.policy=dict(research_volume='qf-r-native-original',
+       files={name:H.sha((self.bundle/name).read_bytes()) for name in H.CoarseBlocks.files})
+  self.permitted=True
+  active=patch.object(H,'active_research_config',return_value=self.config)
+  self.active=active.start();self.addCleanup(active.stop)
+  self.addCleanup(lambda:(self.bundle/'finish').touch())
+
+ def monitor(self,record_started=None):
+  if record_started is None:
+   record_started=lambda started:H.atomic(self.home/'HOST.json',started)
+  with patch.object(H,'HERE',self.home):
+   return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120,record_started)
+
+ def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
+  config=self.bundle/'COARSE.json'
+  spec=json.loads(config.read_bytes())
+  spec['generators']=['grammar:volume_price:0']
+  config.write_bytes(H.wire(spec))
+  self.policy['files']['COARSE.json']=H.sha(config.read_bytes())
+  with self.assertRaisesRegex(ValueError,'coarse_grammar_source_unpinned'):
+   self.monitor().arguments()
+  source=self.bundle/'tools/alpha_grammar.py'
+  source.write_bytes(b'# fixed grammar source')
+  self.policy['files']['tools/alpha_grammar.py']=H.sha(source.read_bytes())
+  args,_=self.monitor().arguments()
+  self.assertEqual(args[args.index('--generators')+1:args.index('--pool')],spec['generators'])
+  self.assertEqual(args[args.index('--max-blocks')+1],'1')
+  source.write_bytes(b'# replaced')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   self.monitor().arguments()
+
+ def start(self,monitor,prior,now):
+  self.assertIsNone(monitor.tick(prior,now))
+  started=json.loads((self.home/'HOST.json').read_bytes())
+  self.assertEqual(started,monitor.started)
+  self.assertEqual(started['status'],'RUNNING')
+  return started
+
+ def finish(self,monitor,now):
+  monitor.child.wait(timeout=5)
+  return monitor.tick(monitor.started,now)
+
+ def test_child_uses_opened_manifest_and_restart_observes_original_identity(self):
+  coarse=self.monitor()
+  with patch.dict(os.environ,QF_PRIVATE_TEST_VALUE='test-sentinel'):
+   started=self.start(coarse,{},1000)
+  def ensure_finished():
+   (self.bundle/'finish').touch()
+   if coarse.child is not None:self.finish(coarse,1401)
+  self.addCleanup(ensure_finished)
+  until=H.time.monotonic()+5
+  while not (self.bundle/'ready').exists():
+   if coarse.child.poll() is not None:self.fail(coarse.tick(started,1001))
+   self.assertLess(H.time.monotonic(),until);H.time.sleep(.02)
+  self.assertIsNone(coarse.tick(started,1005))
+  # Publish a new acquisition manifest after the child is running.
+  changed=self.archive/'fresh';changed.write_bytes(b'{"input":2}');os.replace(changed,self.manifest)
+  reattached=self.monitor()
+  observed=reattached.tick(started,1121)
+  self.assertEqual((observed['status'],observed['observation'],observed['pid']),('RUNNING','PRESENT',started['pid']))
+  self.assertTrue(observed['over_budget'])
+  self.assertIsNone(reattached.child)
+  (self.bundle/'finish').touch()
+  result=self.finish(coarse,1123)
+  restarted=self.monitor()
+  reconciled=restarted.tick(observed,1124)
+  self.assertEqual((reconciled['status'],reconciled['pid']),('RECONCILE_ORIGINAL',started['pid']))
+  self.assertTrue(result['exhausted'])
+  journal=Path(result['journal'])
+  self.assertEqual(journal.read_text(),'{"input": 1}\n')
+  next_runner=self.monitor()
+  self.start(next_runner,result,1244)
+  result=self.finish(next_runner,1245)
+  self.assertEqual(journal.read_text(),'{"input": 1}\n{"input": 2}\n')
+  self.assertIsNone(self.monitor().tick(result,1400))
+
+ def test_pause_between_ready_blocks_leaves_the_next_unclaimed(self):
+  self.manifest.write_bytes(b'{"input":1,"remaining":1}')
+  coarse=self.monitor()
+  self.start(coarse,{},1000)
+  self.permitted=False
+  (self.bundle/'finish').touch()
+  first=self.finish(coarse,1001)
+  self.assertEqual((first['status'],first['remaining'],first['next_at']),('RAN',1,1001))
+  paused=coarse.tick(first,1002)
+  self.assertEqual(paused['status'],'WAIT_CONTROL')
+  self.assertIsNone(coarse.child)
+  journal=Path(first['journal'])
+  self.assertEqual(len(journal.read_text().splitlines()),1)
+  self.permitted=True
+  self.manifest.write_bytes(b'{"input":2}')
+  self.start(coarse,paused,1123)
+  self.assertTrue(self.finish(coarse,1124)['exhausted'])
+  self.assertEqual(len(journal.read_text().splitlines()),2)
+
+ def test_failed_state_write_releases_no_research_work(self):
+  def fail_record(started):
+   self.assertEqual(H.CoarseBlocks.observe_child(started),'PRESENT')
+   raise OSError('state write failed')
+  coarse=self.monitor(fail_record)
+  with self.assertRaisesRegex(OSError,'state write failed'):
+   coarse.tick({},1000)
+  self.assertEqual(self.finish(coarse,1001)['status'],'START_NOT_RELEASED')
+  self.assertFalse((self.bundle/'ready').exists())
+  self.assertFalse(coarse.state_root.exists())
+  self.assertFalse((self.home/'HOST.json').exists())
+
+ def test_pause_during_docker_reads_is_checked_again_before_spawn(self):
+  coarse=self.monitor()
+  def read_config(*_):
+   self.permitted=False
+   return self.config
+  self.active.side_effect=read_config
+  self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
+  self.assertIsNone(coarse.child)
+
+ def test_partial_quarters_requires_a_pinned_single_window(self):
+  path=self.bundle/'COARSE.json'
+  spec=json.loads(path.read_bytes())
+
+  def args(**changes):
+   raw=H.wire(dict(spec,**changes))
+   path.write_bytes(raw)
+   self.policy['files'][path.name]=H.sha(raw)
+   return self.monitor().arguments()[0]
+
+  self.assertNotIn('--partial-quarters',args())
+  self.assertNotIn('--partial-quarters',args(partial_quarters=False))
+  short=args(end='2026-03-01',partial_quarters=True)
+  self.assertIn('--partial-quarters',short)
+  self.assertEqual(short[short.index('--start')+1],'2026-01-01T00:00:00Z')
+  self.assertEqual(short[short.index('--end')+1],'2026-03-01T00:00:00Z')
+  self.assertIn('--partial-quarters',args(partial_quarters=True))
+  with self.assertRaisesRegex(ValueError,'coarse_partial_quarter_window'):
+   args(end='2026-04-02',partial_quarters=True)
+  with self.assertRaisesRegex(ValueError,'coarse_run_policy'):
+   args(partial_quarters=1)
+  args()
+  path.write_bytes(H.wire(dict(spec,partial_quarters=True)))
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed:COARSE.json'):
+   self.monitor().arguments()
+
+ def test_pause_and_config_mismatch_do_not_start_child(self):
+  coarse=self.monitor()
+  self.permitted=False
+  self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
+  self.active.assert_not_called()
+  self.permitted=True
+  self.active.return_value=b'{"training_interval":"20260101-20260601"}'
+  self.assertEqual(coarse.tick({},1001)['status'],'WAIT_RESEARCH_CONFIGURATION')
+  self.assertIsNone(coarse.child)
+  self.active.return_value=self.config
+  (self.bundle/'COARSE.json').write_bytes(b'{}')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   coarse.tick({},1002)
+  self.assertIsNone(coarse.child)
+
+
+class PublicArchive(unittest.TestCase):
+ def setUp(self):
+  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.home=Path(tmp.name).resolve()
+  self.root=self.home/'.local/state/quant-fabric/PIT';self.root.mkdir(parents=True)
+  self.source=self.home/'pit_history.py'
+  self.source.write_text("""import json, os, sys
+from hashlib import sha256
+from pathlib import Path
+assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
+assert sys.argv[3:5] == ['collect', '--files'] and sys.argv[5] in ('1','2','5')
+assert sys.argv[6:10] == ['--workers', '1', '--batches', '2']
+receipt=Path(sys.argv[sys.argv.index('--host-receipt')+1])
+attempt=sys.argv[sys.argv.index('--host-attempt')+1]
+def publish(code,result=None):
+    body={'attempt':attempt,'exit_code':code}
+    if result is not None: body['result']=result
+    receipt.parent.mkdir(parents=True,exist_ok=True)
+    draft=receipt.with_suffix('.new')
+    draft.write_text(json.dumps(body))
+    os.replace(draft,receipt)
+manifest=Path(sys.argv[2])/'manifest.json'
+if (manifest.parent/'busy').exists():
+    publish(75)
+    sys.exit(75)
+before=manifest.read_bytes()
+value=json.loads(before)
+limit=value.get('limit',4)
+increment=min(2,limit-value['acquired'])
+value['acquired']+=increment
+path=manifest.with_suffix('.new')
+path.write_text(json.dumps(value))
+os.replace(path, manifest)
+status = 'RETRYABLE_ERROR' if value.get('error') else 'ACQUIRED'
+result={'batches':[{status:1}, {status:1}],
+           'manifest_before_sha256':sha256(before).hexdigest(),
+           'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
+           'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
+                    'RETRYABLE_ERROR':int(bool(value.get('error')))}}
+if '--closed-day' in sys.argv:
+    day=sys.argv[sys.argv.index('--closed-day')+1]
+    symbols=sys.argv[sys.argv.index('--closed-day-symbols')+1:sys.argv.index('--host-receipt')]
+    gap=manifest.parent/'day-gaps.json'
+    missing=json.loads(gap.read_bytes()).get(day,[]) if gap.exists() else []
+    states={sym:{'state':'DEFERRED' if sym in missing or (manifest.parent/'day-delay').exists()
+                 else 'ACQUIRED'} for sym in symbols}
+    throttle=manifest.parent/'day-throttle'
+    if throttle.exists():
+        states={symbols[0]:{'state':'DEFERRED','http_status':429,
+                           'retry_after_seconds':int(throttle.read_text())}}
+    marker=manifest.parent/'extra-fails'
+    if marker.exists():
+        states['BNBUSDT']={'state':'DEFERRED','error':'TimedOut'}
+        if marker.read_text()=='429':
+            states['BNBUSDT'].update(http_status=429,retry_after_seconds=600)
+    result['closed_day']={'day':day,'complete':all(v['state']=='ACQUIRED' for v in states.values()),
+                          'symbols':states}
+publish(0,result)
+""")
+  self.manifest=self.root/'manifest.json'
+  self.manifest.write_text('{"acquired":0}')
+  self.policy=dict(root=str(self.root),source_sha256=H.sha(self.source.read_bytes()),
+                   files=1,workers=1,batches=2,interval_seconds=120)
+  self.state={};self.saved=[];self.allowed=True;self.gate_reads=0
+  self.now=1000
+
+ def monitor(self):
+  with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home):
+   return H.PublicPIT(self.policy,self.state,lambda s:self.saved.append(json.loads(json.dumps(s))),
+                      self.permitted)
+
+ def permitted(self):
+  self.gate_reads+=1
+  return self.allowed
+
+ def tick(self,job):
+  with patch.object(H.time,'time',return_value=self.now),patch.dict(os.environ,{'QF_PRIVATE_TEST_VALUE':'fixture'}):
+   job.tick()
+
+ def finish(self,job,code=0):
+  self.assertIsNotNone(job.child)
+  self.assertEqual(job.child.wait(timeout=6),code)
+  self.tick(job)
+
+ def test_two_natural_jobs_preserve_original_handoff_and_ignore_terminal_repeat(self):
+  first=self.monitor()
+  self.tick(first);self.finish(first)
+  initial=self.state['pit_archive']['last']
+  self.now+=30
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.now+=90
+  self.tick(resumed);self.finish(resumed)
+  active=self.state['pit_archive']
+  self.assertEqual(active['phase'],'DRAINED')
+  self.assertEqual(active['previous'],initial)
+  self.assertEqual(active['last']['before'],initial['after'])
+  self.assertTrue(active['last']['contiguous_with_previous'])
+  self.assertEqual(active['last']['tasks'],{'ACQUIRED':4,'PENDING':0,'RETRYABLE_ERROR':0})
+  updates=len(self.saved)
+  self.now+=240
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(len(self.saved),updates)
+
+ def test_closed_day_advances_after_drained_restart_without_changing_archive(self):
+  from datetime import datetime,timezone
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.now=datetime(2026,11,29,13,tzinfo=timezone.utc).timestamp()
+  delay=self.root/'day-delay';delay.touch()
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-28')
+  self.assertFalse(self.state['pit_archive']['closed_day']['complete'])
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT_AFTER_ERROR')
+  delay.unlink();self.now+=120
+  job=self.monitor();self.tick(job);self.finish(job)
+  prior=self.state['pit_archive']['last']
+  self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
+  self.assertEqual(self.state['pit_archive']['phase'],'DRAINED')
+  self.now+=120;self.tick(job);self.assertIsNone(job.child)
+  self.now=datetime(2026,11,30,0,0,3,tzinfo=timezone.utc).timestamp()
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-29')
+  self.assertEqual(self.state['pit_archive']['last']['after'],prior['after'])
+
+ def test_panel_waits_for_complete_day_and_does_not_repeat_published_receipt(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.policy['closed_day_screen']={'config_volume':'fixture'}
+  self.now=H.datetime(2026,11,29,13,tzinfo=H.timezone.utc).timestamp()
+  delay=self.root/'day-delay';delay.touch()
+  seen=[]
+  def screen(daily, feed):
+   seen.append(daily['day'])
+   return dict(day=daily['day'],scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),
+               status='WAIT_WARMUP',receipt='receipt')
+  reader=SimpleNamespace(observe=screen,identity='scope')
+  def monitor():
+   with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+           H,'ClosedDayPanel',return_value=reader):
+    return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  job=monitor()
+  self.tick(job);self.finish(job)
+  self.tick(job);self.assertEqual(seen,[])
+  delay.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.tick(job);self.assertEqual(seen,['2026-11-28'])
+  self.tick(monitor());self.assertEqual(seen,['2026-11-28'])
+  self.now=H.datetime(2026,11,30,0,0,3,tzinfo=H.timezone.utc).timestamp()
+  self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29'])
+
+ def test_expanded_collection_preserves_screen_and_backfills_from_new_start(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['files']=5
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  original=dict(start_utc='2026-11-28',symbols=core)
+  self.policy['closed_day_feed']=original
+  self.policy['closed_day_screen']={'config_volume':'fixture'}
+  self.now=H.datetime(2026,11,30,12,tzinfo=H.timezone.utc).timestamp()
+  seen=[]
+  def observe(daily,feed):
+   self.assertEqual(feed,original)
+   self.assertEqual(set(daily['symbols']),set(core))
+   self.assertTrue(daily['complete'])
+   seen.append(daily['day'])
+   return dict(day=daily['day'],scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),receipt='orig-'+daily['day'])
+  def monitor():
+   with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+           H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=observe)):
+    return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  job=monitor()
+  for day in ['2026-11-28','2026-11-29']:
+   self.tick(job);self.finish(job)
+   self.now+=120
+  self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29'])
+  prior=dict(self.state['pit_archive']['closed_day_screen'])
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-27',symbols=[*core,'BNBUSDT'])
+  self.policy['closed_day_screen_feed']=original
+  self.now=H.datetime(2026,12,1,1,tzinfo=H.timezone.utc).timestamp()
+  gap=self.root/'day-gaps.json'
+  gap.write_text(json.dumps({'2026-11-30':['ETHUSDT','BNBUSDT']}))
+  job=monitor()
+  for day in ['2026-11-27','2026-11-28','2026-11-29','2026-11-30']:
+   self.tick(job);self.finish(job)
+   self.assertEqual(self.state['pit_archive']['closed_day']['day'],day)
+   self.assertEqual(set(self.state['pit_archive']['closed_day']['symbols']),set(core+['BNBUSDT']))
+   self.assertEqual(prior,self.state['pit_archive']['closed_day_screen'])
+   self.now+=120
+  job=monitor()
+  gap.write_text(json.dumps({'2026-11-30':['BNBUSDT']}))
+  self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29'])
+  self.finish(job);self.now+=120;self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],['2026-11-30'])
+  self.finish(job);gap.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+  self.assertEqual(self.state['pit_archive']['closed_day_complete']['day'],'2026-11-30')
+  self.tick(monitor());self.assertEqual(len(seen),3)
+
+ def test_extra_only_throttle_or_unknown_allows_next_core_day_and_retries_exact_gap(self):
+  self.manifest.write_text('{"acquired":4}')
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  original=dict(start_utc='2026-11-28',symbols=core)
+  self.policy.update(files=5,closed_day_feed=dict(start_utc='2026-11-28',symbols=[*core,'BNBUSDT']),
+                     closed_day_screen_feed=original,closed_day_screen={'config_volume':'fixture'})
+  seen=[]
+  def observe(daily,feed):
+   self.assertEqual(feed,original)
+   self.assertEqual(set(daily['symbols']),set(core))
+   seen.append(daily['day'])
+   return dict(day=daily['day'],scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),receipt='r'+daily['day'])
+  def monitor():
+   with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+           H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=observe)):
+    return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  self.now=H.datetime(2026,11,29,23,59,59,tzinfo=H.timezone.utc).timestamp()
+  marker=self.root/'extra-fails';marker.write_text('429')
+  job=monitor();self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(seen,['2026-11-28'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],['2026-11-28'])
+  self.now+=599;job=monitor();self.tick(job);self.assertIsNone(job.child)
+  self.now+=1;self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],seen)
+  marker.write_text('unknown transport')
+  self.now=H.datetime(2026,12,1,0,0,1,tzinfo=H.timezone.utc).timestamp()
+  self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],seen)
+  marker.unlink()
+  for expected in list(seen):
+   self.now+=120;job=monitor();self.tick(job);self.finish(job)
+   day=self.state['pit_archive']['closed_day']
+   self.assertEqual(day['day'],expected)
+   self.assertTrue(day['complete'])
+  self.tick(job)
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+  self.assertEqual(seen,['2026-11-28','2026-11-29','2026-11-30'])
+
+ def test_screen_configuration_wait_survives_midnight_gap_retries_and_restart(self):
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  original=dict(start_utc='2026-11-28',symbols=core)
+  def run(extra):
+   self.state={};self.manifest.write_text('{"acquired":4}')
+   self.policy.update(files=5,interval_seconds=900,closed_day_feed=original,closed_day_screen={})
+   marker=self.root/'extra-fails'
+   if extra:
+    self.policy.update(closed_day_feed=dict(original,symbols=[*core,'BNBUSDT']),closed_day_screen_feed=original)
+    marker.write_text('unknown')
+   published=[];waiting=[]
+   def observe(daily,feed):
+    self.assertEqual(feed,original)
+    day=daily['day']
+    at=H.datetime.fromtimestamp(self.now,H.timezone.utc)
+    row=dict(day=day,scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)))
+    if day=='2026-11-29' and at.day==30:
+     waiting.append(day);return dict(row,status='WAIT_RESEARCH_CONFIGURATION')
+    published.append(day);return dict(row,status='COMPLETE',receipt='verified-'+day)
+   def monitor():
+    with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+            H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=observe)):
+     return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+   def cycle(at):
+    self.now=H.datetime.fromisoformat(at+'+00:00').timestamp()
+    job=monitor();self.tick(job)
+    if job.child is not None:self.finish(job);self.tick(job)
+   for time in ('2026-11-29T23:30','2026-11-30T23:30','2026-11-30T23:45','2026-12-01T00:00'):
+    cycle(time)
+   if extra:marker.unlink()
+   for time in ('00:15','00:30','00:45','01:00'):cycle('2026-12-01T'+time)
+   self.assertEqual(waiting,['2026-11-29']*2)
+   self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+   return published
+  reference=run(False)
+  self.assertEqual(reference,['2026-11-28','2026-11-29','2026-11-30'])
+  self.assertEqual(run(True),reference)
+
+ def test_latest_collected_day_does_not_prove_intermediate_core_gap(self):
+  core=['BTCUSDT','DOGEUSDT','ETHUSDT','SOLUSDT']
+  self.policy.update(files=5,closed_day_feed=dict(start_utc='2026-11-28',symbols=[*core,'BNBUSDT']),
+                     closed_day_screen_feed=dict(start_utc='2026-11-28',symbols=core),closed_day_screen={})
+  published=[]
+  def capture(daily,feed):
+   day=daily['day'];published.append(day)
+   return dict(day=day,scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),receipt='verified-'+day)
+  with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+          H,'ClosedDayPanel',return_value=SimpleNamespace(identity='scope',observe=capture)):
+   job=H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  self.manifest.write_text('{"acquired":4}')
+  gaps=self.root/'day-gaps.json';gaps.write_text('{"2026-11-29":["ETHUSDT","BNBUSDT"]}')
+  self.now=H.datetime(2026,12,1,1,tzinfo=H.timezone.utc).timestamp()
+  for _ in range(5):
+   self.tick(job);self.finish(job);job.screen_completed_day(self.state['pit_archive'],self.now)
+   self.now+=120
+  self.assertEqual(published,['2026-11-28','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],['2026-11-29'])
+  gaps.unlink();self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(published,['2026-11-28','2026-11-30','2026-11-29'])
+  latest=self.state['pit_archive']['closed_day_screen']
+  self.assertEqual(latest['day'],'2026-11-30')
+  self.assertEqual(latest['progress'],dict(through='2026-11-30',published_ahead=[],retry_at={}))
+  self.assertEqual(self.state['pit_archive']['closed_day_cursor']['gaps'],[])
+
+ def test_closed_day_local_gaps_allow_later_cohorts_and_recover_across_restart(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['files']=2
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT','SOLUSDT'])
+  self.now=H.datetime(2026,11,29,23,tzinfo=H.timezone.utc).timestamp()
+  gaps=self.root/'day-gaps.json'
+  gaps.write_text('{"2026-11-28":["SOLUSDT"],"2026-11-29":["SOLUSDT"]}')
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['symbols']['ETHUSDT']['state'],'ACQUIRED')
+  self.assertFalse(self.state['pit_archive']['closed_day']['complete'])
+
+  self.now=H.datetime(2026,12,1,0,0,1,tzinfo=H.timezone.utc).timestamp()
+  job=self.monitor()
+  attempted=[]
+  for _ in range(4):
+   self.tick(job);self.finish(job)
+   attempted.append(self.state['pit_archive']['closed_day']['day'])
+   self.now+=120
+  self.assertEqual(attempted,['2026-11-28','2026-11-29','2026-11-28','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_complete']['day'],'2026-11-30')
+
+  gaps.unlink()
+  job=self.monitor()
+  for day in ('2026-11-29','2026-11-28'):
+   self.tick(job);self.finish(job)
+   self.assertEqual(self.state['pit_archive']['closed_day']['day'],day)
+   self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
+   self.assertEqual(self.state['pit_archive']['closed_day_complete']['day'],'2026-11-30')
+   self.now+=120
+  self.tick(job);self.assertIsNone(job.child)
+
+ def test_closed_day_venue_throttle_respects_retry_after_before_advancing(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['files']=2
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT','SOLUSDT'])
+  self.now=H.datetime(2026,12,1,0,0,1,tzinfo=H.timezone.utc).timestamp()
+  throttle=self.root/'day-throttle';throttle.write_text('600')
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['next_at'],self.now+600)
+  throttle.unlink();self.now+=599
+  job=self.monitor();self.tick(job);self.assertIsNone(job.child)
+  self.now+=1;self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-28')
+  self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
+
+ def test_unavailable_panel_does_not_hold_collector_and_is_rate_limited(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.now=H.datetime(2026,11,29,13,tzinfo=H.timezone.utc).timestamp()
+  job=self.monitor()
+  calls=[]
+  def reject(*_):
+   calls.append(self.now)
+   raise ValueError('pit_panel_bundle_changed')
+  job.screen=SimpleNamespace(identity='scope',observe=reject)
+  self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(self.state['pit_archive']['closed_day_screen']['status'],'SCREEN_UNAVAILABLE')
+  for _ in range(20):self.tick(job)
+  self.assertEqual(len(calls),1)
+  self.now=H.datetime(2026,11,30,0,0,3,tzinfo=H.timezone.utc).timestamp()
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-29')
+
+ def test_pause_and_busy_lock_back_off_without_repeated_reads_of_control(self):
+  self.manifest.write_text('{"acquired":0,"error":true}')
+  job=self.monitor()
+  self.allowed=False
+  self.tick(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_CONTROL')
+  self.allowed=True;self.now+=120
+  gate_reads=self.gate_reads
+  with (self.root/'.acquire.lock').open('a') as held:
+   H.fcntl.flock(held.fileno(),H.fcntl.LOCK_EX)
+   for _ in range(10):self.tick(job)
+   self.assertIsNone(job.child)
+  self.assertEqual(self.gate_reads,gate_reads)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'DRAINED_WITH_RETRYABLE')
+
+ def test_child_busy_is_retryable_without_manifest_change(self):
+  job=self.monitor()
+  busy=self.root/'busy';busy.touch()
+  before=self.manifest.read_bytes()
+  self.tick(job);self.finish(job,75)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.assertEqual(self.manifest.read_bytes(),before)
+  busy.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+
+ def test_foreign_manifest_after_exit_neither_counts_nor_blocks_future_work(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.now+=120
+  self.tick(job)
+  self.assertEqual(job.child.wait(timeout=6),0)
+  exact=H.sha(self.manifest.read_bytes())
+  self.manifest.write_text('{"acquired":4,"limit":6}')
+  self.tick(job)
+  active=self.state['pit_archive']
+  self.assertEqual(active['last']['after']['sha256'],exact)
+  self.assertTrue(active['last']['after_observed_differs'])
+  self.assertIsNone(active['blocked_on'])
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
+  self.assertEqual(json.loads(self.manifest.read_bytes())['acquired'],6)
+
+ def test_restart_without_the_original_receipt_cannot_launch_a_new_attempt(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.state['pit_archive'].update(phase='STARTING',attempt='e'*64,next_at=self.now+120)
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.now+=240
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+
+ def test_definite_spawn_rejection_can_recover_after_the_original_backoff(self):
+  before=self.manifest.read_bytes()
+  job=self.monitor()
+  with patch.object(H.sys,'executable',str(self.home/'unavailable-python')):
+   self.tick(job)
+  failed=self.state['pit_archive']
+  self.assertEqual(failed['phase'],'WAIT_SPAWN')
+  self.assertEqual(failed['spawn_failure']['errno'],errno.ENOENT)
+  self.assertEqual(failed['spawn_failure']['attempt'],failed['attempt'])
+  self.assertEqual(failed['next_at'],self.now+120)
+  self.assertIsNone(job.child)
+  self.assertFalse(job.receipt.exists())
+  self.assertEqual(self.manifest.read_bytes(),before)
+  resumed=self.monitor()
+  self.now+=119
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.now+=1
+  self.tick(resumed);self.finish(resumed)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+  self.assertNotEqual(self.state['pit_archive']['last']['attempt'],failed['attempt'])
+  self.assertEqual(self.state['pit_archive']['last']['tasks']['ACQUIRED'],2)
+
+ def test_unclassified_spawn_error_preserves_unresolved_intent(self):
+  job=self.monitor()
+  with patch.object(H.subprocess,'Popen',side_effect=OSError(errno.EIO,'unknown',sys.executable)):
+   with self.assertRaises(OSError):self.tick(job)
+  original=self.state['pit_archive']['attempt']
+  self.now+=240
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.assertEqual(self.state['pit_archive']['attempt'],original)
+
+ def test_restart_recovers_failure_before_launching_again_and_observes_new_backoff(self):
+  self.manifest.write_text('{"acquired":0,"error":true}')
+  first=self.monitor()
+  self.tick(first)
+  start=self.state['pit_archive']['attempt']
+  self.assertEqual(first.child.wait(timeout=6),0)
+  first.child.communicate()
+  self.assertEqual(self.state['pit_archive']['phase'],'STARTING')
+  self.now+=120
+  resumed=self.monitor()
+  self.tick(resumed)
+  active=self.state['pit_archive']
+  self.assertEqual(active['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.assertEqual(active['last']['attempt'],start)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(active['next_at'],self.now+120)
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+
+ def test_signer_control_archive_is_exact_and_invalid_input_fails_closed(self):
+  raw=b'{"schema_version":1,"pause_new":false,"pause_upload":false}'
+  def snap(body,name='research_control.json',kind=tarfile.REGTYPE,extra=False):
+   out=io.BytesIO()
+   with tarfile.open(fileobj=out,mode='w')as archive:
+    member=tarfile.TarInfo(name);member.type=kind
+    if kind==tarfile.REGTYPE:member.size=len(body)
+    archive.addfile(member,io.BytesIO(body))
+    if extra:archive.addfile(tarfile.TarInfo('unrelated'))
+   return subprocess.CompletedProcess([],0,out.getvalue(),b'')
+  self.assertTrue(H.pit_control_allows_read(snap(raw)))
+  for result in (snap(raw,kind=tarfile.SYMTYPE),snap(raw,name='../research_control.json'),
+                 snap(raw,extra=True),snap(raw.replace(b'false',b'true',1)),snap(b'{}'),snap(b'['*2000),
+                 subprocess.CompletedProcess([],1,b'',b'not found')):
+   self.assertFalse(H.pit_control_allows_read(result))
+
+ def test_source_mutation_is_refused_before_spawn(self):
+  job=self.monitor()
+  self.source.write_text('raise AssertionError("changed bytes")')
+  with self.assertRaisesRegex(ValueError,'pit_host_source_changed'):
+   self.tick(job)
+  self.assertIsNone(job.child)
+  self.assertEqual(self.saved,[])
 
 class Recovery(unittest.TestCase):
  def test_research_only_host_never_opens_or_feeds_a_key(self):

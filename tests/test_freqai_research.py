@@ -200,9 +200,39 @@ class Forecast(unittest.TestCase):
             again=F.append_trial(root,"TEST_FREQAI",dict(net="UNKNOWN"));self.assertEqual(first,again)
             with self.assertRaisesRegex(ValueError,"requires_correction"):
                 F.append_trial(root,"TEST_FREQAI",dict(net=1))
-            F.append_trial(root,"TEST_FREQAI",dict(net=1),correction_of=first["record_id"])
+            core=F._core_supply(root)
+            with patch.object(core,"journal_rows",wraps=core.journal_rows) as scans:
+                changed=F.append_trial(root,"TEST_FREQAI",dict(net=1),correction_of=first["record_id"])
+            self.assertEqual(scans.call_count,1)
             self.assertTrue(path.read_bytes().startswith(old))
             self.assertEqual(len(path.read_text().splitlines()),3)
+            with patch.object(core,"now",return_value="2026-11-29T00:00:00Z"), \
+                    patch.object(core,"journal_rows",wraps=core.journal_rows) as scans:
+                decision=F.append_trial(root,"TEST_FREQAI",dict(net=1),
+                                        correction_of=changed["record_id"],stamp_decided_at=True)
+            self.assertEqual(scans.call_count,2)
+            self.assertEqual(decision["result"]["decided_at"],"2026-11-29T00:00:00Z")
+
+    def test_trial_does_not_append_an_identity_already_present_under_another_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            core=F._core_supply(root)
+            body=dict(classification="FREQAI_EXPERIMENT",experiment_id="CURRENT",result={"net":"UNKNOWN"})
+            record_id=F.digest(body)
+            path=root/"records/qfthin_research.jsonl"
+            path.parent.mkdir()
+            original=core.canonical(dict(experiment_id="OLDER",record_id=record_id))+b"\n"
+            path.write_bytes(original)
+            self.assertEqual(F.append_trial(root,"CURRENT",body["result"])["record_id"],record_id)
+            self.assertEqual(path.read_bytes(),original)
+            path.unlink()
+            append_once=core.append_once
+            def write_before_reusing_scan(*args, **kwargs):
+                path.write_bytes(original)
+                return append_once(*args, **kwargs)
+            with patch.object(core,"append_once",side_effect=write_before_reusing_scan):
+                F.append_trial(root,"CURRENT",body["result"])
+            self.assertEqual(path.read_bytes(),original)
 
     def test_trial_append_waits_for_real_backup_snapshot_then_remains_idempotent(self):
         from core.producer import supply_core as S
@@ -666,6 +696,89 @@ class OfflineBatch(unittest.TestCase):
         self.assertIn(dict(experiment_id="alias", state="INSPECT",
             reason="offline_recipe_already_registered"), observations)
         self.assertEqual(self.rows(), before)
+
+    def test_terminal_chain_verifies_one_recipe_and_rejects_a_different_binding(self):
+        self.register("original")
+        F.run_registered_batch(self.root, ["original"])
+        with patch.object(F, "_offline_spec_key", wraps=F._offline_spec_key) as verify:
+            records, _ = F._offline_records(self.root, ["original"], selection_only=True)
+        self.assertEqual(records["original"]["latest"]["result"]["state"], "DECIDED")
+        verify.assert_called_once()
+
+        rows = self.rows()
+        previous = rows[0]["record_id"]
+        for row in rows[1:]:
+            row["correction_of"] = previous
+            row["result"]["recipe_key"] = "0" * 64
+            if row["result"]["state"] == "DECIDED":
+                row["result"]["result_record_id"] = previous
+            row["record_id"] = F.digest({key: value for key, value in row.items() if key != "record_id"})
+            previous = row["record_id"]
+        journal = self.root / "records/qfthin_research.jsonl"
+        journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        with self.assertRaisesRegex(ValueError, "offline_journal_transition"):
+            F._offline_records(self.root, ["original"], selection_only=True)
+
+    def test_selector_retains_named_conflicts_in_large_mixed_journal(self):
+        self.register("conflicted")
+        blocked_spec = self.spec("BNB/USDT:USDT")
+        self.register("blocked_recipe", blocked_spec)
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        journal = self.root / "records/qfthin_research.jsonl"
+        with journal.open("a") as stream:
+            stream.write(json.dumps(dict(classification="UNRELATED", result={})) + "\n")
+            foreign = dict(classification="UNRELATED", experiment_id="conflicted", result={})
+            stream.write(json.dumps(dict(foreign, record_id=F.digest(foreign))) + "\n")
+            nameless = dict(classification="FREQAI_EXPERIMENT_CORRECTION",
+                            result=dict(kind=F.OFFLINE_BATCH_KIND, state="RUNNING",
+                                        recipe_key=F._offline_spec_key(blocked_spec)))
+            stream.write(json.dumps(dict(nameless, record_id=F.digest(nameless))) + "\n")
+
+        # Model a mixed journal whose total length exceeds the snapshot budget
+        # without putting tens of MiB of unrelated historical rows in the test.
+        real_stat = Path.stat
+        def large_mixed_stat(path, *args, **kwargs):
+            stat = real_stat(path, *args, **kwargs)
+            if path != journal:
+                return stat
+            fields = ("st_dev", "st_ino", "st_mode", "st_mtime_ns", "st_ctime_ns")
+            return SimpleNamespace(st_size=25 * 1024 * 1024, **{k: getattr(stat, k) for k in fields})
+
+        core = F._core_supply(self.root)
+        observations = []
+        before = journal.read_bytes()
+        with patch.object(Path, "stat", large_mixed_stat), patch.object(core, "journal_rows",
+                wraps=core.journal_rows) as reader:
+            choice = F.next_registered_evaluation(self.root, observations=observations)
+        self.assertEqual(choice["experiment_id"], "independent")
+        self.assertIn(dict(experiment_id="conflicted", state="INSPECT",
+                           reason="offline_journal_chain"), observations)
+        self.assertIn(dict(experiment_id="blocked_recipe", state="INSPECT",
+                           reason="offline_recipe_already_registered"), observations)
+        self.assertEqual(reader.call_count, 2)
+        self.assertEqual(journal.read_bytes(), before)
+
+    def test_selector_rechecks_chain_after_append_during_snapshot(self):
+        self.register("conflicted")
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        journal = self.root / "records/qfthin_research.jsonl"
+        core = F._core_supply(self.root)
+        real_reader = core.journal_rows
+        reads = 0
+
+        def append_after_capture(path, **kwargs):
+            nonlocal reads
+            reads += 1
+            capture = reads == 2
+            yield from real_reader(path, **kwargs)
+            if capture:
+                foreign = dict(classification="UNRELATED", experiment_id="conflicted", result={})
+                with journal.open("a") as stream:
+                    stream.write(json.dumps(dict(foreign, record_id=F.digest(foreign))) + "\n")
+
+        with patch.object(core, "journal_rows", side_effect=append_after_capture):
+            choice = F.next_registered_evaluation(self.root)
+        self.assertEqual(choice["experiment_id"], "independent")
 
     def test_unready_or_old_source_does_not_block_independent_ready_work(self):
         for state in ("WAIT_MATURITY", "INSPECT_SOURCE_CHANGED"):

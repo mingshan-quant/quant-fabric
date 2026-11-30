@@ -89,6 +89,16 @@ class ClosedJobs(unittest.TestCase):
         self.assertEqual(list((self.root/"state/closed_jobs_v1/legacy").iterdir()),before)
         self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
 
+    def test_observation_reuses_committed_archive_without_publishing_it_again(self):
+        self.save(eligible=proof)
+        pointer = self.wire()["supply"][J.KEY]
+        state = self.load()
+        state["checked_at"] = "after archive"
+        with patch.object(self.files, "exclusive", side_effect=AssertionError("unexpected archive publication")):
+            self.save(state, eligible=proof)
+        self.assertEqual(self.wire()["supply"][J.KEY], pointer)
+        self.assertEqual(self.load()["supply"]["jobs"], self.original["supply"]["jobs"])
+
     def closed_reads(self, operation):
         reads=[];read=J._read
         def counted(path,*args,**kwargs):
@@ -128,6 +138,36 @@ class ClosedJobs(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"reference_identity"):operation()
             finally:path.write_bytes(raw)
         self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
+
+    def test_active_plan_view_revalidates_files_and_changed_control(self):
+        state = self.load()
+        state["native_test"] = {"active_plan": {"plan_id": "a" * 64}}
+        self.save(state, eligible=proof)
+        view = J.ActivePlanView(self.root)
+        expected = state["native_test"]["active_plan"]
+        with patch.object(J, "_loaded", wraps=J._loaded) as expand:
+            first = view.read(self.root, "original")
+            self.assertEqual(first, expected)
+            first["plan_id"] = "changed in caller"
+            self.assertEqual(view.read(self.root, "original"), expected)
+            self.assertEqual(expand.call_count, 1)
+
+        shard = self.root / "state/closed_jobs_v1/chunks" / self.manifest()["chunks"][0]["reference"]["filename"]
+        raw = shard.read_bytes()
+        shard.write_bytes(b" " + raw[1:])
+        with self.assertRaisesRegex(ValueError, "closed_jobs_reference_identity"):
+            view.read(self.root, "original")
+        shard.write_bytes(raw)
+
+        state = self.load()
+        state["native_test"]["active_plan"] = None
+        self.save(state)
+        self.assertIsNone(view.read(self.root, "original"))
+        control = self.wire()
+        control["supply"][J.KEY]["full_jobs_sha256"] = "0" * 64
+        self.files.atomic(self.root / "state/continuation.json", control)
+        with self.assertRaisesRegex(ValueError, "closed_jobs_full_identity"):
+            view.read(self.root, "original")
 
     def test_busy_upload_lock_mode_adds_no_new_shards_or_loses_jobs(self):
         self.save(eligible=proof);state=self.load();state["supply"]["jobs"].append(job(30))

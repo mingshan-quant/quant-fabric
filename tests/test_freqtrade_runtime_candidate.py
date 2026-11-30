@@ -128,10 +128,15 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(self.guard.validate_order({"reduceOnly": False}, now=NOW)[0])
 
     def test_leverage_notional_and_nonfinite_final_gate(self):
-        good = dict(pair="BNB/USDT:USDT", amount="0.02", rate="700", leverage="3", reduceOnly=False)
-        self.assertTrue(self.guard.validate_order(good, now=NOW)[0])
-        for change in ({"leverage": "4"}, {"amount": "1"}, {"rate": "NaN"}):
-            self.assertFalse(self.guard.validate_order({**good, **change}, now=NOW)[0])
+        self.binding["mode"] = "DRYRUN"
+        # This legacy binding permits 1x and at most 50 USDT per order.
+        good = dict(pair="BNB/USDT:USDT", amount="0.1", rate="500", leverage="1", reduceOnly=False)
+        self.assertEqual(self.guard.validate_order(good, now=NOW), (True, "PASS"))
+        for field, value in (("leverage", "3"), ("amount", "0.10000000000000000001"),
+                             ("amount", "0"), ("rate", "NaN")):
+            with self.subTest(field=field, value=value):
+                order = {**good, field: value}
+                self.assertEqual(self.guard.validate_order(order, now=NOW), (False, "entry_order_limit"))
 
     def test_duplicate_signal_survives_guard_restart(self):
         args = ("BNB/USDT:USDT", "2026-10-22T23:59:00Z", "long")
@@ -140,6 +145,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(resumed.reserve_signal(*args, now=NOW), (False, "signal_already_attempted"))
 
     def test_native_order_id_and_signal_binding(self):
+        self.binding["mode"] = "DRYRUN"
         token = self.guard.context.set({"signal_at": "2026-10-22T23:59:00Z", "kind": "ENTRY"})
         self.guard.note_order({"pair": "BNB/USDT:USDT"}, {"id": "dry_run_buy_test"})
         self.guard.context.reset(token)
@@ -157,7 +163,7 @@ class NativeCollectorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=HERE)
         self.path = Path(self.tmp.name).resolve()
-        self.binding = {"package_sha256": "1" * 64, "run_id": "one", "strategy_class": "DiagnosticStrategy",
+        self.binding = {"package_sha256": "1" * 64, "run_id": "one", "mode": "DRYRUN", "strategy_class": "DiagnosticStrategy",
                         "expires_at": "2026-10-23T01:00:00Z", "leverage_max": 3, "pairs": ["BNB/USDT:USDT"]}
         self.db = self.path / "trades.dryrun.sqlite"
         c = sqlite3.connect(self.db)
@@ -168,10 +174,10 @@ class NativeCollectorTests(unittest.TestCase):
                         open_rate REAL,is_short INT,leverage REAL,fee_open REAL,fee_close REAL,
                         funding_fees REAL,realized_profit REAL,close_profit_abs REAL);
                     CREATE TABLE orders(ft_trade_id INTEGER,ft_pair TEXT,order_id TEXT,status TEXT,
-                        filled REAL,order_date TEXT,ft_order_side TEXT);
+                        filled REAL,order_date TEXT,ft_order_side TEXT,ft_is_open INTEGER,amount REAL);
                 ''')
                 c.execute("INSERT INTO trades VALUES(1,'DiagnosticStrategy','BNB/USDT:USDT',1,0.01,700,0,3,0.001,0.001,-0.02,0,0)")
-                c.execute("INSERT INTO orders VALUES(1,'BNB/USDT:USDT','dry_run_buy_test','closed',0.01,'2026-10-23 00:00:01','buy')")
+                c.execute("INSERT INTO orders VALUES(1,'BNB/USDT:USDT','dry_run_buy_test','closed',0.01,'2026-10-23 00:00:01','buy',0,0.01)")
         finally:
             c.close()
 

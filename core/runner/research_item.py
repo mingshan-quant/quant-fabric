@@ -146,11 +146,108 @@ def observation_command(args, item_dir, binding):
     return ['-c',code]+args[2:]
 
 
-def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None):
+class _WarmBacktestChild:
+    """Fresh Linux child of a single-threaded, import-only parent."""
+
+    def __init__(self, main, argv, *, stdout, stderr, cwd, env, creationflags):
+        self.returncode = None
+        sys.stdout.flush()
+        sys.stderr.flush()
+        self.pid = os.fork()
+        if self.pid != 0:
+            return
+        status = 1
+        try:
+            os.dup2(stdout.fileno(), 1)
+            os.dup2(stderr.fileno(), 2)
+            # Match Popen close_fds. In particular, a stage must not keep
+            # the outer worker's research lock alive after its owner exits.
+            limit = max(map(int, os.listdir("/proc/self/fd"))) + 1
+            os.closerange(3, limit)
+            os.chdir(cwd)
+            os.environ.clear()
+            os.environ.update(env)
+            sys.argv[:] = argv[2:]
+            sys.pycache_prefix = env.get("PYTHONPYCACHEPREFIX")
+            main(argv[3:])
+            status = 0
+        except SystemExit as error:
+            status = int(error.code or 0)
+        except BaseException:
+            import traceback
+            traceback.print_exc()
+        finally:
+            try:
+                sys.stdout.flush()
+                sys.stderr.flush()
+            finally:
+                os._exit(status)
+
+    def poll(self):
+        if self.returncode is None:
+            pid, status = os.waitpid(self.pid, os.WNOHANG)
+            if pid:
+                self.returncode = os.waitstatus_to_exitcode(status)
+        return self.returncode
+
+    def wait(self, timeout=None):
+        if self.returncode is None:
+            if timeout is None:
+                _, status = os.waitpid(self.pid, 0)
+                self.returncode = os.waitstatus_to_exitcode(status)
+            else:
+                deadline = time.monotonic() + timeout
+                while self.poll() is None:
+                    if time.monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired("Freqtrade backtesting", timeout)
+                    time.sleep(0.02)
+        return self.returncode
+
+    def terminate(self):
+        import signal
+        if self.poll() is None:
+            os.kill(self.pid, signal.SIGTERM)
+
+    def kill(self):
+        import signal
+        if self.poll() is None:
+            os.kill(self.pid, signal.SIGKILL)
+
+
+def warm_backtest_launcher():
+    """Preload imports only when this launch's existing thread budget is one."""
+    threads = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+    if (sys.platform != "linux" or os.environ.get("PYTHONDONTWRITEBYTECODE") != "1"
+            or any(os.environ.get(key) != "1" for key in threads)):
+        return None
+    task_dir = "/proc/self/task"
+    if len(os.listdir(task_dir)) != 1:
+        return None
+
+    from importlib import import_module
+    from freqtrade.main import main
+    import_module("freqtrade.optimize.backtesting")
+    if len(os.listdir(task_dir)) != 1:
+        return None
+
+    def launch(argv, **options):
+        if len(os.listdir(task_dir)) != 1:
+            return subprocess.Popen(argv, **options)
+        return _WarmBacktestChild(main, argv, **options)
+
+    return launch
+
+
+def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None, backtest_launcher=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
     child_args = observation_command(args, item_dir, INPUT_BINDING)
+    if backtest_launcher is not None and (args[:3] != ["-m", "freqtrade", "backtesting"]
+            or child_args != args or args.count("--cache") != 1
+            or args[args.index("--cache")+1:args.index("--cache")+2] != ["none"]
+            or HISTORICAL_JOB or auxiliary_limits is not None):
+        raise ValueError("warm_backtest_requires_plain_invocation")
     native_h9 = INPUT_BINDING.get('native_h9_profile') == 'R55_NATIVE_H9_ETH_TEST_V1'
     configured = INPUT_BINDING.get('configured_test_profile') == 'R55_CONFIGURED_STUDY_TEST_V1'
     bound_analysis = native_h9 or configured
@@ -227,8 +324,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     peak_rss, peak_commit, cpu_by_pid = 0, 0, {}
     timed_out, resource_stop = False, None
     with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
-        child = subprocess.Popen([PY] + child_args, stdout=out, stderr=err, cwd=ROOT, env=env,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        launch = subprocess.Popen if backtest_launcher is None else backtest_launcher
+        child = launch([PY] + child_args, stdout=out, stderr=err, cwd=ROOT, env=env,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         process = psutil.Process(child.pid)
         receipt.update(status="RUNNING", pid=child.pid, born=process.create_time())
         S.atomic(path, receipt)
@@ -302,6 +400,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
               "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
               "metrics": parse_metrics(raw), "artifacts": artifacts}
+    if isinstance(child, _WarmBacktestChild):
+        result["backtest_launch"] = "PRELOADED_DISTINCT_CHILD"
     if bound_analysis:
         result.update(invocation_binding=binding,attempt_id=invocation['attempt_id'],
             stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))

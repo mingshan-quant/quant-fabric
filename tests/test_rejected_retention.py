@@ -141,7 +141,16 @@ class Retention(unittest.TestCase):
         new=self.make("postcrash-next")
         with patch("executor.intake_v1.MAX_STORED_ARCHIVE_BYTES",len(self.raw)+len(new)):
             with self.assertRaisesRegex(ContractError,"capacity_reached"):self.store.package(new)
+        before=self.rows()
+        recovery=self.store.directory/R.RECOVERY_DIR/(self.digest+".zip")
+        inode=recovery.stat().st_ino
         with patch("executor.intake_v1.MAX_STORED_ARCHIVE_BYTES",2*len(self.raw)):
+            with self.assertRaisesRegex(ContractError,"capacity_reached"):self.retire()
+        self.assertEqual(self.rows(),before)
+        self.assertEqual(recovery.stat().st_ino,inode)
+        self.assertEqual(recovery.read_bytes(),self.raw)
+        # SQL original, unregistered recovery and the fresh replacement coexist.
+        with patch("executor.intake_v1.MAX_STORED_ARCHIVE_BYTES",3*len(self.raw)):
             self.assertFalse(self.retire()["duplicate"])
     def test_capacity_stays_32_and_only_retired_payload_frees_one_slot(self):
         for i in range(31):self.store.package(self.make("accepted-"+str(i)))
