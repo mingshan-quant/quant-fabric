@@ -459,6 +459,48 @@ class Runner(unittest.TestCase):
         path.write_bytes(raw)
         self.assertEqual(R.current_handoff(self.state)["current"][0]["block_id"], line["block_id"])
 
+    def test_runner_freezes_exact_pages_for_both_generators_and_keeps_one_funding_basis(self):
+        self.collect()
+        bounds = dict(start="2024-12-29T00:00:00Z", end=END, symbols=P2)
+        baseline = R.L.load(self.root, **bounds)
+        pins = {}
+        for asset, (times, rates, _) in zip(P2, baseline[4]):
+            path = self.tmp / (asset + "-funding.json")
+            raw = json.dumps([dict(symbol=asset, fundingTime=int(t), fundingRate=str(r), markPrice="21.5")
+                              for t, r in zip(times, rates)]).encode()
+            path.write_bytes(raw)
+            pins[asset] = [dict(path=str(path), bytes=len(raw), sha256=P.digest(raw))]
+        index = self.tmp / "funding-index.json"
+        R.P.atomic(index, pins)
+        digest = P.digest(index.read_bytes())
+        real = Path.read_bytes
+        reads = []
+
+        def replace_index_after_read(path):
+            raw = real(path)
+            if path == index:
+                reads.append(path)
+                path.write_bytes(b"{}")
+            return raw
+
+        with mock.patch.object(Path, "read_bytes", replace_index_after_read):
+            self.call("--exact-settlements", str(index))
+        rows = self.lines()
+        self.assertEqual(reads, [index])
+        self.assertEqual({x["spec"]["generator"] for x in rows}, {"xs_grid", "alpha:reversal"})
+        for row in rows:
+            self.assertEqual(row["spec"]["funding_mark_source"], R.EXACT_FUNDING_MARKS)
+            output = json.loads((self.state / "receipts" / (row["block_id"] + ".json")).read_bytes())["output"]
+            loaded = output["families"][0] if row["spec"]["generator"] == "xs_grid" else output["load"]
+            self.assertEqual(loaded["exact_settlement_index_sha256"], digest)
+            self.assertGreater(loaded["settlement_mark"]["exact"], 0)
+            self.assertEqual(loaded["settlement_mark"]["mark_candle"], 0)
+            self.assertEqual(loaded["settlement_mark"]["contract_candle"], 0)
+        with self.assertRaisesRegex(ValueError, "block_state_funding_basis_changed"):
+            self.call()
+        self.assertEqual(self.lines(), rows)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
     def test_a_first_stage_beats_is_drawn_again_and_only_the_second_p_stands(self):
         self.collect()
         seen = []

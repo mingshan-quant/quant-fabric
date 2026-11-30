@@ -301,6 +301,8 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         root, start=_iso(lo - warmup * HOUR), end=_iso(hi), symbols=pool, reserved=reserved, **opts)
     fam = dict(base, kept=report["kept"], missing=sorted(set(pool) - set(report["kept"])),
                settlement_mark=report.get("settlement_mark"), cost_coverage=cost_coverage(report))
+    if "exact_settlement_index_sha256" in report:
+        fam["exact_settlement_index_sha256"] = report["exact_settlement_index_sha256"]
     if fam["missing"]:
         # a declared pool keeps its denominator: missing coins wait, never a subset family value
         return dict(fam, status="WAIT_SYMBOLS", verdict="UNKNOWN", p=None, rows=[])

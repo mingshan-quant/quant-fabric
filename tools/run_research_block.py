@@ -12,6 +12,10 @@ canonical spec (generator, window, sorted pool, fee, capital, min_n, warmup, dra
 sha256 of the generator's coordinate list, tool schemas): a changed grid, template list, warmup, draw count
 or vec_panel_screen.EXECUTION_MODEL is a different block.
 
+--exact-settlements freezes the existing exact funding-mark index for a call. Its digest is kept with
+the evaluated results and used when retrying WAIT blocks. A state keeps one funding-price basis so
+the same scientific question under approximate and exact marks cannot both enter its BY denominator.
+
 State (receipts by temp file + fsync + rename, appends under an exclusive flock; one runner at a time through
 .lock, a second invocation prints status BUSY and exits 75):
 * blocks.jsonl       one line per finished attempt, never rewritten; a block's last line is its state.
@@ -98,6 +102,7 @@ WORK_UNIT = "block=(generator,window,pool)"
 CLUSTERS = dict(xs_grid="WEEKLY_PNL_CLUSTERS", alpha="ACCEPTED_EXPRESSIONS", additive_across_blocks=False)
 WAITS = {"WAIT_SYMBOLS": "SYMBOLS", "WAIT_WARMUP": "WARMUP", "WAIT_POOL_BELOW_MIN_N": "POOL_BELOW_MIN_N"}
 COUNTS = ("coordinates", "effective_tests", "net_new_effective", "independent_clusters", "survivors_fdr")
+EXACT_FUNDING_MARKS = "EXACT_SETTLEMENT_INDEX"
 _clock = time.perf_counter
 
 
@@ -130,7 +135,7 @@ def block_windows(start_ms, end_ms, partial_quarters=False):
 
 
 def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, min_n, draws, warmup=None,
-                     confirm=0, partial_quarters=False):
+                     confirm=0, partial_quarters=False, require_exact_marks=False):
     """Deterministic block list: generators as given, newest window first, pools sorted."""
     windows, left_out = block_windows(start_ms, end_ms, partial_quarters)
     if not windows:
@@ -152,6 +157,8 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
                             execution_model=V.EXECUTION_MODEL,
                             params=dict({} if xs else FACTORY, coordinates_sha256=_sha(cells)),
                             schemas=dict(runner=SCHEMA, tool=TOOL_SCHEMA["xs_grid" if xs else "alpha"]))
+                if require_exact_marks:
+                    spec["funding_mark_source"] = EXACT_FUNDING_MARKS
                 blocks.append(dict(block_id=_sha(spec), spec=spec))
     return blocks
 
@@ -211,7 +218,10 @@ def inputs_of(index, spec, reserved):
     absent = sorted(set(spec["pool"]) - index["symbols"])
     reason = ("POOL_BELOW_MIN_N" if len(spec["pool"]) < max(spec["min_n"], 2) else
               "SYMBOLS" if absent else "UNCOVERED" if open_tasks else None)
-    return (_sha(dict(tasks=sorted(rows), absent=absent, reserved=sorted(reserved or ()))), reason,
+    fingerprint = dict(tasks=sorted(rows), absent=absent, reserved=sorted(reserved or ()))
+    if "exact_settlement_index_sha256" in index:
+        fingerprint["exact_settlement_index_sha256"] = index["exact_settlement_index_sha256"]
+    return (_sha(fingerprint), reason,
             dict(missing=absent, tasks_not_final=open_tasks))
 
 
@@ -228,11 +238,11 @@ def two_stage(spec, once):
     return out, out["families"][0], first
 
 
-def run_xs(root, spec, reserved, workers):
+def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
     out, fam, first = two_stage(spec, lambda draws, seed: B.batch(
         root, windows=[tuple(P.clock(x) for x in spec["window"])], pools=[spec["pool"]], reserved=reserved,
         warmup=spec["warmup_hours"], draws=draws, seed=seed, fee_bps=spec["fee_bps"], capital=spec["capital"],
-        min_n=spec["min_n"], alpha=ALPHA, workers=workers))
+        min_n=spec["min_n"], alpha=ALPHA, workers=workers, exact_settlements=exact_settlements))
     best = fam.get("best")
     return dict(tool=out, first_stage=first, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"],
                 p_exact=fam.get("p_exact"),
@@ -242,13 +252,13 @@ def run_xs(root, spec, reserved, workers):
                                    question_id=best["question_id"], net_usdt=best["net_usdt"]))
 
 
-def run_alpha(root, spec, reserved):
+def run_alpha(root, spec, reserved, *, exact_settlements=None):
     """alpha_factory.main's load -> warmup_split -> factory path, for one template family."""
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
     ready, waiting = A.warmup_split(planned, warmup)
     ms, opn, close, qvol, funding, cost_known, report = L.load(
         root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
-        reserved=reserved)
+        reserved=reserved, exact_settlements=exact_settlements)
     load = A._clean({k: v for k, v in report.items() if k != "uncovered"})    # the task list can be long
     load["uncovered_count"] = len(report["uncovered"])
     base = dict(load=load, window=spec["window"], expressions_planned=len(planned), wait_warmup=waiting)
@@ -278,7 +288,11 @@ def run_block(root, spec, index, reserved, workers=1):
         return fp, "WAIT", reason, None, dict(tool=dict(detail, status="WAIT_" + reason))
     try:
         xs = spec["generator"] == "xs_grid"
-        res = run_xs(root, spec, reserved, workers) if xs else run_alpha(root, spec, reserved)
+        exact = index.get("exact_settlements")
+        if (exact is not None) != (spec.get("funding_mark_source") == EXACT_FUNDING_MARKS):
+            raise ValueError("block_exact_funding_basis_mismatch")
+        res = (run_xs(root, spec, reserved, workers, exact_settlements=exact) if xs else
+               run_alpha(root, spec, reserved, exact_settlements=exact))
         if res["tool_status"] in WAITS:
             return fp, "WAIT", WAITS[res["tool_status"]], None, res
         if res["tool_status"] != "SCREENED" or res["tool"].get("schema") != spec["schemas"]["tool"]:
@@ -519,10 +533,15 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
         order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
 
 
-def run_call(a, state, blocks, reserved):
+def run_call(a, state, blocks, reserved, *, exact_settlements=None):
     t0 = _clock()
     index = manifest_index(a.root)
     lines = read_jsonl(state / "blocks.jsonl")
+    basis = EXACT_FUNDING_MARKS if exact_settlements is not None else None
+    if any(line["spec"].get("funding_mark_source") != basis for line in lines):
+        raise ValueError("block_state_funding_basis_changed")
+    if exact_settlements is not None:
+        index.update(exact_settlements=exact_settlements, exact_settlement_index_sha256=P.digest(exact_settlements))
     queue, steer = plan(blocks, lines, index, reserved, a)
     ran, listed, stop = [], 0, "DRY_RUN" if a.dry_run else "QUEUE_EMPTY"
     credited = credited_ids(state, lines)
@@ -588,6 +607,7 @@ def main(argv=None):
         p.add_argument(name)
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
+    p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
     p.add_argument("--generators", nargs="+", help="default: " + " ".join(all_generators()))
     for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
                                 ("--draws", int, 199), ("--confirm-draws", int, 9999),
@@ -615,15 +635,16 @@ def main(argv=None):
     if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:     # the panel_from_pit runtime check
         raise SystemExit("panel_runtime_without_research_configuration")
     reserved = research_reserved_windows(a.runtime)
+    exact = Path(a.exact_settlements).read_bytes() if a.exact_settlements else None
     try:
         blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
                                   fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
                                   confirm=a.confirm_draws, warmup=a.warmup_hours,
-                                  partial_quarters=a.partial_quarters)
+                                  partial_quarters=a.partial_quarters, require_exact_marks=exact is not None)
     except ValueError as e:                                  # a declared input the runner cannot enumerate
         raise SystemExit(str(e))
     if a.dry_run:
-        print(json.dumps(run_call(a, state, blocks, reserved)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact)))
         return 0
     (state / "receipts").mkdir(parents=True, exist_ok=True)
     with open(state / ".lock", "a") as lock:
@@ -632,7 +653,7 @@ def main(argv=None):
         except BlockingIOError:
             print(json.dumps(dict(schema=SCHEMA, **B.SCOPE, status="BUSY", run_this_call=0)))
             return BUSY
-        print(json.dumps(run_call(a, state, blocks, reserved)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact)))
     return 0
 
 

@@ -215,7 +215,7 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
     report = _report(lo, hi, universe, reserved)
     exact_pages = None
     if exact_settlements is not None:
-        source = Path(exact_settlements).read_bytes()
+        source = exact_settlements if isinstance(exact_settlements, bytes) else Path(exact_settlements).read_bytes()
         exact_pages = json.loads(source)
         if not isinstance(exact_pages, dict) or not exact_pages:
             raise ValueError("panel_exact_index_shape")
