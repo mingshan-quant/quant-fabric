@@ -350,8 +350,8 @@ def _canon(node):
     if op == "sign":
         if _is(args[0], "sign"):
             return args[0]
-        if _is(args[0], "neg"):
-            return ("neg", (("sign", (args[0][1][0],), None),), None)
+        if _is(args[0], "neg"):                                     # odd: neg commutes outward; the sign left
+            return ("neg", (_canon(("sign", (args[0][1][0],), None)),), None)   # behind may sit on a sign again
     if op == "cs_rank" and _is(args[0], "cs_rank"):
         return args[0]
     if op == "ts_corr":
