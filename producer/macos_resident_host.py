@@ -702,26 +702,56 @@ class PublicPIT:
             next_at=now+max(self.policy['interval_seconds'],venue_wait) if failed else prior['next_at'],
             blocked_on=postimage if drained else None,unobserved_child=False,**advance)
 
+ def finish_venue(self,prior,now,code=None):
+  pending=prior['venue_pending']
+  target=datetime.fromisoformat(pending['target'])
+  interval=pending['interval']
+  path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+  limit_end=target.timestamp()+interval
+  receipt=None;status='UNKNOWN_CHILD_OUTCOME'
+  if path.exists():
+   try:
+    need(path.resolve()==path and 0<path.stat().st_size<=4096,'weekly_venue_receipt_path')
+    raw=path.read_bytes();reply=strict_json(raw);original=self.root/'objects'/(sha(raw)+'.json')
+    need(original.resolve()==original and original.read_bytes()==raw,'weekly_venue_receipt_original')
+    need(type(reply)is dict and reply.get('target')==pending['target'] and reply.get('interval_seconds')==interval
+         and reply.get('attempt')==sha(wire(pending)) and reply.get('url')=='https://fapi.binance.com/fapi/v1/exchangeInfo'
+         and reply.get('status')in('OBSERVED_BEFORE_BOUNDARY','LATE_OR_CLOCK_INVALID','SOURCE_UNAVAILABLE'),
+         'weekly_venue_receipt_identity')
+    received=datetime.fromisoformat(reply['received_utc']);request=datetime.fromisoformat(reply['request_utc'])
+    need(received.utcoffset()==timedelta(0) and request.utcoffset()==timedelta(0),'weekly_venue_receipt_clock')
+    if reply.get('http_status')in(418,429):
+     delay=reply.get('retry_after_seconds',0)
+     need(type(delay)is int and delay>=0 and request<=received,'weekly_venue_throttle')
+     # Count from the response itself, including if the parent restarted much later.
+     limit_end=received.timestamp()+max(interval,delay)
+    else:limit_end=0
+    receipt={k:v for k,v in reply.items()if k!='original'}
+   except (OSError,ValueError,TypeError,KeyError) as exc:
+    status='UNKNOWN_CHILD_RECEIPT:'+str(exc)[:100]
+  elif code==75:
+   # The collector proved it never acquired the source lease or issued a GET.
+   self.venue_after=now+min(5,interval);self.save(venue_pending=None);return False
+  elif code is None and now<limit_end:
+   # The detached read may still finish; continue local work, hold only public HTTP.
+   if prior.get('weekly_venue',{}).get('status')!=status:
+    self.save(weekly_venue=dict(status=status,target=pending['target']))
+   return True
+  if receipt is None:receipt=dict(status=status,target=pending['target'],exit_code=code)
+  # A finished target already has a durable receipt. The next distinct target
+  # may be due immediately after a long parent outage.
+  self.venue_after=0
+  self.save(weekly_venue=receipt,venue_pending=None,venue_not_before=max(prior.get('venue_not_before',0),limit_end),
+            next_at=max(prior.get('next_at',0),limit_end))
+  return False
+
  def venue_step(self,prior,now):
-  if self.venue_child is not None:
+  if prior.get('venue_pending'):
+   if self.venue_child is None:return self.finish_venue(prior,now)
    code=self.venue_child.poll()
    if code is None:return True
-   out,err=self.venue_child.communicate();self.venue_child=None
-   if code==75:
-    self.venue_after=now+min(5,self.policy['interval_seconds'])
-   else:
-    # An unknown child result does not get restamped or retried past its boundary.
-    self.venue_after=now+self.policy['interval_seconds']
-    reply=strict_json(out) if code==0 and 0<len(out)<=4096 else dict(status='OBSERVATION_FAILED',exit_code=code)
-    need(type(reply)is dict and type(reply.get('status'))is str,'weekly_venue_child_receipt')
-    backoff={}
-    if reply.get('http_status') in (418,429):
-     delay=reply.get('retry_after_seconds',0)
-     need(type(delay)is int and delay>=0,'weekly_venue_throttle')
-     until=now+max(self.policy['interval_seconds'],delay)
-     backoff=dict(next_at=max(prior.get('next_at',0),until),venue_not_before=until)
-    self.save(weekly_venue=reply,**backoff)
-   return False
+   self.venue_child.communicate();self.venue_child=None
+   return self.finish_venue(prior,now,code)
   if not self.venue_targets or now<max(self.venue_after,prior.get('venue_not_before',0)):return False
   if prior.get('phase')=='WAIT_NEXT_AFTER_ERROR' and now<prior.get('next_at',0):return False
   interval=self.policy['interval_seconds']
@@ -735,8 +765,10 @@ class PublicPIT:
     program=HERE/'weekly_venue_observation.py'
     need(program.resolve()==program and 0<program.stat().st_size<=32768,'weekly_venue_observer_path')
     raw=program.read_bytes();need(sha(raw)==self.venue_pin,'weekly_venue_observer_pin')
+    pending=dict(target=target.isoformat(),interval=interval,collector_sha256=self.pin,observer_sha256=self.venue_pin)
+    self.save(venue_pending=pending)
     self.venue_child=subprocess.Popen([sys.executable,'-I','-B','-c',raw.decode(),str(self.root),
-         str(self.source),self.pin,target.isoformat(),str(interval)],cwd=self.root,
+         str(self.source),self.pin,target.isoformat(),str(interval),sha(wire(pending))],cwd=self.root,
          env={'PATH':os.defpath},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     return True
   return False
@@ -791,14 +823,14 @@ class PublicPIT:
    if receipt is not None:self.finish(prior,receipt,now)
    elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
    return
-  if self.venue_targets:
+  self.screen_completed_day(prior,now)
+  if self.venue_targets or prior.get('venue_pending'):
    try:
     if self.venue_step(prior,now):return
    except (OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as error:
     self.venue_after=now+self.policy['interval_seconds']
     self.save(weekly_venue=dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180]))
    prior=self.state.get('pit_archive',{})
-  self.screen_completed_day(prior,now)
   if now<prior.get('next_at',0):return
   closed_day=self.next_closed_day(prior,now)
   blocked=prior.get('blocked_on')

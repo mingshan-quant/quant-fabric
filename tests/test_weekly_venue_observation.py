@@ -4,7 +4,7 @@ import json
 import tempfile
 import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 from producer import macos_resident_host as H
@@ -16,7 +16,7 @@ def market(floor):
     return dict(symbol='ETHUSDT',baseAsset='ETH',quoteAsset='USDT',marginAsset='USDT',
                 status='TRADING',contractType='PERPETUAL',pricePrecision=6,quantityPrecision=4,
                 orderTypes=['MARKET','LIMIT'],timeInForce=['GTC','IOC'],
-                filters=[dict(filterType='MIN_NOTIONAL',notional=str(floor)),dict(filterType='PRICE_FILTER',tickSize='0.01'),
+                filters=[dict(filterType='MIN_NOTIONAL',notional=str(floor)),dict(filterType='PRICE_FILTER',minPrice='0.01',maxPrice='5000',tickSize='0.01'),
                          *[dict(filterType=k,minQty='0.001',maxQty='10000',stepSize='0.001')
                            for k in ('LOT_SIZE','MARKET_LOT_SIZE')]])
 
@@ -134,13 +134,60 @@ class WeeklyVenue(unittest.TestCase):
             job.tick()
             self.assertEqual(receipt.stat().st_mtime_ns,saved)
             self.assertIsNone(job.venue_child)
-            # A public 429 applies to both reads through restart, even when its
-            # Retry-After exceeds the normal collection interval.
-            job.venue_child=Mock();job.venue_child.poll.return_value=0
-            job.venue_child.communicate.return_value=(P.canonical(dict(status='SOURCE_UNAVAILABLE',http_status=429,retry_after_seconds=3600)),b'')
-            now=time.time();job.venue_step(state['pit_archive'],now)
-            self.assertEqual(state['pit_archive']['venue_not_before'],now+3600)
-            restarted=H.PublicPIT(config,state,lambda _:None,lambda:True)
-            restarted.venue_targets=[now+2000]
-            with patch.object(H.subprocess,'Popen',side_effect=AssertionError('GET during Retry-After')):
-                self.assertFalse(restarted.venue_step(state['pit_archive'],now+1900))
+
+    def test_restart_after_child_429_before_parent_poll_uses_actual_response_time(self):
+        release=self.home/'release';bundle=release/'pit-weekly';bundle.mkdir(parents=True)
+        replace="""def read_url(url):
+    from urllib.error import HTTPError
+    with open('fixture-requests','a') as f:print(url,file=f)
+    raise HTTPError(url,429,'fixture',{'Retry-After':'3600'},None)
+def unused_read(url):"""
+        source=Path(P.__file__).read_text().replace('def read_url(url):',replace).encode()
+        (release/'pit_history.py').write_bytes(source)
+        observer=Path(V.__file__).read_bytes();(release/'weekly_venue_observation.py').write_bytes(observer)
+        seed=self.freeze(bundle)
+        now=datetime.now(timezone.utc)
+        state={'pit_archive':{'next_at':0}}
+        cfg=dict(root=str(self.root),files=1,workers=1,batches=2,interval_seconds=900,
+                 source_sha256=P.digest(source),weekly_replay_inputs=[seed],weekly_venue_sha256=P.digest(observer),
+                 closed_day_feed=dict(start_utc=(now-timedelta(days=1)).date().isoformat(),symbols=['ETHUSDT']))
+        with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',release):
+            original=H.PublicPIT(cfg,state,lambda _:None,lambda:True)
+            target=(now+timedelta(seconds=120)).replace(microsecond=0)
+            original.venue_targets=[target.timestamp()]
+            original.tick()
+            self.assertEqual(original.venue_child.wait(timeout=10),0)
+            receipt=json.loads(V.receipt_path(self.root,target).read_bytes())
+            self.assertEqual(receipt['http_status'],429)
+            # No parent collect/finish. Persisted state can be read even if the
+            # optional future sampling configuration is removed before restart.
+            cfg.pop('weekly_venue_sha256')
+            with patch.object(H.subprocess,'Popen',side_effect=AssertionError('new GET before expiry')):
+                recovered=H.PublicPIT(cfg,state,lambda _:None,lambda:True)
+                recovered.tick()
+                expected=datetime.fromisoformat(receipt['received_utc']).timestamp()+3600
+                self.assertEqual(state['pit_archive']['venue_not_before'],expected)
+                self.assertEqual(state['pit_archive']['next_at'],expected)
+                self.assertIsNone(state['pit_archive']['venue_pending'])
+                recovered.tick()
+                self.assertEqual(state['pit_archive']['venue_not_before'],expected)
+            self.assertEqual((self.root/'fixture-requests').read_text().splitlines(),[V.URL])
+            original.venue_child.communicate()
+
+    def test_explicit_price_bounds_and_semantic_enum_order(self):
+        first=market(5)
+        self.record(self.target,read=lambda _:P.canonical({'symbols':[first]}))
+        later=self.target+timedelta(hours=1);permuted=market(5)
+        permuted['orderTypes'].reverse();permuted['timeInForce'].reverse()
+        self.record(later,read=lambda _:P.canonical({'symbols':[permuted]}))
+        self.assertEqual(V.static_rules_for(P,self.root,[self.target,later],['ETHUSDT'],900)['status'],'STATIC_RULES_FOR_OBSERVED_ACTIONS')
+        for i,bound in enumerate(('minPrice','maxPrice','tickSize'),start=1):
+            target=later+timedelta(hours=i)
+            incomplete=market(5);price=next(f for f in incomplete['filters'] if f['filterType']=='PRICE_FILTER')
+            del price[bound]
+            self.record(target,read=lambda _:P.canonical({'symbols':[incomplete]}))
+            self.assertEqual(V.static_rules_for(P,self.root,[target],['ETHUSDT'],900)['reason'],'STATIC_SDK_FILTERS_INCOMPLETE')
+        target=later+timedelta(hours=4);explicit=market(5)
+        next(f for f in explicit['filters'] if f['filterType']=='PRICE_FILTER').update(minPrice='0',maxPrice='0',tickSize='0')
+        self.record(target,read=lambda _:P.canonical({'symbols':[explicit]}))
+        self.assertEqual(V.static_rules_for(P,self.root,[target],['ETHUSDT'],900)['status'],'STATIC_RULES_FOR_OBSERVED_ACTIONS')

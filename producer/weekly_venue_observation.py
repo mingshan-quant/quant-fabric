@@ -18,7 +18,7 @@ def receipt_path(root, target):
     return path
 
 
-def observe(pit, root, target, interval, *, clock=None, read=None):
+def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None):
     """A late response keeps its actual receipt time; overlapping freezes share one receipt."""
     target = datetime.fromisoformat(target)
     path = receipt_path(root, target)
@@ -61,6 +61,8 @@ def observe(pit, root, target, interval, *, clock=None, read=None):
     timely = 0 < (target-started).total_seconds() <= interval and started <= received <= target
     current = observed.get('state') == 'OBSERVED_CURRENT_ONLY'
     record = dict(target=target.isoformat(), interval_seconds=interval, url=URL, **captured)
+    if attempt is not None:
+        record['attempt'] = attempt
     if current and observed['sha256'] == captured.get('response_sha256'):
         record.update(status='OBSERVED_BEFORE_BOUNDARY' if timely else 'LATE_OR_CLOCK_INVALID',
                       original={k:observed[k] for k in ('path','bytes','sha256')})
@@ -143,19 +145,24 @@ def static_rules_for(pit, root, targets, symbols, interval):
                 return dict(status='UNKNOWN', reason='INVALID_VENUE_FILTERS', target=target.isoformat(), symbol=symbol)
             filters = {entry['filterType']:entry for entry in row['filters']}
             try:
-                tick = Decimal(filters['PRICE_FILTER']['tickSize'])
+                low, high, tick = (Decimal(filters['PRICE_FILTER'][k]) for k in ('minPrice','maxPrice','tickSize'))
                 floor = Decimal(filters['MIN_NOTIONAL']['notional'])
                 steps = [tuple(Decimal(filters[name][k]) for k in ('minQty','maxQty','stepSize'))
                          for name in ('LOT_SIZE','MARKET_LOT_SIZE')]
-                valid = tick.is_finite() and tick > 0 and floor.is_finite() and floor > 0 and all(
+                # Each explicit zero disables only its own USD-M price filter.
+                valid_price = all(n.is_finite() and n >= 0 for n in (low, high, tick)) and (not high or low <= high)
+                valid = valid_price and floor.is_finite() and floor > 0 and all(
                     all(n.is_finite() for n in values) and 0 < values[0] <= values[1] and values[2] > 0
                     for values in steps)
             except (KeyError, InvalidOperation, TypeError, ValueError):
                 valid = False
-            if not valid or not row.get('orderTypes') or not row.get('timeInForce'):
+            enums = [row.get(k) for k in ('orderTypes','timeInForce')]
+            if not valid or not all(isinstance(items, list) and items and all(isinstance(v,str) and v for v in items)
+                                    and len(set(items)) == len(items) for items in enums):
                 return dict(status='UNKNOWN',reason='STATIC_SDK_FILTERS_INCOMPLETE',target=target.isoformat(),symbol=symbol)
             # The static SDK consumes complete market records, including order types.
-            rules[symbol] = dict(row, filters=sorted(row['filters'], key=lambda entry: entry['filterType']))
+            rules[symbol] = dict(row, filters=sorted(row['filters'], key=lambda entry: entry['filterType']),
+                                 orderTypes=sorted(row['orderTypes']), timeInForce=sorted(row['timeInForce']))
         if first is None:
             first = rules
             initial = result['members']
@@ -190,7 +197,7 @@ if __name__ == '__main__':
     if resolving:
         _, root, collector, expected, interval, freeze, freeze_pin, *extra = args
     else:
-        root, collector, expected, target, interval = args
+        root, collector, expected, target, interval, attempt = args
     source = Path(collector)
     if source.resolve() != source or not source.is_file() or not 0 < source.stat().st_size <= 65536:
         raise ValueError('weekly_venue_collector_path')
@@ -205,7 +212,7 @@ if __name__ == '__main__':
         if resolving:
             result = resolve(pit, Path(root), Path(freeze), freeze_pin, int(interval), extra, datetime.now(timezone.utc))
         else:
-            result = observe(pit, Path(root), target, int(interval))
+            result = observe(pit, Path(root), target, int(interval), attempt=attempt)
     except pit.AcquisitionBusy:
         sys.exit(75)
     print(json.dumps({k:v for k,v in result.items() if k != 'original'}))
