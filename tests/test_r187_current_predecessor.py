@@ -489,10 +489,11 @@ class CurrentPredecessor(unittest.TestCase):
             self.h.exact_receipt(g,p0,packet)
         g['event'].assert_not_called()
 
-    def test_failed_selected_resume_custodies_both_quotes_before_preparing(self):
-        g,p0,packet,received=self.timed_intake(protected_fee=True)
+    def test_failed_selected_resume_rejects_previous_quote_without_its_cutoff(self):
+        g,p0,packet,_=self.timed_intake(protected_fee=True)
         retained=g['read'](Path('COMMISSION_CURRENT.json'))
         fresh=g['test_current_carrier']
+        outgoing=b'other current quote'
         g['ROOT']=self.o.ROOT
         meta=p0['m']
         meta['uninitialized_predecessor']={'kind':'SYNTHETIC_FAILED_SELECTED'}
@@ -511,13 +512,13 @@ class CurrentPredecessor(unittest.TestCase):
                 return retained
             if path.name=='COMMISSION_CURRENT.json':
                 actions.append('read_current')
-                return b'other retained quote'
+                return outgoing
             return read(path,**options)
 
         def publish(context,*,publish):
             self.assertTrue(publish)
             actions.append('publish_current')
-            context['_current_fee_capture']={'raw':fresh}
+            context['_current_fee_capture']={'raw':fresh,'before_sha256':self.h.sha(outgoing)}
             return {'sha256':self.h.sha(fresh),'cache_published':True}
 
         g['read']=original
@@ -528,13 +529,11 @@ class CurrentPredecessor(unittest.TestCase):
              patch.object(self.h,'read_publication',return_value=packet), \
              patch.object(self.h,'prepare_exact',return_value={}) as prepare, \
              patch.object(self.h,'bind_dynamic_meta'):
-            self.assertEqual(self.h.resume(g)['loaded'],'loaded')
-        self.assertEqual(actions,['read_current','read_prior','publish_current'])
-        self.assertEqual(p0['recovery_commission'][1],fresh)
-        prepare.assert_called_once_with(g,packet,p0=p0)
-        proof=g['event'].call_args.args[2]
-        self.assertEqual((proof['verified_at'],proof['recovery_commission']),
-                         (received.isoformat(),'HISTORICAL'))
+            with self.assertRaisesRegex(RuntimeError,'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT'):
+                self.h.resume(g)
+        self.assertEqual(actions,['read_current','publish_current'])
+        prepare.assert_not_called()
+        g['finish_after_post'].assert_not_called()
 
     def test_failed_selected_accepts_old_receipt_during_fee_publication(self):
         g,p0,packet,received=self.timed_intake(protected_fee=True)
@@ -543,11 +542,11 @@ class CurrentPredecessor(unittest.TestCase):
         g['ROOT']=self.o.ROOT
         clock=Mock()
         clock.now.return_value=received-timedelta(microseconds=1)
-        g['read']=Mock(side_effect=[retained,FileNotFoundError()])
+        g['read']=Mock(return_value=retained)
 
         def publish(context,*,publish):
             clock.now.return_value=received+timedelta(microseconds=1)
-            context['_current_fee_capture']={'raw':fresh}
+            context['_current_fee_capture']={'raw':fresh,'before_sha256':self.h.sha(retained)}
             return {'sha256':self.h.sha(fresh),'cache_published':True}
 
         g['current_execution_commission']=Mock(side_effect=publish)
@@ -557,6 +556,37 @@ class CurrentPredecessor(unittest.TestCase):
             self.h.publish_failed_selected_commission(g,p0)
         self.h.exact_receipt(g,p0,packet)
         self.assertEqual(g['event'].call_args.args[2]['recovery_commission'],'HISTORICAL')
+
+    def test_failed_selected_rejects_a_different_provider_preimage(self):
+        g,p0,_,_=self.timed_intake(protected_fee=True)
+        g['ROOT']=self.o.ROOT
+        g['read']=Mock(return_value=b'current before another writer')
+        fresh=g['test_current_carrier']
+
+        def publish(context,*,publish):
+            context['_current_fee_capture']={
+                'raw':fresh,'before_sha256':self.h.sha(b'actual provider preimage')}
+            return {'sha256':self.h.sha(fresh),'cache_published':True}
+
+        g['current_execution_commission']=Mock(side_effect=publish)
+        with self.assertRaisesRegex(RuntimeError,'FAILED_SELECTED_FEE_PUBLICATION_CHANGED_INSPECT'):
+            self.h.publish_failed_selected_commission(g,p0)
+        self.assertNotIn('recovery_commission',p0)
+
+    def test_failed_selected_first_quote_has_no_historical_preimage(self):
+        g,p0,_,_=self.timed_intake(protected_fee=True)
+        g['ROOT']=self.o.ROOT
+        g['read']=Mock(side_effect=FileNotFoundError)
+        fresh=g['test_current_carrier']
+
+        def publish(context,*,publish):
+            context['_current_fee_capture']={'raw':fresh,'before_sha256':None}
+            return {'sha256':self.h.sha(fresh),'cache_published':True}
+
+        g['current_execution_commission']=Mock(side_effect=publish)
+        self.h.publish_failed_selected_commission(g,p0)
+        self.assertEqual(p0['recovery_commission'][1:],(fresh,{}))
+        g['read'].assert_called_once()
 
     def test_frozen_required_commission_pairs_bind_the_actual_signed_receipt(self):
         g, p0, packet, _ = self.timed_intake()

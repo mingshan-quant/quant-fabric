@@ -498,18 +498,19 @@ def require_original_fee_current(g,p0):
     need(datetime.now(timezone.utc)<expiry,'CURRENT_HELD_FEE_EXPIRED_INSPECT_NO_REPLAY')
 
 def publish_failed_selected_commission(g,p0):
-    """Keep the bounded protected originals before the provider rotates its cache."""
-    originals={}
-    for name in ('COMMISSION_CURRENT.json','COMMISSION_PREVIOUS.json'):
-        try:raw=g['read'](g['ROOT']/'live_sources'/name,maximum=50000)
-        except FileNotFoundError:continue
-        originals[sha(raw)]=raw
+    """Bind the cutoff to the quote actually replaced by this publication."""
+    try:prior=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+    except FileNotFoundError:prior=None
+    before_sha256=None if prior is None else sha(prior)
     fee=g['current_execution_commission'](p0,publish=True)
     cutoff=datetime.now(timezone.utc)
-    published=p0['_current_fee_capture']['raw']
-    need(sha(published)==fee['sha256'] and fee['cache_published'],
+    capture=p0['_current_fee_capture']
+    published=capture['raw']
+    need(sha(published)==fee['sha256'] and fee['cache_published']
+         and capture['before_sha256']==before_sha256,
          'FAILED_SELECTED_FEE_PUBLICATION_CHANGED_INSPECT')
-    p0['recovery_commission']=(cutoff,published,originals)
+    # PREVIOUS has no cutoff from its own rotation. This publication cannot prove it.
+    p0['recovery_commission']=(cutoff,published,{} if prior is None else {before_sha256:prior})
 
 
 def resume_precheck(g):
