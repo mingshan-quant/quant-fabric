@@ -86,9 +86,11 @@ RULES = {
                       "ranks are positive and v -> -1/v is increasing there, so at the root, where only the "
                       "cross-sectional order is read, the swapped ratio is the mirror; text order is kept"),
     "rank_div_self": ("rank_div(x,neg(x))", "x", "rank(x) / ((n+1)/n - rank(x)) is increasing in rank(x)"),
-    "linear_order": ("delta(ts_mean(x,d),e)", "ts_mean(delta(x,e),d)",
-                     "ts_mean and delta are linear and commute; one order is kept: deltas inside, means outside, "
-                     "windows ascending outward"),
+    "linear_order": ("delta(delta(x,e),d)", "delta(delta(x,d),e)",
+                     "two differences commute term by term; the smaller window is kept inside (d < e). Not "
+                     "ts_mean: the evaluator returns the last row instead of the mean on a window it finds "
+                     "constant, so delta(ts_mean(x,d),e), ts_mean(delta(x,e),d) and two means in either "
+                     "order are different books (a step with ripples of 2e-5 reverses the whole ranking)"),
     "rank_neg_linear": ("ts_mean(cs_rank(neg(x)),d)", "neg(ts_mean(cs_rank(x),d))",
                         "cs_rank(-x) = (n+1)/n - cs_rank(x); through ts_mean and delta that is the mirror plus "
                         "one number per row, which leaves the cross-sectional order unchanged"),
@@ -126,10 +128,11 @@ def _nonnegative(node):
 
 
 def _linear(op, a, d, hit):
-    """op(a, d) inside a chain of ts_mean/delta kept as means over deltas, windows ascending outward."""
-    if _is(a, "ts_mean") and (op == "delta" or a[2] > d) or _is(a, "delta") and op == "delta" and a[2] > d:
+    """op(a, d): a delta over a wider delta is written with the windows ascending outward. A ts_mean is
+    never moved (see RULES["linear_order"])."""
+    if op == "delta" and _is(a, "delta") and a[2] > d:
         hit("linear_order")
-        return (a[0], (_linear(op, a[1][0], d, hit),), a[2])
+        return ("delta", (_linear("delta", a[1][0], d, hit),), a[2])
     return (op, (a,), d)
 
 
@@ -290,11 +293,11 @@ class Grammar:
         for negated in (False, True):
             self._put(k, "cs_rank", 0, ordered, na=np.full(len(ordered), negated))
         for d in self.windows:
-            self._put(k, "ts_mean", d, p[(kind != KIND["ts_mean"]) | (win <= d)])
+            self._put(k, "ts_mean", d, p)
         for d in self.windows:
             self._put(k, "ts_std", d, p)
         for d in self.windows:
-            self._put(k, "delta", d, p[(kind != KIND["ts_mean"]) & ((kind != KIND["delta"]) | (win <= d))])
+            self._put(k, "delta", d, p[(kind != KIND["delta"]) | (win <= d)])
         for d in self.windows:
             self._put(k, "ts_rank", d, p)
 

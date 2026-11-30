@@ -197,7 +197,8 @@ def test_enumeration_is_exactly_the_normal_forms_of_every_raw_typed_tree(key):
     got = {x.expr: int(x.template[-1]) for x in G.expressions(depth, fields=fields, windows=windows,
                                                               include_templates=True)}
     assert got == forms and len(got) > 2500
-    assert {rule for _, rule in folded} == set(G.RULES)                      # every rule folds something here
+    expected = set(G.RULES) - ({"linear_order"} if len(windows) < 2 else set())      # it needs two windows
+    assert {rule for _, rule in folded} == expected                         # every rule folds something here
     assert not {expr for expr, _ in folded} & set(got)
 
 
@@ -205,13 +206,13 @@ def test_default_enumeration_has_no_duplicate_and_no_template():
     templates = {a.expr for a in A.enumerate_expressions()}
     kept = {G.text(G.normalize(e)) for e in templates}                       # 112 templates, 112 normal forms
     shallow = [x.expr for x in G.expressions(2)]                             # all of depth <= 2
-    assert len(shallow) == G.count(None, 2) == 107834 - len(kept) == len(set(shallow))
+    assert len(shallow) == G.count(None, 2) == 108054 - len(kept) == len(set(shallow))
     assert {G.text(A.canonical(e)) for e in shallow} == set(shallow)
     assert len(kept) == len(templates) > 100 and not (templates | kept) & set(shallow)
     assert {x.expr for x in G.expressions(2, include_templates=True)} - set(shallow) == kept
     g = G.grammar(3)
-    assert g.templates_skipped == len(kept) and g.count() == 2321154 - len(kept)
-    assert g.count(None, 3) - g.count(None, 2) == 2213320
+    assert g.templates_skipped == len(kept) and g.count() == 2335946 - len(kept)
+    assert g.count(None, 3) - g.count(None, 2) == 2227892
     t = {c: g.t[c].astype(np.int64) for c in ("kind", "win", "a", "na", "b", "nb")}
     assert max(t["win"].max(), t["b"].max() + 1) < 1 << 12 and t["a"].max() < 1 << 28
     row = t["kind"] << 56 | t["win"] << 44 | t["a"] << 15 | t["na"] << 14 | t["b"] + 1 << 1 | t["nb"]
@@ -231,7 +232,7 @@ def test_full_default_enumeration_to_depth_3_is_canonical_and_distinct():
     for x in G.expressions(3):
         assert G.text(A.canonical(x.expr)) == x.expr
         seen.add(x.expr)
-    assert len(seen) == G.count() == 2321154 - G.grammar(3).templates_skipped
+    assert len(seen) == G.count() == 2335946 - G.grammar(3).templates_skipped
 
 
 def test_max_lookback_and_max_depth_bound_the_enumeration():
@@ -275,7 +276,7 @@ def test_cli_counts_per_family_per_depth():
         assert G.main(["--count", "--max-depth", "2", "--include-templates"]) == 0
     out = json.loads(buf.getvalue())
     assert out["schema"] == "QF_ALPHA_GRAMMAR_V1" and out["qualification"] == "NOT_GRANTED"
-    assert out["depth"] == {"0": 10, "1": 410, "2": 107414} and out["total"] == 107834
+    assert out["depth"] == {"0": 10, "1": 410, "2": 107634} and out["total"] == 108054
     assert set(out["families"]) == set(A.FAMILIES) and out["templates_skipped"] == 0
     assert all(sum(v.values()) == G.count(f, 2, include_templates=True) for f, v in out["families"].items())
     for argv in ([], ["--count", "--shard", "funding", "0"], ["--shard", "carry", "0"]):
@@ -303,10 +304,9 @@ INSTANCES = {
     "rank_div_self": [("rank_div(ret_24h,neg(ret_24h))", "ret_24h", True),
                       ("rank_div(neg(log_qvol),log_qvol)", "neg(log_qvol)", True),
                       ("ts_std(cs_rank(rank_div(ret_1h,neg(ret_1h))),24)", "ts_std(cs_rank(ret_1h),24)", True)],
-    "linear_order": [("delta(ts_mean(ret_1h,24),6)", "ts_mean(delta(ret_1h,6),24)", False),
-                     ("ts_mean(ts_mean(log_qvol,24),6)", "ts_mean(ts_mean(log_qvol,6),24)", False),
-                     ("delta(delta(ret_24h,24),6)", "delta(delta(ret_24h,6),24)", False),
-                     ("ts_std(delta(ts_mean(rvol_24h,6),24),24)", "ts_std(ts_mean(delta(rvol_24h,24),6),24)", False)],
+    "linear_order": [("delta(delta(ret_24h,24),6)", "delta(delta(ret_24h,6),24)", False),
+                     ("delta(delta(ret_1h,72),6)", "delta(delta(ret_1h,6),72)", False),
+                     ("ts_std(delta(delta(log_qvol,72),24),24)", "ts_std(delta(delta(log_qvol,24),72),24)", False)],
     "rank_neg_linear": [("ts_mean(cs_rank(neg(ret_1h)),24)", "neg(ts_mean(cs_rank(ret_1h),24))", False),
                         ("delta(cs_rank(neg(log_qvol)),6)", "neg(delta(cs_rank(log_qvol),6))", False),
                         ("ts_mean(delta(cs_rank(neg(ret_24h)),6),24)", "neg(ts_mean(delta(cs_rank(ret_24h),6),24))",
@@ -335,6 +335,28 @@ def test_each_rule_folds_two_forms_with_the_same_book(market, rule):
         assert len(booked) >= 20 and len({str(b) for b in booked}) > 10       # a real, varying book
 
 
+def test_a_mean_is_never_swapped_with_a_difference_or_another_mean():
+    # GPT 7280962164 on #946: ts_mean returns the last row on a window the evaluator finds constant, so it is
+    # not linear there. A jump to a plateau with ripples of 2e-5 that rise across coins for five rows and fall
+    # on the sixth makes the two orders of delta and ts_mean rank the six coins in exactly opposite order.
+    x = np.ones((19, 6))
+    x[7:] = 20
+    x[13:18] += np.arange(6) * 2e-5
+    x[18] += (5 - np.arange(6)) * 2e-5
+    a, b = A.delta(A.ts_mean(x, 6), 6)[-1], A.ts_mean(A.delta(x, 6), 6)[-1]
+    assert np.argsort(a).tolist() == np.argsort(b)[::-1].tolist() == [5, 4, 3, 2, 1, 0]
+    assert np.diff(np.sort(a)).min() > 1e-6 and np.diff(np.sort(b)).min() > 1e-6     # no tie decides it
+    for one, two in (("delta(ts_mean(log_qvol,6),6)", "ts_mean(delta(log_qvol,6),6)"),
+                     ("ts_mean(ts_mean(log_qvol,24),6)", "ts_mean(ts_mean(log_qvol,6),24)"),
+                     ("ts_std(delta(ts_mean(rvol_24h,6),24),24)", "ts_std(ts_mean(delta(rvol_24h,24),6),24)")):
+        assert G.prefilter(one) is None and G.prefilter(two) is None
+        assert G.text(G.normalize(one)) == one != G.text(G.normalize(two)) == two
+    both = {x.expr for x in G.expressions(2, fields=("log_qvol",), windows=(6, 24), include_templates=True)}
+    assert {"delta(ts_mean(log_qvol,6),6)", "ts_mean(delta(log_qvol,6),6)", "ts_mean(ts_mean(log_qvol,24),6)",
+            "ts_mean(ts_mean(log_qvol,6),24)", "delta(delta(log_qvol,6),24)"} <= both
+    assert "delta(delta(log_qvol,24),6)" not in both                       # the one swap that is still folded
+
+
 def test_the_book_comparison_separates_forms_that_no_rule_folds(market):
     for one, two in NOT_RULES:
         assert G.prefilter(one) is None and G.prefilter(two) is None
@@ -348,7 +370,7 @@ def test_a_spread_sample_of_everything_the_rules_fold_keeps_its_book(market):
             per_rule[rule].append(expr)
     compared = exact = 0
     for rule, exprs in per_rule.items():
-        assert len(exprs) >= 30, rule
+        assert len(exprs) >= (4 if rule == "linear_order" else 30), rule     # two deltas, two windows: 4 forms
         for expr in exprs[::max(1, len(exprs) // 30)][:30]:
             kept = G.text(G.normalize(expr))
             assert kept != expr and G.prefilter(kept) is None
