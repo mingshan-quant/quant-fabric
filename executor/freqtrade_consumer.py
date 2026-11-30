@@ -20,7 +20,8 @@ import stat
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
-from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
+from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL,
+                                          R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
                                           holdout_registration, is_forward_checkpoint, protected_first_entry,
                                           rolling_checkpoint_identity, verified_holdout_decision,
                                           verify_holdout_registration)
@@ -343,10 +344,19 @@ class Consumer:
         except FileNotFoundError as error:
             raise ContractError('live_holdout_registration_missing') from error
         model = self._holdout_model_original(root, owner, freeze)
-        return freeze, evaluation, native, registration, model, diagnostics
+        exposure = None
+        if strict_json(freeze).get('schema') == HISTORICAL_FREEZE:
+            pin = description.get('exposure_sha256')
+            if pin is None:
+                raise ContractError('live_holdout_exposure_missing')
+            try:
+                exposure = self._holdout_original(root, owner, pin, 8192)
+            except FileNotFoundError as error:
+                raise ContractError('live_holdout_exposure_missing') from error
+        return (freeze, evaluation, native, registration, model, diagnostics), exposure
 
     def register_live_holdout(self, freeze_pin, *, clock, source):
-        """Seal an existing freeze before its window opens, without preparing a run."""
+        """Seal an exact freeze before its forward window or historical exposure."""
         from executor.engineering_source_v1 import publish_nonce
         from executor.native_prepare_profile import protected
 
@@ -541,12 +551,13 @@ class Consumer:
         if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
                 or identity.st_mode & 0o022 or directory.resolve() != directory):
             raise ContractError('live_entry_receipt_directory')
-        originals = self._holdout_originals(target, owner, evaluation_sha256)
+        originals, exposure = self._holdout_originals(target, owner, evaluation_sha256)
         raw = canonical(dict(schema_version=1, kind=HOLDOUT, package_sha256=digest,
             profile_sha256=record['native_profile_sha256'], evidence_sha256=sha256(files['evidence.json']),
             original_sha256=evaluation_sha256, valid_until=manifest['expires_at'],
-            decision=verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'])))
-        proof = protected_first_entry(raw, record, files, now, holdout=originals)
+            decision=verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'],
+                                               exposure_raw=exposure)))
+        proof = protected_first_entry(raw, record, files, now, holdout=(originals, exposure))
         if existing is not None and json.loads(existing[0]).get('live_entry_admission') != proof:
             raise ContractError('live_holdout_receipt_existing_run')
         try:

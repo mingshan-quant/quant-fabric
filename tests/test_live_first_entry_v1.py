@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from executor.freqtrade_consumer import Consumer
 from executor.intake_v1 import Intake, unpack
-from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
+from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
                                          holdout_candidate_sha256, is_forward_checkpoint,
                                          rolling_checkpoint_identity)
 from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate
@@ -124,7 +124,7 @@ class RollingCheckpointIdentity(unittest.TestCase):
             self.assertFalse(is_forward_checkpoint(candidate, previous, observed_at=120))
 
 
-def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
+def install_holdout_receipt(consumer, digest, profile, files, now, valid_until, *, historical=False):
     """Fixture-only custody of a synthetic positive frozen report."""
     stamp = lambda ts: ts.isoformat().replace('+00:00', 'Z')
     directory = consumer.directory / 'live_entry_receipts'
@@ -140,15 +140,19 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
             models = ast.literal_eval(statement.value)
             training = datetime.fromtimestamp(max(model['trained_timestamp'] for model in models.values()), timezone.utc)
             preregistered, start, end = (training + timedelta(seconds=i) for i in (0, 1, 2))
+    if historical:
+        preregistered = end + (now - end) / 2
     costs = dict(gross_usdt='1.00', commission_usdt='0.25', funding_usdt='-0.10', slippage_usdt='0.10', unfilled_usdt='0.05')
     model = canonical(dict(schema='qf.live.holdout-cost-model.v1', evaluator_sha256='a' * 64,
         commission_multiplier=2, coverage=dict(commission='QUOTE_COMMISSION_PER_FILL', funding='SIGNED_SETTLEMENT',
             slippage='DEBIT_OUTSIDE_REFERENCE_GROSS', unfilled='COST_ON_ALL_ELIGIBLE_UNFILLED')))
-    freeze = canonical(dict(schema='qf.live.holdout-freeze.v1', candidate_sha256=holdout_candidate_sha256(files),
+    history = {'history_sha256': 'c' * 64} if historical else {}
+    freeze = canonical(dict(schema=HISTORICAL_FREEZE if historical else 'qf.live.holdout-freeze.v1',
+        candidate_sha256=holdout_candidate_sha256(files),
         cost_model_sha256=sha256(model), preregistered_at=stamp(preregistered), start=stamp(start), end=stamp(end),
-        training_cutoff=stamp(training) if training is not None else 'NOT_APPLICABLE'))
-    native = canonical(dict(schema='qf.live.holdout-cost-result.v1', freeze_sha256=sha256(freeze),
-        cost_model_sha256=sha256(model), evaluator_sha256='a' * 64, **costs))
+        training_cutoff=stamp(training) if training is not None else 'NOT_APPLICABLE', **history))
+    native = canonical(dict(schema='qf.live.holdout-cost-result.v2' if historical else 'qf.live.holdout-cost-result.v1',
+        freeze_sha256=sha256(freeze), cost_model_sha256=sha256(model), evaluator_sha256='a' * 64, **costs, **history))
     manifest, _ = consumer._verified_package(digest, now)
     strategy = manifest['strategy_class']
     csv = ('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
@@ -157,17 +161,26 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
         strategy=strategy, engine='2026.10', lookahead=dict(exit_code=0, csv=csv),
         recursive=dict(exit_code=0, stdout='', stderr='No variance on indicator(s) found due to recursive formula.\n'
                                                       'No lookahead bias on indicators found.\n')))
-    evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v2', freeze_sha256=sha256(freeze),
-        evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), diagnostics_sha256=sha256(diagnostics),
-        lookahead='PASS', recursive='PASS'))
-    for raw in (native, freeze, evaluation, model, diagnostics):
+    def save(raw):
         original = originals / (sha256(raw) + '.json')
         original.write_bytes(raw)
         original.chmod(0o600)
+    for raw in (native, freeze, model, diagnostics):
+        save(raw)
     registration = consumer.register_live_holdout(sha256(freeze), clock=lambda: preregistered, source='d' * 40)
+    exposure_pin = {}
+    if historical:
+        exposure = canonical(dict(schema='qf.live.holdout-first-exposure.v1', freeze_sha256=sha256(freeze),
+            registration_sha256=registration, first_exposure_at=stamp(now - timedelta(seconds=1)), **history))
+        save(exposure)
+        exposure_pin['exposure_sha256'] = sha256(exposure)
+    evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v2', freeze_sha256=sha256(freeze),
+        evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), diagnostics_sha256=sha256(diagnostics),
+        lookahead='PASS', recursive='PASS', **exposure_pin))
+    save(evaluation)
     decision = dict(preregistered_at=stamp(preregistered), start=stamp(start),
                     end=stamp(end), registration_sha256=registration, net_usdt='0.25', costs=[
-                        'DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES'])
+                        'DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES'], **exposure_pin)
     body = dict(schema_version=1, kind=HOLDOUT, package_sha256=digest, profile_sha256=sha256(profile.read_bytes()),
                 evidence_sha256=sha256(files['evidence.json']), original_sha256=sha256(evaluation),
                 valid_until=valid_until, decision=decision)
@@ -421,6 +434,59 @@ class LiveFirstPreparation(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
             verified_holdout_decision(freeze, evaluation, native, registration, model, diagnostics, files, self.now,
                                       strategy='Frozen')
+
+    def test_historical_holdout_uses_custodied_first_exposure_for_publish_and_prepare(self):
+        digest, files = self.package()
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now,
+                                                self.expiry, historical=True)
+        original = receipt.parent / 'originals' / (body['decision']['exposure_sha256'] + '.json')
+        exposure = original.read_bytes()
+        receipt.unlink()
+        original.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_holdout_exposure_missing'):
+            self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                               evaluation_sha256=body['original_sha256'])
+        self.assertFalse(receipt.exists())
+        original.write_bytes(exposure)
+        proof = self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                                  evaluation_sha256=body['original_sha256'])
+        self.assertEqual(proof, sha256(receipt.read_bytes()))
+        original.write_bytes(exposure + b' ')
+        with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+            self.prepare(digest)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        original.write_bytes(exposure)
+        self.assertEqual(self.prepare(digest)['live_entry_admission']['receipt_sha256'], proof)
+
+    def test_historical_holdout_refuses_exposure_before_registration_and_other_data(self):
+        from executor.live_first_entry_v1 import holdout_registration
+
+        digest, files = self.package()
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now,
+                                                self.expiry, historical=True)
+        originals = receipt.parent / 'originals'
+        doc = json.loads((originals / (body['original_sha256'] + '.json')).read_bytes())
+        freeze = json.loads((originals / (doc['freeze_sha256'] + '.json')).read_bytes())
+        original = json.loads((originals / (doc['exposure_sha256'] + '.json')).read_bytes())
+        receipt.unlink()
+        for changes, reason in (({'first_exposure_at': freeze['preregistered_at']}, 'live_holdout_exposure_order'),
+                                ({'first_exposure_at': (self.now + timedelta(seconds=1)).isoformat().replace(
+                                    '+00:00', 'Z')}, 'live_holdout_exposure_order'),
+                                ({'registration_sha256': 'e' * 64}, 'live_holdout_exposure_binding'),
+                                ({'history_sha256': 'f' * 64}, 'live_holdout_exposure_binding')):
+            with self.subTest(changes=changes):
+                changed = canonical(dict(original, **changes))
+                (originals / (sha256(changed) + '.json')).write_bytes(changed)
+                evaluation = canonical(dict(doc, exposure_sha256=sha256(changed)))
+                (originals / (sha256(evaluation) + '.json')).write_bytes(evaluation)
+                with self.assertRaisesRegex(ContractError, reason):
+                    self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                                       evaluation_sha256=sha256(evaluation))
+                self.assertFalse(receipt.exists())
+        model = (originals / (freeze['cost_model_sha256'] + '.json')).read_bytes()
+        trained_in_window = canonical(dict(freeze, training_cutoff=freeze['end']))
+        with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
+            holdout_registration(trained_in_window, 'd' * 40, self.now, model_raw=model)
 
     def test_holdout_summary_cannot_substitute_for_valid_diagnostic_originals(self):
         digest, files = self.package()
