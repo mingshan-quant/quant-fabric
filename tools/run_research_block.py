@@ -538,7 +538,8 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
     ids = out["effective_ids"]
     best = fam.get("best")
     return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
-                p=fam["p"] if fam["p"] is not None else fam.get("p_low"), p_exact=fam["p"] is not None,
+                p=fam["p"] if fam["p"] is not None else fam.get("p_low"),
+                p_exact=fam["p"] is not None and not fam.get("p_upper_bound"),
                 incomplete_null=fam.get("incomplete_null"),
                 coordinates=out["counts"]["coordinates"], effective_ids=ids,
                 clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),

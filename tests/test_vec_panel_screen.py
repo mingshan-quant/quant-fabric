@@ -153,14 +153,19 @@ def test_cash_reserves_opening_fee_and_checks_ordered_funding():
     assert not v.null_draws_cannot_be_unknown(ms, opn, close, qvol, late_credit, grid, **kw)
 
 
-def test_short_collateral_mark_crossing_survives_recovered_exit():
+def test_short_mark_at_twice_entry_is_liquidated_even_if_the_exit_recovers():
     ms, opn, close, qvol, fund = _two_coins()
     close[29, 1] = 110.0
     fund[0] = (np.array([ms[31] + 3]), np.array([0.0]), np.array([202.15]))
     args = (ms, opn, close, qvol, fund, [("mom", 5, 0, 10, .5)])
     kw = dict(start=30, end=40, capital=600.0, fee_bps=35, min_n=2)
-    assert v.screen(*args, **kw)[0]["status"] == "INCOMPLETE"
-    assert not v.null_draws_cannot_be_unknown(*args, **kw)
+    row = v.screen(*args, **kw)[0]
+    fee, w = .0035, 600 * .98 / 1.0035 / 2
+    # the short loses its isolated margin and entry fee, though its exit open is back at 100; the flat long
+    # pays both fees; zero funding: both ends of the bound are the same number
+    assert row["status"] == "COMPLETE" and row["liquidated_legs"] == 1 and row["unknown_legs"] == 0
+    assert math.isclose(row["net_usdt"], -w * (1 + 3 * fee), rel_tol=1e-12) and row["net_usdt_high"] == row["net_usdt"]
+    assert not v.null_draws_cannot_be_unknown(*args, **kw)     # no early stop while a short can liquidate
     fund[0] = (np.array([ms[30]]), *fund[0][1:])  # Settlement precedes the new entry.
     assert v.screen(*args, **kw)[0]["status"] == "COMPLETE"
 
@@ -174,14 +179,19 @@ def test_duplicate_hypothesis_leaves_null_unchanged():
     assert x == y
 
 
-def test_planted_momentum_too_extreme_for_collateral_stays_unknown():
+def test_planted_momentum_that_doubles_a_short_is_priced_not_unknown():
+    # drift .004 makes winners double inside a week; the reversal row shorts one. Before isolated_1x_cash_reserve_v2
+    # that row was INCOMPLETE and the family UNKNOWN, so the strongest planted signal could never pass.
     grid = [("mom", L, 0, 168, 0.2) for L in (168, 336)] + [("rev", 168, 0, 168, 0.2)]
     kw = dict(start=800, capital=600.0, fee_bps=5.0)
-    for drift, expect in ((0.004, "UNKNOWN"), (0.002, "BEATS"), (0.0, "NOT")):
+    for drift, expect in ((0.004, "BEATS"), (0.002, "BEATS"), (0.0, "NOT")):
         data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift, gaps=False)
         rows = v.screen(*data, grid, end=4999, **kw)
         null = v.family_max_null(*data, grid, draws=40, seed=2, end=4999, **kw)
         assert v.family_verdict(rows, null)[0] == expect, drift
+        liquidated = [r for r in rows if r.get("liquidated_legs")]
+        assert bool(liquidated) == (drift == 0.004)
+        assert all(r["net_usdt"] < r["net_usdt_high"] for r in liquidated)   # funding received before it: a range
 
 
 def test_unknown_leg_stops_account_path_and_family_verdict():
@@ -356,9 +366,10 @@ def test_unpriced_exit_of_an_unbooked_eligible_coin_blocks_early_stop():
 # Fee model: "full_rotation" (default, must not move) and "turnover" (fees on traded quantity only).
 
 # Both pinned on origin/main e5bc694f, before the option existed.
-GOLDEN_EXECUTION_MODEL = ('{"version": "isolated_1x_cash_reserve_v1", "cash_reserve_fraction": 0.02, '
+GOLDEN_EXECUTION_MODEL = ('{"version": "isolated_1x_cash_reserve_v2", "cash_reserve_fraction": 0.02, '
                           '"risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS", '
-                          '"funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND"}')
+                          '"funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND", '
+                          '"liquidation": "SHORT_AT_2X_ENTRY_LOSES_ISOLATED_MARGIN_FUNDING_BOUNDED_FULL_ROTATION"}')
 GOLDEN_NULL = [52.85866240635835, 36.79370411761681, -70.40434752481804, 5.866534655268879, -65.51929515171003]
 CELLS = [("mom", 24, 0, 24, 0.2), ("rev", 72, 0, 24, 1 / 3), ("mom", 168, 24, 168, 0.2), ("carry", 72, 0, 24, 0.2),
          ("rev", 24, 0, 48, 0.2)]
@@ -587,7 +598,9 @@ def test_rising_short_is_remargined_and_a_short_at_a_new_spell_low_is_carried():
     opn[40:, 0], opn[50:, 0] = 150.0, 225.0
     assert [v.run(ms, opn, close, qvol, fund, fees=f, **two)[2:] for f in v.FEE_MODELS] == [(4, 2, 0, False)] * 2
     opn[50:, 0] = 300.0
-    assert [v.run(ms, opn, close, qvol, fund, fees=f, **two)[2:] for f in v.FEE_MODELS] == [(3, 2, 1, False)] * 2
+    # x2 in one period: full rotation prices the liquidation, turnover (no average entry kept) leaves it unknown
+    assert [v.run(ms, opn, close, qvol, fund, fees=f, **two)[2:] for f in v.FEE_MODELS] == [(4, 2, 0, False),
+                                                                                            (3, 2, 1, False)]
 
 
 @pytest.mark.parametrize("gaps", [False, True])
@@ -644,3 +657,50 @@ def test_turnover_early_not_matches_full_null_on_synthetic_panels(gaps, drift):
         assert r["p"] == full[1]
     else:
         assert r["p_low"] <= full[1] <= r["p_high"]
+
+
+def test_liquidated_short_funding_is_bounded_by_its_running_sums():
+    # the short received +2, paid -5 (running -3), then received +1 (running -2) per unit before an unsampled
+    # liquidation: it kept between min(0, -3) and max(0, +2) of that, on top of losing margin and entry fee
+    ms, opn, close, qvol, fund = _two_coins()
+    close[29, 1] = 110.0                                       # long coin 1, short coin 0
+    opn[35:40, 0] = 210.0                                      # sampled at 2.1x its entry, exit back at 100
+    t = ms[31] + np.array([1, 2, 3])
+    fund[0] = (t, np.array([.02, -.05, .01]), np.array([100.0, 100.0, 100.0]))
+    kw = dict(start=30, end=40, capital=600.0, fee_bps=35, min_n=2)
+    row = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, .5)], **kw)[0]
+    fee, w = .0035, 600 * .98 / 1.0035 / 2
+    qty = w / 100.0
+    assert row["liquidated_legs"] == 1 and row["status"] == "COMPLETE"
+    assert math.isclose(row["net_usdt"], -2 * fee * w - w * (1 + fee) + qty * -3.0, rel_tol=1e-12)
+    assert math.isclose(row["net_usdt_high"], -2 * fee * w - w * (1 + fee) + qty * 2.0, rel_tol=1e-12)
+    # a later period is sized from equity: the upper path compounds from its own equity, never below the lower
+    kw["end"] = 50
+    close[39, 1] = 110.0                                       # the same book again, from 100
+    two = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, .5)], **kw)[0]
+    assert two["periods"] == 2 and two["net_usdt"] < two["net_usdt_high"]
+    # turnover keeps no average entry for a carried short: the same leg stays unknown there
+    turn = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, .5)], fees="turnover", **kw)[0]
+    assert turn["status"] == "INCOMPLETE" and "liquidated_legs" not in turn
+
+
+def test_bounded_verdict_decides_only_where_both_ends_agree():
+    best = (10.0, 12.0)
+    # every draw below the lowest best: exact count, p = 1/20
+    assert v.bounded_verdict(19, best, [(0.0, 1.0)] * 19, .05)["verdict"] == "BEATS"
+    # one draw straddles: [h_low, h_high] = [0, 1]; the upper p 2/20 > .05 and the lower 1/20 <= .05
+    out = v.bounded_verdict(19, best, [(0.0, 1.0)] * 18 + [(9.0, 10.5)], .05)
+    assert out["verdict"] == "UNKNOWN" and out["incomplete_null"]["bounded_exceedances"] == 1
+    assert (out["incomplete_null"]["p_lower"], out["incomplete_null"]["p_upper"]) == (1 / 20, 2 / 20)
+    # with 39 draws the same straddle is BEATS by its upper bound, and p says so
+    out = v.bounded_verdict(39, best, [(0.0, 1.0)] * 38 + [(9.0, 10.5)], .05)
+    assert (out["verdict"], out["p"], out["p_upper_bound"]) == ("BEATS", 2 / 40, True)
+    # NOT by its lower bound alone
+    out = v.bounded_verdict(19, best, [(12.0, 13.0)] * 3 + [(5.0, 11.0)] * 16, .05)
+    assert (out["verdict"], out["p"], out["p_low"], out["p_high"]) == ("NOT", None, 4 / 20, 1.0)
+    # unknown draws that cannot lift p over alpha: BEATS provable (before: always UNKNOWN)
+    out = v.bounded_verdict(99, best, [(0.0, 0.0)] * 97 + [None, None], .05)
+    assert (out["verdict"], out["p"]) == ("BEATS", 3 / 100)
+    # unknown draws that could: UNKNOWN, with the evidence the runner reads unchanged
+    out = v.bounded_verdict(19, best, [(0.0, 0.0)] * 18 + [None], .05)
+    assert out["verdict"] == "UNKNOWN" and out["incomplete_null"] == v.incomplete_null_evidence(19, 1, 0, .05)

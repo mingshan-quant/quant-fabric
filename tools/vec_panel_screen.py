@@ -18,9 +18,27 @@ Point-in-time rules:
 
 Account: one equity path. Keep 2% cash for funding and reserve the opening
 fee before splitting the remaining notional equally. Realized net updates
-equity. A funding cash deficit or an observed nonpositive isolated leg makes
-the coordinate incomplete. This is sampled 1x accounting, with no model of
-maintenance margin, liquidation fills, or unsampled intrabar prices.
+equity. A funding cash deficit makes the coordinate incomplete. This is
+sampled 1x accounting, with no model of maintenance margin, liquidation fills,
+or unsampled intrabar prices.
+
+Liquidation (EXECUTION_MODEL "liquidation"; full rotation only): a short
+opened at p0 whose sampled price (a later open in the period, the exit open,
+or a settlement mark) reaches 2 * p0 has reached the bankruptcy price of an
+isolated 1x position and is liquidated. Isolation caps the loss at its margin,
+qty * p0: the leg loses that margin and the entry fee, pays no exit fee and
+keeps no later price move. When it was liquidated is not sampled, so the
+funding it received first lies between the lowest and the highest running
+sum of its settlements in the period, zero included. That interval covers both
+ways an exchange may book isolated funding (out of the lost margin, or in the
+wallet). Every period's book return is linear in each leg and the next size is
+proportional to equity, so a path's final equity is monotone in every leg:
+pricing each liquidated leg at its two ends gives a lower and an upper bound
+of the net (net_usdt is the lower bound, net_usdt_high the upper; equal when no
+leg was liquidated). A path that liquidates a leg and ends ruined is INCOMPLETE
+(monotonicity is not claimed through ruin). Under "turnover" a carried short's
+average entry is not tracked, so a doubled short stays UNKNOWN there. Missing
+prices, invalid marks and unproven funding hours stay UNKNOWN in both models.
 Costs: fee_bps per side on every open and close notional. Funding: for a leg
 held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 
@@ -77,9 +95,10 @@ from itertools import product
 import numpy as np
 
 HOUR = 3_600_000
-EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v1", "cash_reserve_fraction": 0.02,
+EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v2", "cash_reserve_fraction": 0.02,
                    "risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS",
-                   "funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND"}
+                   "funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND",
+                   "liquidation": "SHORT_AT_2X_ENTRY_LOSES_ISOLATED_MARGIN_FUNDING_BOUNDED_FULL_ROTATION"}
 FEE_MODELS = ("full_rotation", "turnover")     # kept out of EXECUTION_MODEL: ids fold in a non-default model only
 FULL_ROTATION, TURNOVER = FEE_MODELS
 
@@ -166,6 +185,8 @@ class ExecutionRisk:
         self.short_bad = np.zeros_like(self.long_bad)
         self.high_funding = np.zeros_like(self.long_bad)
         self.funding_per_unit = np.zeros_like(self.long_bad, dtype=float)
+        self.short_liq = np.zeros_like(self.long_bad)         # short_bad only because it reached 2x: liquidated
+        self.liq_funding = np.zeros(self.long_bad.shape + (2,))   # per unit qty: [min, max] received before it
         self.prefixes = []
         events = []
         for ts, rate, mark in funding:
@@ -178,7 +199,8 @@ class ExecutionRisk:
             low = np.fmin.reduce(held_open, axis=0)
             high = np.fmax.reduce(held_open, axis=0)
             self.long_bad[i] = ~np.isfinite(opn[x]) | (low <= 0)
-            self.short_bad[i] = self.long_bad[i] | (high >= 2 * opening)
+            doubled = high >= 2 * opening
+            self.short_bad[i] = self.long_bad[i] | doubled
             intervals = []
             for j, (ts, rate, mark) in enumerate(events):
                 a, b = np.searchsorted(ts, [ms[r], ms[x]], side="right")
@@ -189,10 +211,15 @@ class ExecutionRisk:
                 if not np.isfinite(debits).all() or not np.isfinite(marks).all() or (marks <= 0).any():
                     self.long_bad[i, j] = self.short_bad[i, j] = True
                     continue
-                self.short_bad[i, j] |= bool((marks >= 2 * opening[j]).any())
+                over = bool((marks >= 2 * opening[j]).any())
+                self.short_bad[i, j] |= over
+                doubled[j] |= over
                 self.funding_per_unit[i, j] = debits.sum()
+                running = np.cumsum(debits)                   # what a short has received by each settlement
+                self.liq_funding[i, j] = min(0.0, running.min()), max(0.0, running.max())
                 if np.isfinite(opening[j]) and opening[j] > 0:
                     intervals.append((j, ts[a:b], debits / opening[j]))
+            self.short_liq[i] = doubled & ~self.long_bad[i]  # invalid funding set long_bad too
             if not intervals:
                 self.prefixes.append(None)
                 continue
@@ -339,19 +366,26 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
         min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None, fees=FULL_ROTATION,
-        stats=None):
+        stats=None, bounds=None):
     """One coordinate. `stats`, when a dict, receives fees_usdt (and continued_legs under turnover) summed
-    over the known legs: a diagnostic, never part of the result."""
+    over the known legs: a diagnostic, never part of the result. The returned net is the lower bound when a
+    leg was liquidated (module docstring, "Liquidation"); `bounds`, when a dict, receives liquidated_legs and
+    net_high, the upper bound (equal to net when nothing was liquidated, None when net is None)."""
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
     risk = risk if risk is not None else _execution_risk({}, ms, opn, funding, R, start, end, fee_bps)
+    if bounds is not None:
+        bounds.update(liquidated_legs=0, net_high=None)      # an early return is incomplete: no bound
     if fee_model(fees) == TURNOVER:
-        return _run_turnover(ms, opn, sig, ok, risk, R=R, q=q, start=start, end=end, capital=capital,
-                             fee_bps=fee_bps, min_n=min_n, keys=keys, cost_known=cost_known, trace=trace,
-                             stats=stats)
+        out = _run_turnover(ms, opn, sig, ok, risk, R=R, q=q, start=start, end=end, capital=capital,
+                            fee_bps=fee_bps, min_n=min_n, keys=keys, cost_known=cost_known, trace=trace,
+                            stats=stats)
+        if bounds is not None:
+            bounds.update(liquidated_legs=0, net_high=out[0])
+        return out
     fee = fee_bps / 1e4
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
-    known = 0.0
+    known, growth, liquidated, wide = 0.0, 1.0, 0, False       # growth: equity factor of the upper-bound path
     for i, r in enumerate(range(start, end - R + 1, R)):
         if equity <= 0:
             ruined = True
@@ -370,14 +404,24 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
             longs[b[0]], shorts[b[1]] = True, True
             if risk.cash_exceeded(i, longs, shorts):
                 return None, known, legs, periods + 1, b[0].size + b[1].size, ruined
-        net = 0.0
+        net, spread = 0.0, 0.0                                  # spread: upper minus lower bound of net
         for group, side, bad in ((b[0], 1.0, risk.long_bad[i]), (b[1], -1.0, risk.short_bad[i])):
             for j in group:
                 p0, p1 = opn[r, j], opn[x, j]
-                if bad[j] or (cost_known is not None and not cost_known[r:x + 1, j].all()):
+                liq = side < 0 and risk.short_liq[i, j]
+                if (bad[j] and not liq) or (cost_known is not None and not cost_known[r:x + 1, j].all()):
                     unknown += 1
                     continue                                   # rest of the book still counted as known
                 qty = equity * risk.allocation / 2 / group.size / p0
+                if liq:                                        # loses its isolated margin and the entry fee
+                    low, high = risk.liq_funding[i, j]
+                    net += -qty * p0 - fee * qty * p0 + qty * low
+                    spread += qty * (high - low)
+                    legs += 1
+                    liquidated += 1
+                    if stats is not None:
+                        stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + fee * qty * p0
+                    continue
                 f = risk.funding_per_unit[i, j]
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
                 legs += 1
@@ -388,8 +432,20 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
         if trace is not None:                                  # per-period net, for redundancy clustering only
             trace.append((int(ms[x]), float(net)))           # booked at exit: realized period PnL
         if unknown:                                            # capital of the unpriced leg is unknown
+            if bounds is not None:
+                bounds.update(liquidated_legs=liquidated, net_high=None)
             return None, known, legs, periods, unknown, ruined
+        growth *= 1 + (net + spread) / equity                  # sizes are proportional to equity
+        wide = wide or spread > 0
         equity += net
+    if liquidated and (ruined or equity <= 0):                  # no bound is claimed through ruin
+        if bounds is not None:
+            bounds.update(liquidated_legs=liquidated, net_high=None)
+        return None, known, legs, periods, liquidated, ruined
+    if bounds is not None:
+        high = equity - capital                                # equal ends stay bit-equal
+        bounds.update(liquidated_legs=liquidated,
+                      net_high=max(high, capital * growth - capital) if wide else high)
     return equity - capital, known, legs, periods, unknown, ruined
 
 
@@ -402,13 +458,16 @@ def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, _risk_ca
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, known_cost)
         path = [] if trace else None
         risk = _execution_risk(risks, ms, opn, funding, R, kw["start"], kw["end"], kw["fee_bps"])
+        bound = {}
         net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
                                                   R=R, q=q, sig=cache[(kind, L, skip)], ok=ok,
-                                                  keys=keys, trace=path, risk=risk, **kw)
+                                                  keys=keys, trace=path, risk=risk, bounds=bound, **kw)
         row = dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
                    known_net_usdt=known,
                    status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
                    legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined)
+        if bound["liquidated_legs"] and net is not None:       # keys exist only when a leg was liquidated
+            row.update(liquidated_legs=bound["liquidated_legs"], net_usdt_high=bound["net_high"])
         if trace:
             row["trace"] = path
         out.append(row)
@@ -422,9 +481,32 @@ def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     for _ in range(draws):
         keys = rng.random(opn.shape)
         rows = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
-        traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
-        maxima.append(None if any(r["net_usdt"] is None for r in rows) or not traded else max(traded))
-    return maxima                                              # None marks an UNKNOWN draw
+        if any(r["net_usdt"] is None for r in rows) or not _bounds(rows):
+            maxima.append(None)
+            continue
+        low, high = _bounds(rows)
+        maxima.append(low if low == high else (low, high))
+    return maxima                                              # None marks an UNKNOWN draw, a pair a bounded one
+
+
+def _bounds(rows):
+    """(lowest, highest) possible family maximum over the COMPLETE rows, or None when none traded."""
+    done = [r for r in rows if r["status"] == "COMPLETE"]
+    if not done:
+        return None
+    return max(r["net_usdt"] for r in done), max(r.get("net_usdt_high", r["net_usdt"]) for r in done)
+
+
+def bounded_p(draws, best, maxima):
+    """Exceedance counts of the observed (low, high) best against per-draw (low, high) maxima (None: unknown).
+
+    The true count lies in [h_low, h_high + unknown]: h_low counts draws whose lowest maximum reaches the highest
+    observed best, h_high draws whose highest maximum reaches the lowest observed best. Without bounds or
+    unknown draws both equal the exact count."""
+    h_low = sum(m is not None and m[0] >= best[1] for m in maxima)
+    h_high = sum(m is not None and m[1] >= best[0] for m in maxima)
+    unknown = sum(m is None for m in maxima)
+    return h_low, h_high, unknown, (1 + h_low) / (draws + 1), (1 + h_high + unknown) / (draws + 1)
 
 
 def family_verdict(rows, null, alpha=0.05):
@@ -437,21 +519,47 @@ def family_verdict(rows, null, alpha=0.05):
     random hourly coin keys is an assumption of this diagnostic, not a proof that
     it holds on serially dependent, heterogeneous real markets.
     """
-    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
-    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null or not traded:
+    best = _bounds(rows)
+    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null or best is None:
         return "UNKNOWN", None
-    best = max(traded)
-    p = (1 + sum(m >= best for m in null)) / (len(null) + 1)
-    return ("BEATS" if p <= alpha else "NOT"), p
+    pairs = [m if isinstance(m, tuple) else (m, m) for m in null]
+    h_low, h_high, _, p_low, p_high = bounded_p(len(null), best, pairs)
+    if h_low == h_high:
+        return ("BEATS" if p_low <= alpha else "NOT"), p_low
+    # liquidation bounds: decided only where both ends agree (BEATS reports the upper bound of p)
+    return ("BEATS", p_high) if p_high <= alpha else ("NOT", None) if p_low > alpha else ("UNKNOWN", None)
 
 
-def incomplete_null_evidence(draws, unknown_draws, known_exceedances, alpha):
-    """Bounds over every completion of the missing maxima; never an exact p-value."""
+def incomplete_null_evidence(draws, unknown_draws, known_exceedances, alpha, bounded_exceedances=None):
+    """Bounds over every completion of the missing maxima; never an exact p-value. `bounded_exceedances`, the
+    exceedances possible within liquidation bounds (bounded_p h_high), is recorded only when it differs."""
     known_exceedances = int(known_exceedances)
+    high = known_exceedances if bounded_exceedances is None else int(bounded_exceedances)
     lower = (1 + known_exceedances) / (draws + 1)
-    upper = (1 + known_exceedances + unknown_draws) / (draws + 1)
-    return dict(draws=draws, unknown_draws=unknown_draws, known_exceedances=known_exceedances,
-                p_lower=lower, p_upper=upper, alpha=alpha, excludes_promotion=lower > alpha)
+    upper = (1 + high + unknown_draws) / (draws + 1)
+    out = dict(draws=draws, unknown_draws=unknown_draws, known_exceedances=known_exceedances,
+               p_lower=lower, p_upper=upper, alpha=alpha, excludes_promotion=lower > alpha)
+    if high != known_exceedances:
+        out["bounded_exceedances"] = high
+    return out
+
+
+def bounded_verdict(draws, best, maxima, alpha):
+    """The full-draw verdict over (low, high) maxima (None: unknown draw); the same dict shape as before.
+
+    Exact when the counts agree; else BEATS when even the upper p is <= alpha (p is that upper bound,
+    p_upper_bound True), UNKNOWN with incomplete_null when unknown draws remain (the runner's lower-bound
+    exclusion applies as before), NOT when bounds alone separate it from alpha, UNKNOWN when they straddle."""
+    h_low, h_high, unknown, p_low, p_high = bounded_p(draws, best, maxima)
+    full = dict(early=False, p_low=None, p_high=None, draws_used=draws)
+    if not unknown and h_low == h_high:
+        return dict(full, verdict="BEATS" if p_low <= alpha else "NOT", p=p_low, p_low=p_low, p_high=p_low)
+    if p_high <= alpha:
+        return dict(full, verdict="BEATS", p=p_high, p_low=p_low, p_high=p_high, p_upper_bound=True)
+    if not unknown and p_low > alpha:
+        return dict(full, verdict="NOT", p=None, p_low=p_low, p_high=p_high)
+    return dict(full, verdict="UNKNOWN", p=None,
+                incomplete_null=incomplete_null_evidence(draws, unknown, h_low, alpha, h_high))
 
 
 def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
@@ -499,28 +607,24 @@ def family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, *, draws
     when early, p is None and [p_low, p_high] bounds the full-draw p.
     """
     full = dict(early=False, p_low=None, p_high=None)
-    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
-    if any(r["net_usdt"] is None for r in rows) or not traded or draws < 1:
+    best = _bounds(rows)
+    if any(r["net_usdt"] is None for r in rows) or best is None or draws < 1:
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0)
     kw.setdefault("_risk_cache", {})
-    can_stop = null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
-    best, rng, h, unknown = max(traded), np.random.default_rng(seed), 0, 0
+    can_stop = null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)   # also no liquidation
+    rng, h, maxima = np.random.default_rng(seed), 0, []
     for n in range(1, draws + 1):
         keys = rng.random(opn.shape)
         drawn = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
-        done = [r["net_usdt"] for r in drawn if r["status"] == "COMPLETE"]
-        if any(r["net_usdt"] is None for r in drawn) or not done:
-            unknown += 1                             # retain all unknown draws in the denominator
+        if any(r["net_usdt"] is None for r in drawn) or not _bounds(drawn):
+            maxima.append(None)                      # retain all unknown draws in the denominator
             continue
-        h += max(done) >= best
-        if can_stop and not unknown and (1 + h) / (draws + 1) > alpha and n < draws:
+        maxima.append(_bounds(drawn))
+        h += maxima[-1][0] >= best[1]
+        if can_stop and None not in maxima and (1 + h) / (draws + 1) > alpha and n < draws:
             return dict(verdict="NOT", p=None, p_low=(1 + h) / (draws + 1),
                         p_high=(1 + h + draws - n) / (draws + 1), draws_used=n, early=True)
-    if unknown:
-        return dict(full, verdict="UNKNOWN", p=None, draws_used=draws,
-                    incomplete_null=incomplete_null_evidence(draws, unknown, h, alpha))
-    p = (1 + h) / (draws + 1)
-    return dict(full, verdict="BEATS" if p <= alpha else "NOT", p=p, p_low=p, p_high=p, draws_used=draws)
+    return bounded_verdict(draws, best, maxima, alpha)
 
 
 def synthetic(T=6000, N=40, seed=0, drift_signal=0.0, gaps=True):

@@ -338,7 +338,10 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         fam["incomplete_null"] = res["incomplete_null"]
     p = res["p"] if res["p"] is not None else res.get("p_low")
     done = [r for r in tested_rows if r["status"] == "COMPLETE"]
-    return dict(fam, status="SCREENED", verdict=res["verdict"], p=p, p_exact=res["p"] is not None,
+    if res.get("p_upper_bound"):                               # BEATS by the upper end of its liquidation bounds
+        fam["p_upper_bound"] = True
+    return dict(fam, status="SCREENED", verdict=res["verdict"], p=p,
+                p_exact=res["p"] is not None and not res.get("p_upper_bound"),
                 draws_used=res["draws_used"], null_coordinates=len(tested_grid),
                 complete=sum(r["status"] == "COMPLETE" for r in rows),
                 incomplete=sum(r["net_usdt"] is None for r in rows),
