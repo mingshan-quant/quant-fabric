@@ -819,6 +819,54 @@ with open(state / ".lock", "a") as lock:
         self.assertEqual((self.verify()["status"], len(self.lines())), ("VERIFIED", 2))
 
     # (g) ------------------------------------------------------------------------------------------
+    def test_budget_defers_only_the_unaffordable_generator(self):
+        self.collect()
+        slow, fast = "xs_grid", "alpha:reversal"
+        wall = {slow: 120.0, fast: 1.0}
+        cpu = {slow: 0.001, fast: 1.0}
+        elapsed = {"wall": 0.0, "cpu": 0.0}
+        evaluate = R.run_block
+
+        def measured(root, spec, *args):
+            outcome = evaluate(root, spec, *args)
+            elapsed["wall"] += wall[spec["generator"]]
+            elapsed["cpu"] += cpu[spec["generator"]]
+            return outcome
+
+        with mock.patch.object(R, "_clock", lambda: elapsed["wall"]), \
+             mock.patch.object(R.time, "process_time", lambda: elapsed["cpu"]), \
+             mock.patch.object(R, "run_block", measured):
+            for generator in (slow, fast):
+                self.call("--max-blocks", "1", generators=(generator,))
+            planned = self.call("--dry-run", "--budget-seconds", "20")
+            self.assertEqual([r["generator"] for r in planned["order"]], [slow, fast])
+            run = self.call("--budget-seconds", "20")
+            self.assertEqual((run["run_this_call"], run["stop"], run["remaining"]), (1, "BUDGET", 1))
+            self.assertEqual(run["order"], planned["order"][1:])
+            self.assertEqual(self.lines()[-1]["block_id"], run["order"][0]["block_id"])
+            retry = self.call("--budget-seconds", "20")
+            self.assertEqual((retry["run_this_call"], retry["stop"], retry["remaining"]), (0, "BUDGET", 1))
+            resumed = self.call("--budget-seconds", "150")
+            self.assertEqual(resumed["order"], planned["order"][:1])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_history_estimation_can_exhaust_the_budget_before_admission(self):
+        self.collect()
+        elapsed = [0.0]
+        median = R.statistics.median
+
+        def slow_estimate(values):
+            elapsed[0] += 8.0
+            return median(values)
+
+        with mock.patch.object(R, "_clock", lambda: elapsed[0]):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+            with mock.patch.object(R.statistics, "median", slow_estimate):
+                run = self.call("--budget-seconds", "6", generators=("xs_grid",))
+        self.assertEqual((run["run_this_call"], run["remaining"], run["stop"]), (0, 1, "BUDGET"))
+        self.assertEqual(len(self.lines()), 1)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
     def test_budget_stop_leaves_a_consistent_state(self):
         self.collect()
         ticks = itertools.count(0, 10)                           # every clock read is ten seconds later
@@ -917,4 +965,3 @@ with open(state / ".lock", "a") as lock:
 
 if __name__ == "__main__":
     unittest.main()
-
