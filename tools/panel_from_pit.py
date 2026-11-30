@@ -217,13 +217,18 @@ def settlement_marks_verified(report):
     The index and daily receipts are checked by the loaders. This report must
     accompany their same returned arrays. Uncovered cells still use cost_known.
     """
-    counts = report.get("settlement_mark", {})
-    if (type(counts.get("exact")) is not int or counts["exact"] <= 0
+    def sha256_pin(value):
+        return type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+    counts = report.get("settlement_mark")
+    if (not isinstance(counts, dict) or type(counts.get("exact")) is not int or counts["exact"] <= 0
             or any(counts.get(key) != 0 for key in ("mark_candle", "contract_candle", "missing_cost_unknown"))):
         return False
     if report.get("source") == "PUBLISHED_CLOSED_UTC_DAYS":
-        return bool(report.get("closed_day_receipts"))
-    return bool(report.get("exact_settlement_index_sha256"))
+        receipts = report.get("closed_day_receipts")
+        return isinstance(receipts, list) and bool(receipts) and all(
+            isinstance(row, dict) and sha256_pin(row.get("sha256")) for row in receipts)
+    return sha256_pin(report.get("exact_settlement_index_sha256"))
 
 
 def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):

@@ -496,6 +496,13 @@ class Load(unittest.TestCase):
             "reason": "ACTIVE_RESEARCH_RESERVATIONS_CHANGED",
         })
 
+    def test_settlement_marker_rejects_placeholder_pins(self):
+        counts = dict(exact=1, mark_candle=0, contract_candle=0, missing_cost_unknown=0)
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=counts, exact_settlement_index_sha256="UNKNOWN")))
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=counts, source="PUBLISHED_CLOSED_UTC_DAYS",
+                                                        closed_day_receipts=[dict(sha256="UNKNOWN")])))
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=None, exact_settlement_index_sha256="a" * 64)))
+
     def test_same_mark_numbers_only_allow_bounds_when_original_settlement_page_is_verified(self):
         chosen_hour = P.clock("2025-01-01T08:00:00Z")
 
