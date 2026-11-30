@@ -364,6 +364,40 @@ class Counting(unittest.TestCase):
                 self.assertEqual(A._fdr_power_local(*args), B.fdr_power(*args))
                 self.assertEqual(A.fdr_power(*args), B.fdr_power(*args))
 
+    def test_fdr_resolution_matches_step_up_float_order(self):
+        import alpha_factory as A
+        for dependence, m, alpha, any_rank, first_rank in (
+                ("bh", 29, 0.01, False, False),
+                ("by", 3, 0.05499999999999999, True, True)):
+            for diagnostic, screen in ((B.fdr_power, B.bh), (A._fdr_power_local, A._bh_local)):
+                with self.subTest(dependence=dependence, m=m, diagnostic=diagnostic.__name__):
+                    power = diagnostic(m, 99, alpha, dependence)
+                    p = power["min_p"]
+                    self.assertEqual(bool(screen([p] * m, alpha, dependence)), any_rank)
+                    self.assertEqual(bool(screen([p] + [None] * (m - 1), alpha, dependence)), first_rank)
+                    self.assertEqual(power["any_can_survive"], any_rank)
+                    self.assertEqual(power["first_rank_can_survive"], first_rank)
+                    self.assertEqual(power, B.fdr_power(m, 99, alpha, dependence))
+
+    def test_first_rank_budget_is_minimal_at_float_boundaries(self):
+        import alpha_factory as A
+        import math
+        for dependence, m, alpha, expected in (
+                ("bh", 29, 0.01, 2899), ("by", 3, 0.05499999999999999, 99),
+                ("bh", 1, math.nextafter(0.05, 0.0), 20),
+                ("by", 1, math.nextafter(0.05, 0.0), 20),
+                ("bh", 1, 1.0 / 49, 48), ("by", 1, 1.0 / 49, 48),
+                ("bh", 1, 1e-30, None)):
+            for diagnostic, screen in ((B.fdr_power, B.bh), (A._fdr_power_local, A._bh_local)):
+                with self.subTest(dependence=dependence, m=m, alpha=alpha,
+                                  diagnostic=diagnostic.__name__):
+                    need = diagnostic(m, 0, alpha, dependence)["min_draws_for_one"]
+                    if expected is not None:
+                        self.assertEqual(need, expected)
+                    # None preserves the denominator and prevents a later rank from hiding a miss.
+                    self.assertEqual(screen([1.0 / (need + 1)] + [None] * (m - 1), alpha, dependence), {0})
+                    self.assertEqual(screen([1.0 / need] + [None] * (m - 1), alpha, dependence), set())
+
 
 class Clusters(unittest.TestCase):
     M = B.MONDAY + 3_600_000          # one hour after a UTC Monday 00:00

@@ -798,11 +798,25 @@ def _fdr_power_local(m, draws, alpha, dependence="by"):
         return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False,
                     first_rank_can_survive=False, min_draws_for_one=None)
     c = sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0
-    level = alpha / (m * c)
+    family_level = alpha / c
+    # Match bh's operation order, including floating-point rounding at each rank.
+    level = family_level * 1 / m
+    last_level = family_level * m / m
     min_p = 1.0 / (draws + 1)
-    return dict(m=m, first_rank_level=level, min_p=min_p, any_can_survive=min_p <= alpha / c,
+    need = math.ceil(1.0 / level) - 1
+    # Find the actual minimum; reciprocal rounding and large-integer plateaus can shift it.
+    if 1.0 / (need + 1) > level:
+        need = math.ceil(math.nextafter(1.0 / level, math.inf)) - 1
+    lower = -1
+    while need - lower > 1:
+        mid = (lower + need) // 2
+        if 1.0 / (mid + 1) <= level:
+            need = mid
+        else:
+            lower = mid
+    return dict(m=m, first_rank_level=level, min_p=min_p, any_can_survive=min_p <= last_level,
                 first_rank_can_survive=min_p <= level,
-                min_draws_for_one=math.ceil(1.0 / level) - 1)
+                min_draws_for_one=need)
 
 
 def _commit_new_local(record, ids):
