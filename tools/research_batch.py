@@ -166,7 +166,7 @@ def _cluster_rho_arg(text):
         raise argparse.ArgumentTypeError(str(e)) from None
 
 
-def clusters(paths, rho=0.7):
+def clusters(paths, rho=0.7, window=None):
     """Within-batch redundancy groups of realized weekly PnL (a description of this batch, not net-new
     research and not scientific independence; rerunning the same batch yields the same groups).
 
@@ -176,9 +176,24 @@ def clusters(paths, rho=0.7):
     representative with |corr| >= rho (a negated bet carries the same information); with fewer weeks
     correlation is undecidable and the path opens its own group. Representatives are visited by
     (-net, key), so the grouping does not depend on input order. Returns (labels, weeks, decidable).
+
+    window: (lo_ms, hi_ms) of the frozen, fully observed screening window (hi exclusive). The week axis is
+    then every UTC week the window touches, and a week with no exit counts as 0 for every path; an exit
+    outside the window is refused. Without it the axis is only the weeks someone exited in, so the same
+    realized path changes group depending on whether empty weeks are written down (GPT 7264334364 on #906:
+    [1,2,3,0,0,0] vs [3,2,1,0,0,0] gave 1 group on exit weeks, 2 on the full window).
     """
     rho = valid_cluster_rho(rho)
-    weeks = sorted({(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p})
+    exit_weeks = {(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p}
+    if window is None:
+        weeks = sorted(exit_weeks)
+    else:
+        lo, hi = int(window[0]), int(window[1])
+        if hi <= lo:
+            raise ValueError("cluster_window_empty")
+        weeks = list(range((lo - MONDAY) // WEEK, (hi - 1 - MONDAY) // WEEK + 1))
+        if any(not lo <= t < hi for _, _, p in paths for t, _ in p):
+            raise ValueError("cluster_exit_outside_window")
     pos = {w: i for i, w in enumerate(weeks)}
     vecs = []
     for _, _, p in paths:
@@ -322,15 +337,17 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
     # Within-batch redundancy groups (isolated audit 7258231544 P0-2; Main 7258635671, GPT 7258752574 on
     # #906): counted coordinates of one window, across pools and grid cells, grouped on realized weekly PnL.
     # Windows are never merged. Descriptive only: not net-new, not added across batches.
+    # The week axis is the whole frozen window, empty weeks 0 (GPT 7264334364 on #906); only COMPLETE rows
+    # of fully loaded families get here, so every week on the axis was observed.
     by_window, n_clusters, undecidable = {}, 0, 0
-    for f in families:
+    for (_, w, _, _, _), f in zip(jobs, families):
         if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
             for row in f["rows"]:
                 if row["status"] == "COMPLETE":
-                    by_window.setdefault(tuple(f["window"]), []).append(row)
-    for rows_w in by_window.values():
+                    by_window.setdefault(tuple(w), []).append(row)
+    for w, rows_w in by_window.items():
         label, _, decidable = clusters([(r["net_usdt"], r["question_id"], r.get("trace", [])) for r in rows_w],
-                                       cluster_rho_value)
+                                       cluster_rho_value, window=w)
         for r, c in zip(rows_w, label):
             r["cluster"] = c
         n_clusters += len(set(label))
@@ -347,7 +364,8 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
                             net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False,
                             batch_window_clusters=n_clusters, cluster_rho=cluster_rho_value,
-                            cluster_windows_undecidable=undecidable),
+                            cluster_windows_undecidable=undecidable,
+                            cluster_week_axis="FULL_WINDOW_EMPTY_WEEKS_ZERO"),
                 fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),

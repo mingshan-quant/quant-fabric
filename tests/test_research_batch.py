@@ -269,6 +269,26 @@ class Clusters(unittest.TestCase):
             self.assertEqual(B.valid_cluster_rho(ok), float(ok))
         self.assertEqual(B.clusters(paths, 0.7)[0], B.clusters(paths)[0])
 
+    def test_empty_weeks_inside_the_window_count_as_zero(self):
+        # GPT 7264334364 on #906: the same realized path must not change group because empty weeks were
+        # or were not written down.
+        a, b = self.wk([1, 2, 3]), self.wk([3, 2, 1])
+        lo, hi = B.MONDAY, B.MONDAY + 6 * B.WEEK
+        old, weeks_old, _ = B.clusters([(6.0, "a", a), (6.0, "b", b)], 0.7)
+        self.assertEqual((len(set(old)), weeks_old), (1, 3))      # exit weeks only: rho = -1, merged
+        label, weeks, ok = B.clusters([(6.0, "a", a), (6.0, "b", b)], 0.7, window=(lo, hi))
+        self.assertTrue(ok)
+        self.assertEqual((len(set(label)), weeks), (2, 6))        # full window: rho = 0.5, two groups
+        zeros = self.wk([0, 0, 0], start=3)
+        explicit, weeks2, _ = B.clusters([(6.0, "a", a + zeros), (6.0, "b", b + zeros)], 0.7, window=(lo, hi))
+        self.assertEqual((explicit, weeks2), (label, weeks))       # written-down zeros change nothing
+        with self.assertRaises(ValueError):
+            B.clusters([(1.0, "a", self.wk([1], start=6))], 0.7, window=(lo, hi))
+        with self.assertRaises(ValueError):
+            B.clusters([], 0.7, window=(hi, lo))
+        # a window ending exactly on Monday 00:00 does not open the next week
+        self.assertEqual(B.clusters([], 0.7, window=(lo, hi))[1], 6)
+
     def test_batch_reports_clusters_not_above_effective_tests(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t).resolve() / "inputs"
