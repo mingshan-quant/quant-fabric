@@ -7,7 +7,7 @@ from pathlib import Path
 from contextlib import contextmanager
 import fcntl,stat
 from datetime import datetime,timedelta,timezone
-import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
+import hashlib,json,os,re,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '10eaa0359f71ee1dbee7af8ed8dfe0b6df35863e25f0b445cc8ca688e9d1da9f'}
@@ -83,7 +83,9 @@ def mini_maintenance_fence():
 def original(name):
     p=SOURCES/name;raw=p.read_bytes()
     if sha(raw)!=PINS[name]:raise RuntimeError('FIXED_LOCAL_SOURCE_CHANGED:'+name)
-    return runpy.run_path(str(p),run_name='r187_owner_import')
+    namespace={'__file__':str(p),'__name__':'r187_owner_import'}
+    exec(compile(raw,str(p),'exec'),namespace)
+    return namespace
 
 def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,first_publication=False):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
@@ -103,7 +105,13 @@ def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,fir
         if mode!='--resume' or not current:
             raise RuntimeError('CURRENT_FIRST_PUBLICATION_MODE_REQUIRED')
         initial['_EXPECTED_FIRST_PUBLICATION']=True
-    code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
+    namespace=dict(initial,__file__=path,__name__='__main__')
+    code=(
+        f'import hashlib,sys\nfrom pathlib import Path\np={path!r}\n'
+        f'raw=Path(p).read_bytes()\nif hashlib.sha256(raw).hexdigest()!={pin!r}:\n'
+        "    raise RuntimeError('FIXED_HUB_DRIVER_CHANGED')\n"
+        f'sys.argv=[p,{mode!r}]\nexec(compile(raw,p,"exec"),{namespace!r})'
+    )
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
 

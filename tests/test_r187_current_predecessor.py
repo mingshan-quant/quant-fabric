@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -845,6 +846,66 @@ class CurrentPredecessor(unittest.TestCase):
         self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
         with self.assertRaisesRegex(RuntimeError,'CURRENT_FIRST_PUBLICATION_RESULT_UNKNOWN_INSPECT'):
             self.h.current_held_publication(g,meta,pin)
+
+    def driver_open_counter(self, path):
+        return (
+            "import sys\n"
+            "sys.qf_driver_opens = 0\n"
+            "def qf_driver_open(event, args):\n"
+            f"    if event == 'open' and args[:2] == ({str(path)!r}, 'r'):\n"
+            "        sys.qf_driver_opens += 1\n"
+            "sys.addaudithook(qf_driver_open)\n"
+        )
+
+    def test_mini_import_executes_the_once_read_pinned_helper(self):
+        path = self.h.WORK/'local_helper.py'
+        path.write_text("VALUE = (__name__, __file__)\n")
+        coordinator = SOURCE/'OWNER_R187_COORDINATED_ADOPT.py'
+        command = self.driver_open_counter(path) + (
+            "from pathlib import Path\n"
+            "from importlib.util import spec_from_file_location, module_from_spec\n"
+            "import json\n"
+            f"spec = spec_from_file_location('coordinator_fixture', {str(coordinator)!r})\n"
+            "module = module_from_spec(spec)\n"
+            "spec.loader.exec_module(module)\n"
+            f"module.SOURCES = Path({str(path.parent)!r})\n"
+            f"module.PINS[{path.name!r}] = {self.h.sha(path.read_bytes())!r}\n"
+            f"result = module.original({path.name!r})\n"
+            "print(json.dumps([result['VALUE'], sys.qf_driver_opens]))\n"
+        )
+        output = subprocess.check_output([sys.executable, '-I', '-B', '-c', command])
+        self.assertEqual(json.loads(output), [['r187_owner_import', str(path)], 1])
+
+    def test_rendered_hub_entry_executes_the_once_read_pinned_driver(self):
+        local = load('OWNER_R187_COORDINATED_ADOPT')
+        path = self.h.WORK/'hub_driver.py'
+        path.write_text(
+            "import json, sys\n"
+            "print(json.dumps([__name__, __file__, sys.argv, "
+            "globals().get('_OWNER_WAIT_FLAT_READONLY'), "
+            "globals().get('_EXPECTED_BEFORE_POST_META_SHA256'), "
+            "globals().get('_EXPECTED_FIRST_PUBLICATION'), sys.qf_driver_opens]))\n"
+        )
+        local.REMOTE = str(path)
+        local.HUB_DRIVER_SHA256 = self.h.sha(path.read_bytes())
+        local.HEALTHY_REFRESH_PLAN_SHA256 = 'b'*64
+        pin = 'a'*64
+        variants = [
+            ('--precheck', {'flat_wait': True}, [True, None, None]),
+            ('--resume', {'expected_before_post_meta_sha256': pin, 'first_publication': True},
+                [None, pin, True]),
+        ]
+        for mode, options, bound in variants:
+            with self.subTest(mode=mode):
+                argv = local.remote_argv(mode, **options)
+                command = self.driver_open_counter(path) + shlex.split(argv[-1])[-1]
+                result = subprocess.check_output([sys.executable, '-I', '-B', '-c', command])
+                self.assertEqual(json.loads(result), ['__main__', str(path), [str(path), mode], *bound, 1])
+        path.write_text("print('unexpected')\n")
+        command = shlex.split(local.remote_argv('--precheck')[-1])[-1]
+        result = subprocess.run([sys.executable, '-I', '-B', '-c', command], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b'')
 
     def test_initial_local_call_passes_its_fresh_preview_hash_to_the_original_adopt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT');local.OUT=self.h.WORK
