@@ -666,6 +666,7 @@ class AutomaticTurnover(unittest.TestCase):
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
 
     def test_live_cutover_requires_same_financial_authority_before_stop(self):
+        from datetime import timedelta
         from executor.position_policy import dynamic_policy
 
         values,root,sync=self.live_rotation_fixture()
@@ -675,10 +676,13 @@ class AutomaticTurnover(unittest.TestCase):
         switch.write_bytes(canonical(dict(prior,source_commit='f'*40)))
         self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
         path=self.T.transition_path(self.root)
-        self.assertIn('live_rotation_source',json.loads(path.read_bytes())['rejected'][following['package_sha256']])
+        waiting=json.loads(path.read_bytes())
+        self.assertEqual(waiting['phase'],'WAIT_PACKAGE')
+        self.assertIn('live_rotation_source',waiting['wait_detail'])
+        self.assertNotIn(following['package_sha256'],waiting['rejected'])
         switch.write_bytes(canonical(prior))
         following['account_gate_scope']['account_policy']=dynamic_policy()
-        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now+timedelta(seconds=6)))
         self.assertIn('live_account_policy_changed',json.loads(path.read_bytes())['rejected'][following['package_sha256']])
         self.assertEqual(self.cfg.read_bytes(),before)
         command.assert_not_called();root.update.assert_not_called();feedback.assert_not_called();sync.assert_not_called()

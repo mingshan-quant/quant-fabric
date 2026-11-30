@@ -774,10 +774,6 @@ def consider(supervisor, record, observed, *, now=None):
                 need(all(old_scope[key] == next_scope[key] for key in scope_fields),
                      'live_account_scope_changed')
                 need(policy_for(old_scope) == policy_for(next_scope), 'live_account_policy_changed')
-                switch = _live_selection_switch(Controller(root=N.ROOT), following)
-                need(switch.get('run_id') == record['run_id'] and
-                     switch.get('package_sha256') == record['package_sha256'],
-                     'live_rotation_switch_predecessor_changed')
                 commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
                 supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
                                                           predecessor=record['package_sha256'])
@@ -786,6 +782,19 @@ def consider(supervisor, record, observed, *, now=None):
                                                          else type(error).__name__ + ':' + str(error)[:120])
                 save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
                             'reason': reason, 'rejected': rejected})
+                return None
+            try:
+                switch = _live_selection_switch(Controller(root=N.ROOT), following)
+                need(switch.get('run_id') == record['run_id'] and
+                     switch.get('package_sha256') == record['package_sha256'],
+                     'live_rotation_switch_predecessor_changed')
+            except (OSError, ValueError, KeyError) as error:
+                # A changing switch says nothing about the signed successor.
+                waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
+                           'rejected': rejected, 'wait_detail': type(error).__name__ + ':' + str(error)[:120]}
+                if waiting != prior:
+                    save(path, waiting)
+                supervisor._rotation_retry_at = now.timestamp() + 5
                 return None
         event = {'old': record['package_sha256'], 'next': following['package_sha256'],
                  'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
