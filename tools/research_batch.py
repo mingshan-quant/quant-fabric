@@ -166,7 +166,7 @@ def _cluster_rho_arg(text):
         raise argparse.ArgumentTypeError(str(e)) from None
 
 
-def clusters(paths, rho=0.7):
+def clusters(paths, rho=0.7, window=None, observed=True):
     """Within-batch redundancy groups of realized weekly PnL (a description of this batch, not net-new
     research and not scientific independence; rerunning the same batch yields the same groups).
 
@@ -176,9 +176,28 @@ def clusters(paths, rho=0.7):
     representative with |corr| >= rho (a negated bet carries the same information); with fewer weeks
     correlation is undecidable and the path opens its own group. Representatives are visited by
     (-net, key), so the grouping does not depend on input order. Returns (labels, weeks, decidable).
+
+    window: (lo_ms, hi_ms) of the frozen, fully observed screening window (hi exclusive). The week axis is
+    then every UTC week the window touches, and a week with no exit counts as 0 for every path; an exit
+    outside the window is refused. Without it the axis is only the weeks someone exited in, so the same
+    realized path changes group depending on whether empty weeks are written down (GPT 7264334364 on #906:
+    [1,2,3,0,0,0] vs [3,2,1,0,0,0] gave 1 group on exit weeks, 2 on the full window).
+
+    observed=False: the caller could not prove every hour of the window was observed (Main 6105711582 on
+    #917: a gap makes run() skip rebalances and the row can still be COMPLETE). A missing week is not a
+    zero week, so correlation is undecidable: only identical or mirrored paths share a group.
     """
     rho = valid_cluster_rho(rho)
-    weeks = sorted({(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p})
+    exit_weeks = {(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p}
+    if window is None:
+        weeks = sorted(exit_weeks)
+    else:
+        lo, hi = int(window[0]), int(window[1])
+        if hi <= lo:
+            raise ValueError("cluster_window_empty")
+        weeks = list(range((lo - MONDAY) // WEEK, (hi - 1 - MONDAY) // WEEK + 1))
+        if any(not lo <= t < hi for _, _, p in paths for t, _ in p):
+            raise ValueError("cluster_exit_outside_window")
     pos = {w: i for i, w in enumerate(weeks)}
     vecs = []
     for _, _, p in paths:
@@ -186,7 +205,7 @@ def clusters(paths, rho=0.7):
         for t, x in p:
             v[pos[(t - MONDAY) // WEEK]] += x
         vecs.append(v)
-    decidable = len(weeks) >= MIN_WEEKS
+    decidable = bool(observed) and len(weeks) >= MIN_WEEKS
     order = sorted(range(len(paths)), key=lambda i: (-paths[i][0], str(paths[i][1])))
     reps, label = [], [None] * len(paths)
     for i in order:
@@ -264,6 +283,13 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_SYMBOLS", verdict="UNKNOWN", p=None, rows=[])
     if opn.shape[0] < warmup + 2:
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
+    # the requested warmup must cover the longest feature lookback of this grid (Main 6105779941 on #917:
+    # default 744 h vs the 745 h mom/720/24 needs; finite arrays cannot show an hour never requested).
+    # Diagnostic only: the screen start, coordinates and ids are not changed.
+    needed, _ = L.full_grid_geometry(grid, warmup)
+    fam["warmup_covers_grid"] = needed == warmup
+    fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
+        ms, opn, close, qvol, lo - warmup * HOUR, hi, cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
               cost_known=cost_known)
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, **kw)
@@ -276,6 +302,20 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
                 draws_used=res["draws_used"], complete=len(done),
                 incomplete=sum(r["net_usdt"] is None for r in rows),
                 best=max(done, key=lambda r: r["net_usdt"]) if done else None, rows=rows)
+
+
+def window_fully_observed(ms, opn, close, qvol, lo, hi, cost_known=None):
+    """Every hour of [lo, hi) is on the grid and every declared coin has finite open, close and volume and,
+    when given, proven funding there. Only then may a week with no exit count as a zero for clustering
+    (Main 6105711582 on #917: a gap inside the window). run_family passes lo = window start - warmup, the
+    whole read range every signal lookback and the 24h liquidity check draw from (Main 6105751555: a funding
+    gap before the window dropped a carry decision while the window's own candles were complete)."""
+    win = (ms >= lo) & (ms < hi)
+    if int(win.sum()) != (int(hi) - int(lo)) // HOUR:
+        return False
+    if cost_known is not None and not np.asarray(cost_known)[win].all():
+        return False
+    return bool(np.isfinite(opn[win]).all() and np.isfinite(close[win]).all() and np.isfinite(qvol[win]).all())
 
 
 def _one(args):
@@ -322,19 +362,27 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
     # Within-batch redundancy groups (isolated audit 7258231544 P0-2; Main 7258635671, GPT 7258752574 on
     # #906): counted coordinates of one window, across pools and grid cells, grouped on realized weekly PnL.
     # Windows are never merged. Descriptive only: not net-new, not added across batches.
-    by_window, n_clusters, undecidable = {}, 0, 0
-    for f in families:
+    # The week axis is the whole frozen window, empty weeks 0 (GPT 7264334364 on #906); only COMPLETE rows
+    # of fully loaded families get here, so every week on the axis was observed.
+    # A window with any unobserved hour in any contributing family is not declared full (Main 6105711582):
+    # it is grouped as undecidable, which never merges distinct paths.
+    by_window, seen_obs, n_clusters, undecidable = {}, {}, 0, 0
+    axis = {"FULL_WINDOW_EMPTY_WEEKS_ZERO": 0, "OBSERVATION_INCOMPLETE_UNDECIDABLE": 0}
+    for (_, w, _, _, _), f in zip(jobs, families):
         if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
             for row in f["rows"]:
                 if row["status"] == "COMPLETE":
-                    by_window.setdefault(tuple(f["window"]), []).append(row)
-    for rows_w in by_window.values():
+                    by_window.setdefault(tuple(w), []).append(row)
+                    seen_obs[tuple(w)] = seen_obs.get(tuple(w), True) and f.get("window_fully_observed") is True
+    for w, rows_w in by_window.items():
+        full = seen_obs[w]
         label, _, decidable = clusters([(r["net_usdt"], r["question_id"], r.get("trace", [])) for r in rows_w],
-                                       cluster_rho_value)
+                                       cluster_rho_value, window=w, observed=full)
         for r, c in zip(rows_w, label):
             r["cluster"] = c
         n_clusters += len(set(label))
         undecidable += 0 if decidable else 1
+        axis["FULL_WINDOW_EMPTY_WEEKS_ZERO" if full else "OBSERVATION_INCOMPLETE_UNDECIDABLE"] += 1
     for f in families:
         for row in f["rows"]:
             row.pop("trace", None)
@@ -347,7 +395,8 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
                             net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False,
                             batch_window_clusters=n_clusters, cluster_rho=cluster_rho_value,
-                            cluster_windows_undecidable=undecidable),
+                            cluster_windows_undecidable=undecidable,
+                            cluster_week_axis=axis),
                 fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
