@@ -279,6 +279,15 @@ def family_verdict(rows, null, alpha=0.05):
     return ("BEATS" if p <= alpha else "NOT"), p
 
 
+def incomplete_null_evidence(draws, unknown_draws, known_exceedances, alpha):
+    """Bounds over every completion of the missing maxima; never an exact p-value."""
+    known_exceedances = int(known_exceedances)
+    lower = (1 + known_exceedances) / (draws + 1)
+    upper = (1 + known_exceedances + unknown_draws) / (draws + 1)
+    return dict(draws=draws, unknown_draws=unknown_draws, known_exceedances=known_exceedances,
+                p_lower=lower, p_upper=upper, alpha=alpha, excludes_promotion=lower > alpha)
+
+
 def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
                                  cost_known=None, fee_bps=0.0, _risk_cache=None, **_):
     """True only if no relabelled draw of this family can return UNKNOWN.
@@ -328,20 +337,21 @@ def family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, *, draws
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0)
     kw.setdefault("_risk_cache", {})
     can_stop = null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
-    best, rng, h, unknown = max(traded), np.random.default_rng(seed), 0, False
+    best, rng, h, unknown = max(traded), np.random.default_rng(seed), 0, 0
     for n in range(1, draws + 1):
         keys = rng.random(opn.shape)
         drawn = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
         done = [r["net_usdt"] for r in drawn if r["status"] == "COMPLETE"]
         if any(r["net_usdt"] is None for r in drawn) or not done:
-            unknown = True                          # full path: UNKNOWN; keep the draw count honest
+            unknown += 1                             # retain all unknown draws in the denominator
             continue
         h += max(done) >= best
         if can_stop and not unknown and (1 + h) / (draws + 1) > alpha and n < draws:
             return dict(verdict="NOT", p=None, p_low=(1 + h) / (draws + 1),
                         p_high=(1 + h + draws - n) / (draws + 1), draws_used=n, early=True)
     if unknown:
-        return dict(full, verdict="UNKNOWN", p=None, draws_used=draws)
+        return dict(full, verdict="UNKNOWN", p=None, draws_used=draws,
+                    incomplete_null=incomplete_null_evidence(draws, unknown, h, alpha))
     p = (1 + h) / (draws + 1)
     return dict(full, verdict="BEATS" if p <= alpha else "NOT", p=p, p_low=p, p_high=p, draws_used=draws)
 

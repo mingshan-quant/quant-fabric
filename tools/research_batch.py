@@ -329,6 +329,8 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
     if draws and tested_grid:
         res = V.family_verdict_early_not(ms, opn, close, qvol, funding, tested_grid, tested_rows,
                                          draws=draws, seed=seed, alpha=alpha, _risk_cache=risks, **kw)
+    if "incomplete_null" in res:
+        fam["incomplete_null"] = res["incomplete_null"]
     p = res["p"] if res["p"] is not None else res.get("p_low")
     done = [r for r in tested_rows if r["status"] == "COMPLETE"]
     return dict(fam, status="SCREENED", verdict=res["verdict"], p=p, p_exact=res["p"] is not None,
