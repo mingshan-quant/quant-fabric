@@ -247,6 +247,26 @@ def test_family_null_equals_vec_panel_screen_max_null_and_early_not():
             assert (got[k] is None and want[k] is None) or math.isclose(got[k], want[k]), (drift, k)
 
 
+def test_partial_null_bound_survives_vectorized_evaluation_and_serialization():
+    maxima = np.array([11.0] * 11 + [np.nan] * 19 + [0.0] * 9)
+    keys = mock.Mock()
+    keys.get.side_effect = lambda lo, hi: np.arange(lo, hi)[:, None, None]
+    book = mock.Mock()
+
+    def run(_signal, ranks):
+        values = maxima[ranks[:, 0, 0]]
+        return dict(net=values, incomplete=np.isnan(values), periods=np.ones(len(values)))
+
+    book.run.side_effect = run
+    coordinates = [dict(book=book, S=None, pos=[0], can_stop=False)]
+    rows = [dict(net_usdt=10.0, status="COMPLETE")]
+    result = A._family_verdict(coordinates, rows, keys, draws=39, alpha=0.05, early_not=True, keep_null=True)
+    assert (result["verdict"], result["p"], result["p_low"]) == ("UNKNOWN", None, None)
+    assert result["null"].count(None) == 19
+    assert json.loads(json.dumps(result["incomplete_null"])) == dict(draws=39, unknown_draws=19,
+        known_exceedances=11, p_lower=0.3, p_upper=0.775, alpha=0.05, excludes_promotion=True)
+
+
 def _engine_cases():
     for gaps, holes in ((False, 2e-5), (True, 0.0)):
         ms, opn, close, qvol, funding = V.synthetic(T=1500, N=18, seed=12, gaps=gaps)

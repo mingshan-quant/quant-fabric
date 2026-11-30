@@ -742,7 +742,7 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
     if any(r["net_usdt"] is None for r in rows) or not traded or draws < 1:
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0, draws_computed=0)
     can_stop = early_not and all(c["can_stop"] for c in coords)
-    best, h, unknown, maxima, b0, step = max(traded), 0, False, [], 0, 4
+    best, h, unknown, maxima, b0, step = max(traded), 0, 0, [], 0, 4
     while b0 < draws:
         b1 = min(draws, b0 + step)
         kr = keys.get(b0, b1)
@@ -757,7 +757,7 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
         for i in range(b1 - b0):
             n = b0 + i + 1
             if fam_unknown[i]:
-                unknown = True
+                unknown += 1
                 maxima.append(None)
                 continue
             maxima.append(float(fam_max[i]))
@@ -768,7 +768,8 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
                 return dict(out, null=maxima[:n]) if keep_null else out
         b0, step = b1, min(64, 2 * step)
     if unknown:
-        out = dict(full, verdict="UNKNOWN", p=None, draws_used=draws, draws_computed=draws)
+        out = dict(full, verdict="UNKNOWN", p=None, draws_used=draws, draws_computed=draws,
+                   incomplete_null=V.incomplete_null_evidence(draws, unknown, h, alpha))
     else:
         p = (1 + h) / (draws + 1)
         out = dict(full, verdict="BEATS" if p <= alpha else "NOT", p=p, p_low=p, p_high=p,
