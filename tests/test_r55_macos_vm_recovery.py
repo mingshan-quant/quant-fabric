@@ -97,11 +97,12 @@ class CoarseBlocks(unittest.TestCase):
   self.config=b'{"training_interval":"20260101-20260201"}'
   spec=dict(start='2026-01-01',end='2026-04-01',pools=[['ETHUSDT','SOLUSDT']],
             generators=['xs_grid'],capital=600,fee_bps=35,min_n=2,draws=19,confirm_draws=99,
-            warmup_hours=168,budget_seconds=5,max_blocks=1,workers=1)
+            warmup_hours=168,budget_seconds=5,workers=1)
   worker="""
 import fcntl,json,os,sys,time
 from pathlib import Path
 assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
+assert sys.argv[sys.argv.index('--max-blocks')+1] == '1'
 assert sys.argv[sys.argv.index('--pool')+1:sys.argv.index('--pool')+3] == ['ETHUSDT','SOLUSDT']
 field=lambda name:Path(sys.argv[sys.argv.index(name)+1])
 root,state,runtime=(field(name) for name in ('--root','--state','--runtime'))
@@ -122,7 +123,8 @@ with (state/'.lock').open('a') as lock:
         journal.write(json.dumps(original)+'\\n')
     print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
               qualification='NOT_GRANTED',status='RAN',run_this_call=1,
-              net_new_effective_this_call=0,remaining=0,exhausted=True,wait={},stop='QUEUE_EMPTY')))
+              net_new_effective_this_call=0,remaining=original.get('remaining',0),
+              exhausted=not original.get('remaining'),wait={},stop='MAX_BLOCKS')))
 """
   files={'COARSE.json':H.wire(spec),'config/node_research.json':self.config,
          'tools/run_research_block.py':worker.encode()}
@@ -143,7 +145,7 @@ with (state/'.lock').open('a') as lock:
   monitor.child.wait(timeout=5)
   return monitor.tick(monitor.started,now)
 
- def test_child_uses_opened_manifest_across_publish_and_restart_checks_original_lock(self):
+ def test_child_uses_opened_manifest_and_restart_observes_original_identity(self):
   coarse=self.monitor()
   with patch.dict(os.environ,QF_PRIVATE_TEST_VALUE='test-sentinel'):
    started=coarse.tick({},1000)
@@ -160,11 +162,15 @@ with (state/'.lock').open('a') as lock:
   # Publish a new acquisition manifest after the child is running.
   changed=self.archive/'fresh';changed.write_bytes(b'{"input":2}');os.replace(changed,self.manifest)
   reattached=self.monitor()
-  self.assertEqual(reattached.tick(started,1121)['status'],'RUNNING')
-  self.assertEqual(self.finish(reattached,1122)['status'],'WAIT_RUNNING')
-  self.assertIsNone(coarse.tick(started,1122))
+  observed=reattached.tick(started,1121)
+  self.assertEqual((observed['status'],observed['observation'],observed['pid']),('RUNNING','PRESENT',started['pid']))
+  self.assertTrue(observed['over_budget'])
+  self.assertIsNone(reattached.child)
   (self.bundle/'finish').touch()
   result=self.finish(coarse,1123)
+  restarted=self.monitor()
+  reconciled=restarted.tick(observed,1124)
+  self.assertEqual((reconciled['status'],reconciled['pid']),('RECONCILE_ORIGINAL',started['pid']))
   self.assertTrue(result['exhausted'])
   journal=Path(result['journal'])
   self.assertEqual(journal.read_text(),'{"input": 1}\n')
@@ -173,6 +179,35 @@ with (state/'.lock').open('a') as lock:
   result=self.finish(next_runner,1245)
   self.assertEqual(journal.read_text(),'{"input": 1}\n{"input": 2}\n')
   self.assertIsNone(self.monitor().tick(result,1400))
+
+ def test_pause_between_ready_blocks_leaves_the_next_unclaimed(self):
+  self.manifest.write_bytes(b'{"input":1,"remaining":1}')
+  coarse=self.monitor()
+  started=coarse.tick({},1000)
+  self.assertEqual(started['status'],'RUNNING')
+  self.permitted=False
+  (self.bundle/'finish').touch()
+  first=self.finish(coarse,1001)
+  self.assertEqual((first['status'],first['remaining'],first['next_at']),('RAN',1,1001))
+  paused=coarse.tick(first,1002)
+  self.assertEqual(paused['status'],'WAIT_CONTROL')
+  self.assertIsNone(coarse.child)
+  journal=Path(first['journal'])
+  self.assertEqual(len(journal.read_text().splitlines()),1)
+  self.permitted=True
+  self.manifest.write_bytes(b'{"input":2}')
+  self.assertEqual(coarse.tick(paused,1123)['status'],'RUNNING')
+  self.assertTrue(self.finish(coarse,1124)['exhausted'])
+  self.assertEqual(len(journal.read_text().splitlines()),2)
+
+ def test_pause_during_docker_reads_is_checked_again_before_spawn(self):
+  coarse=self.monitor()
+  def read_config(*_):
+   self.permitted=False
+   return self.config
+  self.active.side_effect=read_config
+  self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
+  self.assertIsNone(coarse.child)
 
  def test_pause_and_config_mismatch_do_not_start_child(self):
   coarse=self.monitor()

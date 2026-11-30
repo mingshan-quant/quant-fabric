@@ -247,7 +247,7 @@ class CoarseBlocks:
      'core/producer/historical_research_v1.py','core/producer/supply_core.py',
      'core/producer/semantic_ast_v1.py'}
  numeric=('capital','fee_bps','budget_seconds')
- integers=('min_n','draws','confirm_draws','warmup_hours','max_blocks','workers')
+ integers=('min_n','draws','confirm_draws','warmup_hours','workers')
  # Only the manifest is copied. The archive objects in it keep their original
  # content-addressed paths. No acquisition lock is held during evaluation.
  evaluate="""import os,runpy,shutil,signal,sys,tempfile
@@ -255,7 +255,7 @@ from pathlib import Path
 def terminate(signum,frame):
     raise SystemExit(128+signum)
 signal.signal(signal.SIGTERM,terminate)
-fd,program,*args=sys.argv[1:]
+identity,fd,program,*args=sys.argv[1:]
 with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     with os.fdopen(int(fd),'rb') as original, (Path(snapshot)/'manifest.json').open('xb') as copy:
         shutil.copyfileobj(original,copy)
@@ -275,6 +275,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.identity=sha(wire(policy))
   self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
   self.child=None
+  self.observe_after=0
 
  def arguments(self):
   for name,pin in self.pins.items():
@@ -301,20 +302,48 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         '--start',spec['start']+'T00:00:00Z','--end',spec['end']+'T00:00:00Z','--generators',*gen]
   for pool in pools:args+=['--pool',*pool]
   for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
+  # Each child owns at most one block. Continuations return through the
+  # original Host loop and recheck the research control before claiming.
+  args+=['--max-blocks','1']
   if 'FUNDING.json' in self.pins:args+=['--exact-settlements',str(self.bundle/'FUNDING.json')]
-  return args
+  return args,spec['budget_seconds']
+
+ @staticmethod
+ def observe_child(prior):
+  pid,identity=prior.get('pid'),prior.get('child_identity')
+  if type(pid)is not int or pid<=1 or type(identity)is not str or not re.fullmatch(r'qf-coarse-[a-f0-9]{32}',identity):
+   return 'IDENTITY_UNKNOWN'
+  if sys.platform=='linux':
+   # The ARM64 isolation image need not install a separate ps binary.
+   try:
+    with Path('/proc',str(pid),'cmdline').open('rb') as f:argv=f.read(4096)
+   except FileNotFoundError:return 'EXITED'
+   except OSError:return 'IDENTITY_UNKNOWN'
+   return 'PRESENT' if identity.encode() in argv.split(b'\0') else 'EXITED'
+  try:
+   result=subprocess.run(['/bin/ps','-ww','-p',str(pid),'-o','command='],
+                         stdin=subprocess.DEVNULL,capture_output=True,timeout=2)
+  except (OSError,subprocess.TimeoutExpired):
+   return 'IDENTITY_UNKNOWN'
+  if result.returncode==1 and not result.stdout and not result.stderr:return 'EXITED'
+  if result.returncode!=0 or not result.stdout:return 'IDENTITY_UNKNOWN'
+  return 'PRESENT' if identity.encode() in result.stdout.split() else 'EXITED'
 
  def tick(self,prior,now):
   if self.child is not None:
    code=self.child.poll()
-   if code is None:return None
+   if code is None:
+    if (not prior.get('over_budget') and
+        time.monotonic()-self.started_monotonic>self.budget_seconds):
+     return dict(self.started,over_budget=True)
+    return None
    self.child=None
    try:
     self.output.seek(0);raw=self.output.read(262145)
     self.errors.seek(0);error=self.errors.read(2048)
    finally:
     self.output.close();self.errors.close()
-   finished=dict(self.started,next_at=now+self.interval)
+   finished=dict(self.started,next_at=now+self.interval,over_budget=prior.get('over_budget',False))
    if code not in (0,75):
     return dict(finished,status='FAILED',exit_code=code,reason=error.decode(errors='replace').strip())
    need(0<len(raw)<=262144,'coarse_result_bound')
@@ -327,9 +356,23 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     return dict(finished,status='WAIT_RUNNING',result_sha256=sha(raw))
    need(value.get('status')=='RAN' and type(value.get('exhausted'))is bool
         and all(type(value.get(key))is int and value[key]>=0 for key in
-                ('run_this_call','net_new_effective_this_call','remaining')),'coarse_result_counters')
+                ('run_this_call','net_new_effective_this_call','remaining'))
+        and value['run_this_call']<=1,'coarse_result_counters')
+   if value['run_this_call']==1 and value['remaining']>0:
+    finished['next_at']=now
    return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
                **{key:value[key] for key in ('run_this_call','net_new_effective_this_call','remaining','wait','stop')})
+  if prior.get('status')=='RUNNING':
+   check_at=time.monotonic()
+   if check_at<self.observe_after:return None
+   self.observe_after=check_at+5
+   observed=self.observe_child(prior)
+   if observed=='EXITED':
+    return dict(prior,status='RECONCILE_ORIGINAL',observation=observed,next_at=now)
+   overdue=now>prior.get('budget_until',now)
+   if prior.get('observation')!=observed or overdue!=prior.get('over_budget',False):
+    return dict(prior,observation=observed,over_budget=overdue)
+   return None
   if prior.get('scope_sha256')==self.identity and now<prior.get('next_at',0):return None
   manifest=(self.root/'manifest.json').stat()
   scope=dict(scope_sha256=self.identity,manifest_revision=[manifest.st_ino,manifest.st_size,manifest.st_mtime_ns],
@@ -339,7 +382,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
       and (self.state_root/'blocks.jsonl').is_file()
       and not (self.state_root/'pending_attempt.json').exists()):return None
   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
-  args=self.arguments()
+  args,budget=self.arguments()
   active=active_research_config(self.call,self.volume)
   if active is None or sha(active)!=self.pins['config/node_research.json']:
    return dict(scope,status='WAIT_RESEARCH_CONFIGURATION')
@@ -349,14 +392,16 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    info=os.fstat(manifest.fileno())
    need(stat.S_ISREG(info.st_mode),'coarse_manifest_file')
    scope['manifest_revision']=[info.st_ino,info.st_size,info.st_mtime_ns]
-   return self.start(args,scope,active,manifest.fileno())
+   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
+   return self.start(args,scope,active,manifest.fileno(),now,budget)
 
- def start(self,args,scope,active,archive_fd):
+ def start(self,args,scope,active,archive_fd,now,budget):
+  identity='qf-coarse-'+os.urandom(16).hex()
   self.output=tempfile.TemporaryFile()
   try:
    self.errors=tempfile.TemporaryFile()
    try:
-    command=[sys.executable,'-I','-B','-c',self.evaluate,str(archive_fd),*args]
+    command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),*args]
     self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.DEVNULL,stdout=self.output,
        stderr=self.errors,pass_fds=(archive_fd,),
        env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
@@ -366,8 +411,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   except OSError:
    self.output.close()
    raise
-  self.started=dict(scope,status='RUNNING',pid=self.child.pid,active_research_config_sha256=sha(active),
-                    journal=str(self.state_root/'blocks.jsonl'))
+  self.started_monotonic=time.monotonic()
+  self.budget_seconds=budget
+  self.started=dict(scope,status='RUNNING',pid=self.child.pid,child_identity=identity,budget_until=now+budget,
+                    active_research_config_sha256=sha(active),journal=str(self.state_root/'blocks.jsonl'))
   return self.started
 
 
