@@ -228,6 +228,32 @@ with (state/'.lock').open('a') as lock:
   self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
   self.assertIsNone(coarse.child)
 
+ def test_partial_quarters_requires_a_pinned_single_window(self):
+  path=self.bundle/'COARSE.json'
+  spec=json.loads(path.read_bytes())
+
+  def args(**changes):
+   raw=H.wire(dict(spec,**changes))
+   path.write_bytes(raw)
+   self.policy['files'][path.name]=H.sha(raw)
+   return self.monitor().arguments()[0]
+
+  self.assertNotIn('--partial-quarters',args())
+  self.assertNotIn('--partial-quarters',args(partial_quarters=False))
+  short=args(end='2026-03-01',partial_quarters=True)
+  self.assertIn('--partial-quarters',short)
+  self.assertEqual(short[short.index('--start')+1],'2026-01-01T00:00:00Z')
+  self.assertEqual(short[short.index('--end')+1],'2026-03-01T00:00:00Z')
+  self.assertIn('--partial-quarters',args(partial_quarters=True))
+  with self.assertRaisesRegex(ValueError,'coarse_partial_quarter_window'):
+   args(end='2026-04-02',partial_quarters=True)
+  with self.assertRaisesRegex(ValueError,'coarse_run_policy'):
+   args(partial_quarters=1)
+  args()
+  path.write_bytes(H.wire(dict(spec,partial_quarters=True)))
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed:COARSE.json'):
+   self.monitor().arguments()
+
  def test_pause_and_config_mismatch_do_not_start_child(self):
   coarse=self.monitor()
   self.permitted=False
