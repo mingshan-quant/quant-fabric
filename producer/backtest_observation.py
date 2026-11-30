@@ -426,7 +426,14 @@ def observe_backtests(path, binding):
                 tick = active.get("loop_tick")
                 origin = (tick[4] if tick and tick[0] is engine and tick[1] == current_time
                           and tick[2] == pair and tick[3] is row else None)
-                emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
+                processed_at = _at(current_time)
+                row_time = row[B.DATE_IDX] if isinstance(row, (list, tuple)) and len(row) > B.DATE_IDX else None
+                source_at = alignment = UNKNOWN
+                if isinstance(row_time, datetime) and row_time.utcoffset() is not None:
+                    source_at = _at(row_time)
+                    alignment = "ALIGNED" if source_at == processed_at else "MISALIGNED"
+                emit(dict(kind="OUTCOME", pair=pair, at=processed_at, direction=trade_dir,
+                    consumed_candle_at=source_at, candle_time_alignment=alignment,
                     entry_decision_origin=origin or UNKNOWN,
                     entry_events=events, entry_gate={"pair_lock_check": lock_check, "position_stacking": stacking},
                     can_enter=can_enter, order_state_changed=before != after,

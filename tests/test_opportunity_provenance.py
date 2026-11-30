@@ -27,7 +27,8 @@ def sample_row(at, flags):
         row[k] = val
     return row
 
-def trace(flags, *, members=(PAIR,), detail=False, skew=False, dynamic=True, bypass=False, other=False, pending_entry=False):
+def trace(flags, *, members=(PAIR,), detail=False, skew=False, dynamic=True, bypass=False, other=False,
+          pending_entry=False, missing_detail_minute=None):
     LocalTrade.reset_trades()
     engine=object.__new__(B.Backtesting)
     engine._can_short=True
@@ -53,7 +54,11 @@ def trace(flags, *, members=(PAIR,), detail=False, skew=False, dynamic=True, byp
         input_data[OTHER]=[sample_row(START+HOUR,[0,0,0,0]),sample_row(END,[0,0,0,0])]
     engine.detail_data={}
     if detail:
-        engine.detail_data[PAIR]=pd.DataFrame({"date":[START+HOUR+timedelta(minutes=15*n) for n in range(4)],"open":100.,"high":101.,"low":99.,"close":100.})
+        minutes = [minute for minute in (0, 15, 30, 45) if minute != missing_detail_minute]
+        engine.detail_data[PAIR] = pd.DataFrame({
+            "date": [START + HOUR + timedelta(minutes=minute) for minute in minutes],
+            "open": 100., "high": 101., "low": 99., "close": 100.,
+        })
     def drive(instance, processed, start, end):
         rows=instance._get_ohlcv_as_lists(processed)
         for at,pair,row,last,direction in instance.time_pair_generator(start,end,list(rows),rows):
@@ -96,6 +101,17 @@ class DecisionProvenance(unittest.TestCase):
         self.assertEqual({(START+HOUR).isoformat()},{r["entry_decision_origin"]["parent_at"] for r in outcomes})
         self.assertTrue(all(r["entry_decision_origin"]["direction"]=="long" for r in outcomes))
         self.assertTrue(all(r["entry_events"]==[] and r["new_order_ids"]==[] for r in outcomes))
+    def test_misaligned_detail_candle_is_distinct_from_the_processing_clock(self):
+        boundary = START + HOUR + timedelta(minutes=15)
+        for missing, consumed, verdict in ((15, 30, "MISALIGNED"), (45, 15, "ALIGNED")):
+            rows = trace([1, 0, 0, 0], detail=True, missing_detail_minute=missing)
+            tick, = [r for r in rows if r["kind"] == "OUTCOME" and r["at"] == boundary.isoformat()]
+            with self.subTest(missing=missing):
+                self.assertEqual((START + HOUR).isoformat(), tick["entry_decision_origin"]["parent_at"])
+                self.assertEqual((START + HOUR + timedelta(minutes=consumed)).isoformat(),
+                                 tick["consumed_candle_at"])
+                self.assertEqual(verdict, tick["candle_time_alignment"])
+
     def test_equal_clock_records_select_different_real_parent(self):
         cases=[trace([1,0,0,0],skew=True,dynamic=d) for d in [False, True]]
         first=[next(r for r in rows if r["kind"]=="OUTCOME") for rows in cases]
