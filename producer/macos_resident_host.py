@@ -440,7 +440,7 @@ class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -471,6 +471,28 @@ class PublicPIT:
   self.child=None
   self.screen=None
   self.coarse=None
+  self.weekly={}
+  self.weekly_errors={}
+  self.next_weekly_check=0
+  if 'weekly_replay_inputs' in policy:
+   try:
+    pins=policy['weekly_replay_inputs']
+    need(type(pins)is list and pins and all(type(p)is str and re.fullmatch('[a-f0-9]{64}',p) for p in pins)
+         and len(set(pins))==len(pins),'pit_weekly_freeze_pins')
+    need(self.source.resolve()==self.source and 0<self.source.stat().st_size<=65536,'pit_host_source_file')
+    source=self.source.read_bytes()
+    need(sha(source)==self.pin,'pit_host_source_changed')
+    # The release already pins this standalone public collector. Never fall back
+    # to a module on the operator's Python path.
+    functions={'__name__':'_qf_pinned_pit','__file__':str(self.source)}
+    exec(compile(source,str(self.source),'exec'),functions)
+    for pin in pins:
+     try:self.weekly[pin]=functions['WeeklyReplayInputs'](HERE/'pit-weekly'/(pin+'.json'),pin)
+     except (KeyError,ValueError,OSError,TypeError) as error:
+      self.weekly_errors[pin]=dict(status='CONFIGURATION_ERROR',reason=str(error)[:180])
+    if self.weekly_errors:self.save(weekly_replay_inputs=self.weekly_errors)
+   except (KeyError,ValueError,OSError,TypeError) as error:
+    self.save(weekly_replay_error=str(error)[:180])
   if 'closed_day_screen' in policy:
    need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
    try:
@@ -671,6 +693,22 @@ class PublicPIT:
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
+  if self.weekly and now>=self.next_weekly_check:
+   self.next_weekly_check=now+self.policy['interval_seconds']
+   if self.permitted():
+    seen=dict(self.weekly_errors)
+    for pin,reader in self.weekly.items():
+     try:seen[pin]=reader.observe(self.root,datetime.fromtimestamp(now,timezone.utc))
+     except (KeyError,ValueError,OSError,TypeError) as error:
+      seen[pin]=dict(status='INPUT_INDEX_UNAVAILABLE',reason=str(error)[:180])
+    deadlines=[]
+    for item in seen.values():
+     if item['status']=='WAIT_CLOSED_UTC_DAY':
+      deadlines.append(datetime.fromisoformat(item['available_utc']).timestamp())
+     elif item['status'] not in ('CONFIGURATION_ERROR','TERMINAL_INPUTS_INDEXED'):
+      deadlines.append(now+self.policy['interval_seconds'])
+    self.next_weekly_check=min(deadlines,default=math.inf)
+    if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
   if self.coarse is not None:
    try:coarse=self.coarse.tick(prior.get('coarse_blocks',{}),now)
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:

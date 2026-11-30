@@ -445,8 +445,8 @@ def _closed_day_url(kind, symbol, left, right):
     return 'https://fapi.binance.com/fapi/v1/' + kind + '?' + urllib.parse.urlencode(query)
 
 
-def read_closed_day(root, day, symbol, *, now=None):
-    """Read one atomic day receipt and its pre-existing verified public pages."""
+def closed_day_receipt(root, day, symbol, *, now=None):
+    """Bind the public source identities without opening a sealed price or funding page."""
     folder = Path(root).resolve()
     left, right = _closed_day_bounds(day, datetime.now(timezone.utc) if now is None else now)
     if not SYMBOL.fullmatch(symbol):
@@ -462,17 +462,175 @@ def read_closed_day(root, day, symbol, *, now=None):
     receipt = json.loads(wire)
     if receipt.get('identity') != expected or set(receipt.get('originals', {})) != set(KINDS):
         raise ValueError('pit_day_receipt_identity')
-    pages = {}
     for kind, pin in receipt['originals'].items():
         if (Path(pin['path']) != folder / 'objects' / (pin['sha256'] + '.json')
                 or not re.fullmatch(r'[0-9a-f]{64}', pin['sha256'])
                 or pin['url'] != _closed_day_url(kind, symbol, left, right)):
             raise ValueError('pit_day_original_scope')
+    return receipt['originals'], digest(wire)
+
+
+def read_closed_day(root, day, symbol, *, now=None):
+    """Verify the actual pages of the indexed day before making values available."""
+    observed = datetime.now(timezone.utc) if now is None else now
+    header = closed_day_receipt(root, day, symbol, now=observed)
+    if header is None:
+        return None
+    originals, identity = header
+    left, right = _closed_day_bounds(day, observed)
+    pages = {}
+    for kind, pin in originals.items():
         raw = pinned(pin)
         if _validate_closed_day(raw, kind, symbol, left, right) != pin['rows']:
             raise ValueError('pit_day_receipt_rows')
         pages[kind] = json.loads(raw)
-    return pages, digest(wire)
+    return pages, identity
+
+
+
+class WeeklyReplayInputs:
+    """Index original day receipts for a pinned pair comparison; never read market values."""
+
+    def __init__(self, freeze, pin):
+        if not re.fullmatch('[a-f0-9]{64}', pin) or freeze.resolve() != freeze:
+            raise ValueError('weekly_replay_freeze_path')
+        if not 0 < freeze.stat().st_size <= 65536:
+            raise ValueError('weekly_replay_freeze_size')
+        raw = freeze.read_bytes()
+        if digest(raw) != pin:
+            raise ValueError('weekly_replay_freeze_changed')
+        doc = json.loads(raw)
+        def utc(stamp):
+            return datetime.fromtimestamp(clock(stamp) / 1000, timezone.utc)
+        if doc.get('schema') == 'R1935_FOUR_CROSS_ZERO_PROSPECTIVE':
+            start, terminal = utc(doc['start']), utc(doc['terminal_open'])
+            warmup = utc(doc['warmup_start'])
+            self.symbols = doc['pool']
+            recipes = [entry['cell'] for entry in doc['cells']]
+        elif doc.get('status') == 'PROSPECTIVE_COMPARISON_SPEC_FROZEN_AHEAD_OF_FIRST_OBSERVATION':
+            data = doc['data']
+            start, terminal = map(utc, data['comparison'])
+            warmup = utc(data['warmup_start'])
+            self.symbols = data['fixed_30_constituents']
+            recipes = doc['evaluation']['recipes']
+        else:
+            raise ValueError('weekly_replay_unknown_freeze')
+        if (not warmup < start or not utc(doc['registered_utc']) < start
+                or start.weekday() != 2 or start != start.replace(hour=0, minute=0, second=0, microsecond=0)
+                or terminal != start + timedelta(weeks=7)
+                or not isinstance(self.symbols, list) or not self.symbols
+                or len(self.symbols) != len(set(self.symbols)) or not all(SYMBOL.fullmatch(s) for s in self.symbols)
+                or not recipes or len(set(map(canonical, recipes))) != len(recipes)
+                or not all(isinstance(cell, list) and len(cell) == 5 and cell[3] == 168 for cell in recipes)):
+            raise ValueError('weekly_replay_frozen_window')
+        self.identity = pin
+        self.warmup = warmup
+        self.start = start
+        self.terminal = terminal
+        self.recipes = recipes
+        self.recipes_sha256 = digest(canonical(recipes))
+        self.stages = [('WARMUP', warmup), ('FIRST_DECISION', start)]
+        self.stages.extend(('HOLDING_' + str(i), start + timedelta(weeks=i)) for i in range(1, 8))
+
+    def observe(self, root, now):
+        """At most one new stage per call. Restart from original linked receipts."""
+        return self._index(root, now, None)
+
+    def _index(self, root, now, indexed_days):
+        previous = None
+        first_day = self.warmup.date()
+        for stage, boundary in self.stages:
+            # The terminal open is packaged in a full UTC-day receipt. The later
+            # hours share its identity but are outside the frozen price window.
+            available = datetime.combine(boundary.date() + timedelta(days=1), datetime.min.time(), timezone.utc)
+            intent = dict(freeze_sha256=self.identity, recipes_sha256=self.recipes_sha256, stage=stage,
+                          first_day=first_day.isoformat(), last_day=boundary.date().isoformat(),
+                          warmup=self.warmup.isoformat(), decision_start=self.start.isoformat(),
+                          boundary=boundary.isoformat(), terminal=self.terminal.isoformat(),
+                          available_utc=available.isoformat(), previous_receipt_sha256=previous)
+            if now < available:
+                return dict(status='WAIT_CLOSED_UTC_DAY', next_stage=stage, available_utc=available.isoformat(),
+                            latest_receipt_sha256=previous)
+            path = root/'weekly-replay-inputs'/self.identity/(stage + '.json')
+            if path.resolve() != path:
+                raise ValueError('weekly_replay_receipt_path')
+            if not path.exists():
+                if indexed_days is not None:
+                    raise ValueError('weekly_replay_stage_not_indexed:' + stage)
+                days = {}
+                day = first_day
+                while day <= boundary.date():
+                    label = day.isoformat()
+                    members = {}
+                    for symbol in self.symbols:
+                        header = closed_day_receipt(root, label, symbol, now=now)
+                        if header is None:
+                            return dict(status='WAIT_INPUT_RECEIPT', coverage='UNKNOWN', next_stage=stage,
+                                        day=label, symbol=symbol, latest_receipt_sha256=previous)
+                        members[symbol] = header[1]
+                    days[label] = digest(canonical(members))
+                    day += timedelta(days=1)
+                record = dict(intent=intent, day_members_sha256=days)
+                with locked(root):
+                    if path.exists():
+                        if json.loads(path.read_bytes()) != record:
+                            raise ValueError('weekly_replay_existing_identity_changed')
+                    else:
+                        atomic(path, record)
+                observed = digest(path.read_bytes())
+                return dict(status='TERMINAL_INPUTS_INDEXED' if boundary == self.terminal else 'INPUTS_INDEXED',
+                            stage=stage, latest_receipt_sha256=observed, receipt=str(path))
+            raw = path.read_bytes()
+            receipt = json.loads(raw)
+            days = receipt['day_members_sha256']
+            expected_dates = {(first_day + timedelta(days=i)).isoformat()
+                              for i in range((boundary.date() - first_day).days + 1)}
+            if (receipt['intent'] != intent or set(days) != expected_dates
+                    or not all(re.fullmatch('[a-f0-9]{64}', value) for value in days.values())):
+                raise ValueError('weekly_replay_previous_receipt_changed')
+            if indexed_days is not None:
+                indexed_days.update(days)
+            previous = digest(raw)
+            first_day = boundary.date() + timedelta(days=1)
+        return dict(status='TERMINAL_INPUTS_INDEXED', stage=stage,
+                    latest_receipt_sha256=previous, receipt=str(path))
+
+
+    def terminal_inputs(self, root, now):
+        """Yield verified symbol-days only after terminal-day close; commit a stream only on END."""
+        if now < self.terminal + timedelta(days=1):
+            raise ValueError('weekly_replay_terminal_not_mature')
+        indexed = {}
+        done = self._index(root, now, indexed)
+        lower = clock(self.warmup.isoformat())
+        upper = clock(self.terminal.isoformat())
+        yield dict(type='BEGIN', freeze_sha256=self.identity, terminal_receipt_sha256=done['latest_receipt_sha256'],
+                   recipes=self.recipes, symbols=self.symbols, warmup_utc=self.warmup.isoformat(),
+                   decision_start_utc=self.start.isoformat(), terminal_utc=self.terminal.isoformat(),
+                   venue_rules='REQUIRE_SEPARATE_TIME_MATCHED_SOURCE', scores_computed=False)
+        for day, bound in sorted(indexed.items()):
+            members = {}
+            rows = []
+            for symbol in self.symbols:
+                record = read_closed_day(root, day, symbol, now=now)
+                if record is None:
+                    raise ValueError('weekly_replay_indexed_source_missing:' + day + ':' + symbol)
+                pages, members[symbol] = record
+                # A full terminal-hour candle contains prices from after the
+                # experiment. Return only the two opening prices at that boundary.
+                terminal_open = {}
+                data = {}
+                for kind in ('klines', 'markPriceKlines'):
+                    data[kind] = [row for row in pages[kind] if lower <= row[0] < upper]
+                    terminal_open.update({kind:row[1] for row in pages[kind] if row[0] == upper})
+                data['fundingRate'] = [row for row in pages['fundingRate'] if lower <= row['fundingTime'] <= upper]
+                rows.append(dict(type='SYMBOL_DAY', day=day, symbol=symbol, receipt_sha256=members[symbol],
+                                 pages=data, terminal_open=terminal_open))
+            if digest(canonical(members)) != bound:
+                raise ValueError('weekly_replay_indexed_day_changed:' + day)
+            yield from rows
+        yield dict(type='END', freeze_sha256=self.identity, terminal_receipt_sha256=done['latest_receipt_sha256'],
+                   symbol_days=len(indexed) * len(self.symbols))
 
 
 def _closed_day(folder, day, symbols, read, *, now=None):
@@ -954,6 +1112,9 @@ def main():
     download.add_argument('--symbols', nargs='+')
     download.add_argument('--retry', action='store_true')
     sub.add_parser('status')
+    week = sub.add_parser('weekly-replay-inputs', help='stream one terminal-mature pinned input; require END')
+    week.add_argument('--freeze', type=Path, required=True)
+    week.add_argument('--sha256', required=True)
     export = sub.add_parser('export-native')
     export.add_argument('--pairs', nargs='+', required=True)
     register = sub.add_parser('register-native')
@@ -963,6 +1124,11 @@ def main():
     if args.command == 'init':
         result = summary(initialize(args.root, args.start, args.end, candle_archive=args.candle_archive,
                                     price_features=args.price_features))
+    elif args.command == 'weekly-replay-inputs':
+        reader = WeeklyReplayInputs(args.freeze, args.sha256)
+        for row in reader.terminal_inputs(Path(args.root).resolve(), datetime.now(timezone.utc)):
+            print(canonical(row).decode())
+        return
     elif args.command == 'discover':
         result = discover(args.root, requests=args.requests)
     elif args.command == 'exchange-info':
