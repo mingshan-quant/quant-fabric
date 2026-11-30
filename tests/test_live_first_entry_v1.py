@@ -642,18 +642,21 @@ class LiveFirstPreparation(unittest.TestCase):
             financial_source = json.loads(self.profile.read_bytes())['source_commit']
             deployment['source_commit'] = financial_source
             (controller.cfg / 'live_deployment.json').write_bytes(canonical(deployment))
+            components = {name: source for name in pins if name != 'live-profile.json'}
             composite = dict(source_commit=financial_source, files=pins, runtime_financial_profile_separate=True,
-                             component_sources={'executor/live_ctl.py': source})
+                             component_sources=components)
             manifest.write_bytes(canonical(composite))
             with controller._admission_publisher(source, 'probe', set()) as (_, profile):
                 self.assertEqual(profile.read_bytes(), self.profile.read_bytes())
             with self.assertRaisesRegex(ValueError, 'probe_publisher_release_changed'):
                 with controller._admission_publisher(financial_source, 'probe', set()):
                     self.fail('financial source accepted as publisher provenance')
-            manifest.write_bytes(canonical(dict(composite, component_sources={})))
-            with self.assertRaisesRegex(ValueError, 'probe_publisher_component_sources'):
-                with controller._admission_publisher(source, 'probe', set()):
-                    self.fail('missing publisher provenance accepted')
+            for wrong in ({'executor/live_ctl.py': source},
+                          dict(components, **{'executor/live_first_entry_v1.py': 'f' * 40})):
+                manifest.write_bytes(canonical(dict(composite, component_sources=wrong)))
+                with self.assertRaisesRegex(ValueError, 'probe_publisher_component_sources'):
+                    with controller._admission_publisher(source, 'probe', set()):
+                        self.fail('incomplete or mixed publisher provenance accepted')
 
     def test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals(self):
         digest, files = self.package()

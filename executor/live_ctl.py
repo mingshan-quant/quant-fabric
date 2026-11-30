@@ -139,10 +139,13 @@ class Controller:
             publisher_source = deployment['source_commit']
             if manifest.get('runtime_financial_profile_separate') is True:
                 components = manifest.get('component_sources')
-                need(type(components) is dict and set(components) <= members.keys(),
+                need(type(components) is dict and set(components) == members.keys() - {'live-profile.json'},
                      kind + '_publisher_component_sources')
-                publisher_source = components.get('executor/live_ctl.py')
-                need(type(publisher_source) is str and re.fullmatch('[0-9a-f]{40}', publisher_source),
+                publisher_source = components['executor/live_ctl.py']
+                # Admission uses one closed executable release even when the retained
+                # financial profile has a different source identity.
+                need(type(publisher_source) is str and re.fullmatch('[0-9a-f]{40}', publisher_source)
+                     and all(value == publisher_source for value in components.values()),
                      kind + '_publisher_component_sources')
                 need(read_fixed(profile, 0, 16384).get('source_commit') == deployment['source_commit'],
                      kind + '_publisher_financial_profile')
