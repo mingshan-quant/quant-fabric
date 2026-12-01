@@ -804,7 +804,7 @@ def _round_execution(payload):
             or any(value[k]!=row[k]for k in('run_id','trade_id','event_id','package_sha256','closed_at'))
             or value['source_sha256']!=payload['source_ref']['sha256']
             or value['direction']not in('LONG','SHORT')or value['currency']!='USDT'
-            or value['engine']not in('2026.9','2026.10','UNKNOWN')
+            or value['engine']not in('2026.9','2026.10','2026.11','UNKNOWN')
             or not(value['timeframe_minutes']=='UNKNOWN'or type(value['timeframe_minutes'])is int and 0<value['timeframe_minutes']<=1440)
             or value['net_profit_basis']!=('EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING'if live else'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING')
             or value['fee_basis']!=('EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS'if live else'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE')):

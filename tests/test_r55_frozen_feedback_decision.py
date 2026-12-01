@@ -83,6 +83,39 @@ class Decisions(unittest.TestCase):
         for key,value in frozen.items():self.assertEqual(state['successor_followups'][key],value)
         self.assertTrue(all(v['G2_improvement']is False for v in state['successor_followups'].values()))
 
+    def test_new_engine_round_ack_does_not_count_in_a_frozen_old_engine_sample(self):
+        comparison(self.root)
+        rows = events(31)
+        newer = rows[29]
+        newer['payload']['round_execution']['engine'] = '2026.11'
+        hub = Hub(self.key, rows[:30])
+
+        cycle(self.root, self.key, hub)
+
+        self.assertEqual(hub.ack, newer['sequence'])
+        before = copy.deepcopy(S.load(self.root/'state/feedback_consumed.json')['successor_followups'])
+        self.assertEqual(len(before), 30)
+        self.assertEqual(max(row['comparable_rounds'] for row in before.values()), 29)
+        self.assertFalse(F.native_followup_requests(self.root))
+        self.assertTrue(any(row['reason'] == 'COMPARABLE_NATIVE_FIELDS_INSUFFICIENT'
+                            and row['native_net_profit'] == '0.23' for row in before.values()))
+
+        hub.events.append(rows[30])
+        cycle(self.root, self.key, hub)
+        self.assertEqual(hub.ack, rows[30]['sequence'])
+        matches = F.native_followup_requests(self.root)
+        self.assertEqual(len(matches), 1)
+        after = S.load(self.root/'state/feedback_consumed.json')['successor_followups']
+        request = next(row for row in after.values() if row['status'] == 'FOLLOWUP_REQUESTED')
+        self.assertNotIn(newer['sequence'], [event['sequence'] for event in request['sample_events']])
+        self.assertEqual({key: after[key] for key in before}, before)
+        self.assertTrue(all(row['G2_improvement'] is False for row in after.values()))
+
+        unsupported = copy.deepcopy(newer['payload'])
+        unsupported['round_execution']['engine'] = '2026.12'
+        with self.assertRaisesRegex(ValueError, 'feedback_round_execution_binding'):
+            F._round_execution(unsupported)
+
     def test_details_after_old_ACK_preserve_old_decision_and_do_not_claim_successor(self):
         original=events(1)[0];old=copy.deepcopy(original);old['payload'].pop('round_execution')
         hub=Hub(self.key,[old]);cycle(self.root,self.key,hub)
