@@ -44,12 +44,99 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertFalse((self.root/'packages').exists())
         self.assertFalse((self.root/'outbox').exists())
 
-    def test_ft11_generated_return_rejects_before_opening_any_trial_or_signed_delivery(self):
+    def test_ft11_request_cannot_repurpose_an_unmarked_registration(self):
         import forward_paper_prepare as prepare
         self.inputs['paper_engine'] = '2026.11'
         with patch.object(prepare,'prepare_generated_return_inputs',wraps=prepare.prepare_generated_return_inputs) as lookup:
-            self.assert_rejected_before_signing('prepare_return_mixed_contract')
-        lookup.assert_not_called()
+            self.assert_rejected_before_signing('prepare_return_registered_engine')
+        lookup.assert_called_once()
+
+    def test_ft11_unsigned_waits_for_root_arm_and_recovers_only_the_original_unknown_delivery(self):
+        from executor.account_native_client import paper_run_id
+        from tests.test_frozen_package_publication import CountedKey
+        from datetime import datetime, timedelta, timezone
+        from contextlib import ExitStack
+        key = CountedKey()
+        S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01',public_key=H.C.public_key_hex(key.public_key())))
+        S.atomic(self.root/'config/forward_prepare.json', dict(self.inputs, paper_engine='2026.11'))
+        checkpoint = 'b'*64
+        directory = self.root/('freeze/forward/return-'+checkpoint)
+        deploy = directory/'deployment.json'
+        replay_ref = {'path':'fixture','sha256':'d'*64}
+        S.atomic(deploy,{'generated_return_replay_ref':replay_ref})
+        fields = {'config_fragment.json': S.canonical({'pairs':['BNB','BTC','ETH','SOL']}),
+                  'strategy.py': b'fixture', 'params.json': b'{}', 'evidence.json': b'{}'}
+        package = 'research-01-forward-'+checkpoint[:32]
+        expiry = (datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
+        kw = dict(package_id=package, producer_id='research-01', files=fields,
+                  strategy_class=rule.STRATEGY_CLASS, package_version='test',not_after=expiry,
+                  outbox_metadata=dict(checkpoint_id=checkpoint, origin_trial_record_id='a'*64,
+                      prereg_ref={'sha256':self.inputs['generated_return_selection']['prereg_sha256']},
+                      deployment_ref={'path':str(deploy.relative_to(self.root)), 'sha256':S.file_hash(deploy)},
+                      source_refs={k:{'bytes':len(v),'sha256':S.digest(v)} for k,v in fields.items()}))
+        body = dict(schema_version=1,publish_kwargs={k:v for k,v in kw.items() if k!='files'})
+        S.atomic(directory/'PREPARED.json',dict(body,body_sha256=S.digest(body)))
+        prepared = dict(state='PREPARED_UNSIGNED',missing=[],publish_kwargs=kw)
+        def tick():
+            return H.native_prepare_forward_paper(self.root,signer=key)
+        delivery = self.root/'outbox'/(package+'.queued')
+        with ExitStack() as ctx:
+            ctx.enter_context(patch('forward_paper_prepare.prepare',return_value=prepared))
+            ready = ctx.enter_context(patch.object(H,'_native_shadow_ready',return_value=None))
+            import consume_feedback as feedback
+            import generated_return_replay as replay
+            ctx.enter_context(patch.object(replay, 'fields', return_value=dict(engine='2026.11', rule=replay.KIND,
+                sampling={'end':expiry}, generated_return_replay_ref=replay_ref, comparison_scope='SINGLE_SHARED_PAPER')))
+            ctx.enter_context(patch.object(feedback,'transport_cursor',return_value={'fetch_cursor':7}))
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            pending = self.root/'freeze/forward_signing'/(package+'.json')
+            selection_id = self.inputs['generated_return_selection']['prereg_sha256']
+            selected_path = self.root/'state/native_paper_selections'/(selection_id+'.json')
+            selected = S.load(selected_path)
+            self.assertEqual(selected, dict(selection_id=selection_id, checkpoint_id=checkpoint,
+                             origin_trial_record_id='a'*64, package_id=package,
+                             prepared_sha256=S.file_hash(directory/'PREPARED.json')))
+            from generated_return_package import _require_absent_delivery
+            with self.assertRaisesRegex(ValueError,'return_prepare_original_delivery_inspect'):
+                _require_absent_delivery(self.root,package)
+            _require_absent_delivery(self.root,package,pending_checkpoint=directory/'PREPARED.json')
+            S.atomic(selected_path,dict(selected,checkpoint_id='e'*64))
+            self.assertEqual(tick()['missing'], ['return_prepare_root_selection_changed'])
+            self.assertEqual(S.load(selected_path)['checkpoint_id'],'e'*64)
+            S.atomic(selected_path,selected)
+            digest = S.digest(S.load(pending)['unsigned_manifest'])
+            marker = S.file_hash(directory/'PREPARED.json')
+            self.assertEqual(ready.call_args.args[1:],(digest,marker))
+            self.assertEqual(ready.call_args.kwargs,{'paper_engine':'2026.11'})
+            self.assertEqual(key.calls,0)
+            self.assertFalse(delivery.exists())
+            ready.return_value = dict(run_id=paper_run_id(digest,'2026.10'), public_config_sha256='a'*64)
+            self.assertEqual(tick()['state'],'NEEDS_EVIDENCE')
+            self.assertEqual(key.calls,0)
+            self.assertIsNone(S.load(pending)['shadow_arm'])
+            ready.return_value = dict(run_id=paper_run_id(digest,'2026.11'), public_config_sha256='a'*64)
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_QUEUED')
+            registered = feedback._bar_replay_rule(self.root,digest)
+            self.assertEqual(registered['shadow_arm'],ready.return_value)
+            self.assertEqual(registered['after_cursor'],7)
+            self.assertEqual(registered['comparison_scope'],'SINGLE_SHARED_PAPER')
+            replay.verify_rule(self.root,registered)
+            receipt = dict(S.load(delivery),status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP')
+            S.atomic(delivery,receipt)
+            receipt_raw = delivery.read_bytes()
+            ready.side_effect = AssertionError('signed recovery must use the saved signing record')
+            prepared['state'] = 'PREPARED_SIGNED_RECOVERY'
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_UNKNOWN')
+            self.assertEqual(delivery.read_bytes(),receipt_raw)
+            self.assertEqual(key.calls,1)
+            self.assertEqual(feedback._bar_replay_rule(self.root,digest),registered)
+            replay.verify_rule(self.root,registered)
+            original = S.load(pending)
+            S.atomic(pending,dict(original,shadow_arm=dict(original['shadow_arm'],public_config_sha256='f'*64)))
+            with self.assertRaisesRegex(ValueError,'return_replay_package_shadow_binding'):
+                replay.verify_rule(self.root,registered)
+            self.assertEqual(H.native_prepare_forward_paper(self.root,signer=key,
+                shadow_provider=lambda *args:{} )['missing'], ['native_forward_ft11_root_shadow_required'])
 
     def test_signed_expiry_uses_the_earliest_registered_deadline(self):
         from generated_return_package import _admission_end

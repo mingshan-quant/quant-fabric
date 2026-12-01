@@ -6,12 +6,14 @@ filters, costs and reconciliation remain with the existing execution services.
 import ast
 import hashlib
 import json
+import re
 from datetime import timedelta
 from decimal import Decimal
 
-from producer.cost_quote_window_v2 import _pairs, canonical, cost_probe_window, stamp
+from producer.cost_quote_window_v2 import _pairs, canonical, cost_probe_window, registered_probe_engine, stamp
 from producer.forward_paper_eligibility import verify_original_record
 from producer.historical_return_strategy import from_candidate
+from producer.node_runtime_v1 import LOCAL_IMAGE, LOCAL_IMAGE_11
 
 
 STRATEGY_CLASS = "QFFrozenReturnCostProbe"
@@ -36,6 +38,19 @@ def _sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def original_paper_engine(frozen):
+    """Identify the capture from the immutable native paper, independently of a request."""
+    if "engine_transition" not in frozen:
+        return "2026.10", LOCAL_IMAGE
+    transition = frozen["engine_transition"]
+    _check(isinstance(transition, dict) and set(transition) == {"engine", "image", "scope", "predecessor_freeze"}
+           and transition["engine"] == "2026.11" and transition["image"] == LOCAL_IMAGE_11
+           and transition["scope"] == "NEW_INDEPENDENT_NATIVE_BOOK"
+           and isinstance(transition["predecessor_freeze"], str)
+           and re.fullmatch("[0-9a-f]{64}", transition["predecessor_freeze"]), "paper_engine_transition")
+    return "2026.11", LOCAL_IMAGE_11
+
+
 def registered_fee_policy(plan_raw, plan_pin, prereg_raw, file_pins, query, producer):
     """Rebuild the Hub plan identity from the frozen three execution inputs, before signing evidence."""
     _check(type(plan_raw) is bytes and 0 < len(plan_raw) <= 50000 and _sha(plan_raw) == plan_pin,
@@ -55,6 +70,9 @@ def registered_fee_policy(plan_raw, plan_pin, prereg_raw, file_pins, query, prod
                     authorization_source=sampling["authorization_source"], candidate_sha256=_sha(canonical(file_pins)),
                     pairs=trial["pairs"], entry_sizing=sampling["entry_sizing"], purpose=sampling["purpose"],
                     start=plan["start"], end=plan["end"])
+    engine = registered_probe_engine(trial)
+    if engine == "2026.11":
+        expected.update(schema="qf.live.cost-probe-plan.v2", engine=engine)
     _check(plan == expected, "fee_plan_binding")
     _check(set(query) == {"account_scope", "reader_source_commit"}, "fee_query")
     return dict(schema_version=2, mode="ROOT_REGISTERED_PROBE_V1", producer_id=producer,
@@ -183,6 +201,17 @@ def render(prereg_raw, paper_originals, *, expected_prereg_sha256, authorization
             ("strategies/FORWARD.json", "config.json", "SOURCE_PLAN.json", "CANDIDATE.json"))
     pairs, members = trial["pairs"], parent["parent_plans"]
     execution, settings, rule = frozen["execution"], frozen["settings"], trial["rule"]
+    engine, _ = original_paper_engine(frozen)
+    _check(registered_probe_engine(trial) == engine, "paper_engine_binding")
+    if engine == "2026.11":
+        _check(stamp(frozen["frozen_at"]) <= stamp(trial["at"]) < start
+               and frozen.get("counts_as_new_hypothesis") is False
+               and config.get("dry_run") is True and config.get("force_entry_enable") is False
+               and not config.get("telegram") and not config.get("api_server")
+               and set(config["exchange"]) == {"name", "pair_whitelist", "pair_blacklist",
+                                                "skip_pair_validation", "enable_ws"}
+               and frozen["engine_transition"]["predecessor_freeze"] != parent["freeze_sha256"],
+               "paper_preregistration")
     _check(parent["schema"] == frozen["schema"] == "generated_return_forward/v2"
            and frozen["economic_qualification"] == "NOT_GRANTED"
            and frozen["strategy_sha256"] == parent["strategy_sha256"]

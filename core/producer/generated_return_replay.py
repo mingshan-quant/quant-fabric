@@ -89,6 +89,7 @@ def fields(root, identity, ref, declared_at):
     """Recompute frozen semantics from originals and the same signed package."""
     row, originals, source = originals_for(root, ref)
     trial = row['result']
+    engine = G.registered_probe_engine(trial)
     cfg = json.loads(originals['config.json'])
     paper = json.loads(originals['strategies/FORWARD.json'])
     directory = C._safe(root, identity['package_directory'])
@@ -131,7 +132,8 @@ def fields(root, identity, ref, declared_at):
          and evidence.get('generated_return_replay_ref') == ref and evidence.get('formal_qualification') == 'NOT_GRANTED'
          and evidence.get('qualification') == scope['purpose']
          and evidence.get('experiment_id') == row['experiment_id'] and evidence.get('origin_trial_record_id') == row['record_id']
-         and evidence.get('freqtrade_version') == '2026.10' and evidence.get('timeframe') == '1h'
+         and deployment.get('freqtrade_version') == evidence.get('freqtrade_version') == engine
+         and evidence.get('timeframe') == '1h'
          and fragment['pairs'] == trial['pairs'] and fragment['timeframe'] == '1h'
          and fragment.get('trading_mode') == 'futures' and fragment.get('margin_mode') == 'isolated'
          and S.digest(source) == identity['strategy_sha256'] and (directory/'strategy.py').read_bytes() == source,
@@ -141,7 +143,7 @@ def fields(root, identity, ref, declared_at):
          'return_replay_paper_database_binding')
     return dict(schema_version=1, rule=KIND, registration_scope='NEW_PACKAGE_PRIOR_UPLOAD',
                 producer_id=manifest['producer_id'], pair=trial['pairs'][0], execution_pairs=trial['pairs'],
-                direction='LONG', timeframe='1h', timeframe_minutes=60, engine='2026.10',
+                direction='LONG', timeframe='1h', timeframe_minutes=60, engine=engine,
                 qualification='NOT_GRANTED', family_elimination=False, Hub_action=False,
                 comparison_scope='SINGLE_SHARED_PAPER_SAME_PAIR_AND_ENTRY_HOUR_COSTS',
                 entry_rule=trial['rule'], warmup_candles=paper['execution']['startup_candle_count'],
@@ -160,11 +162,31 @@ def _utc(value, *, native=False):
     return dt.astimezone(timezone.utc)
 
 
+def check_signing_arm(arm, digest, engine):
+    """The package-specific signing witness is independent of the four-pair comparison book."""
+    if engine == '2026.10':
+        need(arm is None, 'return_replay_single_registered_paper_required')
+        return
+    from executor.account_native_client import paper_run_id
+    need(engine == '2026.11' and type(arm) is dict and set(arm) == {'run_id', 'public_config_sha256'}
+         and arm['run_id'] == paper_run_id(digest, engine)
+         and type(arm['public_config_sha256']) is str
+         and re.fullmatch('[0-9a-f]{64}', arm['public_config_sha256']), 'return_replay_package_shadow_binding')
+
+
 def verify_rule(root, rule):
     keys = ('package_sha256','package_directory','manifest_file_sha256','producer_id',
             'strategy_class','strategy_sha256','prepared_ref')
     frozen = fields(root,{k:rule[k] for k in keys},rule['generated_return_replay_ref'],rule['declared_at'])
     need(all(rule.get(k)==v for k,v in frozen.items()), 'return_replay_rule_changed')
+    arm = rule.get('shadow_arm')
+    check_signing_arm(arm, rule['package_sha256'], frozen['engine'])
+    if arm is not None:
+        package = Path(rule['package_directory']).name
+        signing = S.load(C._safe(root, 'freeze/forward_signing/'+package+'.json'))
+        need(isinstance(signing, dict) and set(signing) == {'unsigned_manifest', 'shadow_arm'}
+             and S.digest(signing['unsigned_manifest']) == rule['package_sha256'] and signing['shadow_arm'] == arm,
+             'return_replay_package_shadow_binding')
 
 
 def paper_round(rule, pair, slot):

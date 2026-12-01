@@ -160,6 +160,44 @@ class RegisteredFeePolicy(unittest.TestCase):
             bind(canonical(dict(plan, start="2026-12-02 00:00:00Z")))
 
 
+    def test_ft11_registered_fee_plan_requires_the_new_engine_in_both_originals(self):
+        from producer.contract_v1 import canonical, sha256
+        scope = dict(start="2026-12-02T00:00:00Z", end="2026-12-03T00:00:00Z",
+                     purpose="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC",
+                     authorization_source="fixture", entry_sizing="VENUE_MINIMUM")
+        pins = {k: sha256(k.encode()) for k in ("strategy.py", "params.json", "config_fragment.json")}
+        row = dict(record_id="a"*64, experiment_id="test", result=dict(parent_paper={"engine":"2026.11"},
+                   pairs=["ETH/USDT:USDT"], execution_cost_sampling=scope))
+        prereg = canonical(row)
+        plan = dict(scope, schema="qf.live.cost-probe-plan.v2", engine="2026.11", experiment_id="test",
+                    origin_trial_record_id=row["record_id"], prereg_sha256=sha256(prereg),
+                    candidate_sha256=sha256(canonical(pins)), pairs=row["result"]["pairs"])
+        query = dict(account_scope=["LIVE","binance","fixture"], reader_source_commit="b"*40)
+        def bind(value, registration):
+            blob = canonical(value)
+            return probe.registered_fee_policy(blob, sha256(blob), registration, pins, query, "research-01")
+        self.assertEqual(bind(plan, prereg)["plan_sha256"],sha256(canonical(plan)))
+        for version, registration in (("2026.10", prereg), ("2026.11", canonical(dict(row, result={
+                k:v for k,v in row["result"].items() if k!="parent_paper"})))):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError,"fee_plan_binding"):
+                bind(dict(plan, engine=version, prereg_sha256=sha256(registration)), registration)
+        legacy = dict(plan, schema="qf.live.cost-probe-plan.v1")
+        legacy.pop("engine")
+        with self.assertRaisesRegex(ValueError,"fee_plan_binding"):
+            bind(legacy, prereg)
+
+    def test_capture_identifies_the_new_independent_official_arm_from_frozen_bytes(self):
+        from producer.node_runtime_v1 import LOCAL_IMAGE, LOCAL_IMAGE_11
+        self.assertEqual(probe.original_paper_engine({}), ("2026.10", LOCAL_IMAGE))
+        transition = dict(engine="2026.11", image=LOCAL_IMAGE_11, scope="NEW_INDEPENDENT_NATIVE_BOOK",
+                          predecessor_freeze="1"*64)
+        self.assertEqual(probe.original_paper_engine({"engine_transition":transition}), ("2026.11", LOCAL_IMAGE_11))
+        for changed in ({"image": LOCAL_IMAGE}, {"engine": "2026.10"}, {"scope": "HOLDOUT"},
+                        {"predecessor_freeze": ""}):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError,"paper_engine_transition"):
+                probe.original_paper_engine({"engine_transition":dict(transition, **changed)})
+
+
 class ParentMembership(unittest.TestCase):
     def setUp(self):
         # The four registered parents omit the interval list. This BNB example
