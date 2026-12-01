@@ -22,6 +22,7 @@ P = original.P
 class PaperProcess(unittest.TestCase):
     entry_side = 'long'
     peer_signal = False
+    forward_engine = '2026.10'
 
     def setUp(self):
         self.reference_fees = self._testMethodName.startswith('test_reference_fee_native_')
@@ -56,9 +57,15 @@ class PaperProcess(unittest.TestCase):
             fee.write_bytes(P.S.canonical(packet))
             observations = P.execution_commission_projection(fee.read_bytes(), f.costs, producer='research-01',
                 account_scope=packet['account_scope'], reader_source_commit=packet['reader_source_commit'], at=stamp(14))
+            runtime_commission = self.reference_fees or self._testMethodName == 'test_current_commission_bridge_required'
+            current_costs = dict(execution_commission_path=str(fee), commission_observations=observations,
+                                 runtime_commission=runtime_commission)
             with patch.object(P.S, 'now', return_value=stamp(14)):
-                prepared = f.prepare(execution_commission_path=fee, commission_observations=observations,
-                    runtime_commission=self.reference_fees or self._testMethodName == 'test_current_commission_bridge_required')
+                if self.forward_engine == '2026.11':
+                    self.forward_config = dict(f.ft11_config(stamp), **current_costs)
+                    prepared = P.prepare(f.root, **self.forward_config)
+                else:
+                    prepared = f.prepare(**current_costs)
         self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared)
         kw = prepared['publish_kwargs']
         meta = kw['outbox_metadata']

@@ -215,7 +215,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
 
 def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge',
                     execution_probe=None, runtime_commission=False, execution_commission_path=None,
-                    registration_identity=None, risk_original_sha256=None):
+                    registration_identity=None, risk_original_sha256=None,
+                    paper_engine=E.LEGACY_CAPTURE_ENGINE):
     """Continue an explicitly selected freeze while the current fee data rolls forward."""
     root = Path(root).absolute()
     E._need(root.resolve() == root, 'prepare_root')
@@ -236,7 +237,7 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
         result = _completed(root, directory, package_version, strategy_class, producer,
                             checkpoint, marker_sha256=marker, allow_expired=signed,
                             registration_identity=registration_identity,
-                            risk_original_sha256=risk_original_sha256)
+                            risk_original_sha256=risk_original_sha256, paper_engine=paper_engine)
     E._need(result is not None, 'prepare_selected_freeze_missing')
     if signed:
         # The publisher must recheck the original signed directory under its own lock.

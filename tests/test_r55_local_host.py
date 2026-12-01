@@ -44,6 +44,11 @@ class LocalHost(unittest.TestCase):
    S.atomic(old_manifest_path,manifest)
    os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(old_manifest_path)
    self.assertEqual(N._local_source_contract(self.root),manifest)
+   unlisted=self.root/'executor/unlisted.py'
+   unlisted.write_text('# outside the signed source plan\n')
+   with self.assertRaisesRegex(ValueError,'local_source_extra_or_missing_files'):
+    N._local_source_contract(self.root)
+   unlisted.unlink()
   observed={'freqtrade':'2026.11'}
   record={'engine_version':'2026.11','actual_engine':observed}
   identity={'engine':'2026.11','engine_manifest_digest':N.LOCAL_ENGINE_11['manifest_digest']}
@@ -51,6 +56,33 @@ class LocalHost(unittest.TestCase):
   for field,value in (('engine','2026.10'),('engine_manifest_digest',N.LOCAL_ENGINE['manifest_digest'])):
    with self.subTest(field=field),self.assertRaisesRegex(ValueError,'local_result_engine_binding'):
     N._check_local_result_engine({'identity':dict(identity,**{field:value})},record,observed)
+
+ def test_signer_requires_the_real_profile_before_the_dependency_or_key_paths(self):
+  for image in (N.LOCAL_IMAGE,N.LOCAL_IMAGE_11):
+   with (self.subTest(image=image),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':image}),
+         patch.object(N,'_inside_local_check'),
+         patch.object(R,'engine_metadata',side_effect=ValueError('local_actual_engine_metadata')) as actual,
+         patch.object(N.sys,'stdin',SimpleNamespace(buffer=SimpleNamespace(read=self.fail)))):
+    with self.assertRaisesRegex(ValueError,'local_actual_engine_metadata'):
+     N._inside_native_resident(self.root,'unused')
+    actual.assert_called_once_with()
+
+ def test_ft11_signer_requires_prospective_publisher_and_pinned_selection(self):
+  import refresh_hub_status as IO
+  config={'paper_engine':'2026.11','paper_shadow':{'selection_id':'a'*64}}
+  with patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':N.LOCAL_IMAGE_11}),patch.object(R,'engine_metadata'):
+   with patch.object(IO,'_native_paper_mount',None,create=True),self.assertRaisesRegex(ValueError,'native_ft11_publisher_not_adopted'):
+    N.native_signer_profile(self.root,forward=config)
+   with patch.object(IO,'_native_paper_mount',return_value=Path('/papers/native_frozen_rounds'),create=True):
+    with self.assertRaisesRegex(ValueError,'native_ft11_publisher_not_adopted'):
+     N.native_signer_profile(self.root,forward=config)
+   with patch.object(IO,'_native_paper_mount',return_value=Path('/paper-trials/native_frozen_rounds'),create=True):
+    self.assertIs(N.native_signer_profile(self.root,forward=config),R)
+    for wrong in ({},dict(config,paper_engine='2026.10'),dict(config,paper_shadow={'package_id':'old'}),
+                  dict(config,paper_shadow={'selection_id':int('1'*64)}),
+                  dict(config,paper_shadow_rollover='true')):
+     with self.subTest(config=wrong),self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
+      N.native_signer_profile(self.root,forward=wrong)
 
  def test_exact_manifest_requires_profile_and_41_products(self):
   manifest=self.fixture();self.assertEqual(N._local_source_contract(self.root),manifest)

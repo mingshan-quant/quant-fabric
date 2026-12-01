@@ -96,7 +96,14 @@ class NativePaperRuntime(unittest.TestCase):
     def test_real_fee_original_at_minimum_quantity(self):
         self._run_round(dynamic_fees=True, minimum=True)
 
-    def _run_round(self, *, dynamic_fees, minimum=False):
+    @unittest.skipUnless(os.environ.get('QF_TEST_FT11_PROSPECTIVE'),
+                         'requires isolated real read-only /paper-trials mount')
+    def test_ft11_prospective_writer_reader_and_test_publication(self):
+        from freqtrade import __version__
+        self.assertEqual(__version__, '2026.11')
+        self._run_round(dynamic_fees=False, prospective=True)
+
+    def _run_round(self, *, dynamic_fees, minimum=False, prospective=False):
         from executor.account_native_client import atomic, h, native_paper_engine
         from executor.account_native_root import NativeAccountRoot
         from executor.daily_probe_ctl import stamp
@@ -111,10 +118,39 @@ class NativePaperRuntime(unittest.TestCase):
 
         case = fixtures.PaperProcess('test_reference_fee_native_eth') if dynamic_fees else fixtures.PaperProcess()
         self.addCleanup(case.doCleanups)
+        if prospective:
+            case.forward_engine = '2026.11'
         case.setUp()
         case.state_root.parent.chmod(0o755)
         mount = Path(os.environ['QF_TEST_PAPER_WRITE']) if dynamic_fees else case.state_root.parent
         shared, experiments = mount/'native_frozen_rounds', mount/'native_ft11_trials'
+        if prospective:
+            from tests.test_nr_selected_shadow import IO, P, S
+            from tests.test_frozen_package_publication import CountedKey
+            from producer import native_paper_host
+
+            writer = Path(os.environ['QF_TEST_FT11_PROSPECTIVE'])
+            experiments = writer/'native_frozen_rounds'
+            self.assertTrue(os.statvfs('/paper-trials').f_flag & os.ST_RDONLY)
+            self.assertTrue(writer.samefile('/paper-trials'))
+            key = CountedKey()
+            core_root = case.f.root
+            public_key = IO.C.public_key_hex(key.public_key())
+            S.atomic(core_root/'handoff/HANDOFF.json', dict(producer_id='research-01', public_key=public_key))
+            forward = core_root/'config/forward_prepare.json'
+            S.atomic(forward, dict(case.forward_config, paper_shadow={'selection_id':'a'*64}))
+            waiting = IO.native_prepare_forward_paper(core_root, signer=key)
+            self.assertEqual(waiting['state'], 'FORWARD_PACKAGE_WAIT_SHADOW', waiting)
+            self.assertEqual(key.calls, 0)
+            view = native_paper_host.selection_view(core_root, S.file_hash(forward))
+            self.assertEqual(view['paper_engine'], engine_version)
+            self.assertEqual(view['prepared_sha256'], S.file_hash(case.prepared))
+            request = core_root/'freeze/forward_signing'/(view['package_id']+'.json')
+            pending = S.load(request)
+            self.assertIsNone(pending['shadow_arm'])
+            case.unsigned = S.canonical(pending['unsigned_manifest'])
+            case.digest = view['package_sha256']
+            self.assertEqual(S.digest(case.unsigned), case.digest)
         for module in (nr_paper_custody, nr_paper_outcome):
             self.enterContext(patch.object(module, 'PAPER_SHARED_STATE', shared))
             self.enterContext(patch.object(module, 'PAPER_EXPERIMENT_STATE', experiments))
@@ -292,7 +328,7 @@ class NativePaperRuntime(unittest.TestCase):
         _, pending = poll(custody=True)
         self.assertEqual(pending, [])
         proof = None
-        if engine_version == '2026.10':
+        if engine_version == '2026.10' or prospective:
             proof = json.loads(ready.read_bytes())
             self.assertEqual(proof['state'], 'RUNNING_KEYLESS_TEST')
             self.assertEqual(proof['control_sha256'], fixtures.P.S.file_hash(control))
@@ -302,6 +338,54 @@ class NativePaperRuntime(unittest.TestCase):
             self.assertEqual((ready.stat().st_uid,ready.stat().st_mode&0o777), (0,0o444))
         else:
             self.assertFalse(ready.exists())
+        if prospective:
+            query = ("import json,os,sys\n"
+                     "from tests.test_nr_selected_shadow import IO\n"
+                     "assert os.getuid() == os.getgid() == 1000\n"
+                     "reading = IO._native_shadow_ready(sys.argv[1].encode(),sys.argv[2],sys.argv[3],paper_engine='2026.11')\n"
+                     "assert reading == json.loads(sys.argv[4]), reading\n")
+            arm = {k:proof[k] for k in ('run_id','public_config_sha256')}
+            subprocess.run([sys.executable,'-B','-c',query,case.unsigned.decode(),case.digest,
+                            receipt['prepared_sha256'],json.dumps(arm)],
+                           user=1000,group=1000,extra_groups=[],check=True,timeout=10)
+            for field, value in (('engine','2026.10'),('run_id','paper-'+case.digest[:32]),
+                                 ('prepared_sha256','b'*64),('exchange_credentials_present',True)):
+                atomic(ready, dict(proof, **{field:value}), mode=0o444)
+                refused = IO.native_prepare_forward_paper(core_root, signer=key)
+                self.assertEqual(refused['state'],'FORWARD_PACKAGE_WAIT_SHADOW',refused)
+                self.assertEqual(key.calls,0)
+            atomic(ready, proof, mode=0o444)
+            publication = IO.native_prepare_forward_paper(core_root, signer=key)
+            self.assertEqual(publication['state'],'FORWARD_PACKAGE_QUEUED',publication)
+            self.assertEqual(key.calls,1)
+            self.assertEqual(S.load(request)['shadow_arm'],arm)
+            self.assertEqual(publication['replay_registration']['status'],'REGISTERED')
+            from executor.intake_v1 import Intake
+            [(_, _, package_zip, manifest)] = IO._native_package_rows(core_root)
+            self.assertTrue(manifest['test'])
+            vault = Intake(case.f.f.root/'isolated_ft11_intake')
+            vault.register('research-01',public_key,manifest,trusted_receipt_sha256='1'*64,receiver='Main')
+            result = vault.package(package_zip.read_bytes())
+            self.assertEqual((result['status'],result['manifest_sha256']),('VERIFIED',case.digest))
+            self.assertFalse(result['checks']['profitability_accepted'])
+            duplicate = dict(result,duplicate=True)
+            self.assertEqual(vault.package(package_zip.read_bytes()),duplicate)
+            from tests.test_r55_feedback_native_mini import Hub, Response
+            receipt_path = '/api/research/package_receipt/research-01/'+case.digest
+            verification = Hub(key)
+
+            class LocalReceipt:
+                def open(_, http_request, timeout):
+                    self.assertEqual(http_request.get_method(),'GET')
+                    self.assertEqual(http_request.full_url,IO.HUB+receipt_path)
+                    envelope = next(v for k,v in http_request.header_items() if k.lower() == 'x-qf-read-envelope')
+                    signed = verification.verify(json.loads(envelope))
+                    self.assertEqual((signed['method'],signed['path'],signed['producer_id']),
+                                     ('GET',receipt_path,'research-01'))
+                    return Response(S.canonical(duplicate))
+
+            self.assertEqual(json.loads(IO.native_signed_get(receipt_path, signer=key,
+                opener_factory=LocalReceipt)),duplicate)
         if dynamic_fees:
             query = ("import json,os,sys\n"
                      "from tests.test_nr_selected_shadow import IO\n"
@@ -493,8 +577,13 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(consumer.db.read_bytes(), original_db)
         self.assertEqual(read_retained_round(case.state_root, **loc), closed)
         self.assertEqual(existing.read_bytes(), b'other engine original')
-        if engine_version == '2026.11':
+        if engine_version == '2026.11' and not prospective:
             self.assertFalse(ready.exists())
+        if prospective:
+            with patch.object(IO,'datetime',wraps=datetime) as reader_clock:
+                reader_clock.now.return_value = expired_at
+                self.assertIsNone(IO._native_shadow_ready(case.unsigned,case.digest,
+                    receipt['prepared_sha256'],paper_engine='2026.11'))
         print('NR_PAPER_SPLIT_ROUND '+json.dumps(dict(
             root_uid=os.geteuid(), worker_uid=1000, worker_pid=worker.pid, package=case.digest,
             plan=plan.stem, event=closed['event']['event_id'], source=closed['source_sha256'],
@@ -502,7 +591,7 @@ class NativePaperRuntime(unittest.TestCase):
             net_profit=closed['round_execution']['net_profit'],
             registry_mode=oct(consumer.db.stat().st_mode&0o777), image=loaded['engine_image'],
             early_wait_verified=early_wait,
-            custody_auto_capture=True, signer_readonly_mount=dynamic_fees,
+            custody_auto_capture=True, signer_readonly_mount=dynamic_fees or prospective,
             reference_fee_archive_verified=dynamic_fees,
             readiness_sha256=fixtures.P.S.file_hash(ready) if proof else None,
             scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
