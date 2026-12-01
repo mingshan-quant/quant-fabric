@@ -1,9 +1,12 @@
 """Original Owner precheck/cache boundary; no Host, key, venue or LIVE action."""
 import ast
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stderr
 from datetime import datetime, timedelta
 import hashlib
 import importlib.util
+from io import BytesIO, StringIO
+import urllib.error
+import urllib.parse
 import json
 from pathlib import Path
 import subprocess
@@ -34,6 +37,80 @@ class OriginalFeeBootstrap(unittest.TestCase):
         self.p={'m':{'source_commit':'a'*40,'commission_source':self.f.policy},
             'D':{'commission_source':self.f.policy,'CommissionProvider':lambda directory,policy:self.f.provider},
             'consumer':NS(directory=self.f.root),'oldrec':self.f.record,'public':{}}
+
+    def registered_fee_fixture(self, failures):
+        # Exercise the real USD-M parser and provider; the HTTPS endpoint alone is synthetic.
+        pairs=['BNB/USDT:USDT','BTC/USDT:USDT','ETH/USDT:USDT','SOL/USDT:USDT']
+        self.f.policy['coverage']['pairs']=pairs
+        self.f.provider.policy['coverage']['pairs']=pairs
+        self.p['m'].update(expected_probe_plan_sha256='b'*64,required_execution_commission_pairs=pairs)
+        self.o._READONLY_BEFORE_POST_META=b'fixture preview validated by before_post_meta'
+        calls=[]
+        real_factory=self.f.provider.reader_factory
+        def factory(*args,**kwargs):
+            reader=real_factory(*args,**kwargs);opener=reader.opener
+            def read(request,timeout):
+                symbol=urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)['symbol'][0]
+                calls.append(symbol)
+                # Distinct observation clocks prove the two independent batches were not combined.
+                if len(calls)==len(pairs)+1:self.f.now+=timedelta(seconds=2)
+                error=failures.get((calls.count(symbol),symbol))
+                if isinstance(error,int):
+                    raise urllib.error.HTTPError(request.full_url,error,'private venue text',
+                        {'Retry-After':'125'},BytesIO(b'{"code":-1003,"msg":"synthetic confidential body"}'))
+                if error is not None:raise ReadError(error)
+                return opener.open(request,timeout)
+            reader.opener=NS(open=read)
+            return reader
+        self.f.provider.reader_factory=factory
+        return calls
+
+    def test_registered_preview_replaces_partial_read_once_and_keeps_second_original_only(self):
+        calls=self.registered_fee_fixture({(1,'SOLUSDT'):502})
+        with redirect_stderr(StringIO()) as diagnostic:
+            result=self.o.current_execution_commission(self.p)
+        row=json.loads(diagnostic.getvalue())
+        self.assertEqual(row['missing'],{'SOL/USDT:USDT':'live_read_http_502'})
+        self.assertEqual((row['attempt'],row['retry']),(1,True))
+        self.assertEqual(calls,['BNBUSDT','BTCUSDT','ETHUSDT','SOLUSDT']*2)
+        original=self.p['_current_fee_capture']
+        self.assertEqual(result['sha256'],hashlib.sha256(original['raw']).hexdigest())
+        stamps=[s['received_at'] for s in json.loads(original['raw'])['original_sources']]
+        self.assertEqual(len(stamps),4);self.assertEqual(set(stamps),{result['observed_at']})
+        self.assertEqual(result['valid_until'],(self.f.now+timedelta(seconds=self.f.policy['max_age_seconds'])).isoformat().replace('+00:00','Z'))
+        self.assertFalse((self.f.root/'live_sources').exists())
+
+    def test_registered_preview_limits_and_redacts_failure_details(self):
+        for first,second,attempts in (
+                (429,None,1),(418,None,1),(401,None,1),(403,None,1),
+                ('live_read_commission_schema',None,1),('SYNTHETIC_PRIVATE_TOKEN',None,1),
+                (502,504,2),(504,429,2)):
+            with self.subTest(first=first,second=second):
+                self.setUp()
+                calls=self.registered_fee_fixture({(1,'BTCUSDT'):first,(2,'SOLUSDT'):second})
+                with redirect_stderr(StringIO()) as diagnostics, self.assertRaisesRegex(
+                        RuntimeError,'^CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING$'):
+                    self.o.current_execution_commission(self.p)
+                rows=[json.loads(line) for line in diagnostics.getvalue().splitlines()]
+                self.assertEqual(len(rows),attempts);self.assertEqual(calls.count('BTCUSDT'),attempts)
+                self.assertFalse(rows[-1]['retry']);self.assertNotIn('SYNTHETIC_PRIVATE',diagnostics.getvalue())
+                self.assertNotIn('signature=',diagnostics.getvalue());self.assertNotIn('confidential',diagnostics.getvalue())
+                self.assertFalse((self.f.root/'live_sources').exists())
+
+    def test_registered_retry_needs_partial_capture_fresh_preview_and_readonly_initial_call(self):
+        for condition in ('total','old-meta','unregistered','publish','explicit-refresh'):
+            with self.subTest(condition=condition):
+                self.setUp()
+                failures={(1,'SOLUSDT'):'live_read_network'}
+                if condition=='total':
+                    failures.update({(1,s):'live_read_network' for s in ('BTCUSDT','ETHUSDT','BNBUSDT')})
+                calls=self.registered_fee_fixture(failures)
+                if condition=='old-meta':del self.o._READONLY_BEFORE_POST_META
+                if condition=='unregistered':del self.p['m']['expected_probe_plan_sha256']
+                exception=ReadError if condition=='total' else RuntimeError
+                with redirect_stderr(StringIO()), self.assertRaises(exception):
+                    self.o.current_execution_commission(self.p,publish=condition=='publish',refresh=condition=='explicit-refresh')
+                self.assertEqual(len(calls),4);self.assertFalse((self.f.root/'live_sources').exists())
 
     def test_unconfigured_historical_metadata_does_not_import_or_read_provider(self):
         p={'m':{},'D':{},'public':{}}
