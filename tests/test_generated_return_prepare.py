@@ -320,6 +320,82 @@ class GeneratedReturnPrepare(unittest.TestCase):
                     self.assertEqual(result.get('commission_refresh_error'), error)
             self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(), renewed)
 
+    def test_registered_fee_wait_resumes_legacy_scope_without_bypassing_transport(self):
+        import base64
+        from datetime import datetime, timedelta
+        from io import BytesIO
+        from urllib.error import HTTPError
+        from unittest.mock import Mock
+        from tests.test_frozen_package_publication import CountedKey
+
+        scope = dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='1'*40)
+        pairs = [symbol+'/USDT:USDT' for symbol in ('BNB','BTC','ETH','SOL')]
+        actor = 'research-01'
+        signer = CountedKey()
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        state = self.root/'state/native_execution_commission.json'
+        at = datetime.fromisoformat('2026-12-01T21:14:16+00:00')
+        prior = dict(state='UNKNOWN_RETAIN_ORIGINALS',error='ValueError',
+                     error_code='generated_return_current_commission_scope',failures=5,
+                     at='2026-12-01T21:08:31.781873Z',next_attempt_epoch=1796160271,
+                     scope_sha256=S.digest(dict(scope=scope, producer_id=actor, template={'registered_rule_pairs':pairs})))
+        rows = []
+        for pair in pairs:
+            body = S.canonical(dict(symbol=pair.split('/')[0]+'USDT',makerCommissionRate='0.0002',takerCommissionRate='0.0005'))
+            rows.append(dict(endpoint='/fapi/v1/commissionRate',received_at='2026-12-01T21:12:12Z',
+                             bytes=len(body),sha256=S.digest(body),body_base64=base64.b64encode(body).decode()))
+        quote = dict(schema_version=1,producer_id=actor,valid_until='2026-12-01T21:22:12Z',original_sources=rows,**scope)
+        def wire(doc):
+            raw=S.canonical(doc)
+            source=dict(state='AVAILABLE',bytes=len(raw),sha256=S.digest(raw),body_base64=base64.b64encode(raw).decode())
+            response=BytesIO(S.canonical(dict(producer_id=actor,execution_commission=source)))
+            response.status=200
+            return response
+        client = Mock()
+        def read(when):
+            with patch.object(H.time,'time',return_value=when.timestamp()), patch.object(H.time,'sleep'), \
+                    patch.object(S,'now',return_value=when.isoformat()):
+                return H._native_execution_commission_inputs(self.root,dict(execution_commission_read=scope),
+                    signer=signer, opener_factory=lambda:client,rule_pairs=pairs)
+        S.atomic(state,prior)
+        client.open.return_value=wire(dict(quote,reader_source_commit='2'*40))
+        with self.assertRaisesRegex(ValueError,'generated_return_current_commission_scope'):
+            read(at)
+        self.assertEqual(S.load(state)['state'],'WAIT_REGISTERED_FEE_ORIGINAL')
+        with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
+            read(at+timedelta(seconds=59))
+        self.assertEqual(client.open.call_count,1)
+        client.open.return_value=wire(dict(quote,original_sources=rows[:-1]))
+        with self.assertRaisesRegex(ValueError,'native_return_fee_packet_incomplete'):
+            read(at+timedelta(seconds=60))
+        self.assertEqual(S.load(state)['next_attempt_epoch'],at.timestamp()+120)
+        client.open.return_value=wire(quote)
+        read(at+timedelta(seconds=120))
+        self.assertEqual(S.load(state)['state'],'RECEIVED')
+        self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(),S.canonical(quote))
+        self.assertEqual(client.open.call_count,3)
+        for error in (HTTPError('fixture',403,'forbidden',{},None), HTTPError('fixture',429,'limited',{},None),
+                      TimeoutError('offline'), ValueError('status_gzip_not_canonical_json')):
+            with self.subTest(error=error):
+                if isinstance(error,HTTPError):
+                    self.addCleanup(error.close)
+                S.atomic(state,prior)
+                client.open.side_effect=error
+                with self.assertRaises(type(error)):
+                    read(at)
+                recorded=S.load(state)
+                self.assertEqual(recorded['state'],'UNKNOWN_RETAIN_ORIGINALS')
+                self.assertEqual(recorded['next_attempt_epoch'],int(at.timestamp()+1920))
+                attempts=client.open.call_count
+                with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
+                    read(at+timedelta(seconds=120))
+                self.assertEqual(client.open.call_count,attempts)
+        S.atomic(state,dict(prior,error_code='native_current_commission_read_actor'))
+        at_before=client.open.call_count
+        with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
+            read(at)
+        self.assertEqual(client.open.call_count,at_before)
+
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64
         self.assert_rejected_before_signing('prepare_return_prereg_pin')
