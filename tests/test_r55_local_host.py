@@ -18,6 +18,11 @@ class LocalHost(unittest.TestCase):
  def fixture(self):
   B.LocalReadiness.runtime(self)
   R.preregister_local(self.root,self.version)
+  manifest=self.source_fixture()
+  for name in('state','records','items','strategies','freeze'):(self.root/name).mkdir(exist_ok=True)
+  self.manifest=manifest;self.evidence=self.root/'records/local-runs/inert-host';self.evidence.mkdir(parents=True)
+  return manifest
+ def source_fixture(self):
   files={}
   for name in N.SOURCE_FILES+N.LOCAL_EXTRAS:
    target=name.removeprefix('core/')if name.startswith('core/')else'dashboard/PIPELINE.md'if name=='PIPELINE.md'else name
@@ -26,12 +31,11 @@ class LocalHost(unittest.TestCase):
   manifest={'source_commit':'1'*40,'source_tag':'r53-mini-r55-inert','files':files,'engine_image':N.LOCAL_IMAGE,'engine_profile':N.LOCAL_ENGINE}
   S.atomic(self.root/'NODE_SOURCE_MANIFEST.json',manifest)
   os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(self.root/'NODE_SOURCE_MANIFEST.json')
+  os.environ['QF_NATIVE_SOURCE_COMMIT']=manifest['source_commit']
   os.environ['QF_NATIVE_SOURCE_TAG']=manifest['source_tag']
-  for name in('state','records','items','strategies','freeze'):(self.root/name).mkdir(exist_ok=True)
-  self.manifest=manifest;self.evidence=self.root/'records/local-runs/inert-host';self.evidence.mkdir(parents=True)
   return manifest
  def test_ft11_source_and_result_require_the_same_official_engine(self):
-  manifest=self.fixture()
+  manifest=self.source_fixture()
   old_manifest_path=self.root/'NODE_SOURCE_MANIFEST.json'
   with patch.dict(os.environ, {'QF_NATIVE_ENGINE_IMAGE': N.LOCAL_IMAGE_11}):
    with self.assertRaisesRegex(ValueError,'local_fixed_source_or_engine'):
