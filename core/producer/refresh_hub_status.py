@@ -556,19 +556,27 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         raise
 
 
-def _native_shadow_ready(manifest, package, prepared_sha256):
-    """Read the two exact Root publications from the existing readonly paper mount."""
+def _native_paper_mount(version):
+    from producer.paper_forward_comparison import PAPER_EXPERIMENT_STATE, PAPER_SHARED_STATE
+
+    return {'2026.10': PAPER_SHARED_STATE, '2026.11': PAPER_EXPERIMENT_STATE}[version]
+
+
+def _native_shadow_ready(manifest, package, prepared_sha256, *, paper_engine='2026.10'):
+    """Read the exact Root publications from the selected readonly paper mount."""
+    from executor.account_native_client import MINI_PAPER_ENGINES, paper_run_id
     from feedback_state import _json
     from producer.freqai_research import _commission_utc
-    from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
-    from producer.paper_forward_comparison import PAPER_SHARED_STATE, _protected_paper_bytes
+    from producer.paper_forward_comparison import _protected_paper_bytes
 
-    root = PAPER_SHARED_STATE
-    base = root/package/package
-    directory = base/'control'
-    run = 'paper-'+package[:32]
     try:
-        if S.digest(manifest) != package or not os.statvfs(root).f_flag & os.ST_RDONLY or directory.resolve() != directory:
+        engine = MINI_PAPER_ENGINES[paper_engine]
+        root = _native_paper_mount(paper_engine)
+        base = root/package/package
+        directory = base/'control'
+        run = paper_run_id(package, paper_engine)
+        if (S.digest(manifest) != package or not os.statvfs(root).f_flag & os.ST_RDONLY
+                or directory.resolve() != directory):
             return None
         for path in (root.parent, root, base.parent, base, directory):
             info = path.stat()
@@ -581,7 +589,7 @@ def _native_shadow_ready(manifest, package, prepared_sha256):
         expected = dict(schema_version=1, state='RUNNING_KEYLESS_TEST', run_id=run,
             package_sha256=package, prepared_sha256=prepared_sha256, public_config_sha256=public,
             control_sha256=S.digest(raw), observed_at=gate['observed_at'], valid_until=gate['valid_until'],
-            engine=LOCAL_ENGINE['version'], engine_image=LOCAL_IMAGE, dry_run=True, exchange_credentials_present=False)
+            engine=paper_engine, engine_image=engine['image'], dry_run=True, exchange_credentials_present=False)
         unsigned = _json(manifest)
         observed, until = map(_commission_utc, (gate['observed_at'], gate['valid_until']))
         now = datetime.now(timezone.utc)
@@ -590,18 +598,23 @@ def _native_shadow_ready(manifest, package, prepared_sha256):
                 or not _commission_utc(unsigned['generated_at']) <= observed <= now < min(until,_commission_utc(unsigned['expires_at']))
                 or (until-observed).total_seconds() > 15):
             return None
+        if paper_engine == '2026.11':
+            account = gate['account_gate']
+            if (gate['new_entries_allowed'] is not True or account['live_enabled'] is not False
+                    or account['scope_run_ids'] != [run]
+                    or json.loads(account['scope']) != ['TEST','binance',run.upper()]):
+                return None
         return dict(run_id=run, public_config_sha256=public)
     except (OSError, ValueError, KeyError, TypeError, OverflowError):
         return None
 
 
-def _unsigned_paper_unstarted(root, package_id):
+def _unsigned_paper_unstarted(root, package_id, *, paper_engine='2026.10'):
     """Read the immutable request and establish absence of any claimed book."""
     import stat
     from forward_paper_prepare import _raw
-    from producer.paper_forward_comparison import PAPER_SHARED_STATE
 
-    shared = PAPER_SHARED_STATE
+    shared = _native_paper_mount(paper_engine)
     try:
         for directory in (shared.parent, shared):
             identity = directory.lstat()
@@ -638,7 +651,7 @@ def _confirmed_paper_manifest(raw, digest, signer):
     return manifest, unsigned
 
 
-def _equal_expiry_running_predecessor(root, selection_id, origin, pending, signer):
+def _equal_expiry_running_predecessor(root, selection_id, origin, pending, signer, **paper_binding):
     """Require a confirmed, currently ready earlier paper of this registration."""
     from forward_paper_prepare import _raw
     from producer.freqai_research import _commission_utc
@@ -678,7 +691,7 @@ def _equal_expiry_running_predecessor(root, selection_id, origin, pending, signe
         manifest, unsigned = _confirmed_paper_manifest(raw, digest, signer)
         if (_commission_utc(manifest['expires_at']) == expiry
                 and _commission_utc(manifest['generated_at']) <= _commission_utc(pending['generated_at'])
-                and _native_shadow_ready(unsigned, digest, prepared) is not None):
+                and _native_shadow_ready(unsigned, digest, prepared, **paper_binding) is not None):
             return manifest['expires_at']
     return None
 
@@ -794,9 +807,12 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 raise ValueError('native_paper_shadow_selection')
         else:
             selection = None
-        if inputs.get('paper_engine') == '2026.11' and (selection is not None or shadow_provider is not None):
-            return dict(report, state='NEEDS_EVIDENCE', missing=['native_forward_ft11_prospective_paper_not_installed'])
+        paper_engine = inputs.get('paper_engine', P.E.LEGACY_CAPTURE_ENGINE)
+        paper_binding = {} if paper_engine == P.E.LEGACY_CAPTURE_ENGINE else {'paper_engine':paper_engine}
         automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
+        if paper_engine == '2026.11' and (shadow_provider is not None
+                or (selection is not None and not automatic_paper_selection)):
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_forward_ft11_root_shadow_required'])
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
@@ -818,7 +834,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
             if marker is not None:
                 def provider(raw_manifest, manifest_sha256):
-                    return _native_shadow_ready(raw_manifest, manifest_sha256, marker)
+                    return _native_shadow_ready(raw_manifest, manifest_sha256, marker, **paper_binding)
             check_shadow = None
             if provider is not None:
                 pairs = json.loads(kw['files']['config_fragment.json'])['pairs']
@@ -854,7 +870,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             receipt = Path(root)/'outbox'/(package_id+'.queued')
             signed_files = (package, package.with_suffix('.zip'), receipt)
             pending = Path(root)/'freeze'/'forward_signing'/(package_id+'.json')
-            fields = ('package_version','strategy_class','execution_probe','runtime_commission','execution_commission_path')
+            fields = ('package_version','strategy_class','execution_probe','runtime_commission',
+                      'execution_commission_path','paper_engine')
             resume_inputs = {key: inputs[key] for key in fields if key in inputs}
             if registration_identity is not None:
                 resume_inputs['registration_identity'] = registration_identity
@@ -888,18 +905,19 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 awaiting_unsigned_paper = (automatic_paper_selection and row is not None
                     and row['status']=='WAIT_SHADOW' and not any(os.path.lexists(file) for file in signed_files))
                 if rollover and awaiting_unsigned_paper:
-                    unstarted = _unsigned_paper_unstarted(root, package_id)
+                    unstarted = _unsigned_paper_unstarted(root, package_id, **paper_binding)
                     if unstarted is None:
                         return report
                     _, origin, _ = P.E._registration(registration_identity)
-                    equal_expiry = _equal_expiry_running_predecessor(root, request_id, origin, unstarted[0], signer)
+                    equal_expiry = _equal_expiry_running_predecessor(
+                        root, request_id, origin, unstarted[0], signer, **paper_binding)
                     if equal_expiry is None:
                         return report
 
                     def confirm_unsigned():
-                        return (_unsigned_paper_unstarted(root, package_id) == unstarted
-                                and _equal_expiry_running_predecessor(root, request_id, origin, unstarted[0], signer)
-                                == equal_expiry)
+                        return (_unsigned_paper_unstarted(root, package_id, **paper_binding) == unstarted
+                                and _equal_expiry_running_predecessor(
+                                    root, request_id, origin, unstarted[0], signer, **paper_binding) == equal_expiry)
                 if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row) and not awaiting_unsigned_paper:
                     return report
                 if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):

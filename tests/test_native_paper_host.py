@@ -24,6 +24,7 @@ class Engine:
     def __init__(self,parent,spec,view,cid=None):
         self.parent,self.spec,self.view=parent,spec,view
         self.cid=cid or '8'*64
+        self.image=host.IMAGE
         self.calls=[];self.ids=[];self.last_object=None;self.count=0;self.lose=None
         self.terminal=None
         self.retirement=None
@@ -46,8 +47,8 @@ class Engine:
                 if 'volume-subpath' in fields:m['VolumeOptions']['Subpath']=fields['volume-subpath']
                 if 'readonly' in raw.split(','):m['ReadOnly']=True
                 mounts.append(m)
-            self.last_object=dict(Id=cid,Image=host.IMAGE,Name='/'+opts('--name')[0],Config=dict(Image=host.IMAGE,User='0:0',WorkingDir=paper.CODE,
-                Entrypoint=[paper.PYTHON],Cmd=args[args.index(host.IMAGE)+1:],Env=['PATH=/bin',*opts('--env')],
+            self.last_object=dict(Id=cid,Image=self.image,Name='/'+opts('--name')[0],Config=dict(Image=self.image,User='0:0',WorkingDir=paper.CODE,
+                Entrypoint=[paper.PYTHON],Cmd=args[args.index(self.image)+1:],Env=['PATH=/bin',*opts('--env')],
                 Labels=dict(x.split('=',1) for x in opts('--label'))),
                 HostConfig=dict(NetworkMode=paper.NETWORK,ReadonlyRootfs=True,Privileged=False,CapDrop=['ALL'],CapAdd=['CAP_'+c for c in opts('--cap-add')],
                     SecurityOpt=['no-new-privileges'],Memory=1024**3,MemorySwap=1024**3,NanoCpus=10**9,PidsLimit=128,
@@ -85,6 +86,35 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.state['native_paper']['reason'],'paper_exact_name_without_host_intent')
         self.assertEqual(self.state['native_history'],{'phase':'old-four-arms'})
         self.assertNotIn('start',[r[0] for r in self.engine.calls])
+    def test_ft11_needs_its_own_readonly_parent_volume_and_scoped_runner(self):
+        self.engine.image=paper.PAPER_FT11_IMAGE
+        self.engine.view=dict(self.view,paper_engine='2026.11')
+        self.mon.image=self.engine.image
+        self.tick()
+        self.assertEqual(self.state['native_paper']['reason'],'paper_parent_experiment_mount')
+        self.assertEqual(self.engine.count,0)
+        mounts=self.parent['HostConfig']['Mounts']
+        for unsafe in (paper.volume('qf-paper','/paper-trials'),
+                       paper.volume('qf-trials','/paper-trials',ro=False),
+                       paper.volume('qf-trials','/paper-trials','subpath')):
+            mounts.append(unsafe)
+            with self.assertRaisesRegex(ValueError,'paper_parent_experiment_mount'):
+                paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,image=self.engine.image,
+                    call=self.engine.call,inspect=self.engine.inspect,state=self.state,
+                    persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+            mounts.pop()
+        mounts.append(paper.volume('qf-trials','/paper-trials'))
+        self.mon=paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,image=self.engine.image,
+            call=self.engine.call,inspect=self.engine.inspect,state=self.state,
+            persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+        self.tick(); self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+        self.assertEqual(self.mon.paper_trials,'qf-trials')
+        output, = (m for m in self.engine.last_object['Mounts'] if m['RW'])
+        self.assertEqual((output['Name'],output['Destination']),
+                         ('qf-trials',paper.PAPER_TRIALS+'/'+self.view['package_sha256']))
+        self.assertTrue(all(m['Name']!='qf-paper' for m in self.engine.last_object['Mounts']))
+
     def test_lost_create_and_start_recover_same_cid_and_known_failure_restarts_same(self):
         self.engine.lose='create';self.tick()
         self.assertEqual(self.state['native_paper']['phase'],'CREATE_INTENT')

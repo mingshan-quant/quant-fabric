@@ -165,10 +165,14 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
         return data
 
     deploy = json.loads(referenced(deploy_ref))
-    # The signed deployment target is frozen separately from this paper engine.
+    # A newer paper engine can still observe a legacy package without giving it new signing eligibility.
+    target_engine = deploy['freqtrade_version']
     _need(deploy['checkpoint_id'] == metadata['checkpoint_id'] and deploy['not_after'] == kw['not_after']
-          and deploy['freqtrade_version'] == LOCAL_ENGINE['version']
+          and target_engine in (LOCAL_ENGINE['version'], paper_engine)
           and deploy['strategy_class'] == manifest['strategy_class'], 'deployment')
+    if paper_engine != LOCAL_ENGINE['version']:
+        _need(json.loads(payload['evidence.json'])['freqtrade_version'] == target_engine,
+              'deployment_paper_evidence_engine')
     chosen = deploy['model_selection']['models']
     _need(set(chosen) == set(pairs) == set(deploy['model_valid_until']), 'model_pairs')
     models = {}

@@ -12,6 +12,8 @@ import time
 ROOT = '/qf/runtime'
 CODE = '/runtime/code'
 PAPERS = '/papers/native_frozen_rounds'
+PAPER_TRIALS = '/paper-trials/native_frozen_rounds'
+PAPER_FT11_IMAGE = 'sha256:0aca0d03bcddab1a767b3e1afb859f8ea27be6b588bdad614997b6dbc99b0f4a'
 NETWORK = 'bridge'
 PYTHON = '/usr/local/bin/python3.14'
 PYTHONPATH = CODE+'/core/producer:'+CODE+':/freqtrade:/home/ftuser/.local/lib/python3.14/site-packages'
@@ -51,6 +53,9 @@ def selection_view(root, config_sha, active_checkpoint=None):
     if digest(config) != config_sha:
         raise ValueError('paper_forward_config_pin')
     config = json.loads(config)
+    engine = config.get('paper_engine','2026.10')
+    if engine not in ('2026.10','2026.11'):
+        raise ValueError('paper_selection_engine')
     selected = config.get('paper_shadow')
     if not isinstance(selected,dict) or set(selected) != {'selection_id'} or not re.fullmatch('[0-9a-f]{64}',selected['selection_id']):
         raise ValueError('paper_fixed_selection_required')
@@ -83,17 +88,23 @@ def selection_view(root, config_sha, active_checkpoint=None):
             raise ValueError('paper_prepared_changed')
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
         return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],
-                    **({'rollover':True} if rollover else {}))
+                    **({'rollover':True} if rollover else {}),
+                    **({'paper_engine':engine} if engine != '2026.10' else {}))
     except FileNotFoundError:
         return None
 
 
-def terminal_view(parent, package, prepared, expiry):
+def terminal_view(parent, package, prepared, expiry, version='2026.10'):
     import json,os,re,stat
     from datetime import datetime
+    from hashlib import sha256
     from pathlib import Path
-    if not all(re.fullmatch('[a-f0-9]{64}',p) for p in (package,prepared)):
+    if not all(re.fullmatch('[a-f0-9]{64}',p) for p in (package,prepared)) or version not in ('2026.10','2026.11'):
         raise ValueError('paper_terminal_identity')
+    run = 'paper-'+package[:32]
+    if version == '2026.11':
+        scope = json.dumps(['MINI_UNSIGNED_PAPER_TEST_V1',version,package],separators=(',',':')).encode()
+        run = 'paper-'+sha256(scope).hexdigest()[:32]
     parent = Path(parent)
     base = parent/package/package/'control'
     try:
@@ -116,7 +127,7 @@ def terminal_view(parent, package, prepared, expiry):
                           'observed_at','snapshot_sha256'}
                 or type(proof['schema_version']) is not int
                 or (proof['schema_version'],proof['state'],proof['run_id'],proof['package_sha256'],proof['prepared_sha256'])
-                   != (1,'EXPIRED_FLAT','paper-'+package[:32],package,prepared)
+                   != (1,'EXPIRED_FLAT',run,package,prepared)
                 or not re.fullmatch('[a-f0-9]{64}',proof['snapshot_sha256'])
                 or datetime.fromisoformat(proof['observed_at'].replace('Z','+00:00'))
                    < datetime.fromisoformat(expiry.replace('Z','+00:00'))):
@@ -126,7 +137,7 @@ def terminal_view(parent, package, prepared, expiry):
         return None
 
 
-def expired_unresolved_view(parent, package, prepared, expiry):
+def expired_unresolved_view(parent, package, prepared, expiry, version='2026.10'):
     """Read the original keyless paper process for custody retirement only."""
     from contextlib import closing
     from datetime import datetime, timezone
@@ -140,21 +151,23 @@ def expired_unresolved_view(parent, package, prepared, expiry):
 
     # The Host has verified this running container's exact pinned code mount.
     sys.path[:0] = ['/runtime/code', '/runtime/code/core/producer']
-    from executor.account_native_client import encoded, h, read_fixed, read_fixed_bytes
+    from executor.account_native_client import encoded, h, paper_run_id, read_fixed, read_fixed_bytes
     from executor.freqtrade_supervisor import collect_native
     from producer.nr_paper_custody import _registry_readonly
     from producer.nr_paper_runtime import _loaded_worker, _selected_worker
     from producer.nr_paper_process import _time
 
-    if not all(re.fullmatch('[a-f0-9]{64}', value) for value in (package, prepared)):
+    if (not all(re.fullmatch('[a-f0-9]{64}', value) for value in (package, prepared))
+            or version not in ('2026.10','2026.11')):
         raise ValueError('paper_retirement_identity')
     root = Path(parent)/package
     base = root/package
-    run = 'paper-'+package[:32]
+    run = paper_run_id(package,version)
     binding = read_fixed(base/'input/binding.json', 0, limit=32000)
     staged = read_fixed(base/'input/staged.json', 0)
     scope = binding['account_gate_scope']
     if ((binding['run_id'], binding['package_sha256'], binding['mode']) != (run,package,'DRYRUN')
+            or binding.get('freqtrade_version_required','2026.10') != version
             or scope['environment'] != 'TEST' or scope['live_enabled'] is not False
             or (staged['run_id'],staged['package_sha256'],staged['prepared_sha256']) != (run,package,prepared)
             or _time(binding['expires_at']) != _time(expiry) or _time(staged['expires_at']) != _time(expiry)
@@ -321,9 +334,25 @@ class Monitor:
         need(row['Type']=='volume' and row.get('ReadOnly') is True and not row.get('VolumeOptions',{}).get('Subpath'),
              'paper_parent_signer_mount')
         self.papers = row['Source']
-        need(config['code_volume'] not in {self.data,self.papers,mounts[ROOT]['Source']}
-             and config['policy_volume'] not in {self.data,self.papers},'paper_separate_code_policy')
+        trials = mounts.get('/paper-trials')
+        self.paper_trials = None
+        if trials is not None:
+            need(trials['Type']=='volume' and trials.get('ReadOnly') is True
+                 and not trials.get('VolumeOptions',{}).get('Subpath')
+                 and trials['Source'] not in {self.data,self.papers,mounts[ROOT]['Source']},
+                 'paper_parent_experiment_mount')
+            self.paper_trials = trials['Source']
+        need(config['code_volume'] not in {self.data,self.papers,self.paper_trials,mounts[ROOT]['Source']}
+             and config['policy_volume'] not in {self.data,self.papers,self.paper_trials},'paper_separate_code_policy')
         self.static = [volume(config['code_volume'],CODE),volume(config['policy_volume'],'/input/policy.json','policy.json')]
+
+    def paper_storage(self, view):
+        version = view.get('paper_engine','2026.10')
+        if version == '2026.10':
+            return PAPERS, self.papers, []
+        need(version == '2026.11' and self.image == PAPER_FT11_IMAGE and self.paper_trials is not None,
+             'paper_parent_experiment_mount')
+        return PAPER_TRIALS, self.paper_trials, [version]
 
     def save(self, slot, **changes):
         previous = self.state.get(slot, {})
@@ -399,8 +428,9 @@ class Monitor:
         return result.stdout
 
     def expiry_proof(self, view):
+        study, _, version = self.paper_storage(view)
         return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-            self.terminal,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
+            self.terminal,study,view['package_sha256'],view['prepared_sha256'],view['expires_at'],*version]))
 
     def retire_expired_unresolved(self, slot, view, cid, local, status, expired):
         pending = local.get('phase') == 'RETIRE_UNRESOLVED_INTENT'
@@ -421,8 +451,9 @@ class Monitor:
                 return True
         if not expired or status['Status']!='running' or not status['Running']:
             return pending
+        study, _, version = self.paper_storage(view)
         proof = json.loads(self.checked(['exec','--user','0:0',cid,PYTHON,'-I','-B','-c',
-            self.retirement_reader,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
+            self.retirement_reader,study,view['package_sha256'],view['prepared_sha256'],view['expires_at'],*version]))
         if proof is None:
             return pending
         need((proof['state'],proof['package_sha256'],proof['prepared_sha256']) ==
@@ -467,10 +498,11 @@ class Monitor:
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
         name = 'qf-mini-nr-paper-'+package
         d = self.spec
+        study, paper_volume, _ = self.paper_storage(view)
         directory = 'runtime/freeze/forward/'+view['origin_trial_record_id']+'-'+view['checkpoint_id']
         rows = self.static+[volume(self.data,'/input/request.json','runtime/freeze/forward_signing/'+view['package_id']+'.json'),
             volume(self.data,'/input/prepared',directory),volume(self.data,'/tariff','runtime/state/paper_execution_commission'),
-            volume(self.papers,PAPERS+'/'+package,'native_frozen_rounds/'+package,False)]
+            volume(paper_volume,study+'/'+package,'native_frozen_rounds/'+package,False)]
         cmd = ['-B','-m','producer.nr_paper_custody','--request','/input/request.json','--prepared','/input/prepared/PREPARED.json',
                '--paper-policy','/input/policy.json','--prepared-sha256',view['prepared_sha256'],
                '--paper-policy-sha256',d['policy_sha256'],'--source-commit',d['source_commit']]
@@ -489,7 +521,7 @@ class Monitor:
                     self.save(slot, observation='EXPIRED_NO_NEW_BOOK')
                 return
             self.save(slot, view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
-            self.prepare_directory(package)
+            self.prepare_directory(package,paper_volume)
             args = ['create','--pull','never','--name',name,'--platform','linux/arm64','--network',NETWORK,
                 '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--memory','1g','--memory-swap','1g','--cpus','1','--pids-limit','128','--restart','no','--workdir',CODE,
@@ -543,7 +575,7 @@ class Monitor:
         tries=0 if phase=='RUNNING' and status['ExitCode']==0 and not expired else local.get('start_attempts',0)
         need(tries<4,'paper_same_container_restart_budget')
         if ids:
-            self.prepare_directory(package)
+            self.prepare_directory(package,paper_volume)
         self.save(slot, view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
                   prior_daemon_error_sha256=error_sha,start_command_failed=False,start_attempts=tries+1,
                   expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
@@ -556,8 +588,8 @@ class Monitor:
             # Read the same Docker identity before allowing a bounded retry.
             self.save(slot, start_command_failed=True,observation='START_RETURNED_ERROR_AWAIT_INSPECT')
 
-    def prepare_directory(self,package):
-        mounts=self.static+[volume(self.papers,'/output','native_frozen_rounds',False)]
+    def prepare_directory(self,package,paper_volume):
+        mounts=self.static+[volume(paper_volume,'/output','native_frozen_rounds',False)]
         result=self.call(['run','--rm','--pull','never','--platform','linux/arm64','--network','none',
             '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
             '--memory','64m','--cpus','0.25','--pids-limit','16','--cap-add','DAC_OVERRIDE','--entrypoint',PYTHON,

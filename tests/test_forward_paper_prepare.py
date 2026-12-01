@@ -815,13 +815,7 @@ class ForwardPrepare(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'native_forward_package_checkpoint_binding'):
             IO._native_package_rows(self.root)
 
-    def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
-        import pack_new
-        import refresh_hub_status as IO
-        from datetime import datetime
-        from executor import intake_v1 as intake
-        from tests.test_frozen_package_publication import CountedKey
-
+    def ft11_config(self, stamp=stamp, *, check_rejections=False):
         f = self.f
         experiment, baseline = 'FT11_FORWARD', 'FT11_BASELINE'
         original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
@@ -845,64 +839,89 @@ class ForwardPrepare(unittest.TestCase):
         f.write(f.public.name, dict(json.loads(f.public.read_bytes()), **bindings))
         f.write(f.history.name, dict(observations=[dict(f.snapshot(i), **bindings) for i in range(13)]))
         self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_missing'])
+        if check_rejections:
+            self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_missing'])
         for arm, db in f.writers.items():
             db.execute('CREATE TABLE "KeyValueStore"(key TEXT, string_value TEXT)')
             db.execute('INSERT INTO "KeyValueStore" VALUES(?,?)', (P.E.FORWARD_CAPTURE_WRITER_KEY,
                        P.E.forward_capture_writer(comparison['record_id'], arm)))
             db.commit()
-        model_db = f.writers[P.E.ARMS[0]]
-        model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
-                         (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[1]),))
-        model_db.commit()
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_changed'])
-        model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
-                         (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[0]),))
-        model_db.commit()
-        with patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.10')):
-            self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_reader_engine'])
+        if check_rejections:
+            model_db = f.writers[P.E.ARMS[0]]
+            model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
+                             (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[1]),))
+            model_db.commit()
+            self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_changed'])
+            model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
+                             (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[0]),))
+            model_db.commit()
+            with patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.10')):
+                self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_reader_engine'])
         try:
             from freqtrade import __version__
         except ImportError:
             __version__ = None
         if __version__ != '2026.11':
             self.enterContext(patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.11')))
-        wrong_end = f.write('ft10_end.json', dict(f.snapshot(12), **dict(bindings, native_engine='2026.10')))
-        self.assertEqual(P.E.read_plan(**dict(inputs, end_path=wrong_end))['missing'],
-                         ['forward_capture_engine_binding'])
+        if check_rejections:
+            wrong_end = f.write('ft10_end.json', dict(f.snapshot(12), **dict(bindings, native_engine='2026.10')))
+            self.assertEqual(P.E.read_plan(**dict(inputs, end_path=wrong_end))['missing'],
+                             ['forward_capture_engine_binding'])
         analysis = P.E.read_plan(**inputs)
         self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
         self.assertEqual(analysis['paper_engine'], dict(capture='2026.11', reader_sdk='2026.11'))
         path = f.write('ft11_analysis.json', dict(analysis, as_of=stamp(12)))
         selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
-        self.assertEqual(self.prepare(analysis_path=path, eligibility_inputs=inputs,
-            model_selection=selection)['missing'], ['prepare_paper_engine_analysis'])
+        if check_rejections:
+            self.assertEqual(self.prepare(analysis_path=path, eligibility_inputs=inputs,
+                model_selection=selection)['missing'], ['prepare_paper_engine_analysis'])
+        return dict(analysis_path=str(path), eligibility_inputs={k:str(v) if isinstance(v,Path) else v
+                    for k,v in inputs.items()}, model_selection=selection, commission_observations=self.costs,
+                    package_version='TEST_FORWARD', paper_engine='2026.11')
+
+    def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
+        from datetime import datetime
+        import pack_new
+        import refresh_hub_status as IO
+        from executor import intake_v1 as intake
+        from tests.test_frozen_package_publication import CountedKey
 
         key = CountedKey()
         public = IO.C.public_key_hex(key.public_key())
         P.S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01', public_key=public))
-        cfg = dict(analysis_path=str(path), eligibility_inputs={k:str(v) if isinstance(v,Path) else v
-                   for k,v in inputs.items()}, model_selection=selection, commission_observations=self.costs,
-                   package_version='TEST_FORWARD', paper_engine='2026.11')
-        config = self.root/'config/forward_prepare.json'
-        P.S.atomic(config, dict(cfg, paper_shadow={'selection_id':'f'*64}))
-        refused = IO.native_prepare_forward_paper(self.root, signer=key)
-        self.assertEqual(refused['state'], 'NEEDS_EVIDENCE')
-        self.assertEqual(refused['missing'], ['native_forward_ft11_prospective_paper_not_installed'])
-        self.assertEqual(key.calls, 0)
-        P.S.atomic(config, cfg)
+        selection_id = 'f'*64
+        cfg = self.ft11_config(check_rejections=True)
+        P.S.atomic(self.root/'config/forward_prepare.json', dict(cfg, paper_shadow={'selection_id':selection_id}))
 
         class Clock(datetime):
             @classmethod
             def now(cls, tz=None):
                 return P.E._time(stamp(12))
 
-        with patch.object(pack_new, 'datetime', Clock):
-            first = IO.native_prepare_forward_paper(self.root, signer=key)
-            again = IO.native_prepare_forward_paper(self.root, signer=key)
+        with patch.object(IO,'datetime',Clock), patch.object(pack_new,'datetime',Clock):
+            waiting = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(waiting['state'], 'FORWARD_PACKAGE_WAIT_SHADOW', waiting)
+            self.assertEqual(waiting['missing'], ['independent_pre_sign_paper_arm'])
+            self.assertEqual(key.calls, 0)
+            self.assertFalse((self.root/'packages'/waiting['package_id']).exists())
+            refused = IO.native_prepare_forward_paper(self.root, signer=key,
+                shadow_provider=lambda *args: self.fail('unexpected provider'))
+            self.assertEqual(refused['missing'], ['native_forward_ft11_root_shadow_required'])
+            selection = P.S.load(self.root/'state/native_paper_selections'/(selection_id+'.json'))
+            original = P.S.load(self.root/'freeze/forward_signing'/(waiting['package_id']+'.json'))
+            manifest = P.S.canonical(original['unsigned_manifest'])
+            digest = P.S.digest(manifest)
+            from executor.account_native_client import paper_run_id
+            arm = dict(run_id=paper_run_id(digest,'2026.11'), public_config_sha256='a'*64)
+            with patch.object(IO,'_native_shadow_ready',return_value=arm) as ready:
+                first = IO.native_prepare_forward_paper(self.root, signer=key)
+                ready.assert_called_once_with(manifest,digest,selection['prepared_sha256'],paper_engine='2026.11')
+            with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('duplicate signing')):
+                again = IO.native_prepare_forward_paper(self.root, signer=key)
         self.assertEqual(first['state'], 'FORWARD_PACKAGE_QUEUED', first)
         self.assertEqual(again['package_id'], first['package_id'])
         self.assertEqual(key.calls, 1)
+        self.assertEqual(P.S.load(self.root/'freeze/forward_signing'/(first['package_id']+'.json'))['shadow_arm'],arm)
         [(outbox, row, archive, manifest)] = IO._native_package_rows(self.root)
         raw = archive.read_bytes()
         _, files = intake.unpack(raw)
@@ -911,7 +930,7 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(evidence['formal_qualification'], 'NOT_GRANTED')
         validate = intake.validate_manifest
         with patch.object(intake, 'validate_manifest', side_effect=lambda m: validate(m, now=Clock.now())):
-            store = intake.Intake(f.root/'ft11-isolated-intake')
+            store = intake.Intake(self.f.root/'ft11-isolated-intake')
             store.register('research-01', public, manifest, trusted_receipt_sha256='1'*64, receiver='Main')
             receipt = store.package(raw)
             self.assertEqual(receipt['status'], 'VERIFIED')
