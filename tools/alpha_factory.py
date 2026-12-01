@@ -646,14 +646,19 @@ class Panel:
         return val
 
 
-def _books(S, valid, q, min_n):
-    """vec_panel_screen.book over (..., P, N) scores at once: long/short masks, booked (..., P), k (P,)."""
-    N = S.shape[-1]
+def _book_layout(S, valid, q, min_n):
     n = valid.sum(-1)
     k = np.maximum(1, np.floor(n * q).astype(np.int64))
     hi = np.where(valid, S, -np.inf).max(-1)
     lo = np.where(valid, S, np.inf).min(-1)
     booked = (n >= max(min_n, 2)) & (2 * k <= n) & (hi != lo)
+    return n, k, booked
+
+
+def _books(S, valid, q, min_n):
+    """vec_panel_screen.book over (..., P, N) scores at once: long/short masks, booked (..., P), k (P,)."""
+    _, k, booked = _book_layout(S, valid, q, min_n)
+    N = S.shape[-1]
     idx = np.broadcast_to(np.arange(N), S.shape)
     order = np.argsort(np.where(valid, -S, np.inf), -1, kind="stable")   # stable = lowest column on ties
     rank = np.empty(S.shape, np.int64)
@@ -664,6 +669,29 @@ def _books(S, valid, q, min_n):
     shorts = valid & ~longs & (rank < k[:, None])
     m = booked[..., None]
     return longs & m, shorts & m, booked, k
+
+
+def _null_book_cutoffs(S, valid, q, min_n):
+    """One set of score cutoffs for every relabelling of the same eligible scores."""
+    n, k, booked = _book_layout(S, valid, q, min_n)
+    ordered = np.sort(np.where(valid, S, np.inf), axis=-1)
+    lower = np.take_along_axis(ordered, np.minimum(k - 1, S.shape[-1] - 1)[:, None], -1)
+    upper = np.take_along_axis(ordered, np.maximum(n - k, 0)[:, None], -1)
+    long_ties = k[:, None] - (valid & (S > upper)).sum(-1, keepdims=True)
+    short_ties = k[:, None] - (valid & (S < lower)).sum(-1, keepdims=True)
+    return lower, upper, long_ties, short_ties, booked, k
+
+
+def _null_books(S, valid, cutoffs):
+    """Apply the same stable column tie-break as _books, allocating longs first."""
+    lower, upper, long_ties, short_ties, booked, k = cutoffs
+    at_upper = valid & (S == upper)
+    longs = (valid & (S > upper)) | (at_upper & (np.cumsum(at_upper, axis=-1) <= long_ties))
+    remaining = valid & ~longs
+    at_lower = remaining & (S == lower)
+    shorts = (remaining & (S < lower)) | (at_lower & (np.cumsum(at_lower, axis=-1) <= short_ties))
+    mask = np.broadcast_to(booked, S.shape[:-1])
+    return longs & mask[..., None], shorts & mask[..., None], mask, k
 
 
 def _relabel(S, valid, kr):
@@ -845,11 +873,17 @@ class Book:
         res["can_stop"] = not funding_checks.any() and not (booked & uncertain.any(-1)).any()
         return res
 
-    def run(self, S, kr=None):
+    def null_cutoffs(self, S):
+        return _null_book_cutoffs(S, self.ok & np.isfinite(S), self.q, self.min_n)
+
+    def run(self, S, kr=None, *, null_cutoffs=None):
         """S: (P, N) scores at self.rows; kr: (D, P, N) key ranks for D relabelled draws, or None."""
         valid = self.ok & np.isfinite(S)
         Z = S[None] if kr is None else _relabel(S, valid, kr)
-        longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
+        if null_cutoffs is None:
+            longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
+        else:
+            longs, shorts, booked, k = _null_books(Z, valid, null_cutoffs)
         if self.fees == V.TURNOVER:
             return self._turnover(valid, longs, shorts, booked[0], k)
         liq = shorts & self.liq
@@ -958,6 +992,7 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
     if any(r["net_usdt"] is None for r in rows) or best is None or draws < 1:
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0, draws_computed=0)
     can_stop = early_not and all(c["can_stop"] for c in coords)          # False once a short can liquidate
+    planned = [(c, c["book"].null_cutoffs(c["S"])) for c in coords]
     h, pairs, b0, step = 0, [], 0, 4
     while b0 < draws:
         b1 = min(draws, b0 + step)
@@ -965,8 +1000,8 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
         fam_max = np.full(b1 - b0, -np.inf)
         fam_high = np.full(b1 - b0, -np.inf)
         fam_unknown = np.zeros(b1 - b0, bool)
-        for c in coords:
-            res = c["book"].run(c["S"], kr[:, c["pos"]])
+        for c, cutoffs in planned:
+            res = c["book"].run(c["S"], kr[:, c["pos"]], null_cutoffs=cutoffs)
             done = ~res["incomplete"] & (res["periods"] > 0)
             fam_unknown |= res["incomplete"]
             fam_max = np.where(done, np.maximum(fam_max, np.where(done, res["net"], -np.inf)), fam_max)
