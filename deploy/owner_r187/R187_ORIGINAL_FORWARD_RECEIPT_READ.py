@@ -113,6 +113,10 @@ def read_rows(root, before, paper_config_sha256=None):
                 prepared_ref = {'sha256': selected['prepared_sha256'],
                     'path': 'freeze/forward/'+selected['origin_trial_record_id']+'-'+selected['checkpoint_id']+'/PREPARED.json'}
                 if 'registered_plan_sha256' in selected:
+                    # The official image's isolated Python omits both its Freqtrade
+                    # checkout and user-site dependencies. Use the resident's fixed
+                    # image paths for the same independent strategy reconstruction.
+                    sys.path.extend(['/freqtrade', '/home/ftuser/.local/lib/python3.14/site-packages'])
                     import generated_return_replay as replay
                     prepared_ref['path']='freeze/forward/return-'+selected['checkpoint_id']+'/PREPARED.json'
                     if (not rule or rule.get('rule')!=replay.KIND or rule.get('engine')!='2026.11'

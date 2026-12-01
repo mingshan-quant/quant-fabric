@@ -213,10 +213,35 @@ class RegisteredPaper(unittest.TestCase):
         record=dict(financial,rule=replay.KIND,package_sha256=self.digest,manifest_file_sha256=pin(manifest),
                     prepared_ref={'sha256':selected['prepared_sha256'],'path':self.prepared.relative_to(root).as_posix()},
                     producer_id='research-01',strategy_class=signed['strategy_class'],strategy_sha256=signed['files']['strategy.py']['sha256'],
-                    package_directory=package.relative_to(root).as_posix(),generated_return_replay_ref={},
+                    package_directory=package.relative_to(root).as_posix(),generated_return_replay_ref={
+                        'path':self.replay.relative_to(root).as_posix(),'bytes':self.replay.stat().st_size,
+                        'sha256':P.core.file_hash(self.replay)},
                     declared_at=signed['generated_at'],after_cursor=0,shadow_arm=arm)
         rr_path=root/'freeze/feedback_replay_rules'/(self.digest+'.json');rr_path.parent.mkdir(exist_ok=True)
         rr_path.write_bytes(P.core.canonical(dict(record,registration_sha256=P.core.digest(record))))
+        # A fresh -I interpreter must reconstruct the original strategy before
+        # checking PREPARED. A parent process with Freqtrade imported hides this gap.
+        isolated = '''
+import runpy, sys
+from pathlib import Path
+reader, root, config_sha = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+repo = reader.parents[2]
+sys.path[:0] = [str(repo), str(repo/'core/producer')]
+guest = {'__name__':'isolated_receipt_reader'}
+exec(runpy.run_path(str(reader))['READ'],guest)
+guest['read_rows'](root, [], config_sha)
+'''
+        prepared_bytes=self.prepared.read_bytes()
+        self.prepared.write_bytes(prepared_bytes+b'\n')
+        try:
+            probe=subprocess.run([sys.executable,'-I','-B','-c',isolated,
+                                  str(ops/'R187_ORIGINAL_FORWARD_RECEIPT_READ.py'),str(root),pin(cfg.read_bytes())],
+                                 capture_output=True,text=True,timeout=30)
+            self.assertNotEqual(probe.returncode,0)
+            self.assertEqual(probe.stderr.strip().splitlines()[-1],
+                             'ValueError: return_replay_prepared_changed',probe.stderr)
+        finally:
+            self.prepared.write_bytes(prepared_bytes)
         with patch.object(replay,'fields',return_value=financial)as recalc:
             read=guest['read_rows'](root,[],pin(cfg.read_bytes()))
             self.assertEqual([x['digest']for x in read['rows']],[self.digest]);recalc.assert_called_once()
