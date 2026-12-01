@@ -375,23 +375,34 @@ class Grammar:
         fam, dep = family[t["fs"][codes // 2], codes % 2], t["dep"][codes // 2]
         self.lists = {(f, k): codes[(fam == i) & (dep == k)]
                       for i, f in enumerate(A.ALL_FAMILIES) for k in range(self.max_depth + 1)}
+        self.field_lists = {}
 
     # ---- the stable order
 
-    def count(self, family=None, max_depth=None):
+    def _codes(self, family, depth, required_field):
+        codes = self.lists[family, depth]
+        if required_field is None:
+            return codes
+        key = family, depth, required_field
+        if key not in self.field_lists:
+            bit = 1 << self.fields.index(required_field)
+            self.field_lists[key] = codes[(self.t["fs"][codes // 2] & bit) != 0]
+        return self.field_lists[key]
+
+    def count(self, family=None, max_depth=None, *, required_field=None):
         top = self.max_depth if max_depth is None else int(max_depth)
-        return sum(len(v) for (f, k), v in self.lists.items() if k <= top and family in (None, f))
+        return sum(len(self._codes(f, k, required_field)) for f, k in self.lists if k <= top and family in (None, f))
 
     def counts(self):
         return {f: {str(k): len(self.lists[f, k]) for k in range(self.max_depth + 1)} for f in self.families}
 
-    def take(self, family, start, stop):
+    def take(self, family, start, stop, *, required_field=None):
         """Alpha values at positions [start, stop) of the family's sequence (depth-major, strided)."""
         if family not in A.ALL_FAMILIES:
             raise ValueError("alpha_grammar_family:" + str(family))
         out, base = [], 0
         for k in range(self.max_depth + 1):
-            codes = self.lists[family, k]
+            codes = self._codes(family, k, required_field)
             n = len(codes)
             s = _stride(n) if n else 0
             for p in range(max(start, base) - base, min(stop, base + n) - base):
@@ -411,16 +422,16 @@ def grammar(max_depth=3, max_lookback_hours=744, fields=None, windows=None, incl
                     None if windows is None else tuple(sorted(windows)), bool(include_templates))
 
 
-def count(family=None, max_depth=3, **options):
+def count(family=None, max_depth=3, *, required_field=None, **options):
     """Exact number of expressions of a family (of all families when None) up to max_depth."""
-    return grammar(max_depth, **options).count(family)
+    return grammar(max_depth, **options).count(family, required_field=required_field)
 
 
-def shard(family, index, size=100, max_depth=3, **options):
+def shard(family, index, size=100, max_depth=3, *, required_field=None, **options):
     """The index-th block of `size` expressions of a family; shorter, then empty, once the family is exhausted."""
     if index < 0 or size < 1:
         raise ValueError("alpha_grammar_shard_range")
-    return grammar(max_depth, **options).take(family, index * size, (index + 1) * size)
+    return grammar(max_depth, **options).take(family, index * size, (index + 1) * size, required_field=required_field)
 
 
 def expressions(max_depth=3, family=None, **options):

@@ -67,6 +67,7 @@ from producer import pit_history as P  # noqa: E402
 
 HOUR = 3_600_000
 EXTRAS = ("high", "low", "quote_volume", "count", "taker_quote")       # kline columns 2, 3, 7, 8, 10
+RANGE_COLUMNS, ACTIVITY_COLUMNS = EXTRAS[:2], EXTRAS[:4]
 
 
 def extras_problem(high=None, low=None, quote_volume=None, count=None, taker_quote=None):
@@ -101,7 +102,7 @@ def extras_problem(high=None, low=None, quote_volume=None, count=None, taker_quo
 
 
 def _contract(more, symbol, rows=slice(None), col=slice(None)):
-    problem = extras_problem(**{name: more[name][rows, col] for name in EXTRAS})
+    problem = extras_problem(**{name: array[rows, col] for name, array in more.items()})
     if problem:
         raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
 
@@ -117,23 +118,31 @@ def exact_extras(symbol, high, low, quote_volume, count, taker_quote):
     volume one unit in the 17th digit above the bar's quote volume are refused, though float would make
     them look whole or equal (Main 6118828762). An exact tie and a whole count pass.
     """
+    return _exact_columns(symbol, (high, low, quote_volume, count, taker_quote))
+
+
+def _exact_columns(symbol, raw):
+    """Check the original decimal values for the selected price, activity or full flow columns."""
     try:
-        values = tuple(Decimal(str(v)) for v in (high, low, quote_volume, count, taker_quote))
+        values = tuple(Decimal(str(v)) for v in raw)
     except (InvalidOperation, TypeError, ValueError) as error:
         raise ValueError("panel_extras_values:" + symbol) from error
     if not all(v.is_finite() and v >= 0 for v in values):
         raise ValueError("panel_extras_values:" + symbol)
-    h, l, quote, n, taker = values
-    problem = ("nonpositive_price:high" if h == 0 else "nonpositive_price:low" if l == 0 else
-               "low_above_high" if l > h else "count_not_integer" if n != n.to_integral_value() else
-               "taker_above_quote_volume" if taker > quote else
-               "volume_without_trades" if n == 0 and quote > 0 else None)
+    high, low = values[:2]
+    problem = ("nonpositive_price:high" if high == 0 else "nonpositive_price:low" if low == 0
+               else "low_above_high" if low > high else None)
+    if not problem and len(values) >= 4:
+        quote, count = values[2:4]
+        problem = ("count_not_integer" if count != count.to_integral_value()
+                   else "taker_above_quote_volume" if len(values) == 5 and values[4] > quote
+                   else "volume_without_trades" if count == 0 and quote > 0 else None)
     if problem:
         raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
     return tuple(float(v) for v in values)
 
 
-def _flow(symbol, tasks, lo, hi):
+def _flow(symbol, tasks, lo, hi, extra_columns):
     """Per open time in [lo, hi): (quote volume, trades, taker-buy quote volume), the columns the selected
     rows drop, from the pinned archive each ACQUIRED task was decoded from, over the rows that task selects.
 
@@ -141,6 +150,7 @@ def _flow(symbol, tasks, lo, hi):
     window must not change the window's result); the archive itself is still pinned whole by its checksum.
     """
     out = {}
+    indices = (2, 3, 7, 8, 10)[:len(extra_columns)]
     for task in tasks:
         if task["state"] != "ACQUIRED":
             continue
@@ -153,7 +163,7 @@ def _flow(symbol, tasks, lo, hi):
             stamp = int(columns[0])
             if not (task["start_ms"] <= stamp < task["end_ms"] and lo <= stamp < hi):
                 continue
-            values = exact_extras(symbol, *(columns[i] for i in (2, 3, 7, 8, 10)))[2:]
+            values = _exact_columns(symbol, (columns[i] for i in indices))[2:]
             if out.setdefault(stamp, values) != values:
                 raise ValueError("panel_overlap_conflict:" + symbol + ":klines")
     return out
@@ -325,7 +335,12 @@ def _exact_marks(pages, symbol, lo, hi, archived_rates):
     return marks
 
 
-def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settlements=None, extras=False):
+def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settlements=None, extras=False,
+         extra_columns=()):
+    """Append only the requested kline columns, or all five with the original extras=True."""
+    if extra_columns not in ((), RANGE_COLUMNS, ACTIVITY_COLUMNS) or extras and extra_columns:
+        raise ValueError("panel_extras_conflicting_selection")
+    columns = EXTRAS if extras else extra_columns
     state = P.load_manifest(root)
     cfg = state["config"]
     lo, hi = _window(start or cfg["start"], end or cfg["end"], reserved)
@@ -363,6 +378,8 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
             for task in by.get((sym, kind), []):
                 for row in _rows(task) or ():
                     stamp = int(row[0])
+                    if columns == RANGE_COLUMNS and kind == "klines" and lo <= stamp < hi:
+                        _exact_columns(sym, row[2:4])
                     vals = tuple(float(x) for x in row[1:6])
                     if stamp in hours and hours[stamp] != vals:
                         raise ValueError("panel_overlap_conflict:" + sym + ":" + kind)
@@ -378,19 +395,21 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
     qvol = np.full((T, N), np.nan)
     funding = []
     cost_known = np.zeros((T, N), dtype=bool)
-    more = {name: np.full((T, N), np.nan) for name in EXTRAS} if extras else None
+    more = {name: np.full((T, N), np.nan) for name in columns}
     for j, (sym, grid) in enumerate(cols):
-        flow = _flow(sym, by.get((sym, "klines"), []), lo, hi) if extras else None
+        flow = _flow(sym, by.get((sym, "klines"), []), lo, hi, columns) if len(columns) > 2 else None
         for stamp, (o, high, low, c, vol) in grid["klines"].items():
             i = (stamp - lo) // HOUR
             if 0 <= i < T:
                 opn[i, j], close[i, j], qvol[i, j] = o, c, vol * c
+                if more:
+                    more["high"][i, j], more["low"][i, j] = high, low
                 if flow is not None:
                     if stamp not in flow:
                         raise ValueError("panel_extras_missing:" + sym)
-                    for name, value in zip(EXTRAS, (high, low) + flow[stamp]):
+                    for name, value in zip(columns[2:], flow[stamp]):
                         more[name][i, j] = value
-        if flow is not None:
+        if more:
             _contract(more, sym, col=j)
         ev, rate, mark = [], [], []
         events, clock = {}, {}
@@ -428,7 +447,7 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
         funding.append((np.asarray(ev, dtype=np.int64), np.asarray(rate), np.asarray(mark)))
         report["kept"].append(sym)
     out = ms, opn, close, qvol, funding, cost_known, report
-    return out + (more,) if extras else out
+    return out + (more,) if more else out
 
 
 def load_price_feature_closes(root, *, start, end, symbols, reserved=None):
