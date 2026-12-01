@@ -152,7 +152,9 @@ def resident_entry_precheck(b,cfg,actual,policy):
         args+=['--mount',mount]
     for target,options in actual['HostConfig']['Tmpfs'].items():args+=['--tmpfs',target+':'+options]
     args+=['--tmpfs','/qf/runtime/freeze:rw,nosuid,nodev,size=8m,mode=0700,uid=1000,gid=1000']
-    for key,value in cfg['guest_env'].items():args+=['--env',key+'='+value]
+    # On a fractional CPU, the two OpenBLAS runtimes and pandas otherwise size pools from the VM.
+    probe_env=dict(cfg['guest_env'],OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1')
+    for key,value in probe_env.items():args+=['--env',key+'='+value]
     script='''from pathlib import Path
 import base64,json,subprocess,sys
 v=json.load(sys.stdin)
