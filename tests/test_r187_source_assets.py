@@ -119,7 +119,11 @@ class SourceVolumeAssets(unittest.TestCase):
         self.assertTrue(all('dst=/qf/runtime/freeze,'not in x for x in mounts))
         self.assertIn('/qf/runtime/freeze:rw,nosuid,nodev,size=8m,mode=0700,uid=1000,gid=1000',argv)
         env=[argv[i+1]for i,v in enumerate(argv)if v=='--env']
-        self.assertEqual(set(env),{k+'='+v for k,v in cfg['guest_env'].items()})
+        limits={'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','NUMEXPR_NUM_THREADS':'1'}
+        self.assertEqual(set(env),{k+'='+v for k,v in (cfg['guest_env']|limits).items()})
+        self.assertFalse(limits.keys() & cfg['guest_env'].keys())
+        self.assertEqual([argv[argv.index(flag)+1] for flag in ('--memory','--cpus','--pids-limit')],
+                         ['1g','0.75','32'])
         request=json.loads(payload)
         self.assertEqual(set(request),{'command','policy'})
         self.assertEqual(request['command'],actual['Config']['Entrypoint']+actual['Config']['Cmd'])
