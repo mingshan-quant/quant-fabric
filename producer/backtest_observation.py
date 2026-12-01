@@ -23,6 +23,15 @@ UNKNOWN = "UNKNOWN"
 MAX_BYTES = 256 * 1024 * 1024
 # Physical storage stays bounded; compressed minute streams may expand farther.
 MAX_LOGICAL_BYTES = 2 * 1024 * 1024 * 1024
+_FT11_BACKTESTING_SHA256 = "ee2ae2c3511224518f81a286abb1bd2d4c3428e851b75c7564615808869c4b6e"
+
+
+def _expected_engine(binding):
+    setting = binding.get("backtest_observation", {})
+    engine = setting.get("engine", "2026.10") if type(setting) is dict else None
+    if engine not in ("2026.10", "2026.11"):
+        raise ValueError("observation_engine_binding")
+    return engine
 
 
 def observation_name(binding):
@@ -143,7 +152,11 @@ def observe_backtests(path, binding):
     import freqtrade.optimize.backtesting as B
     from freqtrade.persistence import LocalTrade
     from sys import _getframe
-    if freqtrade.__version__ != "2026.10":
+    engine_version = _expected_engine(binding)
+    if freqtrade.__version__ != engine_version:
+        raise ValueError("observation_sdk_not_verified")
+    if (engine_version == "2026.11"
+            and hashlib.sha256(Path(B.__file__).read_bytes()).hexdigest() != _FT11_BACKTESTING_SHA256):
         raise ValueError("observation_sdk_not_verified")
     names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
              "_enter_trade", "_collate_rejected", "check_order_cancel", "check_order_replace",
@@ -495,6 +508,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
     unknown native points cannot disappear through calendar selection.
     """
     from datetime import datetime, timedelta
+    engine_version = _expected_engine(binding)
     path = Path(path)
     if path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("observation_artifact_bound")
@@ -531,7 +545,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
                 seconds = header['step_seconds']
                 if (type(seconds) is not int or not 1 <= seconds <= 86400
                         or header['capital_basis'] != 'ALL_COMMITTED_ACCOUNT_CAPITAL'
-                        or header['engine'] != '2026.10' or start.tzinfo is None or finish.tzinfo is None
+                        or header['engine'] != engine_version or start.tzinfo is None or finish.tzinfo is None
                         or not start < finish):
                     raise ValueError('observation_grid_contract')
                 native_step = timedelta(seconds=seconds)
