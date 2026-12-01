@@ -21,6 +21,7 @@ MAX_RESPONSE = 50000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # explicit candidate, not the wire limit
 MAX_GZIP_RATIO = 64
 COMMISSION_REFRESH_LEAD_SECONDS = 60  # One 1m signal bar, without extending the quote's expiry.
+REGISTERED_FEE_WAIT_ERRORS = {'generated_return_current_commission_reader_source', 'native_return_fee_packet_incomplete'}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -469,6 +470,19 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     key=S.digest({'scope':scope,'producer_id':actor,'template':template})
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
+    retry_at = prior.get('next_attempt_epoch', 0)
+    # Older readers charged these two projection errors to the transport backoff.
+    # Accept the original deadline whenever the prior read time cannot be proved.
+    if (rule_pairs is not None and prior.get('scope_sha256') == key
+            and prior.get('state') == 'UNKNOWN_RETAIN_ORIGINALS' and 'retry_basis' not in prior
+            and prior.get('error') == 'ValueError'
+            and prior.get('error_code') in ('generated_return_current_commission_scope','native_return_fee_packet_incomplete')):
+        try:
+            last_read = datetime.fromisoformat(prior['at'].replace('Z', '+00:00'))
+            if last_read.tzinfo is not None:
+                retry_at = min(retry_at, last_read.timestamp() + COMMISSION_REFRESH_LEAD_SECONDS)
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            pass
     def projected(raw):
         if rule_pairs is not None:
             import generated_return_replay as replay
@@ -523,12 +537,22 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             expiry=datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))
             if (signer is None or (expiry-datetime.fromisoformat(at.replace('Z','+00:00'))).total_seconds()>COMMISSION_REFRESH_LEAD_SECONDS
                     or prior.get('early_probe_sha256')==ref['sha256']
-                    or prior.get('next_attempt_epoch',0)>time.time()):
+                    or retry_at>time.time()):
                 return reuse_current(path,raw,costs)
             cached=(path,raw,expiry)
         except (OSError,ValueError,KeyError):pass
-    if prior.get('scope_sha256')==key and prior.get('next_attempt_epoch',0)>time.time():
+    if prior.get('scope_sha256')==key and retry_at>time.time():
         raise ValueError('native_current_commission_backoff')
+    # The old scope error carried no inner identity. Claim at most one early
+    # classification read, including across concurrent calls or interruption.
+    if (signer is not None and policy_recheck is None
+            and retry_at < prior.get('next_attempt_epoch',0) and time.time() < prior['next_attempt_epoch']):
+        with S.lock(root/'state/.core-pack.lock',wait=False):
+            if S.load(state_path,{}) != prior:
+                raise ValueError('native_current_commission_backoff')
+            prior = dict(prior,retry_basis='LEGACY_PROJECTION_CHECK')
+            S.atomic(state_path,prior)
+    waiting_for_fee = False
     try:
         if signer is None:raise ValueError('native_current_commission_missing_signed_read')
         proof={};response=native_signed_get('/api/research/status',signer=signer,
@@ -541,7 +565,12 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         if len(raw)>MAX_RESPONSE or len(raw)!=source['bytes']or S.digest(raw)!=source['sha256']:
             raise ValueError('native_current_commission_read_original')
         at=S.now()  # Includes source observations made while the GET was in flight.
-        costs=projected(raw);path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        try:
+            costs=projected(raw)
+        except ValueError as error:
+            waiting_for_fee = rule_pairs is not None and str(error) in REGISTERED_FEE_WAIT_ERRORS
+            raise
+        path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
         if policy_recheck is not None:
             if S.digest(raw) != fee_pin:
                 raise ValueError('native_return_policy_read_fee_changed')
@@ -589,12 +618,18 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             else:
                 S.atomic(state_path,{**prior,'early_probe_sha256':S.digest(old_raw),'early_probe_error':code})
                 return reuse_current(old_path,old_raw,retained)
-        failures=prior.get('failures',0)+1 if prior.get('scope_sha256')==key else 1
-        S.atomic(state_path,{**prior,'state':'UNKNOWN_RETAIN_ORIGINALS','scope_sha256':key,
-            'failures':failures,'error':type(error).__name__,
-            'error_code':code,
-            'at':S.now(),
-            'next_attempt_epoch':int(time.time()+min(3600,60*2**min(failures-1,6)))})
+        if waiting_for_fee:
+            state = 'WAIT_REGISTERED_FEE_ORIGINAL'
+            failures = 0
+            deadline = time.time()+COMMISSION_REFRESH_LEAD_SECONDS
+        else:
+            state = 'UNKNOWN_RETAIN_ORIGINALS'
+            failures = prior.get('failures',0)+1 if prior.get('scope_sha256')==key else 1
+            deadline = int(time.time()+min(3600,60*2**min(failures-1,6)))
+        S.atomic(state_path,{**prior,'state':state,'scope_sha256':key,
+            'retry_basis':'FEE_PROJECTION' if waiting_for_fee else 'FAILURE',
+            'failures':failures,'error':type(error).__name__, 'error_code':code,
+            'at':S.now(), 'next_attempt_epoch':deadline})
         raise
 
 

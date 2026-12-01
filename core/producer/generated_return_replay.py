@@ -51,7 +51,9 @@ def checked_quote(raw, scope, producer, pairs, at):
          and type(scope['account_scope']) is list and len(scope['account_scope'])==3
          and scope['account_scope'][:2]==['LIVE','binance'] and all(type(k) is str and k for k in scope['account_scope'])
          and re.fullmatch('[0-9a-f]{40}',scope['reader_source_commit'])
-         and all(doc[k]==v for k,v in scope.items()),'generated_return_current_commission_scope')
+         and type(doc['original_sources']) is list and doc['original_sources']
+         and doc['account_scope']==scope['account_scope'] and type(doc['reader_source_commit']) is str
+         and re.fullmatch('[0-9a-f]{40}',doc['reader_source_commit']),'generated_return_current_commission_scope')
     _, observed = F._commission_rates(raw)
     missing = []
     for ref in doc['original_sources']:
@@ -63,6 +65,9 @@ def checked_quote(raw, scope, producer, pairs, at):
             F._commission_tariff_roles(raw,pair)
         else:
             missing.append('generated_return_current_commission_missing:'+pair)
+    # A different reader can be a normal handover only after the same-account
+    # packet, its timestamps and its original tariff rows have been validated.
+    need(doc['reader_source_commit']==scope['reader_source_commit'],'generated_return_current_commission_reader_source')
     return doc, missing
 
 
