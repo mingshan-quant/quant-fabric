@@ -459,7 +459,8 @@ class RealFillFeedback(unittest.TestCase):
         from executor.feedback_v1 import rounds,round_execution,native_bytes
         from producer.contract_v1 import sha256,canonical
         record,snapshot,control=native_execution(owner='research-01',rid='live-'+'3'*32)
-        record.update(mode='LIVE',account_gate_scope={'environment':'LIVE','live_enabled':True})
+        record.update(mode='LIVE',freqtrade_version_required='2026.10',
+                      account_gate_scope={'environment':'LIVE','live_enabled':True})
         for index,o in enumerate(snapshot['orders']):o['order_id']=str(index+1)
         start=int(datetime(2026,10,31,22,tzinfo=timezone.utc).timestamp()*1000);end=start+3600000
         def fill(price,timestamp,fee,profit):return {'qty':'1','price':str(price),'time':timestamp,'commission':fee,'commissionAsset':'USDT','realizedPnl':profit}
@@ -478,6 +479,18 @@ class RealFillFeedback(unittest.TestCase):
         payload['round_execution']=result
         self.assertIsNone(F.current_result_error(events[0]))
         self.assertEqual(F._round_execution(payload)['net_profit'],'1.965')
+        self.assertEqual(result['engine'],'2026.10')
+        control['live_maintenance_sha256']='f'*64
+        for cutoff, expected in (('2026-11-01T00:00:00Z','2026.10'),
+                                 ('2026-10-31T22:30:00Z','UNKNOWN')):
+            with self.subTest(cutoff=cutoff):
+                control['live_maintenance_reserved_at']=cutoff
+                raw=native_bytes({'record':record,'snapshot':snapshot,'control':control})
+                payload.update(source_ref={'bytes':len(raw),'sha256':sha256(raw)},
+                               control_sha256=sha256(native_bytes(control)))
+                execution=round_execution(payload,raw)
+                self.assertEqual(execution['engine'],expected)
+                self.assertEqual(execution['net_profit'],'1.965')
 
 
 class StatusCounts(unittest.TestCase):
@@ -542,8 +555,56 @@ class StatusCounts(unittest.TestCase):
             result=self.status()
         self.assert_counts(result,['UNKNOWN']*4);self.assertFalse(result['actual_loaded_live'])
 
+    def test_maintenance_status_requires_the_new_birth_and_verified_root_observation(self):
+        pin = 'd'*64
+        self.loaded.update(live_maintenance_sha256=pin, process_start_ticks=42,
+                           started_at=(NOW-timedelta(seconds=2)).isoformat())
+        with patch.object(self.controller,'maintenance_generation',return_value=pin):
+            self.assertFalse(self.status()['actual_loaded_live'])
+            self.loaded['freqtrade_version'] = '2026.11'
+            self.gate.update(live_maintenance_sha256=pin, live_maintenance_process_start_ticks=41)
+            self.assertFalse(self.status()['actual_loaded_live'])
+            self.gate['live_maintenance_process_start_ticks'] = 42
+            self.assertTrue(self.status()['actual_loaded_live'])
+            self.assertFalse(self.status()['new_entries_allowed'])
+            self.gate.pop('live_maintenance_sha256')
+            self.assertFalse(self.status()['actual_loaded_live'])
+
 
 class OwnerTransition(unittest.TestCase):
+    def test_on_cannot_start_from_off_with_a_maintenance_configuration(self):
+        from executor import live_ctl
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            command, reader, intake=Mock(),Mock(),Mock()
+            controller=Controller(root,clock=lambda:NOW,run=command,reader_factory=reader)
+            controller.cfg.mkdir(parents=True)
+            prior={'schema_version':1,'enabled':False,'manage_existing':False,'phase':'OFF',
+                   'run_id':'live-'+'a'*32,'package_sha256':'b'*64,'source_commit':'c'*40}
+            path=controller.cfg/'native_live_runtime.json'
+            configuration={'selected_package_sha256':prior['package_sha256'],
+                           'preflight':{'schema':live_ctl.LIVE_MAINTENANCE_SCHEMA,
+                                        'generation_sha256':'d'*64,'run_id':prior['run_id'],
+                                        'package_sha256':prior['package_sha256']}}
+            original=json.dumps(configuration).encode()
+            path.write_bytes(original)
+            def read_config(actual,*_args):
+                self.assertEqual(actual,path)
+                return json.loads(actual.read_bytes())
+            with patch.object(controller,'lock',return_value=nullcontext()), \
+                 patch.object(controller,'deployment',return_value={'source_commit':prior['source_commit']}), \
+                 patch.object(controller,'state',return_value=prior), \
+                 patch.object(controller,'intake_ready',intake), \
+                 patch.object(live_ctl,'read_fixed',side_effect=read_config), \
+                 patch.object(live_ctl,'atomic') as publish:
+                with self.assertRaisesRegex(ValueError,'qf_live_maintenance_exit_only'):
+                    controller.on()
+                publish.assert_not_called()
+            intake.assert_not_called()
+            reader.assert_not_called()
+            command.assert_not_called()
+            self.assertEqual(path.read_bytes(),original)
+
     def test_transition_dependencies_are_loaded_before_status_dispatch(self):
         required={'cryptography.hazmat.primitives.asymmetric.ed25519',
             'executor.daily_probe_ctl','executor.execution_environment',

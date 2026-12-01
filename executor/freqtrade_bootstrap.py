@@ -21,6 +21,7 @@ from pathlib import Path
 import sqlite3
 
 FREQTRADE_LOG = "/state/freqtrade.log"
+LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
 
 
 def execution_environment(binding):
@@ -122,6 +123,54 @@ def native_control_owner():
     return owner
 
 
+def live_maintenance_binding(binding, input_root=Path("/input"), control_root=Path("/control"),
+                             identity_path=Path("/qf-live-maintenance.json")):
+    """Read the Root-mounted runtime identity without changing the order identity."""
+    import stat
+    if not os.path.lexists(identity_path):
+        return None
+    owner = native_control_owner()
+
+    def protected(path, limit=50000):
+        st = path.lstat()
+        if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != owner
+                or st.st_nlink != 1 or st.st_mode & 0o022 or not 0 < st.st_size <= limit
+                or not os.statvfs(path).f_flag & os.ST_RDONLY):
+            raise RuntimeError("native_live_maintenance_protected_input")
+        return path.read_bytes()
+
+    identity_raw = protected(identity_path)
+    identity = read_json(identity_path)
+    scope = binding.get("account_gate_scope", {})
+    if (type(identity) is not dict or set(identity) != {"schema", "original_binding_sha256",
+            "profile", "profile_sha256", "entry_switch_sha256", "bootstrap_sha256"}
+            or identity["schema"] != LIVE_MAINTENANCE_SCHEMA
+            or binding.get("mode") != "LIVE" or binding.get("freqtrade_version_required") != "2026.10"
+            or scope.get("terminal_model_delete_v2")
+            or binding.get("account_execution_role") != "ORIGINAL_STRATEGY"
+            or "daily_config_sha256" in binding
+            or identity["bootstrap_sha256"] != hashlib.sha256(protected(Path(__file__).resolve(), limit=100000)).hexdigest()
+            or identity["original_binding_sha256"] != hashlib.sha256(protected(input_root / "binding.json")).hexdigest()):
+        raise RuntimeError("native_live_maintenance_original_binding")
+    profile = identity["profile"]
+    if (type(profile) is not dict or set(profile) != {"schema_version", "engine", "readonly_runtime_mounts"}
+            or profile["schema_version"] != 1 or type(profile.get("engine")) is not dict
+            or profile["engine"].get("freqtrade_version") != "2026.11"
+            or profile["engine"].get("platform") != "linux/amd64"
+            or identity["profile_sha256"] != hashlib.sha256(
+                json.dumps(profile, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()):
+        raise RuntimeError("native_live_maintenance_profile_binding")
+    switch_path = control_root / "owner_live_switch.json"
+    switch = read_json(switch_path)
+    if (identity["entry_switch_sha256"] != hashlib.sha256(protected(switch_path)).hexdigest()
+            or switch.get("schema_version") != 1 or switch.get("enabled") is not False
+            or switch.get("manage_existing") is not True
+            or switch.get("source_commit") != scope.get("source_commit")
+            or any(switch.get(k) != binding[k] for k in ("run_id", "package_sha256"))):
+        raise RuntimeError("native_live_maintenance_exit_only_switch")
+    return dict(identity, identity_sha256=hashlib.sha256(identity_raw).hexdigest())
+
+
 class EntryGuard:
     """Final order gate plus persistent same-signal suppression.
 
@@ -129,9 +178,10 @@ class EntryGuard:
     strategy code. Missing, expired or mismatched control denies new exposure.
     Reducing orders bypass entry halts so stored positions are still managed.
     """
-    def __init__(self, binding, control, state, *, paper_process=None):
+    def __init__(self, binding, control, state, *, paper_process=None, maintenance=None):
         self.binding, self.control, self.state = binding, Path(control), Path(state)
         self.paper_process = paper_process
+        self.maintenance = maintenance
         self.db = self.state / "entry_attempts.sqlite3"
         self.context = ContextVar("qf_order_signal", default=None)
         c = sqlite3.connect(self.db)
@@ -143,6 +193,8 @@ class EntryGuard:
             c.close()
 
     def allow(self, *, now=None):
+        if self.maintenance is not None:
+            return False, "native_live_maintenance_entries_closed"
         from executor.position_policy import is_dynamic, LEGACY_POLICY
         now = now or datetime.now(timezone.utc)
         try:
@@ -371,10 +423,11 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         verify_parameter_values(strategy,params.get('params',{}))
 
 
-def verify_engine_runtime(binding, *, mini_paper=False):
+def verify_engine_runtime(binding, *, mini_paper=False, maintenance=None):
     """Independent engine files/interpreter checks; never a host identity claim."""
     import freqtrade,sys,platform
-    version=binding.get('freqtrade_version_required','2026.9')
+    version = (maintenance['profile']['engine']['freqtrade_version'] if maintenance is not None
+               else binding.get('freqtrade_version_required','2026.9'))
     if type(version) is not str or freqtrade.__version__ != version:
         raise RuntimeError('freqtrade_bound_version_required')
     if version == '2026.9':
@@ -382,7 +435,7 @@ def verify_engine_runtime(binding, *, mini_paper=False):
             raise RuntimeError('mini_paper_input_requires_arm64_test')
         return {}
     from executor import account_native_client as client
-    profile = binding.get('execution_profile')
+    profile = maintenance['profile'] if maintenance is not None else binding.get('execution_profile')
     paper_binding = type(profile) is dict and profile.get('scope') == 'MINI_UNSIGNED_PAPER_TEST_V1'
     # An older .10 run may retain its own immutable support module.
     old_hub = client.OFFICIAL_FT10_ENGINE
@@ -390,7 +443,8 @@ def verify_engine_runtime(binding, *, mini_paper=False):
     hub_engine_for = getattr(client, 'hub_engine_for', None)
     if not hub_version and hub_engine_for is not None:
         hub_version = hub_engine_for(version) is not None
-    supported = (version in getattr(client, 'MINI_PAPER_ENGINES', {}) if mini_paper else hub_version)
+    supported = (version in getattr(client, 'MINI_PAPER_ENGINES', {}) if mini_paper
+                 else hub_version or maintenance is not None)
     if not supported or (paper_binding and not mini_paper):
         raise RuntimeError('freqtrade_bound_version_required')
     label = 'official_' + version.replace('.', '_')
@@ -398,7 +452,12 @@ def verify_engine_runtime(binding, *, mini_paper=False):
             or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
             or sys.version_info[:2] != (3,14)):
         raise RuntimeError(label + '_native_TEST_runtime_required')
-    if mini_paper:
+    if maintenance is not None:
+        if mini_paper or execution_environment(binding) != 'LIVE':
+            raise RuntimeError('native_live_maintenance_environment')
+        engine = profile['engine']
+        machines = ('x86_64','amd64')
+    elif mini_paper:
         engine = client.native_paper_engine(binding)
         machines = ('arm64','aarch64')
     else:
@@ -417,10 +476,28 @@ def verify_engine_runtime(binding, *, mini_paper=False):
         raise RuntimeError(label + '_interpreter_changed')
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.persistence import Trade
-    sdk=client.model_sdk_identity(FreqtradeBot,Trade,binding)
-    return {'execution_profile_sha256':binding['execution_profile_sha256'],
-            'engine_image':engine['image'],'engine_platform':engine['platform'],
-            'python_entry_sha256':engine['python_entry_sha256'],'sdk_sha256':sdk}
+    if maintenance is None:
+        sdk = client.model_sdk_identity(FreqtradeBot, Trade, binding)
+        profile_sha256 = binding['execution_profile_sha256']
+    else:
+        # Keep using the original account support. Its SDK selector correctly
+        # recognizes the original binding as 2026.10, not this runtime generation.
+        root = Path(inspect.getfile(FreqtradeBot)).resolve().parent
+        if Path(inspect.getfile(Trade)).resolve() != root / 'persistence/trade_model.py':
+            raise RuntimeError('native_live_maintenance_sdk_source')
+        sdk = dict(engine['sdk_sha256'])
+        for leaf, expected in sdk.items():
+            file = root / leaf
+            if (not file.is_file() or file.resolve() != file or file.stat().st_size >= 500000
+                    or hashlib.sha256(file.read_bytes()).hexdigest() != expected):
+                raise RuntimeError('native_live_maintenance_sdk_pin')
+        profile_sha256 = maintenance['profile_sha256']
+    facts = {'execution_profile_sha256':profile_sha256, 'engine_image':engine['image'],
+             'engine_platform':engine['platform'],'python_entry_sha256':engine['python_entry_sha256'],
+             'sdk_sha256':sdk}
+    if maintenance is not None:
+        facts['live_maintenance_sha256'] = maintenance['identity_sha256']
+    return facts
 
 
 def verify_parameter_values(strategy, values):
@@ -703,7 +780,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
     botref=[None]
     import freqtrade
     mini_paper = paper_stage is not None
-    runtime_identity = verify_engine_runtime(binding, mini_paper=True) if mini_paper else verify_engine_runtime(binding)
+    if mini_paper:
+        runtime_identity = verify_engine_runtime(binding, mini_paper=True)
+    elif getattr(guard, 'maintenance', None) is not None:
+        runtime_identity = verify_engine_runtime(binding, maintenance=guard.maintenance)
+    else:
+        runtime_identity = verify_engine_runtime(binding)
     if mini_paper:
         from executor.account_native_client import h
         from executor.account_native_ordinary import OrdinaryAccount
@@ -1262,7 +1344,8 @@ def main():
     lock = open("/state/worker.lock", "a")
     fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     binding = read_json("/input/binding.json")
-    guard = EntryGuard(binding, "/control/entry_gate.json", "/state")
+    maintenance = live_maintenance_binding(binding)
+    guard = EntryGuard(binding, "/control/entry_gate.json", "/state", maintenance=maintenance)
     daily,ordinary = None,None
     if 'daily_config_sha256' in binding or 'account_gate_scope' in binding:
         # This opt-in requires a newly reviewed prepared run. Never inject it
