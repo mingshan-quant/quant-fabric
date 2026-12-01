@@ -90,6 +90,20 @@ class TestUnknownTradeCount(unittest.TestCase):
         bad = self.store.package(self.package(5, test=False, decision="KEEP", version="2026.11"))
         self.assertEqual((bad["status"], bad["reason"]), ("REJECTED", "freqtrade_2026_11_TEST_only"))
 
+    def test_standalone_receiver_accepts_only_registered_wire_versions(self):
+        from executor.account_native_client import HUB_OFFICIAL_ENGINES
+
+        self.assertEqual(set(intake_v1.TEST_EVIDENCE_VERSIONS), set(HUB_OFFICIAL_ENGINES))
+        with patch.dict(sys.modules, {"executor.account_native_client": None}):
+            for version in ("2026.9", *intake_v1.TEST_EVIDENCE_VERSIONS):
+                with self.subTest(version=version):
+                    self.assertEqual(self.store.package(self.package(0, version=version))["status"], "VERIFIED")
+            for version in ("2099.1", None, []):
+                with self.subTest(version=version):
+                    result = self.store.package(self.package(0, version=version))
+                    self.assertEqual((result["status"], result["reason"]),
+                                     ("REJECTED", "freqtrade_version_not_accepted"))
+
     def test_nonnegative_integers_preserve_existing_test_and_keep_behavior(self):
         for count in (0, 3):
             for test, decision in ((True, "TEST"), (True, "KEEP"), (False, "KEEP")):
