@@ -256,10 +256,108 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
     return result
 
 
-def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
+def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_probe,
+                                    strategy_class, package_version, commission_scope=None, risk_settings=None, refresh_quote=None):
+    """Prepare the registered hourly rule from its own single paper and sampling scope."""
+    from producer import generated_return_probe as rule
+
+    E._need(strategy_class == rule.STRATEGY_CLASS and type(selection) is dict
+            and set(selection) == {'family', 'paper_root', 'prereg_path', 'prereg_sha256'}
+            and selection['family'] == 'GENERATED_PAST_RETURN_1H', 'prepare_return_selection')
+    def bounded(path, limit):
+        path = Path(path).absolute()
+        E._need(path.resolve() == path and path.is_file() and 0 < path.stat().st_size <= limit,
+                'prepare_return_original_bound')
+        return _raw(path)[1]
+    raw = bounded(selection['prereg_path'], 50000)
+    E._need(S.digest(raw) == selection['prereg_sha256'], 'prepare_return_prereg_pin')
+    row = json.loads(raw)
+    probe = E.trial_probe_scope(execution_probe, row['experiment_id'], row['record_id'])
+    ledger = Path(ledger_path).absolute()
+    E._need(ledger == root/'records/qfthin_research.jsonl' and ledger.resolve() == ledger and ledger.is_file(),
+            'prepare_return_native_ledger')
+    matches = (entry for entry in S.journal_rows(ledger) if entry.get('experiment_id') == row['experiment_id'])
+    E._need(next(matches, None) == row and next(matches, None) is None, 'prepare_return_current_registration')
+    paper = Path(selection['paper_root']).absolute()
+    originals = {name: bounded(paper/name, 1_000_000) for name in rule.ORIGINAL_PINS}
+    source = rule.render(raw, originals, expected_prereg_sha256=selection['prereg_sha256'],
+                         authorization_source=probe['source'])
+    trial = row['result']
+    frozen = json.loads(originals['strategies/FORWARD.json'])
+    inputs = dict(family=trial['family'], experiment_id=row['experiment_id'], origin_trial_record_id=row['record_id'],
+                  prereg_sha256=selection['prereg_sha256'], strategy_class=strategy_class,
+                  rendered_sha256=S.digest(source.encode()), pairs=trial['pairs'], rule=trial['rule'],
+                  warmup_candles=frozen['execution']['startup_candle_count'],
+                  paper_unfilledtimeout=frozen['execution']['unfilledtimeout'],
+                  paper_originals={name:S.digest(value) for name,value in originals.items()},
+                  sampling_window=trial['execution_cost_sampling'])
+    missing = []
+    at = E._time(S.now())
+    if at >= E._time(trial['execution_cost_sampling']['end']):
+        missing.append('generated_return_sampling_window_expired')
+    import generated_return_replay as replay
+    inputs['generated_return_replay_ref'] = replay.seal(root, raw, originals)
+    if risk_settings and commission_scope is not None:
+        from generated_return_package import prepare_package
+        # The original receipt remains usable if a later fee quote is unavailable.
+        # Recover-only never signs a second package or recreates missing evidence.
+        try:
+            recovered = prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,
+                                        risk_settings,recover_only=True)
+        except E.MissingOriginal as error:
+            if str(error) != 'return_prepare_original_delivery_inspect':
+                raise
+            # The unresolved delivery holds the package. The paper still owns its registered fee scope.
+            return dict(state='NEEDS_EVIDENCE', missing=[str(error)], packages=0, publish_kwargs=None,
+                        rule_inputs=inputs)
+        if recovered is not None:
+            return recovered
+    if (commission_scope is not None and refresh_quote is not None
+            and E._time(trial['execution_cost_sampling']['start']) <= at < E._time(trial['execution_cost_sampling']['end'])):
+        refresh_quote(trial['pairs'])
+        at = E._time(S.now())
+    if commission_scope is None:
+        missing.append('generated_return_current_commission_scope_missing')
+    else:
+        path = root/'state/paper_execution_commission/CURRENT.json'
+        if not path.is_file():
+            missing.append('generated_return_current_commission_original_missing')
+        else:
+            packet = bounded(path, 50000)
+            doc, fee_gaps = replay.checked_quote(packet,commission_scope,S.load(root/'handoff/HANDOFF.json')['producer_id'],
+                                                 trial['pairs'],at)
+            missing.extend(fee_gaps)
+            if not fee_gaps:
+                pin = S.digest(packet)
+                if risk_settings:
+                    from generated_return_package import original_status_read
+                    inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
+                fee_ref = replay._DIR+pin+'.fee'
+                S.exclusive(root/fee_ref,packet)
+                inputs['execution_fee_quote'] = dict(sha256=pin,source_ref=fee_ref,valid_until=doc['valid_until'],
+                                                     basis='CURRENT_QUOTE_NOT_PAID_FEES')
+    if risk_settings and not missing:
+        from generated_return_package import prepare_package
+        from generated_return_risk import ExpiredPolicyObservation
+        try:
+            return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
+        except ExpiredPolicyObservation as stale:
+            if refresh_quote is None:
+                raise
+            # The package lock has been released. Re-read only the original status for
+            # this unchanged quote, after every other risk and identity input proved usable.
+            refresh_quote(trial['pairs'], policy_recheck=(pin, inputs['policy_status_ref']['sha256'], stale.validate))
+            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
+        return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
+    return dict(state='NEEDS_EVIDENCE' if missing else 'REPLAY_INPUTS_FROZEN',
+                packages=0, publish_kwargs=None, missing=missing, rule_inputs=inputs)
+
+
+def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=None, generated_return_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
             execution_probe=None, execution_commission_path=None, runtime_commission=False,
-            successor_after=None, paper_engine=E.LEGACY_CAPTURE_ENGINE):
+            successor_after=None, paper_engine=E.LEGACY_CAPTURE_ENGINE,
+            execution_commission_read=None, _return_fee_refresh=None):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -267,6 +365,19 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     result=dict(state='NEEDS_EVIDENCE',packages=0,missing=[],publish_kwargs=None)
     stage=None;created_final=False;completed=False
     try:
+        if generated_return_selection is not None:
+            E._need(model_selection is None and commission_observations is None and analysis_path is None
+                    and runtime_commission is False and successor_after is None and execution_commission_path is None
+                    and paper_engine == E.LEGACY_CAPTURE_ENGINE
+                    and (set(eligibility_inputs) - {'risk_scope_proof','registered_probe_plan_ref'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
+                        {'ledger_path','risk_path','risk_original_sha256','equity_history_path','equity_history_original_sha256'},
+                        {'ledger_path','risk_path','risk_original_sha256','paper_bound_originals'}),
+                    'prepare_return_mixed_contract')
+            return prepare_generated_return_inputs(Path(root).absolute(), generated_return_selection,
+                ledger_path=eligibility_inputs['ledger_path'], execution_probe=execution_probe,
+                strategy_class=strategy_class, package_version=package_version, commission_scope=execution_commission_read,
+                risk_settings=eligibility_inputs if 'risk_path' in eligibility_inputs else None,refresh_quote=_return_fee_refresh)
+        E._need(execution_commission_read is None, 'prepare_unresolved_commission_reader')
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
         E._need(paper_engine in (E.LEGACY_CAPTURE_ENGINE, '2026.11'), 'prepare_paper_engine')
@@ -325,6 +436,11 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         E._need(analysis['experiment_id']==experiment and analysis['origin_trial_record_id']==origin
             and analysis.get('registration_identity')==registration_identity,'prepare_origin')
         E._need(analysis.get('paper_engine') == engine,'prepare_paper_engine_analysis')
+        if execution_probe is not None and registration_identity is not None:
+            not_after = min(not_after, analysis['probe_end'], key=E._time)
+            E._need(E._time(S.now()) < E._time(not_after), 'prepare_probe_window_expired')
+            if successor_after is not None and E._time(not_after).replace(microsecond=0) <= E._time(successor_after):
+                return dict(result,state='WAIT_LATER_MODEL_WINDOW',missing=['later_successor_expiry'])
         E._need(type(model_selection)is dict,'explicit_model_selection_required')
         selection=copy.deepcopy(model_selection);commission_observations=copy.deepcopy(commission_observations);at=analysis['as_of']
         E._need(selection['experiment_id']==experiment and selection['origin_trial_record_id']==origin
@@ -408,6 +524,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             E._need(frozen['metrics']==analysis['metrics']and frozen['checks']==analysis['checks'],'prepare_active_frozen_differ')
             if 'risk_original_sha256' in frozen:
                 inputs['risk_original_sha256']=frozen['risk_original_sha256']
+            E._need(frozen.get('probe_end') == analysis.get('probe_end'), 'prepare_probe_window_changed')
             # A concurrent mutable input change invalidates the whole candidate.
             E._need(analysis_file.read_bytes()==analysis_raw,'prepare_analysis_changed')
             for path,raw in originals.items():E._need(_raw(path)[1]==raw,'prepare_original_changed')

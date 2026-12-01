@@ -1,4 +1,4 @@
-"""Owner-operated fixed qf-live on/off/status. No order API exists here.
+"""Protected qf-live operations. No order API exists here.
 
 Only `on` hands the existing systemd supervisor to the LIVE environment.
 `off` closes new entries and leaves the sole Freqtrade writer managing stock.
@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import subprocess
 
 # on() verifies signed candidates; a missing verifier must also fail status.
@@ -31,7 +32,7 @@ from executor.native_recovery_v1 import _quiet
 from tools.build_input_support import build
 from producer.contract_v1 import canonical,sha256
 from executor.live_venue_v1 import BinanceReads
-from executor.position_policy import is_dynamic,validate_policy
+from executor.position_policy import MINIMUM_ENTRY_SIZING,dynamic_policy,is_dynamic,validate_policy
 import executor.execution_environment
 import executor.account_native_root
 import executor.keyless_test_incident_root_source_v1
@@ -107,6 +108,121 @@ class Controller:
             expected=pin.get('sha256')if type(pin)is dict else pin
             need(path.resolve()==path and sha256(path.read_bytes())==expected,'release_content_changed')
         return d
+
+    @contextmanager
+    def _admission_publisher(self, source, kind, required):
+        from executor.freqtrade_consumer import _ClosingConnection
+
+        def read_database(path):
+            return sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
+
+        class ReadOnlyIntake(Intake):
+            def __init__(self, database):
+                self.db = database
+                self.directory = database.parent
+
+            def connect(self):
+                return read_database(self.db)
+
+        class ReadOnlyConsumer(Consumer):
+            def connect(self):
+                return read_database(self.db)
+
+        with selection_lock(self.root):
+            deployment = self.deployment()
+            release = Path(deployment['release_root'])
+            manifest = read_fixed(release / 'SOURCE_MANIFEST.json', 0, 50000)
+            members = manifest.get('files', manifest.get('file_sha256'))
+            need(required | {'executor/live_ctl.py', 'executor/freqtrade_consumer.py', 'executor/live_first_entry_v1.py',
+                  'executor/engineering_source_v1.py', 'live-profile.json'} <= members.keys(),
+                 kind + '_publisher_release_scope')
+            profile = release / 'live-profile.json'
+            publisher_source = deployment['source_commit']
+            if 'runtime_financial_profile_separate' in manifest or 'component_sources' in manifest:
+                need(manifest.get('runtime_financial_profile_separate') is True,
+                     kind + '_publisher_component_sources')
+                components = manifest.get('component_sources')
+                need(type(components) is dict and set(components) == members.keys() - {'live-profile.json'},
+                     kind + '_publisher_component_sources')
+                publisher_source = components['executor/live_ctl.py']
+                # Admission uses one closed executable release even when the retained
+                # financial profile has a different source identity.
+                need(type(publisher_source) is str and re.fullmatch('[0-9a-f]{40}', publisher_source)
+                     and all(value == publisher_source for value in components.values()),
+                     kind + '_publisher_component_sources')
+                financial_profile = read_fixed(profile, 0, 16384)
+                need(type(financial_profile) is dict
+                     and financial_profile.get('source_commit') == deployment['source_commit'],
+                     kind + '_publisher_financial_profile')
+            need(source == publisher_source and Path(__file__).resolve().parents[1] == release,
+                 kind + '_publisher_release_changed')
+            ledgers = self.root / '14_ledgers'
+            intake = ledgers / 'research_intake_v1/intake.sqlite3'
+            consumer = ReadOnlyConsumer.__new__(ReadOnlyConsumer)
+            consumer.directory = ledgers / 'research_live_consumer_v1'
+            consumer.db = consumer.directory / 'consumer.sqlite3'
+            for path in (intake, consumer.db):
+                info = path.lstat()
+                need(path.resolve() == path and stat.S_ISREG(info.st_mode) and info.st_uid == 0
+                     and info.st_nlink == 1 and not info.st_mode & 0o022, kind + '_publisher_ledger_boundary')
+            consumer.intake = ReadOnlyIntake(intake)
+            yield consumer, profile
+
+    def renewal_receipt(self, source, digest, original_sha256, previous, captures):
+        """Hold the existing selection lock while accepting a separate captured original."""
+        required = {'executor/native_renewal_custody.py', 'producer/freqai_fit_observation.py'}
+        with self._admission_publisher(source, 'renewal', required) as (consumer, profile):
+            pin = consumer.publish_live_renewal(digest, profile, now=self.clock(),
+                expected_original_sha256=original_sha256, expected_predecessor=previous, captures=captures)
+        return {'state': 'CUSTODIED_RENEWAL_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
+
+    def holdout_custody_ready(self, directory):
+        """Check the intake process's actual isolation before using its separate originals."""
+        command = ['/usr/bin/systemctl', 'show', 'cloud-hub-api-tls.service', '--property=MainPID', '--value']
+        pid = self.run(command).stdout.decode().strip()
+        need(pid.isascii() and pid.isdigit() and int(pid) > 1, 'holdout_intake_not_running')
+        proc = Path('/proc') / pid
+        flags = {}
+        for line in (proc / 'status').read_text().splitlines():
+            key, _, value = line.partition(':')
+            if key in ('CapEff', 'CapBnd', 'NoNewPrivs', 'Seccomp'):
+                flags[key] = int(value.strip(), 16 if key.startswith('Cap') else 10)
+        need(flags == dict(CapEff=0, CapBnd=0, NoNewPrivs=1, Seccomp=2), 'holdout_intake_isolation_missing')
+        for path in (Path('/proc'), directory):
+            host = path.stat()
+            masked = (proc / 'root' / path.relative_to('/')).stat()
+            need(stat.S_IMODE(masked.st_mode) == 0
+                 and (host.st_dev, host.st_ino) != (masked.st_dev, masked.st_ino), 'holdout_intake_custody_visible')
+        need(self.run(command).stdout.decode().strip() == pid, 'holdout_intake_changed')
+
+    def holdout_receipt(self, source, digest, evaluation_sha256):
+        need(re.fullmatch('[0-9a-f]{40}', source) and all(re.fullmatch('[0-9a-f]{64}', item)
+             for item in (digest, evaluation_sha256)), 'holdout_receipt_identity')
+        with self._admission_publisher(source, 'holdout', set()) as (consumer, profile):
+            self.holdout_custody_ready(consumer.live_entry_receipt_path(digest).parent)
+            pin = consumer.publish_live_holdout(digest, profile, now=self.clock(), evaluation_sha256=evaluation_sha256)
+        return {'state': 'CUSTODIED_HOLDOUT_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
+
+    def register_holdout(self, source, freeze_sha256):
+        need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', freeze_sha256),
+             'holdout_registration_identity')
+        with self._admission_publisher(source, 'holdout', set()) as (consumer, _):
+            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
+            pin = consumer.register_live_holdout(freeze_sha256, source=source, clock=self.clock)
+        return {'state': 'CUSTODIED_HOLDOUT_REGISTERED', 'freeze_sha256': freeze_sha256, 'registration_sha256': pin}
+
+    def cost_probe(self, source, plan_sha256, *, digest=None):
+        need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', plan_sha256)
+             and (digest is None or re.fullmatch('[0-9a-f]{64}', digest)), 'probe_custody_identity')
+        required = {'producer/contract_v1.py', 'producer/cost_quote_window_v2.py',
+                    'executor/intake_v1.py', 'executor/native_prepare_profile.py'}
+        with self._admission_publisher(source, 'probe', required) as (consumer, profile):
+            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
+            if digest is None:
+                pin = consumer.register_live_probe(plan_sha256, clock=self.clock, source=source)
+                return {'state': 'CUSTODIED_PROBE_REGISTERED', 'plan_sha256': plan_sha256, 'registration_sha256': pin}
+            pin = consumer.publish_live_probe(digest, profile, now=self.clock(), plan_sha256=plan_sha256)
+        return {'state': 'CUSTODIED_PROBE_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
 
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
@@ -235,8 +351,11 @@ class Controller:
                 if is_dynamic(saved):
                     validate_policy(saved['account_policy'])
                     body['account_policy']=saved['account_policy']
+                    if 'entry_sizing' in saved:body['entry_sizing']=saved['entry_sizing']
                 need(saved==body,'prepared_profile_changed')
-            else:atomic(profile,body)
+            else:
+                body.update(account_policy=dynamic_policy(),entry_sizing=MINIMUM_ENTRY_SIZING)
+                atomic(profile,body)
             live=Consumer(test.intake,self.root/'14_ledgers/research_live_consumer_v1')
             selected=_candidate(live,profile,self.clock(),{},execution_mode='LIVE')
             need(selected is not None,'no_eligible_verified_candidate')
@@ -248,7 +367,9 @@ class Controller:
             plan=supervisor.plan(record);proof=runtime_configuration(record,plan,limits)
             limits=replace(limits,local_preflight_sha256=sha256(canonical(proof)))
             runtime={'selected_package_sha256':record['package_sha256'],'limits':asdict(limits),'preflight':proof}
-            with selection_lock(self.root):atomic(self.cfg/'native_live_runtime.json',runtime)
+            with selection_lock(self.root):
+                live.check_live_selection(record['package_sha256'], now=self.clock())
+                atomic(self.cfg/'native_live_runtime.json',runtime)
             event={'schema_version':1,'enabled':False,'manage_existing':False,'phase':'STOP_TEST_INTENT',
                    'source_commit':d['source_commit'],'run_id':record['run_id'],'package_sha256':record['package_sha256'],
                    'at':self.clock().isoformat()}
@@ -280,12 +401,55 @@ class Controller:
             return self.status()
 
 
+def renewal_command(controller, args, stream):
+    from base64 import b64decode
+    from producer.contract_v1 import AUTHORIZED_USDM_PAIRS, strict_json
+
+    source, digest, original, previous_digest, previous_run, previous_record = args
+    need(re.fullmatch('[0-9a-f]{40}', source) and all(re.fullmatch('[0-9a-f]{64}', value)
+         for value in (digest, original, previous_digest, previous_record))
+         and re.fullmatch('live-[0-9a-f]{32}', previous_run), 'renewal_receipt_identity')
+    limit = len(AUTHORIZED_USDM_PAIRS) * 1_500_000
+    document = strict_json(stream.read(limit + 1), limit=limit)
+    need(type(document) is dict and set(document) == {'schema_version', 'source_pins', 'original_sha256', 'captures'}
+         and type(document['schema_version']) is int and document['schema_version'] == 1
+         and document['original_sha256'] == original, 'renewal_capture_document')
+    # The transported source pins are descriptive. The protected store supplies
+    # the actual policy when it recomputes the independently pinned digest.
+    values = document['captures']
+    need(type(values) is dict and values and values.keys() <= AUTHORIZED_USDM_PAIRS, 'renewal_capture_pairs')
+    captures = {}
+    for pair, parts in values.items():
+        need(type(parts) is list and len(parts) == 2 and all(type(x) is str for x in parts), 'renewal_capture_bytes')
+        captures[pair] = tuple(b64decode(part, validate=True) for part in parts)
+    return controller.renewal_receipt(source, digest, original, (previous_digest, previous_run, previous_record), captures)
+
+
 def main():
     import sys
     need(os.geteuid()==0,'root_required')
-    need(sys.argv[1:]in(['on'],['off'],['status']),'fixed_command_only')
+    args = sys.argv[1:]
+    renewal = len(args) == 7 and args[0] == 'renewal-receipt'
+    holdout = len(args) == 4 and args[0] == 'holdout-receipt'
+    registration = len(args) == 3 and args[0] == 'holdout-register'
+    probe_register = len(args) == 3 and args[0] == 'probe-register'
+    probe_receipt = len(args) == 4 and args[0] == 'probe-receipt'
+    need(args in (['on'], ['off'], ['status']) or renewal or holdout or registration or probe_register or probe_receipt,
+         'fixed_command_only')
     c=Controller()
-    try:result=getattr(c,sys.argv[1])()
+    try:
+        if renewal:
+            result = renewal_command(c, args[1:], sys.stdin.buffer)
+        elif registration:
+            result = c.register_holdout(*args[1:])
+        elif holdout:
+            result = c.holdout_receipt(*args[1:])
+        elif probe_register:
+            result = c.cost_probe(args[1], args[2])
+        elif probe_receipt:
+            result = c.cost_probe(args[1], args[3], digest=args[2])
+        else:
+            result = getattr(c, args[0])()
     except Exception as error:
         # No raw vendor exception, signed URL, configuration or secret output.
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_]+',str(error))else type(error).__name__

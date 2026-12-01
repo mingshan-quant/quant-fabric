@@ -82,6 +82,26 @@ class OriginalFeeBootstrap(unittest.TestCase):
             self.o.current_execution_commission(self.p)
         self.assertEqual(self.p['public'],{});self.assertFalse((self.f.root/'live_sources').exists())
 
+    def test_explicit_target_pairs_are_required_before_hold_and_before_cache_publish(self):
+        self.p['m']['required_execution_commission_pairs'] = ['ETH/USDT:USDT', 'SOL/USDT:USDT']
+        self.f.fail = {'SOLUSDT'}
+        with self.assertRaisesRegex(RuntimeError, 'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
+            self.o.current_execution_commission(self.p)
+        self.assertFalse((self.f.root/'live_sources').exists())
+        self.f.fail.clear()
+        self.o.current_execution_commission(self.p, refresh=True)
+        self.f.fail = {'SOLUSDT'}
+        with self.assertRaisesRegex(RuntimeError, 'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
+            self.o.current_execution_commission(self.p, publish=True, refresh=True)
+        self.assertFalse((self.f.root/'live_sources').exists())
+
+    def test_missing_superset_quote_does_not_block_the_declared_subset(self):
+        self.p['m']['required_execution_commission_pairs'] = ['ETH/USDT:USDT']
+        self.f.fail = {'SOLUSDT'}
+        observed = self.o.current_execution_commission(self.p, publish=True)
+        self.assertEqual(observed['obtained_pairs'], ['ETH/USDT:USDT'])
+        self.assertEqual(observed['missing_pairs'], ['SOL/USDT:USDT'])
+
     def test_changed_cache_after_preview_is_inspect_only_not_second_publication(self):
         self.o.current_execution_commission(self.p)
         self.f.now+=timedelta(seconds=30)
@@ -183,20 +203,24 @@ class OriginalFeeBootstrap(unittest.TestCase):
             {k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
             {k:m[k]for k in ('old_package_sha256','old_run_id','old_record_sha256')},
-            m['commission_source'])
+            m['commission_source'],packet['archive_sha256'])
         helper=work/'R187_PREPARE_EXACT_CANDIDATE.py'
         raw=('EXPECTED='+repr(expected)+'\nRESULT='+repr(result)+'\n'
-            'def prepare_exact_unselected(digest,candidate_work,*,target,predecessor,commission_source):\n'
-            '    if (digest,candidate_work,target,predecessor,commission_source)!=EXPECTED:\n'
+            'def prepare_exact_unselected(digest,candidate_work,*,target,predecessor,commission_source,expected_archive_sha256):\n'
+            '    if (digest,candidate_work,target,predecessor,commission_source)!=EXPECTED[:-1]:\n'
             '        raise ValueError("EXACT_HELPER_ARGUMENT_BINDING")\n'
+            '    if expected_archive_sha256!=EXPECTED[-1]:\n'
+            '        raise AssertionError("EXACT_PREPARE_ARCHIVE_CHANGED")\n'
             '    return RESULT\n').encode()
         helper.write_bytes(raw)
         with patch.dict(h.HELPER_PINS,{helper.name:hashlib.sha256(raw).hexdigest()}):
             prepared=h.prepare_exact(g,packet,p0=p0)
             self.assertEqual(prepared,result)
-            for field in ('receipt_id','archive_sha256','expires_at'):
+            for field in ('receipt_id','expires_at'):
                 with self.subTest(field=field),self.assertRaisesRegex(RuntimeError,'EXACT_PREPARATION_RECEIPT_CHANGED'):
                     h.prepare_exact(g,dict(packet,**{field:'different'}),p0=p0)
+            with self.assertRaisesRegex(AssertionError,'EXACT_PREPARE_ARCHIVE_CHANGED'):
+                h.prepare_exact(g,dict(packet,archive_sha256='0'*64),p0=p0)
             helper.write_bytes(raw+b'# changed after its pin\n')
             with self.assertRaisesRegex(RuntimeError,'FIXED_HELPER_CHANGED'):
                 h.prepare_exact(g,packet,p0=p0)

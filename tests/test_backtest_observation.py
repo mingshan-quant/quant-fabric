@@ -88,19 +88,23 @@ class ObservationReader(unittest.TestCase):
         self.assertEqual([Decimal(p["equity_usdt"]) for p in result["equity_path"]],
                          list(map(Decimal, ("1000", "999", "1009", "1009"))))
 
-    def test_capture_engine_must_agree_with_frozen_binding(self):
-        versioned = dict(BINDING, backtest_observation={"engine": "2026.11"})
-        for declared, recorded in ((BINDING, "2026.11"), (versioned, "2026.10"), (versioned, "2026.11")):
-            with self.subTest(declared=declared, recorded=recorded):
-                rows = records()
-                rows[0].update(binding=declared, engine=recorded)
-                write_stream(self.path, rows)
-                kwargs = dict(binding=declared, initial_capital="1000", final_balance="1009")
-                if declared is versioned and recorded == "2026.11":
-                    self.assertEqual(read_observation(self.path, **kwargs)["unknown_points"], 0)
-                else:
-                    with self.assertRaisesRegex(ValueError, "observation_grid_contract"):
-                        read_observation(self.path, **kwargs)
+    def test_new_stream_cannot_switch_the_engine_of_an_existing_consumer(self):
+        binding = dict(BINDING, backtest_observation={"engine": "2026.11"})
+        rows = records()
+        rows[0].update(engine="2026.11", binding=binding)
+        write_stream(self.path, rows)
+        inputs = dict(binding=binding, initial_capital="1000", final_balance="1009")
+        with self.assertRaisesRegex(ValueError, "observation_engine_binding"):
+            read_observation(self.path, **inputs)
+        rows[0]["engine"] = "2026.10"
+        write_stream(self.path, rows)
+        with self.assertRaisesRegex(ValueError, "observation_grid_contract"):
+            read_observation(self.path, **inputs, engine="2026.11")
+        rows[0]["engine"] = "2026.11"
+        write_stream(self.path, rows)
+        report = read_observation(self.path, **inputs, engine="2026.11")
+        self.assertEqual(report["unknown_points"], 0)
+        self.assertFalse(report["ranking_allowed"])
 
     def test_missing_grid_mark_is_unknown_instead_of_carried_or_filled_flat(self):
         rows = records(); del rows[3]
@@ -251,6 +255,26 @@ class OfficialObservationComponents(unittest.TestCase):
                 self.fail("wrong writer engine reached observation")
         self.assertFalse(self.path.exists())
 
+    def test_ft11_rejects_same_version_with_different_sdk_bytes(self):
+        if freqtrade.__version__ != "2026.11":
+            self.skipTest("2026.11 SDK pin only")
+        changed_sdk = self.path.with_name("changed_sdk.py")
+        changed_sdk.write_bytes(Path(B.__file__).read_bytes() + b"\n# changed\n")
+        with patch.object(B, "__file__", str(changed_sdk)):
+            with self.assertRaisesRegex(ValueError, "observation_sdk_not_verified"):
+                with observe_backtests(self.path, self.binding):
+                    self.fail("changed SDK reached observation")
+        self.assertFalse(self.path.exists())
+
+    def test_ft11_rejects_unbound_observer_source(self):
+        if freqtrade.__version__ != "2026.11":
+            self.skipTest("2026.11 observer pin only")
+        binding = dict(self.binding, backtest_observation={"engine": "2026.11"})
+        with self.assertRaisesRegex(ValueError, "observation_sdk_source_mismatch"):
+            with observe_backtests(self.path, binding):
+                self.fail("unbound observer reached observation")
+        self.assertFalse(self.path.exists())
+
     def test_exact_grid_preserves_the_sdk_terminal_fill_price(self):
         from gzip import compress
         from freqtrade.data.history.datahandlers import jsondatahandler as data
@@ -315,7 +339,14 @@ class OfficialObservationComponents(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.path = Path(self.temporary.name)/"native.jsonl"
-        self.binding = dict(BINDING, backtest_observation={"engine": freqtrade.__version__})
+        self.binding = BINDING
+        if freqtrade.__version__ == "2026.11":
+            observer = Path(sys.modules[observe_backtests.__module__].__file__).resolve()
+            content = observer.read_bytes()
+            self.binding = dict(BINDING, backtest_observation={
+                "engine": "2026.11", "path": str(observer), "bytes": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            })
         self.enterContext(patch.object(socket.socket, "connect", side_effect=AssertionError("NETWORK_FORBIDDEN")))
 
     def component(self, *, observed=True, funding=0, missing_mark=False, partial=False,

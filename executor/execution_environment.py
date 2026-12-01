@@ -1,4 +1,5 @@
 """Explicit execution namespaces; no enable switch, key access or order API."""
+from datetime import datetime
 import re
 
 
@@ -24,6 +25,18 @@ def environment(binding):
 
 def dry_run(binding):
     return environment(binding) == 'TEST'
+
+
+def entry_deadline(binding):
+    """The prepared receipt can only shorten the signed package's entry life."""
+    def timestamp(value):
+        return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+    deadline = timestamp(binding['expires_at'])
+    admission = binding.get('live_entry_admission')
+    if binding.get('mode') == 'LIVE' and admission is not None:
+        deadline = min(deadline, timestamp(admission['valid_until']))
+    return deadline
 
 
 def database_name(binding):

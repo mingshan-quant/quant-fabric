@@ -57,10 +57,11 @@ class ForwardPrepare(unittest.TestCase):
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
 
-    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+    def register_successor(self, experiment, baseline, sampling=None):
         f = self.f
-        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
         original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
+        if sampling is not None:
+            original['execution_cost_sampling'] = sampling
         risk_sha=P.S.digest(f.risk.read_bytes())
         original['promotion']=dict(original['promotion'],drawdown_policy_sha256=risk_sha)
         origin = f.row(experiment, original, core=True)['record_id']
@@ -71,15 +72,13 @@ class ForwardPrepare(unittest.TestCase):
         identity = dict(experiment_id=experiment, origin_trial_record_id=origin, baseline_experiment_id=baseline)
         ledger = f.root/'mixed_originals.jsonl'
         ledger.write_text(''.join(json.dumps(row)+'\n' for row in f.rows))
-        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
-        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity)
-        self.assertIn('registered_correction_missing',
-                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
-        inputs['registration_path'] = f.write('next_registration.json',
+        registration = f.write('next_registration.json',
             dict(method=method, original_ledger_record=comparison, record_id=comparison['record_id']))
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
-        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity, registration_path=registration)
+        return inputs, method, control, comparison
+
+    def bind_successor_captures(self, comparison):
+        f = self.f
         f.write(f.start.name, f.snapshot(0))
         for path in (f.public, f.start, f.end):
             value = json.loads(path.read_bytes())
@@ -88,6 +87,20 @@ class ForwardPrepare(unittest.TestCase):
         for boundary in history['observations']:
             boundary['registration_record_id'] = comparison['record_id']
         f.write(f.history.name, history)
+
+    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+        f = self.f
+        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
+        inputs, method, control, comparison = self.register_successor(experiment, baseline)
+        identity = inputs['registration_identity']
+        origin, risk_sha = identity['origin_trial_record_id'], P.S.digest(f.risk.read_bytes())
+        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
+        self.assertIn('registered_correction_missing',
+                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        self.bind_successor_captures(comparison)
         stale_start = f.write('old_capture.json', dict(f.snapshot(1), registration_record_id=f.rows[2]['record_id']))
         self.assertEqual(P.E.read_plan(**dict(inputs, start_path=stale_start))['missing'],
                          ['registration_capture_identity'])
@@ -100,6 +113,10 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(P.E.read_plan(**inputs, execution_probe=probe)['missing'], refused['missing'])
 
         selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
+        unsigned_probe = dict(probe, experiment_id=experiment, origin_trial_record_id=origin)
+        missing = self.prepare(eligibility_inputs=inputs, model_selection=selection, execution_probe=unsigned_probe)
+        self.assertIsNone(missing['publish_kwargs'], missing)
+        self.assertIn('analysis_reported:live_probe_trial_scope', missing['missing'])
         refused = self.prepare(eligibility_inputs=inputs, model_selection=selection)
         self.assertEqual(refused['missing'], ['prepare_origin'])
         original_evidence = P.E.read_plan(**inputs)
@@ -228,6 +245,74 @@ class ForwardPrepare(unittest.TestCase):
                                                              previous=previous)
                 self.assertEqual(refused['state'], 'WAIT_PRIOR_PAPER_REGISTRATION')
         self.assertEqual(stored.read_bytes(), before)
+
+    def test_registered_cost_probe_freezes_and_reaches_native_outbox(self):
+        from datetime import datetime
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        import pack_new
+        import refresh_hub_status as hub
+
+        experiment, baseline = 'TEST_COST_SAMPLING_NEW', 'TEST_COST_SAMPLING_CONTROL'
+        sampling = dict(purpose=P.E.PROBE_KIND, authorization_source='fixture:confirmed-sampling#1',
+                        entry_sizing='VENUE_MINIMUM', start=stamp(0).replace('+00:00', 'Z'),
+                        end=stamp(18).replace('+00:00', 'Z'))
+        inputs, _, _, comparison = self.register_successor(experiment, baseline, sampling)
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.bind_successor_captures(comparison)
+        origin = inputs['registration_identity']['origin_trial_record_id']
+        probe = dict(purpose=P.E.PROBE_KIND, experiment_id=experiment, origin_trial_record_id=origin,
+                     source=sampling['authorization_source'])
+        args = dict(eligibility_inputs=inputs,
+                    model_selection=dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin))
+        wrong_source = self.prepare(**args, execution_probe=dict(probe, source='fixture:other-source'))
+        self.assertIsNone(wrong_source['publish_kwargs'], wrong_source)
+        self.assertIn('analysis_reported:live_probe_trial_scope', wrong_source['missing'])
+        with patch.object(P.S, 'now', return_value=stamp(18)):
+            expired = self.prepare(**args, execution_probe=probe)
+        self.assertIsNone(expired['publish_kwargs'], expired)
+        self.assertIn('prepare_probe_window_expired', expired['missing'])
+        self.assertFalse((self.root / 'outbox').exists())
+
+        prepared = self.prepare(**args, execution_probe=probe)
+        self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared['missing'])
+        kw = prepared['publish_kwargs']
+        self.assertEqual(P.E._time(kw['not_after']), P.E._time(sampling['end']))
+        meta = kw['outbox_metadata']
+        marker = (self.root / meta['deployment_ref']['path']).with_name('PREPARED.json')
+        selected = dict(package_id=kw['package_id'], checkpoint_id=meta['checkpoint_id'],
+                        prepared_sha256=P.S.file_hash(marker))
+        resume_args = dict(package_version=kw['package_version'], execution_probe=probe,
+                           registration_identity=inputs['registration_identity'])
+        resumed = P.resume_selected(self.root, selected, **resume_args)
+        self.assertTrue(resumed['reused'])
+        self.assertEqual(resumed['publish_kwargs'], kw)
+        with patch.object(P.S, 'now', return_value=stamp(18)):
+            expired_frozen = P.resume_selected(self.root, selected, **resume_args)
+        self.assertEqual(expired_frozen['state'], 'EXPIRED_UNSIGNED')
+        self.assertIsNone(expired_frozen['publish_kwargs'])
+        registration = json.loads((self.root / meta['prereg_ref']['path']).read_bytes())
+        self.assertEqual(registration['record_id'], origin)
+        self.assertEqual(registration['result']['execution_cost_sampling'], sampling)
+        validation = json.loads((self.root / meta['validation_ref']['path']).read_bytes())
+        self.assertEqual(validation['execution_probe'], probe)
+        self.assertIs(validation['counts_as_trial'], False)
+        evidence = json.loads(kw['files']['evidence.json'])
+        self.assertEqual(evidence['execution_probe'], probe)
+        self.assertEqual(evidence['formal_qualification'], 'NOT_GRANTED')
+
+        class FrozenClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return P.E._time(stamp(12))
+
+        signer = Ed25519PrivateKey.generate()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',
+                   dict(producer_id='research-01', public_key=hub.C.public_key_hex(signer.public_key())))
+        with patch.object(pack_new, 'datetime', FrozenClock):
+            published = pack_new.publish_frozen(self.root, signer=signer, **kw)
+        rows = hub._native_package_rows(self.root)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1]['manifest_sha256'], published['manifest_sha256'])
 
     def verify_isolated_intake(self, files):
         import io
@@ -923,6 +1008,113 @@ class ForwardPrepare(unittest.TestCase):
             self.assertFalse((self.root/'packages'/other['package_id']).exists())
             self.assertFalse((self.root/'outbox'/(other['package_id']+'.queued')).exists())
             self.assertEqual(key.calls, 0)
+
+    def test_expired_ft11_signed_before_outbox_looks_up_original_before_rotation(self):
+        self._check_expired_ft11_receipt(received=False)
+
+    def test_expired_ft11_signed_before_outbox_recovers_existing_receipt(self):
+        self._check_expired_ft11_receipt(received=True)
+
+    def _check_expired_ft11_receipt(self, *, received):
+        import io
+        import urllib.error
+        from datetime import datetime
+        from executor.account_native_client import paper_run_id
+        import consume_feedback
+        import pack_new
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+
+        key = CountedKey()
+        public = IO.C.public_key_hex(key.public_key())
+        P.S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01',public_key=public))
+        cfg = self.ft11_config()
+        path = self.root/'config/forward_prepare.json'
+        P.S.atomic(path, dict(cfg, paper_shadow={'selection_id':'f'*64}))
+        when = P.E._time(stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return when
+
+        def publish():
+            return IO.native_prepare_forward_paper(self.root, signer=key)
+
+        with patch.object(IO,'datetime',Clock), patch.object(pack_new,'datetime',Clock), \
+                patch.object(P.S,'now',side_effect=lambda:when.isoformat()):
+            with patch.object(IO,'_native_shadow_ready',return_value=None):
+                waiting = publish()
+            self.assertEqual(waiting['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            package = waiting['package_id']
+            outbox = self.root/'outbox'/(package+'.queued')
+            signing = self.root/'freeze/forward_signing'/(package+'.json')
+            original = P.S.load(signing)
+            digest = P.S.digest(P.S.canonical(original['unsigned_manifest']))
+            arm = dict(run_id=paper_run_id(digest,'2026.11'),public_config_sha256='a'*64)
+            with (patch.object(consume_feedback,'freeze_forward_package_replay',side_effect=OSError('interrupted before replay')),
+                    patch.object(IO,'_native_shadow_ready',return_value=arm)):
+                self.assertEqual(publish()['state'],'NEEDS_EVIDENCE')
+            manifest = self.root/'packages'/package/'manifest.json'
+            signed = manifest.read_bytes()
+            self.assertFalse(outbox.exists())
+            registration = consume_feedback._bar_rule_path(self.root,digest)
+            self.assertFalse(registration.exists())
+            original_signing = signing.read_bytes()
+            mixed = dict(arm,run_id=paper_run_id(digest,'2026.10'))
+            P.S.atomic_bytes(signing,P.S.canonical(dict(P.S.load(signing),shadow_arm=mixed)))
+            self.assertEqual(publish()['missing'],['native_paper_shadow_recovery_run_changed'])
+            self.assertFalse(registration.exists())
+            self.assertFalse(outbox.exists())
+            P.S.atomic_bytes(signing,original_signing)
+            when = P.E._time(json.loads(signed)['expires_at'])
+            with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('already signed')):
+                self.assertEqual(publish()['state'],'FORWARD_PACKAGE_EXPIRED_EXISTING_RECEIPT')
+            row = P.S.load(outbox)
+            self.assertEqual((row['status'],row['attempts'],row['native_package_state']),
+                             ('UNKNOWN',0,'UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            self.assertEqual(key.calls,1)
+
+            def no_post():
+                self.fail('expired archive cannot be posted')
+
+            IO.native_upload_h9_package(self.root,opener_factory=no_post)
+            self.assertEqual(P.S.load(outbox),row)
+            calls = []
+
+            class Endpoint:
+                def open(self,request,timeout):
+                    calls.append((request.get_method(),request.full_url))
+                    if received:
+                        body = io.BytesIO(P.S.canonical(dict(receipt_id='package-'+digest,manifest_sha256=digest,
+                            status='VERIFIED',reason='awaiting_isolated_dryrun',checks={},duplicate=True)))
+                        body.status = 200
+                        return body
+                    body = io.BytesIO(b'{"detail":"research_package_not_received"}')
+                    raise urllib.error.HTTPError(request.full_url,404,'absent',{},body)
+
+            reconciled = IO.native_reconcile_packages(self.root,signer=key,opener_factory=Endpoint)
+            self.assertEqual(reconciled['queries'],1,reconciled)
+            self.assertEqual(calls,[('GET',IO.HUB+'/api/research/package_receipt/research-01/'+digest)])
+            if received:
+                confirmed = P.S.load(outbox)
+                self.assertEqual(confirmed['native_confirmation'],'SIGNED_RECEIPT_GET')
+                self.assertEqual(confirmed['receipt']['receipt_id'],'package-'+digest)
+                IO.native_upload_h9_package(self.root,opener_factory=no_post)
+                self.assertEqual(P.S.load(outbox),confirmed)
+            else:
+                self.assertEqual(IO.native_upload_h9_package(self.root,opener_factory=no_post)['state'],'PACKAGE_EXPIRED_NO_RESIGN')
+                self.assertEqual(P.S.load(outbox)['native_package_state'],'EXPIRED_ABSENT_NO_RESIGN')
+            state = 'FORWARD_PACKAGE_VERIFIED' if received else 'FORWARD_PACKAGE_EXPIRED_NO_RESIGN'
+            replay_original, receipt_original = registration.read_bytes(), outbox.read_bytes()
+            for rollover in (False, True):
+                P.S.atomic(path, dict(P.S.load(path), paper_shadow_rollover=rollover))
+                reported = publish()
+                self.assertEqual((reported['package_id'], reported['state'], reported['missing']),
+                                 (package, state, []))
+                self.assertEqual((registration.read_bytes(),outbox.read_bytes()),(replay_original,receipt_original))
+            self.assertEqual(key.calls,2)  # Original manifest once and its authenticated GET once.
+            self.assertEqual(manifest.read_bytes(),signed)
 
     def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
         from datetime import datetime

@@ -100,6 +100,25 @@ class Wire(unittest.TestCase):
         with sqlite3.connect(self.db)as c:
             self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
 
+    def test_admission_expired_before_wire_call_makes_no_vendor_call(self):
+        guard = copy.deepcopy(BIND)
+        guard['expires_at'] = '2026-11-07T00:00:00Z'
+        guard['live_entry_admission'] = {'valid_until': '2026-11-06T09:00:00Z'}
+        self.j.binding = guard
+        del self.j.entry_allowed
+        native_check = self.j.entry_allowed
+
+        def check_after_reserve():
+            with closing(sqlite3.connect(self.db)) as c:
+                self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0], 'SUBMITTING')
+            return native_check()
+
+        with patch('executor.live_orders_v1.datetime') as clock, patch.object(self.j, 'entry_allowed', side_effect=check_after_reserve):
+            clock.now.return_value = datetime(2026, 11, 6, 9, tzinfo=timezone.utc)
+            with self.assertRaisesRegex(WireRejected, 'entry_authority_closed'):
+                self.submit()
+        self.assertEqual(self.api.calls, 0)
+
     def test_unknown_needs_expired_frozen_signature_and_distinct_negative_queries(self):
         from ccxt import OrderNotFound
         self.api.timeout=True;self.api.missing=True
@@ -295,6 +314,23 @@ class Venue(unittest.TestCase):
                     self.assertEqual(result['permit_state'], 'WAIT' if capacity_blocked else 'REJECTED')
                     adapter.reconcile.assert_called_once()
 
+            adapter.record['expires_at'] = '2026-11-07T00:00:00Z'
+            deadline = '2026-11-06T09:00:02Z'
+            adapter.record['live_entry_admission'] = {'valid_until': deadline}
+            adapter.consumer.live_entry_authorized = Mock(return_value=False)
+            reserve.reset_mock()
+            result = adapter.update(native, {'live_candidate_entry_eligible': True}, None)
+            self.assertEqual(result['permit_state'], 'WAIT')
+            reserve.assert_not_called()
+
+            adapter.consumer.live_entry_authorized.return_value = True
+            reserve.return_value = {'state': 'SUBMITTING'}
+            adapter.gate.revalidate_unconsumed_permit = Mock(return_value={'allowed': True})
+            result = adapter.update(native, {'live_candidate_entry_eligible': True}, None)
+            self.assertEqual(result['permit_state'], 'AUTHORIZED')
+            permit = json.loads((base / 'control/account_permit.json').read_bytes())
+            self.assertEqual(permit['valid_until'], deadline)
+
     def test_local_closed_but_venue_still_open_keeps_reconciliation_closed(self):
         native={'trades':[], 'orders':[{'order_id':'7','ft_pair':PAIR,
             'ft_is_open':False,'filled':'0'}]}
@@ -418,6 +454,12 @@ class OfficialOrmRecovery(unittest.TestCase):
         finally:Trade.session.remove()
 
 
+def prepare_legacy_live(consumer, digest, *, now, profile):
+    """Reconstruct historical LIVE inputs written before first-entry admission."""
+    with patch.object(consumer, '_admit_live_preparation', return_value=None):
+        return consumer.prepare(digest, now=now, native_profile=profile, execution_mode='LIVE')
+
+
 class LivePreparation(unittest.TestCase):
     from test_r55_ft10_execution import Preparation as _Preparation
     setUp=_Preparation.setUp
@@ -438,15 +480,24 @@ class LivePreparation(unittest.TestCase):
     def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_consumer import Consumer
+        from executor.intake_v1 import unpack
         from executor.native_prepare_profile import require_runtime_adapter
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
         from producer.contract_v1 import canonical
-        d=self.add('2026.10');profile=self.make_profile()
+        from test_live_first_entry_v1 import install_holdout_receipt
+        d=self.add('2026.10',dynamic=True,evidence={'lookahead':'PASS','recursive':'PASS'})
+        profile=self.make_profile()
+        profile.write_bytes(canonical(dict(json.loads(profile.read_bytes()),account_policy=dynamic_policy(),
+                                           entry_sizing=MINIMUM_ENTRY_SIZING)))
         with self.store.connect()as c:before=c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone()
+        manifest, files = unpack(before[1])
+        install_holdout_receipt(self.c, d, profile, files, NOW, manifest['expires_at'])
         r=self.c.prepare(d,now=NOW,native_profile=profile,execution_mode='LIVE');require_runtime_adapter(r)
-        self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],1)
+        self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],'EXCHANGE')
         config=json.loads((self.c.directory/d/'input/config.json').read_bytes())
         self.assertIs(config['dry_run'],False);self.assertNotIn('dry_run_wallet',config)
-        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,-1))
+        self.assertNotIn('available_capital',config)
+        self.assertEqual((config['stake_amount'],config['max_open_trades']),(0.0001,-1))
         self.assertEqual(config['exchange']['key'],'');self.assertEqual(config['exchange']['secret'],'')
         with self.store.connect()as c:self.assertEqual(c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone(),before)
         again=self.c.prepare(d,now=NOW,execution_mode='LIVE');self.assertTrue(again['resumed'])
@@ -699,6 +750,7 @@ raise AssertionError('status must not reach dispatch without signature dependenc
                 def __init__(self,intake,directory):self.intake=intake;self.directory=Path(directory)
                 def prepare(self,*a,**k):return old
                 def _authoritative(self,r):return r
+                def check_live_selection(self,*a,**k):return None
             class N:
                 def __init__(self,*args):pass
                 def plan(self,*args):return{'plan_sha256':'b'*64}

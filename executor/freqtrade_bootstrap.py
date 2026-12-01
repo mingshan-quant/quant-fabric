@@ -203,6 +203,10 @@ class EntryGuard:
                 return False, 'paper_process_unobserved'
             source=c.get('entry_authority')
             expiry=parsed(self.binding['expires_at'])
+            if self.binding.get('mode') == 'LIVE' and self.binding.get('live_entry_admission') is not None:
+                from executor.execution_environment import entry_deadline
+
+                expiry = entry_deadline(self.binding)
             if source is not None:
                 if (self.binding.get('mode')!='DRYRUN' or source.get('entry_authority_version')!=1
                         or source.get('writer_run_id')!=self.binding['run_id']
@@ -671,15 +675,24 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
     from types import MethodType
     from executor import account_native_client as client
     if guard.binding.get('execution_commission_read') is None:return False
-    from executor.current_commission import check_quote,read_policy
+    from executor.current_commission import REGISTERED_RULE_FEES, check_quote, read_policy
     policy=read_policy(guard.binding['execution_commission_read'])
-    client.need(type(getattr(guard,'control_owner',None))is int
-        and all(type(getattr(strategy,k,None))is dict for k in
-                ('model_exports','commission_observations','model_valid_until'))
-        and {p:strategy.model_valid_until.get(p)for p in guard.binding['pairs']}==policy['model_valid_until'],
-        'account_commission_strategy_reader')
-    models=deepcopy(strategy.model_exports);limits=deepcopy(strategy.model_valid_until)
-    costs=deepcopy(strategy.commission_observations);original=strategy.populate_entry_trend
+    registered = policy['mode'] == REGISTERED_RULE_FEES
+    client.need(type(getattr(guard, 'control_owner', None)) is int, 'account_commission_strategy_reader')
+    if registered:
+        proof = guard.binding.get('live_entry_admission', {})
+        client.need(proof.get('original_sha256') == policy['plan_sha256']
+                    and proof.get('registered_rule', {}).get('end') == policy['plan_valid_until']
+                    and guard.binding['strategy_class'] == type(strategy).__name__,
+                    'account_commission_strategy_reader')
+    else:
+        client.need(all(type(getattr(strategy,k,None)) is dict for k in
+                    ('model_exports','commission_observations','model_valid_until'))
+            and {p:strategy.model_valid_until.get(p) for p in guard.binding['pairs']} == policy['model_valid_until'],
+            'account_commission_strategy_reader')
+        models=deepcopy(strategy.model_exports);limits=deepcopy(strategy.model_valid_until)
+        costs=deepcopy(strategy.commission_observations)
+    original=strategy.populate_entry_trend
     original_analysis=getattr(strategy,'_analyze_ticker_internal',None)
     pending_quotes={}
     clock=clock or(lambda:datetime.now(timezone.utc))
@@ -740,6 +753,27 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
             return suppress(frame,type(exc).__name__)
         finally:self.commission_observations=prior
 
+    def populate_rule(self, frame, metadata):
+        result = original(frame, metadata)
+        if result.empty:
+            return result
+        result['qf_commission_quote_json'] = ''
+        result['qf_commission_quote_status'] = ''
+        at = result.index[-1]
+        try:
+            pair, signal = slot_identity(self, result, metadata)
+            control = read_control()
+            if pair not in control.get('commission_quotes', {}):
+                if result.at[at, 'enter_long'] == 1:
+                    pending_quotes[pair] = signal
+                raise ValueError('commission_quote_missing')
+            quote = read_quote(control, pair, signal)
+            result.at[at, 'qf_commission_quote_json'] = client.encoded(quote)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as exc:
+            result.at[at, 'enter_long'] = 0
+            result.at[at, 'qf_commission_quote_status'] = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        return result
+
     def retry_pair(self,frame,metadata):
         if frame.empty or not pending_quotes:return None
         try:
@@ -766,7 +800,7 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
             self.process_only_new_candles=previous
             pending_quotes.pop(pair,None)
 
-    strategy.populate_entry_trend=MethodType(populate,strategy)
+    strategy.populate_entry_trend=MethodType(populate_rule if registered else populate,strategy)
     if callable(original_analysis):
         strategy._analyze_ticker_internal=MethodType(analyze,strategy)
     return True
@@ -1266,6 +1300,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
+            scope = binding.get('account_gate_scope', {})
+            if 'entry_sizing' in scope and scope['entry_sizing'] == position_policy.MINIMUM_ENTRY_SIZING:
+                owner = botref[0]
+                if owner is None or owner.exchange is not exchange:
+                    raise DependencyException('qf_minimum_original_bot_required')
+                try:
+                    position_policy.check_minimum_at_submit(owner, scope['account_policy'], kw)
+                except ValueError as exc:
+                    raise DependencyException(str(exc)) from exc
             try:
                 if mini_paper and binding.get('paper_commission') is not None:
                     botref[0]._qf_paper_fees.check_plan_source(context['position_plan'], kw['pair'])

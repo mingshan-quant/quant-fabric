@@ -81,7 +81,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['account_gate_scope']['entry_mode'], 'STRATEGY')
@@ -102,7 +102,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['daily_diagnostic_status'], 'NO_NEXT_SLOT_IN_SIGNED_VALIDITY')
@@ -116,7 +116,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['daily_diagnostic_status'], 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE')
@@ -216,6 +216,37 @@ class DailyWireRecovery(unittest.TestCase):
             self.assertFalse(runtime.account.predispatch(c,client_id='qf-second',slot=NOW.isoformat(),pair=PAIR))
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],2)
         self.assertEqual(ordinary.account.request.read_bytes(),original)
+
+    def test_daily_minimum_changes_before_account_create(self):
+        from executor.position_policy import dynamic_policy
+        from test_dynamic_position_policy import native_fixture, PAIR as fixture_pair
+        import time
+
+        runtime, _ = self.shared_runtime()
+        runtime.binding['account_gate_scope'].update(entry_sizing='VENUE_MINIMUM', account_policy=dynamic_policy())
+        bot, _, _ = native_fixture()
+        filters = [{'filterType': kind, 'minQty': '.01', 'maxQty': '10', 'stepSize': '.01'}
+                   for kind in ('LOT_SIZE', 'MARKET_LOT_SIZE')]
+        bot.exchange.markets[fixture_pair]['info'] = {'filters': filters + [{'filterType':'MIN_NOTIONAL','notional':'5'}]}
+        bot.exchange.fetch_funding_rate = Mock(return_value={'symbol': fixture_pair,
+            'timestamp': int(time.time()*1000), 'info': {'markPrice': '83.34'}})
+        runtime.writer = NS(bot=bot)
+        cycle = dict(cycle='original-cycle', entry_id=self.request, status='ENTRY_INTENT',
+                     entry_dispatched=True, config_sha256=runtime.journal.config_sha256)
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute('INSERT INTO daily_probe_cycles VALUES(?,?)',(cycle['cycle'],encoded(cycle)))
+            c.execute("INSERT INTO daily_native_intents VALUES(?,?, 'ENTRY', '{}', 'DISPATCHED', NULL)",
+                      (self.request, cycle['cycle']))
+            c.execute("INSERT INTO account_native_requests VALUES(?, '{}', 'ARMED', NULL, 'AUTHORIZED')",(self.request,))
+        runtime.journal.context.set(self.request)
+        with patch.object(runtime,'authorize_entry'), patch.object(runtime.account,'before_create') as submit:
+            with self.assertRaisesRegex(ValueError, '^dynamic_minimum_entry_quantity_changed$'):
+                runtime.before_create(dict(pair=fixture_pair, amount=.07, rate=100., leverage=1., ordertype='market'))
+            submit.assert_not_called()
+        self.assertEqual(runtime.journal.lookup(self.request)['state'], 'NO_CREATE')
+        with closing(sqlite3.connect(self.db)) as c:
+            self.assertEqual(c.execute('SELECT phase,order_id FROM account_native_requests WHERE client_id=?',
+                                       (self.request,)).fetchone(), ('ABORTED_BEFORE_CREATE',None))
 
     def test_recovery_gate_blocks_daily_and_terminal_no_fill_unblocks_ordinary(self):
         from executor.daily_probe_ctl import Blocked

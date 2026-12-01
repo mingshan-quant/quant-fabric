@@ -125,8 +125,8 @@ class NativeAccountRoot:
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
 
-    def select_equivalent_entry(self, prepared):
-        """Legacy .10 TEST equivalent-source handoff while its original writer holds trades."""
+    def select_equivalent_entry(self, prepared, *, expected_previous=None):
+        """Root-only handoff of an equivalent TEST entry source on the legacy .10 writer."""
         writer = self.consumer._authoritative(self.record)
         now = self.clock()
         candidate = self.consumer.prepare(prepared['package_sha256'], now=now, execution_mode='DRYRUN')
@@ -172,10 +172,17 @@ class NativeAccountRoot:
             now = self.clock()
             need(now < utc(source['expires_at']), 'held_TEST_entry_source_expired')
             previous = account.get('entry_source')
-            if previous and previous['writer_run_id'] == writer['run_id']:
-                need(previous['package_sha256'] == source['package_sha256'] and previous['run_id'] == source['run_id']
-                     and previous['prepared_sha256'] == digest(source), 'held_TEST_source_already_selected')
+            if previous and previous['writer_run_id'] != writer['run_id']:
+                previous = None
+            if previous and previous['package_sha256'] == source['package_sha256']:
+                need(previous['run_id'] == source['run_id'] and previous['prepared_sha256'] == digest(source),
+                     'held_TEST_selection_changed')
                 return previous
+            need(previous == expected_previous, 'held_TEST_selection_changed')
+            if previous:
+                need(previous.get('entry_authority_version') == 1 and now >= utc(previous['expires_at'])
+                     and self.gate.selected_test_entry_record(c, previous, utc(previous['selected_at'])) is not None,
+                     'held_TEST_source_already_selected')
             observation = account.get('observation')
             need(observation and observation['reconciled'] and observation['unknown_orders'] == 0
                  and 0 <= (now-utc(observation['observed_at'])).total_seconds() <= 20
@@ -191,6 +198,28 @@ class NativeAccountRoot:
             choice = dict(entry_authority_version=1,writer_run_id=writer['run_id'],run_id=source['run_id'],
                           package_sha256=source['package_sha256'],prepared_sha256=digest(source),
                           selected_at=stamp(now),expires_at=source['expires_at'])
+            if previous:
+                published = read_fixed(self.base/'control/entry_gate.json', self.owner)
+                projection = published.get('account_gate')
+                need(published.get('run_id') == writer['run_id']
+                     and published.get('package_sha256') == writer['package_sha256']
+                     and published.get('snapshot_sha256') == snapshot['snapshot_sha256']
+                     and isinstance(projection, dict) and projection.get('entry_source') == previous
+                     and projection.get('source_sha256') == observation['source_sha256']
+                     and projection.get('observed_at') == observation['observed_at'],
+                     'held_TEST_current_observation_required')
+                known = c.execute("SELECT order_id,receipt FROM account_gate_intents WHERE scope=? AND state='ORDER_KNOWN'",
+                                  (self.gate.scope,))
+                for order_id, raw in known:
+                    exposure = json.loads(raw) if raw else {}
+                    need(exposure.get('source') == 'ORIGINAL_ENTRY_EXPOSURE' and exposure.get('order_id') == order_id
+                         and exposure.get('source_sha256') == observation['source_sha256']
+                         and number(exposure['unfilled_notional']) == 0, 'held_TEST_unresolved_or_flat')
+                c.execute('CREATE TABLE IF NOT EXISTS held_test_entry_handoffs (scope TEXT,writer_run_id TEXT,'
+                          'previous_digest TEXT,previous_choice TEXT NOT NULL,next_choice TEXT NOT NULL,'
+                          'PRIMARY KEY(scope,writer_run_id,previous_digest))')
+                c.execute('INSERT INTO held_test_entry_handoffs VALUES(?,?,?,?,?)',
+                          (self.gate.scope,writer['run_id'],previous['package_sha256'],encoded(previous),encoded(choice)))
             account['entry_source'] = choice
             self.gate._save(c,account)
             return choice
@@ -626,8 +655,10 @@ class NativeAccountRoot:
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
         if 'commission_quote' in body:
             permit['commission_quote']=body['commission_quote']
+        protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
         if local['phase']=='REQUESTED' and native is None:
             if (current_control['new_entries_allowed'] and
+                    (not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
                     (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])
                      or (body.get('entry_source') is not None and
                          body['entry_source']==current_control.get('entry_authority')==state.get('entry_source')))):
@@ -651,6 +682,10 @@ class NativeAccountRoot:
             effective_expiry=(utc(source['expires_at']) if source.get('entry_authority_version')==1
                               else min(utc(self.record['expires_at']),utc(source.get('expires_at',self.record['expires_at']))))
             permit['valid_until']=stamp(min(utc(permit['valid_until']),effective_expiry))
+        if permit['state'] == 'AUTHORIZED' and protected_live:
+            from executor.execution_environment import entry_deadline
+
+            permit['valid_until'] = stamp(min(utc(permit['valid_until']), entry_deadline(self.record)))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
             try:

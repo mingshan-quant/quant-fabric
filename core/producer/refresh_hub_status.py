@@ -452,7 +452,7 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
@@ -465,11 +465,16 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             or not all(type(x)is str and x for x in scope['account_scope'])
             or not re.fullmatch('[0-9a-f]{40}',scope['reader_source_commit'])):
         raise ValueError('native_current_commission_read_scope')
-    root=Path(root);template=inputs['commission_observations'];at=S.now()
+    root=Path(root);template=inputs['commission_observations'] if rule_pairs is None else {'registered_rule_pairs':rule_pairs};at=S.now()
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     key=S.digest({'scope':scope,'producer_id':actor,'template':template})
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
     def projected(raw):
+        if rule_pairs is not None:
+            import generated_return_replay as replay
+            _,gaps=replay.checked_quote(raw,scope,actor,rule_pairs,replay._utc(at))
+            if gaps:raise ValueError('native_return_fee_packet_incomplete')
+            return None
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
     # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
     public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
@@ -488,9 +493,28 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     def reuse_current(path, raw, costs):
         S.sync_file(path,raw)
         public(raw)
-        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+        return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
+                dict(inputs,execution_commission_path=str(path),commission_observations=costs))
 
-    if prior.get('scope_sha256')==key and prior.get('original_ref'):
+    if policy_recheck is not None:
+        fee_pin, wire_pin, validate = policy_recheck
+        if (rule_pairs is None or signer is None or prior.get('scope_sha256') != key
+                or (prior.get('original_ref') or {}).get('sha256') != fee_pin
+                or (prior.get('transport_ref') or {}).get('sha256') != wire_pin):
+            raise ValueError('native_return_policy_read_source_changed')
+        # Reserve the attempt before the GET so interrupted/failed validation gets
+        # the same bounded retry interval. Ordinary fee refresh ignores this marker.
+        with S.lock(root/'state/.core-pack.lock', wait=False):
+            if S.load(state_path, {}) != prior:
+                raise ValueError('native_return_policy_read_source_changed')
+            retry = prior.get('policy_recheck', {})
+            if retry.get('next_attempt_epoch', 0) > time.time():
+                raise ValueError('native_return_policy_read_backoff')
+            failures = retry.get('failures', 0) + 1
+            pending = {**prior, 'policy_recheck': {
+                'failures': failures, 'next_attempt_epoch': int(time.time() + min(3600, 60*2**min(failures-1, 6)))}}
+            S.atomic(state_path, pending)
+    elif prior.get('scope_sha256')==key and prior.get('original_ref'):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
@@ -518,6 +542,10 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             raise ValueError('native_current_commission_read_original')
         at=S.now()  # Includes source observations made while the GET was in flight.
         costs=projected(raw);path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        if policy_recheck is not None:
+            if S.digest(raw) != fee_pin:
+                raise ValueError('native_return_policy_read_fee_changed')
+            validate(document, datetime.fromisoformat(at.replace('Z','+00:00')))
         if cached is not None and datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))<=cached[2]:
             old_path,old_raw,_=cached
             retained=projected(old_raw)
@@ -528,16 +556,30 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         wire_path=root/'inbox/execution_commission'/(S.digest(wire)+'.http.'+
             ('gz'if proof['http_content_encoding']=='gzip'else'json'))
         with S.lock(root/'state/.core-pack.lock'):
-            for target,body in ((path,raw),(wire_path,wire)):
+            if policy_recheck is not None and S.load(state_path, {}) != pending:
+                raise ValueError('native_return_policy_read_source_changed')
+            originals = [(wire_path,wire)]
+            if policy_recheck is not None:
+                S.sync_file(path,raw)
+            else:
+                originals.append((path,raw))
+            for target,body in originals:
                 if target.exists():S.sync_file(target,body)
                 else:S.atomic_bytes(target,body,MAX_RESPONSE)
-            S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
-                'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
-                    'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
-            public(raw,locked=True)
-        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+            transport = {'path':str(wire_path.relative_to(root)),
+                         'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}
+            if policy_recheck is not None:
+                updated = dict(prior, transport_ref=transport)
+                updated.pop('policy_recheck', None)
+                S.atomic(state_path, updated)
+            else:
+                S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
+                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport})
+                public(raw,locked=True)
+        return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
+                dict(inputs,execution_commission_path=str(path),commission_observations=costs))
     except Exception as error:
-        if isinstance(error,S.LockBusy):raise
+        if isinstance(error,S.LockBusy) or policy_recheck is not None:raise
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__
         if cached is not None:
             old_path,old_raw,_=cached
@@ -793,6 +835,11 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        generated_return = 'generated_return_selection' in inputs
+        if generated_return:
+            if ('paper_shadow' in inputs or 'paper_shadow_rollover' in inputs
+                    or inputs['generated_return_selection'] is None):
+                return dict(report, state='NEEDS_EVIDENCE', missing=['native_return_mixed_selection'])
         rollover = inputs.pop('paper_shadow_rollover',False)
         if 'paper_shadow' in inputs:
             selection = inputs.pop('paper_shadow')
@@ -815,9 +862,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             return dict(report, state='NEEDS_EVIDENCE', missing=['native_forward_ft11_root_shadow_required'])
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
-        inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
+        if not generated_return:
+            inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
-        if inputs.get('execution_probe')is not None:
+        if inputs.get('execution_probe')is not None and not generated_return:
             P.E.probe_scope(inputs['execution_probe'],registration_identity=registration_identity)
             report['purpose']=P.E.PROBE_KIND
 
@@ -841,6 +889,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             import pack_new,consume_feedback
             registration={}
             def before_outbox(directory, manifest, digest, *, shadow_arm=None):
+                if recover_only and paper_engine == '2026.11':
+                    from executor.account_native_client import paper_run_id
+                    if not shadow_arm or shadow_arm.get('run_id') != paper_run_id(digest, paper_engine):
+                        raise ValueError('native_paper_shadow_recovery_run_changed')
                 registration.update(consume_feedback.freeze_forward_package_replay(
                     root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
             if marker is not None:
@@ -857,9 +909,18 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     return arm
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
-                require_prospective=marker is not None, recover_only=recover_only, **kw)
+                require_prospective=marker is not None, recover_only=recover_only,
+                before_sign=prepared.get('before_sign'),
+                report_expired_recovery=generated_return or paper_engine == '2026.11', **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
+            if paper_engine == '2026.11' and row.get('native_package_state')=='EXPIRED_ABSENT_NO_RESIGN':
+                report.update(state='FORWARD_PACKAGE_EXPIRED_NO_RESIGN',missing=[])
+            elif row['status']=='SIGNED_EXPIRED_NOT_QUEUED':
+                report['missing']=['signed_original_expired_before_queue']
+            elif row.get('signed_expired') and row['status'] not in _NATIVE_PACKAGE_FINAL:
+                report.update(state='FORWARD_PACKAGE_EXPIRED_EXISTING_RECEIPT',
+                              missing=['inspect_original_delivery_receipt'], original_status=row['status'])
             if row['status']=='WAIT_SHADOW':
                 report['missing']=['independent_pre_sign_paper_arm']
             return row
@@ -951,6 +1012,12 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     root,inputs,request_id,previous=selection,successor_after=successor_after,
                     confirm_unsigned=confirm_unsigned)
                 if waiting is not None:
+                    # With no later checkpoint the ordinary search can return the signed
+                    # predecessor as expired. Keep its verified delivery disposition.
+                    if (paper_engine == '2026.11' and waiting['state'] == 'EXPIRED_UNSIGNED'
+                            and waiting.get('package_id') == package_id and terminal(prior)
+                            and selected is not None and selected['state'] == 'PREPARED_SIGNED_RECOVERY'):
+                        return report
                     publish(waiting)
                 else:
                     refreshed = P.resume_selected(root,replacement,**resume_inputs)
@@ -965,6 +1032,31 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 publish(prepared)
             return report
 
+        if generated_return:
+            def refresh_quote(pairs, *, policy_recheck=None):
+                try:
+                    _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
+                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck)
+                except (ValueError,OSError,S.LockBusy) as exc:
+                    if policy_recheck is not None:
+                        raise
+                    report['commission_refresh_error']=str(exc)[:160]
+            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None)
+            if 'rule_inputs' in prepared:
+                report['rule_inputs']=prepared['rule_inputs']
+            publish(prepared)
+            # Only a verified registration can refresh paper fees after an original delivery decision.
+            paper = prepared.get('rule_inputs')
+            if signer is not None and paper is not None and (
+                    prepared['state'] in ('PREPARED_SIGNED_RECOVERY', 'EXPIRED_UNSIGNED')
+                    or prepared['missing'] == ['return_prepare_original_delivery_inspect']):
+                try:
+                    window = paper['sampling_window']
+                    if P.E._time(window['start']) <= P.E._time(S.now()) < P.E._time(window['end']):
+                        refresh_quote(paper['pairs'])
+                except Exception as error:
+                    report['commission_refresh_error'] = type(error).__name__
+            return report
         prepared = P.prepare(root, **inputs)
         kw = prepared.get('publish_kwargs') or {}
         if signer is not None and selection is not None and kw.get('package_id') == selection['package_id']:
@@ -979,7 +1071,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         else:
             publish(prepared, provider=shadow_provider if selection is None else None)
     except Exception as error:
-        report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
+        reason = str(error)
+        report.update(state='NEEDS_EVIDENCE',missing=[reason if re.fullmatch('return_prepare_[a-z_]{1,96}|native_paper_shadow_recovery_run_changed', reason)
+                                                     else type(error).__name__])
     return report
 
 
@@ -1306,7 +1400,18 @@ def _native_package_rows(root):
                     or checkpoint is None or validation.get('execution_probe') is not None):
                 raise ValueError('native_forward_package_paper_engine')
             engine = paper_engine['capture']
-        if checkpoint is not None and (type(row.get('not_after'))is not str
+        typed_return = row['strategy_class']=='QFFrozenReturnCostProbe'
+        if typed_return:
+            from generated_return_package import verify_financial_evidence
+            from generated_return_replay import _utc
+            if (paper_engine is not None or prereg.get('result',{}).get('family')!='GENERATED_PAST_RETURN_1H'
+                    or not checkpoint
+                    or checkpoint!=deployment.get('checkpoint_id') or row.get('not_after')!=deployment.get('not_after')
+                    or deployment.get('producer_id')!=producer or validation.get('execution_probe') is None
+                    or 'model_valid_until' in deployment):
+                raise ValueError('return_prepare_reader_binding')
+            verify_financial_evidence(root,deployment,validation,original,at=_utc(deployment['prepared_at']))
+        if checkpoint is not None and not typed_return and (type(row.get('not_after'))is not str
                 or deployment.get('checkpoint_id')!=checkpoint
                 or deployment.get('not_after')!=row.get('not_after')
                 or type(deployment.get('model_valid_until'))is not dict
@@ -1315,7 +1420,7 @@ def _native_package_rows(root):
             raise ValueError('native_forward_package_checkpoint_binding')
         execution_commission=deployment.get('execution_commission')
         runtime_commission=deployment.get('execution_commission_read')
-        if runtime_commission is not None and execution_commission is None:
+        if runtime_commission is not None and execution_commission is None and not typed_return:
             raise ValueError('native_runtime_commission_original_required')
         if execution_commission is not None:
             from forward_paper_prepare import _execution_commission,runtime_commission_policy
@@ -1327,10 +1432,12 @@ def _native_package_rows(root):
             if runtime_commission is not None and runtime_commission!=runtime_commission_policy(
                     fee_raw,deployment['model_valid_until'],producer):
                 raise ValueError('native_runtime_commission_policy_binding')
-        if checkpoint is not None:
+        if checkpoint is not None and not typed_return:
             deadlines=list(deployment['model_valid_until'].values())
             if execution_commission is not None and runtime_commission is None:
                 deadlines.extend(c['60']['valid_until']for c in execution_commission['observations'].values())
+            if validation.get('execution_probe') is not None and 'execution_cost_sampling' in prereg['result']:
+                deadlines.append(prereg['result']['execution_cost_sampling']['end'])
             if min(datetime.fromisoformat(t.replace('Z','+00:00'))for t in deadlines)!=datetime.fromisoformat(row['not_after'].replace('Z','+00:00')):
                 raise ValueError('native_forward_package_checkpoint_binding')
         algorithm=refs['prereg_ref'].get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')
@@ -1346,16 +1453,20 @@ def _native_package_rows(root):
             raise ValueError('native_forward_package_original_trial')
         probe=validation.get('execution_probe')
         if probe is not None:
-            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND, ORIGINAL_CHECKS, COMPARISON_CHECKS
-            probe_scope(probe)
+            from producer.forward_paper_eligibility import (trial_probe_scope, PROBE_KIND, ORIGINAL_CHECKS,
+                                                           COMPARISON_CHECKS, EXPERIMENT, ORIGIN)
+            trial_probe_scope(probe, experiment, origin)
+            if (experiment, origin) != (EXPERIMENT, ORIGIN):
+                from producer.cost_quote_window_v2 import cost_probe_window
+                cost_probe_window(prereg['result'], probe['source'])
             checks=validation.get('comparison_checks',{})
             if (type(checks)is not dict or set(checks)!=ORIGINAL_CHECKS|COMPARISON_CHECKS
                     or probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
                     or validation.get('economic_qualification')!='NOT_GRANTED' or validation.get('counts_as_trial')is not False
                     or any(checks[k]is not True for k in ORIGINAL_CHECKS)
-                    or any(type(checks[k])is not bool for k in COMPARISON_CHECKS)
-                    or validation.get('net_after_cost_positive')is not checks['net_positive']
-                    or validation.get('beats_same_input_rule_baseline')is not checks['beats_baseline']):
+                    or (not typed_return and any(type(checks[k])is not bool for k in COMPARISON_CHECKS))
+                    or S.canonical(validation.get('net_after_cost_positive'))!=S.canonical(checks['net_positive'])
+                    or S.canonical(validation.get('beats_same_input_rule_baseline'))!=S.canonical(checks['beats_baseline'])):
                 raise ValueError('native_forward_package_probe_evidence')
             qualification=PROBE_KIND
         if (validation.get('kind')!=qualification or validation.get('decision')!='TEST'
@@ -1373,6 +1484,14 @@ def _native_package_rows(root):
         evidence=json.loads(files['evidence.json'],object_pairs_hook=P._unique_pairs)
         if evidence.get('execution_commission_read')!=runtime_commission:
             raise ValueError('native_runtime_commission_evidence_binding')
+        if typed_return:
+            import consume_feedback as feedback
+            import generated_return_replay as replay
+            rule=feedback._bar_replay_rule(root,row['manifest_sha256'])
+            if (rule is None or rule.get('generated_return_replay_ref')!=deployment['generated_return_replay_ref']
+                    or evidence.get('execution_fee_basis')!=deployment['execution_fee_quote']['sha256']):
+                raise ValueError('return_prepare_reader_replay_binding')
+            replay.verify_rule(root,rule)
         if execution_commission is not None and (evidence.get('execution_fee_basis')!=fee_ref['sha256']
                 or set(config.get('pairs',[]))!=set(execution_commission['observations'])):
             raise ValueError('native_forward_package_execution_commission')
@@ -1417,6 +1536,11 @@ def _native_package_rows(root):
                         datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00'))):
                 raise ValueError('native_forward_package_manifest_schema')
             unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            if typed_return:
+                from generated_return_package import checkpoint_id
+                if checkpoint != checkpoint_id(manifest['package_version'], refs['prereg_ref']['sha256'],
+                        S.digest(files['strategy.py']), runtime_commission, deployment['risk_policy_ref']['sha256']):
+                    raise ValueError('return_prepare_reader_checkpoint')
             # contract_v1 emits manifest timestamps at whole-second precision.
             if execution_commission is not None and datetime.fromisoformat(execution_commission['prepared_at'].replace('Z','+00:00')).replace(microsecond=0)>datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')):
                 raise ValueError('native_forward_package_execution_commission')
@@ -1552,7 +1676,7 @@ def native_reconcile_packages(root,*,signer,opener_factory):
                 if row.get('native_package_state')=='ATTEMPT_BOUND_HOLD':complete=False;continue
                 if row.get('next_attempt_epoch',0)>time.time():complete=False;continue
                 if row.get('native_package_state')=='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
-                if not row.get('attempts',0):continue
+                if not row.get('attempts',0) and row.get('native_package_state')!='UNKNOWN_HOLD_RECEIPT_LOOKUP':continue
                 if queries>=32:return {'complete':False,'state':'PACKAGE_LOOKUP_BATCH_BOUND','queries':queries}
                 proof={};queries+=1
                 try:
@@ -1685,7 +1809,7 @@ def native_upload_h9_package(root,*,opener_factory):
             for path,row,archive,manifest in _native_package_rows(root):
                 if row.get('next_attempt_epoch',0)>time.time():continue
                 if row.get('attempts',0)and row.get('native_package_state')!='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
-                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD'}:continue
+                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD','UNKNOWN_HOLD_RECEIPT_LOOKUP'}:continue
                 if row.get('attempts',0)>=64:
                     row['native_package_state']='ATTEMPT_BOUND_HOLD';S.atomic(path,row)
                     return {'state':'PACKAGE_ATTEMPT_BOUND_HOLD'}

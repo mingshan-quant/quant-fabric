@@ -1,0 +1,266 @@
+"""Generated returns must match the existing native ledger before signing."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO), str(REPO/'core/producer')]
+import refresh_hub_status as H
+import supply_core as S
+from producer import generated_return_probe as rule
+from producer.forward_paper_eligibility import PROBE_KIND
+
+
+class GeneratedReturnPrepare(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        row = dict(experiment_id='test-rule', record_id='a'*64)
+        path = self.root/'test-row.json'
+        raw = json.dumps(row).encode()
+        path.write_bytes(raw)
+        self.ledger = self.root/'records/qfthin_research.jsonl'
+        S.append_once(self.ledger, row, 'record_id', row['record_id'])
+        self.inputs = dict(
+            strategy_class=rule.STRATEGY_CLASS, package_version='TEST',
+            eligibility_inputs={'ledger_path': str(self.ledger)},
+            execution_probe=dict(experiment_id=row['experiment_id'], origin_trial_record_id=row['record_id'],
+                                 purpose=PROBE_KIND, source='TEST_ONLY'),
+            generated_return_selection=dict(family='GENERATED_PAST_RETURN_1H', prereg_path=str(path),
+                                            prereg_sha256=S.digest(raw), paper_root=str(self.root)))
+
+    def assert_rejected_before_signing(self, reason):
+        S.atomic(self.root/'config/forward_prepare.json', self.inputs)
+        with patch('pack_new.publish_frozen', side_effect=AssertionError('unexpected sign')) as publish:
+            result = H.native_prepare_forward_paper(self.root, signer=object())
+        self.assertEqual(result['state'], 'NEEDS_EVIDENCE')
+        self.assertEqual(result['missing'], [reason])
+        self.assertIsNone(result['package_id'])
+        publish.assert_not_called()
+        self.assertFalse((self.root/'packages').exists())
+        self.assertFalse((self.root/'outbox').exists())
+
+    def test_ft11_generated_return_rejects_before_opening_any_trial_or_signed_delivery(self):
+        import forward_paper_prepare as prepare
+        self.inputs['paper_engine'] = '2026.11'
+        with patch.object(prepare,'prepare_generated_return_inputs',wraps=prepare.prepare_generated_return_inputs) as lookup:
+            self.assert_rejected_before_signing('prepare_return_mixed_contract')
+        lookup.assert_not_called()
+
+    def test_signed_expiry_uses_the_earliest_registered_deadline(self):
+        from generated_return_package import _admission_end
+        start, middle, last = ('2026-11-30T18:00:00Z','2026-11-30T18:10:00Z','2026-11-30T18:20:00Z')
+        probe = {'mode':'ROOT_REGISTERED_PROBE_V1','plan_valid_until':middle}
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':last}, probe), middle)
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':start}, probe), start)
+        self.assertEqual(_admission_end({'end':start}, {'valid_until':last}, probe), start)
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':middle}, {}), middle)
+
+    def test_replaced_or_corrected_trial_stops_at_registration(self):
+        with self.ledger.open('ab') as ledger:
+            ledger.write(S.canonical(dict(experiment_id='test-rule', correction_of='a'*64)) + b'\n')
+        self.assert_rejected_before_signing('prepare_return_current_registration')
+
+    def test_signed_recovery_preserves_receipt_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('PREPARED_SIGNED_RECOVERY', [], 'FORWARD_PACKAGE_UNKNOWN')
+
+    def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')
+
+    def test_delivery_inspect_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('NEEDS_EVIDENCE', ['return_prepare_original_delivery_inspect'], 'NEEDS_EVIDENCE')
+
+    def check_recovery_fee(self, state, missing, expected_state):
+        import base64
+        pairs = ['ETH/USDT:USDT']
+        scope = dict(account_scope=['LIVE','binance','fixture'], reader_source_commit='0'*40)
+        S.atomic(self.root/'handoff/HANDOFF.json', {'producer_id':'research-01'})
+        S.atomic(self.root/'config/forward_prepare.json', dict(self.inputs, execution_commission_read=scope))
+        stamp = '2026-11-30T18:00:00Z'
+        end = '2026-11-30T18:30:00Z'
+        signed = state == 'PREPARED_SIGNED_RECOVERY'
+        recovered = dict(state=state, missing=missing, rule_inputs={
+            'pairs':pairs, 'sampling_window':{'start':stamp,'end':end}},
+            publish_kwargs={'package_id':'original'} if signed else None, reused=signed)
+        calls = []
+
+        def recover(*args, **kwargs):
+            self.assertTrue(kwargs['recover_only'])
+            calls.append('recover')
+            return dict(status='UNKNOWN', package_id='original')
+
+        raw = S.canonical(dict(symbol='ETHUSDT', makerCommissionRate='0.0002', takerCommissionRate='0.0005'))
+        ref = dict(endpoint='/fapi/v1/commissionRate', received_at=stamp, bytes=len(raw),
+                   sha256=S.digest(raw), body_base64=base64.b64encode(raw).decode())
+        packet = S.canonical(dict(schema_version=1, producer_id='research-01', original_sources=[ref],
+                                  valid_until='2026-11-30T18:10:00Z', **scope))
+
+        renewed = S.canonical(dict(json.loads(packet), valid_until='2026-11-30T18:20:00Z'))
+
+        def prepare(*args, **kwargs):
+            calls.append('classify')
+            return recovered
+
+        def read(path, *, proof, **kw):
+            self.assertEqual(path, '/api/research/status')
+            calls.append('read')
+            if calls.count('read') > 2:
+                raise OSError('fixture offline')
+            current = packet if calls.count('read') == 1 else renewed
+            row = dict(state='AVAILABLE', bytes=len(current), sha256=S.digest(current),
+                       body_base64=base64.b64encode(current).decode())
+            wire = S.canonical(dict(producer_id='research-01', execution_commission=row))
+            proof.update(http_content_encoding='identity', http_wire_body_base64=base64.b64encode(wire).decode())
+            return wire
+
+        with patch('forward_paper_prepare.prepare', side_effect=prepare), \
+                patch('pack_new.publish_frozen', side_effect=recover), patch.object(H, 'native_signed_get', side_effect=read):
+            for now, due, error in [
+                    ('2026-11-30T17:59:59Z', False, None), (stamp, True, None), (stamp, False, None),
+                    ('2026-11-30T18:11:00Z', True, None), ('2026-11-30T18:21:00Z', True, 'fixture offline'),
+                    ('2026-11-30T18:21:01Z', False, 'native_current_commission_backoff'), (end, False, None)]:
+                with self.subTest(now=now), patch.object(S, 'now', return_value=now):
+                    before = len(calls)
+                    result = H.native_prepare_forward_paper(self.root, signer=object())
+                    self.assertEqual(result['state'], expected_state)
+                    self.assertEqual(result['missing'], missing)
+                    self.assertEqual(calls[before:], ['classify'] + (['recover'] if signed else []) + (['read'] if due else []))
+                    self.assertEqual(result.get('commission_refresh_error'), error)
+            self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(), renewed)
+
+    def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
+        self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64
+        self.assert_rejected_before_signing('prepare_return_prereg_pin')
+
+    def test_ridge_shadow_cannot_replace_the_registered_rule(self):
+        self.inputs['paper_shadow'] = {'selection_id': 'a'*64}
+        self.assert_rejected_before_signing('native_return_mixed_selection')
+
+    def test_native_paper_owner_must_match_for_both_empty_and_nonempty_books(self):
+        import sqlite3
+        from contextlib import closing
+        from generated_return_package import _check_owner
+
+        for nonempty in (False, True):
+            with self.subTest(nonempty=nonempty), closing(sqlite3.connect(':memory:')) as db:
+                db.executescript("""
+                    CREATE TABLE KeyValueStore(key TEXT, string_value TEXT);
+                    CREATE TABLE trades(id INTEGER PRIMARY KEY);
+                    CREATE TABLE orders(id INTEGER PRIMARY KEY);
+                    INSERT INTO KeyValueStore VALUES ('qf_generated_return_owner','original');
+                """)
+                if nonempty:
+                    db.execute('INSERT INTO trades VALUES(1)')
+                _check_owner(db, 'original')
+                with self.assertRaisesRegex(ValueError, 'return_prepare_native_owner'):
+                    _check_owner(db, 'other')
+
+    def test_observed_drawdown_stays_bound_to_sampling_start_and_last_closed_mark(self):
+        from generated_return_package import _check_sampling_coverage
+
+        sampling = dict(start='2026-11-30T16:00:00Z', end='2026-12-01T16:00:00Z')
+        last = dict(last='2026-11-30T17:00:33.824225201Z')
+        _check_sampling_coverage(last, sampling, '2026-11-30T17:01:00Z')
+        for mark in ('2026-11-30T15:59:59Z', '2026-11-30T17:02:00Z'):
+            with self.assertRaisesRegex(ValueError, 'return_prepare_current_paper_observation_missing'):
+                _check_sampling_coverage(dict(last=mark), sampling, '2026-11-30T17:01:00Z')
+        with self.assertRaisesRegex(ValueError, 'return_prepare_current_paper_observation_missing'):
+            _check_sampling_coverage(last, sampling, '2026-11-30T17:05:12Z')
+
+    def test_unsigned_expiry_uses_frozen_paper_and_package_clocks(self):
+        from generated_return_package import _unsigned_expiry_reason
+        from generated_return_replay import _utc
+        last = '2026-11-30T17:24:05Z'
+        deadline = '2026-11-30T17:29:00Z'
+        self.assertIsNone(_unsigned_expiry_reason(deadline, last, _utc('2026-11-30T17:25:59.999999Z')))
+        self.assertEqual(_unsigned_expiry_reason(deadline, last, _utc('2026-11-30T17:26:00Z')),
+                         'return_prepare_frozen_paper_observation_expired')
+        self.assertEqual(_unsigned_expiry_reason(deadline, last, _utc(deadline)), 'return_prepare_checkpoint_expired')
+
+    def test_unsigned_expiry_treats_partial_signing_and_old_outbox_receipts_as_unknown(self):
+        from generated_return_package import _require_absent_delivery
+        package = 'p-forward-' + 'a' * 32
+        for relative in (f'packages/{package}', f'packages/{package}.zip.part', f'outbox/{package}.queued',
+                         f'freeze/forward_signing/{package}.json', f'packages/{package}.staging',
+                         f'outbox/recovery/{package}.old.json'):
+            with self.subTest(relative=relative):
+                path = self.root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'partial original')
+                with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
+                    _require_absent_delivery(self.root, package)
+                path.unlink()
+                _require_absent_delivery(self.root, package)
+
+    def test_archived_log_reuses_original_decompressed_bytes(self):
+        import gzip
+        from generated_return_package import _risk_source
+
+        raw = b'2026-11-30T17:00:33Z original paper log\n'
+        path = self.root / 'paper.log.gz'
+        path.write_bytes(gzip.compress(raw,mtime=0))
+        self.assertEqual(_risk_source('log', dict(path=str(path), sha256=S.file_hash(path))), raw)
+        with self.assertRaisesRegex(ValueError, 'return_prepare_equity_original_changed'):
+            _risk_source('log', dict(path=str(path), sha256=S.digest(raw)))
+
+    def test_unpinned_rule_uses_current_loaded_account_policy_and_its_independent_ledger(self):
+        from generated_return_replay import _utc
+        from generated_return_risk import scoped_policy_limit
+
+        now = '2026-11-30T17:24:02Z'
+        scope = dict(account_scope=['LIVE','binance','SYNTHETIC'])
+        registration = {'result':{'promotion':{'kind':'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION'}}}
+        ident = dict(run_id='live-test',package_sha256='1'*64)
+        policy = dict(schema_version=2,capital_source='ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE',drawdown_fraction='0.17')
+        hashes = dict(account_scope_sha256=S.digest(scope['account_scope']),account_policy_sha256=S.digest(policy),
+                      loaded_runtime_sha256='2'*64,record_sha256='3'*64)
+        readback = dict(source='14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy',
+                        at=now,account_policy=policy,**hashes,**ident,
+                        record_source=dict(source_commit='4'*40,**ident),
+                        loaded_runtime_source=dict(account_gate_config_sha256='5'*64,
+                                                   account_gate_source_commit='4'*40,**ident))
+        proof = dict(source='4'*40,at=now,account_gate_config_sha256='5'*64,
+                     original_matches_record_and_loaded=True,**hashes,**ident)
+        independent = dict(state='PASS',fresh=True,scope=S.canonical(scope['account_scope']).decode(),
+                           account_policy_sha256=hashes['account_policy_sha256'],run_record_sha256=hashes['record_sha256'])
+        obs = dict(**ident,fresh=True,run_status='RUNNING',source_sha256='6'*64,source_at=now,
+                   valid_until='2026-11-30T17:24:20Z', account_reconciliation=independent)
+        status = dict(generated_at=now,simulation=dict(
+            prepared_runs=[dict(mode='LIVE',status='RUNNING',**ident)],native_observations=[obs]))
+
+        def read(doc=readback, selected=status, original=proof):
+            return scoped_policy_limit(doc, registration, scope, selected, _utc(now),original)
+
+        self.assertEqual(read(),.17)
+        for state, fresh in [('STALE',False), ('PENDING',True), ('UNRECONCILED',True), ('PASS',False)]:
+            with self.subTest(state=state, fresh=fresh), patch.dict(independent,state=state,fresh=fresh):
+                with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_account_unreconciled'):
+                    read()
+        with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_scope'):
+            read(doc=dict(readback,source='OTHER_POLICY'))
+        with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_loaded_binding'):
+            read(original=dict(proof,record_sha256='8'*64))
+        for field in ('scope','run_record_sha256','account_policy_sha256'):
+            with self.subTest(field=field):
+                with patch.dict(independent,{field:'MISMATCH'}):
+                    with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_account_binding'):
+                        read()
+        from generated_return_risk import ExpiredPolicyObservation
+        late = _utc('2026-11-30T17:24:35Z')
+        with self.assertRaises(ExpiredPolicyObservation) as expired:
+            scoped_policy_limit(readback, registration, scope, status, late, proof, pending_drawdown=0.10)
+        with self.assertRaisesRegex(ValueError,'return_prepare_original_drawdown_limit'):
+            scoped_policy_limit(readback, registration, scope, status, late, proof, pending_drawdown=0.18)
+        with patch.dict(obs, {'source_at':'2026-11-30T17:24:31Z','valid_until':'2026-11-30T17:24:51Z'}), \
+                patch.dict(status, {'generated_at':'2026-11-30T17:24:34Z'}):
+            self.assertEqual(expired.exception.validate(status,late),0.17)
+            with patch.dict(independent, {'account_policy_sha256':'7'*64}):
+                with self.assertRaisesRegex(ValueError,'return_prepare_current_risk_account_binding'):
+                    expired.exception.validate(status,late)
+        with patch.dict(obs,{'valid_until':now}):
+            with self.assertRaisesRegex(ValueError,'return_prepare_current_risk_selection_expired'):
+                read()

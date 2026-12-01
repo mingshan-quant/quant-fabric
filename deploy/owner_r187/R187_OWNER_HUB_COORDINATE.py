@@ -47,11 +47,35 @@ def current_predecessor_plan(g):
     keys={'schema','source_commit','receiver_source_commit','tag','release','standby',
         'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
         'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
-    need(set(plan)==keys and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1',
-         'CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    pair_key = 'required_execution_commission_pairs'
+    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256'}
+         and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1','CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    if 'standby_manifest_sha256'in plan:
+        pin=plan['standby_manifest_sha256']
+        need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'STANDBY_MANIFEST_PIN_REQUIRED')
+    if pair_key in plan:
+        required_pairs = plan[pair_key]
+        policy = plan['commission_source']
+        coverage = policy.get('coverage') if type(policy) is dict else None
+        covered_pairs = coverage.get('pairs') if type(coverage) is dict else None
+        need(type(required_pairs) is list and len(required_pairs)>=2
+             and all(type(pair) is str for pair in required_pairs)
+             and len(set(required_pairs)) == len(required_pairs)
+             and type(covered_pairs) is list and all(type(pair) is str for pair in covered_pairs)
+             and set(required_pairs) <= set(covered_pairs), 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS')
     for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
         need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
     return plan
+
+
+def verify_standby(g,m,manifest,profile):
+    if 'standby_manifest_sha256'in m:
+        verify=g.get('verify_standby_release')
+        need(callable(verify),'STANDBY_ROLE_OPERATOR_REQUIRED')
+        return verify(m,manifest,profile)
+    # Frozen operators without a per-role pin still use their original shared manifest.
+    return g['verify_release'](m['standby'],m['manifest_sha256'],
+        m['source_commit'],m['standby_profile_sha256'])
 
 
 def bind_current_predecessor(g):
@@ -60,10 +84,9 @@ def bind_current_predecessor(g):
         'CUTOVER_IN_PROGRESS','APPLIED.json','R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json')
     need(not any(os.path.lexists(WORK/n)for n in names),'CURRENT_ATTEMPT_EXISTS_INSPECT')
     plan=current_predecessor_plan(g)
-    manifest,_=g['verify_release'](plan['release'],plan['manifest_sha256'],
+    manifest,profile=g['verify_release'](plan['release'],plan['manifest_sha256'],
         plan['source_commit'],plan['profile_sha256'])
-    g['verify_release'](plan['standby'],plan['manifest_sha256'],plan['source_commit'],
-        plan['standby_profile_sha256'])
+    verify_standby(g,plan,manifest,profile)
     need(manifest['tag']==plan['tag'],'CURRENT_PLAN_TAG_CHANGED')
     g['verify_release'](plan['old_release'],plan['old_manifest_sha256'])
     before=g['read'](g['CONFIG']);cfg=json.loads(before);digest=cfg['selected_package_sha256']
@@ -104,8 +127,9 @@ def bind_current_recovery(g):
     plan=current_predecessor_plan(g)
     g['_PINNED_BEFORE_POST_META_SHA256']=expected
     m,pin=g['before_post_meta']()
-    need(pin==expected and all(m.get(k)==value for k,value in plan.items()
-        if k not in ('schema','old_financial_source_commit')),'CURRENT_RESUME_PLAN_CHANGED')
+    need(pin==expected and m.get('standby_manifest_sha256')==plan.get('standby_manifest_sha256')
+         and all(m.get(k)==value for k,value in plan.items()
+             if k not in ('schema','old_financial_source_commit')),'CURRENT_RESUME_PLAN_CHANGED')
     return plan
 
 
@@ -138,6 +162,7 @@ def target(p0):
     m=p0['m'];keys=('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')
     need(all(k in m for k in keys),'FAILED_SUCCESSOR_TARGET_REQUIRED')
     need(m['standby']==m['release']+'-standby','FAILED_SUCCESSOR_STANDBY_REQUIRED')
+    if 'standby_manifest_sha256'in m:keys+=('standby_manifest_sha256',)
     return {k:m[k]for k in keys}
 
 
@@ -159,8 +184,7 @@ def check_target(g,p0):
     need(policy==(old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy'])
          and p0['profile']['source_commit']==fixed['source_commit'],
          'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
-    standby_manifest,standby=g['verify_release'](fixed['standby'],fixed['manifest_sha256'],
-        fixed['source_commit'],fixed['standby_profile_sha256'])
+    standby_manifest,standby=verify_standby(g,fixed,p0['manifest'],p0['profile'])
     need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
          'PARKED_FINANCIAL_POLICY_CHANGED')
     need(standby_manifest['tag']==p0['manifest']['tag']==fixed['tag'],'STAGED_TAG_CHANGED')
@@ -209,8 +233,27 @@ def read_legacy_hold(g,m,work):
     return originals
 
 
+CURRENT_PUBLICATION_ORIGINALS = (
+    'ADOPTION_INTENT.json', 'BEFORE_POST_PARENT_HELD.json', 'R187_API_LOADED_BEFORE_MINI.json',
+)
+CURRENT_PUBLICATION_READY = 'R187_CURRENT_PUBLICATION_READY.json'
+CURRENT_FIRST_PUBLICATION_INTENT = 'R187_CURRENT_FIRST_PUBLICATION_INTENT.json'
+CURRENT_PUBLICATION_FAILURES = (
+    'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json', 'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json',
+)
+
+
+def verify_pre_ready_quote_failure(m, failed, stop):
+    need(bool(m.get('required_execution_commission_pairs'))
+         and failed.get('error_type') == 'RuntimeError'
+         and failed.get('possible_post') is False and failed.get('api_adoption_requested') is False
+         and failed.get('old_parent_auto_restart') is False
+         and stop.get('error_code') == 'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'
+         and stop.get('old_parent_auto_restart') is False, 'CURRENT_PRE_READY_QUOTE_FAILURE_REQUIRED')
+
+
 def current_held_publication(g,m,meta_pin):
-    """Only the durable publication boundary can continue this exact hold."""
+    """Continue only the exactly recorded hold and publication phase."""
     work=Path(m['work'])
     for name in ('R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],
                  'PREPARED_NATIVE_LIVE_RUNTIME.json','PREPARATION_RESULT.json','FAILED_POST_INSPECT_ONLY.json',
@@ -218,13 +261,8 @@ def current_held_publication(g,m,meta_pin):
                  'START_FENCE_CLEAR_INTENT.json','FAILED_INSPECT_ONLY.json','APPLIED.json'):
         need(not os.path.lexists(work/name),'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY')
     need(not os.path.lexists(work/'R187_CURRENT_RESUME_INTENT.json'),'CURRENT_RESUME_ALREADY_ATTEMPTED_INSPECT')
-    stages=('ADOPTION_INTENT','BEFORE_POST_PARENT_HELD','R187_API_LOADED_BEFORE_MINI')
-    names=stages+('R187_CURRENT_PUBLICATION_READY',)
-    originals={name+'.json':g['read'](work/(name+'.json'),maximum=100000) for name in names}
-    intent,hold,api,ready=(json.loads(raw) for raw in originals.values())
-    boundary={name+'.json':sha(originals[name+'.json']) for name in stages}
-    need(ready['before_post_meta_sha256']==meta_pin and ready['originals']==boundary,
-         'CURRENT_PUBLICATION_ORIGINAL_CHANGED')
+    originals={name:g['read'](work/name,maximum=100000) for name in CURRENT_PUBLICATION_ORIGINALS}
+    intent,hold,api=(json.loads(raw) for raw in originals.values())
     need(intent['state']=='READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN' and
          (intent['old_run'],intent['old_package_sha256'],intent['source_commit'])==
          (m['old_run_id'],m['old_package_sha256'],m['source_commit']),'CURRENT_HELD_INTENT_CHANGED')
@@ -234,24 +272,59 @@ def current_held_publication(g,m,meta_pin):
     need(api['state']=='API_RECEIVER_ALREADY_LOADED' and api['source_commit']==m['receiver_source_commit']
          and api['api_adoption_performed']is False and api['intake_ready_passed']is True,
          'CURRENT_HELD_RECEIVER_CHANGED')
-    failure_names=('BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json','R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json')
-    present=[name for name in failure_names if os.path.lexists(work/name)]
-    records=[intent,hold,api,ready]
+    ready=None
+    if os.path.lexists(work/CURRENT_PUBLICATION_READY):
+        raw=g['read'](work/CURRENT_PUBLICATION_READY,maximum=100000)
+        originals[CURRENT_PUBLICATION_READY]=raw
+        ready=json.loads(raw)
+        boundary={name:sha(originals[name]) for name in CURRENT_PUBLICATION_ORIGINALS}
+        need(ready['before_post_meta_sha256']==meta_pin and ready['originals']==boundary,
+             'CURRENT_PUBLICATION_ORIGINAL_CHANGED')
+    present=tuple(name for name in CURRENT_PUBLICATION_FAILURES if os.path.lexists(work/name))
+    failures=[]
     if present:
-        need(tuple(present)==failure_names,'CURRENT_HELD_TRANSPORT_FAILURE_INCOMPLETE')
-        originals.update({name:g['read'](work/name,maximum=100000) for name in failure_names})
-        failed,stop=(json.loads(originals[name]) for name in failure_names)
-        need(failed['error_type']=='RuntimeError' and failed['possible_post']is True
-             and failed['api_adoption_requested']is False and failed['old_parent_auto_restart']is False
-             and stop['error_code'] in ('PUBLICATION_EOF_INSPECT_NO_REPLAY','PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
-             and stop['old_parent_auto_restart'] is False,'CURRENT_HELD_TRANSPORT_FAILURE_REQUIRED')
-        records.extend((failed,stop))
+        need(present==CURRENT_PUBLICATION_FAILURES,'CURRENT_HELD_TRANSPORT_FAILURE_INCOMPLETE')
+        originals.update({name:g['read'](work/name,maximum=100000) for name in present})
+        failures=[json.loads(originals[name]) for name in present]
+    first_intent_exists=os.path.lexists(work/CURRENT_FIRST_PUBLICATION_INTENT)
+    pre_ready_failure=ready is None or 'pre_ready_failure_hashes' in ready
+    records=[intent,hold,api]
+    if pre_ready_failure:
+        need(bool(failures),'CURRENT_PRE_READY_QUOTE_FAILURE_REQUIRED')
+        verify_pre_ready_quote_failure(m,*failures)
+        records.extend(failures)
+        failures_hash={name:sha(originals[name]) for name in present}
+        if ready is None:
+            need(not first_intent_exists,'CURRENT_FIRST_PUBLICATION_RESULT_UNKNOWN_INSPECT')
+        else:
+            need(first_intent_exists,'CURRENT_FIRST_PUBLICATION_INTENT_REQUIRED')
+            first_raw=g['read'](work/CURRENT_FIRST_PUBLICATION_INTENT,maximum=100000)
+            first=json.loads(first_raw)
+            need(ready['pre_ready_failure_hashes']==failures_hash
+                 and ready['first_publication_intent_sha256']==sha(first_raw)
+                 and first['pre_ready_failure_hashes']==failures_hash
+                 and first['before_post_meta_sha256']==meta_pin
+                 and first['fee_sha256']==ready['commission']['sha256']
+                 and first['publication_until']==ready.get('publication_until'),
+                 'CURRENT_PRE_READY_FAILURE_ORIGINAL_CHANGED')
+            records.extend((first,ready))
     else:
-        # Reaching this branch in the same exclusive transition lock proves
-        # the old process is gone. READY and the hold still need exact proof.
-        need('publication_until'in ready,'CURRENT_HELD_TRANSPORT_FAILURE_REQUIRED')
+        need(not first_intent_exists,'CURRENT_FIRST_PUBLICATION_INTENT_UNKNOWN_INSPECT')
+        records.append(ready)
+        if failures:
+            failed,stop=failures
+            need(failed['error_type']=='RuntimeError' and failed['possible_post']is True
+                 and failed['api_adoption_requested']is False and failed['old_parent_auto_restart']is False
+                 and stop['error_code'] in ('PUBLICATION_EOF_INSPECT_NO_REPLAY','PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
+                 and stop['old_parent_auto_restart'] is False,'CURRENT_HELD_TRANSPORT_FAILURE_REQUIRED')
+            records.extend(failures)
+        else:
+            # A later caller holds the same transition lock and rechecks the original hold.
+            need('publication_until'in ready,'CURRENT_HELD_TRANSPORT_FAILURE_REQUIRED')
     stamps=[datetime.fromisoformat(item['atUTC']) for item in records]
-    need(all(item.tzinfo is not None for item in stamps) and stamps==sorted(stamps),'CURRENT_HELD_TIME_ORDER')
+    need(all(stamp.tzinfo is not None for stamp in stamps) and stamps==sorted(stamps),'CURRENT_HELD_TIME_ORDER')
+    if ready is None:
+        return originals,None
     fee=ready['commission']
     need(fee['state']=='CURRENT_EXECUTION_FEE_PUBLISHED' and fee['cache_published']is True
          and fee['reader_source_commit']==m['source_commit'] and
@@ -302,14 +375,21 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
-                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
-         'OLD_RELEASE_SOURCE_CHANGED')
-    old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
+    previous_selection = None
+    if cfg.get('preflight',{}).get('schema') == 'native_live_maintenance_ft11_v1':
+        old, _, previous_selection = g['predecessor_runtime'](D['N'], consumer, cfg, oldrec, old_manifest,
+                                                              old_profile, deployment, switch)
+        g['check_prior_selection'](previous[g['SELECTION']], m['old_package_sha256'], previous_selection)
+    else:
+        need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                             old_manifest,old_profile,oldrec.get('native_profile_sha256')),
+             'OLD_RELEASE_SOURCE_CHANGED')
+        old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,old=old,oldbase=oldbase,
         oldrec=oldrec,oldscope=oldscope,previous=previous,before_post=True,before_post_meta_sha256=meta_pin,
-        post_possible=True,api_adoption_requested=True,entry_closed_at=hold['atUTC'],
+        post_possible=not current or fee is not None,api_adoption_requested=not current or fee is not None,
+        entry_closed_at=hold['atUTC'],previous_selection=previous_selection,
         before_post_hold_receipt=originals['BEFORE_POST_PARENT_HELD.json'])
     need(g['read'](work/'CUTOVER_IN_PROGRESS')==g['marker_bytes'](p0),'ORIGINAL_START_MARKER_CHANGED')
     p0['start_fence_marker_bytes']=g['marker_bytes'](p0)
@@ -321,9 +401,12 @@ def recover_held(g):
     if current:
         plan=current_predecessor_plan(g)
         need(oldscope['source_commit']==plan['old_financial_source_commit'],'CURRENT_PLAN_OLD_FINANCIAL_SOURCE_CHANGED')
+        if fee is None:
+            p0['pre_ready_failure_hashes']={name:sha(originals[name]) for name in CURRENT_PUBLICATION_FAILURES}
+            return check_target(g,p0)
         p0['original_fee_publication']=fee
         p0['public']['current_execution_commission']=fee
-        ready=json.loads(originals['R187_CURRENT_PUBLICATION_READY.json'])
+        ready=json.loads(originals[CURRENT_PUBLICATION_READY])
         if 'publication_until'in ready:
             observed,until,expiry=(
                 datetime.fromisoformat(value.replace('Z','+00:00'))
@@ -433,6 +516,21 @@ def require_original_fee_current(g,p0):
     expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
     need(datetime.now(timezone.utc)<expiry,'CURRENT_HELD_FEE_EXPIRED_INSPECT_NO_REPLAY')
 
+def publish_failed_selected_commission(g,p0):
+    """Bind the cutoff to the quote actually replaced by this publication."""
+    try:prior=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+    except FileNotFoundError:prior=None
+    before_sha256=None if prior is None else sha(prior)
+    fee=g['current_execution_commission'](p0,publish=True)
+    cutoff=datetime.now(timezone.utc)
+    capture=p0['_current_fee_capture']
+    published=capture['raw']
+    need(sha(published)==fee['sha256'] and fee['cache_published']
+         and capture['before_sha256']==before_sha256,
+         'FAILED_SELECTED_FEE_PUBLICATION_CHANGED_INSPECT')
+    # PREVIOUS has no cutoff from its own rotation. This publication cannot prove it.
+    p0['recovery_commission']=(cutoff,published,{} if prior is None else {before_sha256:prior})
+
 
 def resume_precheck(g):
     applied=WORK/'APPLIED.json'
@@ -459,6 +557,12 @@ def resume_precheck(g):
     if CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
         with g['existing_lock'](g['CFGDIR']/'live_transition.lock'):
             p0=recover_held(g)
+            if 'pre_ready_failure_hashes' in p0:
+                fee=g['current_execution_commission'](p0,refresh=True)
+                return dict(p0['public'],state='ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY',
+                    before_post_meta_sha256=p0['before_post_meta_sha256'],
+                    current_predecessor_plan_sha256=CURRENT_PREDECESSOR_PLAN_SHA256,
+                    current_execution_commission=fee,financial_write=False)
             if 'publication_until'in p0:
                 require_original_fee_carrier(g,p0)
             else:
@@ -491,7 +595,7 @@ def resume(g):
                 held=p0
             # The existing Mini is already publishing. No API/Host/sign replay.
             if 'commission_source'in m:
-                g['current_execution_commission'](p0,publish=True)
+                publish_failed_selected_commission(g,p0)
             p0['post_possible']=True
             print(json.dumps(ready_frame(g,p0,None),sort_keys=True),flush=True)
             packet=read_publication(sys.stdin.fileno())
@@ -502,6 +606,14 @@ def resume(g):
     with g['existing_lock'](g['CFGDIR']/'live_transition.lock')as transition_fd:
         p0=recover_held(g);g['window']()
         current=CURRENT_PREDECESSOR_PLAN_SHA256 is not None
+        first_publication=current and 'pre_ready_failure_hashes' in p0
+        if current:
+            need(globals().get('_EXPECTED_FIRST_PUBLICATION',False) is first_publication,
+                 'CURRENT_RESUME_PHASE_CHANGED_RECHECK')
+        if first_publication:
+            p0['transition_fd']=transition_fd
+            publish_current_ready(g,p0)
+            return complete_first_publication(g,p0,p0['api'])
         timed='publication_until'in p0
         if current:
             packet=read_publication(sys.stdin.fileno())
@@ -639,9 +751,10 @@ def read_publication(fd,timeout=INPUT_TIMEOUT_SECONDS):
 
 def exact_receipt(g,p0,packet,*,record=True):
     timed='publication_until'in p0
+    recovery=p0.get('recovery_commission')
     with g['sql'](g['HOME']/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
         rows=c.execute('SELECT receipt,status,manifest,archive FROM packages WHERE digest=?',(packet['digest'],)).fetchall()
-        if timed:
+        if timed or recovery is not None:
             stamps=c.execute('SELECT at FROM events WHERE receipt=? AND status=? ORDER BY id LIMIT 2',
                              (packet['receipt_id'],'VERIFIED')).fetchall()
             key=c.execute('SELECT pubkey FROM producers WHERE producer=?',('research-01',)).fetchone()
@@ -654,13 +767,44 @@ def exact_receipt(g,p0,packet,*,record=True):
         and manifest['producer_id']=='research-01','EXACT_SIGNED_MANIFEST_CHANGED')
     p0['D']['validate_manifest'](manifest)
     fee=p0.get('original_fee_publication')
-    if fee is not None:
+    if fee is not None or recovery is not None:
         signed,files=p0['D']['unpack'](archive)
         p0['D']['validate_contents'](manifest,files)
         evidence=json.loads(files['evidence.json'])
-        need(signed==manifest and evidence.get('execution_fee_basis')==fee['sha256'],
+        need(signed==manifest and (fee is None or evidence.get('execution_fee_basis')==fee['sha256']),
              'ORIGINAL_PUBLICATION_FEE_CHANGED_INSPECT')
     proof={}
+    if recovery is not None:
+        from executor.current_commission import quotes,read_policy
+        need(len(stamps)==1 and key is not None,'CURRENT_ORIGINAL_VERIFIED_EVENT_REQUIRED')
+        p0['D']['verify'](manifest,key[0])
+        received=datetime.fromisoformat(stamps[0][0].replace('Z','+00:00'))
+        generated,expires=(datetime.fromisoformat(manifest[k].replace('Z','+00:00'))
+                           for k in ('generated_at','expires_at'))
+        now=datetime.now(timezone.utc)
+        need(received.tzinfo is not None and generated<=received<=now<expires,
+             'FAILED_SELECTED_RECEIPT_TIME_INSPECT')
+        cutoff,published,retained=recovery
+        basis=evidence.get('execution_fee_basis')
+        need(isinstance(basis,str),'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT')
+        historical=basis!=sha(published)
+        source=retained.get(basis) if historical else published
+        need(source is not None and (not historical or received<cutoff),
+             'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT')
+        pairs=json.loads(files['config_fragment.json'])['pairs']
+        required=p0['m'].get('required_execution_commission_pairs')
+        need(required is None or set(pairs)==set(required),'CURRENT_RECEIPT_REQUIRED_COMMISSION_PAIRS_CHANGED')
+        policy=read_policy(evidence.get('execution_commission_read'),
+            producer=manifest['producer_id'],scope=p0['m']['commission_source']['account_scope'],pairs=pairs)
+        need(policy['reader_source_commit']==p0['m']['source_commit']
+             and set(quotes(source,policy,at=received.isoformat()))==set(pairs),
+             'CURRENT_RECEIPT_RUNTIME_QUOTE_BINDING')
+        need(set(quotes(published,policy,at=now.isoformat()))==set(pairs),
+             'FAILED_SELECTED_CURRENT_FEE_COVERAGE_INSPECT')
+        p0['receipt_commission_policy']=policy
+        proof.update(verified_at=received.isoformat(),execution_fee_basis=basis,
+                     recovery_commission='HISTORICAL' if historical else 'PUBLISHED',
+                     runtime_commission=policy['mode'])
     if timed:
         need(fee is not None and len(stamps)==1 and key is not None,'CURRENT_ORIGINAL_VERIFIED_EVENT_REQUIRED')
         received=datetime.fromisoformat(stamps[0][0].replace('Z','+00:00'))
@@ -674,6 +818,9 @@ def exact_receipt(g,p0,packet,*,record=True):
         # separately require the existing fresh Root quote for each live entry.
         from executor.current_commission import read_policy
         pairs=json.loads(files['config_fragment.json'])['pairs']
+        required_pairs = p0['m'].get('required_execution_commission_pairs')
+        need(required_pairs is None or set(pairs) == set(required_pairs),
+             'CURRENT_RECEIPT_REQUIRED_COMMISSION_PAIRS_CHANGED')
         policy=read_policy(evidence.get('execution_commission_read'),
             producer=manifest['producer_id'],scope=fee['account_scope'],pairs=pairs)
         need(policy['reader_source_commit']==fee['reader_source_commit']==p0['m']['source_commit']
@@ -697,8 +844,11 @@ def prepare_exact(g,packet,*,p0=None):
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
             ('predecessor'if p0['m'].get('uninitialized_predecessor')is not None else'current'):
                 {k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
+        extra['expected_archive_sha256']=packet['archive_sha256']
     if p0 is not None and 'commission_source'in p0['m']:
         extra['commission_source']=p0['m']['commission_source']
+    if p0 is not None and 'required_execution_commission_pairs'in p0['m']:
+        extra['required_execution_commission_pairs']=p0['m']['required_execution_commission_pairs']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')
@@ -722,7 +872,9 @@ def bind_dynamic_meta(g,p0,packet,result):
     keys=('old_release','old_manifest_sha256','old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
     m={k:p0['m'][k]for k in keys}
     m['receiver_source_commit']=receiver_source(p0)
-    m.update({k:fixed[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    m.update({k:fixed[k]for k in ('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    if 'standby_manifest_sha256'in fixed:
+        m['standby_manifest_sha256']=fixed['standby_manifest_sha256']
     if p0['m'].get('uninitialized_predecessor')is not None:
         m['uninitialized_predecessor']=p0['m']['uninitialized_predecessor']
     if 'commission_source'in p0['m']:m['commission_source']=p0['m']['commission_source']
@@ -741,6 +893,68 @@ def bind_dynamic_meta(g,p0,packet,result):
     return m
 
 
+def publish_current_ready(g,p0):
+    # The precheck is read-only. Use a fresh original for the signing window.
+    first_after_failure='pre_ready_failure_hashes' in p0
+    fee=(g['current_execution_commission'](p0,refresh=True) if first_after_failure
+         else g['current_execution_commission'](p0,publish=True,refresh=True))
+    now=datetime.now(timezone.utc)
+    expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
+    reserve=timedelta(seconds=PUBLICATION_RECOVERY_RESERVE_SECONDS)
+    until=min(now+timedelta(seconds=INPUT_TIMEOUT_SECONDS),expiry-reserve)
+    need(until-now>reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
+    p0['publication_until']=until.isoformat()
+    originals={name:sha(g['read'](WORK/name,maximum=100000)) for name in CURRENT_PUBLICATION_ORIGINALS}
+    ready={'originals':originals,'publication_until':p0['publication_until'],
+           'before_post_meta_sha256':p0['before_post_meta_sha256']}
+    if first_after_failure:
+        hashes=p0['pre_ready_failure_hashes']
+        intent={'before_post_meta_sha256':p0['before_post_meta_sha256'],
+                'pre_ready_failure_hashes':hashes,'fee_sha256':fee['sha256'],
+                'publication_until':p0['publication_until']}
+        g['event'](WORK,Path(CURRENT_FIRST_PUBLICATION_INTENT).stem,intent)
+        intent_raw=g['read'](WORK/CURRENT_FIRST_PUBLICATION_INTENT,maximum=100000)
+        ready.update(pre_ready_failure_hashes=hashes,first_publication_intent_sha256=sha(intent_raw))
+        # Publish the exact complete capture made by the original frozen operator.
+        # Its public publish mode may recapture silently if that quote has expired.
+        captured=p0['_current_fee_capture']
+        need(sha(captured['raw'])==intent['fee_sha256']
+             and captured['packet']['valid_until']==fee['valid_until']
+             and datetime.now(timezone.utc)<until-reserve,
+             'CURRENT_FIRST_PUBLICATION_WINDOW_OR_CAPTURE_CHANGED')
+        provider=p0['_current_fee_provider']
+        need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
+        need(datetime.now(timezone.utc)<until-reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
+        fee=dict(fee,state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True)
+        p0['public']['current_execution_commission']=fee
+    ready['commission']=fee
+    g['event'](WORK,Path(CURRENT_PUBLICATION_READY).stem,ready)
+    ready=json.loads(g['read'](WORK/CURRENT_PUBLICATION_READY,maximum=100000))
+    p0['publication_ready_at']=datetime.fromisoformat(ready['atUTC'])
+    p0['original_fee_publication']=fee
+
+
+def complete_first_publication(g,p0,api):
+    # A durable READY always requires checking the original receipt after interruption.
+    p0['post_possible']=True
+    print(json.dumps(ready_frame(g,p0,api),sort_keys=True),flush=True)
+    if 'publication_until'in p0:
+        until=datetime.fromisoformat(p0['publication_until'])
+        remaining=(until-datetime.now(timezone.utc)).total_seconds()
+        need(remaining>0,'PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
+        packet=read_publication(sys.stdin.fileno(),timeout=remaining)
+        require_original_fee_carrier(g,p0)
+    else:
+        packet=read_publication(sys.stdin.fileno())
+    exact_receipt(g,p0,packet)
+    result=prepare_exact(g,packet,p0=p0)
+    if 'publication_until'in p0:require_original_fee_carrier(g,p0)
+    bind_dynamic_meta(g,p0,packet,result)
+    p=g['prepare'](held=p0)
+    loaded=g['finish_after_post'](p,p0['transition_fd'])
+    return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
+
+
 def adopt(g):
     p0=prepare_checked(g)
     need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
@@ -751,44 +965,9 @@ def adopt(g):
         freeze_current_predecessor(g,p0)
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
-        if 'commission_source'in p0['m']:
-            # The precheck's capture proves scope and availability. Its clock
-            # elapsed during the hold, so it does not start the signing window.
-            fee=(g['current_execution_commission'](p0,publish=True,refresh=True)
-                 if current else g['current_execution_commission'](p0,publish=True))
-            if current:
-                now=datetime.now(timezone.utc)
-                expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
-                reserve=timedelta(seconds=PUBLICATION_RECOVERY_RESERVE_SECONDS)
-                until=min(now+timedelta(seconds=INPUT_TIMEOUT_SECONDS),expiry-reserve)
-                need(until-now>reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
-                p0['publication_until']=until.isoformat()
-                names=('ADOPTION_INTENT.json','BEFORE_POST_PARENT_HELD.json','R187_API_LOADED_BEFORE_MINI.json')
-                originals={name:sha(g['read'](WORK/name,maximum=100000)) for name in names}
-                ready_event='R187_CURRENT_PUBLICATION_READY'
-                g['event'](WORK,ready_event,{
-                    'originals':originals,'commission':fee,'publication_until':p0['publication_until'],
-                    'before_post_meta_sha256':p0['before_post_meta_sha256']})
-                ready=json.loads(g['read'](WORK/(ready_event+'.json'),maximum=100000))
-                p0['publication_ready_at']=datetime.fromisoformat(ready['atUTC'])
-                p0['original_fee_publication']=fee
-        # Mini may sign/POST as soon as its Host starts; set this BEFORE READY.
-        p0['post_possible']=True
-        print(json.dumps(ready_frame(g,p0,api),sort_keys=True),flush=True)
-        if 'publication_until'in p0:
-            remaining=(until-datetime.now(timezone.utc)).total_seconds()
-            need(remaining>0,'PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
-            packet=read_publication(sys.stdin.fileno(),timeout=remaining)
-            require_original_fee_carrier(g,p0)
-        else:
-            packet=read_publication(sys.stdin.fileno())
-        exact_receipt(g,p0,packet)
-        result=prepare_exact(g,packet,p0=p0)
-        if 'publication_until'in p0:require_original_fee_carrier(g,p0)
-        bind_dynamic_meta(g,p0,packet,result)
-        p=g['prepare'](held=p0)
-        loaded=g['finish_after_post'](p,p0['transition_fd'])
-        return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
+        if current:publish_current_ready(g,p0)
+        elif 'commission_source'in p0['m']:g['current_execution_commission'](p0,publish=True)
+        return complete_first_publication(g,p0,api)
 
 
 def main():

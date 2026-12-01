@@ -106,6 +106,7 @@ def meta():
                 'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
                 'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
         need(type(m[key]) is str and re.fullmatch('[0-9a-f]{40}' if key=='source_commit' else '[0-9a-f]{64}',m[key]),'META_HASH_REQUIRED_'+key)
+    standby_manifest_pin(m)
     for key in ('old_run_id','run_id'):need(re.fullmatch('live-[0-9a-f]{32}',m[key]),'META_LIVE_RUN_REQUIRED')
     need(m['run_id']!=m['old_run_id'] and m['package_sha256']!=m['old_package_sha256'],'DISTINCT_SUCCESSOR_REQUIRED')
     need(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
@@ -143,11 +144,39 @@ def verify_release(path, expected, source=None, profile_pin=None):
     return manifest,None
 
 
+def standby_manifest_pin(m):
+    pin=m.get('standby_manifest_sha256',m['manifest_sha256'])
+    need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'STANDBY_MANIFEST_PIN_REQUIRED')
+    return pin
+
+
+def verify_standby_release(m,manifest,profile):
+    if 'standby_manifest_sha256'in m:
+        need(m['standby']==m['release']+'-standby','STANDBY_ROLE_PATH_CHANGED')
+    standby,standby_profile=verify_release(m['standby'],standby_manifest_pin(m),
+        m['source_commit'],m['standby_profile_sha256'])
+    if 'standby_manifest_sha256'in m:
+        name='live-profile.json'
+        need(manifest['files'].get(name)==m['profile_sha256']
+             and standby['files'].get(name)==m['standby_profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+        expected=dict(manifest,files={**manifest['files'],name:m['standby_profile_sha256']})
+        if 'live_prepare_profile_sha256'in expected:
+            need(expected['live_prepare_profile_sha256']==m['profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+            expected['live_prepare_profile_sha256']=m['standby_profile_sha256']
+        need(standby==expected,'STANDBY_SOURCE_CHANGED')
+    need(standby['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
+         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    return standby,standby_profile
+
+
 def modules(m):
     sys.dont_write_bytecode=True;os.environ['QF_EXECUTION_ENVIRONMENT']='LIVE'
     sys.path.insert(0,m['release'])
     from executor import freqtrade_native_supervisor as N,native_recovery_v1 as R
     from executor.freqtrade_consumer import Consumer,config_for
+    # The target must recheck admission during both preparation and selection.
+    need(callable(getattr(Consumer,'check_live_selection',None)),'TARGET_LIVE_SELECTION_UNSUPPORTED')
     from executor.live_ctl import Controller
     from executor.native_test_rotation import atomic,runtime_configuration
     from executor.live_selection_v1 import selection_lock
@@ -161,10 +190,15 @@ def modules(m):
         commission_source=commission_policy(m['commission_source'])
         need(commission_source['reader_source_commit']==m['source_commit'],
              'CURRENT_FEE_READER_SOURCE_CHANGED')
-    from executor.intake_v1 import unpack,validate_contents
+    from executor.intake_v1 import Intake,unpack,validate_contents
     from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
+    class ReadOnlyIntake:
+        db=HOME/'14_ledgers/research_intake_v1/intake.sqlite3'
+        directory=db.parent
+        def connect(self):return sql(self.db)
+        key=Intake.key
     class ReadOnlyConsumer(Consumer):
-        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3'
+        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3';self.intake=ReadOnlyIntake()
         def connect(self):return sql(self.db)
     return locals()
 
@@ -185,6 +219,9 @@ def current_execution_commission(p, *, publish=False, refresh=False):
     if refresh or captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
             captured['packet']['valid_until'].replace('Z','+00:00')):
         captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
+    required_pairs = p['m'].get('required_execution_commission_pairs')
+    need(required_pairs is None or set(required_pairs) <= set(captured['obtained_pairs']),
+         'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
@@ -311,6 +348,63 @@ def old_financial_source_matches(scope,deployment,switch,manifest,profile=None,p
             and prepared_profile_sha256==manifest.get('live_prepare_profile_sha256'))
 
 
+def predecessor_runtime(N, consumer, cfg, record, manifest, profile, deployment, switch):
+    """Resolve the running predecessor without changing its financial binding."""
+    source = record['account_gate_scope']['source_commit']
+    proof = cfg.get('preflight', {})
+    if proof.get('schema') != 'native_live_maintenance_ft11_v1':
+        need(old_financial_source_matches(source, deployment['source_commit'], switch['source_commit'],
+                                          manifest, profile, record.get('native_profile_sha256')),
+             'OLD_RELEASE_SOURCE_CHANGED')
+        return N.NativeSupervisor(consumer, N.NativeLimits(**cfg['limits'])), record['freqtrade_version_required'], None
+
+    need(manifest.get('scope') == 'REVIEWED_LIVE_FT11_EXISTING_RUN_MAINTENANCE_SOURCE'
+         and cfg['selected_package_sha256'] == proof['package_sha256'] == record['package_sha256']
+         and proof['run_id'] == record['run_id'], 'OLD_MAINTENANCE_SELECTION_CHANGED')
+    old = N._configured_supervisor(consumer, cfg)
+    old._maintenance_owner(record, switch)
+    previous = N._maintenance_previous_runtime(consumer, cfg, old.maintenance)
+    prior_release = json.loads(previous)['limits']['release_root']
+    verify_release(prior_release, manifest['base_manifest_sha256'], manifest['base_source'])
+    old._preflight(record, old.plan(record), proof)
+    need(source == deployment['source_commit'] == switch['source_commit'], 'OLD_RELEASE_SOURCE_CHANGED')
+    raw = read(Path(deployment['release_root'])/'live-profile.json', maximum=16384)
+    need(sha(raw) == record['native_profile_sha256'] and json.loads(raw)['source_commit'] == source,
+         'OLD_MAINTENANCE_FINANCIAL_PROFILE_CHANGED')
+    engine = old.limits.execution_profile['engine']['freqtrade_version']
+    return old, engine, previous
+
+
+def maintenance_child(old, record):
+    """Bind a held worker to the original process even after the parent observation expires."""
+    plan = old.plan(record)
+    unit = 'qf-native-'+record['run_id']+'.service'
+    row = old._inspect(unit)
+    old._verify_unit(row, plan)
+    loaded = json.loads(read(old.consumer.directory/record['package_sha256']/'state/loaded_runtime.json',
+                             maximum=100000, owner=old.limits.uid))
+    heartbeat = old.check_loaded_process(record, loaded)
+    cursor = heartbeat.get('analysis_cursor')
+    need(heartbeat.get('new_entries_allowed') is False and heartbeat.get('reason') == 'native_live_maintenance_entries_closed'
+         and isinstance(cursor,dict) and cursor.get('state') in ('CACHED_AFTER_PROCESS','CURSOR_UNAVAILABLE')
+         and loaded['live_maintenance_sha256'] == old.maintenance,
+         'OLD_MAINTENANCE_CHILD_OPEN_OR_CHANGED')
+    invocation = command(['/usr/bin/systemctl','show',unit,'--property=InvocationID','--value']).decode().strip()
+    need(re.fullmatch('[0-9a-f]{32}',invocation) and invocation != '0'*32, 'OLD_CHILD_INVOCATION_UNKNOWN')
+    return dict(invocation=invocation, main_pid=int(row['MainPID']), process_start_ticks=loaded['process_start_ticks'],
+                generation=old.maintenance, reserved_at=old._maintenance_reservation(record, plan))
+
+
+def check_prior_selection(raw, digest, previous):
+    if raw is None:
+        return
+    selected = json.loads(raw)
+    need(selected.get('phase') in ('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'), 'PRIOR_SELECTION_UNKNOWN_INSPECT')
+    if selected['phase'] == 'SELECTED':
+        need(selected.get('next') == digest and base64.b64decode(selected['after'],validate=True) == previous,
+             'PRIOR_SELECTED_CONFIGURATION_CHANGED')
+
+
 def local_exposure(snap):
     """Known management obligations; an unknown order is never a flat wait."""
     terminal={'closed','canceled','cancelled','expired','rejected'}
@@ -422,6 +516,7 @@ def before_post_meta():
          'FIXED_CANDIDATE_DIRECTORY')
     for key in('source_commit','manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):
         need(type(m[key])is str and re.fullmatch('[0-9a-f]{40}'if key=='source_commit'else'[0-9a-f]{64}',m[key]),'BEFORE_POST_HASH_REQUIRED')
+    standby_manifest_pin(m)
     need(re.fullmatch('live-[0-9a-f]{32}',m['old_run_id']),'OLD_LIVE_RUN_REQUIRED')
     return m,pin
 
@@ -434,21 +529,13 @@ def prepare_before_post(*,allow_exposure=False):
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
     if m['source_commit']!=SOURCE_BASE:
-        standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-        need(standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-        need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-             {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+        verify_standby_release(m,manifest,profile)
     old_manifest,old_profile=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     if m['source_commit']!=SOURCE_BASE:
         D['Controller'](root=HOME).intake_ready(receiver_source_commit(m))
     oldbase=ROOT/m['old_package_sha256'];previous=read_preimages(m,oldbase,before_post=True)
     cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
-    if previous[SELECTION]is not None:
-        selected=json.loads(previous[SELECTION]);need(selected.get('phase')in('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'),'PRIOR_SELECTION_UNKNOWN_INSPECT')
-        if selected['phase']=='SELECTED':
-            need(selected.get('next')==m['old_package_sha256']and base64.b64decode(selected['after'],validate=True)==previous[CONFIG],
-                 'PRIOR_SELECTED_CONFIGURATION_CHANGED')
     need(cfg['selected_package_sha256']==m['old_package_sha256']and cfg['limits']['release_root']==m['old_release'],'OLD_SELECTION_CHANGED')
     need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
          and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
@@ -463,10 +550,8 @@ def prepare_before_post(*,allow_exposure=False):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile,
-                                      oldrec.get('native_profile_sha256')),
-         'OLD_RELEASE_SOURCE_CHANGED')
-    old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
+    old, old_engine, previous_selection = predecessor_runtime(N, consumer, cfg, oldrec, old_manifest, old_profile, deployment, switch)
+    check_prior_selection(previous[SELECTION], m['old_package_sha256'], previous_selection or previous[CONFIG])
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
     if predecessor_status(m)=='UNVERIFIED':
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is False
@@ -474,7 +559,7 @@ def prepare_before_post(*,allow_exposure=False):
              'FAILED_OLD_RUNTIME_FACT_CHANGED')
     else:
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')==oldrec['freqtrade_version_required']
+             and status.get('engine')==old_engine
              and status.get('reconciliation')=='PASS','OLD_LIVE_FACT_CHANGED')
         need(all(type(status.get(k))is int and status[k]>=0 for k in('open_trade_count','open_order_count'))
              and (allow_exposure or status['open_trade_count']==status['open_order_count']==0),'OLD_LIVE_FACT_CHANGED')
@@ -482,6 +567,11 @@ def prepare_before_post(*,allow_exposure=False):
         need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
              and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
              and loaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
+    original_child = None
+    if previous_selection is not None:
+        need(status.get('new_entries_allowed') is False and status.get('live_maintenance_sha256') == old.maintenance,
+             'OLD_MAINTENANCE_STATUS_CHANGED')
+        original_child = maintenance_child(old, oldrec)
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     p=locals();p.update(before_post=True,before_post_meta_sha256=meta_pin,post_possible=False,api_adoption_requested=False)
@@ -543,8 +633,12 @@ def hold_before_post(p):
                 m=p['m']
                 record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
                 no_pending(c,m)
+            child_identity = {}
+            if p.get('original_child') is not None:
+                need(maintenance_child(p['old'],p['oldrec']) == p['original_child'], 'HELD_MAINTENANCE_CHILD_CHANGED')
+                child_identity['maintenance_child'] = p['original_child']
             event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':not failed,'old_child_quiet':failed,
-                'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False})
+                'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False, **child_identity})
             p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
             p['transition_fd']=transition_fd
             rotation.close()
@@ -570,6 +664,10 @@ def held_old_management(p):
     child=held['old']._inspect('qf-native-'+held['m']['old_run_id']+'.service')
     if not failed:
         need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+    if held.get('previous_selection') is not None:
+        expected = json.loads(held['before_post_hold_receipt']).get('maintenance_child')
+        need(expected is not None and maintenance_child(held['old'],held['oldrec']) == expected,
+             'HELD_MAINTENANCE_CHILD_CHANGED')
     gate=json.loads(read(held['oldbase']/'control/entry_gate.json',maximum=50_000))
     need(gate.get('run_id')==held['m']['old_run_id']and gate.get('package_sha256')==held['m']['old_package_sha256']
          and gate.get('new_entries_allowed')is False,'HELD_OLD_ENTRY_GATE_CHANGED')
@@ -587,23 +685,18 @@ def prepare(*,held=None):
         for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
                    'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
             need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        if 'standby_manifest_sha256'in m or 'standby_manifest_sha256'in held['m']:
+            for key in ('standby','standby_manifest_sha256','profile_sha256','standby_profile_sha256'):
+                need(m.get(key)==held['m'].get(key),'HELD_STANDBY_RECIPE_CHANGED')
         need(receiver_source_commit(m)==receiver_source_commit(held['m']),'HELD_RECEIVER_SOURCE_CHANGED')
         held_old_management(held)
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
-    standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-    need(manifest['tag']==standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
-    verify_release(m['old_release'],m['old_manifest_sha256'])
+    need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    verify_standby_release(m,manifest,profile)
+    old_manifest,old_profile=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     oldbase,newbase=[ROOT/m[k]for k in ('old_package_sha256','package_sha256')]
     previous=read_preimages(m,oldbase,newbase,held=held);cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
-    if previous[SELECTION] is not None:
-        prior_selection=json.loads(previous[SELECTION]);phase=prior_selection.get('phase')
-        need(phase in('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'),'PRIOR_SELECTION_UNKNOWN_INSPECT')
-        if phase=='SELECTED':
-            need(prior_selection.get('next')==m['old_package_sha256'] and
-                 base64.b64decode(prior_selection['after'],validate=True)==previous[CONFIG],'PRIOR_SELECTED_CONFIGURATION_CHANGED')
     need(cfg['selected_package_sha256']==m['old_package_sha256'] and cfg['limits']['release_root']==m['old_release'],'OLD_SELECTION_CHANGED')
     need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
          and switch['run_id']==m['old_run_id'] and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
@@ -641,6 +734,7 @@ def prepare(*,held=None):
              and newrec['receipt_id']==m['receipt_id']=='package-'+m['package_sha256'],'RECEIPT_PRODUCER_CHANGED')
         key=c.execute('SELECT pubkey FROM producers WHERE producer=?',(signed['producer_id'],)).fetchone();need(key is not None,'REGISTERED_PRODUCER_REQUIRED')
         D['verify'](signed,key[0]);need(D['identity_hash'](signed)==m['package_sha256'] and D['canonical'](signed)==blob(pkg[1]),'PACKAGE_IDENTITY_CHANGED')
+    admission_sha=consumer.check_live_selection(m['package_sha256'], predecessor=m['old_package_sha256'])
     fragment=json.loads(files['config_fragment.json'])
     need(fragment['leverage_max']=='EXCHANGE' and fragment['pairs']==newrec['pairs'],'SIGNED_EXCHANGE_PAIR_BINDING')
     need(read(newbase/'input/manifest.json')==D['canonical'](signed),'PREPARED_MANIFEST_CHANGED')
@@ -654,7 +748,9 @@ def prepare(*,held=None):
          and runtime.get('commission_source')==D.get('commission_source'),'PREPARED_RUNTIME_FIELDS')
     limits=N.NativeLimits(**runtime['limits']);need(limits.release_root==m['release']
         and limits.collector_source_sha256==sha(read(Path(m['release'])/'executor/freqtrade_supervisor.py')),'PREPARED_RELEASE_LIMITS')
-    old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']));native=N.NativeSupervisor(consumer,limits)
+    old, old_engine, previous_selection = predecessor_runtime(N, consumer, cfg, oldrec, old_manifest, old_profile, deployment, switch)
+    check_prior_selection(previous[SELECTION], m['old_package_sha256'], previous_selection or previous[CONFIG])
+    native=N.NativeSupervisor(consumer,limits)
     plan=native.plan(newrec);native._preflight(newrec,plan,runtime['preflight']);native._firewall()
     R._verify_state_mount(newbase,m['new_state_image'],limits.uid,current=True);native._quota(newbase/'state')
     need(read(newbase/'input/qf_runtime_bootstrap.py')==read(Path(m['release'])/'executor/freqtrade_bootstrap.py'),'PREPARED_BOOTSTRAP_CHANGED')
@@ -671,12 +767,23 @@ def prepare(*,held=None):
              'FAILED_OLD_RUNTIME_FACT_CHANGED')
         if held is not None:held_old_management(held)
     elif held is None:
+        if previous_selection is not None:
+            need(status.get('new_entries_allowed') is False and status.get('live_maintenance_sha256') == old.maintenance,
+                 'OLD_MAINTENANCE_STATUS_CHANGED')
+            maintenance_child(old, oldrec)
         need(status.get('phase')=='ON' and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')==oldrec['freqtrade_version_required'] and status.get('reconciliation')=='PASS'
+             and status.get('engine')==old_engine and status.get('reconciliation')=='PASS'
              and status.get('open_trade_count')==status.get('open_order_count')==0,'OLD_LIVE_FACT_CHANGED')
+    elif previous_selection is not None:
+        # The stopped observer can no longer renew its gate. The original hold
+        # receipt, live worker, closed switch and current venue reads still must agree.
+        need(held.get('previous_selection') == previous_selection
+             and status.get('phase') == 'ON' and status.get('run_id') == m['old_run_id']
+             and status.get('new_entries_allowed') is False, 'HELD_OLD_RUNTIME_FACT_CHANGED')
+        held_old_management(held)
     else:
         need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')==oldrec['freqtrade_version_required']
+             and status.get('engine')==old_engine
              and status.get('new_entries_allowed')is False,'HELD_OLD_RUNTIME_FACT_CHANGED')
         held_old_management(held)
     if predecessor_status(m)!='UNVERIFIED':
@@ -696,6 +803,7 @@ def prepare(*,held=None):
         DROP:newdrop,WRAPPER:wrapper,newbase/'control/owner_live_switch.json':D['canonical'](worker)}
     selection={'old':m['old_package_sha256'],'next':m['package_sha256'],'phase':'SELECTED',
         'reason':'OWNER_FIXED_DYNAMIC_SUCCESSOR','at':datetime.now(timezone.utc).isoformat(),
+        'live_entry_admission_sha256':admission_sha,
         'before':base64.b64encode(previous[CONFIG]).decode(),'after':base64.b64encode(runtime_raw).decode()}
     updates[SELECTION]=D['N']._json(selection)
     work=Path(m['work'])
@@ -846,6 +954,8 @@ def commit_selection(p,old_db,old_signals,venue):
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
+        need(p['consumer'].check_live_selection(m['package_sha256'],predecessor=m['old_package_sha256'],connection=c)
+             ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
         need(row is not None and row[0]==m['old_policy_hash'],'POLICY_CHANGED_INSPECT');body=row[1]

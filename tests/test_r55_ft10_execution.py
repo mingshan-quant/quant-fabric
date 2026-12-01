@@ -204,8 +204,8 @@ class Preparation(unittest.TestCase):
   self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name).resolve();self.store=IntakeFixture(self.root/'intake.db');self.c=mod.Consumer(self.store,self.root/'consumer')
   self.v=patch.object(mod,'verify',return_value=None);self.v.start()
  def tearDown(self):self.v.stop();self.t.cleanup()
- def add(self,version,*,dynamic=False):
-  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
+ def add(self,version,*,dynamic=False,evidence=None):
+  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;e.update(evidence or {});f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
   if dynamic:
    fragment=json.loads(f['config_fragment.json']);fragment['leverage_max']='EXCHANGE'
    f['config_fragment.json']=canonical(fragment)
@@ -242,7 +242,7 @@ class Preparation(unittest.TestCase):
    self.c.prepare(digest,now=NOW,native_profile=path)
   cfg.pop('terminal_model_delete_v2')
   path.write_bytes(canonical(cfg))
-  with self.assertRaisesRegex(ContractError,'native_execution_mode'):
+  with self.assertRaisesRegex(ContractError,'native_profile_exact_fields'):
    self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
   for name in ('executor/account_native_client.py','executor/daily_native_intents.py'):
    stale=Path(cfg['support_directory'])/name
@@ -257,8 +257,8 @@ class Preparation(unittest.TestCase):
    cfg['support_sha256'][name]=sha256(original)
   path.write_bytes(canonical(cfg))
   record=self.c.prepare(digest,now=NOW,native_profile=path)
-  with self.assertRaisesRegex(A.Blocked,'account_hub_engine_test_only'):
-   A.native_hub_engine(dict(record,mode='LIVE'))
+  with self.assertRaisesRegex(ContractError,'consumer_TEST_LIVE_namespace_conflict'):
+   self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
   self.assertEqual(P.check_execution_binding(record),'2026.11')
   self.assertEqual(A.model_sdk_files(record),A.OFFICIAL_FT11_ENGINE['sdk_sha256'])
   self.assertNotEqual(record['run_id'],P.execution_run_id(digest,'2026.10'))
@@ -336,9 +336,13 @@ class Preparation(unittest.TestCase):
    self.assertEqual(gate.reserve_intent(intent(name,bad)),refusal)
   bare={key:value for key,value in plan.items() if key!='entry_sizing'}
   self.assertEqual(gate.reserve_intent(intent('missing',bare))['reason'],'POSITION_PLAN_INVALID')
-  self.assertEqual(gate.reserve_intent(intent('exceeds',dict(plan,original_allocation_notional='6')))['reason'],
+  self.assertEqual(gate.reserve_intent(intent('invalid-allocation',dict(plan,original_allocation_notional='0')))['reason'],
                    'POSITION_PLAN_INVALID')
-  self.assertEqual(gate.reserve_intent(intent('valid-minimum',plan))['state'],'RESERVED')
+  venue_minimum=dict(plan,original_allocation_notional='6')
+  reserved=gate.reserve_intent(intent('valid-minimum',venue_minimum))
+  self.assertEqual(reserved['state'],'RESERVED')
+  self.assertTrue(gate.begin_submit('valid-minimum')['submit_once'])
+  self.assertFalse(gate.begin_submit('valid-minimum')['submit_once'])
 
  def test_new10_requires_native_profile_and_unknown_version_denied(self):
   d=self.add('2026.10')

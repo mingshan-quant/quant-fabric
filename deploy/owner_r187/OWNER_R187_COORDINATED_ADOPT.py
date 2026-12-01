@@ -7,7 +7,7 @@ from pathlib import Path
 from contextlib import contextmanager
 import fcntl,stat
 from datetime import datetime,timedelta,timezone
-import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
+import hashlib,json,os,re,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '10eaa0359f71ee1dbee7af8ed8dfe0b6df35863e25f0b445cc8ca688e9d1da9f'}
@@ -83,9 +83,11 @@ def mini_maintenance_fence():
 def original(name):
     p=SOURCES/name;raw=p.read_bytes()
     if sha(raw)!=PINS[name]:raise RuntimeError('FIXED_LOCAL_SOURCE_CHANGED:'+name)
-    return runpy.run_path(str(p),run_name='r187_owner_import')
+    namespace={'__file__':str(p),'__name__':'r187_owner_import'}
+    exec(compile(raw,str(p),'exec'),namespace)
+    return namespace
 
-def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
+def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,first_publication=False):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
     current=mode.startswith('--resume') and expected_before_post_meta_sha256 is not None
@@ -99,7 +101,17 @@ def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
                 or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256)):
             raise RuntimeError('CURRENT_PRECHECK_HASH_REQUIRED')
         initial['_EXPECTED_BEFORE_POST_META_SHA256']=expected_before_post_meta_sha256
-    code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
+    if first_publication:
+        if mode!='--resume' or not current:
+            raise RuntimeError('CURRENT_FIRST_PUBLICATION_MODE_REQUIRED')
+        initial['_EXPECTED_FIRST_PUBLICATION']=True
+    namespace=dict(initial,__file__=path,__name__='__main__')
+    code=(
+        f'import hashlib,sys\nfrom pathlib import Path\np={path!r}\n'
+        f'raw=Path(p).read_bytes()\nif hashlib.sha256(raw).hexdigest()!={pin!r}:\n'
+        "    raise RuntimeError('FIXED_HUB_DRIVER_CHANGED')\n"
+        f'sys.argv=[p,{mode!r}]\nexec(compile(raw,p,"exec"),{namespace!r})'
+    )
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
 
@@ -308,8 +320,115 @@ def published_resume_precheck():
     return answer
 
 
+CHECK_STOPPED_FORWARD_OUTBOX=r'''from pathlib import Path
+import json,re,sys
+expected=set(json.load(sys.stdin))
+for p in Path('/outbox').iterdir():
+    if not p.match('research-01-forward-*.queued'):
+        continue
+    if p.is_symlink() or not p.is_file():
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+    digest=json.loads(p.read_bytes())['manifest_sha256']
+    if not re.fullmatch('[0-9a-f]{64}',digest) or digest not in expected:
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT')
+print('ORIGINAL_FORWARD_OUTBOX_UNCHANGED')
+'''
+
+
+def check_stopped_forward_outbox(switch,profile,original_digests):
+    # Bind the read to the stopped writer, then verify both pinned configurations.
+    old,new,old_id,new_id,new_pin,_,old_pin=switch['_switch_bindings'](profile)
+
+    def pinned_config(path,expected):
+        raw=(path/'RESIDENT_FIXED.json').read_bytes()
+        if sha(raw)!=expected:
+            raise RuntimeError('CURRENT_PRE_READY_OUTBOX_CONFIG_CHANGED_INSPECT')
+        return json.loads(raw)
+
+    before,after=pinned_config(old,old_pin),pinned_config(new,new_pin)
+
+    def stopped_stamp(container):
+        state=container['State']
+        restart=container['HostConfig'].get('RestartPolicy')
+        stamp=state.get('StartedAt'),state.get('FinishedAt'),container.get('RestartCount')
+        if (state['Status']!='exited' or state['Running'] or state['ExitCode']!=0
+                or restart!={'Name':'no','MaximumRetryCount':0}
+                or not all(type(value) is str and value for value in stamp[:2])
+                or type(stamp[2]) is not int or stamp[2]<0):
+            raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
+        return stamp
+
+    stopped=switch['inspect'](old_id)
+    stamp=stopped_stamp(stopped)
+    if switch['inspect'](new_id)['State']['Status']!='created':
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
+    target='/qf/runtime/outbox'
+    mounts=[m for m in stopped['HostConfig']['Mounts'] if m.get('Target')==target]
+    actual=[m for m in stopped['Mounts'] if m.get('Destination')==target]
+    if len(mounts)!=1 or len(actual)!=1:
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_MOUNT_CHANGED_INSPECT')
+    config=mounts[0]
+    name,subpath=config.get('Source'),config.get('VolumeOptions',{}).get('Subpath')
+    if (name!=switch['DATA_VOLUME'] or config.get('Type')!='volume'
+            or actual[0].get('Type')!='volume' or actual[0].get('Name')!=name
+            or actual[0].get('RW') is not True
+            or not isinstance(subpath,str) or not re.fullmatch('[a-zA-Z0-9._/-]+',subpath)
+            or subpath.startswith('/') or '..' in Path(subpath).parts
+            or any(cfg['mount_contract'].get(target)!=[name,True]
+                   or cfg['mount_subpaths'].get(target)!=subpath for cfg in (before,after))):
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_MOUNT_CHANGED_INSPECT')
+
+    docker=switch['DOCKER']
+    call=switch['call']
+    rows=json.loads(call(docker+['volume','inspect',name]))
+    if len(rows)!=1 or rows[0]['Name']!=name:
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_VOLUME_MISSING_INSPECT')
+    mount='type=volume,src='+name+',dst=/outbox,volume-subpath='+subpath+',readonly'
+    argv=docker+['run','--rm','-i','--pull','never','--network','none','--read-only',
+        '--user','1000:1000','--cap-drop','ALL','--mount',mount,
+        '--entrypoint',switch['PYTHON'],switch['IMAGE'],'-I','-B','-c',CHECK_STOPPED_FORWARD_OUTBOX]
+    out=call(argv,switch['wire'](sorted(original_digests)),20)
+    if out.strip()!=b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED':
+        raise RuntimeError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+    if (stopped_stamp(switch['inspect'](old_id))!=stamp
+            or switch['inspect'](new_id)['State']['Status']!='created'):
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
+
+
+def current_first_publication_precheck(intent,hub):
+    """Recheck the original cold target and prove that Mini never saw READY."""
+    for name in ('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json',
+                 'OWNER_R187_CURRENT_RESUME_INTENT.json'):
+        if os.path.lexists(OUT/name):
+            raise RuntimeError('LATER_LOCAL_PUBLICATION_INSPECT_NO_REPLAY')
+    phases=OUT/'OWNER_R187_COORDINATED_PHASES.jsonl'
+    if phases.resolve()!=phases or not phases.is_file() or not 0<phases.stat().st_size<=200000:
+        raise RuntimeError('CURRENT_PRE_READY_LOCAL_PHASES_REQUIRED')
+    rows=[json.loads(line) for line in phases.read_bytes().splitlines()]
+    if not rows or any(row.get('state')!='UNKNOWN_INSPECT_NO_REPLAY'
+            or row.get('last_phase') not in ('HUB_HOLD_REQUESTED','HUB_HELD_RESUME_REQUESTED')
+            for row in rows):
+        raise RuntimeError('CURRENT_PRE_READY_LOCAL_POST_POSSIBLE_INSPECT')
+    refresh=healthy_refresh_plan()
+    original_refresh=intent['healthy_refresh']
+    if (refresh is None or any(refresh[k]!=original_refresh[k] for k in
+            ('plan_sha256','new_container_id','config_sha256','source_commit'))
+            or refresh.get('host_started') is not False):
+        raise RuntimeError('CURRENT_RESUME_MINI_PLAN_CHANGED')
+    refresh_fee_identity(refresh,hub['current_execution_commission'])
+    previous={row['digest'] for row in intent['forward_outbox_before']['rows']}
+    old_id=intent['mini']['old_container_id']
+    if old_id!=refresh['profile']['old_container_id']:
+        raise RuntimeError('CURRENT_RESUME_ORIGINAL_PUBLISHER_CHANGED')
+    rows=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')['read_original_forward_rows'](old_id,previous)
+    if rows['rows']:
+        raise RuntimeError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT')
+    return dict(intent,state='CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY',
+                healthy_refresh=refresh,financial_write=False)
+
+
 def current_resume_precheck(intent):
-    """Find one already-issued receipt without replaying Mini or Hub hold stages."""
+    """Find an original receipt or verify a known interruption before the first publication."""
     hub=intent['hub'];mini=intent['healthy_refresh']
     pin=hub['meta_sha256'];plan=hub['current_predecessor_plan_sha256']
     profile=healthy_refresh_profile()
@@ -321,10 +440,14 @@ def current_resume_precheck(intent):
     if r.returncode:raise RuntimeError('CURRENT_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
     h=json.loads(r.stdout)
     if h['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':return h
-    if (h['state']!='ORIGINAL_OWNER_HOLD_RECOVERED_READONLY' or h.get('financial_write')is not False
+    if (h['state'] not in ('ORIGINAL_OWNER_HOLD_RECOVERED_READONLY',
+                          'ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY')
+            or h.get('financial_write')is not False
             or h.get('before_post_meta_sha256')!=pin or h.get('current_predecessor_plan_sha256')!=plan
             or (h['old_run'],h['source_commit'])!=(hub['public']['old_run'],hub['public']['source_commit'])):
         raise RuntimeError('CURRENT_HUB_HOLD_NOT_RECOVERED')
+    if h['state']=='ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY':
+        return current_first_publication_precheck(intent,h)
     original_path=OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json'
     previous={r['digest'] for r in intent['forward_outbox_before']['rows']}
     publisher=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
@@ -391,13 +514,14 @@ def resume_precheck():
 
 
 def adopt(*,continuation=False):
-    published=False;reuse_publisher_intent=False
+    published=False;reuse_publisher_intent=False;pre_ready_resume=False
     if continuation:
         check=resume_precheck()
         if check['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
             print(json.dumps(check,ensure_ascii=False));return check
         if check['state']=='CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY':
             return resume_current_hold(check)
+        pre_ready_resume=check['state']=='CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY'
         published=check.get('resume_existing_publisher')is True
         if published:
             if check['state']not in('SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY',
@@ -432,7 +556,8 @@ def adopt(*,continuation=False):
                 if identity(before)!=identity(check):raise RuntimeError('LOCAL_SUCCESSOR_INTENT_CHANGED_INSPECT')
                 reuse_publisher_intent=True
             else:record('OWNER_R187_RESUME_INTENT.json',check,folder=folder)
-        elif not check.get('resume_existing'):record('OWNER_R187_RESUME_INTENT.json',check)
+        elif not pre_ready_resume and not check.get('resume_existing'):
+            record('OWNER_R187_RESUME_INTENT.json',check)
     else:
         if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
         check=precheck();record('OWNER_R187_COORDINATED_INTENT.json',check)
@@ -447,8 +572,8 @@ def adopt(*,continuation=False):
     phase='HUB_HELD_RESUME_REQUESTED'if continuation else'HUB_HOLD_REQUESTED';process=None
     try:
         stderr_path=folder/('OWNER_R187_HUB_RESUME.stderr'if continuation else'OWNER_R187_HUB_COORDINATE.stderr')
-        append=check.get('resume_existing')or reuse_publisher_intent
-        if append:
+        append=pre_ready_resume or check.get('resume_existing')or reuse_publisher_intent
+        if append and not pre_ready_resume:
             emit(json.dumps({'phase':'CONTINUE_INSPECTED_FAILED_START',
                 'stderr_prior_bytes':stderr_path.stat().st_size if stderr_path.exists()else 0}))
         if reuse_publisher_intent:
@@ -456,7 +581,9 @@ def adopt(*,continuation=False):
                 else'ROOT_CONFIRMED_NO_EFFECT_SAME_INTENT'),'precheck':check}))
         with stderr_path.open('ab'if append else'xb')as errorlog:
             kwargs=({'expected_before_post_meta_sha256':check['hub']['meta_sha256']}
-                if not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None else{})
+                if (not continuation or pre_ready_resume) and
+                    check['hub'].get('current_predecessor_plan_sha256') is not None else{})
+            if pre_ready_resume:kwargs['first_publication']=True
             process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt',**kwargs),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
             # the engineering session off before those bounded steps finish.
@@ -488,7 +615,8 @@ def adopt(*,continuation=False):
                 or published and hold.get('child_managing')is not False):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
-            current=not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None
+            current=(not continuation or pre_ready_resume) and (
+                check['hub'].get('current_predecessor_plan_sha256') is not None)
             # Reserve time for the last original read and delivery before the Hub deadline.
             publication_until=publication_deadline(hold,current=current)
             partial=check.get('partial_refresh')
@@ -500,8 +628,16 @@ def adopt(*,continuation=False):
             elif refresh is not None:
                 confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_until-time.monotonic()))
                 switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
+                switch_report=emit
+                if pre_ready_resume:
+                    before={row['digest'] for row in check['forward_outbox_before']['rows']}
+
+                    def switch_report(line):
+                        emit(line)
+                        if json.loads(line).get('phase')=='OLD_CORE_STOPPED':
+                            check_stopped_forward_outbox(switch,refresh['profile'],before)
                 result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
-                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit)
+                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=switch_report)
             else:
                 result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
                     mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
