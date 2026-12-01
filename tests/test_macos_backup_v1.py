@@ -685,6 +685,27 @@ class Backups(unittest.TestCase):
   (root/"producer/p0.py").write_bytes(b"drift")
   with self.assertRaisesRegex(B.Refusal,"SOURCE_MEMBER"):B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST)
 
+ def test_core_reader_imports_use_installed_modules_and_preserve_package_imports(self):
+  root=self.root/'source'
+  for name in ('core/producer/supply_core.py','core/producer/consume_feedback.py','core/producer/feedback_state.py',
+               'producer/__init__.py','executor/__init__.py'):
+   target=root/name.removeprefix('core/')
+   target.parent.mkdir(parents=True,exist_ok=True)
+   target.write_bytes((REPO/name).read_bytes())
+  # Inert leftover filenames exercise lookup precedence. No code from them is needed.
+  for name in ('supply_core.py','consume_feedback.py','feedback_state.py','review_note.py'):
+   (root/name).write_text('# inert fixture\n')
+  # Use the helper's serialized reader in a clean interpreter, as capture and restore do.
+  source,_=B.helper_source('restore').rsplit('\ntry:\n',1)
+  probe="""
+root=Path(sys.argv[1])
+S,F=core_modules(str(root),str(root/'deps'))
+import feedback_state, producer, executor
+for m in (S,F,feedback_state):assert Path(m.__file__)==root/'producer'/(m.__name__+'.py')
+for m in (producer,executor):assert Path(m.__file__)==root/m.__name__/'__init__.py'
+"""
+  subprocess.run([sys.executable,'-I','-B','-c',source+probe,str(root)],check=True,capture_output=True)
+
  def test_ft11_source_verifier_accepts_exact_installer_executor_support_on_pinned_code_root(self):
   from producer import node_runtime_v1 as installer
   image=installer.LOCAL_ENGINE_11['manifest_digest']

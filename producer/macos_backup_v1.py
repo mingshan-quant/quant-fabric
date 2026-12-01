@@ -1170,7 +1170,8 @@ def validate_archive(data,limits=None):
  return meta
 
 def core_modules(code="/code",deps="/deps"):
- sys.path[:0]=[code,code+"/producer",code+"/runner",deps+"/site","/freqtrade","/home/ftuser/.local/lib/python3.14/site-packages"]
+ # The pinned bare readers live under producer/ and runner/. The root supplies qualified packages.
+ sys.path[:0]=[code+"/producer",code+"/runner",code,deps+"/site","/freqtrade","/home/ftuser/.local/lib/python3.14/site-packages"]
  import supply_core
  import consume_feedback
  return supply_core,consume_feedback
