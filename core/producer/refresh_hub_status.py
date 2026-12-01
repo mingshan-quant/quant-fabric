@@ -1012,6 +1012,12 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     root,inputs,request_id,previous=selection,successor_after=successor_after,
                     confirm_unsigned=confirm_unsigned)
                 if waiting is not None:
+                    # With no later checkpoint the ordinary search can return the signed
+                    # predecessor as expired. Keep its verified delivery disposition.
+                    if (paper_engine == '2026.11' and waiting['state'] == 'EXPIRED_UNSIGNED'
+                            and waiting.get('package_id') == package_id and terminal(prior)
+                            and selected is not None and selected['state'] == 'PREPARED_SIGNED_RECOVERY'):
+                        return report
                     publish(waiting)
                 else:
                     refreshed = P.resume_selected(root,replacement,**resume_inputs)

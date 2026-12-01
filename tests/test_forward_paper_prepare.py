@@ -1105,6 +1105,15 @@ class ForwardPrepare(unittest.TestCase):
             else:
                 self.assertEqual(IO.native_upload_h9_package(self.root,opener_factory=no_post)['state'],'PACKAGE_EXPIRED_NO_RESIGN')
                 self.assertEqual(P.S.load(outbox)['native_package_state'],'EXPIRED_ABSENT_NO_RESIGN')
+            state = 'FORWARD_PACKAGE_VERIFIED' if received else 'FORWARD_PACKAGE_EXPIRED_NO_RESIGN'
+            replay_original, receipt_original = registration.read_bytes(), outbox.read_bytes()
+            for rollover in (False, True):
+                P.S.atomic(path, dict(P.S.load(path), paper_shadow_rollover=rollover))
+                reported = publish()
+                self.assertEqual((reported['package_id'], reported['state'], reported['missing']),
+                                 (package, state, []))
+                self.assertEqual((registration.read_bytes(),outbox.read_bytes()),(replay_original,receipt_original))
+            self.assertEqual(key.calls,2)  # Original manifest once and its authenticated GET once.
             self.assertEqual(manifest.read_bytes(),signed)
 
     def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
