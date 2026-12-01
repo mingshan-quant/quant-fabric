@@ -130,7 +130,21 @@ class GeneratedReturnPrepare(unittest.TestCase):
             self.assertEqual(key.calls,0)
             self.assertIsNone(S.load(pending)['shadow_arm'])
             ready.return_value = dict(run_id=paper_run_id(digest,'2026.11'), public_config_sha256='a'*64)
+            # A late signer can resume the same Root request after a fresh proof.
+            # Failure and an arm that expires while saving that proof both precede signing intent.
+            from unittest.mock import Mock
+            witness = Mock(side_effect=ValueError('return_prepare_current_paper_observation_missing'))
+            prepared['before_arm'] = witness
+            self.assertEqual(tick()['missing'], ['return_prepare_current_paper_observation_missing'])
+            self.assertIsNone(S.load(pending)['shadow_arm'])
+            witness.side_effect = None
+            ready.side_effect = [ready.return_value, None]
+            self.assertEqual(tick()['state'], 'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertIsNone(S.load(pending)['shadow_arm'])
+            ready.side_effect = None
+            self.assertEqual(key.calls, 0)
             self.assertEqual(tick()['state'],'FORWARD_PACKAGE_QUEUED')
+            self.assertEqual(witness.call_count, 3)
             registered = feedback._bar_replay_rule(self.root,digest)
             self.assertEqual(registered['shadow_arm'],ready.return_value)
             self.assertEqual(registered['after_cursor'],7)
@@ -272,6 +286,46 @@ class GeneratedReturnPrepare(unittest.TestCase):
                 _check_sampling_coverage(dict(last=mark), sampling, '2026-11-30T17:01:00Z')
         with self.assertRaisesRegex(ValueError, 'return_prepare_current_paper_observation_missing'):
             _check_sampling_coverage(last, sampling, '2026-11-30T17:05:12Z')
+
+    def test_unsigned_stale_checkpoint_requires_same_flat_scope_and_new_original_log(self):
+        import gzip
+        from contextlib import ExitStack
+        import generated_return_package as package
+        from generated_return_replay import _utc
+        at = _utc('2026-12-01T19:10:58Z')
+        base = dict(first='2026-12-01T11:00:00Z', last='2026-12-01T19:00:11Z',
+                    trade_count=0, native_orders=0, drawdown_fraction=0.0)
+        extended = dict(base, last='2026-12-01T19:10:55Z')
+        saved = {k:k.encode() for k in ('start','initial','log','observation')}
+        refs = {k:dict(source_ref=k, logical_bytes=len(v), logical_sha256=S.digest(v)) for k,v in saved.items()}
+        frozen = dict(paper_risk_sources=refs), dict(paper_risk_window=base)
+        orig = {'config.json':b'{}', 'strategies/FORWARD.json':b'{}'}
+        inputs = dict(prereg_sha256='a'*64, origin_trial_record_id='b'*64, sampling_window={
+            'start':'2026-12-01T11:00:00Z', 'end':'2026-12-01T20:00:00Z'})
+        packet = dict(log=b'log plus heartbeat', observation=b'independent')
+        call = lambda:package._later_flat_observation(frozen,orig,inputs,
+                                 lambda name:gzip.compress(saved[name],mtime=0),at)
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(package,'_capture_book',return_value=b'original-db'))
+            rows = stack.enter_context(patch.object(package,'native_rows',return_value=([],[])))
+            live = stack.enter_context(patch.object(package,'current_paper_log',return_value=packet))
+            window = stack.enter_context(patch.object(package,'risk_window',return_value=base))
+            with self.assertRaisesRegex(ValueError,'current_paper_observation_missing'):
+                call()
+            window.return_value = extended
+            self.assertEqual(call(),(extended,dict(packet,book=b'original-db')))
+            self.assertEqual(window.call_args.args[0],dict(packet,start=b'start',initial=b'initial'))
+            for changed in (dict(extended,drawdown_fraction=.1),dict(extended,first='2026-12-01T12:00:00Z')):
+                window.return_value = changed
+                with self.assertRaisesRegex(ValueError,'signing_risk_changed'):
+                    call()
+            live.return_value = dict(packet,log=b'unrelated history')
+            with self.assertRaisesRegex(ValueError,'signing_log_origin_changed'):
+                call()
+            for nonempty in (([{}],[]),([],[{}])):
+                rows.return_value = nonempty
+                with self.assertRaisesRegex(ValueError,'signing_book_changed'):
+                    call()
 
     def test_unsigned_expiry_uses_frozen_paper_and_package_clocks(self):
         from generated_return_package import _unsigned_expiry_reason

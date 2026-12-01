@@ -948,6 +948,15 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                         if generated_return and paper_engine == '2026.11':
                             from generated_return_replay import check_signing_arm
                             check_signing_arm(arm, manifest_sha256, paper_engine)
+                            if prepared.get('before_arm') is not None:
+                                # Validate and persist the fresh observation before registering a sign intent.
+                                prepared['before_arm'](datetime.now(timezone.utc))
+                                # Saving a full original can outlive the 15-second custody gate.
+                                latest = provider(raw_manifest, manifest_sha256)
+                                if latest is None:
+                                    return None
+                                if latest != arm:
+                                    raise ValueError('return_prepare_signing_arm_changed')
                         else:
                             consume_feedback.validate_nr_shadow_arm(arm, pairs)
                     return arm

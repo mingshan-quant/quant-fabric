@@ -71,6 +71,28 @@ def selection_view(root, config_sha, active_checkpoint=None):
     if type(rollover) is not bool or (active_checkpoint is not None
             and (not rollover or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
         raise ValueError('paper_rollover_binding')
+    def risk_request():
+        risk = config.get('eligibility_inputs', {})
+        if not generated or active_checkpoint is not None or risk.get('paper_log_source') != 'ROOT_ORIGINAL_CONTAINER_V1':
+            return None
+        try:
+            state = json.loads(read(root/'state/continuation.json',524288))
+        except FileNotFoundError:
+            return None
+        report = state.get('native_transport',{}).get('forward_prepare',{})
+        if report.get('missing') != ['return_prepare_current_paper_observation_missing']:
+            return None
+        first = risk['paper_bound_originals']['start']
+        path = Path('/registered-return')/(first['sha256']+'.json')
+        if first != {'path':str(path),'sha256':first['sha256']} or not re.fullmatch('[a-f0-9]{64}',first['sha256']):
+            raise ValueError('paper_risk_start_ref')
+        raw = read(path,50000)
+        start = json.loads(raw)
+        if (digest(raw) != first['sha256'] or not re.fullmatch('[a-f0-9]{64}',start['container'])
+                or start['returncode'] != 0 or start['config'] != generated['paper_root']+'/config.json'):
+            raise ValueError('paper_risk_start_binding')
+        return {'risk_log_request':selector,'container':start['container'],'config':start['config']}
+
     try:
         directory = root/'state/native_paper_selections'
         item = json.loads(read(directory/(selector+'.json'),4096))
@@ -117,31 +139,18 @@ def selection_view(root, config_sha, active_checkpoint=None):
                 raise ValueError('paper_return_replay')
             extras['generated_return_replay_sha256'] = replay['sha256']
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
+        view = dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
                     **({'rollover':True} if rollover else {}),
                     **({'paper_engine':engine} if engine != '2026.10' else {}))
+        if generated and request['shadow_arm'] is None:
+            sample = risk_request()
+            if sample is not None:
+                return dict(sample, selected=view)
+        return view
     except FileNotFoundError:
-        risk = config.get('eligibility_inputs', {})
-        if (not generated or active_checkpoint is not None or risk.get('paper_log_source') != 'ROOT_ORIGINAL_CONTAINER_V1'
-                or (root/'state/native_paper_selections'/(selector+'.json')).exists()):
+        if (root/'state/native_paper_selections'/(selector+'.json')).exists():
             return None
-        try:
-            state = json.loads(read(root/'state/continuation.json',524288))
-        except FileNotFoundError:
-            return None
-        report = state.get('native_transport',{}).get('forward_prepare',{})
-        if report.get('missing') != ['return_prepare_current_paper_observation_missing']:
-            return None
-        first = risk['paper_bound_originals']['start']
-        path = Path('/registered-return')/(first['sha256']+'.json')
-        if first != {'path':str(path),'sha256':first['sha256']} or not re.fullmatch('[a-f0-9]{64}',first['sha256']):
-            raise ValueError('paper_risk_start_ref')
-        raw = read(path,50000)
-        start = json.loads(raw)
-        if (digest(raw) != first['sha256'] or not re.fullmatch('[a-f0-9]{64}',start['container'])
-                or start['returncode'] != 0 or start['config'] != generated['paper_root']+'/config.json'):
-            raise ValueError('paper_risk_start_binding')
-        return {'risk_log_request':selector,'container':start['container'],'config':start['config']}
+        return risk_request()
 
 
 def install_original_log(selector):
@@ -478,7 +487,7 @@ class Monitor:
             if time.monotonic() >= self.next_log_read:
                 self.next_log_read = time.monotonic()+30
                 self.refresh_original_log(view)
-            return None
+            return view.get('selected')
         return view
 
     def refresh_original_log(self, request):

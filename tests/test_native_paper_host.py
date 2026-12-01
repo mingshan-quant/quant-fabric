@@ -404,6 +404,17 @@ class HostPaper(unittest.TestCase):
             waiting('return_prepare_original_delivery_inspect')
             self.assertIsNone(paper.selection_view(root,pin))
 
+    def test_requested_observation_preserves_the_selected_custody_view(self):
+        from unittest.mock import Mock
+        selected = dict(self.view, paper_engine='2026.11')
+        request = dict(risk_log_request='2'*64,container='1'*64,config='/papers/pinned/config.json',selected=selected)
+        self.mon.checked = Mock(return_value=json.dumps(request).encode())
+        self.mon.refresh_original_log = Mock()
+        self.mon.next_log_read = 0
+        self.assertEqual(self.mon.selected_view(),selected)
+        self.assertEqual(self.mon.selected_view(),selected)
+        self.mon.refresh_original_log.assert_called_once_with(request)
+
     def test_current_log_read_is_bound_to_the_original_paper_and_stable_docker_identity(self):
         import gzip
         cid='1'*64;selector='2'*64;cfg='/papers/return1h-'+'3'*64+'/config.json'
