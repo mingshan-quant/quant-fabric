@@ -90,7 +90,8 @@ def _protected_paper_bytes(path, owner, limit):
     return raw
 
 
-def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at, owner):
+def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at,
+                             owner, engine_version='2026.10'):
     """Read the closed TEST archive without opening either worker's order database."""
     import re
     from stat import S_ISDIR
@@ -126,9 +127,14 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
     path = unique_locator()
     if path is None:
         return None
+    versioned = engine_version != '2026.10'
+    fields = {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+    if versioned:
+        fields.add('engine_version')
     raw = _protected_paper_bytes(path, owner, 4096)
     locator = json.loads(raw)
-    if (set(locator)-{'coverage'} != {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+    if (set(locator)-{'coverage'} != fields
+            or versioned and locator['engine_version'] != engine_version
             or (locator['run_id'], locator['package_sha256'], locator['plan_sha256']) != (run_id, package_sha256, path.stem)
             or raw != core.canonical(locator)):
         raise ValueError('nr_paper_slot_locator')
@@ -148,6 +154,10 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
             or result['plan_sha256'] != path.stem or result['public_config_sha256'] != public_config_sha256
             or core.digest(original) != locator['source_sha256'] or result['source_ref']['sha256'] != locator['source_sha256']):
         raise ValueError('nr_paper_slot_binding')
+    if versioned:
+        from executor.account_native_client import native_paper_engine
+        if native_paper_engine(record)['freqtrade_version'] != engine_version:
+            raise ValueError('nr_paper_slot_engine')
     signal = _time(signal_at)
     cutoff = signal + timedelta(seconds=scope['signal_ttl_seconds'])
     coverage = locator.get('coverage')
