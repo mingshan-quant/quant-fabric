@@ -84,6 +84,27 @@ class LocalHost(unittest.TestCase):
      with self.subTest(config=wrong),self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
       N.native_signer_profile(self.root,forward=wrong)
 
+ def test_ft11_generated_signer_uses_the_original_registration_for_the_root_paper(self):
+  import refresh_hub_status as io
+  from producer.generated_return_probe import STRATEGY_CLASS
+  choice={'family':'GENERATED_PAST_RETURN_1H','prereg_path':'/registered/original.json',
+          'paper_root':'/papers/registered','prereg_sha256':'c'*64}
+  config={'paper_engine':'2026.11','strategy_class':STRATEGY_CLASS,'generated_return_selection':choice}
+  with patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':N.LOCAL_IMAGE_11}),patch.object(R,'engine_metadata'):
+   with patch.object(io,'_native_paper_mount',return_value=Path('/papers/native_frozen_rounds')):
+    with self.assertRaisesRegex(ValueError,'native_ft11_publisher_not_adopted'):
+     N.native_signer_profile(self.root,forward=config)
+   with patch.object(io,'_native_paper_mount',return_value=Path('/paper-trials/native_frozen_rounds')):
+    self.assertIs(N.native_signer_profile(self.root,forward=config),R)
+    for changed in (dict(config,paper_engine='2026.10'),dict(config,paper_shadow={'selection_id':'c'*64}),
+                    dict(config,paper_shadow_rollover=False),dict(config,model_selection={}),
+                    dict(config,strategy_class='QFThinNRFrozenRidge'),dict(config,generated_return_selection=None),
+                    *(dict(config,generated_return_selection=dict(choice,**fields)) for fields in
+                      ({'prereg_sha256':'not-a-digest'},{'paper_root':'relative'},{'prereg_path':False},
+                       {'family':'OTHER'},{'selection_id':'d'*64}))):
+     with self.subTest(config=changed),self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
+      N.native_signer_profile(self.root,forward=changed)
+
  def test_exact_manifest_requires_profile_and_41_products(self):
   manifest=self.fixture();self.assertEqual(N._local_source_contract(self.root),manifest)
   for change in('profile','missing','extra','symlink'):
