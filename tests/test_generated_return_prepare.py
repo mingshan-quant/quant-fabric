@@ -359,7 +359,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
                     signer=signer, opener_factory=lambda:client,rule_pairs=pairs)
         S.atomic(state,prior)
         client.open.return_value=wire(dict(quote,reader_source_commit='2'*40))
-        with self.assertRaisesRegex(ValueError,'generated_return_current_commission_scope'):
+        with self.assertRaisesRegex(ValueError,'generated_return_current_commission_reader_source'):
             read(at)
         self.assertEqual(S.load(state)['state'],'WAIT_REGISTERED_FEE_ORIGINAL')
         with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
@@ -374,6 +374,35 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertEqual(S.load(state)['state'],'RECEIVED')
         self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(),S.canonical(quote))
         self.assertEqual(client.open.call_count,3)
+        for fields in (dict(account_scope=['LIVE','binance','unrelated']), dict(producer_id='unrelated'),
+                       dict(schema_version=2), dict(reader_source_commit='not-a-commit'), dict(original_sources={}),
+                       dict(reader_source_commit='2'*40,original_sources=[dict(rows[0],sha256='0'*64)])):
+            with self.subTest(fields=fields):
+                S.atomic(state,prior)
+                client.open.return_value=wire(dict(quote,**fields))
+                with self.assertRaises(ValueError):
+                    read(at)
+                recorded=S.load(state)
+                self.assertEqual((recorded['state'],recorded['failures'],recorded['next_attempt_epoch']),
+                                 ('UNKNOWN_RETAIN_ORIGINALS',6,int(at.timestamp()+1920)))
+                before=client.open.call_count
+                with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
+                    read(at+timedelta(seconds=120))
+                self.assertEqual(client.open.call_count,before)
+                client.open.return_value=wire(dict(quote,**fields))
+                with self.assertRaises(ValueError):
+                    read(at+timedelta(seconds=1920))
+                self.assertEqual((S.load(state)['failures'],S.load(state)['next_attempt_epoch']),
+                                 (7,int(at.timestamp()+5520)))
+                self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(),S.canonical(quote))
+        S.atomic(state,prior)
+        client.open.side_effect=KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            read(at)
+        before=client.open.call_count
+        with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
+            read(at+timedelta(seconds=60))
+        self.assertEqual(client.open.call_count,before)
         for error in (HTTPError('fixture',403,'forbidden',{},None), HTTPError('fixture',429,'limited',{},None),
                       TimeoutError('offline'), ValueError('status_gzip_not_canonical_json')):
             with self.subTest(error=error):

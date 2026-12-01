@@ -21,7 +21,7 @@ MAX_RESPONSE = 50000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # explicit candidate, not the wire limit
 MAX_GZIP_RATIO = 64
 COMMISSION_REFRESH_LEAD_SECONDS = 60  # One 1m signal bar, without extending the quote's expiry.
-REGISTERED_FEE_WAIT_ERRORS = {'generated_return_current_commission_scope', 'native_return_fee_packet_incomplete'}
+REGISTERED_FEE_WAIT_ERRORS = {'generated_return_current_commission_reader_source', 'native_return_fee_packet_incomplete'}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -476,7 +476,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     if (rule_pairs is not None and prior.get('scope_sha256') == key
             and prior.get('state') == 'UNKNOWN_RETAIN_ORIGINALS' and 'retry_basis' not in prior
             and prior.get('error') == 'ValueError'
-            and prior.get('error_code') in REGISTERED_FEE_WAIT_ERRORS):
+            and prior.get('error_code') in ('generated_return_current_commission_scope','native_return_fee_packet_incomplete')):
         try:
             last_read = datetime.fromisoformat(prior['at'].replace('Z', '+00:00'))
             if last_read.tzinfo is not None:
@@ -543,6 +543,15 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         except (OSError,ValueError,KeyError):pass
     if prior.get('scope_sha256')==key and retry_at>time.time():
         raise ValueError('native_current_commission_backoff')
+    # The old scope error carried no inner identity. Claim at most one early
+    # classification read, including across concurrent calls or interruption.
+    if (signer is not None and policy_recheck is None
+            and retry_at < prior.get('next_attempt_epoch',0) and time.time() < prior['next_attempt_epoch']):
+        with S.lock(root/'state/.core-pack.lock',wait=False):
+            if S.load(state_path,{}) != prior:
+                raise ValueError('native_current_commission_backoff')
+            prior = dict(prior,retry_basis='LEGACY_PROJECTION_CHECK')
+            S.atomic(state_path,prior)
     waiting_for_fee = False
     try:
         if signer is None:raise ValueError('native_current_commission_missing_signed_read')
