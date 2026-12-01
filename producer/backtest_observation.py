@@ -25,6 +25,14 @@ MAX_BYTES = 256 * 1024 * 1024
 MAX_LOGICAL_BYTES = 2 * 1024 * 1024 * 1024
 
 
+def observation_engine(binding):
+    observer = binding.get('backtest_observation', {})
+    engine = observer.get('engine', '2026.10') if isinstance(observer, dict) else None
+    if engine not in ('2026.10', '2026.11'):
+        raise ValueError('observation_sdk_not_verified')
+    return engine
+
+
 def observation_name(binding):
     setting = binding.get('backtest_observation', {})
     if type(setting) is not dict or 'codec' in setting and setting['codec'] != 'gzip':
@@ -143,8 +151,17 @@ def observe_backtests(path, binding):
     import freqtrade.optimize.backtesting as B
     from freqtrade.persistence import LocalTrade
     from sys import _getframe
-    if freqtrade.__version__ != "2026.10":
+    engine = observation_engine(binding)
+    if freqtrade.__version__ != engine:
         raise ValueError("observation_sdk_not_verified")
+    if engine == '2026.11':
+        observer = binding['backtest_observation']
+        # This opt-in backtest must emit from the exact independently frozen source.
+        source = Path(__file__).resolve()
+        source_bytes = source.read_bytes()
+        if (observer.get('path') != str(source) or observer.get('bytes') != len(source_bytes)
+                or observer.get('sha256') != hashlib.sha256(source_bytes).hexdigest()):
+            raise ValueError('observation_sdk_source_mismatch')
     names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
              "_enter_trade", "_collate_rejected", "check_order_cancel", "check_order_replace",
              "cancel_open_orders", "handle_left_open", "_time_pair_generator_det", "check_for_trade_entry")
@@ -473,7 +490,7 @@ def precise_sdk_json_candles():
 
 
 def run(path, binding):
-    """Called only by Core.run_freqtrade's explicit, source-pinned extension."""
+    """Run the explicit, source-pinned backtest observation entry point."""
     import sys
     from freqtrade.main import main
     if sys.argv[1:2] != ["backtesting"]:
@@ -495,6 +512,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
     unknown native points cannot disappear through calendar selection.
     """
     from datetime import datetime, timedelta
+    engine = observation_engine(binding)
     path = Path(path)
     if path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("observation_artifact_bound")
@@ -531,7 +549,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
                 seconds = header['step_seconds']
                 if (type(seconds) is not int or not 1 <= seconds <= 86400
                         or header['capital_basis'] != 'ALL_COMMITTED_ACCOUNT_CAPITAL'
-                        or header['engine'] != '2026.10' or start.tzinfo is None or finish.tzinfo is None
+                        or header['engine'] != engine or start.tzinfo is None or finish.tzinfo is None
                         or not start < finish):
                     raise ValueError('observation_grid_contract')
                 native_step = timedelta(seconds=seconds)

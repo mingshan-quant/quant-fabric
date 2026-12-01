@@ -52,10 +52,15 @@ def order_sizes(order):
     return requested, filled
 
 
-def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10"):
+def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10", expected_binding_sha256=None):
     """Match submitted entry identities with retained fills or dispositions."""
     if engine not in _ENGINES:
         raise ValueError("unsupported native observation engine")
+    if engine == "2026.11" and expected_binding_sha256 is None:
+        raise ValueError("expected frozen observation binding required")
+    if expected_binding_sha256 is not None and (
+            not isinstance(expected_binding_sha256, str) or not quotes.HEX.fullmatch(expected_binding_sha256)):
+        raise ValueError("expected frozen observation binding required")
     path = Path(path)
     if stored_digest(path) != expected_sha256:
         raise ValueError("observation file digest mismatch")
@@ -131,8 +136,11 @@ def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10")
                 if not isinstance(observer_pin, dict) or observer_pin.get("engine", "2026.10") != engine:
                     raise ValueError("native observation engine binding mismatch")
                 header = row
-                if entry is not None and isinstance(row.get("binding"), dict):
+                if isinstance(row.get("binding"), dict):
                     binding_pin = sha256(quotes.canonical(json.loads(raw)["binding"])).hexdigest()
+                if expected_binding_sha256 is not None and binding_pin != expected_binding_sha256:
+                    raise ValueError("frozen observation binding mismatch")
+                if entry is not None and binding_pin is not None:
                     window_pin = row["binding"].get("cost_quote_window_sha256")
                     units = row["binding"].get("units")
                     quote_identity = {key: row["binding"].get(key)
@@ -232,10 +240,12 @@ def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10")
         requested, filled = terminal[entry]
         detail.update(filled_quantity=str(filled), remaining_quantity=str(requested - filled))
     return {
-        **({"entry": detail, "binding_sha256": binding_pin, "cost_quote_window_sha256": window_pin,
+        **({"entry": detail, "cost_quote_window_sha256": window_pin,
             "quote_identity": quote_identity, "units": units}
            if detail is not None else {}),
         "scope": "NATIVE_SIMULATED_SUBMITTED_ENTRY_CENSUS",
+        "engine": engine,
+        "binding_sha256": binding_pin,
         "source_sha256": expected_sha256,
         "window": [header["start"], header["end"]],
         "counts": dict(counts),
@@ -315,11 +325,12 @@ if __name__ == "__main__":
     parser.add_argument("--raw-quote", type=Path, help="original bookTicker response paired with the sample")
     parser.add_argument("--binding-sha256", help="expected simulation binding from the independent frozen plan")
     args = parser.parse_args()
-    reference_options = (args.quote_reference, args.raw_quote, args.binding_sha256)
-    if any(reference_options) and not (args.entry and all(reference_options)):
+    reference_options = (args.quote_reference, args.raw_quote)
+    if any(reference_options) and not (args.entry and all(reference_options) and args.binding_sha256):
         parser.error("pricing a remainder requires --entry, --quote-reference, --raw-quote and --binding-sha256")
     entry = (args.entry[0], int(args.entry[1]), int(args.entry[2])) if args.entry else None
-    report = check_entry_coverage(args.observation, args.sha256, entry=entry, engine=args.engine)
+    report = check_entry_coverage(args.observation, args.sha256, entry=entry,
+                                  engine=args.engine, expected_binding_sha256=args.binding_sha256)
     if args.quote_reference:
         try:
             with args.quote_reference.open("rb") as stream:

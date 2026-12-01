@@ -64,16 +64,24 @@ class HoldoutEntryCoverageTest(unittest.TestCase):
             check_entry_coverage(self.path, self.write_observation(include_end=False))
 
     def test_new_engine_requires_explicit_selection_and_matching_frozen_binding(self):
-        source = self.write_observation(engine="2026.11", binding={
-            "backtest_observation": {"engine": "2026.11"},
-        })
-        check_entry_coverage(self.path, source, engine="2026.11")
+        binding = {"backtest_observation": {"engine": "2026.11", "sha256": "a"*64}}
+        frozen_pin = sha256(quotes.canonical(binding)).hexdigest()
+        source = self.write_observation(engine="2026.11", binding=binding)
+        report = check_entry_coverage(self.path, source, engine="2026.11", expected_binding_sha256=frozen_pin)
+        self.assertEqual((report["engine"], report["binding_sha256"]), ("2026.11", frozen_pin))
         with self.assertRaisesRegex(ValueError, "invalid native observation header"):
             check_entry_coverage(self.path, source)
-        for binding in (None, {"backtest_observation": {"engine": "2026.10"}}):
-            with self.subTest(binding=binding), self.assertRaisesRegex(ValueError, "engine binding mismatch"):
-                unbound = self.write_observation(engine="2026.11", binding=binding)
-                check_entry_coverage(self.path, unbound, engine="2026.11")
+        with self.assertRaisesRegex(ValueError, "expected frozen observation binding required"):
+            check_entry_coverage(self.path, source, engine="2026.11")
+        tampered = self.write_observation(engine="2026.11", binding={
+            "backtest_observation": {"engine": "2026.11", "sha256": "b"*64},
+        })
+        with self.assertRaisesRegex(ValueError, "frozen observation binding mismatch"):
+            check_entry_coverage(self.path, tampered, engine="2026.11", expected_binding_sha256=frozen_pin)
+        for wrong in (None, {"backtest_observation": {"engine": "2026.10"}}):
+            with self.subTest(binding=wrong), self.assertRaisesRegex(ValueError, "engine binding mismatch"):
+                unbound = self.write_observation(engine="2026.11", binding=wrong)
+                check_entry_coverage(self.path, unbound, engine="2026.11", expected_binding_sha256=frozen_pin)
 
     def test_older_header_cannot_claim_new_engine_in_its_binding(self):
         source = self.write_observation(binding={"backtest_observation": {"engine": "2026.11"}})
