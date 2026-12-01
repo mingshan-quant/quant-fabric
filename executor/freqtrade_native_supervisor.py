@@ -865,6 +865,16 @@ class NativeSupervisor:
               'native_live_maintenance_reservation_identity')
         return started
 
+    def _maintenance_owner(self, record, switch):
+        """The original switch authorizes existing management; the mounted switch controls entries."""
+        phase = switch.get('phase')
+        enabled = switch.get('enabled')
+        _need(switch.get('schema_version') == 1 and switch.get('manage_existing') is True
+              and ((phase == 'ON' and enabled is True) or (phase == 'OFF_MANAGING' and enabled is False))
+              and switch.get('source_commit') == record['account_gate_scope']['source_commit']
+              and all(switch.get(key) == record[key] for key in ('run_id', 'package_sha256')),
+              'native_live_maintenance_owner_switch')
+
     def _start_live_maintenance(self, record, plan, proof):
         from executor.account_native_client import read_fixed
         from executor.account_native_root import ordinary_slot
@@ -880,10 +890,7 @@ class NativeSupervisor:
             self._preflight(record, self.plan(record), proof)
             _maintenance_previous_runtime(self.consumer, configured, self.maintenance)
             switch = read_fixed(record['account_gate_scope']['live_switch_file'], 0)
-            _need(switch.get('manage_existing') is True and switch.get('enabled') is False
-                  and switch.get('source_commit') == record['account_gate_scope']['source_commit']
-                  and all(switch.get(k) == record[k] for k in ('run_id','package_sha256')),
-                  'native_live_maintenance_owner_switch')
+            self._maintenance_owner(record, switch)
             row = self._inspect(plan['unit'])
             if row is None:
                 _need(not os.path.lexists(attempt), 'native_live_maintenance_start_unknown')
@@ -1545,9 +1552,7 @@ def launch_fixed():
         _need(switch.get('manage_existing')is True and switch.get('source_commit')==scope['source_commit'], 'live_owner_runtime_not_armed')
         if supervisor.maintenance is not None:
             _maintenance_previous_runtime(consumer, cfg, supervisor.maintenance)
-            _need(switch.get('enabled') is False
-                  and all(switch.get(k) == record[k] for k in ('run_id','package_sha256')),
-                  'native_live_maintenance_owner_switch')
+            supervisor._maintenance_owner(record, switch)
         payload=json.dumps({'exchange':load_protected(scope['credentials_file'],scope['credentials_identity'])},separators=(',',':')).encode()
         reader,writer=os.pipe()
         try:

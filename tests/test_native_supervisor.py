@@ -89,7 +89,10 @@ class LiveMaintenancePlan(Fixture):
         binding.write_bytes(original)
         (self.base/'input/qf_runtime_bootstrap.py').write_bytes(b'original retained')
         worker_switch = self.base/'control/owner_live_switch.json'
-        worker_switch.write_bytes(n._json({'enabled':True}))
+        requested = {'schema_version':1,'phase':'ON','enabled':True,'manage_existing':True,
+                     'source_commit':'a'*40,'run_id':self.record['run_id'],
+                     'package_sha256':self.record['package_sha256']}
+        worker_switch.write_bytes(n._json(requested))
         release = self.root/'fixed-release'
         (release/'executor').mkdir(parents=True)
         boot = release/'executor/freqtrade_bootstrap.py'
@@ -165,7 +168,14 @@ class LiveMaintenancePlan(Fixture):
             self.assertEqual(observed['identity_sha256'], pin)
         (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
         self.assertEqual(binding.read_bytes(), original)
-        self.assertEqual(worker_switch.read_bytes(), n._json({'enabled':True}))
+        self.supervisor._maintenance_owner(self.record, requested)
+        self.supervisor._maintenance_owner(self.record, dict(requested, phase='OFF_MANAGING', enabled=False))
+        for wrong in (dict(requested, manage_existing=False), dict(requested, phase='STARTING'),
+                      dict(requested, phase='OFF_MANAGING'), dict(requested, run_id='live-'+'3'*32),
+                      dict(requested, source_commit='b'*40)):
+            with self.assertRaisesRegex(ValueError, 'native_live_maintenance_owner_switch'):
+                self.supervisor._maintenance_owner(self.record, wrong)
+        self.assertEqual(worker_switch.read_bytes(), n._json(requested))
 
 
 class StderrBoundary(unittest.TestCase):
