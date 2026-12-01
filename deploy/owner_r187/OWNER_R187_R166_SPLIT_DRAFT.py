@@ -203,6 +203,20 @@ def modules(m):
     return locals()
 
 
+# Only retry temporary failures of an idempotent fee GET. The frozen reader
+# exposes status codes but does not expose Retry-After; rate limits stay terminal here.
+RETRYABLE_FEE_READ = {'live_read_network','live_read_http_502','live_read_http_503','live_read_http_504'}
+FEE_ERROR_CODES = RETRYABLE_FEE_READ | {'live_read_decimal','live_read_redirect','live_read_http_status',
+    'live_read_endpoint','live_read_parameters','live_read_symbol','live_read_json','live_read_commission_schema',
+    'live_read_response_bound','commission_source_pair','commission_source_capacity'}
+
+
+def fee_read_code(value):
+    if isinstance(value,str) and (value in FEE_ERROR_CODES or re.fullmatch(r'live_read_http_[1-5][0-9]{2}',value)):
+        return value
+    return 'UNCLASSIFIED'
+
+
 def current_execution_commission(p, *, publish=False, refresh=False):
     """Use the verified release's reader before any new Child/trade DB exists.
 
@@ -216,12 +230,33 @@ def current_execution_commission(p, *, publish=False, refresh=False):
         provider=p['D']['CommissionProvider'](p['consumer'].directory,policy)
         p['_current_fee_provider']=provider
     captured=p.get('_current_fee_capture')
+    required=set(p['m'].get('required_execution_commission_pairs') or ())
+    registered=bool(p['m'].get('expected_probe_plan_sha256') and required)
+    # bind_current_predecessor supplies this verified in-memory preview. Freeze
+    # deletes it before publication, and recovery binds the on-disk META instead.
+    may_retry=(registered and isinstance(globals().get('_READONLY_BEFORE_POST_META'),bytes)
+               and captured is None and not refresh and not publish)
     if refresh or captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
             captured['packet']['valid_until'].replace('Z','+00:00')):
-        captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
-    required_pairs = p['m'].get('required_execution_commission_pairs')
-    need(required_pairs is None or set(required_pairs) <= set(captured['obtained_pairs']),
-         'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
+        captured=provider.capture(p['oldrec'])
+    for attempt in (1,2):
+        missing=required.difference(captured['obtained_pairs'])
+        if not missing:break
+        errors=captured['errors']
+        retry=(may_retry and attempt==1 and bool(captured['obtained_pairs']) and missing<=errors.keys()
+               and all(code in RETRYABLE_FEE_READ for code in errors.values()))
+        if registered:
+            # Only validated market identities and fixed public codes leave this
+            # boundary; the HTTP body, signed URL and account stay in the reader.
+            detail={name:fee_read_code(errors.get(name)) for name in sorted(missing)
+                    if re.fullmatch(r'[A-Z0-9]+/USDT:USDT',name)}
+            print(json.dumps({'state':'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING','attempt':attempt,
+                              'missing':detail,'retry':retry},sort_keys=True),file=sys.stderr,flush=True)
+        need(retry,'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
+        # Complete fresh capture through the same bound reader. Never merge two
+        # packets or inherit the first read's clock / cache compare-and-swap pin.
+        captured=provider.capture(p['oldrec'])
+    p['_current_fee_capture']=captured
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
