@@ -1,5 +1,6 @@
 """Hermetic WAL/original-byte prepare tests; no SDK, real key or publication."""
 import base64, copy, gzip, inspect, json, shutil, sqlite3, sys, unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core/producer')]
@@ -813,6 +814,95 @@ class ForwardPrepare(unittest.TestCase):
         row_path,row=rows[0][:2];row.pop('not_after');P.S.atomic(row_path,row)
         with self.assertRaisesRegex(ValueError,'native_forward_package_checkpoint_binding'):
             IO._native_package_rows(self.root)
+
+    def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
+        import pack_new
+        import refresh_hub_status as IO
+        from datetime import datetime
+        from executor import intake_v1 as intake
+        from tests.test_frozen_package_publication import CountedKey
+
+        f = self.f
+        experiment, baseline = 'FT11_FORWARD', 'FT11_BASELINE'
+        original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
+        original['promotion'] = dict(original['promotion'], drawdown_policy_sha256=P.S.file_hash(f.risk))
+        origin = f.row(experiment, original, core=True)['record_id']
+        control = f.row(baseline, dict(f.rows[1]['result'], parent_experiment=experiment))
+        method = dict(registered_at=stamp(-.5), start=stamp(0), end=stamp(14*24*60-1),
+                      native_engine='2026.11')
+        comparison = f.row(baseline, dict(control['result'], prospective_comparison=method),
+                           parent=control['record_id'])
+        identity = dict(experiment_id=experiment, origin_trial_record_id=origin,
+                        baseline_experiment_id=baseline)
+        ledger = f.root/'ft11.jsonl'
+        ledger.write_text(''.join(json.dumps(row)+'\n' for row in f.rows))
+        registration = f.write('ft11_registration.json', dict(
+            original_ledger_record=comparison, record_id=comparison['record_id'], method=method))
+        inputs = dict(f.args, ledger_path=ledger, registration_path=registration, registration_identity=identity)
+        bindings = dict(registration_record_id=comparison['record_id'], native_engine='2026.11')
+        f.write(f.start.name, dict(f.snapshot(0), **bindings))
+        f.write(f.end.name, dict(f.snapshot(12), **bindings))
+        f.write(f.public.name, dict(json.loads(f.public.read_bytes()), **bindings))
+        f.write(f.history.name, dict(observations=[dict(f.snapshot(i), **bindings) for i in range(13)]))
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        with patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.10')):
+            self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_reader_engine'])
+        try:
+            from freqtrade import __version__
+        except ImportError:
+            __version__ = None
+        if __version__ != '2026.11':
+            self.enterContext(patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.11')))
+        wrong_end = f.write('ft10_end.json', dict(f.snapshot(12), **dict(bindings, native_engine='2026.10')))
+        self.assertEqual(P.E.read_plan(**dict(inputs, end_path=wrong_end))['missing'],
+                         ['forward_capture_engine_binding'])
+        analysis = P.E.read_plan(**inputs)
+        self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
+        self.assertEqual(analysis['paper_engine'], dict(capture='2026.11', reader_sdk='2026.11'))
+        path = f.write('ft11_analysis.json', dict(analysis, as_of=stamp(12)))
+        selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
+        self.assertEqual(self.prepare(analysis_path=path, eligibility_inputs=inputs,
+            model_selection=selection)['missing'], ['prepare_paper_engine_analysis'])
+
+        key = CountedKey()
+        public = IO.C.public_key_hex(key.public_key())
+        P.S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01', public_key=public))
+        cfg = dict(analysis_path=str(path), eligibility_inputs={k:str(v) if isinstance(v,Path) else v
+                   for k,v in inputs.items()}, model_selection=selection, commission_observations=self.costs,
+                   package_version='TEST_FORWARD', paper_engine='2026.11')
+        config = self.root/'config/forward_prepare.json'
+        P.S.atomic(config, dict(cfg, paper_shadow={'selection_id':'f'*64}))
+        refused = IO.native_prepare_forward_paper(self.root, signer=key)
+        self.assertEqual(refused['state'], 'NEEDS_EVIDENCE')
+        self.assertEqual(refused['missing'], ['native_forward_ft11_prospective_paper_not_installed'])
+        self.assertEqual(key.calls, 0)
+        P.S.atomic(config, cfg)
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return P.E._time(stamp(12))
+
+        with patch.object(pack_new, 'datetime', Clock):
+            first = IO.native_prepare_forward_paper(self.root, signer=key)
+            again = IO.native_prepare_forward_paper(self.root, signer=key)
+        self.assertEqual(first['state'], 'FORWARD_PACKAGE_QUEUED', first)
+        self.assertEqual(again['package_id'], first['package_id'])
+        self.assertEqual(key.calls, 1)
+        [(outbox, row, archive, manifest)] = IO._native_package_rows(self.root)
+        raw = archive.read_bytes()
+        _, files = intake.unpack(raw)
+        evidence = json.loads(files['evidence.json'])
+        self.assertEqual((evidence['freqtrade_version'], evidence['decision']), ('2026.11', 'TEST'))
+        self.assertEqual(evidence['formal_qualification'], 'NOT_GRANTED')
+        validate = intake.validate_manifest
+        with patch.object(intake, 'validate_manifest', side_effect=lambda m: validate(m, now=Clock.now())):
+            store = intake.Intake(f.root/'ft11-isolated-intake')
+            store.register('research-01', public, manifest, trusted_receipt_sha256='1'*64, receiver='Main')
+            receipt = store.package(raw)
+            self.assertEqual(receipt['status'], 'VERIFIED')
+            self.assertFalse(receipt['checks']['profitability_accepted'])
+            self.assertEqual(store.package(raw), dict(receipt, duplicate=True))
 
 
 if __name__=='__main__':unittest.main()

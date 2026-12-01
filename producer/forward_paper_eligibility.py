@@ -251,11 +251,14 @@ def _costs(snapshot, commission_sha, pairs):
     return snapshot
 
 
-def _bound_native_paper_funding(start, end, public, funding, registration):
+LEGACY_CAPTURE_ENGINE = "2026.10"
+
+
+def _bound_native_paper_funding(start, end, public, funding, registration, *, capture_engine=LEGACY_CAPTURE_ENGINE):
     if (registration is None or funding.get("status") != "COMPLETE"
             or funding.get("registration_record_id") != registration
             or funding.get("capture_asof") != end["as_of"]
-            or not all(capture.get("native_engine") == "2026.10" for capture in (start, end, public))):
+            or not all(capture.get("native_engine") == capture_engine for capture in (start, end, public))):
         return False
     try:
         from freqtrade import __version__
@@ -263,7 +266,23 @@ def _bound_native_paper_funding(start, end, public, funding, registration):
         return False
     # The capture stays bound to its original engine. The verified 2026.11
     # reader also reproduces the original Binance settlement and profit math.
-    return __version__ in ("2026.10", "2026.11")
+    if capture_engine == LEGACY_CAPTURE_ENGINE:
+        return __version__ in (LEGACY_CAPTURE_ENGINE, "2026.11")
+    return capture_engine == __version__ == "2026.11"
+
+
+def _new_engine_capture(start, end, public, method, registration):
+    versions = tuple(row.get("native_engine") for row in (start, end, public))
+    if "2026.11" not in (*versions, method.get("native_engine")):
+        return None
+    _need(registration is not None and method.get("native_engine") == "2026.11"
+          and versions == ("2026.11",) * 3, "forward_capture_engine_binding")
+    try:
+        from freqtrade import __version__
+    except ImportError:
+        __version__ = None
+    _need(__version__ == "2026.11", "forward_capture_reader_engine")
+    return {"capture": "2026.11", "reader_sdk": __version__}
 
 
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
@@ -348,6 +367,9 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         end=_costs(_boundary(_read(end_path,refs)),commission_sha,pairs)
         if comparison_record is not None:
             _need(end.get("registration_record_id") == comparison_record, "registration_capture_identity")
+        engine = _new_engine_capture(start, end, public, method, comparison_record)
+        if engine is not None:
+            report["paper_engine"] = engine
         if active:_need(_time(end["as_of"])==observed,"active_source_asof_mismatch")
         _need(_time(method["start"])<=_time(start["as_of"])<_time(end["as_of"])<=_time(method["end"]),"comparison_outside_original_window")
         if active and not checks["sample_sufficient"]and execution_probe is None:
@@ -386,7 +408,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
                 wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),
                 end=end["price_at"],profit_for=profit_for,
-                binance_paper_2026_10=_bound_native_paper_funding(start,end,public,funding,comparison_record))
+                binance_paper_2026_10=_bound_native_paper_funding(start,end,public,funding,comparison_record,
+                    capture_engine=engine["capture"] if engine is not None else LEGACY_CAPTURE_ENGINE))
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
@@ -402,6 +425,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             for raw in history:
                 if comparison_record is not None:
                     _need(raw.get("registration_record_id") == comparison_record, "registration_capture_identity")
+                if engine is not None:
+                    _need(raw.get("native_engine") == engine["capture"], "forward_capture_engine_binding")
                 snapshot=_costs(raw,commission_sha,pairs);mark=_time(snapshot["price_at"])
                 _need(previous is None or(mark-previous).total_seconds()==60,"equity_minute_missing")
                 equity=_equity(snapshot,ARMS[0])["net_equity"];_need(equity>0,"nonpositive_equity")
@@ -428,6 +453,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 same_input_window_verified=True,source_bytes_verified=True,frozen_at=end["as_of"],
                 economic_qualification="NOT_GRANTED",counts_as_trial=False,source_refs=copy.deepcopy(refs),
                 record_digest_algorithms=dict(record_digest_algorithms),**metrics)
+            if engine is not None:
+                report["validation"]["paper_engine"] = engine
             if execution_probe is not None:
                 report['validation'].update(execution_probe=execution_probe,comparison_checks=copy.deepcopy(checks))
     except Exception as error:
