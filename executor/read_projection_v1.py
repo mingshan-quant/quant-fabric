@@ -165,7 +165,7 @@ def _readonly(path):
         conn.close()
 
 
-def _file_snapshot(path):
+def _file_snapshot(path, *, limit=MAX_BYTES, private_owner=None):
     """Freeze bounded regular bytes at attach, checking replacement/read races."""
     path = Path(path).absolute()
     if path.resolve(strict=True) != path:
@@ -178,17 +178,53 @@ def _file_snapshot(path):
         same = lambda a, b: (a.st_dev, a.st_ino, a.st_size, a.st_mtime_ns, a.st_ctime_ns) == (
             b.st_dev, b.st_ino, b.st_size, b.st_mtime_ns, b.st_ctime_ns)
         if (not stat.S_ISREG(opened.st_mode) or not same(before, opened)
-                or opened.st_nlink != 1 or not 0 < opened.st_size <= MAX_BYTES):
+                or opened.st_nlink != 1 or not 0 < opened.st_size <= limit
+                or (private_owner is not None and
+                    (opened.st_uid != private_owner or opened.st_mode & 0o077))):
             raise ContractError("read_artifact_file_boundary")
         with os.fdopen(fd, "rb", closefd=False) as stream:
-            raw = stream.read(MAX_BYTES + 1)
-        if (len(raw) != opened.st_size or len(raw) > MAX_BYTES
+            raw = stream.read(limit + 1)
+        if (len(raw) != opened.st_size or len(raw) > limit
                 or not same(opened, os.fstat(fd)) or not same(opened, path.lstat())
                 or path.resolve(strict=True) != path):
             raise ContractError("read_artifact_changed")
         return raw
     finally:
         os.close(fd)
+
+
+def _native_result_tables(db):
+    st = db.stat()
+    if st.st_nlink != 1 or st.st_size > 160_000_000:
+        raise ContractError("read_native_result_file")
+    with _readonly(db) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
+        tables = {}
+        for name in ("trades", "orders"):
+            schema = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
+            if (schema is None or schema[0] != "table" or schema[1] <= 0
+                    or not schema[2].lstrip().upper().startswith("CREATE TABLE")):
+                raise ContractError("read_native_result_table")
+            rows = [dict(row) for row in conn.execute("SELECT * FROM " + name + " LIMIT 257")]
+            if len(rows) > 256:
+                raise ContractError("read_native_result_capacity")
+            tables[name] = rows
+    return tables
+
+
+def _retained_result_tables(base, run, owner):
+    from executor.feedback_v1 import (MAX_RESULT_DOCUMENT, RESULT_SNAPSHOT, native_document,
+                                      result_identity, result_tables_bytes)
+    raw = _file_snapshot(base / "control" / RESULT_SNAPSHOT, limit=MAX_RESULT_DOCUMENT, private_owner=owner)
+    value = native_document(raw)
+    if type(value) is not dict or "tables" not in value:
+        raise ContractError("read_native_retained_result_shape")
+    tables = value.pop("tables")
+    if type(value.get("schema_version")) is not int or value != {"schema_version": 1, **result_identity(run)}:
+        raise ContractError("read_native_retained_result_binding")
+    result_tables_bytes(tables)
+    return tables
 
 
 class ReadProjection:
@@ -348,23 +384,12 @@ class ReadProjection:
             return unknown
         try:
             from executor.execution_environment import database_name, order_id_valid
-            db = self.consumer_db.parent / run["package_sha256"] / "state" / database_name(run)
-            st = db.stat()
-            if st.st_nlink != 1 or st.st_size > 160_000_000:
-                raise ContractError("read_native_result_file")
-            with _readonly(db) as conn:
-                conn.row_factory = sqlite3.Row
-                conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
-                tables = {}
-                for name in ("trades", "orders"):
-                    schema = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
-                    if (schema is None or schema[0] != "table" or schema[1] <= 0
-                            or not schema[2].lstrip().upper().startswith("CREATE TABLE")):
-                        raise ContractError("read_native_result_table")
-                    rows = [dict(row) for row in conn.execute("SELECT * FROM " + name + " LIMIT 257")]
-                    if len(rows) > 256:
-                        raise ContractError("read_native_result_capacity")
-                    tables[name] = rows
+            base = self.consumer_db.parent / run["package_sha256"]
+            try:
+                tables = _native_result_tables(base / "state" / database_name(run))
+            except PermissionError:
+                # The restricted service cannot traverse the worker's private state.
+                tables = _retained_result_tables(base, run, self.consumer_db.stat().st_uid)
             encoded = json.dumps(tables, ensure_ascii=False, sort_keys=True,
                                  separators=(",", ":"), allow_nan=False).encode()
             if len(encoded) > 2_000_000 or sha256(encoded) != snapshot_hash:
@@ -424,7 +449,8 @@ class ReadProjection:
                     "qualification": "NOT_EVALUATED"})
             collect(costs,self,run,observation,tables,events)
             return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}
-        except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError):
+        except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError,
+                ImportError, RecursionError):
             return unknown
 
     def _order_summary(self, conn, bindings, returned):

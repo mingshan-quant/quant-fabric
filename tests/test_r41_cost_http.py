@@ -25,6 +25,7 @@ from test_r41_cost_status_v1 import zero_fill_cost_orders
 from producer.contract_v1 import canonical, sha256
 from executor import read_projection_v1 as RP
 from executor import cost_quote_status_v2 as Q, cost_status_v1 as CS
+from executor.feedback_v1 import RESULT_SNAPSHOT, native_bytes, retain_result_snapshot
 
 LOCAL = 'local-01-qfthin'
 UNSET = object()
@@ -143,6 +144,54 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
         self.assertEqual(gzip_headers[b'content-encoding'], b'gzip')
         self.assertEqual(headers[b'cache-control'], b'no-store')
         self.assertEqual(before, {p: p.read_bytes() for p in before})
+
+    def retain_observer_tables(self):
+        tables = RP._native_result_tables(self.native)
+        with sqlite3.connect(self.consumer) as db:
+            record = json.loads(db.execute("SELECT record FROM runs").fetchone()[0])
+        snapshot = {**tables, "snapshot_sha256": self.observation["snapshot_sha256"]}
+        gate = {**self.observation, "package_sha256": record["package_sha256"]}
+        base = self.native.parent.parent
+        (base / "control").mkdir(exist_ok=True)
+        return base / "control" / RESULT_SNAPSHOT, (base, record, snapshot, gate)
+
+    def test_private_root_snapshot_preserves_signed_results_and_costs(self):
+        path, inputs = self.retain_observer_tables()
+        self.assertTrue(retain_result_snapshot(*inputs))
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        inode = path.stat().st_ino
+        self.assertTrue(retain_result_snapshot(*inputs))
+        self.assertEqual(path.stat().st_ino, inode)
+        app = self.app()
+        _, direct, _ = self.parsed(app)
+        with patch.object(RP, '_native_result_tables', side_effect=PermissionError):
+            _, protected, _ = self.parsed(app)
+        self.assertEqual(direct, protected)
+        self.assertEqual(len(json.loads(protected)['cost_observations']), 1)
+
+    def test_denied_native_read_rejects_unbound_or_unsafe_snapshot(self):
+        path, inputs = self.retain_observer_tables()
+        self.assertTrue(retain_result_snapshot(*inputs))
+        original = path.read_bytes()
+        gate = dict(inputs[3], reconciliation="UNKNOWN_OR_FAILED")
+        self.assertFalse(retain_result_snapshot(*inputs[:3], gate))
+        self.assertEqual(path.read_bytes(), original)
+        app = self.app()
+        with patch.object(RP, '_native_result_tables', side_effect=PermissionError):
+            cases = [
+                (native_bytes(dict(json.loads(original), run_id="wrong-run")), 0o600),
+                (native_bytes(dict(json.loads(original), mode="LIVE")), 0o600),
+                (native_bytes(dict(json.loads(original), tables={"trades": [], "orders": []})), 0o600),
+                (original, 0o644),
+            ]
+            for raw, mode in cases:
+                with self.subTest(mode=mode, digest=sha256(raw)):
+                    path.write_bytes(raw)
+                    path.chmod(mode)
+                    response, _, _ = self.parsed(app)
+                    self.assertEqual(response['simulation']['result_sources'][0]['state'], 'UNKNOWN')
+                    self.assertEqual(response['simulation']['result_events'], [])
+                    self.assertNotIn('cost_observations', response)
 
     def test_cost_body_overflow_preserves_all_eleven_native_rounds(self):
         self.write_native(11, bad_cost=True)

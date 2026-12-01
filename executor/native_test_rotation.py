@@ -758,6 +758,11 @@ def consider(supervisor, record, observed, *, now=None):
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
         control['new_entries_allowed'] = False
         _atomic(base/'control/entry_gate.json', control)
+        try:
+            from executor.feedback_v1 import retain_result_snapshot
+            retain_result_snapshot(base, record, final, control)
+        except ImportError:
+            pass  # The projection does not control the execution lifecycle.
         if network:
             need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_feedback')
         # Persist the final same-run feedback before retiring its observer.

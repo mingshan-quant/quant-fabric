@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from contextlib import closing
 from decimal import Decimal, InvalidOperation
 import json, logging, os, re, sqlite3
+import stat
 from pathlib import Path
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc, verify
 
@@ -16,6 +17,9 @@ MAX_PAGE = 128
 MAX_EVENTS = 65536
 MAX_SOURCE = 2_000_000
 MAX_SOURCE_DOCUMENT = 4_100_000
+RESULT_SNAPSHOT = "observed_result_v1.json"
+MAX_RESULT_ROWS = 256
+MAX_RESULT_DOCUMENT = MAX_SOURCE + 1024
 MIN_UNACKED_DAYS = 7
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 LOG = logging.getLogger(__name__)
@@ -47,6 +51,48 @@ def native_document(raw,limit=MAX_SOURCE_DOCUMENT):
     value=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:need(False,'feedback_source_nonfinite'))
     native_bytes(value)  # Reject overflow-to-infinity too.
     return value
+
+
+def result_tables_bytes(tables):
+    need(type(tables) is dict and set(tables) == {"trades", "orders"}
+         and all(type(rows) is list and len(rows) <= MAX_RESULT_ROWS
+                 and all(type(row) is dict and len(native_bytes(row)) <= 65536 for row in rows)
+                 for rows in tables.values()),
+         "native_result_table_bound")
+    raw = native_bytes(tables)
+    need(len(raw) <= MAX_SOURCE, "native_result_bytes_bound")
+    return raw
+
+
+def result_identity(record):
+    return {key: record[key] for key in ("run_id", "package_sha256", "mode")}
+
+
+def retain_result_snapshot(base, record, snapshot, control):
+    """Publish the original PASS tables privately for the confined status reader."""
+    try:
+        from executor.account_native_client import atomic_bytes, read_fixed_bytes
+        identity = result_identity(record)
+        need(control.get("reconciliation") == "PASS"
+             and all(control.get(key) == identity[key] for key in ("run_id", "package_sha256")),
+             "native_result_gate_binding")
+        tables = {key: snapshot[key] for key in ("trades", "orders")}
+        digest = sha256(result_tables_bytes(tables))
+        need(digest == snapshot["snapshot_sha256"] == control["snapshot_sha256"],
+             "native_result_snapshot_binding")
+        path = base / "control" / RESULT_SNAPSHOT
+        raw = native_bytes({"schema_version": 1, **identity, "tables": tables})
+        try:
+            if (not stat.S_IMODE(path.lstat().st_mode) & 0o077
+                    and read_fixed_bytes(path, os.geteuid(), MAX_RESULT_DOCUMENT) == raw):
+                return True
+        except FileNotFoundError:
+            pass
+        atomic_bytes(path, raw, maximum=MAX_RESULT_DOCUMENT)
+        return True
+    except Exception:
+        # This optional projection cannot prevent risk, feedback or turnover work.
+        return False
 
 
 def _peer_inputs(connection, originals, budget):
