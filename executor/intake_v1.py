@@ -40,6 +40,8 @@ def _sqlite_busy(exc):
 
 
 MIN_FREE_BYTES = 512 * 1024 * 1024
+# The receiver validates wire evidence independently of the trading worker.
+TEST_EVIDENCE_VERSIONS = ("2026.10", "2026.11")
 CONFIG_KEYS = {"pairs", "timeframe", "trading_mode", "margin_mode", "leverage_max"}
 EVIDENCE_KEYS = {"data_interval", "data_sha256", "freqtrade_version", "fee_basis",
     "funding_basis", "trade_count", "profit", "max_drawdown", "walk_forward",
@@ -131,12 +133,10 @@ def validate_contents(manifest, files):
         raise ContractError("evidence_required_fields")
     if e["decision"] not in ("KEEP", "TEST") or e["decision"] == "TEST" and manifest["test"] is not True:
         raise ContractError("test_must_be_true")
-    from executor.account_native_client import hub_engine_for
     version = e['freqtrade_version']
-    official = hub_engine_for(version)
-    if version != '2026.9' and official is None:
+    if version != '2026.9' and version not in TEST_EVIDENCE_VERSIONS:
         raise ContractError("freqtrade_version_not_accepted")
-    if official is not None and (manifest['test'] is not True or e['decision'] != 'TEST'):
+    if version in TEST_EVIDENCE_VERSIONS and (manifest['test'] is not True or e['decision'] != 'TEST'):
         raise ContractError('freqtrade_' + version.replace('.', '_') + '_TEST_only')
     count = e["trade_count"]
     unknown_test = (manifest["test"] is True and e["decision"] == "TEST"
