@@ -1,0 +1,18 @@
+{
+  "unit_buy_sell": [
+    [
+      100.1,
+      99.9
+    ],
+    [
+      100.4,
+      99.6
+    ]
+  ],
+  "three_coin_buy": [
+    101.0,
+    117.0
+  ],
+  "weighted_prefix_comparisons": 11340,
+  "exact_rational_arithmetic": true
+}
