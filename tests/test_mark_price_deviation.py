@@ -194,6 +194,13 @@ class MarkPriceDeviation(unittest.TestCase):
         compile(actual[1], '<combined runner>', 'exec')
         self.assertLess(actual[1].index('funding_state=m.install'), actual[1].index('_qf_backtest_observation'))
         self.assertIn("funding_state['restore']()", actual[1])
+        explicit = dict(binding, backtest_observation=dict(observer, engine='2026.11'))
+        with_engine = runner.observation_command(command, '/unused', explicit)
+        self.assertIn('"engine":"2026.11"', with_engine[1])
+        self.assertEqual(with_engine[2:], command[2:])
+        with self.assertRaisesRegex(ValueError, 'backtest_observer_contract'):
+            runner.observation_command(command, '/unused',
+                dict(binding, backtest_observation=dict(observer, engine='2027.1')))
         with self.assertRaisesRegex(ValueError, 'backtest_observer_source_changed'):
             runner.observation_command(command, '/unused',
                 dict(binding, backtest_observation=dict(observer, sha256='0'*64)))

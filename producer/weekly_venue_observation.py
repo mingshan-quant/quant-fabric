@@ -1,32 +1,52 @@
-"""Timestamp the existing public PIT exchangeInfo read. Only prior observations can inform a replay."""
+"""Retain public rules and top-of-book originals for frozen replay decisions."""
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import os
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 URL = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
+BOOK_URL = 'https://fapi.binance.com/fapi/v1/ticker/bookTicker'
+BOOK_WINDOW_SECONDS = 5
+BOOK_MAX_BYTES = 2_000_000
+SOURCES = {
+    'exchangeInfo': (URL, 'exchange-info-observations'),
+    'bookTicker': (BOOK_URL, 'book-ticker-observations'),
+}
 
 
-def receipt_path(root, target):
+def receipt_path(root, target, source='exchangeInfo'):
     if target.tzinfo is None or target.utcoffset().total_seconds() != 0 or target.microsecond:
         raise ValueError('weekly_venue_target_utc')
-    path = Path(root)/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+    path = Path(root)/SOURCES[source][1]/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
     if path.resolve() != path:
         raise ValueError('weekly_venue_receipt_path')
     return path
 
 
-def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None):
+def read_book_ticker(url):
+    if url != BOOK_URL:
+        raise ValueError('weekly_book_public_source')
+    request = Request(url, headers={'Accept':'application/json','Cache-Control':'no-cache'})
+    with urlopen(request, timeout=2) as response:
+        if response.geturl()!=url or response.headers.get('Content-Encoding','identity')!='identity':
+            raise ValueError('weekly_book_response_source')
+        return response.read(BOOK_MAX_BYTES+1)
+
+
+def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None, source='exchangeInfo'):
     """A late response keeps its actual receipt time; overlapping freezes share one receipt."""
     target = datetime.fromisoformat(target)
-    path = receipt_path(root, target)
+    path = receipt_path(root, target, source)
+    book = source == 'bookTicker'
+    endpoint = SOURCES[source][0]
     clock = clock or (lambda: datetime.now(timezone.utc))
-    read = read or pit.read_url
+    read = read or (read_book_ticker if book else pit.read_url)
     if path.exists():
         return json.loads(path.read_bytes())
-    if interval <= 0:
+    if interval <= 0 or book and interval != BOOK_WINDOW_SECONDS:
         raise ValueError('weekly_venue_sample_interval')
     offset = (target-clock()).total_seconds()
     if not 0 < offset <= interval:
@@ -34,9 +54,11 @@ def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None)
     captured = {}
 
     def timed_read(url):
-        if url != URL or captured:
+        if url != endpoint or captured:
             raise ValueError('weekly_venue_public_source')
         started = clock()
+        if book and not 0 < (target-started).total_seconds() <= interval:
+            raise ValueError('weekly_book_request_outside_window')
         captured['request_utc'] = started.isoformat()
         try:
             raw = read(url)
@@ -51,16 +73,26 @@ def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None)
         captured['response_sha256'] = hashlib.sha256(raw).hexdigest()
         return raw
 
-    # This original nonblocking lease protects both market history and rule reads.
-    # Preserve the raw exchange response and latest-manifest semantics in one place.
-    observed = pit.observe_current_exchange_info(root, read=timed_read)
+    if book:
+        # This immutable quote read does not take the archive-manifest lock or
+        # update latest exchange rules. It must fit the short decision window.
+        try:
+            raw = timed_read(endpoint)
+            if not 0 < len(raw) <= BOOK_MAX_BYTES or type(json.loads(raw)) is not list:
+                raise ValueError('weekly_book_response_shape')
+            observed = dict(pit.original(Path(root).resolve(), raw, '.json'), state='OBSERVED_CURRENT_ONLY')
+        except (OSError, ValueError) as error:
+            observed = dict(type=type(error).__name__, http_status=getattr(error,'code',None))
+    else:
+        # Preserve the old nonblocking lease and latest-manifest semantics for venue filters.
+        observed = pit.observe_current_exchange_info(root, read=timed_read)
     if not captured:
         return dict(status='MISSED_BEFORE_REQUEST', target=target.isoformat())
     received = datetime.fromisoformat(captured['received_utc'])
     started = datetime.fromisoformat(captured['request_utc'])
     timely = 0 < (target-started).total_seconds() <= interval and started <= received <= target
     current = observed.get('state') == 'OBSERVED_CURRENT_ONLY'
-    record = dict(target=target.isoformat(), interval_seconds=interval, url=URL, **captured)
+    record = dict(target=target.isoformat(), interval_seconds=interval, url=endpoint, **captured)
     if attempt is not None:
         record['attempt'] = attempt
     if current and observed['sha256'] == captured.get('response_sha256'):
@@ -81,9 +113,9 @@ def observe(pit, root, target, interval, *, clock=None, read=None, attempt=None)
     return record
 
 
-def _read_boundary(pit, root, target, symbols, interval):
+def _read_boundary(pit, root, target, symbols, interval, source='exchangeInfo'):
     """Return only the matching, known-at-decision public filters. No inference across unobserved times."""
-    path = receipt_path(root, target)
+    path = receipt_path(root, target, source)
     if not path.is_file():
         return dict(status='UNKNOWN', reason='NO_BOUNDARY_OBSERVATION')
     receipt = path.read_bytes()
@@ -94,13 +126,15 @@ def _read_boundary(pit, root, target, symbols, interval):
     if row.get('target') != target.isoformat() or row.get('status') != 'OBSERVED_BEFORE_BOUNDARY':
         return dict(status='UNKNOWN', reason='NO_TIMELY_OBSERVATION')
     start, end = (datetime.fromisoformat(row[k]) for k in ('request_utc','received_utc'))
-    if (row.get('url') != URL or interval <= 0 or row.get('interval_seconds') != interval
+    if (row.get('url') != SOURCES[source][0] or interval <= 0 or row.get('interval_seconds') != interval
             or not 0 <= (target-start).total_seconds() <= interval or not start <= end <= target):
         return dict(status='UNKNOWN', reason='SAMPLE_TIME_OR_SOURCE_MISMATCH')
     pin = row['original']
     if pin.get('sha256') != row.get('response_sha256') or Path(pin['path']) != Path(root)/'objects'/(pin['sha256']+'.json'):
         return dict(status='UNKNOWN', reason='VENUE_ORIGINAL_IDENTITY')
-    payload = json.loads(pit.pinned(pin))
+    payload = json.loads(pit.pinned(pin), object_pairs_hook=unique_fields)
+    if source == 'bookTicker':
+        return quote_references(payload, symbols, target, end, pin['sha256'])
     table = {}
     for item in payload['symbols']:
         sym = item.get('symbol')
@@ -118,6 +152,56 @@ def _read_boundary(pit, root, target, symbols, interval):
 def read_at_boundary(pit, root, target, symbols, interval):
     try:
         return _read_boundary(pit, root, target, symbols, interval)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        return dict(status='UNKNOWN',reason='INVALID_OBSERVATION:'+type(error).__name__)
+
+
+def unique_fields(items):
+    value = dict(items)
+    if len(value) != len(items):
+        raise ValueError('duplicate_public_response_field')
+    return value
+
+
+def quote_references(payload, symbols, target, received, pin):
+    members, invalid = {}, {}
+    wanted = set(symbols)
+    seen = set()
+    if type(payload) is not list or not wanted:
+        raise ValueError('weekly_book_response_shape')
+    for row in payload:
+        if not isinstance(row,dict) or row.get('symbol') not in wanted:
+            continue
+        symbol = row['symbol']
+        if symbol in seen:
+            raise ValueError('duplicate_quote_symbol')
+        seen.add(symbol)
+        try:
+            fields = ('bidPrice','askPrice','bidQty','askQty')
+            prices = [row[key] for key in fields]
+            if any(type(value) is not str or len(value)>48 for value in prices):
+                raise ValueError('weekly_book_decimal')
+            bid, ask, bid_qty, ask_qty = map(Decimal, prices)
+            if not all(n.is_finite() and n>0 for n in (bid,ask,bid_qty,ask_qty)) or bid>ask:
+                raise ValueError('weekly_book_crossed_empty_or_nonfinite')
+            if type(row.get('time')) is not int or not 0<row['time']<2**53:
+                raise ValueError('weekly_book_clock')
+            exchange = datetime(1970,1,1,tzinfo=timezone.utc)+timedelta(milliseconds=row['time'])
+            if not target-timedelta(seconds=BOOK_WINDOW_SECONDS)<=exchange<=received<=target:
+                raise ValueError('weekly_book_stale_or_future')
+        except (KeyError, ValueError, InvalidOperation, OverflowError) as error:
+            invalid[symbol] = str(error)[:80]
+            continue
+        members[symbol] = {k:row[k] for k in (*fields,'time')}
+    gaps = {symbol:'MISSING' for symbol in sorted(wanted-seen)} | invalid
+    return dict(status='PARTIAL_TOP_OF_BOOK' if gaps else 'OBSERVED_TOP_OF_BOOK',
+                reference_only=True,received_utc=received.isoformat(),
+                raw_sha256=pin,members=members,gaps=gaps)
+
+
+def read_quotes_at_boundary(pit, root, target, symbols):
+    try:
+        return _read_boundary(pit, root, target, symbols, BOOK_WINDOW_SECONDS, 'bookTicker')
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         return dict(status='UNKNOWN',reason='INVALID_OBSERVATION:'+type(error).__name__)
 
@@ -201,7 +285,9 @@ if __name__ == '__main__':
     if resolving:
         _, root, collector, expected, interval, freeze, freeze_pin, *extra = args
     else:
-        root, collector, expected, target, interval, attempt = args
+        root, collector, expected, target, interval, attempt, *requested = args
+        if requested not in ([], ['bookTicker']):
+            raise ValueError('weekly_venue_source')
     source = Path(collector)
     if source.resolve() != source or not source.is_file() or not 0 < source.stat().st_size <= 65536:
         raise ValueError('weekly_venue_collector_path')
@@ -216,7 +302,8 @@ if __name__ == '__main__':
         if resolving:
             result = resolve(pit, Path(root), Path(freeze), freeze_pin, int(interval), extra, datetime.now(timezone.utc))
         else:
-            result = observe(pit, Path(root), target, int(interval), attempt=attempt)
+            result = observe(pit, Path(root), target, int(interval), attempt=attempt,
+                             source=requested[0] if requested else 'exchangeInfo')
     except pit.AcquisitionBusy:
         sys.exit(75)
     print(json.dumps({k:v for k,v in result.items() if k != 'original'}))

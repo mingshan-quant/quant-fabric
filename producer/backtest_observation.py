@@ -23,6 +23,7 @@ UNKNOWN = "UNKNOWN"
 MAX_BYTES = 256 * 1024 * 1024
 # Physical storage stays bounded; compressed minute streams may expand farther.
 MAX_LOGICAL_BYTES = 2 * 1024 * 1024 * 1024
+_FT11_BACKTESTING_SHA256 = "ee2ae2c3511224518f81a286abb1bd2d4c3428e851b75c7564615808869c4b6e"
 
 
 def observation_engine(binding):
@@ -155,6 +156,8 @@ def observe_backtests(path, binding):
     if freqtrade.__version__ != engine:
         raise ValueError("observation_sdk_not_verified")
     if engine == '2026.11':
+        if hashlib.sha256(Path(B.__file__).read_bytes()).hexdigest() != _FT11_BACKTESTING_SHA256:
+            raise ValueError('observation_sdk_not_verified')
         observer = binding['backtest_observation']
         # This opt-in backtest must emit from the exact independently frozen source.
         source = Path(__file__).resolve()

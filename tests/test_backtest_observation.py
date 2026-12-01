@@ -27,7 +27,7 @@ try:
     import freqtrade.optimize.backtesting as B
     from freqtrade.enums import RunMode, TradingMode
     from freqtrade.persistence import LocalTrade, Order
-    SDK = freqtrade.__version__ == "2026.10"
+    SDK = freqtrade.__version__ in ("2026.10", "2026.11")
 except ImportError:
     SDK = False
 
@@ -96,6 +96,12 @@ class ObservationReader(unittest.TestCase):
         inputs = dict(binding=binding, initial_capital="1000", final_balance="1009")
         with self.assertRaisesRegex(ValueError, "observation_engine_binding"):
             read_observation(self.path, **inputs)
+        rows[0]["engine"] = "2026.10"
+        write_stream(self.path, rows)
+        with self.assertRaisesRegex(ValueError, "observation_grid_contract"):
+            read_observation(self.path, **inputs, engine="2026.11")
+        rows[0]["engine"] = "2026.11"
+        write_stream(self.path, rows)
         report = read_observation(self.path, **inputs, engine="2026.11")
         self.assertEqual(report["unknown_points"], 0)
         self.assertFalse(report["ranking_allowed"])
@@ -240,8 +246,35 @@ class ObservationReader(unittest.TestCase):
                     self.assertEqual(scale['status'],'UNKNOWN')
 
 
-@unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
+@unittest.skipUnless(SDK, "Official FT 2026.10 or 2026.11 is absent")
 class OfficialObservationComponents(unittest.TestCase):
+    def test_writer_refuses_different_engine_before_creating_original(self):
+        other = "2026.10" if freqtrade.__version__ == "2026.11" else "2026.11"
+        with self.assertRaisesRegex(ValueError, "observation_sdk_not_verified"):
+            with observe_backtests(self.path, dict(BINDING, backtest_observation={"engine": other})):
+                self.fail("wrong writer engine reached observation")
+        self.assertFalse(self.path.exists())
+
+    def test_ft11_rejects_same_version_with_different_sdk_bytes(self):
+        if freqtrade.__version__ != "2026.11":
+            self.skipTest("2026.11 SDK pin only")
+        changed_sdk = self.path.with_name("changed_sdk.py")
+        changed_sdk.write_bytes(Path(B.__file__).read_bytes() + b"\n# changed\n")
+        with patch.object(B, "__file__", str(changed_sdk)):
+            with self.assertRaisesRegex(ValueError, "observation_sdk_not_verified"):
+                with observe_backtests(self.path, self.binding):
+                    self.fail("changed SDK reached observation")
+        self.assertFalse(self.path.exists())
+
+    def test_ft11_rejects_unbound_observer_source(self):
+        if freqtrade.__version__ != "2026.11":
+            self.skipTest("2026.11 observer pin only")
+        binding = dict(self.binding, backtest_observation={"engine": "2026.11"})
+        with self.assertRaisesRegex(ValueError, "observation_sdk_source_mismatch"):
+            with observe_backtests(self.path, binding):
+                self.fail("unbound observer reached observation")
+        self.assertFalse(self.path.exists())
+
     def test_exact_grid_preserves_the_sdk_terminal_fill_price(self):
         from gzip import compress
         from freqtrade.data.history.datahandlers import jsondatahandler as data
@@ -306,6 +339,14 @@ class OfficialObservationComponents(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.path = Path(self.temporary.name)/"native.jsonl"
+        self.binding = BINDING
+        if freqtrade.__version__ == "2026.11":
+            observer = Path(sys.modules[observe_backtests.__module__].__file__).resolve()
+            content = observer.read_bytes()
+            self.binding = dict(BINDING, backtest_observation={
+                "engine": "2026.11", "path": str(observer), "bytes": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            })
         self.enterContext(patch.object(socket.socket, "connect", side_effect=AssertionError("NETWORK_FORBIDDEN")))
 
     def component(self, *, observed=True, funding=0, missing_mark=False, partial=False,
@@ -396,7 +437,7 @@ class OfficialObservationComponents(unittest.TestCase):
             stack.enter_context(patch.object(B.Backtesting, "_get_ohlcv_as_lists", lambda instance, processed: processed))
             stack.enter_context(patch.object(B.Backtesting, "time_pair_generator", lambda instance, *args: iter(ticks)))
             if observed:
-                with observe_backtests(self.path, BINDING):
+                with observe_backtests(self.path, self.binding):
                     result = engine.backtest(data, START, END)
                 self.assertIs(B.Backtesting.backtest_loop, native_loop)
                 self.assertIs(B.Backtesting.backtest, driver)
@@ -516,7 +557,7 @@ class OfficialObservationComponents(unittest.TestCase):
                 stack.enter_context(patch.object(B.Backtesting, "backtest", driver))
                 stack.enter_context(patch.object(B.Backtesting, "_enter_trade", replace))
                 if observed:
-                    stack.enter_context(observe_backtests(self.path, BINDING))
+                    stack.enter_context(observe_backtests(self.path, self.binding))
                 return engine.backtest({}, START, END)
 
         self.assertEqual(exercise(True), exercise(False))

@@ -123,8 +123,9 @@ def observation_command(args, item_dir, binding):
         funding_setup = code+'funding_state=m.install(json.loads('+contract+'))\n'
     if pin is None:
         return args
-    if (type(pin) is not dict or set(pin) not in ({'path','bytes','sha256'}, {'path','bytes','sha256','codec'})
+    if (type(pin) is not dict or set(pin) - {'codec','engine'} != {'path','bytes','sha256'}
             or 'codec' in pin and pin['codec'] != 'gzip'
+            or 'engine' in pin and pin['engine'] not in ('2026.10','2026.11')
             or args[:3] != ['-m','freqtrade','backtesting']
             or args.count('--cache') != 1 or args[args.index('--cache')+1] != 'none'):
         raise ValueError('backtest_observer_contract')
