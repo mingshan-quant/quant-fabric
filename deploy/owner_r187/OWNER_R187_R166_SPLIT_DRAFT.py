@@ -474,7 +474,8 @@ def prepare_before_post(*,allow_exposure=False):
              'FAILED_OLD_RUNTIME_FACT_CHANGED')
     else:
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS','OLD_LIVE_FACT_CHANGED')
+             and status.get('engine')==oldrec['freqtrade_version_required']
+             and status.get('reconciliation')=='PASS','OLD_LIVE_FACT_CHANGED')
         need(all(type(status.get(k))is int and status[k]>=0 for k in('open_trade_count','open_order_count'))
              and (allow_exposure or status['open_trade_count']==status['open_order_count']==0),'OLD_LIVE_FACT_CHANGED')
         loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
@@ -671,10 +672,11 @@ def prepare(*,held=None):
         if held is not None:held_old_management(held)
     elif held is None:
         need(status.get('phase')=='ON' and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS'
+             and status.get('engine')==oldrec['freqtrade_version_required'] and status.get('reconciliation')=='PASS'
              and status.get('open_trade_count')==status.get('open_order_count')==0,'OLD_LIVE_FACT_CHANGED')
     else:
-        need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']and status.get('engine')=='2026.10'
+        need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
+             and status.get('engine')==oldrec['freqtrade_version_required']
              and status.get('new_entries_allowed')is False,'HELD_OLD_RUNTIME_FACT_CHANGED')
         held_old_management(held)
     if predecessor_status(m)!='UNVERIFIED':
@@ -755,10 +757,13 @@ def preimages_equal(p, *, fenced=False):
 
 def read_loaded(p):
     m=p['m'];status=json.loads(command(['/usr/local/sbin/qf-live','status']))
+    version=p['newrec']['freqtrade_version_required']
     need(status.get('run_id')==m['run_id'] and status.get('phase')=='ON' and status.get('actual_loaded_live')is True
-         and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS' and status.get('new_entries_allowed')is True,'NEW_RUNTIME_NOT_READY')
+         and status.get('engine')==version and status.get('reconciliation')=='PASS'
+         and status.get('new_entries_allowed')is True,'NEW_RUNTIME_NOT_READY')
     loaded=json.loads(read(p['newbase']/'state/loaded_runtime.json',maximum=100_000,owner=p['limits'].uid))
     need(loaded.get('run_id')==m['run_id'] and loaded.get('package_sha256')==m['package_sha256'] and loaded.get('dry_run')is False
+         and loaded.get('freqtrade_version')==version
          and loaded.get('pairs')==p['newrec']['pairs'] and loaded.get('max_open_trades')==-1
          and loaded.get('account_gate_source_commit')==m['source_commit']
          and loaded.get('account_gate_config_sha256')==p['newrec']['account_gate_config_sha256']
