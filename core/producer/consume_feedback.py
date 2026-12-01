@@ -1754,6 +1754,8 @@ def _nr_replay_source(root, rule):
         p=directory/name;pin=manifest['files'][name]
         if p.is_symlink()or p.stat().st_size!=pin['bytes']or S.file_hash(p)!=pin['sha256']:
             raise ValueError('feedback_nr_package_changed')
+    if S.load(directory/'evidence.json')['freqtrade_version'] != rule['engine']:
+        raise ValueError('feedback_nr_engine_evidence_changed')
     source=(directory/'strategy.py').read_text()
     constants={}
     names={'FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL',
@@ -2137,7 +2139,7 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     import json
     import os
     from stat import S_ISDIR
-    from producer.paper_forward_comparison import PAPER_SHARED_STATE, read_retained_paper_slot
+    from producer.paper_forward_comparison import PAPER_EXPERIMENT_STATE, PAPER_SHARED_STATE, read_retained_paper_slot
 
     event = payload['event']
     if event['mode'] != 'LIVE':
@@ -2151,15 +2153,20 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
         raise ValueError('NR_LIVE_ACTIVE_PEER_REQUIRES_BOUND_OUTCOME')
     package, pair = event['package_sha256'], event['pair']
     arm = rule['shadow_arm']
-    paper_root = PAPER_SHARED_STATE/package
+    engine = rule['engine']
+    roots = {'2026.10': PAPER_SHARED_STATE, '2026.11': PAPER_EXPERIMENT_STATE}
+    paper_state = roots.get(engine)
+    if paper_state is None:
+        raise ValueError('NR_PAPER_EVIDENCE_ENGINE_UNSUPPORTED')
+    paper_root = paper_state/package
     gap = 'NR_PAPER_SLOT_CLOSED_ORIGINAL_MISSING'
     try:
-        info = PAPER_SHARED_STATE.stat()
-        if (PAPER_SHARED_STATE.resolve() != PAPER_SHARED_STATE or info.st_uid != 0
-                or not S_ISDIR(info.st_mode) or not os.statvfs(PAPER_SHARED_STATE).f_flag & os.ST_RDONLY):
+        info = paper_state.stat()
+        if (paper_state.resolve() != paper_state or info.st_uid != 0
+                or not S_ISDIR(info.st_mode) or not os.statvfs(paper_state).f_flag & os.ST_RDONLY):
             raise ValueError('NR_PAPER_EVIDENCE_MOUNT_UNPROTECTED')
         outcome = read_retained_paper_slot(paper_root, run_id=arm['run_id'], public_config_sha256=arm['public_config_sha256'],
-            package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
+            package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0, engine_version=engine)
     except FileNotFoundError:
         outcome = None
     except PermissionError:

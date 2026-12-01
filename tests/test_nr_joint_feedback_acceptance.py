@@ -408,6 +408,35 @@ class JointRound(unittest.TestCase):
                 self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
                 self.assertEqual(self.hub.ack,ack)
 
+    def test_frozen_engine_must_match_manifest_pinned_evidence(self):
+        F._nr_replay_source(self.root, self.rule)
+        invalid = dict(self.rule, engine='2026.11')
+        with self.assertRaisesRegex(ValueError, 'feedback_nr_engine_evidence_changed'):
+            F._nr_replay_source(self.root, invalid)
+
+    def test_bound_engine_reads_its_own_readonly_paper_volume(self):
+        import os
+        from producer import paper_forward_comparison as paper
+        shared, trial = self.root/'old', self.root/'new'
+        shared.mkdir()
+        trial.mkdir()
+        peer = dict(pair=self.peer, flags=[0,0], analysis_sha256='4'*64)
+        request = F._entry_request_evidence(self.payload)['requests'][0]
+        body = json.loads(request['body'])
+        package = self.payload['event']['package_sha256']
+        with patch.object(F, '_nr_request_peer', return_value=peer), \
+                patch.object(paper, 'PAPER_SHARED_STATE', shared), \
+                patch.object(paper, 'PAPER_EXPERIMENT_STATE', trial), \
+                patch.object(os, 'statvfs', return_value=SimpleNamespace(f_flag=os.ST_RDONLY)), \
+                patch.object(paper, 'read_retained_paper_slot', side_effect=RuntimeError('archive_read_boundary')) as read:
+            for engine, volume in (('2026.10', shared), ('2026.11', trial)):
+                with self.subTest(engine=engine), self.assertRaisesRegex(RuntimeError, 'archive_read_boundary'):
+                    F._nr_read_paper_originals(self.payload, dict(self.rule, engine=engine), None, None)
+                read.assert_called_once_with(volume/package, run_id=self.rule['shadow_arm']['run_id'],
+                    public_config_sha256=self.rule['shadow_arm']['public_config_sha256'], package_sha256=package,
+                    pair=body['pair'], signal_at=body['signal_at'], owner=0, engine_version=engine)
+                read.reset_mock()
+
     def test_default_reader_distinguishes_active_live_peer_from_absent_peer(self):
         self._hub_flat_case()
         self.close_and_receive()
