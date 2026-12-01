@@ -498,7 +498,7 @@ class NativeSupervisor:
         _need(kinds == ["ext4"] or kinds == ["xfs"], "native_persistent_ext4_xfs_required")
 
     def _inspect(self, unit):
-        names = ("LoadState", "ActiveState", "SubState", "MainPID", "ControlGroup", "User", "Group",
+        names = ("LoadState", "ActiveState", "SubState", "MainPID", "ControlPID", "ControlGroup", "User", "Group",
                  "MemoryMax", "MemoryLimit", "MemorySwapMax", "TasksMax", "CPUQuotaPerSecUSec", "Restart", "NoNewPrivileges")
         result = self._command(["/usr/bin/systemctl", "show", unit,
                                "--property="+",".join(names), "--no-pager"])
