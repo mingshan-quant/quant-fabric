@@ -338,7 +338,7 @@ class SharedBootstrap(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         guard.db = Path(temporary.name).resolve()/'entry_attempts.sqlite3'
         with closing(sqlite3.connect(guard.db)): pass
-        account = NS(cfg={}, row=lambda connection, client: None)
+        account = NS(cfg={}, owner=os.getuid(), row=lambda connection, client: None)
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
             writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},

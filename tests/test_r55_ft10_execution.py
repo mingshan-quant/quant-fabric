@@ -15,14 +15,15 @@ from executor import freqtrade_native_supervisor as N
 from test_freqtrade_consumer import IntakeFixture,mod,NOW
 from test_native_supervisor import limits
 
-def profile():
- e=copy.deepcopy(A.OFFICIAL_FT10_ENGINE);r=e['rootfs']
+def profile(engine=A.OFFICIAL_FT10_ENGINE):
+ e=copy.deepcopy(engine);r=e['rootfs']
  return {'schema_version':1,'engine':e,'readonly_runtime_mounts':[[r+src,dst] for src,dst in
      (('/usr/local','/usr/local'),('/usr/lib','/usr/lib'),('/usr/lib','/lib'),('/usr/lib/x86_64-linux-gnu','/lib64'),
       ('/freqtrade','/freqtrade'),('/usr/share','/usr/share'))]+[[str(Path(r).parent/'official-site'),'/qf-official-site']]}
-def binding():
- p=profile();h=sha256(canonical(p));d='a'*64
- return {'mode':'DRYRUN','freqtrade_version_required':'2026.10','package_sha256':d,'run_id':P.execution_run_id(d,'2026.10'),
+def binding(engine=A.OFFICIAL_FT10_ENGINE):
+ p=profile(engine);h=sha256(canonical(p));d='a'*64
+ version=engine['freqtrade_version']
+ return {'mode':'DRYRUN','freqtrade_version_required':version,'package_sha256':d,'run_id':P.execution_run_id(d,version),
          'execution_profile':p,'execution_profile_sha256':h,'native_profile_sha256':'b'*64,
          'native_account_adapter_status':P.ADAPTER,'account_execution_role':'ORIGINAL_STRATEGY',
          'daily_support_sha256':{n:'b'*64 for n in P.SUPPORT},
@@ -63,6 +64,46 @@ class FixedContracts(unittest.TestCase):
   with self.assertRaisesRegex(ContractError,'official_mount_boundary'):P.check_execution_binding(bad)
   bad=copy.deepcopy(r);bad['freqtrade_version_required']='2027.1'
   with self.assertRaises(ContractError):P.check_execution_binding(bad)
+ def test_hub_official11_rejects_wrong_architecture_and_interpreter_before_file_checks(self):
+  r=binding(A.OFFICIAL_FT11_ENGINE)
+  r['account_gate_scope']['live_enabled']=False
+  for machine, interpreter in (('aarch64',r['execution_profile']['engine']['python_entry']),
+                               ('x86_64','/tmp/different-python')):
+   with self.subTest(machine=machine, interpreter=interpreter), \
+        patch.dict(sys.modules,{'freqtrade':NS(__version__='2026.11')}), \
+        patch('platform.machine',return_value=machine), \
+        patch.object(sys,'version_info',(3,14,0)),patch.object(sys,'executable',interpreter):
+    with self.assertRaisesRegex(RuntimeError,'native_TEST_runtime_required'):
+     B.verify_engine_runtime(r)
+ def test_native11_plan_refuses_mismatched_or_missing_official_limits(self):
+  r=binding(A.OFFICIAL_FT11_ENGINE)
+  c=NS(_authoritative=lambda row:row)
+  for prior in (None,profile()):
+   with patch.object(N.NativeLimits,'validate'):
+    with self.assertRaisesRegex(ContractError,'native_run_engine_profile_mismatch'):
+     N.NativeSupervisor(c,limits(execution_profile=prior)).plan(r)
+ def test_readonly_site_cannot_cross_engine_roots(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   parent=Path(tmp).resolve()
+   old=parent/'old'/'rootfs';old.mkdir(parents=True)
+   site=old.parent/'official-site';site.mkdir()
+   new=parent/'new'/'rootfs';new.mkdir(parents=True)
+   with self.assertRaisesRegex(ContractError,'native_official_physical_source'):
+    N._official_readonly(site,new,directory=True)
+ def test_process_engine_rejects_mixed_sdk_bytes(self):
+  engine=copy.deepcopy(A.OFFICIAL_FT11_ENGINE)
+  with tempfile.TemporaryDirectory() as tmp:
+   fake=Path(tmp).resolve();pid=131
+   proc=fake/str(pid);proc.mkdir();(proc/'stat').write_text('131 (test) '+' '.join(str(i) for i in range(26)))
+   pin=proc/'exe';pin.write_bytes(b'interpreter')
+   sdk=proc/'root/freqtrade/freqtrade/persistence/trade_model.py';sdk.parent.mkdir(parents=True)
+   sdk.write_bytes(b'old version')
+   engine.update(python_entry_sha256=sha256(pin.read_bytes()),
+                 sdk_sha256={'persistence/trade_model.py':sha256(b'new version')},
+                 sdk_bytes={'persistence/trade_model.py':len(b'new version')})
+   with patch.object(N,'Path',side_effect=lambda value:fake if value=='/proc' else Path(value)):
+    with self.assertRaisesRegex(ContractError,'native_actual_engine_file_changed'):
+     N._check_process_engine(pid,dict(engine=engine))
  def test_no_observer_bypass_or_profile_rebind(self):
   for key in ('native_profile_sha256','native_account_adapter_status','execution_profile_sha256'):
    bad=binding();bad.pop(key)
@@ -74,6 +115,41 @@ class FixedContracts(unittest.TestCase):
    with self.assertRaisesRegex(ContractError,'forward_history_reference_required'):R._isolated_reference(NS(),old)
    self.assertIsNone(R._isolated_reference(NS(),binding()))
    self.assertIsNone(R._isolated_reference(NS(),{'freqtrade_version_required':'2026.9'}))
+ def test_original_legacy_runtime_does_not_import_new_sdk_registry(self):
+  with patch.dict(sys.modules,{'freqtrade':NS(__version__='2026.9'),'executor.account_native_client':None}):
+   self.assertEqual(B.verify_engine_runtime({'freqtrade_version_required':'2026.9'}),{})
+ def test_hub_bootstrap_with_immutable_old_10_support_does_not_enable_11(self):
+  import executor
+  binary=b'old-10-python'
+  engine={**A.OFFICIAL_FT10_ENGINE,'python_entry_sha256':sha256(binary)}
+  old_client=NS(OFFICIAL_FT10_ENGINE=engine,model_sdk_files=lambda record:engine['sdk_sha256'],
+                model_sdk_identity=lambda bot,trade,record:engine['sdk_sha256'])
+  record=binding(engine)
+  modules={'executor.account_native_client':old_client,'freqtrade':NS(__version__='2026.10'),
+           'freqtrade.freqtradebot':NS(FreqtradeBot=object),'freqtrade.persistence':NS(Trade=object)}
+  with patch.dict(sys.modules,modules),patch.object(executor,'account_native_client',old_client), \
+       patch('platform.machine',return_value='x86_64'), \
+       patch.object(sys,'version_info',(3,14,0)),patch.object(sys,'executable',engine['python_entry']), \
+       patch.object(B,'open',return_value=io.BytesIO(binary),create=True):
+   self.assertEqual(B.verify_engine_runtime(record)['sdk_sha256'],engine['sdk_sha256'])
+  modules['freqtrade']=NS(__version__='2026.11')
+  with patch.dict(sys.modules,modules),patch.object(executor,'account_native_client',old_client), \
+       self.assertRaisesRegex(RuntimeError,'freqtrade_bound_version_required'):
+   B.verify_engine_runtime(binding(A.OFFICIAL_FT11_ENGINE))
+ def test_mini_paper_profile_cannot_pass_hub_bootstrap(self):
+  for version in A.MINI_PAPER_ENGINES:
+   record={'freqtrade_version_required':version,'execution_profile':{'scope':A.MINI_PAPER_PROFILE}}
+   with self.subTest(version=version),patch.dict(sys.modules,{'freqtrade':NS(__version__=version)}), \
+        self.assertRaisesRegex(RuntimeError,'freqtrade_bound_version_required'):
+    B.verify_engine_runtime(record,mini_paper=False)
+ def test_11_writer_cannot_select_legacy_held_10_equivalent_source(self):
+  from executor import account_native_root
+  writer=binding(A.OFFICIAL_FT11_ENGINE)
+  candidate={**binding(),'package_sha256':'c'*64,'expires_at':'2030-01-01T00:00:00Z'}
+  account=NS(record=writer,clock=lambda:NOW,incident=None,
+             consumer=NS(_authoritative=lambda row:row,prepare=lambda *a,**kw:candidate))
+  with self.assertRaisesRegex(ContractError,'held_TEST_entry_source_ineligible'):
+   account_native_root.NativeAccountRoot.select_equivalent_entry(account,candidate)
  def test_unknown_actual_engine_rejected_before_hooks(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2027.1')}):
    with self.assertRaisesRegex(RuntimeError,'bound_version'):B.verify_engine_runtime({'freqtrade_version_required':'2027.1'})
@@ -152,6 +228,64 @@ class Preparation(unittest.TestCase):
   self.assertTrue(again['resumed']);self.assertEqual((self.c.directory/d/'input/binding.json').read_bytes(),raw)
   p.write_bytes(p.read_bytes()+b' ')
   with self.assertRaisesRegex(ContractError,'existing_run_native_profile_immutable'):self.c.prepare(d,now=NOW,native_profile=p)
+ def test_official11_test_requires_its_own_amd64_profile_and_reopens_same_binding(self):
+  digest=self.add('2026.11')
+  with self.assertRaisesRegex(ContractError,'native_fixed_2026_11_profile_required'):
+   self.c.prepare(digest,now=NOW)
+  path=self.make_profile()
+  with self.assertRaisesRegex(ContractError,'native_fixed_hub_engine_required'):
+   self.c.prepare(digest,now=NOW,native_profile=path)
+  cfg=json.loads(path.read_bytes())
+  cfg['execution_profile']=profile(A.OFFICIAL_FT11_ENGINE)
+  path.write_bytes(canonical(cfg))
+  with self.assertRaisesRegex(ContractError,'native_hub_engine_delete_unverified'):
+   self.c.prepare(digest,now=NOW,native_profile=path)
+  cfg.pop('terminal_model_delete_v2')
+  path.write_bytes(canonical(cfg))
+  with self.assertRaisesRegex(ContractError,'native_execution_mode'):
+   self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
+  for name in ('executor/account_native_client.py','executor/daily_native_intents.py'):
+   stale=Path(cfg['support_directory'])/name
+   original=stale.read_bytes()
+   stale.chmod(0o644)
+   stale.write_bytes(original+b'\n# different reviewed source\n')
+   cfg['support_sha256'][name]=sha256(stale.read_bytes())
+   path.write_bytes(canonical(cfg))
+   with self.subTest(support=name),self.assertRaisesRegex(ContractError,'native_hub_engine_support_release_mismatch'):
+    self.c.prepare(digest,now=NOW,native_profile=path)
+   stale.write_bytes(original)
+   cfg['support_sha256'][name]=sha256(original)
+  path.write_bytes(canonical(cfg))
+  record=self.c.prepare(digest,now=NOW,native_profile=path)
+  with self.assertRaisesRegex(A.Blocked,'account_hub_engine_test_only'):
+   A.native_hub_engine(dict(record,mode='LIVE'))
+  self.assertEqual(P.check_execution_binding(record),'2026.11')
+  self.assertEqual(A.model_sdk_files(record),A.OFFICIAL_FT11_ENGINE['sdk_sha256'])
+  self.assertNotEqual(record['run_id'],P.execution_run_id(digest,'2026.10'))
+  original=(self.c.directory/digest/'input/binding.json').read_bytes()
+  self.assertTrue(self.c.prepare(digest,now=NOW)['resumed'])
+  self.assertEqual((self.c.directory/digest/'input/binding.json').read_bytes(),original)
+  for other_engine in (A.OFFICIAL_FT10_ENGINE,A.MINI_TEST_FT11_ENGINE):
+   changed=copy.deepcopy(record)
+   changed['execution_profile']['engine']=other_engine
+   changed['execution_profile_sha256']=sha256(canonical(changed['execution_profile']))
+   changed['account_gate_scope']['execution_profile_sha256']=changed['execution_profile_sha256']
+   with self.subTest(engine=other_engine['platform']),self.assertRaisesRegex(ContractError,'native_fixed_hub_engine_required'):
+    P.check_execution_binding(changed)
+ def test_11_stored_binding_rejects_real_10_delete_scope(self):
+  path=self.make_profile()
+  old=self.c.prepare(self.add('2026.10'),now=NOW,native_profile=path)
+  self.assertIs(old['account_gate_scope']['terminal_model_delete_v2'],True)
+  cfg=json.loads(path.read_bytes())
+  cfg['execution_profile']=profile(A.OFFICIAL_FT11_ENGINE)
+  cfg.pop('terminal_model_delete_v2')
+  path.write_bytes(canonical(cfg))
+  record=self.c.prepare(self.add('2026.11'),now=NOW,native_profile=path)
+  record['account_gate_scope']['terminal_model_delete_v2']=old['account_gate_scope']['terminal_model_delete_v2']
+  with self.assertRaisesRegex(ContractError,'native_hub_engine_delete_unverified'):
+   P.check_execution_binding(record)
+  with self.assertRaisesRegex(A.Blocked,'account_hub_engine_delete_unverified'):
+   A.native_hub_engine(record)
  def test_same_digest_cannot_resume_a_different_engine_record(self):
   d=self.add('2026.10');r=self.c.prepare(d,now=NOW,native_profile=self.make_profile())
   with self.c.connect() as c:
@@ -210,7 +344,7 @@ class Preparation(unittest.TestCase):
   d=self.add('2026.10')
   with self.assertRaisesRegex(ContractError,'fixed_2026_10_profile'):self.c.prepare(d,now=NOW)
   self.assertFalse((self.c.directory/d).exists())
-  d=self.add('2026.11')
+  d=self.add('2026.12')
   with self.assertRaisesRegex(ContractError,'version_not_accepted'):self.c.prepare(d,now=NOW)
  def test_old9_resume_keeps_original_bytes(self):
   d=self.add('2026.9');r=self.c.prepare(d,now=NOW);raw=(self.c.directory/d/'input/binding.json').read_bytes()

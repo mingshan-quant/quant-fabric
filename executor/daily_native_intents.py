@@ -270,9 +270,10 @@ def install_association(exchange_class, bot_class, journal, *, activate=False):
     need(isinstance(journal, DailyNativeIntents), 'native_test_journal_required')
     original = exchange_class.create_order
     hashes = INSTALLED_SOURCE_SHA256
-    if journal.binding.get('freqtrade_version_required') == '2026.10':
-        from executor.account_native_client import OFFICIAL_FT10_ENGINE
-        sdk = OFFICIAL_FT10_ENGINE['sdk_sha256']
+    version = journal.binding.get('freqtrade_version_required', '2026.9')
+    if version != '2026.9':
+        from executor.account_native_client import model_sdk_files
+        sdk = model_sdk_files(journal.binding)
         hashes = {'exchange': sdk['exchange/exchange.py'], 'bot': sdk['freqtradebot.py']}
     for kind, function in (('exchange', original), ('bot', bot_class.execute_entry)):
         path = Path(inspect.getsourcefile(function)).absolute()

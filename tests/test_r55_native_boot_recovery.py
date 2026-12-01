@@ -114,7 +114,7 @@ class RecoveryTests(unittest.TestCase):
   with patch.object(N,'CONFIG',path),patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()),self.assertRaisesRegex(ContractError,'cas_changed'):R._cas_configuration(R.encoded(self.cfg),self.cfg)
   self.assertEqual(path.read_bytes(),b'newer')
  def test_same_boot_requires_previous_executed_TEST_child_and_new_generation(self):
-  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32}
+  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32,'freqtrade_version_required':'2026.10'}
   loaded={'package_sha256':record['package_sha256'],'run_id':record['run_id'],'freqtrade_version':'2026.10','dry_run':True,'exchange_credentials_present':False,'pid':20,'process_start_ticks':123}
   raw=R.encoded(loaded);key=R._recovery_id(BOOT,BOOT,raw,record)
   self.assertEqual(R._recovery_id(BOOT,BOOT,raw,record),key)
@@ -125,7 +125,7 @@ class RecoveryTests(unittest.TestCase):
   next_raw=R.encoded(dict(loaded,process_start_ticks=124))
   self.assertNotEqual(R._recovery_id(BOOT,BOOT,next_raw,record),key)
   with self.assertRaisesRegex(ContractError,'same_boot_loaded'):R._recovery_id(BOOT,BOOT,None,record)
-  for change in ({'run_id':'other'},{'freqtrade_version':'2026.9'},{'dry_run':False},{'exchange_credentials_present':True},{'pid':0}):
+  for change in ({'run_id':'other'},{'freqtrade_version':'2026.9'},{'freqtrade_version':'2026.11'},{'dry_run':False},{'exchange_credentials_present':True},{'pid':0}):
    with self.assertRaises(ContractError):R._recovery_id(BOOT,BOOT,R.encoded(dict(loaded,**change)),record)
   other='11111111-2222-3333-4444-555555555555'
   self.assertEqual(R._recovery_id(other,BOOT,None,record),other)
@@ -201,8 +201,9 @@ class RecoveryTests(unittest.TestCase):
   target=self.root/'official';target.mkdir()
   policy={'readonly_mounts':[{'kind':'bind','target':str(target),'root':'/sub'}], 'state_image_bytes':128*1024**2}
   actual={'type':'overlay','source':'overlay','flags':['ro'],'super':['lowerdir=original']}
-  with patch.object(N,'_official_readonly',side_effect=lambda p,**k:p),patch.object(R.os.path,'ismount',return_value=True),patch.object(R,'_unique_mount',side_effect=[actual,dict(actual,source='other')]),patch.object(R,'_command')as command:
-   with self.assertRaisesRegex(ContractError,'only_in_parent_namespace'):R.verify_restored_mounts(s,{'package_sha256':'1'*64},policy,self.root)
+  from test_r55_ft10_execution import binding
+  with patch.object(N,'_official_readonly',side_effect=lambda p,root,**k:p),patch.object(R.os.path,'ismount',return_value=True),patch.object(R,'_unique_mount',side_effect=[actual,dict(actual,source='other')]),patch.object(R,'_command')as command:
+   with self.assertRaisesRegex(ContractError,'only_in_parent_namespace'):R.verify_restored_mounts(s,binding(),policy,self.root)
   command.assert_not_called()
  def test_firewall_cannot_restore_in_private_network_namespace(self):
   s=types.SimpleNamespace(limits=limits(),_firewall=Mock())
