@@ -802,7 +802,10 @@ class Runner(unittest.TestCase):
         self.assertIn(a["first"]["question_id"], [row["question_id"] for row in R.current_handoff(self.state)["current"]])
         self.assertEqual([row for row in R.read_jsonl(self.state/"survivors.jsonl")
                           if row["question_id"] == a["first"]["question_id"]], [original])
-        self.assertEqual(self.verify()["status"], "VERIFIED")
+        verified = self.verify()
+        self.assertEqual(verified["status"], "VERIFIED")
+        self.assertEqual((verified["rolling_24h"]["first_by_listings"], verified["rolling_24h"]["current_by_survivors"]),
+                         (2, 2))  # withdrawal and re-entry do not mint another first listing
         # Old children do not fabricate a source. A bad optional source leaves
         # ordinary coarse progress usable with an explicit observation gap.
         legacy = dict(raw_b)
@@ -866,6 +869,111 @@ class Runner(unittest.TestCase):
         self.assertEqual([row["listed_prefix"]["sha256"] for row in rows],
                          [accepted["fine_screen_source"]["blocks_sha256"]]*2)
         self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_verified_day_counts_first_by_at_admitting_prefix_only_once(self):
+        self.collect()
+        old = "2025-01-01T12:00:00Z"
+        end = "2025-01-02T12:00:00Z"
+        with self.stub({"alpha:reversal": .9, "xs_grid": .018, "alpha:funding": .001}):
+            with mock.patch.object(R, "_utc", return_value=old):
+                self.call("--max-blocks", "1", generators=("alpha:reversal",))
+                self.call("--max-blocks", "1", generators=("xs_grid",))
+            with mock.patch.object(R, "_utc", return_value=end):
+                self.call("--max-blocks", "1", generators=("alpha:funding",))
+                flags = [row["counts"]["survivors_fdr"] for row in self.lines()]
+                self.assertEqual(flags, [0, 0, 1])
+                window = self.verify()["rolling_24h"]
+                self.assertEqual((window["start_exclusive_utc"], window["end_inclusive_utc"]), (old, end))
+                self.assertEqual((window["net_new_effective"], window["first_by_listings"],
+                                  window["current_by_survivors"], window["fine_worker_claims"]), (1, 2, 2, None))
+                self.call("--max-blocks", "0", generators=("alpha:funding",))
+                self.assertEqual(self.verify()["rolling_24h"], window)
+        with mock.patch.object(R, "_utc", return_value="2025-01-03T12:00:00Z"):
+            later = self.verify()["rolling_24h"]
+            self.assertEqual((later["net_new_effective"], later["first_by_listings"], later["current_by_survivors"]),
+                             (0, 0, 2))
+
+        history = self.state / "survivors.jsonl"
+        a, b = R.read_jsonl(history)
+        del a["listed_prefix"]
+        a["listed_utc"] = end          # observation time cannot stand in for first membership
+        history.write_bytes(P.canonical(a) + b"\n" + P.canonical(b) + b"\n")
+        with mock.patch.object(R, "_utc", return_value=end):
+            legacy = self.verify()["rolling_24h"]
+            self.assertEqual((legacy["first_by_listings"], legacy["first_by_listings_observed"],
+                              legacy["listings_without_bound_time"], legacy["net_new_effective"]), (None, 1, 1, 1))
+            history.write_bytes(P.canonical(b) + b"\n")
+            bad = self.verify(code=1)
+            self.assertIn("SURVIVOR_FIRST_LISTING_MISSING", [row["problem"] for row in bad["problems"]])
+            self.assertIsNone(bad["rolling_24h"]["first_by_listings"])
+
+    def test_verified_day_rejects_shifted_block_credits_with_unchanged_total(self):
+        self.collect()
+        end = "2025-01-02T12:00:00Z"
+        with self.stub({}):
+            with mock.patch.object(R, "_utc", return_value="2025-01-01T12:00:00Z"):
+                self.call("--max-blocks", "1", generators=("xs_grid",))
+            with mock.patch.object(R, "_utc", return_value=end):
+                self.call("--max-blocks", "1", generators=("alpha:reversal",))
+        with mock.patch.object(R, "_utc", return_value=end):
+            before = self.verify()
+            self.assertEqual((before["net_new_credited"], before["rolling_24h"]["net_new_effective"]), (2, 1))
+            rows = self.lines()
+            self.assertEqual([len(json.loads(R.bound_receipt_bytes(self.state, r))["net_new_ids"]) for r in rows], [1, 1])
+            for row, shifted in zip(rows, (0, 2)):
+                row["counts"]["net_new_effective"] = shifted
+            (self.state / "blocks.jsonl").write_bytes(b"".join(P.canonical(row) + b"\n" for row in rows))
+            R.write_handoff(self.state)
+            bad = self.verify(code=1)
+            self.assertEqual((bad["ids_recorded"], bad["net_new_credited"], bad["rolling_24h"]["net_new_effective"]),
+                             (2, 2, None))
+            self.assertEqual([r["problem"] for r in bad["problems"]], ["NET_NEW_BLOCK_COUNTER_MISMATCH"] * 2)
+
+    def test_legacy_credits_are_bound_to_the_receipts_own_terminal(self):
+        blocks = R.enumerate_blocks(["xs_grid"], P.clock(START), P.clock(END), [P2], partial_quarters=True, **KW)
+        (self.state / "receipts").mkdir(parents=True)
+        end = "2025-01-02T12:00:00Z"
+        rows = []
+        for block, stamp, labels in zip(blocks, ("2025-01-01T12:00:00Z", end), (("A",), ("B", "C"))):
+            ids = [R._sha(label) for label in labels]
+            output = dict(tool={"status": "SCREENED"}, effective_ids=ids, coordinates=len(ids), clusters=1,
+                          verdict="NOT", p=.9, p_exact=True, best={"question_id": ids[0]})
+            with mock.patch.object(R, "_utc", return_value=stamp):
+                row, _ = R.commit(self.state, block, ("f" * 64, "DONE", None, None, output), .1, rows)
+            self.assertNotIn("attempt_start", row)
+            rows.append(row)
+        with mock.patch.object(R, "_utc", return_value=end):
+            valid = self.verify()
+            self.assertEqual((valid["net_new_credited"], valid["rolling_24h"]["net_new_effective"]), (3, 2))
+            log = self.state / "blocks.jsonl"
+            original = log.read_bytes()
+            ghost = dict(rows[0], counts=dict(rows[0]["counts"]), finished_utc=end)
+            rows[0]["counts"]["net_new_effective"] = 0
+            log.write_bytes(b"".join(P.canonical(row) + b"\n" for row in [*rows, ghost]))
+            R.write_handoff(self.state)
+            repeated = self.verify(code=1)
+            self.assertEqual((repeated["net_new_credited"], repeated["rolling_24h"]["net_new_effective"]), (3, None))
+            self.assertIn("ATTEMPT_AFTER_DONE", [r["problem"] for r in repeated["problems"]])
+            rows[0]["counts"]["net_new_effective"] = "1"
+            log.write_bytes(b"".join(P.canonical(row) + b"\n" for row in rows))
+            R.write_handoff(self.state)
+            invalid = self.verify(code=1)
+            self.assertIsNone(invalid["net_new_credited"])
+            self.assertIn("NET_NEW_BLOCK_COUNTER_INVALID", [r["problem"] for r in invalid["problems"]])
+            rows[0]["counts"]["net_new_effective"] = 1
+            log.write_bytes(original)
+            R.write_handoff(self.state)
+            paths = [self.state / "receipts" / R.receipt_name(row) for row in rows]
+            originals = [path.read_bytes() for path in paths]
+            for row, path, swapped in zip(rows, paths, reversed(originals)):
+                path.write_bytes(swapped)
+                row["receipt_sha256"] = P.digest(swapped)
+                row["counts"]["net_new_effective"] = len(json.loads(swapped)["net_new_ids"])
+            (self.state / "blocks.jsonl").write_bytes(b"".join(P.canonical(row) + b"\n" for row in rows))
+            R.write_handoff(self.state)
+            failed = self.verify(code=1)
+            self.assertEqual((failed["net_new_credited"], failed["rolling_24h"]["net_new_effective"]), (3, None))
+            self.assertEqual([r["problem"] for r in failed["problems"]], ["RECEIPT_TERMINAL_IDENTITY_MISMATCH"] * 2)
 
     def test_handoff_only_returns_the_snapshot_checked_against_the_same_log_bytes(self):
         self.collect()

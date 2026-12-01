@@ -63,7 +63,10 @@ the data say. Across blocks: Benjamini-Yekutieli
 inside the set and not yet listed is appended to survivors.jsonl; a later, stricter level never deletes a
 line there but drops the block from handoff.json, so the summary gives survivors_listed beside
 survivors_current_level, and counts.survivors_fdr on a
-line is the block's standing when it finished. fdr.power tells whether the smallest confirmed p,
+line is the block's standing when it finished. rolling_24h.survivors sums those flags. For verified
+first listings use --verify's rolling_24h.first_by_listings, timed at the terminal log prefix that first
+admitted the block. Its window is open at the start and closed at the end, within this state only.
+Actual fine-worker claims require the consumer ledger. fdr.power tells whether the smallest confirmed p,
 1/(confirm draws+1), can still pass rank 1 at the current m (9,999 draws: up to 97 screened blocks); without
 that power zero survivors is no negative result, and min_draws_for_one is the count that restores it.
 
@@ -635,23 +638,27 @@ def current_handoff(state):
     return snapshot
 
 
-def first_by_listings(raw, wanted):
-    """Replay once for the claimed blocks, recording the earliest qualifying log prefix."""
-    if not wanted:
+def first_by_listings(raw, wanted=None):
+    """Replay the earliest qualifying prefix for requested blocks, or all blocks during verification."""
+    if wanted is not None and not wanted:
         return {}
     digest = hashlib.sha256()
     size = 0
     selected = {}
-    eligible = {}
     first = {}
+    eligible = {}
     for segment in io.BytesIO(raw):
         digest.update(segment)
         size += len(segment)
         line = json.loads(segment)
         if not select_family_result(selected, line) or not screened(line):
             continue
+        # Adding a p above alpha (or None) cannot make an earlier p first enter BY:
+        # ranks below alpha stay fixed, while the denominator can only increase.
+        if line["p"] is None or line["p"] > ALPHA:
+            continue
         block = line["block_id"]
-        if block in wanted and line["status"] == "DONE" and line["p"] is not None:
+        if wanted is None or block in wanted:
             eligible[block] = line
         if not eligible:
             continue
@@ -661,9 +668,9 @@ def first_by_listings(raw, wanted):
             continue
         prefix = dict(bytes=size, sha256=digest.hexdigest())
         for block in accepted:
-            first[block] = survivor_row(eligible, block, count), prefix
+            first[block] = survivor_row(eligible, block, count), prefix, line.get("finished_utc")
             del eligible[block]
-        if first.keys() == wanted:
+        if wanted is not None and first.keys() == wanted:
             break
     return first
 
@@ -673,7 +680,7 @@ def bound_first_listing(row, replayed):
         return None
     original = {k: v for k, v in row.items() if k not in {"listed_prefix", "listed_utc"}}
     listing = replayed.get(row["block_id"])
-    if listing is None or P.canonical(listing) != P.canonical((original, row["listed_prefix"])):
+    if listing is None or P.canonical(listing[:2]) != P.canonical((original, row["listed_prefix"])):
         raise ValueError("prefix_or_first_membership")
     return dict(listing[1], m=listing[0]["by"]["m"])
 
@@ -1001,6 +1008,7 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, 
         supply_exhausted_at_utc=lines[-1]["finished_utc"] if left == 0 and lines else None,
         fdr=dict(method="benjamini_yekutieli", alpha=ALPHA, m=m,
                  power=B.fdr_power(m, max(a.draws, a.confirm_draws), ALPHA, "by")),
+        rolling_24h_survivors_basis="OWN_BLOCK_BY_FLAG_AT_COMPLETION",
         rolling_24h=dict(attempts=len(recent), net_new_effective=total(recent, "net_new_effective"),
                          independent_clusters=total(recent, "independent_clusters"),
                          survivors=total(recent, "survivors_fdr")),
@@ -1097,6 +1105,13 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
     return out
 
 
+def terminal_in_day(stamp, end_ms):
+    try:
+        return end_ms - DAY < P.clock(stamp) <= end_ms
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 def verify(state):
     """Every block's last line must bind the receipt on disk; the counter and the survivor list must agree."""
     log = state / "blocks.jsonl"
@@ -1109,52 +1124,114 @@ def verify(state):
             problems.append(dict(problem="PENDING_ATTEMPT_UNRECOVERED", attempt_id=pending["attempt_id"]))
     except ValueError as error:
         problems.append(dict(problem="PENDING_ATTEMPT_INVALID", detail=str(error)))
-    owner = {}
+    owner = set()
+    cutoff = P.clock(_utc())
+    credited = recent_credits = 0
+    counts_known = True
+    unknown_credit_time = False
     for line in lines:
-        if line.get("attempt_outcome") == "INTERRUPTED" and line is not latest[line["block_id"]]:
-            try:
-                bound_receipt_bytes(state, line)       # these receipts survive later retries
-            except ValueError as error:
-                problems.append(dict(block_id=line["block_id"], problem=str(error).split(":", 1)[0]))
-    for block_id, line in sorted(latest.items()):
+        block_id = line["block_id"]
+        counts = line.get("counts")
+        n = counts.get("net_new_effective") if type(counts) is dict else None
+        if type(n) is int and n >= 0:
+            credited += n
+        else:
+            counts_known = False
+            problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_COUNTER_INVALID"))
+        if line["status"] != "DONE" and n != 0:
+            problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_COUNTER_MISMATCH"))
+        if line is not latest[block_id]:
+            if line["status"] == "DONE":
+                problems.append(dict(block_id=block_id, problem="ATTEMPT_AFTER_DONE"))
+            if line.get("attempt_outcome") != "INTERRUPTED":
+                continue
         try:
             raw = bound_receipt_bytes(state, line)
         except ValueError as error:
             problems.append(dict(block_id=block_id, problem=str(error).split(":", 1)[0]))
             continue
-        if line["status"] == "DONE":
-            for q in json.loads(raw)["net_new_ids"]:
-                owner.setdefault(q, block_id)
+        receipt = json.loads(raw)
+        # Before attempt_start existed these three fields already bound a receipt
+        # to its scientific block. A valid SHA alone also fits a different receipt.
+        if (type(receipt) is not dict or receipt.get("block_id") != block_id
+                or receipt.get("status") != line["status"] or block_id != _sha(line["spec"])
+                or P.canonical(receipt.get("spec")) != P.canonical(line["spec"])):
+            problems.append(dict(block_id=block_id, problem="RECEIPT_TERMINAL_IDENTITY_MISMATCH"))
+            continue
+        if line["status"] != "DONE":
+            continue
+        effective, reported = receipt.get("effective_ids"), receipt.get("net_new_ids")
+        if any(type(group) is not list or any(type(q) is not str for q in group) for group in (effective, reported)):
+            problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_EVIDENCE_MISSING"))
+            continue
+        fresh = set(effective) - owner
+        if type(n) is not int or n != len(fresh) or len(reported) != len(fresh) or set(reported) != fresh:
+            problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_COUNTER_MISMATCH"))
+        owner.update(reported)
+        if fresh:
+            observed = terminal_in_day(line.get("finished_utc"), cutoff)
+            if observed is None:
+                unknown_credit_time = True
+            elif observed:
+                recent_credits += len(fresh)
     ids = (state / "ids.txt").read_text().split() if (state / "ids.txt").exists() else []
-    credited = sum(x["counts"]["net_new_effective"] for x in lines)
-    if credited > len(ids) or len(set(ids)) != len(ids) or not set(owner) <= set(ids):
+    if credited > len(ids) or len(set(ids)) != len(ids) or not owner <= set(ids):
         problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
-    elif not any(p["problem"].startswith("RECEIPT_") for p in problems) and set(ids) - set(owner):
+    elif not any(p["problem"].startswith("RECEIPT_") for p in problems) and set(ids) - owner:
         # A pending attempt does not hide IDs written before its failed commit.
-        problems.append(dict(problem="NET_NEW_UNCREDITED_IDS", count=len(set(ids) - set(owner))))
+        problems.append(dict(problem="NET_NEW_UNCREDITED_IDS", count=len(set(ids) - owner)))
     listed_rows = read_jsonl(state / "survivors.jsonl")
-    replayed = first_by_listings(log_raw, {row["block_id"] for row in listed_rows if "listed_prefix" in row})
+    replayed = first_by_listings(log_raw)
+    listed = set()
+    first_in_day = 0
+    unresolved = 0
     for row in listed_rows:
-        if latest.get(row["block_id"], {}).get("status") != "DONE":
-            problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
+        block = row["block_id"]
+        if latest.get(block, {}).get("status") != "DONE":
+            problems.append(dict(block_id=block, problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
+        if block in listed:
+            problems.append(dict(block_id=block, problem="SURVIVOR_DUPLICATE_LISTING"))
+            continue
+        listed.add(block)
         try:
-            bound_first_listing(row, replayed)
+            first = bound_first_listing(row, replayed)
         except ValueError as error:
-            problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_LISTED_PREFIX_MISMATCH",
-                                 detail=str(error)))
+            problems.append(dict(block_id=block, problem="SURVIVOR_LISTED_PREFIX_MISMATCH", detail=str(error)))
+            first = None
+        observed = terminal_in_day(replayed[block][2], cutoff) if first is not None else None
+        if observed is None:
+            unresolved += 1
+        elif observed:
+            first_in_day += 1
+    for block in sorted(replayed.keys() - listed):
+        problems.append(dict(block_id=block, problem="SURVIVOR_FIRST_LISTING_MISSING"))
+    log_sha = P.digest(log_raw)
+    current_count = None
     if lines and not any(problem["problem"].startswith("RECEIPT_") for problem in problems):
         try:
-            current_handoff(state)
-        except ValueError as e:
-            problems.append(dict(problem="HANDOFF_" + str(e).rsplit("_", 1)[-1].upper()))
+            current = current_handoff(state)
+            if current["blocks_sha256"] != log_sha:
+                raise ValueError("block_handoff_prefix_changed")
+            current_count = len(current["current"])
+        except ValueError as error:
+            problems.append(dict(problem="HANDOFF_" + str(error).rsplit("_", 1)[-1].upper()))
+    valid = bool(lines) and not problems
+    window = dict(start_exclusive_utc=B._iso(cutoff - DAY), end_inclusive_utc=B._iso(cutoff),
+                  blocks_sha256=log_sha,
+                  net_new_effective=recent_credits if valid and not unknown_credit_time else None,
+                  first_by_listings=first_in_day if valid and not unresolved else None,
+                  first_by_listings_observed=first_in_day if valid else None,
+                  listings_without_bound_time=unresolved, current_by_survivors=current_count,
+                  fine_worker_claims=None, fine_worker_claims_source="CONSUMER_LEDGER_REQUIRED")
     return dict(schema=SCHEMA, **B.SCOPE, status="VERIFY_FAILED" if problems else "VERIFIED", blocks=len(latest),
-                attempts=len(lines), net_new_credited=credited, ids_recorded=len(ids), problems=problems)
+                attempts=len(lines), net_new_credited=credited if counts_known else None, ids_recorded=len(ids),
+                rolling_24h=window, problems=problems)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--state", required=True, help="state directory, created if missing")
-    p.add_argument("--verify", action="store_true", help="only check the state; exit 1 on any mismatch")
+    p.add_argument("--verify", action="store_true", help="check receipts and rolling 24h new IDs / first BY listings; exit 1 on any mismatch")
     for name in ("--root", "--runtime", "--start", "--end"):
         p.add_argument(name)
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
