@@ -464,7 +464,7 @@ class PaperProcess(unittest.TestCase):
         live_scope = dict(account_scope, environment='LIVE', live_enabled=True)
         with self.assertRaisesRegex(Blocked, 'account_fixed_engine_profile_required'):
             boot.verify_engine_runtime(dict(record, mode='LIVE', account_gate_scope=live_scope), mini_paper=True)
-        with self.assertRaisesRegex(RuntimeError, 'official_2026_10_native_TEST_runtime_required'):
+        with self.assertRaisesRegex(RuntimeError, '^freqtrade_bound_version_required$'):
             boot.install_hooks(record, guard, ordinary=ordinary)
         with self.assertRaisesRegex(RuntimeError, 'mini_paper_stage_binding'):
             boot.install_hooks(record, guard, ordinary=ordinary, paper_stage=dict(receipt, input_dir=str(state)))

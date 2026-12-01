@@ -272,23 +272,42 @@ def _nr_peer_input(row, strategy, binding, pair, opened):
 
 def _rule_probe_close(strategy, binding, policy, pair, side, now):
     """Return the decision hour of the authorized signed rule, using the worker clock."""
-    authority = binding.get('live_entry_admission')
     pin = policy['rule_probe']
-    if (not isinstance(authority, dict) or not isinstance(authority.get('probe_binding'), dict)
-            or not isinstance(authority.get('registered_rule'), dict)):
-        raise ValueError('dynamic_rule_probe_binding')
-    seal, rule = authority['probe_binding'], authority['registered_rule']
+    scope = binding['account_gate_scope']
+    if binding.get('mode') == 'DRYRUN':
+        from executor.account_native_client import native_paper_engine
+        if native_paper_engine(binding)['freqtrade_version'] != '2026.11':
+            raise ValueError('dynamic_rule_probe_binding')
+        proof = binding.get('paper_rule')
+        if (scope.get('environment') != 'TEST' or scope.get('live_enabled') is not False
+                or binding.get('live_entry_admission') is not None or not isinstance(proof, dict)
+                or set(proof) != {'registered_rule', 'plan_sha256', 'prereg_sha256', 'replay_sha256'}
+                or any(not re.fullmatch('[0-9a-f]{64}', str(proof[k]))
+                       for k in ('plan_sha256', 'prereg_sha256', 'replay_sha256'))
+                or proof['plan_sha256'] != pin['plan_sha256']):
+            raise ValueError('dynamic_rule_probe_binding')
+        rule = proof['registered_rule']
+        valid_until = rule['end']
+    else:
+        authority = binding.get('live_entry_admission')
+        if (binding.get('mode') != 'LIVE' or scope.get('environment') != 'LIVE'
+                or not isinstance(authority, dict) or not isinstance(authority.get('probe_binding'), dict)
+                or not isinstance(authority.get('registered_rule'), dict)):
+            raise ValueError('dynamic_rule_probe_binding')
+        seal, rule = authority['probe_binding'], authority['registered_rule']
+        if (any(not isinstance(item, str) or not re.fullmatch('[0-9a-f]{64}', item)
+                for item in (authority.get('receipt_sha256'), seal.get('registration_sha256'), seal.get('authority_sha256')))
+                or authority.get('kind') != 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
+                or authority.get('original_sha256') != pin['plan_sha256'] or seal.get('plan_sha256') != pin['plan_sha256']):
+            raise ValueError('dynamic_rule_probe_binding')
+        registered = datetime.fromisoformat(seal['registered_at'].replace('Z', '+00:00'))
+        if registered > datetime.fromisoformat(rule['start'].replace('Z', '+00:00')):
+            raise ValueError('dynamic_rule_probe_window')
+        valid_until = authority['valid_until']
     settings = rule['settings']
     actual = {name: getattr(strategy, name, None) for name in settings}
     actual.update(threshold=str(strategy.threshold), stoploss=str(strategy.stoploss))
-    if any(not isinstance(item, str) or not re.fullmatch('[0-9a-f]{64}', item)
-           for item in (authority.get('receipt_sha256'), seal.get('registration_sha256'), seal.get('authority_sha256'))):
-        raise ValueError('dynamic_rule_probe_binding')
-    if (binding.get('mode') != 'LIVE' or binding['account_gate_scope'].get('environment') != 'LIVE'
-            or binding['account_gate_scope'].get('entry_sizing') != MINIMUM_ENTRY_SIZING
-            or authority.get('kind') != 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
-            or authority.get('original_sha256') != pin['plan_sha256']
-            or seal.get('plan_sha256') != pin['plan_sha256']
+    if (scope.get('entry_sizing') != MINIMUM_ENTRY_SIZING
             or binding.get('strategy_sha256') != pin['strategy_sha256']
             or type(strategy).__name__ != binding['strategy_class'] or side != 'long'
             or binding['pairs'] != rule['pairs'] or strategy._pairs != frozenset(rule['pairs']) or pair not in strategy._pairs
@@ -298,12 +317,11 @@ def _rule_probe_close(strategy, binding, policy, pair, side, now):
             or strategy.end != datetime.fromisoformat(rule['paper_end'].replace('Z', '+00:00'))):
         raise ValueError('dynamic_rule_probe_binding')
     decision = now.replace(minute=0, second=0, microsecond=0)
-    registration = datetime.fromisoformat(seal['registered_at'].replace('Z', '+00:00'))
     start = datetime.fromisoformat(rule['start'].replace('Z', '+00:00'))
     end = datetime.fromisoformat(rule['end'].replace('Z', '+00:00'))
     deadline = min(datetime.fromisoformat(binding['expires_at'].replace('Z', '+00:00')),
-                   datetime.fromisoformat(authority['valid_until'].replace('Z', '+00:00')), end, strategy._sample_end)
-    if (registration > start or not max(start, strategy._start) <= decision <= now < deadline
+                   datetime.fromisoformat(valid_until.replace('Z', '+00:00')), end, strategy._sample_end)
+    if (not max(start, strategy._start) <= decision <= now < deadline
             or (now-decision).total_seconds() >= policy['signal_ttl_seconds']
             or now + timedelta(hours=strategy.hold_hours) >= strategy.end):
         raise ValueError('dynamic_rule_probe_window')
@@ -379,8 +397,11 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     if rule_probe:
         rule_now = datetime.now(timezone.utc)
         decision, rule = _rule_probe_close(bot.strategy, binding, policy, pair, side, rule_now)
-        from executor.current_commission import REGISTERED_RULE_FEES, check_quote
-        if fee_rate is None or (binding.get('execution_commission_read') or {}).get('mode') != REGISTERED_RULE_FEES:
+        from executor.current_commission import REGISTERED_RULE_FEES, check_paper_rule_quote, check_quote
+        verify_rule_quote = check_paper_rule_quote if binding.get('mode') == 'DRYRUN' else check_quote
+        tariff = (binding.get('paper_rule_commission') if binding.get('mode') == 'DRYRUN'
+                  else binding.get('execution_commission_read'))
+        if fee_rate is None or (tariff or {}).get('mode') != REGISTERED_RULE_FEES:
             raise ValueError('dynamic_rule_commission_quote_required')
     selected_frame, cutoff = None, None
     if horizon is not None:
@@ -413,7 +434,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                 continue
             try:
                 marker = json.loads(frame.iloc[-1]['qf_commission_quote_json'])
-                check_quote(binding, marker, name, decision.isoformat().replace('+00:00', 'Z'),
+                verify_rule_quote(binding, marker, name, decision.isoformat().replace('+00:00', 'Z'),
                             now=rule_now, fee_rate=fee_rate if name == pair else None)
             except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
                 if name == pair:
@@ -510,7 +531,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     if (not market.get('active') or not market.get('linear') or market.get('settle') != 'USDT'
             or not market.get('swap') or decimal(market.get('contractSize')) != 1):
         raise ValueError('dynamic_active_usdm_contract_required')
-    if fee_rate is not None and binding.get('execution_commission_read') is None:
+    if (fee_rate is not None and binding.get('execution_commission_read') is None
+            and not (rule_probe and binding.get('mode') == 'DRYRUN')):
         raise ValueError('dynamic_commission_override_without_signed_policy')
     fee = (decimal(fee_rate) if fee_rate is not None else
            max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))for kind in ('maker','taker')))

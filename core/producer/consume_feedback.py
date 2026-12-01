@@ -1820,11 +1820,12 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package, 
         return dict(status='NOT_REGISTERED',reason='EXISTING_OUTBOX_NOT_RETROACTIVE',reused=True)
     if manifest['strategy_class']=='QFFrozenReturnCostProbe':
         import generated_return_replay as replay
-        if shadow_arm is not None:
-            raise ValueError('return_replay_single_registered_paper_required')
         declared = S.now()
         ref = S.load(deployment)['generated_return_replay_ref']
         frozen = replay.fields(root,identity,ref,declared)
+        replay.check_signing_arm(shadow_arm, package, frozen['engine'])
+        if shadow_arm is not None:
+            frozen['shadow_arm'] = shadow_arm
         if replay._utc(declared)>=replay._utc(frozen['sampling']['end']):
             raise ValueError('return_replay_sampling_window_expired')
         rule=dict(identity,**{k:v for k,v in frozen.items() if k not in identity},

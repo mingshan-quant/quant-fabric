@@ -10,7 +10,7 @@ import json
 import re
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
-from producer.cost_quote_window_v2 import QuoteError, cost_probe_window
+from producer.cost_quote_window_v2 import QuoteError, cost_probe_window, registered_probe_engine
 
 
 _PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
@@ -256,7 +256,13 @@ def probe_plan(raw):
     plan = strict_json(raw)
     fields = {'schema', 'experiment_id', 'origin_trial_record_id', 'prereg_sha256', 'authorization_source',
               'candidate_sha256', 'pairs', 'entry_sizing', 'purpose', 'start', 'end'}
-    _need(isinstance(plan, dict) and set(plan) == fields and plan['schema'] == 'qf.live.cost-probe-plan.v1'
+    _need(isinstance(plan, dict), 'live_probe_plan_binding')
+    if plan.get('schema') == 'qf.live.cost-probe-plan.v2':
+        fields.add('engine')
+        _need(plan.get('engine') == '2026.11', 'live_probe_engine_binding')
+    else:
+        _need(plan.get('schema') == 'qf.live.cost-probe-plan.v1', 'live_probe_plan_binding')
+    _need(set(plan) == fields
           and plan['purpose'] == PROBE and plan['entry_sizing'] == 'VENUE_MINIMUM'
           and all(_digest(plan[k]) for k in ('candidate_sha256', 'prereg_sha256', 'origin_trial_record_id'))
           and isinstance(plan['experiment_id'], str) and bool(plan['experiment_id'])
@@ -266,6 +272,41 @@ def probe_plan(raw):
           and len(set(plan['pairs'])) == len(plan['pairs']) and utc(plan['start']) < utc(plan['end']),
           'live_probe_plan_binding')
     return plan
+
+
+def verify_probe_paper_engine(plan, row, freeze, config):
+    """Check the Root-held paper originals before sealing a versioned probe plan."""
+    from executor.account_native_client import MINI_PAPER_ENGINES
+
+    trial = row['result']
+    body = {k: v for k, v in row.items() if k != 'record_id'}
+    origin = sha256(json.dumps(body, sort_keys=True, allow_nan=False).encode())
+    _need(row.get('classification') == 'FREQAI_EXPERIMENT'
+          and trial.get('classification') == 'FORWARD_PREREGISTRATION'
+          and row.get('record_id') == origin == plan['origin_trial_record_id']
+          and row.get('experiment_id') == trial.get('experiment_id') == plan['experiment_id']
+          and trial.get('purpose') == PROBE and trial.get('economic_qualification') == 'NOT_GRANTED',
+          'live_probe_candidate_binding')
+    parent = trial['parent_paper']
+    transition = freeze.get('engine_transition', {})
+    engine = plan['engine']
+    try:
+        start, end = cost_probe_window(trial, plan['authorization_source'])
+        registered_engine = registered_probe_engine(trial)
+    except QuoteError as exc:
+        raise ContractError(str(exc)) from exc
+    _need(registered_engine == engine
+          and trial.get('family') == 'GENERATED_PAST_RETURN_1H'
+          and parent.get('schema') == freeze.get('schema') == 'generated_return_forward/v2'
+          and transition.get('engine') == engine and transition.get('image') == MINI_PAPER_ENGINES[engine]['image']
+          and transition.get('scope') == 'NEW_INDEPENDENT_NATIVE_BOOK' and _digest(transition.get('predecessor_freeze'))
+          and config.get('dry_run') is True and freeze['execution'].get('dry_run') is True
+          and config['qf_return_paper']['freeze_sha256'] == parent['freeze_sha256']
+          and freeze['strategy_sha256'] == parent['strategy_sha256']
+          and config['exchange']['pair_whitelist'] == trial['pairs'] == plan['pairs']
+          and utc(freeze['frozen_at']) <= utc(trial['at']) < start
+          and utc(freeze['forward_start']) <= start <= utc(plan['start']) < utc(plan['end']) <= end
+          and end <= utc(freeze['observation_end']), 'live_probe_paper_engine_original')
 
 
 def verified_probe_candidate(files, plan, prereg, signed_at, registered_at):
@@ -280,6 +321,8 @@ def verified_probe_candidate(files, plan, prereg, signed_at, registered_at):
           and row['result'].get('classification') == 'FORWARD_PREREGISTRATION', 'live_probe_candidate_binding')
     try:
         start, end = cost_probe_window(row['result'], plan['authorization_source'])
+        _need(registered_probe_engine(row['result']) == plan.get('engine', _LEGACY_HOLDOUT_ENGINE),
+              'live_probe_engine_binding')
     except QuoteError as error:
         raise ContractError(str(error)) from error
     body = {k:v for k,v in row.items() if k != 'record_id'}
@@ -411,7 +454,6 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
                                                     exposure_raw=exposure_raw),
               'live_holdout_decision_changed')
     elif kind == PROBE:
-        _need(evidence.get('freqtrade_version') == _LEGACY_HOLDOUT_ENGINE, 'live_probe_engine_binding')
         _need(type(decision) is dict and set(decision) == {'experiment_id'}
               and type(decision['experiment_id']) is str and bool(decision['experiment_id'])
               and evidence.get('qualification') == PROBE
@@ -420,6 +462,13 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
               'live_first_entry_probe_scope')
         _need(probe is not None and signed_at is not None, 'live_probe_original_missing')
         plan, prereg, binding = probe
+        engine = plan.get('engine', _LEGACY_HOLDOUT_ENGINE)
+        _need(evidence.get('freqtrade_version') == engine, 'live_probe_engine_binding')
+        if 'engine' in plan:
+            _need(policy.get('algorithm') == RULE_PROBE
+                  and engine == record.get('freqtrade_version_required')
+                  and engine == record['account_gate_scope'].get('freqtrade_version_required'),
+                  'live_probe_execution_engine_binding')
         _need(receipt['original_sha256'] == binding['plan_sha256'] and decision['experiment_id'] == plan['experiment_id']
               and utc(receipt['valid_until']) <= utc(plan['end']), 'live_probe_receipt_scope')
         verified_probe_candidate(files, plan, prereg, signed_at, utc(binding['registered_at']))

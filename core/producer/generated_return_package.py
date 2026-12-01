@@ -240,6 +240,10 @@ def _admission_end(sampling, fee, policy):
 def verify_financial_evidence(root, deployment, validation, original, *, at):
     """Recompute the registered paper risk scope; an empty snapshot alone cannot establish window risk."""
     row, originals, _ = R.originals_for(root,deployment['generated_return_replay_ref'])
+    engine = G.registered_probe_engine(row['result'])
+    engine_binding = None if engine == E.LEGACY_CAPTURE_ENGINE else dict(capture=engine, reader_sdk=engine)
+    E._need(validation.get('paper_engine') == engine_binding and deployment.get('freqtrade_version') == engine,
+            'return_prepare_registered_engine')
     cfg=json.loads(originals['config.json'])
     fee=deployment['execution_fee_quote']
     ref=dict(path=fee['source_ref'],sha256=fee['sha256'])
@@ -294,16 +298,33 @@ def checkpoint_id(version, registration_sha, rendered_sha, commission_scope, ris
     return S.digest([G.STRATEGY_CLASS, version, registration_sha, rendered_sha, commission_scope, risk_sha])
 
 
-def _require_absent_delivery(root, package):
+def _require_absent_delivery(root, package, *, pending_checkpoint=None):
     """An interrupted signing transaction or a preserved outbox attempt keeps its identity."""
     package_dir = C._safe(root, 'packages/' + package)
     archive = package_dir.with_suffix('.zip')
+    shadow = C._safe(root, f'freeze/forward_signing/{package}.json')
     for path in (package_dir, archive, archive.with_suffix('.zip.part'),
-                 C._safe(root, f'outbox/{package}.queued'), C._safe(root, f'freeze/forward_signing/{package}.json')):
+                 C._safe(root, f'outbox/{package}.queued'), shadow):
         try:
             path.lstat()
         except FileNotFoundError:
             continue
+        if path == shadow and pending_checkpoint and pending_checkpoint.is_file():
+            import pack_new
+            request = pack_new._shadow_signing_record(shadow)
+            manifest = request['unsigned_manifest']
+            record = S.load(pending_checkpoint)
+            frozen = record['publish_kwargs']
+            sources = frozen['outbox_metadata']['source_refs']
+            if (request['shadow_arm'] is None and frozen['package_id'] == package
+                    and record['body_sha256'] == S.digest({k:v for k,v in record.items() if k != 'body_sha256'})
+                    and manifest.get('test') is True and manifest.get('strategy_class') == G.STRATEGY_CLASS
+                    and all(manifest.get(k) == frozen[k] for k in ('strategy_class','producer_id','package_version'))
+                    and set(sources) == set(pack_new.FILES)
+                    and manifest.get('files') == {k:{f:ref[f] for f in ('bytes','sha256')} for k,ref in sources.items()}):
+                # No arm was persisted, so publish_frozen could not yet have called sign().
+                # It rechecks the entire unsigned manifest before looking up the original Root arm.
+                continue
         raise E.MissingOriginal('return_prepare_original_delivery_inspect')
 
     # publish_frozen stages signed bytes in packages/<id>.<random> before its rename.
@@ -354,7 +375,8 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
     with S.lock(root/'state/.core-pack.lock',wait=False):
         native_manifest=root/'packages'/package/'manifest.json'
         if recover_only and not native_manifest.is_file():
-            _require_absent_delivery(root, package)
+            pending_checkpoint = marker if G.registered_probe_engine(json.loads(registration)['result']) == '2026.11' else None
+            _require_absent_delivery(root, package, pending_checkpoint=pending_checkpoint)
             if not marker.is_file():
                 E._need(not directory.exists(), 'return_prepare_frozen_marker_missing')
                 return None
@@ -432,9 +454,12 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                                 execution_probe=probe,comparison_checks=checks,net_after_cost_positive='UNKNOWN',
                                 beats_same_input_rule_baseline='UNKNOWN',completed_paper_rounds=closed,paper_drawdown_fraction=window['drawdown_fraction'],paper_risk_window=window,
                                 paper_drawdown_limit=str(limit) if isinstance(limit, Decimal) else limit, paper_drawdown_policy_sha256=S.digest(risk))
+                engine = G.registered_probe_engine(trial)
+                if engine != E.LEGACY_CAPTURE_ENGINE:
+                    validation['paper_engine'] = dict(capture=engine, reader_sdk=engine)
                 valid_ref=document('validation.json',validation)
                 deployment=dict(identity,producer_id=producer,checkpoint_id=checkpoint,not_after=end,
-                    strategy_class=G.STRATEGY_CLASS,timeframe='1h',freqtrade_version='2026.10',source_refs=payload,
+                    strategy_class=G.STRATEGY_CLASS,timeframe='1h',freqtrade_version=engine,source_refs=payload,
                     generated_return_replay_ref=inputs['generated_return_replay_ref'],execution_commission_read=bound_fee_policy,
                     registered_probe_plan_ref=staged('probe-plan.json',plan_raw),prereg_ref=prereg,
                     execution_fee_quote=fee,risk_policy_ref=staged('risk.json',risk),
@@ -445,7 +470,7 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                 dep_ref=document('deployment.json',deployment)
                 refs=dict(prereg_ref=prereg,validation_ref=valid_ref,deployment_ref=dep_ref)
                 files['evidence.json']=S.canonical(dict(identity,decision='TEST',qualification=E.PROBE_KIND,formal_qualification='NOT_GRANTED',
-                    freqtrade_version='2026.10',timeframe='1h',trade_count=closed,profit='UNKNOWN',max_drawdown='UNKNOWN',
+                    freqtrade_version=engine,timeframe='1h',trade_count=closed,profit='UNKNOWN',max_drawdown='UNKNOWN',
                     double_cost='UNKNOWN',walk_forward='UNKNOWN',lookahead='UNKNOWN',recursive='UNKNOWN',
                     fee_basis=fee['sha256'],funding_basis='UNKNOWN',data_interval='NO_FILLED_SAMPLE' if closed==0 else 'PAPER_ORIGINALS_ONLY',
                     data_sha256=inputs['paper_originals']['strategies/FORWARD.json'],generated_at=now,

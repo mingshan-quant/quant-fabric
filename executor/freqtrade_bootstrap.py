@@ -952,6 +952,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         receipt.update(runtime_identity)
         if mini_paper and binding.get('paper_commission') is not None:
             receipt['paper_commission_sha256'] = h(binding['paper_commission'])
+            if 'paper_rule' in binding:
+                if (bot._qf_paper_fees.policy != binding['paper_rule_commission']
+                        or bot.strategy.timeframe != binding['paper_rule']['registered_rule']['settings']['timeframe']
+                        or set(bot.strategy._pairs) != set(binding['pairs'])):
+                    raise RuntimeError('loaded_paper_rule_mismatch')
+                receipt['paper_rule_sha256'] = h(binding['paper_rule'])
+                receipt['paper_rule_commission_sha256'] = h(bot._qf_paper_fees.policy)
         if commission_reader:receipt['runtime_current_commission_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}

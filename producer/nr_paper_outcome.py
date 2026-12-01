@@ -41,6 +41,17 @@ def _paper_fee_originals(root, record, execution, plan_sha256, pair):
     request, = execution['entry_request_evidence']['requests']
     _need((planning['order_id'],planning['request_sha256']) ==
           (request['order_id'],request['body_sha256']), 'fee_request')
+    if 'paper_rule' in record:
+        # Preserve which strategy and plan this hourly, simulated tariff belongs to.
+        body = json.loads(request['body'])
+        registered = record['paper_rule']
+        _need(record['paper_rule_commission']['plan_sha256'] == registered['plan_sha256'] and
+              set(planning['decisions']) == set(registered['registered_rule']['pairs']) and
+              all(row['signal_at'] == planning['decisions'][pair]['signal_at'] for row in planning['decisions'].values())
+              and _time(planning['decisions'][pair]['signal_at']) == _time(body['signal_at'])
+              and body['position_plan']['policy']['rule_probe'] == dict(
+                  plan_sha256=registered['plan_sha256'], strategy_sha256=record['strategy_sha256']),
+              'registered_rule_fee_request')
     raw = planning.pop('source_raw')
     sources = {core.digest(raw.encode()):raw}
     fills = {}

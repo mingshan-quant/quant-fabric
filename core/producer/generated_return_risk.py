@@ -9,7 +9,7 @@ import re
 
 from producer import forward_paper_eligibility as E
 from producer.contract_v1 import strict_json
-from producer.node_runtime_v1 import LOCAL_IMAGE
+from producer.generated_return_probe import original_paper_engine
 from producer.paper_account_snapshot import drawdown_bound, native_profit
 import generated_return_replay as R
 import supply_core as S
@@ -147,6 +147,7 @@ def retained_book_bound(raws, *, config, freeze, trades, orders, prepared_at):
     A complete native book can contain trades. Unmatched initial/replacement
     attempts, missing marks/settlements or unavailable lifecycle evidence stay unknown.
     """
+    engine, image = original_paper_engine(freeze)
     start_read, initial, observation = (json.loads(raws[k]) for k in ('start','initial','observation'))
     c = observation['container']
     log = raws['log']
@@ -154,7 +155,7 @@ def retained_book_bound(raws, *, config, freeze, trades, orders, prepared_at):
     start, prepared, cutoff = map(R._utc,(freeze['forward_start'],prepared_at,observation['checked_until']))
     E._need(start_read.get('returncode')==0 and start_read['container']==c['id']
             and re.fullmatch('[0-9a-f]{64}',c['id'])
-            and start_read['image']==c['image']==LOCAL_IMAGE.split('@')[1]
+            and start_read['image']==c['image']==image.split('@')[1]
             and start_read['config']==str(base/'config.json') and start_read['freeze_sha256']==config['qf_return_paper']['freeze_sha256']
             and initial['frozen_id']==start_read['freeze_sha256'] and initial['cfg_sha256']==start_read['config_sha256']
             and initial['backup_ref']==base.name and initial['valid_from']==start_read['start']==freeze['forward_start']
@@ -178,7 +179,7 @@ def retained_book_bound(raws, *, config, freeze, trades, orders, prepared_at):
         timed.append((R._utc(stamp),body))
     E._need(timed[0][0]==R._utc(observation['first']) and timed[-1][0]==R._utc(observation['last'])
             and R._utc(c['started'])<=timed[0][0]<=R._utc(initial['observed']) and timed[-1][0]<=cutoff
-            and 'freqtrade 2026.10' in timed[0][1]
+            and re.search(r'\bfreqtrade ' + re.escape(engine) + r'(?![\w.-])', timed[0][1])
             and all(t<=cutoff for t,_ in timed) and c['created']<=c['started'],
             'return_prepare_lifecycle_log_coverage')
     beats=[t for t,line in timed if 'freqtrade.worker - INFO - Bot heartbeat' in line and 'RUNNING' in line]

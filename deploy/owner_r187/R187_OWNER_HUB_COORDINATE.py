@@ -15,7 +15,7 @@ INPUT_TIMEOUT_SECONDS=600
 PUBLICATION_RECOVERY_RESERVE_SECONDS=30
 CURRENT_PREDECESSOR_PLAN_SHA256=None
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': 'f91be9b3d16aac38fc76aa04bca207bf1db6ae2bc5c2e6b8fd872027eb09d0c6'}
+HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': '9d863b7bc64a244a7599849b0495048a423d725e8ce92884c5360367fbca40b9'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -48,7 +48,7 @@ def current_predecessor_plan(g):
         'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
         'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
     pair_key = 'required_execution_commission_pairs'
-    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256'}
+    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256','expected_probe_plan_sha256'}
          and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1','CURRENT_PREDECESSOR_PLAN_CONTRACT')
     if 'standby_manifest_sha256'in plan:
         pin=plan['standby_manifest_sha256']
@@ -63,6 +63,10 @@ def current_predecessor_plan(g):
              and len(set(required_pairs)) == len(required_pairs)
              and type(covered_pairs) is list and all(type(pair) is str for pair in covered_pairs)
              and set(required_pairs) <= set(covered_pairs), 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS')
+    if 'expected_probe_plan_sha256' in plan:
+        pin=plan['expected_probe_plan_sha256']
+        need(type(pin) is str and re.fullmatch('[0-9a-f]{64}',pin) and pair_key in plan,
+             'CURRENT_PLAN_REGISTERED_PROBE_REQUIRED')
     for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
         need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
     return plan
@@ -175,15 +179,54 @@ def receiver_source(p0):
     return commit
 
 
+def check_probe_transition(p0,old,policy,pin):
+    """Read the independently registered v2 plan before touching the predecessor."""
+    from executor.native_prepare_profile import validate_execution_profile
+    from executor.live_first_entry_v1 import PROBE
+    from executor.position_policy import MINIMUM_ENTRY_SIZING, RULE_PROBE
+    from producer.contract_v1 import canonical
+
+    profile=p0['profile']
+    prior=p0['oldscope']
+    m=p0['m']
+    need('receiver_source_commit' in m and m.get('uninitialized_predecessor') is None
+         and p0['D']['validate_policy'](old)['algorithm']=='FORECAST_HORIZON_EXPOSURE_V1'
+         and policy['algorithm']==RULE_PROBE and policy['rule_probe']['plan_sha256']==pin
+         and prior.get('entry_sizing')==profile.get('entry_sizing')==MINIMUM_ENTRY_SIZING
+         and profile.get('environment')==prior.get('environment')=='LIVE'
+         and all(profile.get(k)==prior[k] for k in ('exchange','account_id','credentials_identity',
+                 'credentials_file','live_switch_file'))
+         and all(policy[k]==old[k] for k in old if k not in ('algorithm','horizon_minutes','prediction_column')),
+         'REGISTERED_PROBE_POLICY_TRANSITION_CHANGED')
+    validate_execution_profile(profile['execution_profile'],version='2026.11')
+    # This existing reader checks the Root registration, independent authority, paper,
+    # plan hash and current window. A signed package cannot provide its own plan.
+    plan,_,binding=p0['consumer']._probe_originals(pin,datetime.now(timezone.utc))
+    pairs=m['required_execution_commission_pairs']
+    need(plan['schema']=='qf.live.cost-probe-plan.v2' and plan['engine']=='2026.11'
+         and plan['purpose']==PROBE and plan['entry_sizing']==MINIMUM_ENTRY_SIZING
+         and plan['pairs']==pairs and binding['plan_sha256']==pin,
+         'REGISTERED_PROBE_ORIGINAL_CHANGED')
+    # Compare the canonical three inputs from this specific registered 1h rule
+    # before the publisher signs. Actual signed bytes are rechecked at preparation.
+    fragment=dict(pairs=pairs,timeframe='1h',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE')
+    members={'strategy.py':policy['rule_probe']['strategy_sha256'],'params.json':sha(b'{}\n'),
+             'config_fragment.json':sha(canonical(fragment))}
+    need(plan['candidate_sha256']==sha(canonical(members)),'REGISTERED_PROBE_CANDIDATE_CHANGED')
+
+
 def check_target(g,p0):
     fixed=target(p0)
     for key in ('source_commit','tag','release','manifest_sha256','profile_sha256'):
         need(p0['m'][key]==fixed[key],'FIXED_CANDIDATE_META_CHANGED')
     policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
     old=p0['D']['policy_for'](p0['oldscope'])
-    need(policy==(old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy'])
-         and p0['profile']['source_commit']==fixed['source_commit'],
-         'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
+    need(p0['profile']['source_commit']==fixed['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
+    if 'expected_probe_plan_sha256' in p0['m']:
+        check_probe_transition(p0,old,policy,p0['m']['expected_probe_plan_sha256'])
+    else:
+        expected=old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy']
+        need(policy==expected,'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
     standby_manifest,standby=verify_standby(g,fixed,p0['manifest'],p0['profile'])
     need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
          'PARKED_FINANCIAL_POLICY_CHANGED')
@@ -827,7 +870,7 @@ def exact_receipt(g,p0,packet,*,record=True):
              and set(pairs)<=set(fee['obtained_pairs']),'CURRENT_RECEIPT_RUNTIME_QUOTE_BINDING')
         p0['receipt_commission_policy']=policy
         proof.update(verified_at=received.isoformat(),execution_fee_basis=fee['sha256'],
-                     historical_quote_expired=now>=expiry,runtime_commission='ROOT_CURRENT_V1')
+                     historical_quote_expired=now>=expiry,runtime_commission=policy['mode'])
     if record:g['event'](WORK,'R187_EXACT_PUBLICATION_RECEIVED',
                          dict(packet,producer_id=manifest['producer_id'],**proof))
     return manifest
@@ -849,6 +892,8 @@ def prepare_exact(g,packet,*,p0=None):
         extra['commission_source']=p0['m']['commission_source']
     if p0 is not None and 'required_execution_commission_pairs'in p0['m']:
         extra['required_execution_commission_pairs']=p0['m']['required_execution_commission_pairs']
+    if p0 is not None and 'expected_probe_plan_sha256'in p0['m']:
+        extra['expected_probe_plan_sha256']=p0['m']['expected_probe_plan_sha256']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')

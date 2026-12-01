@@ -10,7 +10,7 @@ import re
 import sqlite3
 
 from executor.account_native_client import h, read_fixed_bytes
-from executor.current_commission import quotes, read_policy
+from executor.current_commission import REGISTERED_RULE_FEES, check_paper_rule_quote, quotes, read_policy
 from producer.nr_paper_process import _need, _raw, _time, core, research
 
 
@@ -71,8 +71,10 @@ class PaperFees:
         raw = self.current()
         at = _now()
         quote, _ = _rates(raw, self.policy, pair, at)
+        deadline = (self.policy['plan_valid_until'] if self.policy['mode'] == REGISTERED_RULE_FEES
+                    else self.policy['model_valid_until'][pair])
         _need(position.get('paper_fee_source_sha256') == quote['source_sha256']
-              and _time(at) < min(_time(self.binding['expires_at']), _time(self.policy['model_valid_until'][pair])),
+              and _time(at) < min(_time(self.binding['expires_at']), _time(quote['valid_until']), _time(deadline)),
               'paper_fee_plan_changed')
 
     @contextmanager
@@ -151,6 +153,28 @@ class PaperFees:
         exchange.add_dry_order_fee = filled
         strategy = bot.strategy
         populate = strategy.populate_entry_trend
+        def rule_entry(frame, metadata):
+            result = populate(frame, metadata)
+            if result.empty:
+                return result
+            pair, at = metadata['pair'], _now()
+            last = result.index[-1]
+            result['qf_commission_quote_json'] = ''
+            result['qf_commission_quote_status'] = ''
+            try:
+                _need(strategy.timeframe == '1h', 'paper_rule_timeframe')
+                closed = (result.iloc[-1]['date'] + timedelta(hours=1)).isoformat().replace('+00:00', 'Z')
+                packet = self.current()
+                quote, _ = _rates(packet, self.policy, pair, at)
+                marker = dict(quote, decided_at=at)
+                _need(packet == self.current(), 'paper_fee_rule_changed')
+                check_paper_rule_quote(self.binding, marker, pair, closed, now=_now())
+                result.at[last, 'qf_commission_quote_json'] = json.dumps(marker, sort_keys=True)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, ArithmeticError, RecursionError) as error:
+                result.loc[last, ['enter_long', 'enter_short']] = 0
+                result.at[last, 'qf_commission_quote_status'] = 'paper_fee_rule_unavailable:' + type(error).__name__
+            return result
+
         def entry(frame, metadata):
             saved = strategy.commission_observations
             pair = metadata['pair']
@@ -170,7 +194,12 @@ class PaperFees:
                 return result
             finally:
                 strategy.commission_observations = saved
-        strategy.populate_entry_trend = entry
+        if self.policy['mode'] == REGISTERED_RULE_FEES:
+            _need(self.policy == self.binding.get('paper_rule_commission') and 'paper_rule' in self.binding,
+                  'paper_rule_fee_binding')
+            strategy.populate_entry_trend = rule_entry
+        else:
+            strategy.populate_entry_trend = entry
         bot._qf_paper_fees = self
 
 
@@ -197,12 +226,74 @@ def _registered_sources(state_root, binding):
           and receipt['input_dir'] == str(folder) and receipt['package_sha256'] == binding['package_sha256']
           and receipt['run_id'] == binding['run_id'],
           'paper_fee_stage')
-    policy = read_policy(json.loads(public)['execution_commission_read'], pairs=binding['pairs'])
+    config = json.loads(public)
+    policy = read_policy(config['execution_commission_read'], pairs=binding['pairs'])
+    if policy['mode'] == REGISTERED_RULE_FEES:
+        _need(config.get('paper_rule') == binding.get('paper_rule') and policy == binding.get('paper_rule_commission'),
+              'paper_rule_fee_binding')
     _need(policy['account_scope'][:2] == ['LIVE','binance'], 'paper_fee_source_scope')
     return state, policy, receipt
 
 
-def decision_rows(raw, policy, opportunities, flags):
+def registered_rule_contexts(bot, binding, raw, policy, now):
+    """Freeze the actual hourly decision inputs, including no-signal peers, before order creation."""
+    from executor.position_policy import _rule_probe_signal
+    rule = binding['paper_rule']['registered_rule']
+    _need(bot.strategy.timeframe == rule['settings']['timeframe'] == '1h'
+          and policy == binding.get('paper_rule_commission') and policy['mode'] == REGISTERED_RULE_FEES,
+          'paper_rule_frames')
+    rows, flags = {}, {}
+    for pair in rule['pairs']:
+        frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+        _need(frame is not None and not frame.empty, 'paper_rule_frame_missing')
+        frame = frame.tail(rule['settings']['startup_candle_count'])
+        last = frame.iloc[-1]
+        closed = last['date'] + timedelta(hours=1)
+        signal = closed.isoformat().replace('+00:00', 'Z')
+        observation = _rule_probe_signal(frame, rule, closed)
+        marker = json.loads(last['qf_commission_quote_json'])
+        check_paper_rule_quote(binding, marker, pair, signal, now=now)
+        expected, _ = _rates(raw, policy, pair, marker['decided_at'])
+        _need(marker == dict(expected, decided_at=marker['decided_at']), 'paper_rule_fee_changed')
+        flags[pair] = [int(observation is not None), 0]
+        context = dict(schema='qf.paper.registered-return-context/1', pair=pair, plan_sha256=policy['plan_sha256'],
+                       first_candle_at=frame.iloc[0]['date'].isoformat().replace('+00:00', 'Z'),
+                       candle_closed_at=signal, entry_side='long' if observation is not None else None,
+                       closed_return=str(last['closed_return']), observation=observation, quote=marker,
+                       # Only the closes actually available to the delayed rule affect its calculation.
+                       decision_closes=[str(float(v)) for v in frame['close'].iloc[:-rule['delay_hours']]])
+        rows[pair] = json.dumps(context, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    _need(len({json.loads(text)['candle_closed_at'] for text in rows.values()}) == 1, 'paper_rule_frame_clocks')
+    return rows, flags
+
+
+def _rule_decision_rows(raw, policy, opportunities, flags, binding):
+    rule = binding['paper_rule']['registered_rule']
+    _need(binding.get('paper_rule_commission') == policy
+          and set(opportunities) == set(flags) == set(rule['pairs']) == set(policy['pairs']), 'paper_rule_fee_inputs')
+    decisions = {}
+    for pair, text in opportunities.items():
+        ctx = json.loads(text)
+        signal = ctx['candle_closed_at']
+        marker = ctx['quote']
+        check_paper_rule_quote(binding, marker, pair, signal, now=marker['decided_at'])
+        quote, _ = _rates(raw, policy, pair, marker['decided_at'])
+        side = ctx['entry_side']
+        _need(ctx['schema'] == 'qf.paper.registered-return-context/1' and ctx['pair'] == pair
+              and ctx['plan_sha256'] == policy['plan_sha256'] and rule['settings']['timeframe'] == '1h'
+              and _time(ctx['first_candle_at']) + timedelta(hours=rule['settings']['startup_candle_count']) == _time(signal)
+              and len(ctx['decision_closes']) == rule['settings']['startup_candle_count'] - rule['delay_hours']
+              and side in ('long',None) and (ctx['observation'] is not None) == (side == 'long')
+              and flags[pair] == [int(side == 'long'),0] and marker == dict(quote,decided_at=marker['decided_at']),
+              'paper_rule_fee_decision')
+        decisions[pair] = dict(flags=flags[pair], analysis_sha256=core.digest(text.encode()), signal_at=signal, quote=marker)
+    _need(len({r['signal_at'] for r in decisions.values()}) == 1, 'paper_fee_decision_slot')
+    return decisions
+
+
+def decision_rows(raw, policy, opportunities, flags, *, binding=None):
+    if policy['mode'] == REGISTERED_RULE_FEES:
+        return _rule_decision_rows(raw, policy, opportunities, flags, binding)
     result = {}
     _need(set(opportunities) == set(flags) == set(policy['model_valid_until']), 'paper_fee_decision_inputs')
     for pair, text in opportunities.items():
@@ -234,12 +325,17 @@ def read_paper_plan_fees(state_root, binding, *, plan_sha256):
           'paper_fee_plan')
     position = plan['position_plan']
     raw = _raw(_source_path(state, position['paper_fee_source_sha256']), 50000)
-    decisions = decision_rows(raw, policy, plan['opportunities'], plan['opportunity_flags'])
+    decisions = decision_rows(raw, policy, plan['opportunities'], plan['opportunity_flags'], binding=binding)
     _need(core.digest(raw) == position['paper_fee_source_sha256'] and core.digest(decisions) == position['paper_fee_decisions_sha256']
           and Decimal(decisions[plan['pair']]['quote']['fee_rate']) == Decimal(plan['order_plan']['fee_rate'])
           and all(_time(row['quote']['decided_at']) < min(_time(receipt['expires_at']),
                   _time(row['signal_at'])+timedelta(seconds=binding['account_gate_scope']['signal_ttl_seconds']))
                   for row in decisions.values()), 'paper_fee_decision')
+    if policy['mode'] == REGISTERED_RULE_FEES:
+        contexts = {p: json.loads(t) for p, t in plan['opportunities'].items()}
+        _need(position['signal_inputs'] == {p: ctx['observation'] for p, ctx in contexts.items()
+                                           if ctx['observation'] is not None},
+              'paper_rule_plan_frames_changed')
     db = state/'entry_attempts.sqlite3'
     _need(db.resolve() == db and db.stat().st_nlink == 1, 'paper_fee_database')
     slot = decisions[plan['pair']]['signal_at']

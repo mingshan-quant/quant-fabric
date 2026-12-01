@@ -3,9 +3,50 @@ from pathlib import Path
 import re
 FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
+def prepare_registered_probe(consumer,digest,profile,*,original_pin,signed_files,required_pairs,
+                             expected_old,config_path,config_bytes,profile_pin,now):
+    """Caller holds the existing selection lock; no selected configuration or engine is changed."""
+    import json
+    from producer.contract_v1 import sha256
+    from executor.intake_v1 import _json_data
+    from executor.position_policy import MINIMUM_ENTRY_SIZING, RULE_PROBE, policy_for, validate_policy
+    from executor.live_first_entry_v1 import PROBE
+
+    from executor.native_prepare_profile import protected
+
+    raw=protected(profile,owner=consumer.db.stat().st_uid,maximum=16384)
+    if sha256(raw)!=profile_pin:
+        raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_PROFILE_CHANGED')
+    cfg=json.loads(raw)
+    policy=validate_policy(policy_for(cfg))
+    version=_json_data(signed_files['evidence.json']).get('freqtrade_version')
+    if (version!='2026.11' or cfg.get('entry_sizing')!=MINIMUM_ENTRY_SIZING
+            or cfg.get('environment')!='LIVE' or policy['algorithm']!=RULE_PROBE
+            or policy['rule_probe']!={'strategy_sha256':sha256(signed_files['strategy.py']),'plan_sha256':original_pin}):
+        raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_BINDING')
+    # Recheck the same predecessor after acquiring the selection lock and before publishing a receipt.
+    with consumer.connect() as conn:
+        old=conn.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?',(expected_old[0],)).fetchone()
+        existing=conn.execute('SELECT 1 FROM runs WHERE digest=?',(digest,)).fetchone()
+    if (old!=expected_old or existing or config_path.read_bytes()!=config_bytes):
+        raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_PREDECESSOR_CHANGED')
+    plan,_,_=consumer._probe_originals(original_pin,now)
+    if (plan['schema']!='qf.live.cost-probe-plan.v2' or plan['engine']!=version or plan['pairs']!=required_pairs
+            or plan['purpose']!=PROBE or plan['entry_sizing']!=MINIMUM_ENTRY_SIZING):
+        raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_PLAN')
+    receipt=consumer.publish_live_probe(digest,profile,now=now,plan_sha256=original_pin)
+    record=consumer.prepare(digest,now=now,native_profile=profile,execution_mode='LIVE')
+    admission=record['live_entry_admission']
+    if (record.get('native_profile_sha256')!=profile_pin or admission['kind']!=PROBE
+            or admission['receipt_sha256']!=receipt or admission.get('original_sha256')!=original_pin):
+        raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_RECEIPT_CHANGED')
+    return receipt,record
+
+
 def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None,
                              commission_source=None, expected_renewal_original_sha256=None,
-                             required_execution_commission_pairs=None, expected_archive_sha256=None):
+                             required_execution_commission_pairs=None, expected_archive_sha256=None,
+                             expected_probe_plan_sha256=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
     if target is None:
         assert predecessor is None and current is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
@@ -88,7 +129,20 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     elif predecessor is None:
         assert signed_pairs == ['ETH/USDT:USDT', 'SOL/USDT:USDT'], 'EXACT_PREPARE_PAIRS_CHANGED'
     renewal_receipt_sha256 = None
-    if expected_renewal_original_sha256 is not None:
+    probe_receipt_sha256 = None
+    if expected_probe_plan_sha256 is not None:
+        # This pin is bound by the fixed predecessor plan, never supplied by the archive.
+        from executor.live_selection_v1 import selection_lock
+        if (not isinstance(expected_probe_plan_sha256,str) or not re.fullmatch('[0-9a-f]{64}',expected_probe_plan_sha256)
+                or expected_renewal_original_sha256 is not None or current is None or existing is not None
+                or target is None or required is None):
+            raise RuntimeError('EXACT_REGISTERED_RULE_PROBE_REQUIRED')
+        with selection_lock(Path('/opt/quant-fabric')):
+            probe_receipt_sha256,record=prepare_registered_probe(consumer,PINS['package'],profile,
+                original_pin=expected_probe_plan_sha256,signed_files=signed_files,required_pairs=required,
+                expected_old=old,config_path=cfgpath,config_bytes=before,profile_pin=PINS['profile'],
+                now=datetime.datetime.now(datetime.timezone.utc))
+    elif expected_renewal_original_sha256 is not None:
         # Only the fixed Main caller may supply the separately captured original
         # digest. Never derive this argument from the incoming signed package.
         from executor.live_selection_v1 import selection_lock
@@ -132,6 +186,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         assert c.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?', (old[0],)).fetchone() == old
     assert cfgpath.read_bytes() == before and (not supervisor._inspect('qf-native-' + record['run_id'] + '.service'))
     result = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'state': 'UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED', 'source_commit': PINS['source'], 'work': str(work), 'package_sha256': PINS['package'], 'receipt_id': receipt, 'archive_sha256': archive_sha, 'producer_id': record['producer_id'], 'run_id': record['run_id'], 'record_sha256': hashlib.sha256(record_raw).hexdigest(), 'new_prepared_at': prepared_at, 'new_runtime_sha256': hashlib.sha256(raw).hexdigest(), 'new_state_image': {'bytes': st.st_size, 'dev': st.st_dev, 'inode': st.st_ino}, 'pairs': record['pairs'], 'profile_sha256': PINS['profile'], 'binding_source_commit': record['account_gate_scope']['source_commit'], 'selected_configuration_unchanged': True, 'old_run_unchanged': True, 'policy_adoption': False, 'record': record}
+    if probe_receipt_sha256 is not None:
+        result['probe_receipt_sha256']=probe_receipt_sha256
     if renewal_receipt_sha256 is not None:
         result['renewal_receipt_sha256'] = renewal_receipt_sha256
     p = work / 'PREPARATION_RESULT.json'

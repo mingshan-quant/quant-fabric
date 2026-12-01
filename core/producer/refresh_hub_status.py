@@ -826,6 +826,42 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
     return selected, None
 
 
+def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed):
+    """Bind one future-window registration to its own Host selection, never to a moving latest."""
+    from continuing_plan import _safe
+    kw = prepared['publish_kwargs']
+    meta = kw['outbox_metadata']
+    checkpoint = meta['checkpoint_id']
+    origin = meta['origin_trial_record_id']
+    if not all(isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)
+               for value in (prereg_sha, checkpoint, origin)):
+        raise ValueError('return_prepare_root_selection_identity')
+    directory = 'freeze/forward/return-'+checkpoint+'/'
+    marker = _safe(root,directory+'PREPARED.json')
+    ref = meta['deployment_ref']
+    if (ref['path'] != directory+'deployment.json' or S.file_hash(_safe(root,ref['path'])) != ref['sha256']
+            or kw['package_id'] != kw['producer_id']+'-forward-'+checkpoint[:32]
+            or meta['prereg_ref']['sha256'] != prereg_sha):
+        raise ValueError('return_prepare_root_selection_identity')
+    raw = marker.read_bytes()
+    body = json.loads(raw)
+    if (body.get('body_sha256') != S.digest({k:v for k,v in body.items() if k!='body_sha256'})
+            or body.get('publish_kwargs') != {k:v for k,v in kw.items() if k!='files'}):
+        raise ValueError('return_prepare_root_selection_checkpoint')
+    item = dict(selection_id=prereg_sha,origin_trial_record_id=origin,checkpoint_id=checkpoint,
+                package_id=kw['package_id'],prepared_sha256=S.digest(raw))
+    path = _safe(root, 'state/native_paper_selections/'+prereg_sha+'.json')
+    with S.lock(root/'state/.core-pack.lock'):
+        if os.path.lexists(path):
+            if S.load(path) != item:
+                raise ValueError('return_prepare_root_selection_changed')
+        elif signed:
+            raise ValueError('return_prepare_root_selection_missing')
+        else:
+            S.exclusive(path,S.canonical(item))
+    return item['prepared_sha256']
+
+
 def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shadow_provider=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
@@ -877,15 +913,19 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 return None
             recover_only = prepared['state']=='PREPARED_SIGNED_RECOVERY'
             if paper_engine == '2026.11' and marker is None:
-                if not recover_only:
+                if not recover_only and not generated_return:
                     report.update(state='NEEDS_EVIDENCE',missing=['native_forward_ft11_root_shadow_required'])
                     return None
-                # A signed original may be reopened without an active selector,
-                # but the packer must still require its original prospective arm.
-                from continuing_plan import _safe
-                deployment = _safe(root,kw['outbox_metadata']['deployment_ref']['path'])
-                _, raw_marker = P._raw(deployment.with_name('PREPARED.json'))
-                marker = S.digest(raw_marker)
+                # For generated returns the fixed checkpoint names the unsigned request.
+                # Both fresh and recovered signatures require its own Root paper arm.
+                if generated_return:
+                    marker = _fixed_return_paper_selection(root,prepared,
+                        inputs['generated_return_selection']['prereg_sha256'],signed=recover_only)
+                else:
+                    from continuing_plan import _safe
+                    deployment = _safe(root,kw['outbox_metadata']['deployment_ref']['path'])
+                    _, raw_marker = P._raw(deployment.with_name('PREPARED.json'))
+                    marker = S.digest(raw_marker)
             import pack_new,consume_feedback
             registration={}
             def before_outbox(directory, manifest, digest, *, shadow_arm=None):
@@ -905,7 +945,11 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 def check_shadow(raw_manifest, manifest_sha256):
                     arm = provider(raw_manifest, manifest_sha256)
                     if arm is not None:
-                        consume_feedback.validate_nr_shadow_arm(arm, pairs)
+                        if generated_return and paper_engine == '2026.11':
+                            from generated_return_replay import check_signing_arm
+                            check_signing_arm(arm, manifest_sha256, paper_engine)
+                        else:
+                            consume_feedback.validate_nr_shadow_arm(arm, pairs)
                     return arm
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
@@ -1394,17 +1438,18 @@ def _native_package_rows(root):
             return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
         refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
         prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
+        typed_return = row['strategy_class']=='QFFrozenReturnCostProbe'
         paper_engine = validation.get('paper_engine')
         if paper_engine is not None:
             if (paper_engine != dict(capture='2026.11', reader_sdk='2026.11')
-                    or checkpoint is None or validation.get('execution_probe') is not None):
+                    or checkpoint is None or (not typed_return and validation.get('execution_probe') is not None)):
                 raise ValueError('native_forward_package_paper_engine')
             engine = paper_engine['capture']
-        typed_return = row['strategy_class']=='QFFrozenReturnCostProbe'
         if typed_return:
             from generated_return_package import verify_financial_evidence
             from generated_return_replay import _utc
-            if (paper_engine is not None or prereg.get('result',{}).get('family')!='GENERATED_PAST_RETURN_1H'
+            from producer.cost_quote_window_v2 import registered_probe_engine
+            if (registered_probe_engine(prereg['result']) != engine or prereg.get('result',{}).get('family')!='GENERATED_PAST_RETURN_1H'
                     or not checkpoint
                     or checkpoint!=deployment.get('checkpoint_id') or row.get('not_after')!=deployment.get('not_after')
                     or deployment.get('producer_id')!=producer or validation.get('execution_probe') is None

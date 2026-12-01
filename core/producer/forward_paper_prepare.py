@@ -257,7 +257,8 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
 
 
 def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_probe,
-                                    strategy_class, package_version, commission_scope=None, risk_settings=None, refresh_quote=None):
+                                    strategy_class, package_version, commission_scope=None, risk_settings=None, refresh_quote=None,
+                                    paper_engine=E.LEGACY_CAPTURE_ENGINE):
     """Prepare the registered hourly rule from its own single paper and sampling scope."""
     from producer import generated_return_probe as rule
 
@@ -272,6 +273,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
     raw = bounded(selection['prereg_path'], 50000)
     E._need(S.digest(raw) == selection['prereg_sha256'], 'prepare_return_prereg_pin')
     row = json.loads(raw)
+    E._need(rule.registered_probe_engine(row.get('result', {})) == paper_engine,
+            'prepare_return_registered_engine')
     probe = E.trial_probe_scope(execution_probe, row['experiment_id'], row['record_id'])
     ledger = Path(ledger_path).absolute()
     E._need(ledger == root/'records/qfthin_research.jsonl' and ledger.resolve() == ledger and ledger.is_file(),
@@ -368,7 +371,7 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
         if generated_return_selection is not None:
             E._need(model_selection is None and commission_observations is None and analysis_path is None
                     and runtime_commission is False and successor_after is None and execution_commission_path is None
-                    and paper_engine == E.LEGACY_CAPTURE_ENGINE
+                    and paper_engine in (E.LEGACY_CAPTURE_ENGINE, '2026.11')
                     and (set(eligibility_inputs) - {'risk_scope_proof','registered_probe_plan_ref'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','equity_history_path','equity_history_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','paper_bound_originals'}),
@@ -376,7 +379,8 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
             return prepare_generated_return_inputs(Path(root).absolute(), generated_return_selection,
                 ledger_path=eligibility_inputs['ledger_path'], execution_probe=execution_probe,
                 strategy_class=strategy_class, package_version=package_version, commission_scope=execution_commission_read,
-                risk_settings=eligibility_inputs if 'risk_path' in eligibility_inputs else None,refresh_quote=_return_fee_refresh)
+                risk_settings=eligibility_inputs if 'risk_path' in eligibility_inputs else None,refresh_quote=_return_fee_refresh,
+                paper_engine=paper_engine)
         E._need(execution_commission_read is None, 'prepare_unresolved_commission_reader')
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))

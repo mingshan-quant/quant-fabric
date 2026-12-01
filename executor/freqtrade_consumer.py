@@ -24,7 +24,7 @@ from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, REN
                                           R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
                                           holdout_registration, is_forward_checkpoint, probe_plan, protected_first_entry,
                                           rolling_checkpoint_identity, verified_holdout_decision,
-                                          verify_holdout_registration)
+                                          verify_holdout_registration, verify_probe_paper_engine)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
 
@@ -378,6 +378,15 @@ class Consumer:
         if not original.strip():
             raise ContractError('live_probe_authority_missing')
         prereg = self._custodied_original(root, owner, plan['prereg_sha256'], 50000, 'live_probe')
+        if plan['schema'] == 'qf.live.cost-probe-plan.v2':
+            row = _json_data(prereg)
+            try:
+                parent = row['result']['parent_paper']
+                freeze = _json_data(self._custodied_original(root, owner, parent['freeze_sha256'], 50000, 'live_probe'))
+                config = _json_data(self._custodied_original(root, owner, parent['config_sha256'], 50000, 'live_probe'))
+                verify_probe_paper_engine(plan, row, freeze, config)
+            except (KeyError, TypeError, AttributeError) as exc:
+                raise ContractError('live_probe_paper_engine_original') from exc
         return root, owner, plan, prereg, sha256(authority)
 
     def _bind_return_probe_drawdown(self, record, files, probe):
@@ -788,7 +797,7 @@ class Consumer:
         profile, _ = self._candidate_profile(digest, manifest, files, native_profile, run_id, 'LIVE', version, now, None)
         _current_commission_policy(manifest, files, profile['account_gate_scope'])
         record = dict(profile, package_sha256=digest, expires_at=manifest['expires_at'],
-                      strategy_class=manifest['strategy_class'])
+                      freqtrade_version_required=version, strategy_class=manifest['strategy_class'])
         target = self.live_entry_receipt_path(digest)
         owner = self.db.stat().st_uid
         if owner != os.geteuid():
@@ -998,7 +1007,7 @@ class Consumer:
             admission = None
             if execution_mode == 'LIVE':
                 binding = dict(profile_extra, package_sha256=digest, mode=execution_mode,
-                               producer_id=manifest['producer_id'], strategy_class=cls, pairs=fragment['pairs'],
+                               freqtrade_version_required=version, producer_id=manifest['producer_id'], strategy_class=cls, pairs=fragment['pairs'],
                                expires_at=manifest['expires_at'])
                 if commission_read is not None:
                     binding['execution_commission_read'] = commission_read
