@@ -13,7 +13,6 @@ import base64, copy, gzip, json, os, re, shutil, sqlite3, tempfile
 from pathlib import Path
 import supply_core as S
 from producer import forward_paper_eligibility as E, freqai_frozen_strategy as G, freqai_research as F
-from producer.node_runtime_v1 import LOCAL_ENGINE
 
 PATHS = ('ledger_path','registration_path','start_path','end_path','public_sources_path',
          'commission_path','risk_path','equity_history_path','price_path','funding_history_path')
@@ -92,7 +91,8 @@ def _snapshot(account, analysis):
     with closing(sqlite3.connect(p.as_uri()+'?mode=ro',uri=True))as db:
         db.row_factory=sqlite3.Row;db.execute('PRAGMA query_only=ON')
         version=db.execute('PRAGMA data_version').fetchone()[0];db.execute('BEGIN')
-        logical=E._logical(*E._table_rows(db))
+        writer=E._verified_capture_writer(db, refs[0].get('forward_capture_writer'))
+        logical=E._logical(*E._table_rows(db),writer)
         E._need(logical==refs[0]['logical_sha256'],'prepare_db_changed')
         raw=db.serialize();db.execute('ROLLBACK')
         E._need(db.execute('PRAGMA data_version').fetchone()[0]==version,'prepare_db_changed')
@@ -155,7 +155,7 @@ def _checkpoint(selection, version, strategy_class, costs, execution_probe=None,
 
 def _completed(root, directory, version, strategy_class, producer, checkpoint, *,
                marker_sha256=None, allow_expired=False, registration_identity=None,
-               risk_original_sha256=None):
+               risk_original_sha256=None, paper_engine=E.LEGACY_CAPTURE_ENGINE):
     if not directory.exists():return None
     E._need(directory.resolve()==directory,'prepare_freeze_path')
     marker=directory/'PREPARED.json'
@@ -206,6 +206,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
             E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
                     'prepare_existing_drawdown_price_provenance')
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
+    E._need(json.loads(kw['files']['evidence.json']).get('freqtrade_version') == paper_engine,
+            'prepare_selected_engine_changed')
     state='PREPARED_SIGNED_RECOVERY' if has_package_directory else 'PREPARED_UNSIGNED'
     return dict(state=state,packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
@@ -256,7 +258,7 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
             execution_probe=None, execution_commission_path=None, runtime_commission=False,
-            successor_after=None):
+            successor_after=None, paper_engine=E.LEGACY_CAPTURE_ENGINE):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -266,6 +268,11 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     try:
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
+        E._need(paper_engine in (E.LEGACY_CAPTURE_ENGINE, '2026.11'), 'prepare_paper_engine')
+        engine = None
+        if paper_engine != E.LEGACY_CAPTURE_ENGINE:
+            E._need(registration_identity is not None and execution_probe is None, 'prepare_paper_engine_scope')
+            engine = dict(capture=paper_engine, reader_sdk=paper_engine)
         risk_original_sha256 = E.configured_drawdown_policy_digest(eligibility_inputs)
         scope = E._registration(registration_identity)
         experiment, origin, _ = scope
@@ -280,6 +287,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             cost_identity=dict(observations=commission_observations,execution_commission_sha256=S.digest(current[1]))
         E._need(not runtime_commission or current is not None,'prepare_runtime_commission_original_required')
         if runtime_commission:cost_identity=dict(cost_identity,runtime_commission='ROOT_CURRENT_V1')
+        if engine is not None:cost_identity=dict(costs=cost_identity,paper_engine=engine)
         checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,cost_identity,execution_probe,
             registration_identity=registration_identity)
         model_originals.update(selection_originals)
@@ -295,7 +303,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         not_after=min(deadlines,key=E._time)
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
-                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
+                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256,paper_engine=paper_engine)
             if (successor_after is not None
                     and E._time(not_after).replace(microsecond=0) <= E._time(successor_after)
                     and (old is None or old['state'] == 'PREPARED_UNSIGNED')):
@@ -315,6 +323,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             and analysis.get('validation')is None and analysis.get('mutable')is True,'prepare_analysis_not_ready')
         E._need(analysis['experiment_id']==experiment and analysis['origin_trial_record_id']==origin
             and analysis.get('registration_identity')==registration_identity,'prepare_origin')
+        E._need(analysis.get('paper_engine') == engine,'prepare_paper_engine_analysis')
         E._need(type(model_selection)is dict,'explicit_model_selection_required')
         selection=copy.deepcopy(model_selection);commission_observations=copy.deepcopy(commission_observations);at=analysis['as_of']
         E._need(selection['experiment_id']==experiment and selection['origin_trial_record_id']==origin
@@ -361,7 +370,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         snapshots={arm:_snapshot(public['accounts'][arm],analysis)for arm in E.ARMS}
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
-                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
+                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256,paper_engine=paper_engine)
             if old is not None:return old
             parent=directory.parent;E._need(parent.resolve()==parent,'prepare_freeze_path');parent.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix='.prepare-',dir=parent));allfiles={}
@@ -394,6 +403,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             inputs['public_sources_path']=staged(document('frozen_public.json',public))
             frozen=E.read_plan(**inputs,profit_for=profit_for)
             E._need(frozen['state']==ready,'frozen_eligibility:'+','.join(frozen['missing']))
+            E._need(frozen['validation'].get('paper_engine') == engine,'prepare_frozen_paper_engine')
             E._need(frozen['metrics']==analysis['metrics']and frozen['checks']==analysis['checks'],'prepare_active_frozen_differ')
             if 'risk_original_sha256' in frozen:
                 inputs['risk_original_sha256']=frozen['risk_original_sha256']
@@ -415,7 +425,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             payload={'strategy.py':source,'params.json':b'{}\n','config_fragment.json':S.canonical(dict(pairs=pairs,timeframe='1m',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE'))}
             payload_refs={name:freeze(name,raw)for name,raw in payload.items()}
             deployment=dict(experiment_id=experiment,origin_trial_record_id=origin,strategy_class=strategy_class,timeframe='1m',
-                freqtrade_version=LOCAL_ENGINE['version'],source_refs=payload_refs,model_selection=selection,
+                freqtrade_version=paper_engine,source_refs=payload_refs,model_selection=selection,
                 checkpoint_scope='EXPLICIT_DEPLOYMENT_CHECKPOINT_NOT_ROLLING_TRIAL_COHORT',original_refs=provenance)
             deployment.update(checkpoint_id=checkpoint,model_valid_until=validity,not_after=not_after)
             if commission_read is not None:deployment['execution_commission_read']=commission_read
@@ -423,7 +433,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 deployment['execution_commission']=dict(source_ref=provenance[str(current[0])],observations=commission_observations,
                     prepared_at=prepared_at,basis='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES')
             refs['deployment_ref']=document('deployment.json',deployment)
-            evidence=dict(freqtrade_version=LOCAL_ENGINE['version'],timeframe='1m',decision='TEST',experiment_id=experiment,
+            evidence=dict(freqtrade_version=paper_engine,timeframe='1m',decision='TEST',experiment_id=experiment,
                 origin_trial_record_id=origin,qualification=frozen['validation']['kind'],formal_qualification='NOT_GRANTED',
                 trade_count=frozen['metrics']['completed_paper_rounds'],double_cost='UNKNOWN',walk_forward='NOT_PERFORMED_FORWARD_PAPER_ONLY',
                 lookahead='UNKNOWN',recursive='UNKNOWN',forward_refs=dict(refs,source_refs=payload_refs))
@@ -451,7 +461,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 files=allfiles,read_plan_inputs=final_inputs)
             record['body_sha256']=S.digest(record)
             S.exclusive(directory/'PREPARED.json',S.canonical(record));completed=True
-            result=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity);result['reused']=False
+            result=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
+                registration_identity=registration_identity,paper_engine=paper_engine);result['reused']=False
     except Exception as error:
         result['missing'].append('required_field:'+str(error.args[0])if isinstance(error,KeyError)else
             str(error)if isinstance(error,(E.MissingOriginal,ValueError))else type(error).__name__)

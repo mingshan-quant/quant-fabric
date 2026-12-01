@@ -794,6 +794,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 raise ValueError('native_paper_shadow_selection')
         else:
             selection = None
+        if inputs.get('paper_engine') == '2026.11' and (selection is not None or shadow_provider is not None):
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_forward_ft11_prospective_paper_not_installed'])
         automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
@@ -1223,14 +1225,14 @@ def _native_package_rows(root):
     rows = []
     def forward_row(path,row):
         # This is a frozen-file reader, not another paper qualification evaluator.
-        from producer.node_runtime_v1 import LOCAL_ENGINE
+        from producer.forward_paper_eligibility import LEGACY_CAPTURE_ENGINE
         public=S.load(root/'handoff/HANDOFF.json');producer=public.get('producer_id')
         experiment=row.get('experiment_id');origin=row.get('origin_trial_record_id');timeframe=row.get('timeframe')
         if (type(producer)is not str or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',producer)
                 or type(experiment)is not str or not experiment or type(timeframe)is not str or not timeframe
                 or type(origin)is not str or not re.fullmatch('[0-9a-f]{64}',origin)):
             raise ValueError('native_forward_package_declared_identity')
-        qualification='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION';engine=LOCAL_ENGINE['version']
+        qualification='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION';engine=LEGACY_CAPTURE_ENGINE
         checkpoint=row.get('checkpoint_id')
         if checkpoint is not None and (type(checkpoint)is not str or not re.fullmatch('[0-9a-f]{64}',checkpoint)):
             raise ValueError('native_forward_package_checkpoint')
@@ -1263,6 +1265,12 @@ def _native_package_rows(root):
             return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
         refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
         prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
+        paper_engine = validation.get('paper_engine')
+        if paper_engine is not None:
+            if (paper_engine != dict(capture='2026.11', reader_sdk='2026.11')
+                    or checkpoint is None or validation.get('execution_probe') is not None):
+                raise ValueError('native_forward_package_paper_engine')
+            engine = paper_engine['capture']
         if checkpoint is not None and (type(row.get('not_after'))is not str
                 or deployment.get('checkpoint_id')!=checkpoint
                 or deployment.get('not_after')!=row.get('not_after')
