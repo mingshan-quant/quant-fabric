@@ -1206,12 +1206,21 @@ def native_signer_profile(root,*,forward=None):
   _need(callable(mount)and mount('2026.11')==Path('/paper-trials/native_frozen_rounds'),
         'native_ft11_publisher_not_adopted')
   if forward is None:forward=S.load(Path(root)/'config/forward_prepare.json',{})
-  shadow=forward.get('paper_shadow')
-  _need(forward.get('paper_engine')=='2026.11'and type(shadow)is dict
-        and set(shadow)=={'selection_id'}and type(shadow['selection_id'])is str
-        and re.fullmatch(r'[0-9a-f]{64}',shadow['selection_id'])
-        and type(forward.get('paper_shadow_rollover',False))is bool,
-        'native_ft11_forward_paper_policy')
+  _need(forward.get('paper_engine')=='2026.11','native_ft11_forward_paper_policy')
+  if 'generated_return_selection' in forward:
+   from producer.generated_return_probe import STRATEGY_CLASS
+   selected=forward['generated_return_selection']
+   _need(type(selected)is dict and set(selected)=={'family','paper_root','prereg_path','prereg_sha256'}
+         and selected['family']=='GENERATED_PAST_RETURN_1H' and forward.get('strategy_class')==STRATEGY_CLASS
+         and type(selected['prereg_sha256']) is str and re.fullmatch(r'[0-9a-f]{64}',selected['prereg_sha256'])
+         and all(type(selected[k])is str and Path(selected[k]).is_absolute() for k in ('paper_root','prereg_path'))
+         and not {'paper_shadow','paper_shadow_rollover'}.intersection(forward) and forward.get('model_selection')is None,
+         'native_ft11_forward_paper_policy')
+  else:
+   shadow=forward.get('paper_shadow')
+   _need(type(shadow)is dict and set(shadow)=={'selection_id'}and type(shadow['selection_id'])is str
+         and re.fullmatch(r'[0-9a-f]{64}',shadow['selection_id'])
+         and type(forward.get('paper_shadow_rollover',False))is bool,'native_ft11_forward_paper_policy')
  return R
 
 
