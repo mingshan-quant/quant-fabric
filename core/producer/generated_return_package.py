@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import tempfile
 
 import continuing_plan as C
@@ -206,6 +207,31 @@ def _risk_source(name, ref):
     return blob
 
 
+def current_paper_log(registration_sha, *, directory=Path('/paper-trials/native_frozen_rounds')):
+    """Read one atomic original from the Host's existing independent, read-only paper volume."""
+    E._need(re.fullmatch('[0-9a-f]{64}',registration_sha),'return_prepare_original_registration')
+    path = directory/('return-log-'+registration_sha+'.gz')
+    E._need(directory==directory.resolve() and os.statvfs(directory).f_flag & os.ST_RDONLY
+            and all(d.stat().st_uid==0 and not d.stat().st_mode & 0o022 for d in (directory,directory.parent)),
+            'return_prepare_paper_source_not_protected')
+    try:
+        file=os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb')
+    except FileNotFoundError:
+        raise E.MissingOriginal('return_prepare_current_paper_observation_missing') from None
+    with file:
+        st=os.fstat(file.fileno())
+        E._need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and not st.st_mode & 0o022
+                and 0<st.st_size<=1_000_000,'return_prepare_original_paper_log_owner')
+        with gzip.GzipFile(fileobj=file) as stream:
+            header=stream.readline(8193)
+            E._need(len(header)<=8192 and header.endswith(b'\n'),'return_prepare_lifecycle_original_changed')
+            raw=stream.read(E.MAX_PRICE_SOURCE_BYTES+1)
+    witness=json.loads(header)
+    E._need(0<len(raw)==witness.get('raw_size')<=E.MAX_PRICE_SOURCE_BYTES and S.digest(raw)==witness.get('sha256'),
+            'return_prepare_lifecycle_original_changed')
+    return {'observation':header.rstrip(b'\n'),'log':raw}
+
+
 def _last_closed_minute(at):
     return at.replace(second=0, microsecond=0) - timedelta(minutes=1)
 
@@ -347,6 +373,49 @@ def _unsigned_expiry_reason(not_after, last, at):
     return None
 
 
+def _later_flat_observation(frozen, originals, inputs, original, when):
+    """Establish current coverage for this exact empty-book checkpoint and its original paper."""
+    deployment, validation = frozen
+    previous = validation['paper_risk_window']
+    E._need(previous.get('trade_count') == previous.get('native_orders') == previous['drawdown_fraction'] == 0
+            and set(deployment['paper_risk_sources']) >= {'start', 'initial', 'observation', 'log'},
+            'return_prepare_signing_original_not_flat')
+    config = json.loads(originals['config.json'])
+    freeze = json.loads(originals['strategies/FORWARD.json'])
+    snapshot = _capture_book(config, inputs)
+    trades, orders = native_rows(snapshot, config=config, freeze=freeze, prepared_at=when.isoformat())
+    E._need(not trades and not orders, 'return_prepare_signing_book_changed')
+    fresh = current_paper_log(inputs['prereg_sha256'])
+    retained = deployment['paper_risk_sources']
+    def unpack(name):
+        ref = retained[name]
+        return _equity_bytes(ref, original(ref['source_ref']))
+    # The extension must contain every byte of the original owner's history.
+    E._need(fresh['log'].startswith(unpack('log')), 'return_prepare_signing_log_origin_changed')
+    observed = risk_window(dict(fresh, start=unpack('start'), initial=unpack('initial')),
+                           config=config, freeze=freeze, prepared_at=when.isoformat(), trades=trades, orders=orders,
+                           config_raw=originals['config.json'], registration_id=inputs['origin_trial_record_id'])
+    _check_sampling_coverage(observed, inputs['sampling_window'], when.isoformat())
+    E._need(R._utc(observed['last']) > R._utc(previous['last'])
+            and dict(observed, last=previous['last']) == previous,
+            'return_prepare_signing_risk_changed')
+    return observed, dict(fresh, book=snapshot)
+
+
+def _save_signing_observation(directory, prepared_sha, status_ref, observed, evidence, when):
+    """Pin the additional signing facts separately; the manifest and Root paper retain their original bytes."""
+    refs = {}
+    for name, raw in evidence.items():
+        pin = S.digest(raw)
+        packed = gzip.compress(raw,mtime=0)
+        E._need(len(packed) <= 1_000_000, 'return_prepare_signing_original_bound')
+        S.exclusive(directory/(pin+'.gz'), packed, single_link=True)
+        refs[name] = dict(sha256=pin, packed_sha256=S.digest(packed), bytes=len(raw))
+    record = dict(prepared_sha256=prepared_sha, at=when.isoformat(), sources=refs, policy_status_ref=status_ref,
+                  earlier_observation='return_prepare_frozen_paper_observation_expired', observed=observed)
+    S.exclusive(directory/(S.digest(record)+'.json'), S.canonical(record), single_link=True)
+
+
 def prepare_package(root, registration, originals, inputs, probe, commission_scope, version, risk_settings,
                     *, recover_only=False):
     E._need(type(version)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',version),'return_prepare_version')
@@ -366,6 +435,7 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
     relative='freeze/forward/return-'+checkpoint+'/'
     directory=C._safe(root,relative)
     marker=directory/'PREPARED.json'
+    independent_paper = risk_settings.get('paper_log_source') == 'ROOT_ORIGINAL_CONTAINER_V1'
     def original(ref):
         path=C._safe(root,ref['path'])
         E._need(path.stat().st_size<=1_000_000,'return_prepare_original_bound')
@@ -406,14 +476,18 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
             snapshot=_capture_book(config,inputs)
             now=S.now()
             originals_risk={}
-            compressed={}
+            if 'paper_log_source' in risk_settings:
+                E._need(risk_settings['paper_log_source']=='ROOT_ORIGINAL_CONTAINER_V1'
+                        and G.registered_probe_engine(json.loads(registration)['result'])=='2026.11'
+                        and set(references) in ({'start','initial'},{'start','initial','prices','funding'}),
+                        'return_prepare_paper_source_contract')
+                originals_risk=current_paper_log(inputs['prereg_sha256'])
             for name,ref in references.items():
                 E._need(name in ('equity','start','initial','observation','log','prices','funding')
                         and set(ref)=={'path','sha256'},'return_prepare_risk_source')
-                original_risk = _risk_source(name, ref)
-                originals_risk[name]=original_risk
-                compressed[name]=gzip.compress(original_risk,mtime=0)
-                E._need(len(compressed[name])<=1_000_000,'return_prepare_equity_archive_size')
+                originals_risk[name]=_risk_source(name, ref)
+            compressed={name:gzip.compress(raw,mtime=0) for name,raw in originals_risk.items()}
+            E._need(all(len(raw)<=1_000_000 for raw in compressed.values()),'return_prepare_equity_archive_size')
             freeze=json.loads(originals['strategies/FORWARD.json'])
             trades,orders=native_rows(snapshot,config=config,freeze=freeze,prepared_at=now)
             closed=sum(not t['is_open'] for t in trades)
@@ -514,6 +588,14 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                     'return_prepare_checkpoint_conflict')
             # Recompute the immutable originals at formation, not against a quote that has since expired.
             verify_financial_evidence(root, deployment, validation, original, at=R._utc(deployment['prepared_at']))
+            if independent_paper and reason == 'return_prepare_frozen_paper_observation_expired':
+                failure = directory/'SIGNING_SAMPLE_EXPIRED.json'
+                bound = dict(reason=reason, package_id=package, prepared_sha256=S.file_hash(marker),
+                             original_last=validation['paper_risk_window']['last'])
+                if not failure.exists() or S.load(failure) != bound:
+                    S.exclusive(failure, S.canonical(bound), single_link=True)
+                # Resume only these unsigned bytes, after reading the current quote, account and paper.
+                return None
             return dict(state='EXPIRED_UNSIGNED', package_id=package, publish_kwargs=None,
                         packages=0, reused=True, missing=[reason], rule_inputs=inputs)
         verify_financial_evidence(root,deployment,validation,original,at=at)
@@ -528,14 +610,32 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                 original(dict(path=cfee['source_ref'],sha256=cfee['sha256'])), producer)
             current_policy = original(deployment['risk_policy_ref'])
             current_proof = json.loads(original(deployment['risk_scope_proof_ref']))
+        checked = {}
         def check_unsigned(when, *, renewable=False):
-            _check_sampling_coverage(validation['paper_risk_window'], inputs['sampling_window'], when.isoformat())
             E._need(when < R._utc(deployment['not_after']), 'return_prepare_checkpoint_expired')
+            observed = checked.get('observed',validation['paper_risk_window'])
+            _check_sampling_coverage(observed, inputs['sampling_window'], when.isoformat())
             if needs_current_risk:
                 scoped_policy_limit(current_policy, json.loads(registration), commission_scope, current_status,
-                                    when, current_proof, pending_drawdown=validation['paper_drawdown_fraction'] if renewable else None)
+                                    when, current_proof, pending_drawdown=observed['drawdown_fraction'] if renewable else None)
+
+        def observe_unsigned(when, *, sealing=False):
+            observed = validation['paper_risk_window']
+            evidence = None
+            if independent_paper and _unsigned_expiry_reason(deployment['not_after'],observed['last'],when) == 'return_prepare_frozen_paper_observation_expired':
+                E._need(inputs['execution_fee_quote'] == deployment['execution_fee_quote'],
+                        'return_prepare_signing_quote_changed')
+                observed, evidence = _later_flat_observation((deployment,validation),originals,inputs,original,when)
+            checked['observed'] = observed
+            check_unsigned(when, renewable=not sealing)
+            if evidence is not None and sealing:
+                _save_signing_observation(C._safe(root,relative+'signing-observations'), S.file_hash(marker),
+                                          inputs['policy_status_ref'],observed,evidence,when)
         if not signed:
-            check_unsigned(at, renewable=True)
-        return dict(before_sign=None if signed else check_unsigned, state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
+            observe_unsigned(at)
+        def before_arm(when):
+            observe_unsigned(when, sealing=True)
+        return dict(before_arm=before_arm if independent_paper and not signed else None,
+                    before_sign=None if signed else check_unsigned, state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
                     publish_kwargs=dict(kwargs,files=files),rule_inputs=dict(inputs,execution_fee_quote=deployment['execution_fee_quote']),
                     reused=signed)

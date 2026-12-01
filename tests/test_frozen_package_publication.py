@@ -172,6 +172,75 @@ class FrozenPublication(unittest.TestCase):
         self.assertEqual(seen, [row['manifest_sha256']]*3)
         self.assertEqual(self.key.calls, 1)
 
+    def test_guarded_shadow_rechecks_after_provider_and_arm_fsync(self):
+        arm = {'run_id': 'synthetic-paper', 'public_config_sha256': 'a'*64}
+        now = datetime(2026, 12, 1, 19, 10, 0, tzinfo=timezone.utc)
+        until = now + timedelta(seconds=15)
+        path = self.root/'freeze/forward_signing'/(self.pid+'.json')
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        def validate(when):
+            if when >= until:
+                raise ValueError('return_prepare_current_risk_selection_expired')
+
+        def slow_provider(*_):
+            nonlocal now
+            now = until
+            return arm
+
+        atomic = S.atomic_bytes
+        def slow_fsync(target, raw):
+            nonlocal now
+            atomic(target, raw)
+            if target == path and json.loads(raw)['shadow_arm'] == arm:
+                now = until
+
+        kw = dict(before_outbox=lambda *a, **k: None, before_sign=validate)
+        with patch.object(P, 'datetime', Clock):
+            self.publish(shadow_provider=lambda *_: None, **kw)
+            unsigned = path.read_bytes()
+            with patch.object(S, 'atomic_bytes', wraps=atomic) as writes:
+                with self.assertRaisesRegex(ValueError, 'risk_selection_expired'):
+                    self.publish(shadow_provider=slow_provider, **kw)
+                self.assertFalse(writes.called)
+            self.assertEqual(path.read_bytes(), unsigned)
+            until += timedelta(seconds=15)
+            with patch.object(S, 'atomic_bytes', side_effect=slow_fsync):
+                with self.assertRaisesRegex(ValueError, 'risk_selection_expired'):
+                    self.publish(shadow_provider=lambda *_: arm, **kw)
+            self.assertEqual(path.read_bytes(), unsigned)
+            self.assertEqual(self.key.calls, 0)
+            self.assertFalse(self.out.exists())
+            until += timedelta(seconds=15)
+            row = self.publish(shadow_provider=lambda *_: arm, **kw)
+        self.assertEqual(row['status'], 'QUEUED')
+        self.assertEqual(self.key.calls, 1)
+
+    def test_unknown_key_outcome_cannot_clear_a_persisted_arm(self):
+        arm = {'run_id': 'synthetic-paper', 'public_config_sha256': 'a'*64}
+        kw = dict(before_outbox=lambda *a, **k: None, before_sign=lambda when: None,
+                  shadow_provider=lambda *_: arm)
+        sign = self.key.sign
+        def interrupted(raw):
+            sign(raw)
+            raise OSError('key returned no receipt')
+
+        with patch.object(self.key, 'sign', side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, 'no receipt'):
+                self.publish(**kw)
+        path = self.root/'freeze/forward_signing'/(self.pid+'.json')
+        prior = path.read_bytes()
+        self.assertEqual(json.loads(prior)['shadow_arm'], arm)
+        with self.assertRaisesRegex(ValueError, 'original_delivery_inspect'):
+            self.publish(**kw)
+        self.assertEqual(self.key.calls, 1)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(path.read_bytes(), prior)
+
     def test_signed_recovery_cannot_replace_a_missing_original(self):
         with self.assertRaisesRegex(ValueError,'signed_package_original_missing'):
             self.publish(recover_only=True)

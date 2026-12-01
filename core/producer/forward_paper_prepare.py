@@ -369,10 +369,16 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
     stage=None;created_final=False;completed=False
     try:
         if generated_return_selection is not None:
+            if 'paper_log_source' in eligibility_inputs:
+                E._need(paper_engine=='2026.11' and eligibility_inputs['paper_log_source']=='ROOT_ORIGINAL_CONTAINER_V1'
+                        and set(eligibility_inputs.get('paper_bound_originals') or {}) in
+                            ({'start','initial'},{'start','initial','prices','funding'})
+                        and {'registered_probe_plan_ref','risk_scope_proof'} <= set(eligibility_inputs),
+                        'return_prepare_paper_source_contract')
             E._need(model_selection is None and commission_observations is None and analysis_path is None
                     and runtime_commission is False and successor_after is None and execution_commission_path is None
                     and paper_engine in (E.LEGACY_CAPTURE_ENGINE, '2026.11')
-                    and (set(eligibility_inputs) - {'risk_scope_proof','registered_probe_plan_ref'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
+                    and (set(eligibility_inputs) - {'risk_scope_proof','registered_probe_plan_ref','paper_log_source'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','equity_history_path','equity_history_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','paper_bound_originals'}),
                     'prepare_return_mixed_contract')

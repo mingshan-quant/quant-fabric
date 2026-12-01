@@ -1038,7 +1038,9 @@ def run(pin):
    if stop[0]:return 0
    time.sleep(min(1,max(0,state['next_start_epoch']-time.time())))
   docker=[c['docker'],'--context','colima-quant-fabric']
-  def call(args,timeout=30):return subprocess.run([*docker,*args],capture_output=True,timeout=timeout)
+  def call(args,timeout=30,*,input=None,combined=False):
+   return subprocess.run([*docker,*args],input=input,stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT if combined else subprocess.PIPE,timeout=timeout)
   def inspect(cid):
    r=call(['inspect',cid]);need(r.returncode==0,'Docker_inspect_unknown');value=json.loads(r.stdout);need(len(value)==1,'Docker_inspect_shape');return value[0]
   # Reuse only the existing VM. A missing profile/disk is HOLD, never VM creation.
