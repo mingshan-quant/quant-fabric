@@ -136,10 +136,9 @@ def _single_uid_writer(uid, expected, proc_root=Path('/proc')):
     return members
 
 
-def _official_readonly(path, *, directory=None):
-    """Only the fixed official rootfs may retain image UID1000 metadata."""
-    from executor.account_native_client import OFFICIAL_FT10_ENGINE
-    p=_path(str(path));root=Path(OFFICIAL_FT10_ENGINE['rootfs'])
+def _official_readonly(path, root, *, directory=None):
+    """Only the bound official rootfs may retain image UID1000 metadata."""
+    p = _path(str(path))
     _need((p.is_relative_to(root) or p==root.parent/'official-site') and p.resolve(strict=True)==p,'native_official_physical_source')
     s=p.stat()
     if p==root.parent/'official-site':
@@ -153,11 +152,11 @@ def _official_readonly(path, *, directory=None):
 
 def _check_official_files(profile):
     engine=profile['engine'];root=Path(engine['rootfs'])
-    _official_readonly(root,directory=True)
+    _official_readonly(root, root, directory=True)
     targets=[(root/engine['python_entry'].lstrip('/'),None,engine['python_entry_sha256'])]
     targets += [(root/'freqtrade/freqtrade'/name,engine['sdk_bytes'][name],pin) for name,pin in engine['sdk_sha256'].items()]
     for path,size,pin in targets:
-        _official_readonly(path,directory=False)
+        _official_readonly(path, root, directory=False)
         with path.open('rb') as f:raw=f.read(16_000_001 if size is None else size+1)
         _need(len(raw)<=16_000_000 and (size is None or len(raw)==size) and sha256(raw)==pin,'native_official_engine_file_changed')
 
@@ -224,7 +223,9 @@ class NativeLimits:
                   and [list(x) for x in self.readonly_runtime_mounts]==profile['readonly_runtime_mounts'],
                   'native_official_runtime_profile_mismatch')
             _check_official_files(profile)
-            for source,_ in self.readonly_runtime_mounts:_official_readonly(source)
+            root = Path(profile['engine']['rootfs'])
+            for source, _ in self.readonly_runtime_mounts:
+                _official_readonly(source, root)
         else:
             _need(str(entry).startswith(str(ROOT / "06_services/freqtrade/venv") + "/")
                   or str(entry).startswith(str(ROOT / "06_services/freqtrade/venv-")),
@@ -292,13 +293,15 @@ class NativeSupervisor:
 
     def plan(self, record):
         from executor.native_prepare_profile import require_runtime_adapter
+        from executor.account_native_client import hub_engine_for
         require_runtime_adapter(record)
         l = self.limits
         l.validate()
         record = self.consumer._authoritative(record)
         version=record.get('freqtrade_version_required','2026.9')
         _need((version=='2026.9' and l.execution_profile is None) or
-              (version=='2026.10' and l.execution_profile==record.get('execution_profile')),
+              (hub_engine_for(version) is not None and l.execution_profile is not None
+               and l.execution_profile == record.get('execution_profile')),
               'native_run_engine_profile_mismatch')
         from executor.execution_environment import environment
         execution=environment(record)
@@ -563,7 +566,8 @@ class NativeSupervisor:
             os.fchmod(fd, 0o700)
         finally:
             os.close(fd)
-        if record.get('freqtrade_version_required')=='2026.10':
+        from executor.account_native_client import hub_engine_for
+        if hub_engine_for(record.get('freqtrade_version_required')) is not None:
             if ordinary_test_record(record):
                 return self._start_current_test(record, plan, local_preflight)
             return self._start_upgrade_fixed(record,plan,local_preflight)
@@ -643,8 +647,10 @@ class NativeSupervisor:
         A missing/unbound ledger is UNKNOWN, never evidence of an empty account.
         No venue operation, new permission or order identity is produced here.
         """
+        from executor.account_native_client import HUB_LIVE_ENGINE_VERSIONS
+        version = record.get('freqtrade_version_required')
         if (record.get('mode') != 'LIVE' or record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
-                or record.get('freqtrade_version_required') != '2026.10'
+                or version not in HUB_LIVE_ENGINE_VERSIONS
                 or local_preflight.get('schema') != 'native_current_LIVE_runtime_v1'
                 or row is None or row.get('LoadState') != 'loaded' or row.get('ActiveState') != 'failed'):
             return False
@@ -673,7 +679,7 @@ class NativeSupervisor:
                   'strategy_sha256', 'params_sha256', 'account_gate_config_sha256', 'daily_support_sha256',
                   'account_execution_role', 'execution_profile_sha256'))
               and loaded.get('account_gate_source_commit') == scope['source_commit']
-              and loaded.get('freqtrade_version') == '2026.10' and loaded.get('dry_run') is False
+              and loaded.get('freqtrade_version') == version and loaded.get('dry_run') is False
               and loaded.get('exchange_credentials_present') is True, 'native_management_loaded_identity')
         with closing(connect_ro(base/'state/trades.live.sqlite', self.limits.uid)):
             snapshot = collect_native(base/'state', record)
@@ -874,7 +880,7 @@ class NativeSupervisor:
                               and int(status["CapEff"].strip(), 16) == 0
                               and status["NoNewPrivs"].strip() == "1"
                               and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
-                    if matches and record.get('freqtrade_version_required')=='2026.10':
+                    if matches and record.get('execution_profile') is not None:
                         _check_process_engine(pid,record['execution_profile'])
                         engine=record['execution_profile']['engine']
                         _need(loaded.get('execution_profile_sha256')==record['execution_profile_sha256']

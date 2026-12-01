@@ -34,7 +34,7 @@ class TestUnknownTradeCount(unittest.TestCase):
         self.store.register("SYNTHETIC-unknown-count", self.pub, sample,
                             trusted_receipt_sha256="a" * 64, receiver="Main")
 
-    def package(self, count, *, test=True, decision="TEST", params=None):
+    def package(self, count, *, test=True, decision="TEST", params=None, version="2026.9"):
         self.serial += 1
         now = datetime.now(timezone.utc)
         metadata = {
@@ -48,7 +48,7 @@ class TestUnknownTradeCount(unittest.TestCase):
                   "trading_mode": "futures", "margin_mode": "isolated", "leverage_max": 1}
         evidence = {
             "data_interval": "UNKNOWN", "data_sha256": "UNKNOWN",
-            "freqtrade_version": "2026.9", "fee_basis": "SYNTHETIC",
+            "freqtrade_version": version, "fee_basis": "SYNTHETIC",
             "funding_basis": "UNKNOWN", "trade_count": count,
             "profit": "UNKNOWN", "max_drawdown": "UNKNOWN",
             "walk_forward": "UNKNOWN", "double_cost": "UNKNOWN",
@@ -79,6 +79,16 @@ class TestUnknownTradeCount(unittest.TestCase):
         with self.store.connect() as connection:
             self.assertEqual(connection.execute("SELECT status FROM events ORDER BY id").fetchall(),
                              [("RECEIVED",), ("VERIFIED",)])
+
+    def test_signed_official11_package_preserves_test_only_intake_and_replay(self):
+        raw = self.package("UNKNOWN", version="2026.11")
+        accepted = self.store.package(raw)
+        repeated = self.store.package(raw)
+        self.assertEqual(accepted["status"], "VERIFIED")
+        self.assertEqual(accepted["receipt_id"], repeated["receipt_id"])
+        self.assertFalse(accepted["checks"]["profitability_accepted"])
+        bad = self.store.package(self.package(5, test=False, decision="KEEP", version="2026.11"))
+        self.assertEqual((bad["status"], bad["reason"]), ("REJECTED", "freqtrade_2026_11_TEST_only"))
 
     def test_nonnegative_integers_preserve_existing_test_and_keep_behavior(self):
         for count in (0, 3):

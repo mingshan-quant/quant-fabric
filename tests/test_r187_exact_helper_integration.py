@@ -101,7 +101,10 @@ class ExactHelperIntegration(unittest.TestCase):
         self.verifier.start()
         self.addCleanup(self.verifier.stop)
         self.old, _, _ = self.package('old')
-        oldrec = self.consumer.prepare(self.old, native_profile=self.release / 'live-profile.json', execution_mode='LIVE')
+        old_profile = self.release / 'live-profile.json'
+        self.predecessor_profile = self.oldrelease / 'live-profile.json'
+        self.predecessor_profile.write_bytes(old_profile.read_bytes())
+        oldrec = self.consumer.prepare(self.old, native_profile=self.predecessor_profile, execution_mode='LIVE')
         with self.consumer.connect() as c:
             c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (self.old,))
             self.oldraw = c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0]
@@ -219,7 +222,7 @@ class ExactHelperIntegration(unittest.TestCase):
             c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
             resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                   execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+                                   execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertTrue(resumed['resumed'])
         self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
         with self.consumer.connect() as c:
@@ -228,18 +231,19 @@ class ExactHelperIntegration(unittest.TestCase):
             alternate.write_bytes(raw + b' ')
             rejected = {}
             self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
-                                          execution_mode='LIVE', previous_profile=approved, profile_sha256=pin))
+                                          execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin))
             self.assertEqual(rejected, {self.digest: 'ContractError:native_profile_preparation_pin'})
             self.assertFalse((self.consumer.directory / self.digest).exists())
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
             alternate.write_bytes(raw)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                    execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+                                    execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertEqual(prepared['native_profile_sha256'], pin)
         self.assertEqual(prepared['daily_support_sha256'], profile['support_sha256'])
         self.assertEqual(prepared['account_gate_scope'],
-                         dict(self.oldrec['account_gate_scope'], run_id=prepared['run_id'], package_sha256=self.digest))
+                         dict(self.oldrec['account_gate_scope'], source_commit=profile['source_commit'],
+                              run_id=prepared['run_id'], package_sha256=self.digest))
         self.assertEqual(self.cfgpath.read_bytes(), before_configuration)
         self.consumer._authoritative(prepared)
 
@@ -293,6 +297,68 @@ class ExactHelperIntegration(unittest.TestCase):
             member.write_bytes(member.read_bytes() + b'\n# changed fixture\n')
             with self.assertRaisesRegex(ValueError, 'native_prepared_source_changed'):
                 self.consumer._authoritative(record)
+
+    def test_successor_plan_uses_prepared_engine_without_rebinding_legacy_slot(self):
+        from executor import account_native_client as A
+        profile = self.release / 'live-profile.json'
+        candidate = execution_profile(A.OFFICIAL_FT11_ENGINE)
+        profile.write_bytes(canonical(dict(self.profile, execution_profile=candidate)))
+        from executor.intake_v1 import unpack
+        manifest, files = unpack(self.archive)
+        evidence = json.loads(files['evidence.json'])
+        evidence['freqtrade_version'] = '2026.11'
+        files['evidence.json'] = json.dumps(evidence).encode()
+        manifest['files']['evidence.json'] = dict(bytes=len(files['evidence.json']), sha256=sha256(files['evidence.json']))
+        digest = identity_hash(manifest)
+        package = io.BytesIO()
+        with zipfile.ZipFile(package, 'w') as archive:
+            for name, raw in files.items():
+                archive.writestr(name, raw)
+            archive.writestr('manifest.json', canonical(manifest))
+        with self.intake.connect() as connection:
+            connection.execute("INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)",
+                               (digest, 'VERIFIED', canonical(manifest), package.getvalue(), 'package-' + digest))
+        target = dict(release=str(self.release), source=self.commit,
+            manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()), profile=sha256(profile.read_bytes()))
+        predecessor = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw))
+        original = self.cfgpath.read_bytes()
+        # Exercise the version change without changing the production LIVE allowlist.
+        with self.isolated_host(), patch.object(P, 'HUB_LIVE_ENGINE_VERSIONS', ('2026.10', '2026.11')):
+            result = self.helper.prepare_exact_unselected(digest, str(self.work),
+                target=target, predecessor=predecessor, commission_source=self.fee)
+        self.assertEqual(result['record']['freqtrade_version_required'], '2026.11')
+        runtime = json.loads((self.work / 'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
+        self.assertEqual(runtime['limits']['execution_profile'], candidate)
+        self.assertEqual(runtime['limits']['readonly_runtime_mounts'], candidate['readonly_runtime_mounts'])
+        self.assertEqual(self.cfgpath.read_bytes(), original)
+        self.assertEqual(json.loads(original)['limits']['execution_profile']['engine']['freqtrade_version'], '2026.10')
+
+    def test_loaded_readback_checks_new_binding_instead_of_legacy_engine(self):
+        expected = dict(freqtrade_version_required='2026.11', pairs=['ETH/USDT:USDT'],
+                        account_gate_config_sha256='gate', daily_support_sha256={})
+        live = dict(run_id='new-run', phase='ON', actual_loaded_live=True, engine='2026.11',
+                    reconciliation='PASS', new_entries_allowed=True)
+        selected = dict(run_id=live['run_id'], package_sha256='package', source_commit='new-source')
+        loaded = dict(run_id=live['run_id'], package_sha256=selected['package_sha256'], freqtrade_version='2026.11',
+                      dry_run=False, pairs=expected['pairs'], max_open_trades=-1,
+                      account_gate_source_commit=selected['source_commit'],
+                      account_gate_config_sha256=expected['account_gate_config_sha256'],
+                      daily_support_sha256=expected['daily_support_sha256'], stake_amount='1')
+        plan = dict(m=selected, newrec=expected, newbase=self.work, limits=self.native_limits,
+                    newconfig={'stake_amount': 1})
+        with patch.object(self.operator, 'command', return_value=canonical(live)), \
+                patch.object(self.operator, 'read', return_value=canonical(loaded)), \
+                patch.object(self.operator, 'sql', side_effect=AssertionError('CHECKED_REAL_READBACK_FIELDS')) as sql:
+            with self.assertRaisesRegex(AssertionError, 'CHECKED_REAL_READBACK_FIELDS'):
+                self.operator.read_loaded(plan)
+            sql.assert_called_once()
+        for changed, code in ((dict(live, engine='2026.10'), 'NEW_RUNTIME_NOT_READY'),
+                              (live, 'NEW_LOADED_BINDING_MISMATCH')):
+            with patch.object(self.operator, 'command', return_value=canonical(changed)), \
+                    patch.object(self.operator, 'read', return_value=canonical(dict(loaded, freqtrade_version='2026.10'))), \
+                    patch.object(self.operator, 'sql', side_effect=AssertionError('MUST_NOT_READ_SQL')):
+                with self.subTest(code=code), self.assertRaisesRegex(RuntimeError, code):
+                    self.operator.read_loaded(plan)
 
     def check_operator(self, result, target):
         o = self.operator

@@ -15,6 +15,22 @@ def digest(body,core=False):
     return hashlib.sha256(json.dumps(body,**kw).encode()).hexdigest()
 
 
+class LegacyNativeFunding(unittest.TestCase):
+    def test_supported_reader_does_not_change_capture_provenance(self):
+        registration = "original-comparison"
+        original = {"native_engine": "2026.10", "as_of": stamp(30)}
+        funding = {"status": "COMPLETE", "registration_record_id": registration,
+                   "capture_asof": original["as_of"]}
+        mismatch = dict(original, native_engine="2026.11")
+        for version, supported in (("2026.10", True), ("2026.11", True), ("2026.12", False)):
+            with self.subTest(version=version), patch.dict(
+                    sys.modules, freqtrade=SimpleNamespace(__version__=version)):
+                self.assertIs(M._bound_native_paper_funding(
+                    original, original, original, funding, registration), supported)
+                self.assertFalse(M._bound_native_paper_funding(
+                    original, mismatch, original, funding, registration))
+
+
 class ForwardEligibility(unittest.TestCase):
     def write(self,name,value):
         path=self.root/name;path.write_text(json.dumps(value,sort_keys=True,allow_nan=False));return path

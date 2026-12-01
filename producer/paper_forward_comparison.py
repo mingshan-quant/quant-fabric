@@ -90,7 +90,8 @@ def _protected_paper_bytes(path, owner, limit):
     return raw
 
 
-def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at, owner):
+def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at,
+                             owner, engine_version='2026.10'):
     """Read the closed TEST archive without opening either worker's order database."""
     import re
     from stat import S_ISDIR
@@ -126,9 +127,14 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
     path = unique_locator()
     if path is None:
         return None
+    versioned = engine_version != '2026.10'
+    fields = {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+    if versioned:
+        fields.add('engine_version')
     raw = _protected_paper_bytes(path, owner, 4096)
     locator = json.loads(raw)
-    if (set(locator)-{'coverage'} != {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+    if (set(locator)-{'coverage'} != fields
+            or versioned and locator['engine_version'] != engine_version
             or (locator['run_id'], locator['package_sha256'], locator['plan_sha256']) != (run_id, package_sha256, path.stem)
             or raw != core.canonical(locator)):
         raise ValueError('nr_paper_slot_locator')
@@ -148,6 +154,10 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
             or result['plan_sha256'] != path.stem or result['public_config_sha256'] != public_config_sha256
             or core.digest(original) != locator['source_sha256'] or result['source_ref']['sha256'] != locator['source_sha256']):
         raise ValueError('nr_paper_slot_binding')
+    if versioned:
+        from executor.account_native_client import native_paper_engine
+        if native_paper_engine(record)['freqtrade_version'] != engine_version:
+            raise ValueError('nr_paper_slot_engine')
     signal = _time(signal_at)
     cutoff = signal + timedelta(seconds=scope['signal_ttl_seconds'])
     coverage = locator.get('coverage')
@@ -429,6 +439,60 @@ def signal_fee_source(account, *, at, pairs=None):
         quote = paper_commission_costs(account, at=at, pairs=[pair])
         sources[pair] = {key: value for key, value in quote.items() if key != "costs"}
     return sources
+
+
+FORWARD_CAPTURE_WRITER_KEY = "qf_forward_capture_writer"
+
+
+def forward_capture_writer(registration, arm):
+    from executor.account_native_client import MINI_TEST_FT11_ENGINE
+    return json.dumps(dict(registration_record_id=registration, arm=arm,
+        version=MINI_TEST_FT11_ENGINE["freqtrade_version"],
+        registered_image=MINI_TEST_FT11_ENGINE["image"].split("@", 1)[1]),
+        sort_keys=True, separators=(",", ":"))
+
+
+def bind_forward_capture_writer(config):
+    """Bind each fresh 2026.11 paper book at the strategy's actual startup."""
+    if config.get("qf_freqai", {}).get("forward_capture_engine") != "2026.11":
+        return
+    path = Path(config["user_data_dir"]).parent / "COMPARISON_PREREGISTER.json"
+    original = json.loads(path.read_bytes())
+    if original["method"].get("native_engine") != "2026.11":
+        raise ValueError("forward_capture_writer_registration")
+
+    import hashlib
+    import platform
+    import sys
+    import freqtrade
+    from executor.account_native_client import MINI_TEST_FT11_ENGINE
+    from freqtrade.enums import RunMode
+    from freqtrade.persistence import Order, Trade
+    from freqtrade.persistence.key_value_store import KeyValueStore
+
+    engine = MINI_TEST_FT11_ENGINE
+    session = Trade.session()
+    url = session.get_bind().url
+    if (config.get("dry_run") is not True or config.get("runmode") is not RunMode.DRY_RUN
+            or platform.machine() not in ("arm64", "aarch64")
+            or freqtrade.__version__ != engine["freqtrade_version"]
+            or sys.executable != engine["python_entry"]
+            or url.drivername != "sqlite" or config.get("db_url") != "sqlite:///" + str(url.database)):
+        raise ValueError("forward_capture_writer_runtime")
+    root = Path(freqtrade.__file__).resolve().parent
+    if (hashlib.sha256(Path("/proc/self/exe").read_bytes()).hexdigest() != engine["python_entry_sha256"]
+            or any(hashlib.sha256((root/name).read_bytes()).hexdigest() != pin
+                   for name, pin in engine["sdk_sha256"].items())):
+        raise ValueError("forward_capture_writer_sdk")
+    arm = ARMS[int(config.get("qf_freqai", {}).get("rule_baseline") is True)]
+    expected = forward_capture_writer(original["record_id"], arm)
+    actual = KeyValueStore.get_string_value(FORWARD_CAPTURE_WRITER_KEY)
+    if actual == expected:
+        return
+    if (actual is not None or session.query(Trade.id).first() is not None
+            or session.query(Order.id).first() is not None):
+        raise ValueError("forward_capture_writer_already_bound_or_nonempty")
+    KeyValueStore.store_value(FORWARD_CAPTURE_WRITER_KEY, expected)
 
 
 def observe(drawer, config, now):

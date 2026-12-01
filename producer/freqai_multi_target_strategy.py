@@ -18,6 +18,17 @@ class QFMinuteMultiTarget(IStrategy):
     minimal_roi = {}
     stoploss = -0.99
 
+    def bot_start(self, **kwargs):
+        if self.config.get("qf_freqai", {}).get("forward_capture_engine") == "2026.11":
+            from producer.paper_forward_comparison import bind_forward_capture_writer
+            bind_forward_capture_writer(self.config)
+            return
+        from freqtrade.enums import RunMode
+        if self.config.get("runmode") is RunMode.DRY_RUN:
+            from freqtrade.persistence.key_value_store import KeyValueStore
+            if KeyValueStore.get_string_value("qf_forward_capture_writer") is not None:
+                raise ValueError("forward_capture_writer_config_missing")
+
     def feature_engineering_standard(self, dataframe, metadata, **kwargs):
         return features(dataframe)
 

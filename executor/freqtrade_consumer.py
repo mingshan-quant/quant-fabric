@@ -321,9 +321,10 @@ class Consumer:
             fragment = strict_json(files["config_fragment.json"])
             if frozen and frozen["timeframe"] != fragment["timeframe"]:
                 raise ContractError("source_frozen_config_timeframe_mismatch")
+            from executor.account_native_client import hub_engine_for
             from executor.native_prepare_profile import execution_run_id
-            if version=='2026.10' and native_profile is None:
-                raise ContractError('native_fixed_2026_10_profile_required')
+            if hub_engine_for(version) is not None and native_profile is None:
+                raise ContractError('native_fixed_' + version.replace('.', '_') + '_profile_required')
             run_id = execution_run_id(digest,version,execution_mode)
             profile_extra, profile_artifacts = {}, {}
             if native_profile is not None:

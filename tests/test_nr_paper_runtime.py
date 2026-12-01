@@ -440,7 +440,15 @@ class NativePaperRuntime(unittest.TestCase):
                  "except ValueError as error:\n"
                  " assert sys.argv[5] == '2026.11' and str(error) == 'nr_paper_slot_locator'\n"
                  "else:\n"
-                 " assert sys.argv[5] == '2026.10' and result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n")
+                 " assert sys.argv[5] == '2026.10' and result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n"
+                 "result = read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0, engine_version=sys.argv[5])\n"
+                 "assert result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n"
+                 "try:\n"
+                 " read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0, engine_version='2027.1')\n"
+                 "except ValueError as error:\n"
+                 " assert str(error) == 'nr_paper_slot_locator'\n"
+                 "else:\n"
+                 " raise AssertionError('mismatched engine returned an archive')\n")
         slot_query = dict(run_id=receipt['run_id'], package_sha256=case.digest,
                           public_config_sha256=receipt['public_config_sha256'], pair=case.pairs[0],
                           signal_at=context['candle_closed_at'])

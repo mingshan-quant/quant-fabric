@@ -69,7 +69,11 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     assert record['mode'] == 'LIVE' and record['leverage_max'] == 'EXCHANGE'
     assert record['pairs'] and (predecessor is not None or record['pairs'] == ['ETH/USDT:USDT', 'SOL/USDT:USDT'])
     assert datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(record['expires_at'].replace('Z','+00:00')),'CANDIDATE_EXPIRED'
-    limits = replace(N.NativeLimits(**cfg['limits']), release_root=PINS['release'], collector_source_sha256=hashlib.sha256((manifest.parent / 'executor/freqtrade_supervisor.py').read_bytes()).hexdigest())
+    engine_profile = record['execution_profile']
+    limits = replace(N.NativeLimits(**cfg['limits']), release_root=PINS['release'],
+        collector_source_sha256=hashlib.sha256((manifest.parent / 'executor/freqtrade_supervisor.py').read_bytes()).hexdigest(),
+        execution_profile=engine_profile, python_entry=engine_profile['engine']['python_entry'],
+        readonly_runtime_mounts=tuple(tuple(mount) for mount in engine_profile['readonly_runtime_mounts']))
     supervisor = N.NativeSupervisor(consumer, limits)
     T._prepare_state(supervisor, record)
     plan = supervisor.plan(record)
