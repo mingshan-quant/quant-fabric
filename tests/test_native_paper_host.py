@@ -115,6 +115,26 @@ class HostPaper(unittest.TestCase):
                          ('qf-trials',paper.PAPER_TRIALS+'/'+self.view['package_sha256']))
         self.assertTrue(all(m['Name']!='qf-paper' for m in self.engine.last_object['Mounts']))
 
+    def test_generated_return_mounts_only_the_pinned_replay_and_package(self):
+        pin = '1'*64
+        self.engine.image = paper.PAPER_FT11_IMAGE
+        self.engine.view = dict(self.view,paper_engine='2026.11',generated_return_replay_sha256=pin)
+        self.parent['HostConfig']['Mounts'].append(paper.volume('qf-trials','/paper-trials'))
+        self.mon = paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,image=self.engine.image,
+            call=self.engine.call,inspect=self.engine.inspect,state=self.state,
+            persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+        self.tick()
+        self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+        desc = self.engine.last_object
+        mounts = {m['Target']:m for m in desc['HostConfig']['Mounts']}
+        replay = '/input/generated-return-replay.json'
+        for path, member in ((replay,'generated_return_inputs/'+pin+'.json'),
+                             ('/input/prepared','return-'+self.view['checkpoint_id'])):
+            self.assertTrue(mounts[path]['ReadOnly'])
+            self.assertEqual(mounts[path]['VolumeOptions']['Subpath'],'runtime/freeze/forward/'+member)
+        self.assertEqual(desc['Config']['Cmd'][-2:],['--generated-return-replay',replay])
+
     def test_lost_create_and_start_recover_same_cid_and_known_failure_restarts_same(self):
         self.engine.lose='create';self.tick()
         self.assertEqual(self.state['native_paper']['phase'],'CREATE_INTENT')

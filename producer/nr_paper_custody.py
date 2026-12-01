@@ -126,6 +126,7 @@ def _complete_account(consumer, controller, report):
 
 
 def _reference_covers_gate(root, binding, public, now, deadline):
+    from executor.current_commission import REGISTERED_RULE_FEES
     from producer.nr_paper_fees import _rates, check_spec
 
     spec = binding.get('paper_commission')
@@ -139,7 +140,8 @@ def _reference_covers_gate(root, binding, public, now, deadline):
         raw = read_fixed_bytes(cache,spec['owner_uid'],50000)
         for pair in binding['pairs']:
             quote, _ = _rates(raw,policy,pair,now.isoformat())
-            if deadline > min(_time(quote['valid_until']),_time(policy['model_valid_until'][pair])):
+            end = policy['plan_valid_until'] if policy['mode'] == REGISTERED_RULE_FEES else policy['model_valid_until'][pair]
+            if deadline > min(_time(quote['valid_until']),_time(end)):
                 return False
         # Root may read directories and modes the real unprivileged worker cannot traverse.
         probe = ("import hashlib,os,sys\n"
@@ -347,9 +349,13 @@ def main():
         parser.add_argument('--'+name,type=Path,required=True)
     for name in ('prepared-sha256','paper-policy-sha256','source-commit'):
         parser.add_argument('--'+name,required=True)
+    parser.add_argument('--generated-return-replay',type=Path)
     args = parser.parse_args()
     _need(os.geteuid() == 0 and re.fullmatch(r'[0-9a-f]{40}',args.source_commit),'custody_root_install')
-    for path in (args.request,args.prepared,args.paper_policy,Path(__file__)):
+    inputs = [args.request,args.prepared,args.paper_policy,Path(__file__)]
+    if args.generated_return_replay is not None:
+        inputs.append(args.generated_return_replay)
+    for path in inputs:
         _need(path.resolve() == path and os.statvfs(path).f_flag & os.ST_RDONLY,'custody_readonly_inputs')
     pending = json.loads(_raw(args.request,40000))
     _need(set(pending) == {'unsigned_manifest','shadow_arm'},'custody_unsigned_request')
@@ -381,7 +387,7 @@ def main():
         receipt = stage(args.prepared,args.prepared_sha256,manifest,package,pairs=pairs,state_root=root,
                         run_id=run_id,account_policy=policy['account_policy'],
                         entry_sizing=policy.get('entry_sizing'),simulation_wallet=policy['simulation_wallet'],
-                        paper_engine=paper_engine)
+                        paper_engine=paper_engine,generated_return_replay=args.generated_return_replay)
     public = read_fixed(Path(receipt['input_dir'])/'public_config.json',0)
     _need(public['engine'] == paper_engine, 'custody_stage_engine')
     _need((public['execution_commission_read'] is None) == ('paper_commission' not in policy),
