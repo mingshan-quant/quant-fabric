@@ -50,24 +50,25 @@ def flat_wallet_before_entry(wallets, *, registry, binding):
     import json
     import platform
     import re
+    from executor.account_native_client import native_paper_engine
     from executor.position_policy import policy_for
     from freqtrade import __version__
     from freqtrade.enums import RunMode, TradingMode
     from freqtrade.persistence import Trade
     from freqtrade.wallets import Wallets
     from producer.freqai_research import _core_supply
-    from producer.node_runtime_v1 import LOCAL_IMAGE
 
     core = _core_supply()
     registry = Path(registry)
     run_id, package_sha256 = binding['run_id'], binding['package_sha256']
     scope = binding['account_gate_scope']
+    engine = native_paper_engine(binding)
     account_scope = [scope[k] for k in ('environment', 'exchange', 'account_id')]
     scope_key = core.canonical(account_scope).decode()
     policy_hash = core.digest(policy_for(scope))
     if (type(wallets) is not Wallets or wallets._is_backtest or not Trade.use_db
             or platform.system() != 'Linux' or platform.machine() not in ('arm64', 'aarch64')
-            or __version__ != '2026.10' or wallets._config.get('dry_run') is not True
+            or __version__ != engine['freqtrade_version'] or wallets._config.get('dry_run') is not True
             or wallets._config.get('runmode') is not RunMode.DRY_RUN or account_scope[:2] != ['TEST','binance']
             or wallets._config.get('trading_mode') != TradingMode.FUTURES
             or wallets._config.get('margin_mode') != 'isolated'
@@ -103,10 +104,9 @@ def flat_wallet_before_entry(wallets, *, registry, binding):
         if run is None:
             raise ValueError('paper_wallet_active_run_required')
         record = json.loads(run[0])
-        engine = record['execution_profile']['engine']
         if (record != binding or record['run_id'] != run_id or record['package_sha256'] != package_sha256
                 or record['mode'] != 'DRYRUN' or record['freqtrade_version_required'] != __version__
-                or engine['platform'] != 'linux/arm64' or engine['image'] != LOCAL_IMAGE
+                or record['execution_profile']['engine'] != engine
                 or core.digest(record['execution_profile']) != record['execution_profile_sha256']
                 or scope['execution_profile_sha256'] != record['execution_profile_sha256']
                 or core.digest(scope) != record['account_gate_config_sha256']

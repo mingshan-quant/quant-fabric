@@ -367,7 +367,7 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         raise RuntimeError("unknown_parameter_mode")
     if getattr(strategy, "_ft_params_from_file", {}) != params.get("params", {}):
         raise RuntimeError("loaded_strategy_parameters_mismatch")
-    if binding.get('freqtrade_version_required')=='2026.10':
+    if binding.get('freqtrade_version_required') in ('2026.10', '2026.11'):
         verify_parameter_values(strategy,params.get('params',{}))
 
 
@@ -375,35 +375,35 @@ def verify_engine_runtime(binding, *, mini_paper=False):
     """Independent engine files/interpreter checks; never a host identity claim."""
     import freqtrade,sys,platform
     version=binding.get('freqtrade_version_required','2026.9')
-    if version not in ('2026.9','2026.10') or freqtrade.__version__!=version:
+    accepted = ('2026.9', '2026.10', '2026.11') if mini_paper else ('2026.9', '2026.10')
+    if version not in accepted or freqtrade.__version__ != version:
         raise RuntimeError('freqtrade_bound_version_required')
     if version=='2026.9':
         if mini_paper:
             raise RuntimeError('mini_paper_input_requires_arm64_test')
         return {}
     from executor.account_native_client import OFFICIAL_FT10_ENGINE, model_sdk_files, model_sdk_identity
+    label = 'official_' + version.replace('.', '_')
     if (binding.get('mode') not in ('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
             or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
             or sys.version_info[:2] != (3,14)):
-        raise RuntimeError('official_2026_10_native_TEST_runtime_required')
+        raise RuntimeError(label + '_native_TEST_runtime_required')
     if mini_paper:
-        from executor.account_native_client import native_ft10_engine
-        engine = native_ft10_engine(binding)
-        if engine['platform'] != 'linux/arm64':
-            raise RuntimeError('mini_paper_input_requires_arm64_test')
+        from executor.account_native_client import native_paper_engine
+        engine = native_paper_engine(binding)
         machines = ('arm64','aarch64')
     else:
         engine = OFFICIAL_FT10_ENGINE
         machines = ('x86_64','amd64')
     if platform.machine() not in machines or sys.executable != engine['python_entry']:
-        raise RuntimeError('official_2026_10_native_TEST_runtime_required')
+        raise RuntimeError(label + '_native_TEST_runtime_required')
     if not mini_paper:
         model_sdk_files(binding)
         if binding['execution_profile']['engine'] != engine:
             raise RuntimeError('account_fixed_engine_profile_required')
     with open('/proc/self/exe','rb') as f:binary=f.read(16_000_001)
     if len(binary)>16_000_000 or hashlib.sha256(binary).hexdigest()!=engine['python_entry_sha256']:
-        raise RuntimeError('official_2026_10_interpreter_changed')
+        raise RuntimeError(label + '_interpreter_changed')
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.persistence import Trade
     sdk=model_sdk_identity(FreqtradeBot,Trade,binding)

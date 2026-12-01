@@ -106,7 +106,7 @@ class WorkerPermit:
         profile=binding.get('execution_profile')
         self.retain_paper_permit=type(profile) is dict and profile.get('scope')==MINI_PAPER_PROFILE
         if self.retain_paper_permit:
-            need(native_ft10_engine(binding)==MINI_TEST_FT10_ENGINE,'mini_paper_fixed_worker_required')
+            native_paper_engine(binding)
         need(self.db.name=='entry_attempts.sqlite3' and self.db.resolve()==self.db and self.db.is_file(),'account_existing_EntryGuard_DB_required')
         with closing(sqlite3.connect(self.db)) as c,c:
             tables={r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
@@ -495,37 +495,63 @@ MINI_TEST_FT10_ENGINE = {
     'python_entry_sha256': 'c73c526e9bfa0d217b548ce27c576f1628a55fa0f4b65b1f6f0a142e2cd530a1',
     'sdk_sha256': MODEL_DELETE_SDK_FILES_2026_10,
 }
+MINI_TEST_FT11_ENGINE = {
+    **MINI_TEST_FT10_ENGINE,
+    'freqtrade_version': '2026.11',
+    'image': 'freqtradeorg/freqtrade@sha256:0aca0d03bcddab1a767b3e1afb859f8ea27be6b588bdad614997b6dbc99b0f4a',
+    'sdk_sha256': {
+        **MODEL_DELETE_SDK_FILES_2026_10,
+        'persistence/trade_model.py': '930ab12f6a7ae8e446ee38859cf5609fa25257c9971ff2ed2f7d940384d05491',
+        'strategy/interface.py': 'be4c5d3eecc1e71ca279277de090dbf8a7236e7a5867a0f71834ccd5160a7513',
+    },
+}
+MINI_PAPER_ENGINES = {'2026.10': MINI_TEST_FT10_ENGINE, '2026.11': MINI_TEST_FT11_ENGINE}
 MINI_PAPER_PROFILE = 'MINI_UNSIGNED_PAPER_TEST_V1'
 
 
 def native_ft10_engine(binding):
-    """Resolve the pinned engine from a prepared run, scoped to its execution role."""
+    """Resolve the original Hub or Mini 2026.10 prepared binding."""
     profile = binding.get('execution_profile')
     need(binding.get('freqtrade_version_required') == '2026.10' and type(profile) is dict
          and binding.get('execution_profile_sha256') == h(profile), 'account_fixed_engine_profile_required')
     if profile.get('engine') == OFFICIAL_FT10_ENGINE:
         return OFFICIAL_FT10_ENGINE
+    return native_paper_engine(binding)
+
+
+def native_paper_engine(binding):
+    """Resolve a Mini TEST engine from the existing immutable run binding."""
+    profile = binding.get('execution_profile')
+    version = binding.get('freqtrade_version_required')
+    engine = MINI_PAPER_ENGINES.get(version) if type(version) is str else None
+    need(engine is not None and type(profile) is dict
+         and binding.get('execution_profile_sha256') == h(profile),
+         'account_fixed_engine_profile_required')
     scope = binding.get('account_gate_scope')
     run_id = binding.get('run_id')
     package = binding.get('package_sha256')
-    need(profile.get('engine') == MINI_TEST_FT10_ENGINE and profile.get('scope') == MINI_PAPER_PROFILE
+    need(profile.get('engine') == engine and profile.get('scope') == MINI_PAPER_PROFILE
          and binding.get('mode') == 'DRYRUN' and binding.get('account_execution_role') == 'ORIGINAL_STRATEGY'
          and type(run_id) is str and re.fullmatch(r'paper-[0-9a-f]{32}', run_id)
          and type(package) is str and re.fullmatch(r'[0-9a-f]{64}', package)
          and type(scope) is dict and scope.get('environment') == 'TEST' and scope.get('live_enabled') is False
          and scope.get('entry_mode') == 'STRATEGY' and scope.get('run_id') == run_id
          and scope.get('package_sha256') == package
-         and scope.get('execution_profile_sha256') == binding['execution_profile_sha256'],
+         and scope.get('execution_profile_sha256') == binding['execution_profile_sha256']
+         and (version == '2026.10' or (scope.get('legacy_run_ids') == []
+                                     and not scope.get('terminal_model_delete_v2'))),
          'account_fixed_engine_profile_required')
-    return MINI_TEST_FT10_ENGINE
+    return engine
 
 
 def model_sdk_files(binding=None):
     """Select by the immutable run, never by a worker's proof or current Main."""
     binding = binding or {}
-    if binding.get('freqtrade_version_required', '2026.9') == '2026.9':
+    version = binding.get('freqtrade_version_required', '2026.9')
+    if version == '2026.9':
         return dict(MODEL_DELETE_SDK_FILES)
-    return dict(native_ft10_engine(binding)['sdk_sha256'])
+    engine = native_paper_engine(binding) if version == '2026.11' else native_ft10_engine(binding)
+    return dict(engine['sdk_sha256'])
 
 
 def model_projection(trade,order):

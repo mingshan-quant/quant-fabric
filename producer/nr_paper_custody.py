@@ -191,7 +191,10 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
         now = datetime.now(timezone.utc)
         observed_at, valid_until = map(_time, (report['observed_at'], report['valid_until']))
         deadline = min(valid_until,_time(binding['expires_at']))
-        if (report['reconciliation'] == 'PASS' and report['new_entries_allowed'] is True
+        # A 2026.11 paper round measures the new engine; the existing deployment
+        # contract still requires the 2026.10 shadow before signing.
+        if (binding['freqtrade_version_required'] == LOCAL_ENGINE['version']
+                and report['reconciliation'] == 'PASS' and report['new_entries_allowed'] is True
                 and observed_at <= now < deadline
                 and 0 < (valid_until-observed_at).total_seconds() <= 15
                 and _complete_account(consumer,controller,report)):
@@ -333,7 +336,6 @@ def main():
     for name in ('prepared-sha256','paper-policy-sha256','source-commit'):
         parser.add_argument('--'+name,required=True)
     args = parser.parse_args()
-    _engine()
     _need(os.geteuid() == 0 and re.fullmatch(r'[0-9a-f]{40}',args.source_commit),'custody_root_install')
     for path in (args.request,args.prepared,args.paper_policy,Path(__file__)):
         _need(path.resolve() == path and os.statvfs(path).f_flag & os.ST_RDONLY,'custody_readonly_inputs')
@@ -344,8 +346,11 @@ def main():
     pin = _raw(args.paper_policy,12000)
     policy = json.loads(pin)
     _need(core.digest(pin) == args.paper_policy_sha256 and type(policy) is dict
-          and set(policy) - {'paper_commission', 'entry_sizing'} == {'account_policy','simulation_wallet'}
+          and set(policy) - {'paper_commission', 'entry_sizing', 'paper_engine'} == {'account_policy','simulation_wallet'}
           and ('paper_commission' not in policy or type(policy['paper_commission']) is dict),'custody_policy_pin')
+    paper_engine = policy.pop('paper_engine', '2026.10')
+    _engine(paper_engine)
+    _need(paper_engine == '2026.10' or pending['shadow_arm'] is None, 'custody_experiment_cannot_sign')
     info = PAPER_SHARED_STATE.parent.stat()
     _need(PAPER_SHARED_STATE.parent.resolve() == PAPER_SHARED_STATE.parent and info.st_uid == 0
           and not info.st_mode & 0o022, 'custody_shared_volume_root')
@@ -362,8 +367,10 @@ def main():
         pairs = json.loads(_raw(args.prepared.parent/'config_fragment.json'))['pairs']
         receipt = stage(args.prepared,args.prepared_sha256,manifest,package,pairs=pairs,state_root=root,
                         run_id=run_id,account_policy=policy['account_policy'],
-                        entry_sizing=policy.get('entry_sizing'),simulation_wallet=policy['simulation_wallet'])
+                        entry_sizing=policy.get('entry_sizing'),simulation_wallet=policy['simulation_wallet'],
+                        paper_engine=paper_engine)
     public = read_fixed(Path(receipt['input_dir'])/'public_config.json',0)
+    _need(public['engine'] == paper_engine, 'custody_stage_engine')
     _need((public['execution_commission_read'] is None) == ('paper_commission' not in policy),
           'custody_commission_configuration')
     selected = pending['shadow_arm']
