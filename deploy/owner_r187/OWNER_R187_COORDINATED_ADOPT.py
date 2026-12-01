@@ -4,7 +4,7 @@
 pausing, deployment or financial adoption. No args is the final Owner operation.
 """
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import fcntl,stat
 from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,select,shlex,subprocess,sys,time
@@ -250,6 +250,151 @@ def refresh_fee_identity(refresh,fee):
         or fee.get('reader_source_commit')!=scope['reader_source_commit']
         or not set(refresh['pairs'])<=set(fee.get('obtained_pairs',[]))):
         raise RuntimeError('HEALTHY_REFRESH_FEE_SCOPE_CHANGED')
+
+
+def physical_original(path):
+    if path.resolve()!=path or not path.is_file():
+        raise RuntimeError('REGISTERED_PIT_PHYSICAL_ORIGINAL_REQUIRED')
+    st=path.stat()
+    if st.st_uid!=os.getuid() or st.st_nlink!=1 or st.st_mode&0o022:
+        raise RuntimeError('REGISTERED_PIT_ORIGINAL_OWNERSHIP_CHANGED')
+    return path
+
+
+@contextmanager
+def custody_lock(path):
+    with physical_original(path).open('rb') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if not os.path.samestat(os.fstat(lock.fileno()),path.stat()):
+            raise RuntimeError('REGISTERED_PIT_LOCK_CHANGED')
+        yield
+
+
+def custody_originals(switch,old,old_id,root):
+    directory=old/'runtime-state'
+    files={name:physical_original(directory/name).read_bytes()
+           for name in ('HOST_STATE.json','PIT_LAST_COLLECT.json')}
+    state=json.loads(files['HOST_STATE.json']);receipt=json.loads(files['PIT_LAST_COLLECT.json'])
+    pit=state['pit_archive'];last=pit['last']
+    manifest=hashlib.sha256()
+    with physical_original(root/'manifest.json').open('rb') as file:
+        for chunk in iter(lambda:file.read(262144),b''):manifest.update(chunk)
+    if (state['container_id']!=old_id or state.get('state')=='HOLD_INSPECT_NO_RESTART'
+        or pit['phase']!='DRAINED' or pit.get('unobserved_child') is not False
+        or not pit['attempt']==last['attempt']==receipt['attempt'] or receipt['exit_code']!=0
+        or not last['after']['sha256']==receipt['result']['manifest_after_sha256']==manifest.hexdigest()):
+        raise RuntimeError('REGISTERED_PIT_UNRESOLVED_OR_MANIFEST_CHANGED')
+    for slot,row in state.items():
+        if re.fullmatch(r'native_history(?:_[0-9]+)?',slot) and any(
+                row.get(k) for k in ('phase','request_sha256','container_id')):
+            raise RuntimeError('REGISTERED_HISTORY_CHILD_UNRESOLVED')
+        if slot in ('native_paper','native_paper_following') and (row.get('view') or row.get('container_id')):
+            terminal=row.get('terminal') or {};view=row['view']
+            if (row['phase']!='FINISHED' or terminal.get('state')!='EXPIRED_FLAT'
+                or not all(terminal.get(k) and terminal[k]==view.get(k) for k in ('package_sha256','prepared_sha256'))):
+                raise RuntimeError('REGISTERED_PAPER_TERMINAL_UNKNOWN')
+            child=switch['inspect'](row['container_id'])['State']
+            if child['Status']!='exited' or child['Pid']!=0 or child['ExitCode']!=0:
+                raise RuntimeError('REGISTERED_PAPER_CHILD_UNRESOLVED')
+    return files
+
+
+def original_paper_terminals(switch,old,old_id,cfg,state):
+    """Use the running incumbent's pinned, read-only expiry proof before its stop."""
+    path=physical_original(old/'resident_host.py')
+    raw=path.read_bytes()
+    if sha(raw)!=cfg['host_tool_sha256']:raise RuntimeError('REGISTERED_PIT_HOST_SOURCE_CHANGED')
+    original={'__name__':'r187_read_original_paper','__file__':str(path)}
+    exec(compile(raw,str(path),'exec'),original)
+    def command(argv,*,timeout):
+        if argv[:4]!=['exec','--user','1000:1000',old_id]:
+            raise RuntimeError('REGISTERED_PIT_PAPER_READER_SCOPE')
+        return subprocess.CompletedProcess(argv,0,switch['call'](switch['DOCKER']+argv,timeout=timeout))
+    def readonly(_):raise RuntimeError('REGISTERED_PIT_PAPER_READER_SCOPE')
+    monitor=original['paper_monitor'](cfg,switch['inspect'](old_id),command,switch['inspect'],state,readonly)
+    results={}
+    for slot in ('native_paper','native_paper_following'):
+        row=state.get(slot,{})
+        if row.get('view') or row.get('container_id'):
+            if monitor is None or monitor.expiry_proof(row['view'])!=row['terminal']:
+                raise RuntimeError('REGISTERED_PIT_PAPER_ORIGINAL_CHANGED')
+            results[slot]=(row['container_id'],row['view'],row['terminal'])
+    return results
+
+
+def transfer_registered_custody(switch,old,new,old_id,new_id,root,volume,terminals):
+    running=switch['call'](switch['DOCKER']+['ps','--no-trunc','--filter','volume='+volume,
+                                         '--format','{{.ID}}']).decode().splitlines()
+    if any(m.get('Name')==volume and m['RW'] for cid in running for m in switch['inspect'](cid)['Mounts']):
+        raise RuntimeError('REGISTERED_PIT_DATA_WRITER_PRESENT')
+    before=switch['inspect'](old_id)['State'];after=switch['inspect'](new_id)['State']
+    if (before['Status']!='exited' or before['Pid']!=0 or before['ExitCode']!=0
+        or after['Status']!='created' or after['Pid']!=0):
+        raise RuntimeError('REGISTERED_PIT_STOPPED_BOUNDARY_CHANGED')
+    with custody_lock(old/'runtime-state/HOST.lock'):
+        files=custody_originals(switch,old,old_id,root);state=json.loads(files['HOST_STATE.json'])
+        observed={k:(row['container_id'],row['view'],row['terminal'])
+                  for k,row in state.items() if k in ('native_paper','native_paper_following')
+                  and (row.get('view') or row.get('container_id'))}
+        if observed!=terminals:raise RuntimeError('REGISTERED_PIT_PAPER_ORIGINAL_CHANGED')
+        stage=new/'.runtime-state-ft11';target=new/'runtime-state'
+        if os.path.lexists(target):raise RuntimeError('REGISTERED_PIT_TARGET_ALREADY_EXISTS_INSPECT')
+        stage.mkdir(mode=0o700)
+        for name,raw in files.items():
+            fd=os.open(stage/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,'wb') as out:out.write(raw);out.flush();os.fsync(out.fileno())
+        def sync(directory):
+            fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY)
+            try:os.fsync(fd)
+            finally:os.close(fd)
+        sync(stage);os.rename(stage,target);sync(new)
+        if any(physical_original(target/name).read_bytes()!=raw for name,raw in files.items()):
+            raise RuntimeError('REGISTERED_PIT_TARGET_READBACK_CHANGED')
+        return {name:sha(raw) for name,raw in files.items()}
+
+
+def switch_observing_publisher(switch,refresh,ready,emit):
+    profile=refresh['profile'];old,new,old_id,new_id,_,_,_=switch['_switch_bindings'](profile)
+    raws=[physical_original(path/'RESIDENT_FIXED.json').read_bytes() for path in (old,new)]
+    if [sha(raw) for raw in raws]!=[profile['old_config_sha256'],profile['new_config_sha256']]:
+        raise RuntimeError('REGISTERED_PIT_CONFIG_CHANGED')
+    cfg,next_cfg=map(json.loads,raws)
+    root=Path(cfg['pit_archive']['root'])
+    if next_cfg['pit_archive']['root']!=str(root):
+        raise RuntimeError('REGISTERED_PIT_DATA_ROOT_CHANGED')
+    volume=cfg['mount_contract']['/qf/runtime/state']
+    if not volume[1] or next_cfg['mount_contract']['/qf/runtime/state']!=volume:
+        raise RuntimeError('REGISTERED_PIT_DATA_VOLUME_CHANGED')
+    with ExitStack() as pit_fence:
+        pit_fence.enter_context(custody_lock(root/'.acquire.lock'))
+        files=custody_originals(switch,old,old_id,root)
+        terminals=original_paper_terminals(switch,old,old_id,cfg,json.loads(files['HOST_STATE.json']))
+        def stopped(line):
+            emit(line)
+            if json.loads(line)['phase']=='OLD_CORE_STOPPED':
+                pins=transfer_registered_custody(switch,old,new,old_id,new_id,root,volume[0],terminals)
+                emit(json.dumps({'phase':'REGISTERED_PIT_CUSTODY_TRANSFERRED','originals':pins}))
+                pit_fence.close()
+        return switch['mini_switch'](refresh['preflight'],refresh=profile,
+            hub_paused_original=ready,confirmed_hub_pause_sha256=sha(ready),emit=stopped)
+
+
+def registered_observing_frame(hold,refresh,check):
+    """Validate the distinct pre-POST phase against this Mini and Root precheck."""
+    original=hold.get('original')
+    hub=check['hub'];public=hub['public']
+    if (not isinstance(original,dict) or hold.get('state')!='HUB_OBSERVING_READY_FOR_REGISTERED_MINI'
+        or hold.get('parent_stopped') is not False or hold.get('start_fence_armed') is not False
+        or hold.get('entries_closed') is not True or hold.get('meta_sha256')!=hub['meta_sha256']
+        or hold.get('source_commit')!=public['source_commit']
+        or hold.get('receiver_source_commit')!=public['api_loaded_source_required_later']
+        or hold.get('old_run_id')!=public['old_run'] or original.get('run_id')!=public['old_run']
+        or original.get('package_sha256')!=public['old_package_sha256']
+        or hold.get('rule_plan_sha256')!=refresh['registered_rule']['policy']['rule_probe']['plan_sha256']
+        or not re.fullmatch('[0-9a-f]{32}',original.get('parent_invocation',''))
+        or type(original.get('parent_pid')) is not int or original['parent_pid']<=0
+        or not isinstance(original.get('child'),dict) or not original['child'].get('generation')):
+        raise RuntimeError('REGISTERED_OBSERVING_PREDECESSOR_FRAME_CHANGED')
 
 
 def confirmed_refresh_fee(refresh,hold,*,budget_seconds=0):
@@ -624,13 +769,17 @@ def adopt(*,continuation=False):
             oldrun=public['old_run']if initial_refresh else check['hub']['old_run']if published else OLD_RUN
             child='child_quiet'if published else'child_managing'
             receiver='intake_ready'if published else'api_candidate_loaded'
-            if (hold['state']!=state or hold['source_commit']!=source or hold['old_run_id']!=oldrun
+            observing=initial_refresh and not continuation and 'registered_rule' in refresh
+            if observing:
+                registered_observing_frame(hold,refresh,check)
+            elif (hold['state']!=state or hold['source_commit']!=source or hold['old_run_id']!=oldrun
                 or not all(hold[k]is True for k in ['parent_stopped',child,'entries_closed','start_fence_armed',receiver])
                 or published and hold.get('receiver_source_commit')!=check['hub']['receiver_source_commit']
                 or initial_refresh and hold.get('receiver_source_commit')!=public['api_loaded_source_required_later']
                 or published and hold.get('child_managing')is not False):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
-            phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
+            phase='HUB_OBSERVING_BEFORE_PUBLICATION' if observing else 'HUB_HOLD_CONFIRMED'
+            emit(raw.decode().rstrip())
             current=(not continuation or pre_ready_resume) and (
                 check['hub'].get('current_predecessor_plan_sha256') is not None)
             # Reserve time for the last original read and delivery before the Hub deadline.
@@ -652,8 +801,11 @@ def adopt(*,continuation=False):
                         emit(line)
                         if json.loads(line).get('phase')=='OLD_CORE_STOPPED':
                             check_stopped_forward_outbox(switch,refresh['profile'],before)
-                result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
-                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=switch_report)
+                if observing:
+                    result=switch_observing_publisher(switch,refresh,raw,emit)
+                else:
+                    result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
+                        hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=switch_report)
             else:
                 result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
                     mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
