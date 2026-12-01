@@ -1095,7 +1095,8 @@ def research_context(root, context):
             or rules["ranges"]["out_of_sample_reserved"] != (
                 configuration["reserved_intervals"][0] if configuration["schema_version"] == 2 else H.OLD_OOS)
             or rules["ranges"]["in_sample"] != configuration["training_interval"]
-            or rules["engine"]["version_expected"] != "2026.10"):
+            or not I.native_plan(context["manifest"])
+            or rules["engine"]["version_expected"] != identity["native_profile"]["engine"]):
         raise ValueError("research_configuration_input_binding")
     I.validate_data_batch(Path(cfg["datadir"])/"futures", context["manifest"])
     return dict(context, research_configuration=configuration)

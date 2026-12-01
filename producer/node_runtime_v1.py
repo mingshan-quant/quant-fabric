@@ -103,10 +103,19 @@ LOCAL_ENGINE={"version":"2026.10","platform":"linux/arm64",
  "config_digest":"sha256:2db48eaa849310f0b5d274882b0aa53eeb5e72eee4ec97e9c10131bdd14cfcf4",
  "python":"3.14.10","numpy":"2.5.4","pandas":"3.0.6","psutil":"7.2.2","ccxt":"4.5.90",
  "executable":"/usr/local/bin/python3.14","uid":1000,"gid":1000,"home":"/home/ftuser"}
+LOCAL_ENGINE_11 = dict(
+    LOCAL_ENGINE, version="2026.11",
+    manifest_digest="sha256:0aca0d03bcddab1a767b3e1afb859f8ea27be6b588bdad614997b6dbc99b0f4a",
+    config_digest="sha256:da5eb20da593129c597db43d88bc70918774584ea2f6cc4703913efa7c4a4a63",
+    numpy="2.5.5", pandas="3.1.1", ccxt="4.5.94",
+)
+LOCAL_IMAGE_11 = "freqtradeorg/freqtrade@" + LOCAL_ENGINE_11["manifest_digest"]
+LOCAL_ENGINES = {LOCAL_IMAGE: LOCAL_ENGINE, LOCAL_IMAGE_11: LOCAL_ENGINE_11}
 LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/public_market_proxy_v1.py")
 
 
-def local_installation_plan(repo,commit,tag):
+def local_installation_plan(repo,commit,tag,*,engine_image=LOCAL_IMAGE):
+ _need(type(engine_image) is str and engine_image in LOCAL_ENGINES,'local_fixed_source_or_engine')
  _need(type(tag)is str and re.fullmatch(
   r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
   else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',tag),'local_fixed_tag')
@@ -119,7 +128,7 @@ def local_installation_plan(repo,commit,tag):
  for row in result['files'].values():
   tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',row['git_path']],timeout=10).decode().split()
   _need(tree[0]in('100644','100755'),'local_regular_source');row['mode']=tree[0]
- result.update(source_tag=tag,engine_image=LOCAL_IMAGE,engine_profile=LOCAL_ENGINE,
+ result.update(source_tag=tag,engine_image=engine_image,engine_profile=LOCAL_ENGINES[engine_image],
   scope='LOCAL_UNSIGNED_ONE_EXISTING_PLAN',installation='NOT_PERFORMED')
  return result
 
@@ -131,11 +140,13 @@ def _local_source_contract(root):
  with manifest.open('rb')as f:raw=f.read(524289)
  _need(0<len(raw)<=524288 and hashlib.sha256(raw).hexdigest()==os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256'),'local_manifest_pin')
  value=json.loads(raw)
+ image=os.environ.get('QF_NATIVE_ENGINE_IMAGE',LOCAL_IMAGE)
  _need(value.get('source_commit')==os.environ.get('QF_NATIVE_SOURCE_COMMIT')and value.get('source_tag')==os.environ.get('QF_NATIVE_SOURCE_TAG')
   and re.fullmatch(r'[0-9a-f]{40}',value.get('source_commit',''))and re.fullmatch(
    r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
    else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
-  and value.get('engine_image')==LOCAL_IMAGE and value.get('engine_profile')==LOCAL_ENGINE,'local_fixed_source_or_engine')
+  and image in LOCAL_ENGINES and value.get('engine_image')==image
+  and value.get('engine_profile')==LOCAL_ENGINES[image],'local_fixed_source_or_engine')
  targets={n.removeprefix('core/')if n.startswith('core/')else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
  _need(set(value.get('files',{}))==targets,'local_exact_source_set')
  for folder in('producer','runner','dashboard'):
@@ -591,8 +602,11 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
 def _check_local_result_engine(plan,record,observed):
  # observed is separately measured by each caller using R.engine_metadata(),
  # never accepted from a child's result or the old frozen rules.
+ identity=plan['identity'];version=observed['freqtrade']
  _need(record.get('actual_engine')==observed
-  and record.get('engine_version')==plan['identity']['engine']==observed['freqtrade']=='2026.10',
+  and record.get('engine_version')==identity['engine']==version
+  and (version=='2026.10' or version=='2026.11'
+       and identity.get('engine_manifest_digest')==LOCAL_ENGINE_11['manifest_digest']),
   'local_result_engine_binding')
 
 
@@ -833,7 +847,7 @@ def _retained_local_runtime(root,job,record,current):
    and type(pin['sha256'])is str and re.fullmatch('[0-9a-f]{64}',pin['sha256'])
    and pin['mode']in('100644','100755'),'local_result_retained_runtime_binding')
  previous_runner=pins['runner/research_item.py'];current_runner=expected['runner/research_item.py']
- _need(old['engine_image']==current['engine_image']==LOCAL_IMAGE
+ _need(old['engine_image']==current['engine_image'] and old['engine_image'] in LOCAL_ENGINES
   and old['contextlib_source_sha256']==current['contextlib_source_sha256']
   and old['pyc_policy']==current['pyc_policy']
   and (previous_runner==current_runner or (previous_runner,current_runner)==_RETAINED_WARM_RUNNER_TRANSITION),
@@ -1173,6 +1187,8 @@ def _inside_local_once(root):
 def _inside_native_resident(root,ca_file):
  """One existing Loop owns the RAM signer; no signer server or new queue."""
  import signal,ssl,threading,time,urllib.request,stat
+ _need(os.environ.get('QF_NATIVE_ENGINE_IMAGE',LOCAL_IMAGE)==LOCAL_IMAGE,
+       'native_signer_engine_not_adopted')
  _inside_local_check(root);root=Path(root)
  from producer import runtime_context_v1 as R
  import supply_core as S
@@ -1341,7 +1357,7 @@ def _verify_local_source(repo,commit,tag,manifest):
  _need(repo is not None and commit==manifest['source_commit']and tag==manifest['source_tag'],'local_authenticated_source_required')
  resolved=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','rev-parse','--verify','refs/tags/'+tag+'^{commit}'],timeout=10).decode().strip()
  _need(resolved==commit,'local_tag_commit_mismatch')
- expected=local_installation_plan(repo,commit,tag)
+ expected=local_installation_plan(repo,commit,tag,engine_image=manifest['engine_image'])
  _need(expected['files']==manifest['files']and expected['engine_image']==manifest['engine_image']
   and expected['engine_profile']==manifest['engine_profile'],'local_git_manifest_mismatch')
 
@@ -1364,6 +1380,7 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
  pointer=root/'records/local-runs/HOST_VOLUME_POINTER.json'
  if pointer.exists():raise FileExistsError('local_existing_pointer_inspect_required')
  value=_local_source_contract(root)
+ _need(value['engine_image']==LOCAL_IMAGE,'local_once_engine_not_adopted')
  _verify_local_source(source_repo,source_commit,source_tag,value)
  evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
  identity=hashlib.sha256(str(root).encode()).hexdigest()[:20]

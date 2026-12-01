@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -91,6 +92,32 @@ class NativeRegistered(unittest.TestCase):
         rows = [json.loads(s) for s in (self.root/'records/qfthin_research.jsonl').read_text().splitlines()]
         self.assertEqual([r['result']['state'] for r in rows],['READY','RUNNING','RESULT','DECIDED'])
         self.assertFalse(rows[-1]['result']['decision']['ranking_eligible'])
+
+    def test_other_engine_registration_stays_ready_and_does_not_block_selection(self):
+        from producer import node_runtime_v1 as node
+
+        self.register('old')
+        self.plan = self.base/'new-plan.json'
+        self.body['recipe_identity'].update(
+            engine_version='2026.11', engine_manifest_digest=node.LOCAL_ENGINE_11['manifest_digest'])
+        self.write_plan()
+        self.register('new')
+        journal = self.root/'records/qfthin_research.jsonl'
+        before = journal.read_bytes()
+
+        for image, matching, waiting in ((node.LOCAL_IMAGE, 'old', 'new'),
+                                         (node.LOCAL_IMAGE_11, 'new', 'old')):
+            with (self.subTest(image=image),
+                  patch.dict(os.environ, {'QF_NATIVE_ENGINE_IMAGE': image}),
+                  patch.object(N, 'execute') as execute):
+                notes = []
+                selected = F.next_registered_evaluation(self.root, observations=notes)
+                self.assertEqual(selected['experiment_id'], matching)
+                self.assertIn('WAIT_NATIVE_HISTORY_ENGINE', [note['state'] for note in notes])
+                outcome = F.run_registered_batch(self.root, [waiting])
+                self.assertEqual(outcome['experiments'][0]['state'], 'WAIT_NATIVE_HISTORY_ENGINE')
+                self.assertEqual(journal.read_bytes(), before)
+                execute.assert_not_called()
 
     def test_unknown_child_keeps_running_and_never_claims_or_repeats_a_second_child(self):
         self.register('unknown')
