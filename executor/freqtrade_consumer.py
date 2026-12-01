@@ -1007,7 +1007,7 @@ class Consumer:
             admission = None
             if execution_mode == 'LIVE':
                 binding = dict(profile_extra, package_sha256=digest, mode=execution_mode,
-                               producer_id=manifest['producer_id'], strategy_class=cls, pairs=fragment['pairs'],
+                               freqtrade_version_required=version, producer_id=manifest['producer_id'], strategy_class=cls, pairs=fragment['pairs'],
                                expires_at=manifest['expires_at'])
                 if commission_read is not None:
                     binding['execution_commission_read'] = commission_read
