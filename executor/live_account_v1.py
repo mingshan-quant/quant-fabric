@@ -231,7 +231,8 @@ class CommissionProvider:
 
 
 class LiveAccountRoot(NativeAccountRoot):
-    def __init__(self,consumer,record,*,worker_uid=65532,clock=None,reader_factory=BinanceReads):
+    def __init__(self,consumer,record,*,worker_uid=65532,clock=None,reader_factory=BinanceReads,
+                 manage_only=False):
         if environment(record)!='LIVE':raise ReadError('live_account_scope')
         self.consumer,self.record=consumer,record;self.cfg=record['account_gate_scope']
         self.uid=worker_uid;self.owner=Path(consumer.db).stat().st_uid
@@ -242,11 +243,14 @@ class LiveAccountRoot(NativeAccountRoot):
             account_id=self.cfg['account_id'],policy=policy_for(self.cfg),clock=self.clock,
             commission_quote_check=self._commission_quote_check)
         self.reader_factory=reader_factory;self.venue_orders={};self.venue=None;self.no_order_proofs=[]
+        self.manage_only = manage_only
         with consumer.connect()as c:
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
             c.execute('CREATE TABLE IF NOT EXISTS live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT NOT NULL,PRIMARY KEY(run_id,trade_id))')
 
     def enabled(self):
+        if self.manage_only:
+            return False
         try:
             value=read_fixed(self.cfg['live_switch_file'],self.owner)
             return (value.get('schema_version')==1 and value.get('enabled')is True

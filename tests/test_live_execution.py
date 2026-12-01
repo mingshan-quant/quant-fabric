@@ -542,6 +542,21 @@ class StatusCounts(unittest.TestCase):
             result=self.status()
         self.assert_counts(result,['UNKNOWN']*4);self.assertFalse(result['actual_loaded_live'])
 
+    def test_maintenance_status_requires_the_new_birth_and_verified_root_observation(self):
+        pin = 'd'*64
+        self.loaded.update(live_maintenance_sha256=pin, process_start_ticks=42,
+                           started_at=(NOW-timedelta(seconds=2)).isoformat())
+        with patch.object(self.controller,'maintenance_generation',return_value=pin):
+            self.assertFalse(self.status()['actual_loaded_live'])
+            self.loaded['freqtrade_version'] = '2026.11'
+            self.gate.update(live_maintenance_sha256=pin, live_maintenance_process_start_ticks=41)
+            self.assertFalse(self.status()['actual_loaded_live'])
+            self.gate['live_maintenance_process_start_ticks'] = 42
+            self.assertTrue(self.status()['actual_loaded_live'])
+            self.assertFalse(self.status()['new_entries_allowed'])
+            self.gate.pop('live_maintenance_sha256')
+            self.assertFalse(self.status()['actual_loaded_live'])
+
 
 class OwnerTransition(unittest.TestCase):
     def test_transition_dependencies_are_loaded_before_status_dispatch(self):

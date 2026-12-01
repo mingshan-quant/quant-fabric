@@ -76,6 +76,72 @@ class Fixture(unittest.TestCase):
             return self.supervisor.plan(self.record)
 
 
+@unittest.skipUnless(os.geteuid() == 0, "Root-owned maintenance fixture")
+class LiveMaintenancePlan(Fixture):
+    def test_overlay_pins_new_engine_without_rewriting_original_binding(self):
+        from executor.account_native_client import OFFICIAL_FT11_ENGINE
+
+        self.record.update(mode='LIVE', run_id='live-'+'2'*32, freqtrade_version_required='2026.10',
+                           account_execution_role='ORIGINAL_STRATEGY',
+                           account_gate_scope={'source_commit':'a'*40,'environment':'LIVE','live_enabled':True})
+        binding = self.base/'input/binding.json'
+        original = n._json(self.record)
+        binding.write_bytes(original)
+        (self.base/'input/qf_runtime_bootstrap.py').write_bytes(b'original retained')
+        worker_switch = self.base/'control/owner_live_switch.json'
+        worker_switch.write_bytes(n._json({'enabled':True}))
+        release = self.root/'fixed-release'
+        (release/'executor').mkdir(parents=True)
+        boot = release/'executor/freqtrade_bootstrap.py'
+        boot.write_bytes(b'new fixed bootstrap')
+        (release/'SOURCE_MANIFEST.json').write_bytes(n._json(
+            {'files':{'executor/freqtrade_bootstrap.py':n.sha256(boot.read_bytes())}}))
+        rootfs = Path(OFFICIAL_FT11_ENGINE['rootfs'])
+        targets = [('usr/local','/usr/local'),('usr/lib','/usr/lib'),('usr/lib','/lib'),
+                   ('usr/lib/x86_64-linux-gnu','/lib64'),('freqtrade','/freqtrade'),('usr/share','/usr/share')]
+        mounts = [[str(rootfs/src),dst] for src,dst in targets]
+        mounts.append([str(rootfs.parent/'official-site'),'/qf-official-site'])
+        profile = {'schema_version':1, 'engine':OFFICIAL_FT11_ENGINE, 'readonly_runtime_mounts':mounts}
+        switch = n._json({'schema_version':1,'enabled':False,'manage_existing':True,
+                          'source_commit':'a'*40,'run_id':self.record['run_id'],
+                          'package_sha256':self.record['package_sha256']})
+        proof = n._json({'schema':n.LIVE_MAINTENANCE_SCHEMA, 'profile':profile,
+                         'profile_sha256':n.sha256(n.canonical(profile)),
+                         'original_binding_sha256':n.sha256(original), 'entry_switch_sha256':n.sha256(switch),
+                         'bootstrap_sha256':n.sha256(boot.read_bytes())})
+        pin = n.sha256(proof)
+        generation = self.base/'control'/('live-maintenance-'+pin)
+        generation.mkdir()
+        (generation/'runtime.json').write_bytes(proof)
+        (generation/'owner_live_switch.json').write_bytes(switch)
+        fixed = limits(release_root=str(release), execution_profile=profile,
+                       readonly_runtime_mounts=mounts, python_entry=OFFICIAL_FT11_ENGINE['python_entry'])
+        self.supervisor = n.NativeSupervisor(self.consumer, fixed, maintenance=pin)
+        with patch.object(n.NativeLimits,'validate'), patch('executor.native_prepare_profile.require_runtime_adapter'):
+            launch = self.plan()
+            self.assertEqual(launch['run_id'], self.record['run_id'])
+            self.assertEqual(launch['live_maintenance_sha256'], pin)
+            mount = launch['bwrap_argv']
+            for source,target in ((generation/'runtime.json','/qf-live-maintenance.json'),
+                                  (generation/'owner_live_switch.json','/control/owner_live_switch.json'),
+                                  (boot,'/input/qf_runtime_bootstrap.py')):
+                index = mount.index(str(source))
+                self.assertEqual(mount[index-1:index+2], ['--ro-bind',str(source),target])
+            configuration = {'schema':n.LIVE_MAINTENANCE_SCHEMA,'live':True,
+                             'run_id':self.record['run_id'],'package_sha256':self.record['package_sha256'],
+                             'uid':fixed.uid,'plan_sha256':launch['plan_sha256'],'generation_sha256':pin,
+                             'previous_config_sha256':'e'*64}
+            self.supervisor.limits = replace(fixed,local_preflight_sha256=n.sha256(n._json(configuration)))
+            self.supervisor._preflight(self.record,launch,configuration)
+            with self.assertRaisesRegex(ValueError,'native_live_maintenance_preflight'):
+                self.supervisor._preflight(self.record,launch,dict(configuration,generation_sha256='f'*64))
+            (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
+            with self.assertRaisesRegex(ValueError,'native_live_maintenance_artifact_pin'):
+                self.plan()
+        self.assertEqual(binding.read_bytes(), original)
+        self.assertEqual(worker_switch.read_bytes(), n._json({'enabled':True}))
+
+
 class StderrBoundary(unittest.TestCase):
     @unittest.skipUnless(os.geteuid()==0,'actual UID drop requires the Root test container')
     def test_sandbox_mounts_are_traversable_after_drop_but_private_ledger_is_not_readable(self):
