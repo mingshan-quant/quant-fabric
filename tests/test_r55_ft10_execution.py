@@ -74,6 +74,9 @@ class FixedContracts(unittest.TestCase):
    with self.assertRaisesRegex(ContractError,'forward_history_reference_required'):R._isolated_reference(NS(),old)
    self.assertIsNone(R._isolated_reference(NS(),binding()))
    self.assertIsNone(R._isolated_reference(NS(),{'freqtrade_version_required':'2026.9'}))
+ def test_original_legacy_runtime_does_not_import_new_sdk_registry(self):
+  with patch.dict(sys.modules,{'freqtrade':NS(__version__='2026.9'),'executor.account_native_client':None}):
+   self.assertEqual(B.verify_engine_runtime({'freqtrade_version_required':'2026.9'}),{})
  def test_unknown_actual_engine_rejected_before_hooks(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2027.1')}):
    with self.assertRaisesRegex(RuntimeError,'bound_version'):B.verify_engine_runtime({'freqtrade_version_required':'2027.1'})

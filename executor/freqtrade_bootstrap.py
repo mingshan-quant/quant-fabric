@@ -367,8 +367,7 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         raise RuntimeError("unknown_parameter_mode")
     if getattr(strategy, "_ft_params_from_file", {}) != params.get("params", {}):
         raise RuntimeError("loaded_strategy_parameters_mismatch")
-    from executor.account_native_client import hub_engine_for
-    if hub_engine_for(binding.get('freqtrade_version_required')) is not None:
+    if binding.get('freqtrade_version_required') in ('2026.10', '2026.11'):
         verify_parameter_values(strategy,params.get('params',{}))
 
 
@@ -376,29 +375,40 @@ def verify_engine_runtime(binding, *, mini_paper=False):
     """Independent engine files/interpreter checks; never a host identity claim."""
     import freqtrade,sys,platform
     version=binding.get('freqtrade_version_required','2026.9')
-    from executor.account_native_client import (hub_engine_for, MINI_PAPER_ENGINES, MINI_PAPER_PROFILE,
-        native_hub_engine, native_paper_engine, model_sdk_identity)
-    supported = (type(version) is str and version in MINI_PAPER_ENGINES if mini_paper
-                 else hub_engine_for(version) is not None)
-    profile = binding.get('execution_profile')
-    paper_binding = type(profile) is dict and profile.get('scope') == MINI_PAPER_PROFILE
-    if ((version != '2026.9' and not supported) or freqtrade.__version__ != version
-            or (paper_binding and not mini_paper)):
+    if type(version) is not str or freqtrade.__version__ != version:
         raise RuntimeError('freqtrade_bound_version_required')
-    if version=='2026.9':
+    if version == '2026.9':
         if mini_paper:
             raise RuntimeError('mini_paper_input_requires_arm64_test')
         return {}
+    from executor import account_native_client as client
+    profile = binding.get('execution_profile')
+    paper_binding = type(profile) is dict and profile.get('scope') == 'MINI_UNSIGNED_PAPER_TEST_V1'
+    # An older .10 run may retain its own immutable support module.
+    old_hub = client.OFFICIAL_FT10_ENGINE
+    hub_version = old_hub['freqtrade_version'] == version
+    hub_engine_for = getattr(client, 'hub_engine_for', None)
+    if not hub_version and hub_engine_for is not None:
+        hub_version = hub_engine_for(version) is not None
+    supported = (version in getattr(client, 'MINI_PAPER_ENGINES', {}) if mini_paper else hub_version)
+    if not supported or (paper_binding and not mini_paper):
+        raise RuntimeError('freqtrade_bound_version_required')
     label = 'official_' + version.replace('.', '_')
     if (binding.get('mode') not in ('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
             or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
             or sys.version_info[:2] != (3,14)):
         raise RuntimeError(label + '_native_TEST_runtime_required')
     if mini_paper:
-        engine = native_paper_engine(binding)
+        engine = client.native_paper_engine(binding)
         machines = ('arm64','aarch64')
     else:
-        engine = native_hub_engine(binding)
+        if version == old_hub['freqtrade_version']:
+            client.model_sdk_files(binding)
+            if binding['execution_profile']['engine'] != old_hub:
+                raise RuntimeError('account_fixed_engine_profile_required')
+            engine = old_hub
+        else:
+            engine = client.native_hub_engine(binding)
         machines = ('x86_64','amd64')
     if platform.machine() not in machines or sys.executable != engine['python_entry']:
         raise RuntimeError(label + '_native_TEST_runtime_required')
@@ -407,7 +417,7 @@ def verify_engine_runtime(binding, *, mini_paper=False):
         raise RuntimeError(label + '_interpreter_changed')
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.persistence import Trade
-    sdk=model_sdk_identity(FreqtradeBot,Trade,binding)
+    sdk=client.model_sdk_identity(FreqtradeBot,Trade,binding)
     return {'execution_profile_sha256':binding['execution_profile_sha256'],
             'engine_image':engine['image'],'engine_platform':engine['platform'],
             'python_entry_sha256':engine['python_entry_sha256'],'sdk_sha256':sdk}
