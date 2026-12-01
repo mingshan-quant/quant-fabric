@@ -190,7 +190,29 @@ class ConfiguredPackaging(unittest.TestCase):
                 value.update(training_interval='20220101-20240101',
                     training_intervals=['20220101-20240101','20200301-20220101'])
             return value
+        image, profile = R.configured_engine()
+        self.engine_version = profile['version']
         with patch.object(configured_fixture,'configuration',side_effect=eth_first),ExitStack() as setup:
+            if self.engine_version == '2026.11':
+                publish = configured_fixture.I.publish
+
+                def fixture_publish(root, plan, receipt):
+                    engine = plan['identity']['native_profile']['engine']
+                    return publish(root,plan,dict(receipt,engine_version=engine))
+
+                setup.enter_context(patch.object(configured_fixture.I,'publish',side_effect=fixture_publish))
+                old_setup = configured_fixture.FreshCatalogue.setUp
+
+                def old_baseline(old):
+                    with patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':Node.LOCAL_IMAGE}):
+                        old_setup(old)
+                        env = {name:os.environ[name] for name in ('QF_LOCAL_RESEARCH_ONLY',
+                            'QF_RESEARCH_CONCURRENCY','QF_NATIVE_TEST_RESIDENT','QF_NODE_SOURCE_MANIFEST_SHA256')}
+                    policy_path = old.root/'freeze/native_test_adoption.json'
+                    S.atomic(policy_path,dict(S.load(policy_path),engine_manifest_digest=profile['manifest_digest']))
+                    os.environ.update(env,QF_NATIVE_TEST_POLICY_SHA256=S.file_hash(policy_path))
+
+                setup.enter_context(patch.object(configured_fixture.FreshCatalogue,'setUp',old_baseline))
             if getattr(self,'second_declared_window',False):
                 # Choose the second frozen input arm in this inert fixture;
                 # exercise the real queue, runner, selector and signer below.
@@ -217,14 +239,15 @@ class ConfiguredPackaging(unittest.TestCase):
         pin=lambda path,git_path:{'git_path':git_path,'bytes':Path(path).stat().st_size,
             'sha256':S.file_hash(Path(path)),'mode':'100644'}
         self.loaded={'source_commit':'c'*40,'source_tag':'r55-mini-configured-fixture-old',
-            'manifest_sha256':'d'*64,'engine_image':Node.LOCAL_IMAGE,
+            'manifest_sha256':'d'*64,'engine_image':image,
             'contextlib_source_sha256':'e'*64,'pyc_policy':'PINNED_CACHED_FILE_ABSENT_REQUIRED',
             'loaded_files':{'runner/research_item.py':pin(Core.__file__,'core/runner/research_item.py'),
                 'producer/analysis_gate_v1.py':pin(Gate.__file__,'core/producer/analysis_gate_v1.py')}}
         self.public={'sha256':'b'*64,'bytes':6,'freeze_sha256':'e'*64,'ledger_sha256':'f'*64}
         self.cache=fixture.SimpleNamespace(**self.public,raw=b'public')
+        engine = R.engine_metadata() if self.engine_version == '2026.11' else {'freqtrade':self.engine_version}
         self.execution={'context':self.context,'plan':self.plan,'loaded':self.loaded,
-            'engine':{'freqtrade':'2026.10'},'public_cache':self.public}
+            'engine':engine,'public_cache':self.public}
 
     def market_context(self,root,version):
         value=self.base_context(root,version)
@@ -323,6 +346,8 @@ class ConfiguredPackaging(unittest.TestCase):
         import refresh_hub_status as IO
         rows=IO._native_package_rows(self.root)
         self.assertEqual(len(rows),1);self.assertEqual(rows[0][1]['manifest_sha256'],row['manifest_sha256'])
+        if self.engine_version == '2026.11':
+            self.reject_wrong_evidence_engine(IO, rows[0])
         from test_r55_feedback_native_mini import Response
         calls=[]
         outer=self
@@ -356,6 +381,35 @@ class ConfiguredPackaging(unittest.TestCase):
         self.assertEqual(S.state_locked(self.root)['local_development'],self.original.old_pointer)
         self.assertEqual({str(p.relative_to(self.original.fixture.base)):p.read_bytes()
             for p in self.original.fixture.base.rglob('*')if p.is_file()},self.original.old_input)
+
+    def reject_wrong_evidence_engine(self, reader, entry):
+        path, row, archive, manifest = entry
+        original_row, original_archive = path.read_bytes(), archive.read_bytes()
+        with zipfile.ZipFile(archive) as z:
+            files = {name:z.read(name) for name in P.FILES}
+        evidence = json.loads(files['evidence.json'])
+        self.assertEqual(evidence['freqtrade_version'],'2026.11')
+        locked = json.loads((self.item/'result.json').read_bytes())
+        self.assertEqual(locked['engine_version'],self.plan['identity']['engine'])
+        evidence['freqtrade_version'] = '2026.10'
+        files['evidence.json'] = S.canonical(evidence)
+        unsigned = {k:v for k,v in manifest.items() if k!='signature'}
+        unsigned['files'] = {name:dict(bytes=len(raw),sha256=S.digest(raw)) for name,raw in files.items()}
+        signed = dict(unsigned,signature=self.signer.sign(P.C.canonical_bytes(unsigned)).hex())
+        try:
+            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+                for name,raw in dict(files,**{'manifest.json':S.canonical(signed)}).items():
+                    z.writestr(name,raw)
+            S.atomic(path,dict(row,manifest_sha256=S.digest(P.C.canonical_bytes(unsigned)),
+                               archive_sha256=S.file_hash(archive)))
+            with self.assertRaisesRegex(ValueError,'native_h9_package_evidence_changed'):
+                reader._native_package_rows(self.root)
+            refusal = reader.native_upload_h9_package(self.root,
+                opener_factory=lambda:self.fail('wrong version reached the receiver'))
+            self.assertEqual(refusal['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED')
+        finally:
+            archive.write_bytes(original_archive)
+            path.write_bytes(original_row)
 
     def test_ranked_small_sample_original_signs_only_TEST_without_rewriting_trial(self):
         self.trade_count=20

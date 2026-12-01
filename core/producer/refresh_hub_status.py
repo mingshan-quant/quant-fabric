@@ -1196,6 +1196,13 @@ def _native_package_frozen_plan(root,row,result,param):
                 or plan.get('strategy_sha256')!=binding.get('strategy_sha256')
                 or S.digest(plan.get('strategy_source','').encode())!=plan.get('strategy_sha256')):
             raise ValueError('native_configured_package_frozen_identity')
+        from producer.node_runtime_v1 import LOCAL_ENGINES, _check_local_result_engine
+        runtime, actual = result.get('runtime'), result.get('actual_engine')
+        image = runtime.get('engine_image') if type(runtime) is dict else None
+        if (type(actual) is not dict or type(image) is not str or image not in LOCAL_ENGINES
+                or LOCAL_ENGINES[image]['version'] != actual.get('freqtrade')):
+            raise ValueError('native_configured_package_engine_binding')
+        _check_local_result_engine(plan,result,actual)
         return plan
     version=row['native_h9_version'];relative='freeze/native_h9_inputs/'+version+'/MANIFEST.json'
     ref=result.get('frozen_h9_manifest_ref');path=Path(root)/relative
@@ -1495,8 +1502,9 @@ def _native_package_rows(root):
                 if name=='strategy.py'and raw!=plan['strategy_source'].encode():
                     raise ValueError('native_h9_package_strategy_changed')
             evidence=json.loads(z.read('evidence.json'),object_pairs_hook=P._unique_pairs)
+            engine = plan['identity']['engine'] if configured else '2026.10'
             if (evidence.get('research_result_sha256')!=row[digest_field]
-                    or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!='2026.10'
+                    or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!=engine
                     or configured and (evidence.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
                         or evidence.get('configured_result_sha256')!=row[digest_field]
                         or evidence.get('research_question_sha256')!=result.get('research_question_sha256'))
