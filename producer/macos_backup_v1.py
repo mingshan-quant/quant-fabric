@@ -348,11 +348,19 @@ def verify_source(root,pin,commit,image):
   and profile.get("python")=="3.14.10"and profile.get("executable")=="/usr/local/bin/python3.14"
   and profile.get("uid")==1000 and profile.get("gid")==1000
   and profile.get("home")=="/home/ftuser","OFFICIAL_ARM_ENGINE_MAPPING")
+ source_dirs=('producer','runner','dashboard')
+ if ENGINE_VERSIONS[image]=='2026.11':
+  # node_runtime_v1.LOCAL_EXTRAS is shipped with this signed layout; the
+  # isolated verifier must not import or execute the source it is checking.
+  support={n for n in v['files'] if n.startswith('executor/')}
+  need(not support or support=={'executor/__init__.py','executor/account_native_client.py',
+   'executor/daily_probe_ctl.py','executor/position_policy.py'},'SOURCE_SCOPE')
+  source_dirs+=('executor',)
  for n,p in v["files"].items():
-  safe_name(n);need(n.split("/")[0]in("producer","runner","dashboard"),"SOURCE_SCOPE")
+  safe_name(n);need(n.split("/")[0]in source_dirs,"SOURCE_SCOPE")
   b=read_file(root/n,262144,False);mode="100755"if(root/n).stat().st_mode&0o111 else"100644"
   need(len(b)==p["bytes"]and sha(b)==p["sha256"]and mode==p["mode"],"SOURCE_MEMBER")
- actual={str(p.relative_to(root))for d in("producer","runner","dashboard")for p in(root/d).rglob("*")
+ actual={str(p.relative_to(root))for d in source_dirs for p in(root/d).rglob("*")
   if p.is_file()or p.is_symlink()}
  need(actual==set(v["files"]),"SOURCE_EXACT_SET")
  # A retained lock file alone does not prove an older rollback producer uses it.

@@ -685,6 +685,47 @@ class Backups(unittest.TestCase):
   (root/"producer/p0.py").write_bytes(b"drift")
   with self.assertRaisesRegex(B.Refusal,"SOURCE_MEMBER"):B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST)
 
+ def test_ft11_source_verifier_accepts_exact_installer_executor_support_on_pinned_code_root(self):
+  from producer import node_runtime_v1 as installer
+  image=installer.LOCAL_ENGINE_11['manifest_digest']
+  root=self.root/'ft11-source';root.mkdir()
+  files={}
+  for git_path in installer.SOURCE_FILES+installer.LOCAL_EXTRAS:
+   filename=git_path.removeprefix('core/');installed=root/filename
+   src=Path(__file__).resolve().parents[1]/git_path
+   installed.parent.mkdir(parents=True,exist_ok=True);body=src.read_bytes();installed.write_bytes(body)
+   installed.chmod(src.stat().st_mode & 0o777)
+   files[filename]=dict(git_path=git_path,bytes=len(body),sha256=B.sha(body),mode='100755' if installed.stat().st_mode&0o111 else '100644')
+  executor={n for n in files if n.startswith('executor/')}
+  self.assertEqual(executor,{'executor/__init__.py','executor/account_native_client.py','executor/daily_probe_ctl.py','executor/position_policy.py'})
+  profile=installer.LOCAL_ENGINE_11
+  def manifest(members,engine):
+   raw=B.wire(dict(source_commit='a'*40,files=members,engine_image='freqtradeorg/freqtrade@'+engine['manifest_digest'],engine_profile=engine))
+   (root/'NODE_SOURCE_MANIFEST.json').write_bytes(raw)
+   return B.sha(raw)
+  actual_pin=manifest(files,profile)
+  # Run the very source verifier serialized into the resident, capture and restore probes.
+  source,_=B.helper_source('source',(actual_pin,'a'*40,image)).rsplit('\ntry:\n',1)
+  namespace={};exec(compile(source,'isolated-backup-helper','exec'),namespace)
+  self.assertEqual(namespace['verify_source'](root,actual_pin,'a'*40,image)['members'],len(files))
+  for engine,changes,reason in ((installer.LOCAL_ENGINE,{},'SOURCE_SCOPE'),
+     (profile,{'executor/unknown.py':files['executor/position_policy.py']},'SOURCE_SCOPE')):
+   pin=manifest(dict(files,**changes),engine)
+   with self.assertRaisesRegex(B.Refusal,reason):B.verify_source(root,pin,'a'*40,engine['manifest_digest'])
+  pin=manifest(files,profile)
+  surprise=root/'executor/unlisted.py';surprise.write_text('unlisted')
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_EXACT_SET'):B.verify_source(root,pin,'a'*40,image)
+  surprise.unlink()
+  chosen='executor/daily_probe_ctl.py'
+  reduced=dict(files);del reduced[chosen];pin=manifest(reduced,profile)
+  (root/chosen).unlink()
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_SCOPE'):B.verify_source(root,pin,'a'*40,image)
+  pin=manifest(files,profile);original=(Path(__file__).resolve().parents[1]/chosen).read_bytes()
+  (root/chosen).write_bytes(original+b' ')
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_MEMBER'):B.verify_source(root,pin,'a'*40,image)
+  (root/chosen).write_bytes(original);(root/chosen).chmod(0o600 if files[chosen]['mode']=='100755' else 0o700)
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_MEMBER'):B.verify_source(root,pin,'a'*40,image)
+
  def test_stopped_bound_source_uses_existing_capture_restore_without_start_or_key(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired(4,True);host=stopped_fixture(p,v)
   host_before={n:(host/n).read_bytes()for n in("ADOPTED_CONTAINER.json","runtime-state/HOST_STATE.json")}
