@@ -85,7 +85,9 @@ class RepositoryGates(unittest.TestCase):
         self.assertGreater(r["branch_lines"], 0)
         self.assertEqual(r["scope"]["unparsed"], [])
         self.assertTrue(any(g["file"] == "executor/intake_v1.py" for g in r["gates"]))
-        self.assertIn("membership_indirect", r["by_kind"])  # freqtrade_bootstrap `accepted`
+        # Which kinds the live tree holds changes as gates are removed; the indirect-membership
+        # detector is pinned by the synthetic case above, not by today's main.
+        self.assertIn("compare", r["by_kind"])
 
 
 class UpstreamSurface(unittest.TestCase):
