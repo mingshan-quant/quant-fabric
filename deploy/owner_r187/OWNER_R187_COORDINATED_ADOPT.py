@@ -10,7 +10,7 @@ from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '6f3e337a055b0297d3754ab1826f3fd3b97fa3f145dfd7dceff14182182f8707', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '341cc55b0800819d0d0dc0013bd9bed49321536d5882c2d564712a6195e72fec'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '6f3e337a055b0297d3754ab1826f3fd3b97fa3f145dfd7dceff14182182f8707', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': 'da2e37ec80b02bebab02e354dfe5fdf583dbb65f2d55c8f197ab3d941a8bd7cf'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 HUB_RESUME_DRIVER_SHA256='8b8c66fc3da1761dcb8241473e28947e372a488b79e329adcec07051b861064d'
 HUB_RESUME_DRIVER_NAME='R187_OWNER_HUB_RESUME.py'
@@ -87,7 +87,8 @@ def original(name):
     exec(compile(raw,str(p),'exec'),namespace)
     return namespace
 
-def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,first_publication=False):
+def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,first_publication=False,
+                observing_ready_sha256=None):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
     current=mode.startswith('--resume') and expected_before_post_meta_sha256 is not None
@@ -105,6 +106,11 @@ def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False,fir
         if mode!='--resume' or not current:
             raise RuntimeError('CURRENT_FIRST_PUBLICATION_MODE_REQUIRED')
         initial['_EXPECTED_FIRST_PUBLICATION']=True
+    if observing_ready_sha256 is not None:
+        if (mode!='--resume' or not current or first_publication or
+                not re.fullmatch('[0-9a-f]{64}',observing_ready_sha256)):
+            raise RuntimeError('REGISTERED_ORIGINAL_RESUME_READY_PIN_REQUIRED')
+        initial['_EXPECTED_OBSERVING_READY_SHA256']=observing_ready_sha256
     namespace=dict(initial,__file__=path,__name__='__main__')
     code=(
         f'import hashlib,sys\nfrom pathlib import Path\np={path!r}\n'
@@ -588,6 +594,46 @@ def current_first_publication_precheck(intent,hub):
                 healthy_refresh=refresh,financial_write=False)
 
 
+def observing_receipt_source(intent,hub,profile):
+    """Bind a closed original wait to this already-switched Mini and Root's READY."""
+    refresh=intent['healthy_refresh']
+    phases=physical_original(OUT/'OWNER_R187_COORDINATED_PHASES.jsonl')
+    if phases.stat().st_size>200000:
+        raise RuntimeError('REGISTERED_ORIGINAL_PHASES_BOUND')
+    events=[json.loads(line) for line in phases.read_bytes().splitlines()]
+    ready=hub['ready']
+    # Root's original event writer uses sorted, compact JSON without a newline.
+    ready_raw=json.dumps(ready,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    if (len(events)<3 or events[0]!=ready or sha(ready_raw)!=hub['original_ready_sha256']
+            or sum(row.get('phase')=='MINI_SWITCHED' for row in events)!=1
+            or any('last_phase' in row or 'state' in row for row in events[1:-1])
+            or events[-2].get('phase')!='MINI_SWITCHED'
+            or events[-1].get('state')!='UNKNOWN_INSPECT_NO_REPLAY'
+            or events[-1].get('last_phase')!='MINI_SWITCHED_WAIT_ORIGINAL_RECEIPT'
+            or any(os.path.lexists(OUT/name) for name in
+                   ('OWNER_R187_CURRENT_RESUME_INTENT.json','OWNER_R187_COORDINATED_RESULT.json'))):
+        raise RuntimeError('REGISTERED_ORIGINAL_WAIT_OR_READY_CHANGED')
+    registered_observing_frame(ready,refresh,intent)
+    fee=ready['current_execution_commission']
+    refresh_fee_identity(refresh,fee)
+    if (fee.get('state')!='CURRENT_EXECUTION_FEE_PUBLISHED' or fee.get('cache_published') is not True
+            or not re.fullmatch('[0-9a-f]{64}',fee['sha256'])):
+        raise RuntimeError('REGISTERED_ORIGINAL_PUBLISHED_FEE_REQUIRED')
+    switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
+    _,new,old_id,new_id,new_cfg,_,_=switch['_switch_bindings'](profile)
+    config=physical_original(new/'RESIDENT_FIXED.json').read_bytes()
+    fixed=json.loads(config)
+    if (refresh['profile']!=profile or old_id!=intent['mini']['old_container_id']
+            or not (new_id==intent['mini']['new_container_id']==refresh['new_container_id'])
+            or not (new_cfg==sha(config)==refresh['config_sha256'])
+            or fixed['forward_prepare']['sha256']!=refresh['paper_forward_config_sha256']
+            or not (fixed['source_commit']==events[-2]['loaded']['source_commit']==refresh['source_commit'])
+            or switch['inspect'](old_id)['State']['Running']is not False
+            or switch['inspect'](new_id)['State']['Running']is not True):
+        raise RuntimeError('REGISTERED_SWITCHED_PUBLISHER_CHANGED')
+    return fee['sha256']
+
+
 def current_resume_precheck(intent):
     """Find an original receipt or verify a known interruption before the first publication."""
     hub=intent['hub'];mini=intent['healthy_refresh']
@@ -601,7 +647,8 @@ def current_resume_precheck(intent):
     if r.returncode:raise RuntimeError('CURRENT_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
     h=json.loads(r.stdout)
     if h['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':return h
-    if (h['state'] not in ('ORIGINAL_OWNER_HOLD_RECOVERED_READONLY',
+    observing=h['state']=='ORIGINAL_OBSERVING_VERIFIED_RECEIPT_READONLY'
+    if (not observing and h['state'] not in ('ORIGINAL_OWNER_HOLD_RECOVERED_READONLY',
                           'ORIGINAL_OWNER_HOLD_AWAITS_FIRST_PUBLICATION_READONLY')
             or h.get('financial_write')is not False
             or h.get('before_post_meta_sha256')!=pin or h.get('current_predecessor_plan_sha256')!=plan
@@ -614,15 +661,26 @@ def current_resume_precheck(intent):
     publisher=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
     paper_config = mini.get('paper_forward_config_sha256')
     options = {'paper_config_sha256': paper_config} if paper_config is not None else {}
+    if observing:
+        options['expected_fee_sha256']=observing_receipt_source(intent,h,profile)
     rows=publisher['read_original_forward_rows'](mini['new_container_id'],previous,**options)['rows']
     viable=[row for row in rows if row['status']=='VERIFIED' and not row['expired']
             and row['digest'] not in previous]
-    if original_path.exists():
-        saved=json.loads(original_path.read_bytes())
+    if os.path.lexists(original_path):
+        saved=json.loads((physical_original(original_path) if observing else original_path).read_bytes())
         viable=[row for row in viable if row==saved]
     if len(viable)!=1:raise RuntimeError('CURRENT_ORIGINAL_FORWARD_RECEIPT_AMBIGUOUS_OR_MISSING_INSPECT')
     receipt=viable[0]
     packet={k:receipt[k] for k in ('digest','receipt_id','archive_sha256','expires_at')}
+    if observing:
+        ready=h['ready']
+        parsed=lambda v:datetime.fromisoformat(v.replace('Z','+00:00'))
+        if (packet!=h['packet'] or receipt['paper_selection_id']!=mini['registered_rule']['prereg_sha256']
+                or not parsed(ready['atUTC'])<=parsed(receipt['received_at'])<parsed(ready['publication_until'])):
+            raise RuntimeError('REGISTERED_ORIGINAL_TIMELY_RECEIPT_MISMATCH')
+        return {'state':'CURRENT_OBSERVING_ORIGINAL_RECEIPT_READONLY_READY',
+                'original_ready_sha256':h['original_ready_sha256'],'meta_sha256':pin,
+                'packet':packet,'original_receipt':receipt,'financial_write':False}
     return {'state':'CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY','meta_sha256':pin,
             'packet':packet,'original_receipt':receipt,'financial_write':False}
 
@@ -631,15 +689,26 @@ def resume_current_hold(check):
     record('OWNER_R187_CURRENT_RESUME_INTENT.json',check)
     if not (OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json').exists():
         record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',check['original_receipt'])
-    r=subprocess.run(remote_argv('--resume',expected_before_post_meta_sha256=check['meta_sha256']),
+    observing=check['state']=='CURRENT_OBSERVING_ORIGINAL_RECEIPT_READONLY_READY'
+    pins={'observing_ready_sha256':check['original_ready_sha256']} if observing else {}
+    r=subprocess.run(remote_argv('--resume',expected_before_post_meta_sha256=check['meta_sha256'],**pins),
         input=(json.dumps(check['packet'])+'\n').encode(),capture_output=True,timeout=900)
     if r.returncode:raise RuntimeError('CURRENT_HUB_RESUME_UNKNOWN_INSPECT:'+r.stderr.decode('utf-8','replace')[-2000:])
     frames=[json.loads(line)for line in r.stdout.splitlines()]
     if len(frames)==1 and frames[0]['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
+        if observing and (frames[0].get('packet')!=check['packet']
+                or frames[0].get('original_ready_sha256')!=check['original_ready_sha256']):
+            raise RuntimeError('REGISTERED_ORIGINAL_APPLIED_IDENTITY_UNKNOWN_INSPECT')
         print(json.dumps(frames[0],ensure_ascii=False))
         return frames[0]
-    if (len(frames)!=2 or frames[0]['state']!='HUB_HELD_READY_FOR_MINI'
-            or frames[1]['state']!='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM'):
+    if len(frames)!=2 or frames[1]['state']!='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM':
+        raise RuntimeError('CURRENT_HUB_RESUME_FRAME_UNKNOWN_INSPECT')
+    if observing:
+        if (frames[0].get('state')!='ORIGINAL_VERIFIED_RECEIPT_HELD'
+                or frames[0].get('packet')!=check['packet']
+                or frames[0].get('original_ready_sha256')!=check['original_ready_sha256']):
+            raise RuntimeError('REGISTERED_ORIGINAL_RESUME_FRAME_UNKNOWN_INSPECT')
+    elif frames[0]['state']!='HUB_HELD_READY_FOR_MINI':
         raise RuntimeError('CURRENT_HUB_RESUME_FRAME_UNKNOWN_INSPECT')
     record('OWNER_R187_COORDINATED_RESULT.json',frames[1])
     print(json.dumps(frames[1],ensure_ascii=False))
@@ -680,7 +749,8 @@ def adopt(*,continuation=False):
         check=resume_precheck()
         if check['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
             print(json.dumps(check,ensure_ascii=False));return check
-        if check['state']=='CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY':
+        if check['state'] in ('CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY',
+                              'CURRENT_OBSERVING_ORIGINAL_RECEIPT_READONLY_READY'):
             return resume_current_hold(check)
         pre_ready_resume=check['state']=='CURRENT_HELD_FIRST_PUBLICATION_READONLY_READY'
         published=check.get('resume_existing_publisher')is True
