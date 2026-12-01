@@ -111,7 +111,9 @@ LOCAL_ENGINE_11 = dict(
 )
 LOCAL_IMAGE_11 = "freqtradeorg/freqtrade@" + LOCAL_ENGINE_11["manifest_digest"]
 LOCAL_ENGINES = {LOCAL_IMAGE: LOCAL_ENGINE, LOCAL_IMAGE_11: LOCAL_ENGINE_11}
-LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/public_market_proxy_v1.py")
+LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/public_market_proxy_v1.py",
+ # Paper readiness, forward capture and retained-feedback readers all verify this contract.
+ "executor/__init__.py","executor/account_native_client.py","executor/daily_probe_ctl.py","executor/position_policy.py")
 
 
 def local_installation_plan(repo,commit,tag,*,engine_image=LOCAL_IMAGE):
@@ -149,7 +151,7 @@ def _local_source_contract(root):
   and value.get('engine_profile')==LOCAL_ENGINES[image],'local_fixed_source_or_engine')
  targets={n.removeprefix('core/')if n.startswith('core/')else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
  _need(set(value.get('files',{}))==targets,'local_exact_source_set')
- for folder in('producer','runner','dashboard'):
+ for folder in('producer','runner','dashboard','executor'):
   actual={p.relative_to(root).as_posix()for p in(root/folder).rglob('*')if p.is_file()or p.is_symlink()}
   _need(actual=={n for n in targets if n.startswith(folder+'/')},'local_source_extra_or_missing_files')
  for name,pin in value['files'].items():

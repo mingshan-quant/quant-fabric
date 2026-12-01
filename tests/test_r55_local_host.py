@@ -44,6 +44,11 @@ class LocalHost(unittest.TestCase):
    S.atomic(old_manifest_path,manifest)
    os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(old_manifest_path)
    self.assertEqual(N._local_source_contract(self.root),manifest)
+   unlisted=self.root/'executor/unlisted.py'
+   unlisted.write_text('# outside the signed source plan\n')
+   with self.assertRaisesRegex(ValueError,'local_source_extra_or_missing_files'):
+    N._local_source_contract(self.root)
+   unlisted.unlink()
   observed={'freqtrade':'2026.11'}
   record={'engine_version':'2026.11','actual_engine':observed}
   identity={'engine':'2026.11','engine_manifest_digest':N.LOCAL_ENGINE_11['manifest_digest']}
