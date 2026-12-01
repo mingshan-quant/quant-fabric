@@ -817,6 +817,123 @@ class Papers(unittest.TestCase):
         with self.assertRaisesRegex(B.Refusal, "PAPER_DATABASE_REQUIRED"):
             self.capture()
 
+    def test_signed_ft11_empty_prepared_base_and_original_legacy_volume_restore(self):
+        from producer import macos_resident_host as host
+        plist, cfg, value = existing.selector_fixture(self.root, forward=True)
+        source = dict(Name='separate-trials', Driver='local', CreatedAt='test-created')
+        trial_root = self.root/'empty-trials'
+        trial_root.mkdir()
+        with self.assertRaisesRegex(B.Refusal,'PAPER_TRIALS_BASE_REQUIRED'):
+            B.paper_inventory(trial_root,trials=True)
+        (trial_root/'native_frozen_rounds').mkdir(mode=0o755)
+        cfg['research_only'] = False
+        cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'] = 'freqtradeorg/freqtrade@'+host.FT11_IMAGE
+        value['Image'] = host.FT11_IMAGE
+        value['Config']['Env'].append('QF_NATIVE_ENGINE_IMAGE='+cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'])
+        cfg['mount_contract']['/paper-trials'] = [source['Name'], False]
+        cfg['mount_subpaths']['/paper-trials'] = ''
+        agent = existing.plistlib.loads(plist.read_bytes())
+        raw = B.wire(cfg)
+        Path(agent['ProgramArguments'][3]).with_name('RESIDENT_FIXED.json').write_bytes(raw)
+        agent['ProgramArguments'][-1] = B.sha(raw)
+        plist.write_bytes(existing.plistlib.dumps(agent))
+        mount = dict(Destination='/paper-trials', Name=source['Name'], Type='volume', Driver='local', RW=False)
+        declared = dict(Target='/paper-trials', Type='volume', Source=source['Name'], ReadOnly=True)
+        value['Mounts'].append(mount)
+        value['HostConfig']['Mounts'].append(declared)
+        with patch.object(host, 'IMAGE', host.FT11_IMAGE):
+            self.assertEqual(host.ft11_paper_volume(cfg, value), source['Name'])
+        selected = B.selector(plist)
+        B.container_contract(selected, value)
+        for mode in (None, True, 0):
+            with patch.dict(selected, research_only=mode), self.assertRaisesRegex(B.Refusal,'PAPER_TRIALS_RESIDENT_MODE'):
+                B.container_contract(selected, value)
+        for obj, change in ((declared, {'Source':'other'}), (mount, {'RW':True}),
+                            (declared, {'VolumeOptions':{'Subpath':'elsewhere'}}),
+                            (mount, {'Type':'bind'})):
+            with patch.dict(obj, change), self.assertRaises(B.Refusal):
+                B.container_contract(selected, value)
+        with patch.dict(selected['mounts'], {'/paper-trials':['paper-vol',False]}), \
+             patch.dict(mount, Name='paper-vol'), patch.dict(declared, Source='paper-vol'), self.assertRaises(B.Refusal):
+            B.container_contract(selected, value)
+        paper_root = self.papers
+        docker=B.Docker(selected,lambda *a,**k: self.fail('wrong legacy volume was inspected'))
+        with self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
+            docker.paper_source('stale-legacy',B.container_contract(selected,value))
+        class Fake(existing.FakeDocker):
+            def __call__(fake, argv, **kwargs):
+                args = argv[3:]
+                if args[:3] == ['volume','inspect','--format']:
+                    return subprocess.CompletedProcess(argv,0,B.wire(dict(source, Name=args[-1])),b'')
+                if args[0] == 'run' and 'qf.backup.purpose=capture' in args:
+                    self.assertIn('type=volume,src=separate-trials,dst=/paper-trials,readonly,volume-nocopy',args)
+                    self.assertIn("paper_trials="+repr(('/paper-trials',B.decode(B.wire(source)))),args[-1])
+                    with patch.object(B,'core_modules',return_value=(existing.S,existing.F)):
+                        B.capture_consistent(fake.data,kwargs['stdout'],paper_root=paper_root,paper_volume='paper-vol',
+                                             paper_trials=(trial_root,source))
+                    return subprocess.CompletedProcess(argv,0,b'',b'')
+                if args[0]=='run' and 'qf.backup.purpose=paper-owners' in args:
+                    count=B.restore_frozen_paper_owners(Path(fake.temp[-1].name))
+                    return subprocess.CompletedProcess(argv,0,B.wire(count),b'')
+                return super().__call__(argv,**kwargs)
+        fake = Fake(self.data, value)
+        self.addCleanup(fake.close)
+        backup = self.root/'backup'
+        spec=B.frozen_paper_spec
+        def numeric_ids(name):
+            row=spec(name)
+            return ('directory',os.getuid(),os.getgid(),row[3]) if row and os.geteuid() else row
+        with patch.object(B.os,'statvfs',side_effect=existing.backup_fixture_statvfs), \
+             patch.object(B,'frozen_paper_spec',new=numeric_ids):
+            result = B.once(plist, backup, runner=fake)
+        self.assertEqual(result['state'],'VERIFIED')
+        receipt = B.decode((backup/(result['run_id']+'.verified.json')).read_bytes())
+        self.assertEqual(receipt['restore']['paper_trials_source'],source)
+        self.assertEqual(receipt['restore']['paper_volume'],'paper-vol')
+
+    def test_ft11_and_legacy_equal_package_keep_distinct_sql_and_round_originals(self):
+        from contextlib import nullcontext
+        package, outcome = 'b'*64, 'a'*64+'.json'
+        trials = self.root/'trials'
+        identity = dict(Name='isolated-trials', Driver='local', CreatedAt='test-created')
+        spec = B.frozen_paper_spec
+        def local_spec(name):
+            result = spec(name)
+            return (result[0], os.geteuid(), os.getegid(), result[3]) if result else None
+        # Non-root CI can exercise all data and restore paths using its own
+        # numeric identity. Root CI additionally verifies the real Linux IDs.
+        authority = nullcontext() if os.geteuid() == 0 else patch.object(B,'frozen_paper_spec',local_spec)
+        with authority:
+            for generation, volume, namespace in ((10,self.papers,'papers'),(11,trials,'paper-trials')):
+                scope = volume/'native_frozen_rounds'
+                base = scope/package
+                archive = base/package/'paper_closed_rounds'
+                archive.mkdir(parents=True)
+                with contextlib.closing(sqlite3.connect(base/'consumer.sqlite3')) as db:
+                    db.execute('CREATE TABLE originals(generation INTEGER)')
+                    db.execute('INSERT INTO originals VALUES(?)',(generation,))
+                    db.commit()
+                (archive/outcome).write_text(str(generation))
+                for path in (scope,*scope.rglob('*')):
+                    spec_record=B.frozen_paper_spec(namespace+'/'+str(path.relative_to(volume)))
+                    if os.geteuid()==0:os.chown(path,*spec_record[1:3])
+                    path.chmod(spec_record[3])
+            raw, meta = self.capture(paper_trials=(trials,identity))
+            restored = self.root/'side-by-side'
+            restored.mkdir()
+            proof=B.restore_tree(raw,restored,modules=(existing.S,existing.F))
+            count=B.restore_frozen_paper_owners(restored)
+            self.assertEqual(count,sum(B.frozen_paper_spec(n) is not None
+                                       for keys in (meta['files'],meta['directories']) for n in keys))
+            for generation, namespace in ((10,'papers'),(11,'paper-trials')):
+                base=restored/namespace/'native_frozen_rounds'/package
+                self.assertEqual((base/package/'paper_closed_rounds'/outcome).read_text(),str(generation))
+                with contextlib.closing(sqlite3.connect(base/'consumer.sqlite3')) as db:
+                    self.assertEqual(db.execute('SELECT generation FROM originals').fetchall(),[(generation,)])
+                self.assertEqual(proof['paper_databases'][str((base/'consumer.sqlite3').relative_to(restored))],
+                                 {'originals':1})
+            self.assertEqual(proof['paper_trials_source'],identity)
+
     def test_explicit_volume_lookup_and_same_existing_capture_helper(self):
         calls = []
         def runner(argv, **kwargs):
