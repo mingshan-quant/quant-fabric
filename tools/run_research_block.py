@@ -1126,15 +1126,25 @@ def verify(state):
         problems.append(dict(problem="PENDING_ATTEMPT_INVALID", detail=str(error)))
     owner = set()
     cutoff = P.clock(_utc())
-    recent_credits = 0
+    credited = recent_credits = 0
+    counts_known = True
     unknown_credit_time = False
     for line in lines:
         block_id = line["block_id"]
-        n = line["counts"]["net_new_effective"]
-        if line["status"] != "DONE" and (type(n) is not int or n != 0):
+        counts = line.get("counts")
+        n = counts.get("net_new_effective") if type(counts) is dict else None
+        if type(n) is int and n >= 0:
+            credited += n
+        else:
+            counts_known = False
+            problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_COUNTER_INVALID"))
+        if line["status"] != "DONE" and n != 0:
             problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_COUNTER_MISMATCH"))
-        if line is not latest[block_id] and line.get("attempt_outcome") != "INTERRUPTED":
-            continue
+        if line is not latest[block_id]:
+            if line["status"] == "DONE":
+                problems.append(dict(block_id=block_id, problem="ATTEMPT_AFTER_DONE"))
+            if line.get("attempt_outcome") != "INTERRUPTED":
+                continue
         try:
             raw = bound_receipt_bytes(state, line)
         except ValueError as error:
@@ -1165,7 +1175,6 @@ def verify(state):
             elif observed:
                 recent_credits += len(fresh)
     ids = (state / "ids.txt").read_text().split() if (state / "ids.txt").exists() else []
-    credited = sum(x["counts"]["net_new_effective"] for x in lines)
     if credited > len(ids) or len(set(ids)) != len(ids) or not owner <= set(ids):
         problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
     elif not any(p["problem"].startswith("RECEIPT_") for p in problems) and set(ids) - owner:
@@ -1215,7 +1224,8 @@ def verify(state):
                   listings_without_bound_time=unresolved, current_by_survivors=current_count,
                   fine_worker_claims=None, fine_worker_claims_source="CONSUMER_LEDGER_REQUIRED")
     return dict(schema=SCHEMA, **B.SCOPE, status="VERIFY_FAILED" if problems else "VERIFIED", blocks=len(latest),
-                attempts=len(lines), net_new_credited=credited, ids_recorded=len(ids), rolling_24h=window, problems=problems)
+                attempts=len(lines), net_new_credited=credited if counts_known else None, ids_recorded=len(ids),
+                rolling_24h=window, problems=problems)
 
 
 def main(argv=None):

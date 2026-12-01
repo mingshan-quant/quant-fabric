@@ -945,6 +945,24 @@ class Runner(unittest.TestCase):
         with mock.patch.object(R, "_utc", return_value=end):
             valid = self.verify()
             self.assertEqual((valid["net_new_credited"], valid["rolling_24h"]["net_new_effective"]), (3, 2))
+            log = self.state / "blocks.jsonl"
+            original = log.read_bytes()
+            ghost = dict(rows[0], counts=dict(rows[0]["counts"]), finished_utc=end)
+            rows[0]["counts"]["net_new_effective"] = 0
+            log.write_bytes(b"".join(P.canonical(row) + b"\n" for row in [*rows, ghost]))
+            R.write_handoff(self.state)
+            repeated = self.verify(code=1)
+            self.assertEqual((repeated["net_new_credited"], repeated["rolling_24h"]["net_new_effective"]), (3, None))
+            self.assertIn("ATTEMPT_AFTER_DONE", [r["problem"] for r in repeated["problems"]])
+            rows[0]["counts"]["net_new_effective"] = "1"
+            log.write_bytes(b"".join(P.canonical(row) + b"\n" for row in rows))
+            R.write_handoff(self.state)
+            invalid = self.verify(code=1)
+            self.assertIsNone(invalid["net_new_credited"])
+            self.assertIn("NET_NEW_BLOCK_COUNTER_INVALID", [r["problem"] for r in invalid["problems"]])
+            rows[0]["counts"]["net_new_effective"] = 1
+            log.write_bytes(original)
+            R.write_handoff(self.state)
             paths = [self.state / "receipts" / R.receipt_name(row) for row in rows]
             originals = [path.read_bytes() for path in paths]
             for row, path, swapped in zip(rows, paths, reversed(originals)):
