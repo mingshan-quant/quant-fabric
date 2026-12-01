@@ -459,7 +459,8 @@ class RealFillFeedback(unittest.TestCase):
         from executor.feedback_v1 import rounds,round_execution,native_bytes
         from producer.contract_v1 import sha256,canonical
         record,snapshot,control=native_execution(owner='research-01',rid='live-'+'3'*32)
-        record.update(mode='LIVE',account_gate_scope={'environment':'LIVE','live_enabled':True})
+        record.update(mode='LIVE',freqtrade_version_required='2026.10',
+                      account_gate_scope={'environment':'LIVE','live_enabled':True})
         for index,o in enumerate(snapshot['orders']):o['order_id']=str(index+1)
         start=int(datetime(2026,10,31,22,tzinfo=timezone.utc).timestamp()*1000);end=start+3600000
         def fill(price,timestamp,fee,profit):return {'qty':'1','price':str(price),'time':timestamp,'commission':fee,'commissionAsset':'USDT','realizedPnl':profit}
@@ -478,6 +479,18 @@ class RealFillFeedback(unittest.TestCase):
         payload['round_execution']=result
         self.assertIsNone(F.current_result_error(events[0]))
         self.assertEqual(F._round_execution(payload)['net_profit'],'1.965')
+        self.assertEqual(result['engine'],'2026.10')
+        control['live_maintenance_sha256']='f'*64
+        for cutoff, expected in (('2026-11-01T00:00:00Z','2026.10'),
+                                 ('2026-10-31T22:30:00Z','UNKNOWN')):
+            with self.subTest(cutoff=cutoff):
+                control['live_maintenance_reserved_at']=cutoff
+                raw=native_bytes({'record':record,'snapshot':snapshot,'control':control})
+                payload.update(source_ref={'bytes':len(raw),'sha256':sha256(raw)},
+                               control_sha256=sha256(native_bytes(control)))
+                execution=round_execution(payload,raw)
+                self.assertEqual(execution['engine'],expected)
+                self.assertEqual(execution['net_profit'],'1.965')
 
 
 class StatusCounts(unittest.TestCase):

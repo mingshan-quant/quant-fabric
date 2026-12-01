@@ -93,7 +93,7 @@ class LiveMaintenancePlan(Fixture):
         release = self.root/'fixed-release'
         (release/'executor').mkdir(parents=True)
         boot = release/'executor/freqtrade_bootstrap.py'
-        boot.write_bytes(b'new fixed bootstrap')
+        boot.write_bytes((HERE.parents[1]/'executor/freqtrade_bootstrap.py').read_bytes())
         (release/'SOURCE_MANIFEST.json').write_bytes(n._json(
             {'files':{'executor/freqtrade_bootstrap.py':n.sha256(boot.read_bytes())}}))
         rootfs = Path(OFFICIAL_FT11_ENGINE['rootfs'])
@@ -138,6 +138,15 @@ class LiveMaintenancePlan(Fixture):
             (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
             with self.assertRaisesRegex(ValueError,'native_live_maintenance_artifact_pin'):
                 self.plan()
+        from executor import freqtrade_bootstrap as guest
+        with patch.object(guest, '__file__', str(boot)), \
+             patch.object(guest, 'native_control_owner', return_value=os.getuid()), \
+             patch.object(guest.os, 'statvfs', return_value=types.SimpleNamespace(f_flag=os.ST_RDONLY)):
+            (generation/'owner_live_switch.json').write_bytes(switch)
+            observed = guest.live_maintenance_binding(self.record, binding.parent, generation,
+                                                      generation/'runtime.json')
+            self.assertEqual(observed['identity_sha256'], pin)
+        (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
         self.assertEqual(binding.read_bytes(), original)
         self.assertEqual(worker_switch.read_bytes(), n._json({'enabled':True}))
 

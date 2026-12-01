@@ -831,19 +831,36 @@ class NativeSupervisor:
             else:
                 _need(row.get('ActiveState') == 'active' and _read(attempt) == raw,
                       'native_current_existing_unit_or_attempt_changed')
-            deadline = time.monotonic() + 10
-            while True:
-                try:
-                    result = self._verify_unit(self._inspect(plan['unit']), plan)
-                    break
-                except ContractError:
-                    if time.monotonic() >= deadline:
-                        raise
-                    time.sleep(.25)
+            result = self._wait_for_verified_unit(plan)
             with self.consumer.connect() as c:
                 c.execute('BEGIN')
                 ordinary_slot(self.consumer, record, c)
             return result
+
+    def _wait_for_verified_unit(self, plan):
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                return self._verify_unit(self._inspect(plan['unit']), plan)
+            except (ContractError, ProcessLookupError, FileNotFoundError):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.25)
+
+    def _maintenance_start_identity(self, record, plan):
+        return {'schema':LIVE_MAINTENANCE_SCHEMA, 'run_id':record['run_id'],
+                'package_sha256':record['package_sha256'], 'plan_sha256':plan['plan_sha256'],
+                'generation_sha256':self.maintenance}
+
+    def _maintenance_reservation(self, record, plan):
+        base = self.consumer.directory / record['package_sha256']
+        path = base / 'control' / ('live-maintenance-' + self.maintenance) / 'start.json'
+        value = json.loads(_read(path))
+        started = value.pop('reserved_at')
+        _need(value == self._maintenance_start_identity(record, plan)
+              and utc(started) <= datetime.now(timezone.utc),
+              'native_live_maintenance_reservation_identity')
+        return started
 
     def _start_live_maintenance(self, record, plan, proof):
         from executor.account_native_client import read_fixed
@@ -851,9 +868,6 @@ class NativeSupervisor:
         from executor.native_recovery_v1 import _quiet
         base = self.consumer.directory / record['package_sha256']
         attempt = base / 'control' / ('live-maintenance-' + self.maintenance) / 'start.json'
-        raw = _json({'schema':LIVE_MAINTENANCE_SCHEMA, 'run_id':record['run_id'],
-                     'package_sha256':record['package_sha256'], 'plan_sha256':plan['plan_sha256'],
-                     'generation_sha256':self.maintenance})
         with open(self.consumer.directory / 'single_bot.lock', 'a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
             configured = _configuration()
@@ -873,14 +887,15 @@ class NativeSupervisor:
                 with self.consumer.connect() as c:
                     c.execute('BEGIN IMMEDIATE')
                     ordinary_slot(self.consumer, record, c)
-                _atomic(attempt, json.loads(raw))
+                self._firewall()
+                _atomic(attempt, dict(self._maintenance_start_identity(record, plan),
+                                     reserved_at=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')))
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_live_maintenance_start_unknown')
-                row = self._inspect(plan['unit'])
             else:
-                _need(row.get('ActiveState') == 'active' and json.loads(_read(attempt)) == json.loads(raw),
-                      'native_live_maintenance_previous_unit_inspect')
-            return self._verify_unit(row, plan)
+                _need(row.get('ActiveState') == 'active', 'native_live_maintenance_previous_unit_inspect')
+                self._maintenance_reservation(record, plan)
+            return self._wait_for_verified_unit(plan)
 
     def _start_upgrade_fixed(self,record,plan,local_preflight):
         """New engine only: flock spans the send; no SQL tx spans systemd."""
@@ -942,7 +957,8 @@ class NativeSupervisor:
         stage = "runtime_inspect"
         try:
             row = self._inspect("qf-native-"+record["run_id"]+".service")
-            self._verify_unit(row, self.plan(record))
+            runtime_plan = self.plan(record)
+            self._verify_unit(row, runtime_plan)
             stage = "loaded_receipt_read"
             loaded = json.loads(_read(base/"state/loaded_runtime.json", owner=self.limits.uid))
             if 'account_gate_scope' in record:
@@ -1057,7 +1073,8 @@ class NativeSupervisor:
                 account_adapter.incident.final_sample_fresh()
             if self.maintenance is not None:
                 value.update(new_entries_allowed=False, live_maintenance_sha256=self.maintenance,
-                             live_maintenance_process_start_ticks=loaded['process_start_ticks'])
+                             live_maintenance_process_start_ticks=loaded['process_start_ticks'],
+                             live_maintenance_reserved_at=self._maintenance_reservation(record, runtime_plan))
         except Exception as exc:
             now = datetime.now(timezone.utc)
             reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else (
@@ -1068,6 +1085,7 @@ class NativeSupervisor:
                 reconciliation="UNKNOWN_OR_FAILED", new_entries_allowed=False, reason=reason)
             value.pop('live_maintenance_sha256', None)
             value.pop('live_maintenance_process_start_ticks', None)
+            value.pop('live_maintenance_reserved_at', None)
             snapshot = None
             from executor.keyless_test_incident_v1 import FinalSampleExpired
             if not isinstance(exc,FinalSampleExpired):

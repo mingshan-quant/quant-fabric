@@ -131,10 +131,10 @@ def live_maintenance_binding(binding, input_root=Path("/input"), control_root=Pa
         return None
     owner = native_control_owner()
 
-    def protected(path):
+    def protected(path, limit=50000):
         st = path.lstat()
         if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != owner
-                or st.st_nlink != 1 or st.st_mode & 0o022 or not 0 < st.st_size <= 50000
+                or st.st_nlink != 1 or st.st_mode & 0o022 or not 0 < st.st_size <= limit
                 or not os.statvfs(path).f_flag & os.ST_RDONLY):
             raise RuntimeError("native_live_maintenance_protected_input")
         return path.read_bytes()
@@ -149,7 +149,7 @@ def live_maintenance_binding(binding, input_root=Path("/input"), control_root=Pa
             or scope.get("terminal_model_delete_v2")
             or binding.get("account_execution_role") != "ORIGINAL_STRATEGY"
             or "daily_config_sha256" in binding
-            or identity["bootstrap_sha256"] != hashlib.sha256(protected(Path(__file__).resolve())).hexdigest()
+            or identity["bootstrap_sha256"] != hashlib.sha256(protected(Path(__file__).resolve(), limit=100000)).hexdigest()
             or identity["original_binding_sha256"] != hashlib.sha256(protected(input_root / "binding.json")).hexdigest()):
         raise RuntimeError("native_live_maintenance_original_binding")
     profile = identity["profile"]
