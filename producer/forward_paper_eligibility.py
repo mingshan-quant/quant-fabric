@@ -369,7 +369,9 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                           "successor_drawdown_price_volume_required")
                 metrics["drawdown_price_basis"]=SUCCESSOR_PRICE_BASIS
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
-                wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),end=end["price_at"],profit_for=profit_for)
+                wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),
+                end=end["price_at"],profit_for=profit_for,
+                binance_paper_2026_10=all(capture.get("native_engine")=="2026.10" for capture in (start,end,public)))
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])

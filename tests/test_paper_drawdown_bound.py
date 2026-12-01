@@ -1,8 +1,12 @@
 """Full-round synthetic bounds; actual native SDK/source proof is separate."""
+import base64
 from copy import deepcopy
 from datetime import datetime, timezone
+import hashlib
+import json
 from types import SimpleNamespace
 import unittest
+from urllib.parse import urlencode
 
 from producer.paper_account_snapshot import drawdown_bound
 
@@ -89,6 +93,63 @@ class PaperDrawdownBound(unittest.TestCase):
         self.assertEqual(drawdown_bound(**args)["status"],"UNKNOWN")
         h["result"]=[];h["query"]["endTime"]-=1
         self.assertEqual(drawdown_bound(**args)["status"],"UNKNOWN")
+
+    def funded_fixture(self, *, short=False, two_settlements=False):
+        args = self.fixture()
+        trade = args["trades"][0]
+        history = args["funding_history"][trade["pair"]]
+        query = history["query"]
+        rows = [dict(symbol=query["symbol"], fundingTime=query["startTime"],
+                     markPrice="100", fundingRate="0.01")]
+        if two_settlements:
+            rows.append(dict(rows[0], fundingTime=query["startTime"] + 30000))
+        raw = json.dumps(rows, separators=(",", ":")).encode()
+        history.update(result=rows, pages=[dict(
+            query=query, status=200, body_base64=base64.b64encode(raw).decode(),
+            sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw),
+            url="https://fapi.binance.com/fapi/v1/fundingRate?" + urlencode(sorted(query.items())))])
+        funding = 1 if short else -1
+        trade.update(is_short=int(short), funding_fees=funding, close_profit_abs=-4 if short else 4)
+        for order in args["orders"]:
+            order["order_filled_date"] = (trade["open_date"] if order["ft_order_side"] ==
+                                          ("sell" if short else "buy") else trade["close_date"])
+        unfunded_profit = args["profit_for"]
+        args.update(binance_paper_2026_10=True, profit_for=lambda row, rate: SimpleNamespace(
+            profit_abs=unfunded_profit(row, rate).profit_abs + row["funding_fees"]))
+        return args
+
+    def test_single_verified_settlement_bounds_both_cash_states(self):
+        for short, expected in ((False, (89, 110)), (True, (90, 111))):
+            with self.subTest(short=short):
+                out = drawdown_bound(**self.funded_fixture(short=short))
+                self.assertEqual(out["status"], "KNOWN")
+                self.assertEqual((out["equity_lower_bound"], out["equity_upper_bound"]), expected)
+                self.assertAlmostEqual(out["drawdown_upper_bound"], 1 - expected[0] / expected[1])
+                self.assertEqual(out["funding_scope"], "VERIFIED_SINGLE_SETTLEMENT_CLOSED_ROUND_ENVELOPE")
+
+    def test_funded_round_requires_bound_full_fill_and_one_original(self):
+        for mutate in (
+            lambda a: a.update(binance_paper_2026_10=False),
+            lambda a: a["orders"][0].update(order_filled_date="2026-11-12 00:00:15"),
+            lambda a: a["orders"][0].update(filled=.5),
+            lambda a: a["trades"][0].update(funding_fees=-2, close_profit_abs=3),
+            lambda a: a["funding_history"]["ETH/USDT:USDT"]["result"][0].update(markPrice="101"),
+            lambda a: a["funding_history"]["ETH/USDT:USDT"].pop("pages"),
+        ):
+            args = self.funded_fixture()
+            mutate(args)
+            self.assertEqual(drawdown_bound(**args)["status"], "UNKNOWN")
+        self.assertEqual(drawdown_bound(**self.funded_fixture(two_settlements=True))["status"], "UNKNOWN")
+        args = self.funded_fixture()
+        args["trades"][0]["is_open"] = 1
+        args["orders"].pop()
+        self.assertEqual(drawdown_bound(**args)["status"], "UNKNOWN")
+
+    def test_projected_zero_cannot_hide_the_original_settlement(self):
+        args = self.funded_fixture()
+        args["trades"][0].update(funding_fees=0, close_profit_abs=5)
+        args["funding_history"]["ETH/USDT:USDT"]["result"] = []
+        self.assertEqual(drawdown_bound(**args)["reason"], "paper_funding_original_changed")
 
     def test_missing_or_not_yet_complete_candles_never_certify(self):
         for bars in ([],[dict(date="2026-11-12T00:01:00+00:00",low=90,high=110)]):
