@@ -101,7 +101,10 @@ class ExactHelperIntegration(unittest.TestCase):
         self.verifier.start()
         self.addCleanup(self.verifier.stop)
         self.old, _, _ = self.package('old')
-        oldrec = self.consumer.prepare(self.old, native_profile=self.release / 'live-profile.json', execution_mode='LIVE')
+        old_profile = self.release / 'live-profile.json'
+        self.predecessor_profile = self.oldrelease / 'live-profile.json'
+        self.predecessor_profile.write_bytes(old_profile.read_bytes())
+        oldrec = self.consumer.prepare(self.old, native_profile=self.predecessor_profile, execution_mode='LIVE')
         with self.consumer.connect() as c:
             c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (self.old,))
             self.oldraw = c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0]
@@ -219,7 +222,7 @@ class ExactHelperIntegration(unittest.TestCase):
             c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
             resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                   execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+                                   execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertTrue(resumed['resumed'])
         self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
         with self.consumer.connect() as c:
@@ -228,18 +231,19 @@ class ExactHelperIntegration(unittest.TestCase):
             alternate.write_bytes(raw + b' ')
             rejected = {}
             self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
-                                          execution_mode='LIVE', previous_profile=approved, profile_sha256=pin))
+                                          execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin))
             self.assertEqual(rejected, {self.digest: 'ContractError:native_profile_preparation_pin'})
             self.assertFalse((self.consumer.directory / self.digest).exists())
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
             alternate.write_bytes(raw)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                    execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+                                    execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertEqual(prepared['native_profile_sha256'], pin)
         self.assertEqual(prepared['daily_support_sha256'], profile['support_sha256'])
         self.assertEqual(prepared['account_gate_scope'],
-                         dict(self.oldrec['account_gate_scope'], run_id=prepared['run_id'], package_sha256=self.digest))
+                         dict(self.oldrec['account_gate_scope'], source_commit=profile['source_commit'],
+                              run_id=prepared['run_id'], package_sha256=self.digest))
         self.assertEqual(self.cfgpath.read_bytes(), before_configuration)
         self.consumer._authoritative(prepared)
 
