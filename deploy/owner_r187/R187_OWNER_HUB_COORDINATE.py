@@ -3,6 +3,7 @@
 This file is a candidate until Main stages/pins it; construction did not run it.
 """
 from pathlib import Path
+from contextlib import ExitStack
 from datetime import datetime,timedelta,timezone
 import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
@@ -584,6 +585,15 @@ def resume_precheck(g):
         return {'state':'ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY','applied_sha256':sha(raw),
             'current_status':status,'financial_write':False}
     m,_=g['before_post_meta']()
+    if os.path.lexists(WORK/'R187_OBSERVING_PUBLICATION_READY.json') and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+        raw=g['read'](WORK/'R187_OBSERVING_PUBLICATION_READY.json',maximum=100000)
+        ready=json.loads(raw)
+        need(ready.get('meta_sha256')==g['_PINNED_BEFORE_POST_META_SHA256'] and
+             ready.get('rule_plan_sha256')==m.get('expected_probe_plan_sha256'),'PREHOLD_READY_IDENTITY_CHANGED')
+        return {'state':'ORIGINAL_PREHOLD_PUBLICATION_INSPECT_OUTBOX_AND_INTAKE_NO_REPLAY',
+                'original_ready_sha256':sha(raw),'publication_opened_at':ready['atUTC'],
+                'old_run':m['old_run_id'],'current_status':json.loads(g['command'](['/usr/local/sbin/qf-live','status'])),
+                'financial_write':False}
     if m.get('uninitialized_predecessor')is not None:
         if failed_selected_hold_exists():
             with g['existing_lock'](g['CFGDIR']/'live_transition.lock'):
@@ -623,6 +633,8 @@ def resume_precheck(g):
 def resume(g):
     """Owner-only continuation after the inspected publication timeout."""
     if os.path.lexists(WORK/'APPLIED.json'):return resume_precheck(g)
+    if os.path.lexists(WORK/'R187_OBSERVING_PUBLICATION_READY.json') and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+        return resume_precheck(g)
     m,_=g['before_post_meta']()
     if m.get('uninitialized_predecessor')is not None:
         recovered=failed_selected_hold_exists()
@@ -700,6 +712,8 @@ def precheck(g,*,allow_flat_wait=False):
         'public':p0['public'],'target_policy':p0['target_policy'],
         'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
+    if p0['m'].get('expected_probe_plan_sha256') and state=='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':
+        result['observing_predecessor']=observing_predecessor(g,p0)
     if allow_flat_wait:result.update(wait_counts=p0['wait_counts'],observed_at=p0['venue']['observed_at'])
     return result
 
@@ -868,6 +882,16 @@ def exact_receipt(g,p0,packet,*,record=True):
             producer=manifest['producer_id'],scope=fee['account_scope'],pairs=pairs)
         need(policy['reader_source_commit']==fee['reader_source_commit']==p0['m']['source_commit']
              and set(pairs)<=set(fee['obtained_pairs']),'CURRENT_RECEIPT_RUNTIME_QUOTE_BINDING')
+        if p0.get('prehold_publication'):
+            from executor.live_first_entry_v1 import verified_probe_candidate
+            from producer.contract_v1 import utc
+            pin=p0['m']['expected_probe_plan_sha256']
+            plan,prereg,registration=p0['consumer']._probe_originals(pin,now)
+            signed_at=utc(manifest['generated_at'])
+            need(p0['publication_ready_at'].replace(microsecond=0)<=signed_at<=received and
+                 received<utc(p0['publication_until']) and registration['plan_sha256']==pin,
+                 'REGISTERED_PUBLICATION_OUTSIDE_ORIGINAL_WINDOW')
+            verified_probe_candidate(files,plan,prereg,signed_at,utc(registration['registered_at']))
         p0['receipt_commission_policy']=policy
         proof.update(verified_at=received.isoformat(),execution_fee_basis=fee['sha256'],
                      historical_quote_expired=now>=expiry,runtime_commission=policy['mode'])
@@ -992,12 +1016,87 @@ def complete_first_publication(g,p0,api):
     else:
         packet=read_publication(sys.stdin.fileno())
     exact_receipt(g,p0,packet)
+    return finish_exact_publication(g,p0,packet)
+
+
+def finish_exact_publication(g,p0,packet):
     result=prepare_exact(g,packet,p0=p0)
     if 'publication_until'in p0:require_original_fee_carrier(g,p0)
     bind_dynamic_meta(g,p0,packet,result)
     p=g['prepare'](held=p0)
     loaded=g['finish_after_post'](p,p0['transition_fd'])
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
+
+
+def observing_predecessor(g,p0):
+    """Read the selected, expired maintenance run and both original services."""
+    m=p0['m'];now=datetime.now(timezone.utc)
+    need(p0['previous_selection'] is not None and p0['old'].maintenance
+         and datetime.fromisoformat(p0['oldrec']['expires_at'].replace('Z','+00:00'))<=now,
+         'EXPIRED_MANAGEMENT_ONLY_PREDECESSOR_REQUIRED')
+    g['preimages_equal'](p0)
+    child=g['maintenance_child'](p0['old'],p0['oldrec'])
+    need(child==p0['original_child'],'MAINTENANCE_CHILD_CHANGED_BEFORE_PUBLICATION')
+    status=json.loads(g['command'](['/usr/local/sbin/qf-live','status']))
+    need(status.get('phase')=='ON' and status.get('actual_loaded_live') is True
+         and status.get('run_id')==m['old_run_id'] and status.get('reconciliation')=='PASS'
+         and status.get('new_entries_allowed') is False
+         and status.get('live_maintenance_sha256')==p0['old'].maintenance,
+         'ORIGINAL_MANAGEMENT_OBSERVATION_REQUIRED')
+    parent=g['command'](['/usr/bin/systemctl','show',g['PARENT'],'--property=ActiveState,MainPID,InvocationID']).decode()
+    fields=dict(line.split('=',1) for line in parent.splitlines())
+    need(fields['ActiveState']=='active' and int(fields['MainPID'])>0
+         and re.fullmatch('[0-9a-f]{32}',fields['InvocationID']) and fields['InvocationID']!='0'*32,
+         'ORIGINAL_OBSERVING_PARENT_REQUIRED')
+    g['old_flat'](p0);g['venue_flat'](p0);g['window']()
+    return {'parent_invocation':fields['InvocationID'],'parent_pid':int(fields['MainPID']),
+            'child':child,'run_id':m['old_run_id'],'package_sha256':m['old_package_sha256']}
+
+
+def publish_with_observing_parent(g,p0):
+    """For the registered rule, keep actual account observations until verified intake."""
+    with ExitStack() as held:
+        with ExitStack() as transition:
+            transition.enter_context(g['existing_lock'](g['CFGDIR']/'live_transition.lock'))
+            original=observing_predecessor(g,p0)
+            receiver=receiver_source(p0)
+            p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
+            fee=g['current_execution_commission'](p0,publish=True,refresh=True)
+            # publish() acquired and released this exact lock. A competing old writer
+            # between its return and reacquisition must be detected before READY.
+            with g['existing_lock'](g['ROOT']/'live_sources/COMMISSION_CURRENT.lock'):
+                p0['original_fee_publication']=fee
+                require_original_fee_current(g,p0)
+                now=datetime.now(timezone.utc)
+                expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
+                reserve=timedelta(seconds=PUBLICATION_RECOVERY_RESERVE_SECONDS)
+                until=min(now+timedelta(seconds=INPUT_TIMEOUT_SECONDS),expiry-reserve)
+                need(until-now>reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
+                frame={'state':'HUB_OBSERVING_READY_FOR_REGISTERED_MINI','source_commit':p0['m']['source_commit'],
+                       'receiver_source_commit':receiver,'old_run_id':original['run_id'],'original':original,
+                       'entries_closed':True,'parent_stopped':False,'start_fence_armed':False,
+                       'rule_plan_sha256':p0['m']['expected_probe_plan_sha256'],
+                       'meta_sha256':p0['before_post_meta_sha256'],'publication_until':until.isoformat(),
+                       'current_execution_commission':fee}
+                g['event'](WORK,'R187_OBSERVING_PUBLICATION_READY',frame)
+                ready=json.loads(g['read'](WORK/'R187_OBSERVING_PUBLICATION_READY.json',maximum=100000))
+                p0.update(publication_ready_at=datetime.fromisoformat(ready['atUTC']),
+                          publication_until=until.isoformat(),prehold_publication=True,post_possible=True)
+                print(json.dumps(ready,sort_keys=True),flush=True)
+                packet=read_publication(sys.stdin.fileno(),timeout=(until-datetime.now(timezone.utc)).total_seconds())
+                require_original_fee_current(g,p0)
+                exact_receipt(g,p0,packet)
+                need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+                # The original hold rechecks the old process, database, venue and exact
+                # preimages under the selection and single-bot locks; never hold those
+                # locks while the publisher or receiver carries out its own POST.
+                transition.close()
+                held.enter_context(g['hold_before_post'](p0))
+                api_adopt(g,p0)
+                # Intake proved timeliness before the hold. Recheck the exact archived
+                # carrier here; each later entry requires its own current Root quote.
+                require_original_fee_carrier(g,p0)
+        return finish_exact_publication(g,p0,packet)
 
 
 def adopt(g):
@@ -1008,6 +1107,8 @@ def adopt(g):
         need(p0['m']['commission_source']['max_age_seconds']>2*PUBLICATION_RECOVERY_RESERVE_SECONDS,
              'CURRENT_FEE_MAX_AGE_TOO_SHORT_BEFORE_HOLD')
         freeze_current_predecessor(g,p0)
+        if 'expected_probe_plan_sha256' in p0['m']:
+            return publish_with_observing_parent(g,p0)
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
         if current:publish_current_ready(g,p0)
