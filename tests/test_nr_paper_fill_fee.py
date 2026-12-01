@@ -138,3 +138,182 @@ class PaperFillFee(unittest.TestCase):
         self.assertEqual(self.read(eth,buy.order_id)['source_raw'].encode(),self.first)
         with self.assertRaises((FileNotFoundError,ValueError)):
             self.read(eth,sell.order_id)
+
+
+class RegisteredPaperTariff(unittest.TestCase):
+    """Use the same four hourly decision frames and a public-HTTP-shaped fee packet."""
+
+    def setUp(self):
+        import base64
+        from hashlib import sha256
+        from executor.account_native_client import MINI_PAPER_ENGINES, MINI_PAPER_PROFILE, h, paper_run_id
+        from executor.current_commission import quotes
+        from tests.test_registered_rule_position_policy import RegisteredRulePlanning
+
+        f = self.f = RegisteredRulePlanning('test_keyless_rule_can_plan_with_paper_tariff_but_cannot_supply_live_authority')
+        f.setUp()
+        package = 'f'*64
+        run = paper_run_id(package, '2026.11')
+        profile = dict(engine=MINI_PAPER_ENGINES['2026.11'], scope=MINI_PAPER_PROFILE)
+        f.binding.pop('live_entry_admission')
+        f.binding.pop('execution_commission_read')
+        f.binding.update(mode='DRYRUN', execution_profile=profile, execution_profile_sha256=h(profile),
+                         freqtrade_version_required='2026.11', run_id=run, package_sha256=package,
+                         account_execution_role='ORIGINAL_STRATEGY', paper_rule_commission=f.fees,
+                         paper_rule=dict(registered_rule=f.proof['registered_rule'], plan_sha256=f.pins['plan_sha256'],
+                                         prereg_sha256='a'*64, replay_sha256='b'*64))
+        f.scope.update(environment='TEST', live_enabled=False, run_id=run, package_sha256=package,
+                       execution_profile_sha256=h(profile), entry_mode='STRATEGY', legacy_run_ids=[])
+        at = f.hour.isoformat().replace('+00:00', 'Z')
+        sources = []
+        for i, pair in enumerate(f.fees['pairs']):
+            body = json.dumps(dict(symbol=pair.split('/')[0]+'USDT', makerCommissionRate='.0001',
+                                   takerCommissionRate=str((i+1)/1000))).encode()
+            sources.append(dict(endpoint='/fapi/v1/commissionRate', http_status=200, received_at=at, bytes=len(body),
+                                sha256=sha256(body).hexdigest(), body_base64=base64.b64encode(body).decode()))
+        self.raw = json.dumps(dict(schema_version=1, producer_id=f.fees['producer_id'], reader_source_commit=f.fees['reader_source_commit'],
+                                  account_scope=f.fees['account_scope'], valid_until=f.fees['plan_valid_until'],
+                                  original_sources=sources)).encode()
+        rates = quotes(self.raw,f.fees,at=at)
+        self.frames = {}
+        for pair in f.fees['pairs']:
+            frame = f.frame.copy()
+            frame['qf_commission_quote_json'] = ''
+            frame.at[frame.index[-1],'qf_commission_quote_json'] = json.dumps(dict(rates[pair],decided_at=at))
+            self.frames[pair] = frame
+        f.bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (self.frames[pair], None)
+
+    def capture(self):
+        from producer.nr_paper_fees import registered_rule_contexts
+        f = self.f
+        return registered_rule_contexts(f.bot, f.binding, self.raw, f.fees, f.now)
+
+    def test_hourly_quote_and_native_planning_use_same_four_frames(self):
+        from producer.nr_paper_fees import decision_rows
+        from tests.test_registered_rule_position_policy import PAIR
+        f = self.f
+        flat = f.fees['pairs'][0]
+        self.assertNotEqual(flat, PAIR)
+        self.frames[flat]['close'] = 100.
+        self.frames[flat]['closed_return'] = 0.
+        self.frames[flat]['enter_long'] = 0
+        opportunities, flags = self.capture()
+        actual = decision_rows(self.raw, f.fees, opportunities, flags, binding=f.binding)
+        self.assertEqual(set(actual), set(f.fees['pairs']))
+        self.assertEqual(flags[flat],[0,0])
+        self.assertEqual(actual[PAIR]['signal_at'],f.hour.isoformat().replace('+00:00','Z'))
+        self.assertEqual(len({v['quote']['fee_rate'] for v in actual.values()}),4)
+        self.assertEqual({len(json.loads(v)['decision_closes']) for v in opportunities.values()}, {673})
+        self.assertTrue(all('prediction' not in v and 'model_version' not in v for v in opportunities.values()))
+        from datetime import datetime as clock_type
+        from executor import position_policy
+        with patch.object(position_policy,'datetime',wraps=clock_type) as clock:
+            clock.now.return_value = f.now
+            _, native = position_policy.native_plan(f.bot,f.binding,f.control,PAIR,100.,'long','limit',fee_rate=actual[PAIR]['quote']['fee_rate'])
+        self.assertEqual(native['signal_inputs'][PAIR],json.loads(opportunities[PAIR])['observation'])
+        f.bot.exchange.create_order.assert_not_called()
+        substituted = dict(opportunities)
+        altered = json.loads(substituted[PAIR])
+        altered['quote']['source_sha256'] = 'f'*64
+        substituted[PAIR] = json.dumps(altered)
+        with self.assertRaisesRegex(ValueError,'paper_rule_fee_decision'):
+            decision_rows(self.raw,f.fees,substituted,flags,binding=f.binding)
+
+    def test_wrong_peer_frame_clock_or_readback_source_is_rejected(self):
+        from datetime import timedelta
+        f = self.f
+        first = f.fees['pairs'][0]
+        self.frames[first]['date'] -= timedelta(hours=1)
+        with self.assertRaisesRegex(ValueError,'commission_quote_expired|frame_clocks'):
+            self.capture()
+        self.frames[first]['date'] += timedelta(hours=1)
+        frame = self.frames[first]
+        quote = json.loads(frame.iloc[-1]['qf_commission_quote_json'])
+        quote['source_sha256'] = 'd'*64
+        frame.at[frame.index[-1],'qf_commission_quote_json'] = json.dumps(quote)
+        with self.assertRaisesRegex(ValueError,'paper_rule_fee_changed'):
+            self.capture()
+
+
+@unittest.skipUnless(os.environ.get('QF_TEST_FEE_PUBLISH') and os.environ.get('QF_TEST_FEE_READONLY')
+                     and os.geteuid() == 0, 'requires isolated synthetic fee volume and two mount views')
+class RegisteredPaperSDK(unittest.TestCase):
+    def test_hourly_rule_entry_and_two_fills_read_distinct_tariffs(self):
+        import base64
+        import hashlib
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+        from freqtrade import __version__
+        from producer import nr_paper_fees as fee, nr_paper_process as paper, nr_paper_runtime as runtime
+        from tests.test_registered_return_paper_custody import RegisteredPaper
+
+        if __version__ != '2026.11':
+            self.skipTest('registered return SDK fixture uses 2026.11')
+        f = RegisteredPaper()
+        self.addCleanup(f.doCleanups)
+        f.setUp()
+        self.now = datetime.now(timezone.utc)
+        self.digest,self.pairs,self.state_root = f.digest,f.pairs,f.state
+        self.position_policy=lambda: f.account
+        receipt = paper.stage(f.prepared,paper.core.file_hash(f.prepared),f.unsigned,f.digest,pairs=f.pairs,
+                state_root=f.state,run_id=f.run,account_policy=f.account,entry_sizing='VENUE_MINIMUM',
+                simulation_wallet='500',paper_engine='2026.11',generated_return_replay=f.replay)
+        folder=Path(receipt['input_dir'])
+        self.files={'strategy.py':(folder/'strategies/strategy.py').read_bytes()}
+        pub=Path(self.enterContext(tempfile.TemporaryDirectory(dir=os.environ['QF_TEST_FEE_PUBLISH'])))
+        self.fee_spec=dict(directory=str(Path(os.environ['QF_TEST_FEE_READONLY'])/pub.name),owner_uid=os.getuid())
+        _, binding = runtime.prepare_native(receipt,account_policy=f.account,simulation_wallet='500',source_commit='8'*40,
+                worker_uid=1000,worker_gid=1000,paper_commission=self.fee_spec,entry_sizing='VENUE_MINIMUM')
+        def stamp(dt):
+            return dt.isoformat().replace('+00:00','Z')
+        hour=self.now.replace(minute=0,second=0,microsecond=0)
+        policy=binding['paper_rule_commission']
+        def publish(taker):
+            src=[]
+            for pair in self.pairs:
+                body=json.dumps(dict(symbol=pair.split('/')[0]+'USDT',makerCommissionRate='.0001',
+                                      takerCommissionRate=taker)).encode()
+                src.append(dict(endpoint='/fapi/v1/commissionRate',http_status=200,received_at=stamp(hour),
+                    bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),body_base64=base64.b64encode(body).decode()))
+            raw=paper.core.canonical(dict(schema_version=1,producer_id=policy['producer_id'],
+                reader_source_commit=policy['reader_source_commit'],account_scope=policy['account_scope'],
+                valid_until=policy['plan_valid_until'],original_sources=src))
+            (pub/'CURRENT.json').write_bytes(raw)
+            return raw
+        first=publish('.0008')
+        with patch('socket.socket.connect',side_effect=AssertionError('NETWORK_FORBIDDEN')):
+            bot=arm.PaperProcess.make_bot(self,receipt)
+            self.assertEqual(bot.strategy.timeframe,'1h')
+            fee.PaperFees(binding,receipt).install(bot)
+            import pandas as pd
+            n=bot.strategy.startup_candle_count
+            dates=pd.date_range(end=hour-timedelta(hours=1),periods=n,freq='h')
+            bars=pd.DataFrame(dict(date=dates,close=[100.]*(n-2)+[140.,140.],volume=1.))
+            frames={}
+            marker_at=hour+timedelta(seconds=3)
+            with patch.object(fee,'_now',return_value=stamp(marker_at)):
+                for pair in self.pairs:
+                    meta={'pair':pair}
+                    indicator=bot.strategy.advise_indicators(bars.copy(),meta)
+                    fr=bot.strategy.advise_entry(indicator,meta)
+                    self.assertEqual((int(fr.iloc[-1]['enter_long']), fr.iloc[-1]['qf_commission_quote_status']),(1,''))
+                    self.assertEqual(json.loads(fr.iloc[-1]['qf_commission_quote_json'])['source_sha256'],paper.core.digest(first))
+                    frames[pair]=fr
+                with patch.object(bot.dataprovider,'get_analyzed_dataframe',side_effect=lambda p,tf:(frames[p],self.now)):
+                    opportunities, flags=fee.registered_rule_contexts(bot,binding,first,policy,marker_at)
+                    self.assertEqual(set(fee.decision_rows(first,policy,opportunities,flags,binding=binding)),set(self.pairs))
+            # Exercise fees through the official SDK. These two dry fills are controlled component inputs.
+            from freqtrade.enums import ExitCheckTuple, ExitType
+            from freqtrade.persistence import Trade
+            pair=self.pairs[0]
+            with patch.object(bot.dataprovider,'get_analyzed_dataframe',side_effect=lambda p,tf:(frames[p],self.now)):
+                trade=PaperFillFee.enter(self,bot,pair,20.,ordertype='market')
+                second=publish('.0003')
+                self.rates[pair]=103.
+                self.assertTrue(bot.execute_trade_exit(trade,103.,ExitCheckTuple(ExitType.CUSTOM_EXIT,'synthetic_rule_cost_test')))
+                Trade.commit()
+                self.assertFalse(trade.is_open)
+            for order,source,rate in zip(trade.orders,(first,second),(.0008,.0003),strict=True):
+                recovered=fee.read_paper_fill_fee(f.state,binding,pair=pair,order_id=order.order_id)
+                self.assertEqual(recovered['source_raw'].encode(),source)
+                self.assertEqual(recovered['fill']['order']['fee']['cost'],order.cost*rate)
