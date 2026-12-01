@@ -460,11 +460,13 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    except BrokenPipeError:pass
 
 
+BOOK_QUOTE_LEAD_SECONDS=3
+
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256','weekly_quote_schedule'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -521,14 +523,34 @@ class PublicPIT:
   self.venue_after=0
   self.venue_pin=policy.get('weekly_venue_sha256')
   self.venue_targets=[]
+  self.venue_quote_targets=[]
+  schedule=policy.get('weekly_quote_schedule')
+  if schedule is not None:
+   try:
+    need(type(schedule)is dict and set(schedule)=={'freeze_sha256','targets_utc'}
+         and type(schedule['freeze_sha256'])is str and re.fullmatch('[a-f0-9]{64}',schedule['freeze_sha256'])
+         and type(schedule['targets_utc'])is list and 0<len(schedule['targets_utc'])<=32,
+         'weekly_quote_schedule')
+    dates=[datetime.fromisoformat(at) for at in schedule['targets_utc']]
+    need(all(t.utcoffset()==timedelta(0) and t==t.replace(minute=0,second=0,microsecond=0)
+             for t in dates) and dates==sorted(set(dates)),'weekly_quote_decision_clock')
+    self.venue_quote_targets=[t.timestamp() for t in dates]
+   except (ValueError,TypeError,KeyError) as error:
+    self.save(weekly_quote=dict(status='CONFIGURATION_ERROR',reason=str(error)[:160]))
   if self.venue_pin is not None:
-   if not self.weekly or type(self.venue_pin)is not str or not re.fullmatch('[a-f0-9]{64}',self.venue_pin):
+   if ((not self.weekly and not self.venue_quote_targets) or type(self.venue_pin)is not str
+       or not re.fullmatch('[a-f0-9]{64}',self.venue_pin)):
     self.save(weekly_venue=dict(status='CONFIGURATION_ERROR',reason='weekly_inputs_and_observer_pin_required'))
+    self.venue_quote_targets=[]
    else:
     # Earliest entry/roll, the frozen one-hour delayed entry, and terminal
     # management share one public observation when the two cohorts coincide.
     self.venue_targets=sorted({(plan.start+timedelta(weeks=i,hours=delay)).timestamp()
-      for plan in self.weekly.values() for i in range(8) for delay in ((0,1) if i<7 else (0,))})
+      for plan in self.weekly.values() for i in range(8) for delay in ((0,1) if i<7 else (0,))}
+      | set(self.venue_quote_targets))
+  elif self.venue_quote_targets:
+   self.save(weekly_quote=dict(status='CONFIGURATION_ERROR',reason='weekly_quote_observer_pin_required'))
+   self.venue_quote_targets=[]
   if 'closed_day_screen' in policy:
    need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
    try:
@@ -730,7 +752,11 @@ class PublicPIT:
   pending=prior['venue_pending']
   target=datetime.fromisoformat(pending['target'])
   interval=pending['interval']
-  path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+  book=pending.get('source')=='bookTicker'
+  status_key='weekly_quote' if book else 'weekly_venue'
+  directory='book-ticker-observations' if book else 'exchange-info-observations'
+  url='https://fapi.binance.com/fapi/v1/'+('ticker/bookTicker' if book else 'exchangeInfo')
+  path=self.root/directory/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
   limit_end=target.timestamp()+interval
   receipt=None;status='UNKNOWN_CHILD_OUTCOME'
   if path.exists():
@@ -739,7 +765,7 @@ class PublicPIT:
     raw=path.read_bytes();reply=strict_json(raw);original=self.root/'objects'/(sha(raw)+'.json')
     need(original.resolve()==original and original.read_bytes()==raw,'weekly_venue_receipt_original')
     need(type(reply)is dict and reply.get('target')==pending['target'] and reply.get('interval_seconds')==interval
-         and reply.get('attempt')==sha(wire(pending)) and reply.get('url')=='https://fapi.binance.com/fapi/v1/exchangeInfo'
+         and reply.get('attempt')==sha(wire(pending)) and reply.get('url')==url
          and reply.get('status')in('OBSERVED_BEFORE_BOUNDARY','LATE_OR_CLOCK_INVALID','SOURCE_UNAVAILABLE'),
          'weekly_venue_receipt_identity')
     received=datetime.fromisoformat(reply['received_utc']);request=datetime.fromisoformat(reply['request_utc'])
@@ -748,7 +774,7 @@ class PublicPIT:
      delay=reply.get('retry_after_seconds',0)
      need(type(delay)is int and delay>=0 and request<=received,'weekly_venue_throttle')
      # Count from the response itself, including if the parent restarted much later.
-     limit_end=received.timestamp()+max(interval,delay)
+     limit_end=received.timestamp()+max(self.policy['interval_seconds'] if book else interval,delay)
     else:limit_end=0
     receipt={k:v for k,v in reply.items()if k!='original'}
    except (OSError,ValueError,TypeError,KeyError) as exc:
@@ -758,31 +784,36 @@ class PublicPIT:
    self.venue_after=now+min(5,interval);self.save(venue_pending=None);return False
   elif code is None and now<limit_end:
    # The detached read may still finish; continue local work, hold only public HTTP.
-   if prior.get('weekly_venue',{}).get('status')!=status:
-    self.save(weekly_venue=dict(status=status,target=pending['target']))
+   if prior.get(status_key,{}).get('status')!=status:
+    self.save(**{status_key:dict(status=status,target=pending['target'])})
    return True
   if receipt is None:receipt=dict(status=status,target=pending['target'],exit_code=code)
   # A finished target already has a durable receipt. The next distinct target
   # may be due immediately after a long parent outage.
   self.venue_after=0
-  self.save(weekly_venue=receipt,venue_pending=None,venue_not_before=max(prior.get('venue_not_before',0),limit_end),
-            next_at=max(prior.get('next_at',0),limit_end))
+  if book:receipt['freeze_sha256']=pending['freeze_sha256']
+  self.save(venue_pending=None,venue_not_before=max(prior.get('venue_not_before',0),limit_end),
+            next_at=max(prior.get('next_at',0),limit_end),**{status_key:receipt})
   return False
 
- def venue_step(self,prior,now):
+ def venue_step(self,prior,now,*,allow_rules=True):
   if prior.get('venue_pending'):
    if self.venue_child is None:return self.finish_venue(prior,now)
    code=self.venue_child.poll()
    if code is None:return True
    self.venue_child.communicate();self.venue_child=None
    return self.finish_venue(prior,now,code)
-  if not self.venue_targets or now<max(self.venue_after,prior.get('venue_not_before',0)):return False
+  if now<max(self.venue_after,prior.get('venue_not_before',0)):return False
   if prior.get('phase')=='WAIT_NEXT_AFTER_ERROR' and now<prior.get('next_at',0):return False
-  interval=self.policy['interval_seconds']
-  for epoch in self.venue_targets:
-   if 0<epoch-now<=interval:
+  jobs=[(epoch,'bookTicker','book-ticker-observations',5) for epoch in self.venue_quote_targets]
+  if allow_rules:
+   jobs.extend((epoch,'exchangeInfo','exchange-info-observations',self.policy['interval_seconds'])
+               for epoch in self.venue_targets)
+  for epoch,source,directory,interval in jobs:
+   lead=BOOK_QUOTE_LEAD_SECONDS if source=='bookTicker' else interval
+   if 0<epoch-now<=lead:
     target=datetime.fromtimestamp(epoch,timezone.utc)
-    path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+    path=self.root/directory/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
     if path.exists():continue
     self.venue_after=now+min(5,interval)
     if not self.permitted():return False
@@ -790,16 +821,35 @@ class PublicPIT:
     need(program.resolve()==program and 0<program.stat().st_size<=32768,'weekly_venue_observer_path')
     raw=program.read_bytes();need(sha(raw)==self.venue_pin,'weekly_venue_observer_pin')
     pending=dict(target=target.isoformat(),interval=interval,collector_sha256=self.pin,observer_sha256=self.venue_pin)
+    extra=[]
+    if source=='bookTicker':
+     pending.update(source=source,freeze_sha256=self.policy['weekly_quote_schedule']['freeze_sha256'])
+     extra=[source]
     self.save(venue_pending=pending)
     self.venue_child=subprocess.Popen([sys.executable,'-I','-B','-c',raw.decode(),str(self.root),
-         str(self.source),self.pin,target.isoformat(),str(interval),sha(wire(pending))],cwd=self.root,
+         str(self.source),self.pin,target.isoformat(),str(interval),sha(wire(pending)),*extra],cwd=self.root,
          env={'PATH':os.defpath},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     return True
   return False
 
+ def tick_venue(self,prior,now,*,allow_rules=True):
+  try:
+   return self.venue_step(prior,now,allow_rules=allow_rules)
+  except (OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as error:
+   self.venue_after=now+self.policy['interval_seconds']
+   key='weekly_venue' if allow_rules else 'weekly_quote'
+   self.save(**{key:dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180])})
+   return False
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
+  if ((prior.get('venue_pending')or{}).get('source')=='bookTicker'
+      or any(0<epoch-now<=BOOK_QUOTE_LEAD_SECONDS for epoch in self.venue_quote_targets)):
+   # The short quote window takes precedence over local review of a long
+   # archive task. An immutable quote does not use its manifest lease.
+   self.tick_venue(prior,now,allow_rules=False)
+   prior=self.state.get('pit_archive',{})
   if self.weekly and now>=self.next_weekly_check:
    self.next_weekly_check=now+self.policy['interval_seconds']
    if self.permitted():
@@ -849,13 +899,9 @@ class PublicPIT:
    return
   self.screen_completed_day(prior,now)
   if self.venue_targets or prior.get('venue_pending'):
-   try:
-    if self.venue_step(prior,now):return
-   except (OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as error:
-    self.venue_after=now+self.policy['interval_seconds']
-    self.save(weekly_venue=dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180]))
+   if self.tick_venue(prior,now):return
    prior=self.state.get('pit_archive',{})
-  if now<prior.get('next_at',0):return
+  if now<max(prior.get('next_at',0),prior.get('venue_not_before',0)):return
   closed_day=self.next_closed_day(prior,now)
   blocked=prior.get('blocked_on')
   if blocked and closed_day is None:
