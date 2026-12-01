@@ -242,7 +242,7 @@ class Preparation(unittest.TestCase):
    self.c.prepare(digest,now=NOW,native_profile=path)
   cfg.pop('terminal_model_delete_v2')
   path.write_bytes(canonical(cfg))
-  with self.assertRaisesRegex(ContractError,'native_execution_mode'):
+  with self.assertRaisesRegex(ContractError,'native_profile_exact_fields'):
    self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
   for name in ('executor/account_native_client.py','executor/daily_native_intents.py'):
    stale=Path(cfg['support_directory'])/name
@@ -257,8 +257,8 @@ class Preparation(unittest.TestCase):
    cfg['support_sha256'][name]=sha256(original)
   path.write_bytes(canonical(cfg))
   record=self.c.prepare(digest,now=NOW,native_profile=path)
-  with self.assertRaisesRegex(A.Blocked,'account_hub_engine_test_only'):
-   A.native_hub_engine(dict(record,mode='LIVE'))
+  with self.assertRaisesRegex(ContractError,'consumer_TEST_LIVE_namespace_conflict'):
+   self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
   self.assertEqual(P.check_execution_binding(record),'2026.11')
   self.assertEqual(A.model_sdk_files(record),A.OFFICIAL_FT11_ENGINE['sdk_sha256'])
   self.assertNotEqual(record['run_id'],P.execution_run_id(digest,'2026.10'))

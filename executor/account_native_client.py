@@ -502,7 +502,7 @@ OFFICIAL_FT11_ENGINE = {
 }
 HUB_OFFICIAL_ENGINES = {engine['freqtrade_version']: engine
                         for engine in (OFFICIAL_FT10_ENGINE, OFFICIAL_FT11_ENGINE)}
-HUB_LIVE_ENGINE_VERSIONS = (OFFICIAL_FT10_ENGINE['freqtrade_version'],)
+HUB_LIVE_ENGINE_VERSIONS = (OFFICIAL_FT10_ENGINE['freqtrade_version'], OFFICIAL_FT11_ENGINE['freqtrade_version'])
 MODEL_DELETE_SDK_FILES_2026_10 = dict(OFFICIAL_FT10_ENGINE['sdk_sha256'])
 
 

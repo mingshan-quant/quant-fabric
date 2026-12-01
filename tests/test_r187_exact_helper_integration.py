@@ -322,11 +322,14 @@ class ExactHelperIntegration(unittest.TestCase):
             manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()), profile=sha256(profile.read_bytes()))
         predecessor = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw))
         original = self.cfgpath.read_bytes()
-        # Exercise the version change without changing the production LIVE allowlist.
-        with self.isolated_host(), patch.object(P, 'HUB_LIVE_ENGINE_VERSIONS', ('2026.10', '2026.11')):
+        with self.isolated_host():
             result = self.helper.prepare_exact_unselected(digest, str(self.work),
                 target=target, predecessor=predecessor, commission_source=self.fee)
-        self.assertEqual(result['record']['freqtrade_version_required'], '2026.11')
+        record = result['record']
+        self.assertEqual(record['freqtrade_version_required'], '2026.11')
+        self.assertEqual(record['mode'], 'LIVE')
+        P.check_execution_binding(record)
+        self.assertEqual(A.native_hub_engine(record), A.OFFICIAL_FT11_ENGINE)
         runtime = json.loads((self.work / 'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
         self.assertEqual(runtime['limits']['execution_profile'], candidate)
         self.assertEqual(runtime['limits']['readonly_runtime_mounts'], candidate['readonly_runtime_mounts'])
