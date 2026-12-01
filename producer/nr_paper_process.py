@@ -21,7 +21,8 @@ import sys
 
 from producer import freqai_frozen_strategy as renderer
 from producer import freqai_research as research
-from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+from producer.node_runtime_v1 import LOCAL_ENGINE
+from executor.account_native_client import MINI_PAPER_ENGINES, paper_run_id
 
 
 FILES = ('strategy.py', 'params.json', 'config_fragment.json', 'evidence.json')
@@ -53,12 +54,14 @@ def _raw(path, maximum=524288):
     return raw
 
 
-def _engine():
+def _engine(version='2026.10'):
     from freqtrade import __version__
-    _need(platform.system() == 'Linux' and platform.machine() == 'aarch64'
-          and __version__ == LOCAL_ENGINE['version']
+    engine = MINI_PAPER_ENGINES.get(version) if type(version) is str else None
+    _need(engine is not None and platform.system() == 'Linux' and platform.machine() == 'aarch64'
+          and __version__ == version
           and platform.python_version() == LOCAL_ENGINE['python']
-          and str(Path(sys.executable).resolve()) == LOCAL_ENGINE['executable'], 'engine')
+          and str(Path(sys.executable).resolve()) == engine['python_entry'], 'engine')
+    return engine
 
 
 def _window(start, end):
@@ -93,10 +96,10 @@ def check_paper_opening(public_config, scope):
 
 
 def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, state_root, run_id, account_policy,
-          entry_sizing=None, simulation_wallet=None):
+          entry_sizing=None, simulation_wallet=None, paper_engine='2026.10'):
     """Consume the exact PREPARED and unsigned bytes chosen externally. No latest lookup."""
     from executor.position_policy import validate_policy
-    _engine()
+    engine = _engine(paper_engine)
     _need(type(account_policy) is dict and account_policy.get('algorithm') == 'FORECAST_HORIZON_EXPOSURE_V1'
           and account_policy.get('horizon_minutes') == 60, 'position_policy')
     policy_sha = core.digest(validate_policy(account_policy))
@@ -106,6 +109,11 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
     _need(not (state_root.is_relative_to(prepared.parent) or prepared.is_relative_to(state_root)),
           'separate_mounts')
     _need(isinstance(run_id, str) and re.fullmatch(r'paper-[A-Za-z0-9_.-]{1,100}', run_id), 'independent_run_id')
+    if paper_engine != '2026.10':
+        from producer.paper_forward_comparison import PAPER_SHARED_STATE
+        _need(not state_root.is_relative_to(PAPER_SHARED_STATE), 'experiment_state_root')
+        _need(type(manifest_sha256) is str and re.fullmatch('[0-9a-f]{64}', manifest_sha256)
+              and run_id == paper_run_id(manifest_sha256, paper_engine), 'experiment_run_id')
     _need(type(pairs) in (list, tuple) and len(pairs) == 2 and len(set(pairs)) == 2
           and all(re.fullmatch(r'[A-Z0-9]+/USDT:USDT', p) for p in pairs), 'two_pairs')
     pairs = list(pairs)
@@ -157,6 +165,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
         return data
 
     deploy = json.loads(referenced(deploy_ref))
+    # The signed deployment target is frozen separately from this paper engine.
     _need(deploy['checkpoint_id'] == metadata['checkpoint_id'] and deploy['not_after'] == kw['not_after']
           and deploy['freqtrade_version'] == LOCAL_ENGINE['version']
           and deploy['strategy_class'] == manifest['strategy_class'], 'deployment')
@@ -207,7 +216,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
     input_dir = state_root/manifest_sha256/'input'
     folder = input_dir/'strategies'
     _need(folder.resolve() == folder, 'input_directory')
-    public = dict(dry_run=True, pairs=pairs, engine=LOCAL_ENGINE['version'], package_sha256=manifest_sha256,
+    public = dict(dry_run=True, pairs=pairs, engine=paper_engine, package_sha256=manifest_sha256,
                   position_policy_sha256=policy_sha,
                   strategy_class=kw['strategy_class'], strategy_sha256=core.digest(payload['strategy.py']),
                   model_export_sha256={p:models[p]['export_sha256'] for p in pairs},
@@ -218,7 +227,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
     receipt = dict(state='STAGED_UNSIGNED', run_id=run_id, package_sha256=manifest_sha256,
                    prepared_sha256=prepared_sha256, public_config_sha256=core.digest(public), input_dir=str(input_dir),
                    strategy_class=kw['strategy_class'], pairs=pairs, generated_at=manifest['generated_at'],
-                   expires_at=manifest['expires_at'], registered_image=LOCAL_IMAGE)
+                   expires_at=manifest['expires_at'], registered_image=engine['image'])
     for name, data in payload.items():
         core.exclusive((folder if name == 'strategy.py' else input_dir)/name, data)
     core.exclusive(input_dir/'unsigned.json', manifest_raw)
@@ -243,6 +252,12 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     public = _raw(folder/'public_config.json')
     _need(public_config_sha256 is None or core.digest(public) == public_config_sha256, 'public_config_pin')
     config = json.loads(public)
+    version = config.get('engine')
+    engine = MINI_PAPER_ENGINES.get(version) if type(version) is str else None
+    _need(engine is not None and record.get('registered_image') == engine['image']
+          and config.get('dry_run') is True, 'stage_engine')
+    if version != '2026.10':
+        _need(run_id == paper_run_id(package_sha256, version), 'experiment_run_id')
     _need(config['package_sha256'] == package_sha256 and config['strategy_sha256'] == manifest['files']['strategy.py']['sha256']
           and config['pairs'] == record['pairs'] == json.loads(_raw(folder/'config_fragment.json'))['pairs'], 'public_config')
     _need(core.digest(raw) == package_sha256 and core.digest(public) == record['public_config_sha256']
@@ -270,8 +285,8 @@ def load_staged(receipt):
     from freqtrade.enums import RunMode, TradingMode
     from freqtrade.resolvers import StrategyResolver
     from executor.freqtrade_bootstrap import loaded_strategy_source
-    _engine()
     folder, public = _check_stage(receipt)
+    _engine(public['engine'])
     # The SDK scans/imports strategy modules before checking their class names.
     _need(set((folder/'strategies').iterdir()) == {folder/'strategies/strategy.py'}
           and not (folder/'unused-user-data').exists(), 'unexpected_strategy_module')
@@ -289,7 +304,7 @@ def _loaded_fields(receipt, public):
     return dict(state='RESOLVER_LOADED', run_id=receipt['run_id'], package_sha256=receipt['package_sha256'],
                     prepared_sha256=receipt['prepared_sha256'], public_config_sha256=receipt['public_config_sha256'],
                     expires_at=receipt['expires_at'], strategy_sha256=public['strategy_sha256'],
-                    model_export_sha256=public['model_export_sha256'], engine=LOCAL_ENGINE['version'])
+                    model_export_sha256=public['model_export_sha256'], engine=public['engine'])
 
 
 def read_loaded(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256):
@@ -464,6 +479,7 @@ def main():
     cli.add_argument('--account-policy', required=True, type=Path, help='externally registered TEST position policy JSON')
     cli.add_argument('--state-root', required=True, type=Path)
     cli.add_argument('--run-id', required=True)
+    cli.add_argument('--paper-engine', choices=tuple(MINI_PAPER_ENGINES), default='2026.10')
     args = cli.parse_args()
     for source in (args.prepared, args.request, args.account_policy, Path(__file__)):
         _need(source.resolve() == source and os.statvfs(source).f_flag & os.ST_RDONLY, 'readonly_input_mount')
@@ -472,7 +488,7 @@ def main():
     _need(set(pending) == {'unsigned_manifest','shadow_arm'} and pending['shadow_arm'] is None, 'unsigned_request')
     receipt = stage(args.prepared, args.prepared_sha256, core.canonical(pending['unsigned_manifest']), args.manifest_sha256,
                     pairs=args.pair, state_root=args.state_root, run_id=args.run_id,
-                    account_policy=json.loads(_raw(args.account_policy, 8192)))
+                    account_policy=json.loads(_raw(args.account_policy, 8192)), paper_engine=args.paper_engine)
     load_staged(receipt)
     print(_raw(Path(receipt['input_dir'])/'loaded.json').decode(), flush=True)
 

@@ -12,7 +12,7 @@ import re
 import sqlite3
 import stat
 
-from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h, read_fixed, read_fixed_bytes
+from executor.account_native_client import MINI_PAPER_PROFILE, atomic, h, native_paper_engine, paper_run_id, read_fixed, read_fixed_bytes
 from executor.freqtrade_consumer import Consumer, _json, parameter_mode
 from producer.nr_paper_process import (
     _check_stage, _engine, _loaded_fields, _need, _paper_minimum_opening, _private, _raw, _time,
@@ -63,10 +63,10 @@ def _registry_rows(store, binding_path, binding, *, restore):
 
 def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid, paper_commission=None, entry_sizing=None):
     """Prepare a private registry before the worker starts. A reopen keeps the same record."""
-    _engine()
     _need(os.geteuid() == 0 and all(type(i) is int and 0 < i < 2**31 for i in (worker_uid, worker_gid))
           and re.fullmatch('[0-9a-f]{40}', source_commit), 'runtime_installer_identity')
     inputs, public = _check_stage(receipt)
+    engine = _engine(public['engine'])
     opening = _paper_minimum_opening(entry_sizing, simulation_wallet)
     check_paper_opening(public, opening)
     base, root = inputs.parent, inputs.parent.parent
@@ -75,7 +75,7 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
         from producer.nr_paper_fees import check_spec
         check_spec(paper_commission, public, root, require_mount=True)
     run, package = receipt['run_id'], receipt['package_sha256']
-    _need(run == 'paper-' + package[:32], 'runtime_run_binding')
+    _need(run == paper_run_id(package, public['engine']), 'runtime_run_binding')
     state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
     journal = root/'consumer.sqlite3-journal'
     _need(set(root.iterdir()) <= {base, store, journal, root/'single_bot.lock'}, 'dedicated_registry')
@@ -92,7 +92,7 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
         with _lease(state/'worker.lock'):
             cfg = config_for_worker(receipt, account_policy=account_policy, simulation_wallet=simulation_wallet,
                                     paper_commission=paper_commission)
-            profile = dict(scope=MINI_PAPER_PROFILE, engine=MINI_TEST_FT10_ENGINE)
+            profile = dict(scope=MINI_PAPER_PROFILE, engine=engine)
             scope = dict(environment='TEST', exchange='binance', account_id=run.upper(), run_id=run,
                          package_sha256=package, live_enabled=False, legacy_run_ids=[],
                          execution_profile_sha256=h(profile), account_policy=account_policy,
@@ -105,7 +105,7 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
             _need(params_mode == 'DEFAULTS', 'runtime_parameter_mode')
             binding = dict(run_id=run, package_sha256=package, pairs=receipt['pairs'],
                            strategy_class=receipt['strategy_class'], strategy_sha256=public['strategy_sha256'],
-                           mode='DRYRUN', freqtrade_version_required='2026.10', execution_profile=profile,
+                           mode='DRYRUN', freqtrade_version_required=public['engine'], execution_profile=profile,
                            execution_profile_sha256=h(profile), expires_at=receipt['expires_at'],
                            native_profile_sha256=h(profile),
                            params_mode=params_mode,
@@ -151,7 +151,11 @@ def expired_native_binding(receipt, *, restore_as=None):
     scope = record['account_gate_scope']
     public = read_fixed_bytes(inputs/'public_config.json', 0, 32000)
     _need(core.digest(public) == receipt['public_config_sha256'], 'expired_paper_public_config')
-    check_paper_opening(json.loads(public), scope)
+    config = json.loads(public)
+    engine = native_paper_engine(record)
+    _need(config['engine'] == engine['freqtrade_version']
+          and receipt['registered_image'] == engine['image'], 'expired_paper_engine')
+    check_paper_opening(config, scope)
     native = inputs.parent/'state/trades.dryrun.sqlite'
     _need(record['mode'] == 'DRYRUN' and scope['environment'] == 'TEST'
           and scope['live_enabled'] is False and scope['legacy_run_ids'] == []
@@ -212,6 +216,7 @@ def native_worker(receipt):
 def _loaded_worker(consumer, binding, pid):
     _need(os.geteuid() == 0 and type(pid) is int and pid > 1 and binding['mode'] == 'DRYRUN'
           and binding['account_gate_scope']['environment'] == 'TEST', 'load_process')
+    engine = native_paper_engine(binding)
     state = Path(consumer.directory)/binding['package_sha256']/'state'
     uid = binding['paper_worker_uid']
     loaded = read_fixed(state/'loaded_runtime.json', uid, limit=32000)
@@ -237,8 +242,8 @@ def _loaded_worker(consumer, binding, pid):
           and all(loaded[k] == binding[k] for k in ('run_id','package_sha256','strategy_sha256','params_sha256',
                                                     'execution_profile_sha256','pairs'))
           and loaded['account_gate_config_sha256'] == binding['account_gate_config_sha256']
-          and loaded['engine_platform'] == 'linux/arm64' and loaded['engine_image'] == MINI_TEST_FT10_ENGINE['image']
-          and loaded['freqtrade_version'] == '2026.10' and loaded['dry_run'] is True
+          and loaded['engine_platform'] == engine['platform'] and loaded['engine_image'] == engine['image']
+          and loaded['freqtrade_version'] == engine['freqtrade_version'] and loaded['dry_run'] is True
           and (binding.get('paper_commission') is None or loaded.get('paper_commission_sha256') == h(binding['paper_commission']))
           and loaded['exchange_credentials_present'] is False, 'load_process_binding')
     return loaded
@@ -307,7 +312,8 @@ def _observe_native(consumer, binding, controller, pid, quote_source, capture_pl
     _need(h(stage) == binding['paper_stage_sha256'], 'observer_stage_binding')
     locator = retain_closed_round(consumer.directory, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                                   public_config_sha256=stage['public_config_sha256'], plan_sha256=capture_plan,
-                                  control_sha256=core.file_hash(path))
+                                  control_sha256=core.file_hash(path),
+                                  engine_version=binding['freqtrade_version_required'])
     return account, locator
 
 

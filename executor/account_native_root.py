@@ -7,7 +7,7 @@ from pathlib import Path
 from producer.contract_v1 import ContractError, sha256
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,WAIT_REASONS,encoded,digest,stamp,utc,number
 from executor.account_native_client import (read_fixed,atomic,h,cancel_entry_side,cancel_pair,
-    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
+    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files,native_paper_engine)
 from executor.freqtrade_supervisor import collect_native,risk_control
 from executor.position_policy import policy_for,is_dynamic
 
@@ -102,8 +102,11 @@ class NativeAccountRoot:
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
         from executor.keyless_test_incident_v1 import load_optional
         self.incident=load_optional(consumer,record)
+        mini_next_engine = record.get('freqtrade_version_required') == '2026.11'
+        if mini_next_engine:
+            native_paper_engine(record)
         self.retired_history=(_isolated_reference(consumer,record)
-            if self.incident is None and not ordinary_test_record(record) else None)
+            if self.incident is None and not mini_next_engine and not ordinary_test_record(record) else None)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
