@@ -24,6 +24,7 @@ from executor.intake_v1 import Intake
 from executor.freqtrade_consumer import Consumer
 from executor.freqtrade_supervisor import collect_native,_atomic
 from executor.freqtrade_native_supervisor import NativeSupervisor,NativeLimits
+from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
 from executor.native_test_rotation import _prepare_state,runtime_configuration,_candidate,atomic as publish
 from executor.native_prepare_profile import LIVE_SUPPORT
 from executor.live_selection_v1 import selection_lock
@@ -240,6 +241,21 @@ class Controller:
              and type(value.get('manage_existing'))is bool,'switch_fields')
         return value
 
+    def maintenance_generation(self, value):
+        config = self.cfg / 'native_live_runtime.json'
+        if not config.exists():
+            return None
+        selected = read_fixed(config,0,50000)
+        proof = selected.get('preflight',{})
+        if proof.get('schema') != LIVE_MAINTENANCE_SCHEMA:
+            return None
+        pin = proof.get('generation_sha256')
+        need(type(pin) is str and re.fullmatch('[0-9a-f]{64}',pin)
+             and selected.get('selected_package_sha256') == value.get('package_sha256')
+             and all(proof.get(k) == value.get(k) for k in ('run_id','package_sha256')),
+             'maintenance_selection_changed')
+        return pin
+
     def status(self):
         value=self.state()
         result={'requested_enabled':value['enabled'],'manage_existing':value['manage_existing'],
@@ -250,14 +266,24 @@ class Controller:
         if value.get('package_sha256'):
             base=self.root/'14_ledgers/research_live_consumer_v1'/value['package_sha256']
             try:
+                maintenance = self.maintenance_generation(value)
                 gate=read_fixed(base/'control/entry_gate.json',0,50000)
                 loaded=read_fixed(base/'state/loaded_runtime.json',65532,50000)
                 fresh=datetime.fromisoformat(gate['valid_until'].replace('Z','+00:00'))>self.clock()
                 bound=all(gate.get(k)==value.get(k)==loaded.get(k)for k in('run_id','package_sha256'))
+                bound = bound and loaded.get('live_maintenance_sha256') == maintenance
+                if maintenance is not None:
+                    born = loaded.get('process_start_ticks')
+                    bound = (bound and fresh and loaded.get('freqtrade_version') == '2026.11'
+                             and gate.get('live_maintenance_sha256') == maintenance and type(born) is int and born > 0
+                             and gate.get('live_maintenance_process_start_ticks') == born
+                             and datetime.fromisoformat(gate['observed_at'].replace('Z','+00:00'))
+                             >= datetime.fromisoformat(loaded['started_at'].replace('Z','+00:00')))
+                    result['live_maintenance_sha256'] = maintenance
                 result.update(actual_loaded_live=bound and loaded.get('dry_run')is False
                     and loaded.get('exchange_credentials_present')is True,
                     engine=loaded.get('freqtrade_version'),source_at=gate.get('observed_at'),
-                    new_entries_allowed=bound and fresh and gate.get('new_entries_allowed')is True,
+                    new_entries_allowed=maintenance is None and bound and fresh and gate.get('new_entries_allowed')is True,
                     reconciliation=gate.get('reconciliation')if bound and fresh else'UNKNOWN')
                 if (bound and value.get('run_id') and loaded.get('dry_run')is False
                         and re.fullmatch('[0-9a-f]{64}',value['package_sha256'])):
@@ -286,8 +312,10 @@ class Controller:
 
     def on(self):
         with self.lock():
-            d=self.deployment();prior=self.state()
+            prior=self.state()
             need(not frozen_window(self.clock()),'WAIT_0630_0730_JST')
+            need(self.maintenance_generation(prior) is None, 'maintenance_exit_only')
+            d=self.deployment()
             if prior['manage_existing']:
                 need(prior.get('source_commit')==d['source_commit'],'active_release_migration_required')
                 need(prior.get('phase')in('ON','OFF_MANAGING'),'interrupted_transition_inspect')

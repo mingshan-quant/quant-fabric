@@ -276,7 +276,7 @@ def _quiet(supervisor, record):
     p=_isolated_source();unit='qf-native-'+record['run_id']+'.service'
     row=supervisor._inspect(unit)
     need(row is None or row.get('ActiveState') in ('inactive','failed')
-         and row.get('MainPID')=='0' and row.get('ControlPID','0')=='0','child_not_quiet')
+         and row.get('MainPID')=='0' and row.get('ControlPID')=='0','child_not_quiet')
     need(not p._cgroup_members(unit),'child_cgroup_not_quiet')
     jobs=_command(['/usr/bin/systemctl','list-jobs','--no-legend','--no-pager'])
     need(jobs.returncode==0 and not any(unit in row.split()for row in jobs.stdout.decode('ascii').splitlines()),

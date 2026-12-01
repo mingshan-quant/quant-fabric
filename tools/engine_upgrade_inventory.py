@@ -10,6 +10,8 @@ that a new engine is accepted. Two parts, both from originals:
    against a name bound to such a collection. Other version literals (default
    arguments, engine records) are listed as unclassified candidates. Quoted
    version literals in non-Python configuration are listed as candidates.
+   Separately, report literal official image references and bare digests
+   also named by an official image in the same scan.
 2. Upstream surface (optional, needs both Freqtrade source trees): pinned SDK
    files (``executor.account_native_client``) that changed, unpinned upstream
    files our executor calls into, and every requirements*.txt pin change, with
@@ -34,6 +36,11 @@ CONFIG_SUFFIXES = (".json", ".toml", ".yaml", ".yml", ".sh", ".cfg", ".ini")
 ENGINE = re.compile(r"20[0-9]{2}\.(?:1[0-2]|[1-9])")
 # Quoted, also inside JSON-encoded strings (\"2026.9\").
 QUOTED = re.compile(r"['\"](" + ENGINE.pattern + r")\\?['\"]")
+DIGEST = r"sha256:[0-9a-f]{64}"
+OFFICIAL_IMAGE = (r"(?:docker\.io/)?freqtradeorg/freqtrade"
+                  r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(?:@" + DIGEST + r")?")
+IMAGE = re.compile(r"(?<![\w./:@-])(?:" + OFFICIAL_IMAGE + r"|@?" + DIGEST + r")(?![\w./:@-])")
+CONFIG_PART = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[#;]|[^"'#;]+|.''')
 # Upstream modules reached through the bot/exchange objects but not hash-pinned.
 UNPINNED_CALLEES = {
     "price_to_precision": "exchange/exchange_utils.py",
@@ -144,6 +151,7 @@ def _scan_python(tree):
 
 def repository_gates(root, new_version=None):
     gates, unparsed, files, scanned = [], [], {}, 0
+    images = set()
     for path in _python_files(root):
         rel = str(path.relative_to(root))
         text = path.read_text(errors="replace")
@@ -154,6 +162,13 @@ def repository_gates(root, new_version=None):
             unparsed.append(dict(file=rel, error=str(exc)))
             continue
         lines = text.splitlines()
+        nonliteral = {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr)
+                      for part in node.values}
+        nonliteral.update(id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr))
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                    and id(node) not in nonliteral and IMAGE.fullmatch(node.value)):
+                images.add((rel, node.lineno, node.value))
         for number, (kind, versions) in sorted(_scan_python(tree).items()):
             gates.append(dict(file=rel, line=number, kind=kind, versions=sorted(versions),
                               mentions_target=bool(new_version and new_version in versions),
@@ -167,6 +182,18 @@ def repository_gates(root, new_version=None):
             versions = sorted(set(QUOTED.findall(line)))
             if versions:
                 config.append(dict(file=rel, line=number, versions=versions, text=line.strip()[:200]))
+            if path.suffix != ".json":
+                markers = "#;" if path.suffix in (".cfg", ".ini") else "#"
+                for part in CONFIG_PART.finditer(line):
+                    if part[0] in markers:
+                        line = line[:part.start()]
+                        break
+            images.update((rel, number, match[0]) for match in IMAGE.finditer(line))
+    # A bare Docker ID alone does not identify its repository.
+    official_digests = {image.rsplit("@", 1)[1] for _, _, image in images
+                        if "/" in image and "@" in image}
+    image_candidates = [dict(file=file, line=line, image=image) for file, line, image in sorted(images)
+                        if "/" in image or image.lstrip("@") in official_digests]
     branches = [g for g in gates if g["kind"] != "unclassified"]
     kinds = {}
     for g in gates:
@@ -180,7 +207,7 @@ def repository_gates(root, new_version=None):
         # (``v != '2026.11'`` names it and still rejects it): both are review candidates.
         candidates_without_target_literal=None if new_version is None else
         sum(1 for g in branches if not g["mentions_target"]),
-        gates=gates, config_candidates=config)
+        gates=gates, config_candidates=config, image_candidates=image_candidates)
 
 
 def _sha(path):

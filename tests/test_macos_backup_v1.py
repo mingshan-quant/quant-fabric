@@ -203,6 +203,21 @@ class FakeDocker:
   raise AssertionError("unexpected command "+repr(a))
 
 class Backups(unittest.TestCase):
+ def test_retired_paper_wal_snapshot_preserves_rows_and_refuses_sidecar(self):
+  path=self.root/'trades.dryrun.sqlite'
+  with contextlib.closing(B.sqlite3.connect(path)) as db:
+   self.assertEqual(db.execute('PRAGMA journal_mode=WAL').fetchone(),('wal',))
+   db.execute('CREATE TABLE trades (id INTEGER PRIMARY KEY)')
+   db.execute('INSERT INTO trades VALUES (191)')
+   db.commit()
+  raw=path.read_bytes()
+  self.assertEqual(B.closed_paper_wal_snapshot(path,8192*4),raw)
+  sidecar=path.with_name(path.name+'-wal')
+  sidecar.symlink_to(self.root/'absent')
+  with self.assertRaisesRegex(B.Refusal,'PAPER_DATABASE_SIDECAR'):
+   B.closed_paper_wal_snapshot(path,8192*4)
+  self.assertEqual(path.read_bytes(),raw)
+
  def test_inventory_uses_only_validated_manifest_and_keeps_bounded_totals(self):
   entries={'runtime/items/a':dict(bytes=30),'runtime/state/b':dict(bytes=7),
    'papers/freqai/c':dict(bytes=11)}
@@ -651,6 +666,13 @@ class Backups(unittest.TestCase):
    (root/"NODE_SOURCE_MANIFEST.json").write_bytes(bad)
    with self.subTest(image=value),self.assertRaisesRegex(B.Refusal,"OFFICIAL_ARM_ENGINE_MAPPING"):
     B.verify_source(root,B.sha(bad),"a"*40,B.ENGINE_DIGEST)
+  next_image=next(image for image,version in B.ENGINE_VERSIONS.items() if version=="2026.11")
+  upgraded=dict(document,engine_image="freqtradeorg/freqtrade@"+next_image,
+   engine_profile=dict(profile,manifest_digest=next_image,version="2026.11"))
+  newer=B.wire(upgraded);(root/"NODE_SOURCE_MANIFEST.json").write_bytes(newer)
+  self.assertEqual(B.verify_source(root,B.sha(newer),"a"*40,next_image),dict(proof,manifest=B.sha(newer)))
+  with self.assertRaisesRegex(B.Refusal,"OFFICIAL_ARM_ENGINE_MAPPING"):
+   B.verify_source(root,B.sha(newer),"a"*40,B.ENGINE_DIGEST)
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   legacy=copy.deepcopy(document);body=b"# old producer without shared fence\n"
   legacy["files"]["producer/loop.py"].update(bytes=len(body),sha256=B.sha(body))

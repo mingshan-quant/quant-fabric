@@ -153,6 +153,13 @@ def _reference_covers_gate(root, binding, public, now, deadline):
         return False
 
 
+def _signing_paper_engine(inputs, engine):
+    if engine == MINI_TEST_FT10_ENGINE:
+        return True
+    evidence = read_fixed(inputs/'evidence.json', 0, limit=50000)
+    return evidence['freqtrade_version'] == engine['freqtrade_version']
+
+
 def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=None):
     """Observe the same worker, retain its settled originals, and publish signed-side readiness."""
     _need(os.geteuid() == 0 and binding['mode'] == 'DRYRUN'
@@ -192,13 +199,11 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
         now = datetime.now(timezone.utc)
         observed_at, valid_until = map(_time, (report['observed_at'], report['valid_until']))
         deadline = min(valid_until,_time(binding['expires_at']))
-        # A 2026.11 paper round measures the new engine; the existing deployment
-        # contract still requires the 2026.10 shadow before signing.
-        if (engine == MINI_TEST_FT10_ENGINE
-                and report['reconciliation'] == 'PASS' and report['new_entries_allowed'] is True
+        if (report['reconciliation'] == 'PASS' and report['new_entries_allowed'] is True
                 and observed_at <= now < deadline
                 and 0 < (valid_until-observed_at).total_seconds() <= 15
-                and _complete_account(consumer,controller,report)):
+                and _complete_account(consumer,controller,report)
+                and _signing_paper_engine(base/'input', engine)):
             source = read_fixed_bytes(base/'input/public_config.json',0,limit=50000)
             _need(core.digest(source) == prepared['public_config_sha256'], 'custody_public_config')
             if not _reference_covers_gate(root,binding,json.loads(source),now,deadline):
@@ -357,7 +362,6 @@ def main():
           and ('paper_commission' not in policy or type(policy['paper_commission']) is dict),'custody_policy_pin')
     paper_engine = policy.pop('paper_engine', '2026.10')
     _engine(paper_engine)
-    _need(paper_engine == '2026.10' or pending['shadow_arm'] is None, 'custody_experiment_cannot_sign')
     root, run_id = paper_location(package, paper_engine)
     directory = root.parent
     info = directory.parent.stat()
@@ -383,6 +387,8 @@ def main():
     _need((public['execution_commission_read'] is None) == ('paper_commission' not in policy),
           'custody_commission_configuration')
     selected = pending['shadow_arm']
+    _need(selected is None or _signing_paper_engine(Path(receipt['input_dir']), _engine(paper_engine)),
+          'custody_experiment_cannot_sign')
     _need(selected is None or (selected['run_id'],selected['public_config_sha256']) ==
           (run_id,receipt['public_config_sha256']),'custody_signed_arm_changed')
     if expired:

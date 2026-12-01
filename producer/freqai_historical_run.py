@@ -536,10 +536,26 @@ def _freqai_deps_ready():
 def host_wait_reason(spec):
     """The original Host verifies and inherits this RO dependency volume."""
     if spec.get('backend') != 'NATIVE_FREQAI_BACKTEST':return None
-    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     if not _freqai_deps_ready():
         return 'WAIT_NATIVE_HOST_FREQAI_DEPS'
     return None
+
+
+def _engine_matches(identity, profile):
+    version = identity.get('engine_version', '2026.10')
+    return (version == profile['version']
+            and (version == '2026.10'
+                 or identity.get('engine_manifest_digest') == profile['manifest_digest']))
+
+
+def claim_wait_reason(spec):
+    if spec.get('backend') not in ('NATIVE_RULE_BACKTEST', 'NATIVE_FREQAI_BACKTEST'):
+        return None
+    from producer import runtime_context_v1 as R
+    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    if not _engine_matches(plan['recipe_identity'], R.configured_engine()[1]):
+        return 'WAIT_NATIVE_HISTORY_ENGINE'
+    return host_wait_reason(spec) if _host_mode() else None
 
 
 def _legacy_btc_prediction_cache(identity):
@@ -775,7 +791,10 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
             current = {k:v for k,v in current.items() if k != 'identifier'}
         if declared != current:raise ValueError('historical_model_recipe')
     engine = R.engine_metadata()
-    if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
+    declared_engine = identity.get('engine_version', '2026.10')
+    if (engine['machine'] != 'aarch64'
+            or engine['freqtrade'] != declared_engine
+            or not _engine_matches(identity, R.configured_engine()[1])):
         raise ValueError('historical_engine')
     # The original RUNNING binds the admission made before claiming. Both
     # prepare and the finite child retain its effective thread/CPU decision.
@@ -849,6 +868,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
+    if declared_engine == '2026.11':
+        binding['backtest_observation']['engine'] = declared_engine
     if raw_funding is not None:
         binding['research_funding_clock'] = raw_funding
     if generated:

@@ -1,4 +1,5 @@
 """Private deterministic tests; no systemd/firewall/Root/strategy execution."""
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 import ast
@@ -74,6 +75,244 @@ class Fixture(unittest.TestCase):
         with patch.object(n, "_physical", side_effect=lambda p, **_: Path(p)), \
              patch.object(self.supervisor, "_network_files"), patch.object(Path, "stat", fake_stat):
             return self.supervisor.plan(self.record)
+
+
+@unittest.skipUnless(os.geteuid() == 0, "Root-owned maintenance fixture")
+class LiveMaintenancePlan(Fixture):
+    def test_overlay_pins_new_engine_without_rewriting_original_binding(self):
+        from executor.account_native_client import OFFICIAL_FT11_ENGINE
+
+        self.record.update(mode='LIVE', run_id='live-'+'2'*32, freqtrade_version_required='2026.10',
+                           account_execution_role='ORIGINAL_STRATEGY',
+                           account_gate_scope={'source_commit':'a'*40,'environment':'LIVE','live_enabled':True})
+        binding = self.base/'input/binding.json'
+        original = n._json(self.record)
+        binding.write_bytes(original)
+        (self.base/'input/qf_runtime_bootstrap.py').write_bytes(b'original retained')
+        worker_switch = self.base/'control/owner_live_switch.json'
+        requested = {'schema_version':1,'phase':'ON','enabled':True,'manage_existing':True,
+                     'source_commit':'a'*40,'run_id':self.record['run_id'],
+                     'package_sha256':self.record['package_sha256']}
+        worker_switch.write_bytes(n._json(requested))
+        release = self.root/'fixed-release'
+        (release/'executor').mkdir(parents=True)
+        boot = release/'executor/freqtrade_bootstrap.py'
+        boot.write_bytes((HERE.parents[1]/'executor/freqtrade_bootstrap.py').read_bytes())
+        (release/'SOURCE_MANIFEST.json').write_bytes(n._json(
+            {'files':{'executor/freqtrade_bootstrap.py':n.sha256(boot.read_bytes())}}))
+        rootfs = Path(OFFICIAL_FT11_ENGINE['rootfs'])
+        targets = [('usr/local','/usr/local'),('usr/lib','/usr/lib'),('usr/lib','/lib'),
+                   ('usr/lib/x86_64-linux-gnu','/lib64'),('freqtrade','/freqtrade'),('usr/share','/usr/share')]
+        mounts = [[str(rootfs/src),dst] for src,dst in targets]
+        mounts.append([str(rootfs.parent/'official-site'),'/qf-official-site'])
+        profile = {'schema_version':1, 'engine':OFFICIAL_FT11_ENGINE, 'readonly_runtime_mounts':mounts}
+        switch = n._json({'schema_version':1,'enabled':False,'manage_existing':True,
+                          'source_commit':'a'*40,'run_id':self.record['run_id'],
+                          'package_sha256':self.record['package_sha256']})
+        proof = n._json({'schema':n.LIVE_MAINTENANCE_SCHEMA, 'profile':profile,
+                         'profile_sha256':n.sha256(n.canonical(profile)),
+                         'original_binding_sha256':n.sha256(original), 'entry_switch_sha256':n.sha256(switch),
+                         'bootstrap_sha256':n.sha256(boot.read_bytes())})
+        pin = n.sha256(proof)
+        generation = self.base/'control'/('live-maintenance-'+pin)
+        generation.mkdir()
+        (generation/'runtime.json').write_bytes(proof)
+        (generation/'owner_live_switch.json').write_bytes(switch)
+        fixed = limits(release_root=str(release), execution_profile=profile,
+                       readonly_runtime_mounts=mounts, python_entry=OFFICIAL_FT11_ENGINE['python_entry'])
+        self.supervisor = n.NativeSupervisor(self.consumer, fixed, maintenance=pin)
+        with patch.object(n.NativeLimits,'validate'), patch('executor.native_prepare_profile.require_runtime_adapter'):
+            launch = self.plan()
+            self.assertEqual(launch['run_id'], self.record['run_id'])
+            self.assertEqual(launch['live_maintenance_sha256'], pin)
+            mount = launch['bwrap_argv']
+            for source,target in ((generation/'runtime.json','/qf-live-maintenance.json'),
+                                  (generation/'owner_live_switch.json','/control/owner_live_switch.json'),
+                                  (boot,'/input/qf_runtime_bootstrap.py')):
+                index = mount.index(str(source))
+                self.assertEqual(mount[index-1:index+2], ['--ro-bind',str(source),target])
+            prior = {'schema':'native_current_LIVE_runtime_v1','run_id':self.record['run_id'],
+                     'plan_sha256':'a'*64}
+            previous = n._json({'selected_package_sha256':self.record['package_sha256'],
+                                'preflight':prior})
+            (generation/'previous_runtime.json').write_bytes(previous)
+            original_start = n._json({'schema_version':1,'reason':'CURRENT_TEST_PACKAGE',
+                'run_id':self.record['run_id'],'package_sha256':self.record['package_sha256'],
+                'plan_sha256':prior['plan_sha256'],'preflight_sha256':n.sha256(n._json(prior))})
+            original_start_path = self.base/'control/native_current_start_attempt.json'
+            original_start_path.write_bytes(original_start)
+            configuration = {'schema':n.LIVE_MAINTENANCE_SCHEMA,'live':True,
+                             'run_id':self.record['run_id'],'package_sha256':self.record['package_sha256'],
+                             'uid':fixed.uid,'plan_sha256':launch['plan_sha256'],'generation_sha256':pin,
+                             'previous_config_sha256':n.sha256(previous),
+                             'previous_start_attempt_sha256':n.sha256(original_start)}
+            self.supervisor.limits = replace(fixed,local_preflight_sha256=n.sha256(n._json(configuration)))
+            self.supervisor._preflight(self.record,launch,configuration)
+            cfg = {'selected_package_sha256':self.record['package_sha256'],'preflight':configuration}
+            self.assertEqual(n._maintenance_previous_runtime(self.consumer,cfg,pin), previous)
+            original_start_path.write_bytes(original_start+b'\n')
+            with self.assertRaisesRegex(ValueError, 'native_live_maintenance_previous_start_identity'):
+                n._maintenance_previous_runtime(self.consumer,cfg,pin)
+            original_start_path.write_bytes(original_start)
+            with self.assertRaisesRegex(ValueError,'native_live_maintenance_preflight'):
+                self.supervisor._preflight(self.record,launch,dict(configuration,generation_sha256='f'*64))
+            (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
+            with self.assertRaisesRegex(ValueError,'native_live_maintenance_artifact_pin'):
+                self.plan()
+        from executor import freqtrade_bootstrap as guest
+        with patch.object(guest, '__file__', str(boot)), \
+             patch.object(guest, 'native_control_owner', return_value=os.getuid()), \
+             patch.object(guest.os, 'statvfs', return_value=types.SimpleNamespace(f_flag=os.ST_RDONLY)):
+            (generation/'owner_live_switch.json').write_bytes(switch)
+            observed = guest.live_maintenance_binding(self.record, binding.parent, generation,
+                                                      generation/'runtime.json')
+            self.assertEqual(observed['identity_sha256'], pin)
+        (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))
+        self.assertEqual(binding.read_bytes(), original)
+        self.supervisor._maintenance_owner(self.record, requested)
+        self.supervisor._maintenance_owner(self.record, dict(requested, phase='OFF_MANAGING', enabled=False))
+        for wrong in (dict(requested, manage_existing=False), dict(requested, phase='STARTING'),
+                      dict(requested, phase='OFF_MANAGING'), dict(requested, run_id='live-'+'3'*32),
+                      dict(requested, source_commit='b'*40)):
+            with self.assertRaisesRegex(ValueError, 'native_live_maintenance_owner_switch'):
+                self.supervisor._maintenance_owner(self.record, wrong)
+        self.assertEqual(worker_switch.read_bytes(), n._json(requested))
+
+
+class LiveMaintenanceStart(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.record.update(mode='LIVE', run_id='live-'+'2'*32,
+                           account_gate_scope={'source_commit':'a'*40,'live_switch_file':'/fixture-only'})
+        with self.consumer.connect() as connection:
+            connection.execute('UPDATE runs SET run_id=? WHERE digest=?',
+                               (self.record['run_id'],self.record['package_sha256']))
+        self.pin='b'*64
+        generation=self.base/'control'/('live-maintenance-'+self.pin)
+        generation.mkdir()
+        self.attempt=generation/'start.json'
+        unit='qf-native-'+self.record['run_id']+'.service'
+        self.launch_plan={'unit':unit, 'argv':['/fixture-systemd-run',unit], 'plan_sha256':'c'*64}
+        self.proof={'schema':n.LIVE_MAINTENANCE_SCHEMA,'live':True,'run_id':self.record['run_id'],
+                    'package_sha256':self.record['package_sha256'],'plan_sha256':self.launch_plan['plan_sha256'],
+                    'uid':65532,'generation_sha256':self.pin,'previous_config_sha256':'d'*64,
+                    'previous_start_attempt_sha256':'e'*64}
+        fixed=limits(local_preflight_sha256=n.sha256(n._json(self.proof)))
+        self.supervisor=n.NativeSupervisor(self.consumer,fixed,maintenance=self.pin)
+        configured={'selected_package_sha256':self.record['package_sha256'],
+                    'preflight':self.proof,'limits':asdict(fixed)}
+        switch={'schema_version':1,'enabled':True,'manage_existing':True,'phase':'ON',
+                'source_commit':'a'*40,'run_id':self.record['run_id'],
+                'package_sha256':self.record['package_sha256']}
+        read=n._read
+        self.enterContext(patch.object(n,'_read',side_effect=lambda path:read(path,owner=os.getuid())))
+        self.enterContext(patch.object(n,'_configuration',return_value=configured))
+        self.enterContext(patch.object(n,'_maintenance_previous_runtime'))
+        self.enterContext(patch('executor.account_native_client.read_fixed',return_value=switch))
+        self.enterContext(patch.object(self.supervisor,'plan',return_value=self.launch_plan))
+        self.inspect=self.enterContext(patch.object(self.supervisor,'_inspect',return_value=None))
+        self.quiet=self.enterContext(patch('executor.native_recovery_v1._quiet'))
+        self.slot=self.enterContext(patch('executor.account_native_root.ordinary_slot'))
+        self.firewall=self.enterContext(patch.object(self.supervisor,'_firewall'))
+        self.command=self.enterContext(patch.object(self.supervisor,'_command'))
+        self.wait=self.enterContext(patch.object(self.supervisor,'_wait_for_verified_unit',return_value={'verified':True}))
+        self.configured=configured
+
+    def start(self, plan=None):
+        return self.supervisor._start_live_maintenance(self.record,
+                    self.launch_plan if plan is None else plan,self.proof)
+
+    def reserve(self, **changes):
+        value=self.supervisor._maintenance_start_identity(self.record,self.launch_plan)
+        value.update(reserved_at='2026-11-06T09:00:00Z',**changes)
+        n._atomic(self.attempt,value)
+        return self.attempt.read_bytes()
+
+    def assert_no_launch(self):
+        for operation in (self.quiet,self.slot,self.firewall,self.command):
+            operation.assert_not_called()
+
+    def test_unreserved_missing_unit_reserves_before_single_send(self):
+        def inspect_slot(consumer, record, connection):
+            self.assertTrue(connection.in_transaction)
+            self.assertEqual(connection.execute('SELECT status FROM runs WHERE digest=?',
+                             (record['package_sha256'],)).fetchone(),('PREPARED',))
+        self.slot.side_effect=inspect_slot
+        def send(argv):
+            self.assertEqual(argv,self.launch_plan['argv'])
+            self.assertTrue(self.supervisor._maintenance_reservation(self.record,self.launch_plan))
+            return types.SimpleNamespace(returncode=0)
+        self.command.side_effect=send
+        self.assertEqual(self.start(),{'verified':True})
+        self.quiet.assert_called_once_with(self.supervisor,self.record)
+        self.slot.assert_called_once()
+        self.firewall.assert_called_once_with()
+        self.command.assert_called_once_with(self.launch_plan['argv'])
+        self.wait.assert_called_once_with(self.launch_plan)
+
+    def test_reserved_missing_unit_inspects_without_replay(self):
+        receipt=self.reserve()
+        with self.assertRaisesRegex(n.ContractError,'native_live_maintenance_start_unknown'):
+            self.start()
+        self.assertEqual(self.attempt.read_bytes(),receipt)
+        self.assert_no_launch()
+        self.wait.assert_not_called()
+
+    def test_active_exact_reservation_only_verifies_original_unit(self):
+        receipt=self.reserve()
+        self.inspect.return_value={'ActiveState':'active'}
+        self.assertEqual(self.start(),{'verified':True})
+        self.assertEqual(self.attempt.read_bytes(),receipt)
+        self.assert_no_launch()
+        self.wait.assert_called_once_with(self.launch_plan)
+
+    def test_active_missing_or_wrong_reservation_never_attaches(self):
+        self.inspect.return_value={'ActiveState':'active'}
+        with self.assertRaises((FileNotFoundError,n.ContractError)):
+            self.start()
+        receipt=self.reserve(generation_sha256='f'*64)
+        with self.assertRaisesRegex(n.ContractError,'native_live_maintenance_reservation_identity'):
+            self.start()
+        self.assertEqual(self.attempt.read_bytes(),receipt)
+        self.assert_no_launch()
+        self.wait.assert_not_called()
+
+    def test_inactive_same_name_never_starts_or_attaches(self):
+        self.inspect.return_value={'ActiveState':'failed'}
+        receipt=self.reserve()
+        with self.assertRaisesRegex(n.ContractError,'native_live_maintenance_previous_unit_inspect'):
+            self.start()
+        self.assertEqual(self.attempt.read_bytes(),receipt)
+        self.assert_no_launch()
+        self.wait.assert_not_called()
+
+    def test_caller_plan_has_to_match_recomputed_plan_under_lock(self):
+        # Keep the claimed hash to exercise a stale or substituted argv, not a hash-only test.
+        supplied=dict(self.launch_plan,argv=['/stale-fixture-systemd-run',self.launch_plan['unit']])
+        with self.assertRaises(n.ContractError):
+            self.start(supplied)
+        self.assertFalse(self.attempt.exists())
+        self.inspect.assert_not_called()
+        self.assert_no_launch()
+        self.wait.assert_not_called()
+
+    def test_load_allows_only_the_existing_flat_package_wait_or_completed_selection(self):
+        with self.consumer.connect() as c:
+            c.execute('ALTER TABLE runs ADD COLUMN record TEXT')
+            c.execute("UPDATE runs SET status='RUNNING', record=?",(json.dumps(self.record),))
+            c.execute("INSERT INTO runs VALUES(?,?,?,?)",('e'*64,'live-'+'3'*32,'STOPPED','{}'))
+        rotation=self.root/'native_test_rotation.json'
+        waiting=dict(old=self.record['package_sha256'],phase='WAIT_PACKAGE',reason='EXPIRED_PACKAGE_FLAT',rejected=[])
+        with patch.object(n,'EXECUTION_ENVIRONMENT','LIVE'), \
+             patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()):
+            for row in (waiting,dict(old='e'*64,next=self.record['package_sha256'],phase='SELECTED',after='')):
+                n._maintenance_previous_runtime.return_value=b''
+                rotation.write_bytes(n._json(row))
+                self.assertEqual(n._load_maintenance_record(self.consumer,self.configured),self.record)
+            for row in (dict(waiting,reason='NOT_FLAT'),dict(waiting,published=True),dict(waiting,phase='STOP_INTENT')):
+                rotation.write_bytes(n._json(row))
+                with self.assertRaisesRegex(n.ContractError,'native_live_maintenance_rotation_not_settled'):
+                    n._load_maintenance_record(self.consumer,self.configured)
 
 
 class StderrBoundary(unittest.TestCase):

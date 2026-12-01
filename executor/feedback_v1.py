@@ -470,10 +470,16 @@ def round_execution(payload, raw):
             fills.append({'leg':leg.upper(),'order_id':oid,
                 'price':'UNKNOWN'if average is None else format(Decimal(str(average)),'f'),
                 'quantity':'UNKNOWN'if quantity is None else format(Decimal(str(quantity)),'f')})
+    engine = record.get('freqtrade_version_required','UNKNOWN')
+    if (record['mode']=='LIVE' and control.get('live_maintenance_sha256') is not None
+            and utc(event['closed_at']) >= utc(control['live_maintenance_reserved_at'])):
+        # The prepared binding still names the entry engine. An exit in a
+        # later runtime cannot be counted as an unchanged-engine comparison.
+        engine = 'UNKNOWN'
     result={'schema_version':1,'kind':'NATIVE_DRYRUN_ROUND_EXECUTION_V1' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_ROUND_EXECUTION_V1',
         'run_id':event['run_id'],'trade_id':event['trade_id'],'event_id':event['event_id'],
         'package_sha256':event['package_sha256'],'source_sha256':ref['sha256'],
-        'engine':record.get('freqtrade_version_required','UNKNOWN'),
+        'engine':engine,
         'timeframe_minutes':trade.get('timeframe')or'UNKNOWN',
         'direction':'SHORT'if trade.get('is_short')else'LONG','currency':'USDT',
         'opened_at':opened_at,'closed_at':event['closed_at'],'holding_seconds':holding,

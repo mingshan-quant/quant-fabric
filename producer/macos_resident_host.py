@@ -5,6 +5,7 @@ import argparse,errno,fcntl,hashlib,io,json,math,os,re,signal,stat,subprocess,sy
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
+FT11_IMAGE='sha256:0aca0d03bcddab1a767b3e1afb859f8ea27be6b588bdad614997b6dbc99b0f4a'
 MANIFEST='acdd684a8fbdbe4691e5b5f6f95aa6224573b3f75433e14bf0e7c78d130cc0c0'
 NODE_ARGV=['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache','/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime','--ca-file','/qf/engineering/public/worker-ca.pem']
 def need(ok,msg):
@@ -48,11 +49,58 @@ def vm_is_known_stopped(c):
  try:status=subprocess.run([c['colima'],'status','--profile','quant-fabric'],capture_output=True,timeout=20)
  except (OSError,subprocess.TimeoutExpired):return False
  return status.returncode!=0 and b'colima [profile=quant-fabric] is not running'in status.stderr
+
+def signed_ft11(c):
+ return IMAGE==FT11_IMAGE and c.get('research_only') is False
+
+def fixed_engine(c):
+ need(IMAGE=='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
+      or IMAGE==FT11_IMAGE,'fixed_release_engine')
+ reference='freqtradeorg/freqtrade@'+IMAGE
+ declared=c.get('guest_env',{}).get('QF_NATIVE_ENGINE_IMAGE')
+ need(declared==reference or IMAGE!=FT11_IMAGE and declared is None,'fixed_guest_engine_profile')
+ if IMAGE==FT11_IMAGE:
+  need(type(c.get('research_only')) is bool,'fixed_ft11_launch_mode')
+
+def check_container_engine(c,value,call):
+ need(value['Image']==IMAGE,'fixed_container_identity')
+ if IMAGE!=FT11_IMAGE:return
+ reference=c['guest_env']['QF_NATIVE_ENGINE_IMAGE']
+ need(value['Config']['Image'] in (reference,IMAGE),'fixed_ft11_container_image_reference')
+ result=call(['image','inspect',IMAGE],timeout=20)
+ need(result.returncode==0,'fixed_ft11_image_inspect')
+ rows=strict_json(result.stdout)
+ need(type(rows)is list and len(rows)==1,'fixed_ft11_image_inspect')
+ image=rows[0];descriptor=image.get('Descriptor',{})
+ need(image['Id']==IMAGE and image['Architecture']=='arm64'and image['Os']=='linux'
+      and descriptor.get('digest')==IMAGE and reference in image['RepoDigests'],
+      'fixed_ft11_official_arm64_manifest')
+
+def ft11_paper_volume(c,value):
+ """One independent read-only parent mount, never the legacy /papers root."""
+ if not signed_ft11(c):return None
+ mounts=value['Mounts']
+ matches=[m for m in mounts if m['Destination']=='/paper-trials']
+ need(len(matches)==1,'fixed_ft11_paper_mount')
+ mount=matches[0];name=mount.get('Name')
+ need(mount.get('Type')=='volume'and mount.get('RW') is False
+      and type(name)is str and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',name)
+      and all(m is mount or m.get('Name')!=name for m in mounts),'fixed_ft11_paper_mount')
+ declared=[m for m in value['HostConfig']['Mounts']if m['Target']=='/paper-trials']
+ need(len(declared)==1 and declared[0]['Type']=='volume'and declared[0]['Source']==name
+      and declared[0].get('ReadOnly') is True
+      and not declared[0].get('VolumeOptions',{}).get('Subpath'),'fixed_ft11_paper_mount')
+ return name
+
 def cfg(pin):
  raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=strict_json(raw)
  need(c['mode']=='TEST'and c['live']is False and c['source_commit']=='088c3fbae6d3d76c9fdcec5fde1c5a77cbdaffd8'and c['source_manifest_sha256']==MANIFEST,'fixed_TEST_source')
  need(c['container_name']=='qf-r55-native-mr1-088c3fba-r1'and c['label']=='com.quant-fabric.research01','single_original_label')
  need(sha(Path(__file__).read_bytes())==c['host_tool_sha256'],'fixed_Host_tool')
+ fixed_engine(c)
+ if IMAGE==FT11_IMAGE:
+  need(c['guest_env'].get('QF_NATIVE_SOURCE_COMMIT')==c['source_commit']
+       and c['guest_env'].get('QF_NODE_SOURCE_MANIFEST_SHA256')==MANIFEST,'fixed_ft11_guest_source')
  return c
 
 def configuration_probe(c):
@@ -70,6 +118,23 @@ def configuration_probe(c):
     and 0<declared['bytes']<=32768 and type(declared['sha256'])is str and re.fullmatch('[0-9a-f]{64}',declared['sha256']),'fixed_'+key)
    expected[filename]={k:declared[k]for k in('bytes','sha256')}
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
+ if signed_ft11(c):
+  need('forward_prepare.json' in expected,'fixed_ft11_forward_prepare')
+  digest=c.get('native_paper',{}).get('policy_sha256')
+  need(type(digest)is str and re.fullmatch(r'[0-9a-f]{64}',digest),'fixed_ft11_paper_policy')
+  marker=";print('FIXED_PUBLIC_CONFIG_VERIFIED'"
+  paper=("\np=Path('/qf/paper-policy/policy.json');raw=p.read_bytes()"
+         "\nok=ok and hashlib.sha256(raw).hexdigest()=="+repr(digest)+" and json.loads(raw).get('paper_engine')=='2026.11'"
+         "\nif ok:"
+         "\n import sys"
+         "\n runtime=Path('/qf/runtime')"
+         "\n sys.path[:0]=[str(runtime),str(runtime/'producer'),str(runtime/'runner')]"
+         "\n sys.path.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'])"
+         "\n from producer import node_runtime_v1"
+         "\n node_runtime_v1._local_source_contract(runtime)"
+         "\n forward=json.loads((d/'forward_prepare.json').read_bytes())"
+         "\n node_runtime_v1.native_signer_profile(runtime,forward=forward)\n")
+  probe=probe.replace(marker,paper+marker[1:],1)
  return dependency,probe
 
 def history_monitor(c,parent,call,inspect,state,persist):
@@ -87,7 +152,12 @@ def history_monitor(c,parent,call,inspect,state,persist):
  import types
  module=types.ModuleType('_qf_fixed_native_history_host');module.__file__=str(HERE/'native_history_host.py')
  exec(compile(values['module'],module.__file__,'exec'),module.__dict__)
- return module.Monitor(parent=parent,contract=strict_json(values['descriptor']),image=IMAGE,
+ descriptor=strict_json(values['descriptor'])
+ if signed_ft11(c):
+  child=descriptor['Config'];env=module.environment(child['Env'])
+  need(child['Image']==IMAGE and {k:v for k,v in env.items() if k.startswith('QF_')}==module.child_environment(parent),
+       'fixed_ft11_history_descriptor')
+ return module.Monitor(parent=parent,contract=descriptor,image=IMAGE,
   call=call,inspect=inspect,state=state,persist=persist)
 
 def paper_monitor(c,parent,call,inspect,state,persist):
@@ -987,7 +1057,8 @@ def run(pin):
   except subprocess.TimeoutExpired:return hold('Colima_or_Docker_timeout_unknown_inspect_no_restart')
   try:
    adopted=json.loads((HERE/'ADOPTED_CONTAINER.json').read_bytes());cid=adopted['container_id'];need(re.fullmatch('[0-9a-f]{64}',cid)and adopted['creation_commands_sha256']==c['creation_commands_sha256'],'Main_adopted_container_required')
-   value=inspect(cid);need(value['Name']=='/'+c['container_name']and value['Image']==IMAGE,'fixed_container_identity')
+   value=inspect(cid);need(value['Name']=='/'+c['container_name'],'fixed_container_identity')
+   check_container_engine(c,value,call)
    expected_argv=list(NODE_ARGV)
    if c.get('research_only')is True:
     expected_argv[expected_argv.index('--inside-native-resident')]='--inside-native-research'
@@ -997,11 +1068,31 @@ def run(pin):
    actual={x['Destination']:(x.get('Name'),x['RW'])for x in value['Mounts']};need(actual=={k:tuple(v)for k,v in c['mount_contract'].items()},'fixed_named_mounts')
    expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
+   trial_volume=ft11_paper_volume(c,value)
   except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):return hold('container_or_Main_adoption_unknown')
   dependency,probe=configuration_probe(c)
   name=c['container_name']+'-cfg-'+str(state.get('generation',0)+1)
+  policy_mount=[]
   try:
-   check=call(['run','--rm','--name',name,'--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--cpus','0.25','--pids-limit','16','--mount','type=volume,src='+dependency['volume']+',dst=/qf/config,readonly','--entrypoint','/usr/local/bin/python3.14',IMAGE,'-I','-B','-c',probe],timeout=20)
+   if trial_volume is not None:
+    policy_volume=c['native_paper']['policy_volume']
+    need(type(policy_volume)is str and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',policy_volume)
+         and policy_volume not in {m.get('Name')for m in value['Mounts']},'fixed_ft11_paper_policy_volume')
+    volume=call(['volume','inspect','--format','{{.Name}}',policy_volume],timeout=10)
+    if volume.returncode!=0 or volume.stdout.strip()!=policy_volume.encode():
+     return hold('fixed_ft11_paper_policy_volume')
+    policy_mount=['--mount','type=volume,src='+policy_volume+',dst=/qf/paper-policy,readonly']
+    code_volume,writable=c['mount_contract']['/qf/runtime']
+    need(writable is False and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',code_volume),
+         'fixed_ft11_public_source_mount')
+    code_mount='type=volume,src='+code_volume+',dst=/qf/runtime,readonly'
+    subpath=c['mount_subpaths'].get('/qf/runtime','')
+    if subpath:code_mount+=',volume-subpath='+subpath
+    policy_mount+=['--mount',code_mount]
+    for key in ('QF_NATIVE_ENGINE_IMAGE','QF_NATIVE_SOURCE_TAG','QF_NATIVE_SOURCE_COMMIT',
+                'QF_NODE_SOURCE_MANIFEST_SHA256','QF_NATIVE_TEST_RESIDENT'):
+     policy_mount+=['--env',key+'='+c['guest_env'][key]]
+   check=call(['run','--rm','--name',name,'--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--cpus','0.25','--pids-limit','16','--mount','type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',*policy_mount,'--entrypoint','/usr/local/bin/python3.14',IMAGE,'-I','-B','-c',probe],timeout=20)
   except subprocess.TimeoutExpired:return hold('public_config_probe_unknown_no_restart')
   (state_dir/'CONFIG_DEPENDENCY_LAST.stdout').write_bytes(check.stdout);(state_dir/'CONFIG_DEPENDENCY_LAST.stderr').write_bytes(check.stderr)
   if check.returncode!=0 or check.stdout.strip()!=b'FIXED_PUBLIC_CONFIG_VERIFIED':return hold('public_config_dependency_changed_no_key_read')
@@ -1009,6 +1100,8 @@ def run(pin):
   try:paper=paper_monitor(c,value,call,inspect,state,lambda s:atomic(statefile,s))
   except (ValueError,KeyError,TypeError,OSError) as error:
    paper=None;state['native_paper_observation']='PAPER_FIXED_CONFIG_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
+  if trial_volume is not None and getattr(paper,'paper_trials',None)!=trial_volume:
+   return hold('fixed_ft11_paper_monitor_unavailable')
   pit=None
   if c.get('pit_archive')is not None:
    def pit_permitted():

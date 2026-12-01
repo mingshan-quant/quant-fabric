@@ -11,6 +11,21 @@ from test_native_supervisor import limits
 BOOT='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 
 class RecoveryTests(unittest.TestCase):
+ def test_child_quiet_requires_observed_zero_control_pid(self):
+  record={'run_id':'test-run'}
+  for output,quiet in ((b'ControlPID=0\n',True),(b'ControlPID=452\n',False),(b'',False)):
+   commands=[]
+   def inspect(argv, **_):
+    commands.append(argv)
+    return types.SimpleNamespace(returncode=0,stdout=b'LoadState=loaded\nActiveState=failed\nMainPID=0\n'+output,stderr=b'')
+   supervisor=N.NativeSupervisor(types.SimpleNamespace(directory=self.root),limits(),runner=inspect)
+   with patch.object(A,'_isolated_source',return_value=types.SimpleNamespace(_cgroup_members=lambda _:[])),patch.object(R,'_command',return_value=types.SimpleNamespace(returncode=0,stdout=b'')):
+    if quiet:self.assertTrue(R._quiet(supervisor,record)['uid_empty'])
+    else:
+     with self.assertRaisesRegex(ContractError,'child_not_quiet'):R._quiet(supervisor,record)
+   names=next(a for a in commands[0] if a.startswith('--property=')).split('=',1)[1].split(',')
+   self.assertIn('ControlPID',names)
+
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
   self.cfg={'selected_package_sha256':'1'*64,'limits':asdict(limits()),'preflight':{'observed_at':'OLD'}}
@@ -279,7 +294,7 @@ class RecoveryTests(unittest.TestCase):
   negatives={k:'DENIED'for k in N.NEGATIVES};work=self.root/'proof-work';work.mkdir()
   original=N.NativeSupervisor
   class Fresh:
-   def __init__(self,c,l,runner):self.limits=l
+   def __init__(self,c,l,runner):self.limits=l;self.maintenance=None
    def plan(self,r):return plan
    _preflight=original._preflight
   def execute(p,l,path):
@@ -290,7 +305,7 @@ class RecoveryTests(unittest.TestCase):
   self.assertTrue(proof['observed_at'].endswith('Z'));self.assertTrue(proof['valid_until'].endswith('Z'))
   self.assertEqual(set(proof['proofs']),N.PROOFS);self.assertEqual(actual,plan)
   bad=copy.deepcopy(proof);bad['observed_at']=bad['observed_at'].replace('Z','+00:00')
-  s=types.SimpleNamespace(limits=limits(local_preflight_sha256=sha256(N._json(bad))))
+  s=types.SimpleNamespace(limits=limits(local_preflight_sha256=sha256(N._json(bad))),maintenance=None)
   with self.assertRaises(ContractError):original._preflight(s,record,plan,bad)
 
  def test_no_policy_keeps_original_path_and_unprotected_policy_is_rejected(self):

@@ -37,6 +37,27 @@ class RepeatedKeys(unittest.TestCase):
    with patch.object(H,'HERE',root),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
     H.history_monitor(c,None,None,None,{},lambda state:None)
 
+ def test_ft11_history_descriptor_cannot_inherit_old_image_or_source(self):
+  with tempfile.TemporaryDirectory()as d,patch.object(H,'IMAGE',H.FT11_IMAGE):
+   root=Path(d);module=root/'native_history_host.py';module.write_bytes((SOURCE.parent/module.name).read_bytes())
+   path=root/'NATIVE_HISTORY_CHILD_DESCRIPTOR.json'
+   parent={'Config':{'Env':['QF_NODE_SOURCE_MANIFEST_SHA256='+'1'*64]}}
+   required=parent['Config']['Env']+['QF_NATIVE_TEST_RESIDENT=1','QF_NATIVE_TEST_OFFLINE_ONCE=1',
+    'QF_LOCAL_RESEARCH_ONLY=1','QF_RESEARCH_CONCURRENCY=1','QF_NATIVE_HISTORY_HOST=0']
+   for image,env,error in ((H.FT11_IMAGE,required,None),('sha256:'+'c'*64,required,ValueError),
+                           (H.FT11_IMAGE,required[:-1]+['QF_NATIVE_HISTORY_HOST=1'],ValueError)):
+    path.write_bytes(H.wire({'Config':{'Image':image,'Env':env}}))
+    pin=lambda p:dict(filename=p.name,bytes=p.stat().st_size,sha256=H.sha(p.read_bytes()))
+    c=dict(research_only=False,guest_env={'QF_NATIVE_HISTORY_HOST':'1'},
+           native_history=dict(module=pin(module),descriptor=pin(path)))
+    with self.subTest(image=image,env=env),patch.object(H,'HERE',root):
+     if error:
+      with self.assertRaisesRegex(error,'fixed_ft11_history_descriptor'):
+       H.history_monitor(c,parent,None,None,{},lambda state:None)
+     else:
+      monitor=H.history_monitor(c,parent,None,None,{},lambda state:None)
+      self.assertEqual(monitor.image,H.FT11_IMAGE)
+
 
 
 class ClosedDayReceipt(unittest.TestCase):
@@ -813,6 +834,76 @@ publish(0,result)
   self.assertEqual(self.saved,[])
 
 class Recovery(unittest.TestCase):
+ def test_ft11_host_validates_its_actual_manifest_and_independent_read_only_paper_volume(self):
+  _,c,value=self.fixture()
+  image=H.FT11_IMAGE;ref='freqtradeorg/freqtrade@'+image
+  c.update(research_only=False,guest_env={'QF_NATIVE_ENGINE_IMAGE':ref})
+  value['Image']=image;value['Config']['Image']=ref
+  published=dict(Id=image,Descriptor={'digest':image},Architecture='arm64',Os='linux',RepoDigests=[ref])
+  reply=lambda rows:subprocess.CompletedProcess([],0,H.wire(rows),b'')
+  mount=dict(Destination='/paper-trials',Name='isolated-trials',Type='volume',RW=False)
+  descriptor=dict(Target='/paper-trials',Type='volume',Source='isolated-trials',ReadOnly=True)
+  value['Mounts'].append(mount);value['HostConfig']['Mounts'].append(descriptor)
+  with patch.object(H,'IMAGE',image):
+   H.fixed_engine(c)
+   with patch.object(H,'strict_json',wraps=H.strict_json) as parse:
+    H.check_container_engine(c,value,lambda *a,**k:reply([published]))
+    parse.assert_called_once()
+   for wrong in (dict(published,Architecture='amd64'),dict(published,RepoDigests=[]),
+                 dict(published,Descriptor={'digest':'sha256:'+'f'*64})):
+    with self.subTest(image=wrong),self.assertRaisesRegex(ValueError,'fixed_ft11_official_arm64_manifest'):
+     H.check_container_engine(c,value,lambda *a,**k:reply([wrong]))
+   self.assertEqual(H.ft11_paper_volume(c,value),'isolated-trials')
+   for key,wrong in (('RW',True),('Name','inert-source'),('Type','bind')):
+    with self.subTest(field=key),patch.dict(mount,{key:wrong}),self.assertRaisesRegex(ValueError,'fixed_ft11_paper_mount'):
+     H.ft11_paper_volume(c,value)
+   with patch.dict(descriptor,VolumeOptions={'Subpath':'old'}),self.assertRaisesRegex(ValueError,'fixed_ft11_paper_mount'):
+    H.ft11_paper_volume(c,value)
+   self.assertIsNone(H.ft11_paper_volume(dict(c,research_only=True),{}))
+  with self.assertRaisesRegex(ValueError,'fixed_guest_engine_profile'):H.fixed_engine(c)
+  H.fixed_engine(dict(c,guest_env={}))
+
+ def test_ft11_host_does_not_start_without_matching_paper_custody(self):
+  root,c,value=self.fixture()
+  image=H.FT11_IMAGE;ref='freqtradeorg/freqtrade@'+image
+  c.update(research_only=False,host_key_path=str(root/'unread-test-key'),
+   native_paper={'policy_sha256':'a'*64,'policy_volume':'inert-policy'},
+   forward_prepare={'filename':'forward_prepare.json','bytes':121,'sha256':'b'*64})
+  c['guest_env'].update(QF_NATIVE_ENGINE_IMAGE=ref,QF_NATIVE_SOURCE_TAG='r55-mini-inert',
+   QF_NATIVE_SOURCE_COMMIT='c'*40,QF_NODE_SOURCE_MANIFEST_SHA256='d'*64,QF_NATIVE_TEST_RESIDENT='1')
+  c['mount_contract']['/paper-trials']=['inert-trials',False];c['mount_subpaths']['/paper-trials']=''
+  value['Image']=image;value['Config'].update(Image=ref,Env=[k+'='+v for k,v in c['guest_env'].items()])
+  value['Mounts'].append(dict(Destination='/paper-trials',Name='inert-trials',Type='volume',RW=False))
+  value['HostConfig']['Mounts'].append(dict(Target='/paper-trials',Type='volume',Source='inert-trials',ReadOnly=True))
+  value['State'].update(Running=False,Status='created')
+  published=dict(Id=image,Descriptor={'digest':image},Architecture='arm64',Os='linux',RepoDigests=[ref])
+  def call(argv,**kwargs):
+   if argv[3]=='info':stdout=b'29.0\n'
+   elif argv[3]=='inspect':stdout=H.wire([value])
+   elif argv[3]=='image':stdout=H.wire([published])
+   elif argv[3]=='volume':stdout=b'inert-policy\n'
+   elif argv[3]=='run':
+    self.assertEqual(argv[argv.index('--network')+1],'none')
+    self.assertIn('type=volume,src=inert-source,dst=/qf/runtime,readonly,volume-subpath=runtime',argv)
+    self.assertIn('type=volume,src=inert-policy,dst=/qf/paper-policy,readonly',argv)
+    self.assertIn('node_runtime_v1.native_signer_profile(runtime,forward=forward)',argv[-1])
+    compile(argv[-1],'<keyless-public-probe>','exec')
+    stdout=b'FIXED_PUBLIC_CONFIG_VERIFIED\n'
+   else:self.fail(repr(argv))
+   return subprocess.CompletedProcess(argv,0,stdout,b'')
+  real_open=os.open
+  def no_key(path,*args,**kwargs):
+   if Path(path)==Path(c['host_key_path']):self.fail('read key before paper preflight')
+   return real_open(path,*args,**kwargs)
+  with (patch.object(H,'IMAGE',image),patch.object(H,'HERE',root),patch.object(H,'cfg',return_value=c),
+        patch.object(H.subprocess,'run',side_effect=call),patch.object(H.subprocess,'Popen') as start,
+        patch.object(H,'paper_monitor',return_value=SimpleNamespace(paper_trials='legacy-papers')),
+        patch.object(H.os,'open',side_effect=no_key)):
+   self.assertEqual(H.run('inert-config-pin'),0)
+  start.assert_not_called()
+  self.assertEqual(json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())['reason'],
+                   'fixed_ft11_paper_monitor_unavailable')
+
  def test_research_only_host_never_opens_or_feeds_a_key(self):
   root,c,v=self.fixture();c['research_only']=True
   c['host_key_path']=str(root/'must-not-read-private-key')
