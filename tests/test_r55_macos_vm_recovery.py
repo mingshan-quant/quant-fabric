@@ -134,12 +134,15 @@ with (state/'.lock').open('a') as lock:
         print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
                               qualification='NOT_GRANTED',status='BUSY')))
         sys.exit(75)
-    (runtime/'ready').touch()
+    bundle=Path(__file__).resolve().parents[1]
+    (bundle/'ready').touch()
     until=time.monotonic()+5
-    while not (runtime/'finish').exists():
+    while not (bundle/'finish').exists():
         if time.monotonic()>until:sys.exit(2)
         time.sleep(.02)
     original=json.loads((root/'manifest.json').read_bytes())
+    if runtime!=bundle:
+        original['research_config']=(runtime/'config/node_research.json').read_text()
     with (state/'blocks.jsonl').open('a') as journal:
         journal.write(json.dumps(original)+'\\n')
     print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
@@ -305,12 +308,58 @@ with (state/'.lock').open('a') as lock:
   with self.assertRaisesRegex(ValueError,'coarse_bundle_changed:COARSE.json'):
    self.monitor().arguments()
 
+ def test_pinned_coarse_source_keeps_verified_config_and_existing_journal(self):
+  self.policy.pop('research_volume')
+  self.policy['research_config_source']='PINNED_BUNDLE'
+  coarse=self.monitor()
+  coarse.state_root.mkdir()
+  journal=coarse.state_root/'blocks.jsonl'
+  journal.write_text('{"prior": true}\n')
+  self.permitted=False
+  self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
+  self.permitted=True
+  started=self.start(coarse,{},1001)
+  self.assertEqual(started['active_research_config_sha256'],H.sha(self.config))
+  self.assertEqual(started['research_config_source'],'PINNED_BUNDLE')
+  until=H.time.monotonic()+5
+  while not (self.bundle/'ready').exists():
+   if coarse.child.poll() is not None:self.fail(coarse.tick(started,1002))
+   self.assertLess(H.time.monotonic(),until);H.time.sleep(.02)
+  (self.bundle/'config/node_research.json').write_bytes(b'{}')
+  (self.bundle/'finish').touch()
+  self.assertEqual(self.finish(coarse,1003)['status'],'RAN')
+  self.assertEqual([json.loads(line) for line in journal.read_text().splitlines()],
+                   [{'prior':True},{'input':1,'research_config':self.config.decode()}])
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed:config/node_research.json'):
+   coarse.tick({},1004)
+  self.active.assert_not_called()
+
+ def test_pinned_coarse_source_rechecks_pin_before_evaluation(self):
+  self.policy['research_config_source']='PINNED_BUNDLE'
+  with self.assertRaisesRegex(ValueError,'coarse_host_policy'):self.monitor()
+  self.policy.pop('research_volume')
+  self.policy['research_config_source']='OTHER'
+  with self.assertRaisesRegex(ValueError,'coarse_research_config_source'):self.monitor()
+  self.policy['research_config_source']='PINNED_BUNDLE'
+  def replace_config(started):
+   H.atomic(self.home/'HOST.json',started)
+   (self.bundle/'config/node_research.json').write_bytes(b'{}')
+  coarse=self.monitor(record_started=replace_config)
+  self.start(coarse,{},1000)
+  result=self.finish(coarse,1001)
+  self.assertEqual(result['status'],'FAILED')
+  self.assertIn('coarse_research_configuration_changed',result['reason'])
+  self.assertFalse(coarse.state_root.exists())
+  self.active.assert_not_called()
+
  def test_pause_and_config_mismatch_do_not_start_child(self):
   coarse=self.monitor()
   self.permitted=False
   self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
   self.active.assert_not_called()
   self.permitted=True
+  self.active.return_value=None
+  self.assertEqual(coarse.tick({},1001)['status'],'WAIT_RESEARCH_CONFIGURATION')
   self.active.return_value=b'{"training_interval":"20260101-20260601"}'
   self.assertEqual(coarse.tick({},1001)['status'],'WAIT_RESEARCH_CONFIGURATION')
   self.assertIsNone(coarse.child)

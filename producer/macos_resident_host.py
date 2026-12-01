@@ -318,27 +318,44 @@ class CoarseBlocks:
      'core/producer/semantic_ast_v1.py'}
  numeric=('capital','fee_bps','budget_seconds')
  integers=('min_n','draws','confirm_draws','warmup_hours','workers')
- # Only the manifest is copied. The archive objects in it keep their original
- # content-addressed paths. No acquisition lock is held during evaluation.
- evaluate="""import os,runpy,shutil,signal,sys,tempfile
+ # Snapshot the manifest and, when selected, the frozen research configuration.
+ # Archive objects keep their original paths; evaluation holds no acquisition lock.
+ evaluate="""import hashlib,os,runpy,shutil,signal,stat,sys,tempfile
 from pathlib import Path
 def terminate(signum,frame):
     raise SystemExit(128+signum)
 signal.signal(signal.SIGTERM,terminate)
-identity,fd,program,*args=sys.argv[1:]
+identity,fd,config_pin,program,*args=sys.argv[1:]
 if os.read(0,1)!=b'1':
     raise SystemExit(76)
 with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     with os.fdopen(int(fd),'rb') as original, (Path(snapshot)/'manifest.json').open('xb') as copy:
         shutil.copyfileobj(original,copy)
+    if config_pin!='-':
+        runtime=args.index('--runtime')+1
+        config=Path(args[runtime])/'config/node_research.json'
+        with os.fdopen(os.open(config,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as original:
+            if config.resolve()!=config or not stat.S_ISREG(os.fstat(original.fileno()).st_mode):
+                raise ValueError('coarse_research_configuration_changed')
+            raw=original.read(32769)
+        if not 0<len(raw)<=32768 or hashlib.sha256(raw).hexdigest()!=config_pin:
+            raise ValueError('coarse_research_configuration_changed')
+        # Both profile and reserved-window reads consume these same verified bytes.
+        (Path(snapshot)/'config').mkdir()
+        (Path(snapshot)/'config/node_research.json').write_bytes(raw)
+        args[runtime]=snapshot
     sys.argv=[program,'--root',snapshot,*args]
     runpy.run_path(program,run_name='__main__')
 """
 
  def __init__(self,policy,root,call,permitted,interval,record_started):
-  need(type(policy)is dict and set(policy)=={'research_volume','files'},'coarse_host_policy')
-  self.volume=policy['research_volume']
-  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
+  need(type(policy)is dict and set(policy) in ({'research_volume','files'},{'research_config_source','files'}),
+       'coarse_host_policy')
+  self.volume=policy.get('research_volume')
+  if 'research_volume' in policy:
+   need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
+  else:
+   need(policy['research_config_source']=='PINNED_BUNDLE','coarse_research_config_source')
   self.pins=policy['files']
   need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py'}==self.files and all(
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
@@ -490,9 +507,13 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
       and not (self.state_root/'pending_attempt.json').exists()):return None
   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
   args,budget=self.arguments()
-  active=active_research_config(self.call,self.volume)
-  if active is None or sha(active)!=self.pins['config/node_research.json']:
-   return dict(scope,status='WAIT_RESEARCH_CONFIGURATION')
+  config_pin=self.pins['config/node_research.json']
+  if self.volume is not None:
+   active=active_research_config(self.call,self.volume)
+   if active is None or sha(active)!=config_pin:
+    return dict(scope,status='WAIT_RESEARCH_CONFIGURATION')
+  else:
+   scope['research_config_source']='PINNED_BUNDLE'
   # Acquisition replaces this file atomically. Open it once so a publish
   # during calculation cannot change the evaluator's input fingerprint.
   with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb') as manifest:
@@ -500,15 +521,16 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    need(stat.S_ISREG(info.st_mode),'coarse_manifest_file')
    scope['manifest_revision']=[info.st_ino,info.st_size,info.st_mtime_ns]
    if not self.permitted():return dict(scope,status='WAIT_CONTROL')
-   return self.start(args,scope,active,manifest.fileno(),now,budget)
+   return self.start(args,scope,config_pin,manifest.fileno(),now,budget)
 
- def start(self,args,scope,active,archive_fd,now,budget):
+ def start(self,args,scope,config_pin,archive_fd,now,budget):
   identity='qf-coarse-'+os.urandom(16).hex()
   self.output=tempfile.TemporaryFile()
   try:
    self.errors=tempfile.TemporaryFile()
    try:
-    command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),*args]
+    command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),
+             config_pin if self.volume is None else '-',*args]
     self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.output,
        stderr=self.errors,pass_fds=(archive_fd,),
        env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
@@ -521,7 +543,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.started_monotonic=time.monotonic()
   self.budget_seconds=budget
   self.started=dict(scope,status='RUNNING',pid=self.child.pid,child_identity=identity,budget_until=now+budget,
-                    active_research_config_sha256=sha(active),journal=str(self.state_root/'blocks.jsonl'))
+                    active_research_config_sha256=config_pin,journal=str(self.state_root/'blocks.jsonl'))
   # A death before the existing state write closes the pipe without a byte.
   # A death after release leaves the original child identity on disk.
   with self.child.stdin as release:
