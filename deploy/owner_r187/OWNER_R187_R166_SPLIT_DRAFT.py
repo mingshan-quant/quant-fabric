@@ -356,7 +356,7 @@ def predecessor_runtime(N, consumer, cfg, record, manifest, profile, deployment,
         need(old_financial_source_matches(source, deployment['source_commit'], switch['source_commit'],
                                           manifest, profile, record.get('native_profile_sha256')),
              'OLD_RELEASE_SOURCE_CHANGED')
-        return N.NativeSupervisor(consumer, N.NativeLimits(**cfg['limits'])), record.get('freqtrade_version_required'), None
+        return N.NativeSupervisor(consumer, N.NativeLimits(**cfg['limits'])), record['freqtrade_version_required'], None
 
     need(manifest.get('scope') == 'REVIEWED_LIVE_FT11_EXISTING_RUN_MAINTENANCE_SOURCE'
          and cfg['selected_package_sha256'] == proof['package_sha256'] == record['package_sha256']

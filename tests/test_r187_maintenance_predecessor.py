@@ -106,6 +106,10 @@ class MaintenancePredecessor(Fixture):
         self.manifest = {'source_commit': self.deployment['source_commit']}
         sup, engine, old = self.resolve()
         self.assertEqual((sup.maintenance, engine, old), (None, '2026.10', None))
+        with patch.dict(self.record):
+            del self.record['freqtrade_version_required']
+            with self.assertRaisesRegex(KeyError, 'freqtrade_version_required'):
+                self.resolve()
         self.deployment['source_commit'] = '0'*40
         with self.assertRaisesRegex(RuntimeError, 'OLD_RELEASE_SOURCE_CHANGED'):
             self.resolve()
