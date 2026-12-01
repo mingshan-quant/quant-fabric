@@ -576,16 +576,152 @@ def publish_failed_selected_commission(g,p0):
     p0['recovery_commission']=(cutoff,published,{} if prior is None else {before_sha256:prior})
 
 
+OBSERVING_READY='R187_OBSERVING_PUBLICATION_READY.json'
+OBSERVING_FAILURE='R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json'
+
+
+def coordinator_utc(value):
+    """Protected coordinator events use UTC isoformat(); signed wire timestamps use Z."""
+    need(type(value) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)',value),
+         'ORIGINAL_COORDINATOR_UTC_REQUIRED')
+    return datetime.fromisoformat(value.replace('Z','+00:00'))
+
+
+def unique_observing_receipt(g,opened,until):
+    """Compare exact UTC instants; SQLite's date filter only narrows the search."""
+    with g['sql'](g['HOME']/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
+        rows=c.execute("""SELECT p.digest,p.receipt,e.at FROM events e JOIN packages p ON p.receipt=e.receipt
+            WHERE p.producer='research-01' AND e.status='VERIFIED'
+            AND julianday(e.at) BETWEEN julianday(?) AND julianday(?)""",(opened.isoformat(),until.isoformat()))
+        matches=[(digest,receipt) for digest,receipt,at in rows
+                 if opened<=datetime.fromisoformat(at.replace('Z','+00:00'))<until]
+        need(len(matches)==1,'ORIGINAL_OBSERVING_RECEIPT_MISSING_OR_AMBIGUOUS')
+        digest,receipt=matches[0]
+        row=c.execute("SELECT manifest,archive FROM packages WHERE digest=? AND status='VERIFIED'",(digest,)).fetchone()
+        need(row is not None and row[1] and receipt=='package-'+digest,'ORIGINAL_OBSERVING_RECEIPT_CHANGED')
+    return dict(digest=digest,receipt_id=receipt,archive_sha256=sha(row[1]),expires_at=json.loads(row[0])['expires_at'])
+
+
+def observing_recovery(g):
+    """Reconstruct a terminated pre-HOLD publication under the original transition lock."""
+    for name in ('ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS','START_FENCE_ARMED.json','BEFORE_POST_PARENT_HELD.json',
+                 'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json','R187_API_LOADED_BEFORE_MINI.json',
+                 'R187_CURRENT_RESUME_INTENT.json','R187_CURRENT_RESUME_FAILED_INSPECT_ONLY.json',
+                 'R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],'PREPARATION_RESULT.json',
+                 'PREPARED_NATIVE_LIVE_RUNTIME.json','FAILED_POST_INSPECT_ONLY.json','QUIET_COMMIT_INTENT.json',
+                 'SQL_COMMITTED.json','SELECTION_COMMITTED.json','START_FENCE_CLEAR_INTENT.json',
+                 'FAILED_INSPECT_ONLY.json','APPLIED.json'):
+        need(not os.path.lexists(WORK/name),'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY')
+    raw=g['read'](WORK/OBSERVING_READY,maximum=100000)
+    ready=json.loads(raw)
+    failed_raw=g['read'](WORK/OBSERVING_FAILURE,maximum=100000)
+    failed=json.loads(failed_raw)
+    opened=coordinator_utc(ready['atUTC'])
+    until=coordinator_utc(ready['publication_until'])
+    stopped=coordinator_utc(failed['atUTC'])
+    fee=ready['current_execution_commission']
+    need(failed['error_code'] in ('PUBLICATION_EOF_INSPECT_NO_REPLAY','PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
+         and failed['old_parent_auto_restart'] is False and opened<=stopped<=datetime.now(timezone.utc)
+         and opened<until<datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00')),
+         'ORIGINAL_OBSERVING_TRANSPORT_FAILURE_REQUIRED')
+    p0=prepare_checked(g)
+    m=p0['m']
+    need(ready['state']=='HUB_OBSERVING_READY_FOR_REGISTERED_MINI' and ready['entries_closed'] is True
+         and ready['parent_stopped'] is False and ready['start_fence_armed'] is False
+         and ready['source_commit']==m['source_commit'] and ready['receiver_source_commit']==receiver_source(p0)
+         and ready['meta_sha256']==p0['before_post_meta_sha256'] and ready['rule_plan_sha256']==m['expected_probe_plan_sha256']
+         and ready['old_run_id']==m['old_run_id'] and observing_predecessor(g,p0)==ready['original'],
+         'PREHOLD_READY_IDENTITY_CHANGED')
+    need(fee['state']=='CURRENT_EXECUTION_FEE_PUBLISHED' and fee['cache_published'] is True
+         and fee['producer_id']=='research-01' and fee['reader_source_commit']==m['source_commit']
+         and fee['account_scope']==m['commission_source']['account_scope']
+         and set(m['required_execution_commission_pairs'])<=set(fee['obtained_pairs']),
+         'CURRENT_HELD_FEE_ORIGINAL_CHANGED')
+    # Durable bytes retained from the original protected carrier, recoverable
+    # even after CURRENT and PREVIOUS rotate. The name alone grants no provenance.
+    historical=g['read'](WORK/'R187_REGISTERED_ORIGINAL_FEE_CARRIER.json',maximum=50000)
+    need(sha(historical)==fee['sha256'],'ORIGINAL_OBSERVING_FEE_CARRIER_CHANGED')
+    packet=unique_observing_receipt(g,opened,until)
+    fresh=p0['_current_fee_capture']['raw']
+    p0.update(publication_ready_at=opened,publication_until=ready['publication_until'],prehold_publication=True,
+              post_possible=True,original_fee_publication=fee,recovery_commission=(until,fresh,{fee['sha256']:historical}))
+    exact_receipt(g,p0,packet,record=False)
+    answer=dict(state='ORIGINAL_OBSERVING_VERIFIED_RECEIPT_READONLY',before_post_meta_sha256=ready['meta_sha256'],
+                current_predecessor_plan_sha256=CURRENT_PREDECESSOR_PLAN_SHA256,old_run=m['old_run_id'],
+                source_commit=m['source_commit'],ready=ready,original_ready_sha256=sha(raw),
+                original_failure_sha256=sha(failed_raw),packet=packet,financial_write=False)
+    return p0,answer
+
+
+def resume_observing_receipt(g):
+    expected=globals().get('_EXPECTED_OBSERVING_READY_SHA256')
+    need(type(expected) is str and re.fullmatch('[0-9a-f]{64}',expected),'ORIGINAL_OBSERVING_READY_PIN_REQUIRED')
+    packet=read_publication(sys.stdin.fileno())
+    with ExitStack() as held:
+        with ExitStack() as transition:
+            transition.enter_context(g['existing_lock'](g['CFGDIR']/'live_transition.lock'))
+            p0,check=observing_recovery(g)
+            need(check['original_ready_sha256']==expected,
+                 'ORIGINAL_OBSERVING_READY_CHANGED_RECHECK')
+            need(check['packet']==packet,'ORIGINAL_OBSERVING_RECEIPT_CHANGED')
+            captured=p0['_current_fee_capture']
+            g['event'](WORK,'R187_CURRENT_RESUME_INTENT',dict(packet=packet,original_ready_sha256=check['original_ready_sha256'],
+                original_failure_sha256=check['original_failure_sha256'],before_post_meta_sha256=p0['before_post_meta_sha256'],
+                historical_fee_sha256=p0['original_fee_publication']['sha256'],current_fee_sha256=sha(captured['raw'])))
+            g['_CURRENT_RESUME_INTENT_WRITTEN']=True
+            need(datetime.now(timezone.utc)<coordinator_utc(captured['packet']['valid_until']),
+                 'CURRENT_RESUME_FEE_EXPIRED_INSPECT')
+            need(p0['_current_fee_provider'].publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
+            with g['existing_lock'](g['ROOT']/'live_sources/COMMISSION_CURRENT.lock'):
+                require_handoff_fee_carrier(g,p0)
+                exact_receipt(g,p0,packet)
+                need(observing_predecessor(g,p0)==check['ready']['original'],'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+                transition.close()
+                held.enter_context(g['hold_before_post'](p0))
+                api_adopt(g,p0)
+                require_handoff_fee_carrier(g,p0)
+                print(json.dumps(dict(state='ORIGINAL_VERIFIED_RECEIPT_HELD',packet=packet,
+                      original_ready_sha256=check['original_ready_sha256']),sort_keys=True),flush=True)
+        return finish_exact_publication(g,p0,packet)
+
+
+def require_handoff_fee_carrier(g,p0):
+    if 'recovery_commission' in p0 and p0.get('prehold_publication'):
+        current=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+        need(current==p0['recovery_commission'][1],'CURRENT_RESUME_FEE_CARRIER_CHANGED_INSPECT')
+    else:
+        require_original_fee_carrier(g,p0)
+
+
 def resume_precheck(g):
     applied=WORK/'APPLIED.json'
     if os.path.lexists(applied):
         raw=g['read'](applied,maximum=100000);prior=json.loads(raw)
         need(prior.get('state')=='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','APPLIED_RESULT_UNKNOWN_INSPECT')
         status=json.loads(g['command'](['/usr/local/sbin/qf-live','status']))
-        return {'state':'ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY','applied_sha256':sha(raw),
-            'current_status':status,'financial_write':False}
+        result={'state':'ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY','applied_sha256':sha(raw),
+                'current_status':status,'financial_write':False}
+        if os.path.lexists(WORK/OBSERVING_READY) and os.path.lexists(WORK/'R187_CURRENT_RESUME_INTENT.json'):
+            intent=json.loads(g['read'](WORK/'R187_CURRENT_RESUME_INTENT.json',maximum=100000))
+            received=json.loads(g['read'](WORK/'R187_EXACT_PUBLICATION_RECEIVED.json',maximum=100000))
+            selection=json.loads(g['read'](WORK/'SELECTION_COMMITTED.json',maximum=100000))
+            packet={k:received[k] for k in ('digest','receipt_id','archive_sha256','expires_at')}
+            pin=sha(g['read'](WORK/OBSERVING_READY,maximum=100000))
+            expected=globals().get('_EXPECTED_OBSERVING_READY_SHA256')
+            loaded=prior['business_after']['loaded']
+            need((expected is None or expected==pin) and intent['original_ready_sha256']==pin
+                 and intent['packet']==packet and loaded['package_sha256']==packet['digest']
+                 and loaded['run_id']==selection['new_run']==status.get('run_id') and status.get('phase')=='ON'
+                 and status.get('actual_loaded_live') is True,'ORIGINAL_OBSERVING_APPLIED_CHANGED')
+            result.update(original_ready_sha256=pin,packet=packet)
+        elif globals().get('_EXPECTED_OBSERVING_READY_SHA256') is not None:
+            raise RuntimeError('ORIGINAL_OBSERVING_APPLIED_CHANGED')
+        return result
     m,_=g['before_post_meta']()
-    if os.path.lexists(WORK/'R187_OBSERVING_PUBLICATION_READY.json') and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+    if os.path.lexists(WORK/OBSERVING_READY) and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+        if os.path.lexists(WORK/OBSERVING_FAILURE) and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
+            with g['existing_lock'](g['CFGDIR']/'live_transition.lock'):
+                return observing_recovery(g)[1]
         raw=g['read'](WORK/'R187_OBSERVING_PUBLICATION_READY.json',maximum=100000)
         ready=json.loads(raw)
         need(ready.get('meta_sha256')==g['_PINNED_BEFORE_POST_META_SHA256'] and
@@ -633,7 +769,13 @@ def resume_precheck(g):
 def resume(g):
     """Owner-only continuation after the inspected publication timeout."""
     if os.path.lexists(WORK/'APPLIED.json'):return resume_precheck(g)
-    if os.path.lexists(WORK/'R187_OBSERVING_PUBLICATION_READY.json') and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+    if globals().get('_EXPECTED_OBSERVING_READY_SHA256') is not None:
+        need(CURRENT_PREDECESSOR_PLAN_SHA256 is not None and os.path.lexists(WORK/OBSERVING_READY)
+             and os.path.lexists(WORK/OBSERVING_FAILURE) and not os.path.lexists(WORK/'ADOPTION_INTENT.json'),
+             'ORIGINAL_OBSERVING_RESUME_PHASE_CHANGED')
+    if os.path.lexists(WORK/OBSERVING_READY) and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+        if os.path.lexists(WORK/OBSERVING_FAILURE) and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
+            return resume_observing_receipt(g)
         return resume_precheck(g)
     m,_=g['before_post_meta']()
     if m.get('uninitialized_predecessor')is not None:
@@ -887,9 +1029,14 @@ def exact_receipt(g,p0,packet,*,record=True):
             from producer.contract_v1 import utc
             pin=p0['m']['expected_probe_plan_sha256']
             plan,prereg,registration=p0['consumer']._probe_originals(pin,now)
+            if recovery is not None:
+                from executor.current_commission import REGISTERED_RULE_FEES
+                need(policy['mode']==REGISTERED_RULE_FEES and policy['plan_sha256']==pin
+                     and policy['plan_valid_until']==plan['end'] and utc(manifest['expires_at'])<=utc(plan['end']),
+                     'ORIGINAL_OBSERVING_REGISTERED_FEE_POLICY_CHANGED')
             signed_at=utc(manifest['generated_at'])
             need(p0['publication_ready_at'].replace(microsecond=0)<=signed_at<=received and
-                 received<utc(p0['publication_until']) and registration['plan_sha256']==pin,
+                 received<coordinator_utc(p0['publication_until']) and registration['plan_sha256']==pin,
                  'REGISTERED_PUBLICATION_OUTSIDE_ORIGINAL_WINDOW')
             verified_probe_candidate(files,plan,prereg,signed_at,utc(registration['registered_at']))
         p0['receipt_commission_policy']=policy
@@ -1021,7 +1168,7 @@ def complete_first_publication(g,p0,api):
 
 def finish_exact_publication(g,p0,packet):
     result=prepare_exact(g,packet,p0=p0)
-    if 'publication_until'in p0:require_original_fee_carrier(g,p0)
+    if 'publication_until'in p0:require_handoff_fee_carrier(g,p0)
     bind_dynamic_meta(g,p0,packet,result)
     p=g['prepare'](held=p0)
     loaded=g['finish_after_post'](p,p0['transition_fd'])

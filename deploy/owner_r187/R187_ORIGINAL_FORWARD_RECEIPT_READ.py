@@ -53,17 +53,22 @@ def paper_selection(root, config_sha256):
     return selected
 
 
-def read_rows(root, before, paper_config_sha256=None):
+def read_rows(root, before, paper_config_sha256=None, expected_fee_sha256=None):
     sys.path[:0] = [str(root), str(root/'producer')]
     from supply_core import digest as canonical_digest
 
     now = datetime.now(timezone.utc)
     before = set(before)
+    if expected_fee_sha256 is not None and (not paper_config_sha256
+            or not re.fullmatch('[0-9a-f]{64}', expected_fee_sha256)):
+        raise ValueError('REGISTERED_RECEIPT_FEE_PIN_REQUIRED')
     selected = None
     if paper_config_sha256 is None:
         paths = sorted((root/'outbox').glob('research-01-forward-*.queued'))
     else:
         selected = paper_selection(root, paper_config_sha256)
+        if expected_fee_sha256 is not None and (not selected or 'registered_plan_sha256' not in selected):
+            raise ValueError('REGISTERED_RECEIPT_FEE_SELECTION_REQUIRED')
         if selected is None:
             return {'at': now.isoformat(), 'rows': []}
         path = root/'outbox'/(selected['package_id']+'.queued')
@@ -113,6 +118,10 @@ def read_rows(root, before, paper_config_sha256=None):
                 prepared_ref = {'sha256': selected['prepared_sha256'],
                     'path': 'freeze/forward/'+selected['origin_trial_record_id']+'-'+selected['checkpoint_id']+'/PREPARED.json'}
                 if 'registered_plan_sha256' in selected:
+                    # The official image's isolated Python omits both its Freqtrade
+                    # checkout and user-site dependencies. Use the resident's fixed
+                    # image paths for the same independent strategy reconstruction.
+                    sys.path.extend(['/freqtrade', '/home/ftuser/.local/lib/python3.14/site-packages'])
                     import generated_return_replay as replay
                     prepared_ref['path']='freeze/forward/return-'+selected['checkpoint_id']+'/PREPARED.json'
                     if (not rule or rule.get('rule')!=replay.KIND or rule.get('engine')!='2026.11'
@@ -122,6 +131,8 @@ def read_rows(root, before, paper_config_sha256=None):
                     replay.verify_rule(root,rule)
                     metadata=json.loads(_safe(root,prepared_ref['path']).read_bytes())['publish_kwargs']['outbox_metadata']
                     deployment=json.loads(_safe(root,metadata['deployment_ref']['path']).read_bytes())
+                    if expected_fee_sha256 is not None and deployment['execution_fee_quote']['sha256'] != expected_fee_sha256:
+                        raise ValueError('REGISTERED_RECEIPT_FEE_ORIGINAL_CHANGED')
                     if (metadata['prereg_ref']['sha256']!=selected['selection_id']
                             or deployment['registered_probe_plan_ref']['sha256']!=selected['registered_plan_sha256']
                             or deployment['origin_trial_record_id']!=selected['origin_trial_record_id']):
@@ -143,17 +154,20 @@ def read_rows(root, before, paper_config_sha256=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (1, 2):
+    if len(sys.argv) not in (1, 2, 3):
         raise ValueError('FORWARD_RECEIPT_READ_ARGUMENTS')
-    paper_config = sys.argv[1] if len(sys.argv) == 2 else None
-    print(json.dumps(read_rows(Path('/qf/runtime'), json.load(sys.stdin), paper_config)))
+    print(json.dumps(read_rows(Path('/qf/runtime'), json.load(sys.stdin), *sys.argv[1:])))
 '''
 
 
-def read_original_forward_rows(container_id, before, *, paper_config_sha256=None):
+def read_original_forward_rows(container_id, before, *, paper_config_sha256=None, expected_fee_sha256=None):
     argv = D+['exec', '-i', container_id, '/usr/local/bin/python3.14', '-I', '-B', '-c', READ]
     if paper_config_sha256 is not None:
         argv.append(paper_config_sha256)
+    if expected_fee_sha256 is not None:
+        if paper_config_sha256 is None:
+            raise ValueError('REGISTERED_RECEIPT_FEE_PIN_REQUIRED')
+        argv.append(expected_fee_sha256)
     result = subprocess.run(argv, input=json.dumps(list(before)).encode(), capture_output=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stderr.decode('utf-8', 'replace'))

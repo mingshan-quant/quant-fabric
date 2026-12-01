@@ -293,3 +293,232 @@ class RegisteredPITCustody(unittest.TestCase):
         self.switch['call'].return_value=b'other\n'
         with self.assertRaisesRegex(RuntimeError,'DATA_WRITER_PRESENT'):self.transfer()
         self.assertFalse((self.new/'runtime-state').exists())
+
+
+class VerifiedObservingRecovery(unittest.TestCase):
+    """Actual signed .11 ZIP, SQLite VERIFIED event and four HTTP originals."""
+
+    def setUp(self):
+        from contextlib import closing, nullcontext
+        from datetime import timedelta
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from executor import intake_v1
+        from producer import contract_v1
+        from producer.package_v1 import build
+        from tests.test_current_commission_provider import CurrentCommission
+        try:
+            from freqtrade import __version__ as ft_version
+        except ImportError:
+            ft_version=None
+        if ft_version != '2026.11':
+            self.skipTest('official 2026.11 paper renderer')
+        from tests.test_registered_return_paper_custody import RegisteredPaper
+
+        self.hub=load('R187_OWNER_HUB_COORDINATE')
+        self.operator=load('OWNER_R187_R166_SPLIT_DRAFT')
+        fixture=RegisteredPaper()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fees=self.fees=CurrentCommission()
+        self.addCleanup(fees.doCleanups)
+        fees.setUp()
+        self.work=self.hub.WORK=fixture.root
+        self.hub.CURRENT_PREDECESSOR_PLAN_SHA256='2'*64
+        source=fixture.prepared.parent
+        plan_raw=(source/'probe-plan.json').read_bytes()
+        plan=json.loads(plan_raw)
+        pin=sha256(plan_raw)
+        prereg=(source/'prereg.json').read_bytes()
+        now=datetime.now(timezone.utc)
+        self.opened=now-timedelta(minutes=20)
+        self.received=self.opened+timedelta(minutes=2)
+        fees.provider.policy.update(max_age_seconds=600,account_scope=['LIVE','binance','fixture'])
+        fees.provider.policy['coverage']['pairs']=fixture.pairs
+        fees.record['account_gate_scope']['account_id']='fixture'
+        fees.now=self.opened-timedelta(seconds=1)
+        original=fees.provider.capture(fees.record)
+        self.raw=original['raw']
+        self.escrow=self.work/'R187_REGISTERED_ORIGINAL_FEE_CARRIER.json'
+        self.escrow.write_bytes(self.raw)
+        self.assertEqual(fees.provider.publish(original),'RECEIVED')
+        self.original={'run_id':'live-old','package_sha256':'f'*64,'parent_invocation':'a'*32,
+                       'parent_pid':99,'child':{'generation':'8'*64}}
+        fee=dict(state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True,producer_id='research-01',
+                 sha256=sha256(self.raw),reader_source_commit='a'*40,account_scope=['LIVE','binance','fixture'],
+                 obtained_pairs=fixture.pairs,valid_until=original['packet']['valid_until'])
+        self.ready=dict(state='HUB_OBSERVING_READY_FOR_REGISTERED_MINI',atUTC=self.opened.isoformat(),
+            publication_until=(self.opened+timedelta(minutes=9)).isoformat(),meta_sha256='3'*64,
+            old_run_id='live-old',source_commit='a'*40,receiver_source_commit='b'*40,rule_plan_sha256=pin,
+            entries_closed=True,parent_stopped=False,start_fence_armed=False,original=self.original,
+            current_execution_commission=fee)
+        self.ready_path=self.work/self.hub.OBSERVING_READY
+        self.ready_path.write_bytes(canonical(self.ready))
+        self.failure_path=self.work/self.hub.OBSERVING_FAILURE
+        self.failure_path.write_bytes(canonical(dict(atUTC=(self.received+timedelta(seconds=2)).isoformat(),
+            error_code='PUBLICATION_EOF_INSPECT_NO_REPLAY',old_parent_auto_restart=False)))
+        self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+        meta=dict(source_commit='a'*40,receiver_source_commit='b'*40,old_run_id='live-old',
+                  required_execution_commission_pairs=fixture.pairs,expected_probe_plan_sha256=pin,
+                  commission_source=fees.provider.policy)
+        payload=self.work/'payload';payload.mkdir()
+        for name in ('params.json','strategy.py','config_fragment.json'):
+            (payload/name).write_bytes((source/name).read_bytes())
+        evidence=json.loads((source/'evidence.json').read_bytes())
+        evidence.update(dict.fromkeys(('fee_basis','funding_basis','trade_count','profit','max_drawdown',
+                                      'walk_forward','double_cost','lookahead','recursive'),'UNKNOWN'))
+        evidence.update(data_interval='SYNTHETIC',data_sha256=plan['prereg_sha256'],decision='TEST',
+                        generated_at=self.opened.isoformat(),execution_fee_basis=fee['sha256'],
+                        execution_probe={k:plan[k] for k in ('purpose','experiment_id','origin_trial_record_id')})
+        evidence['execution_probe']['source']=plan['authorization_source']
+        evidence['forward_refs']['prereg_ref']=dict(sha256=plan['prereg_sha256'],record_digest_algorithm='FREQAI_DEFAULT_JSON_V1')
+        (payload/'evidence.json').write_bytes(canonical(evidence))
+        inputs=json.loads(fixture.unsigned);del inputs['files']
+        inputs['generated_at']=(self.opened+timedelta(minutes=1)).isoformat(timespec='seconds').replace('+00:00','Z')
+        key=Ed25519PrivateKey.generate()
+        archive=build(payload,inputs,key)
+        manifest,_=intake_v1.unpack(archive)
+        directory=self.work/'14_ledgers/research_intake_v1'
+        directory.parent.mkdir()
+        store=intake_v1.Intake(directory)
+        store.register('research-01',key.public_key().public_bytes_raw().hex(),manifest,
+                       trusted_receipt_sha256='f'*64,receiver='Main')
+        with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=self.received))):
+            accepted=store.package(archive)
+        self.assertEqual(accepted['status'],'VERIFIED')
+        self.db=store.db
+        self.packet=dict(digest=accepted['manifest_sha256'],receipt_id=accepted['receipt_id'],
+                         archive_sha256=sha256(archive),expires_at=manifest['expires_at'])
+        self.readonly=lambda path:closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True))
+        self.original_files={path:path.read_bytes() for path in (self.ready_path,self.failure_path,self.escrow)}
+        self.hub.observing_predecessor=Mock(return_value=self.original)
+        self.consumer=Mock()
+        self.consumer._probe_originals.return_value=(plan,prereg,dict(plan_sha256=pin,registered_at=plan['start']))
+        fees.now=now-timedelta(seconds=1)
+        # The old parent has replaced the cache; signing proof comes from escrow only.
+        fees.fail={'SOLUSDT','BNBUSDT'}
+        self.assertEqual(fees.provider.publish(fees.provider.capture(fees.record)),'RECEIVED')
+        fees.fail.clear()
+        self.current=fees.provider.directory/'COMMISSION_CURRENT.json'
+        self.old_current=self.current.read_bytes()
+        def prepare(g):
+            return dict(m=meta,consumer=self.consumer,before_post_meta_sha256='3'*64,
+                        D={name:getattr(mod,name) for mod,names in ((intake_v1,['unpack','validate_contents']),
+                           (contract_v1,['verify','validate_manifest','identity_hash'])) for name in names},
+                        _current_fee_capture=fees.provider.capture(fees.record),_current_fee_provider=fees.provider)
+        self.hub.prepare_checked=prepare
+        self.hub.read_publication=Mock(return_value=self.packet)
+        self.hub.api_adopt=Mock()
+        self.hub.finish_exact_publication=Mock(return_value={'state':'tested'})
+        self.g=dict(HOME=self.work,CFGDIR=self.work,ROOT=fees.root,META_NAME='META.json',sql=self.readonly,blob=self.operator.blob,
+                    read=lambda path,**kw:path.read_bytes(),event=self.operator.event,
+                    before_post_meta=lambda:(meta,'3'*64),existing_lock=lambda path:nullcontext(),
+                    hold_before_post=Mock(return_value=nullcontext()),command=Mock(return_value=b'{}'))
+
+    def test_expired_signing_fee_timely_receipt_then_single_hold_using_fresh_four_pair_fee(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        check=self.hub.resume_precheck(self.g)
+        self.assertEqual(check['state'],'ORIGINAL_OBSERVING_VERIFIED_RECEIPT_READONLY')
+        self.assertEqual(check['packet'],self.packet)
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+        output=StringIO()
+        with redirect_stdout(output),patch.object(self.hub.sys,'stdin',Mock()):
+            self.assertEqual(self.hub.resume(self.g),{'state':'tested'})
+            with self.assertRaisesRegex(RuntimeError,'LATER_STAGE'):
+                self.hub.resume(self.g)
+        held=json.loads(output.getvalue())
+        self.assertEqual(held,dict(state='ORIGINAL_VERIFIED_RECEIPT_HELD',packet=self.packet,
+                                  original_ready_sha256=check['original_ready_sha256']))
+        self.g['hold_before_post'].assert_called_once()
+        self.hub.finish_exact_publication.assert_called_once()
+        received=json.loads((self.work/'R187_EXACT_PUBLICATION_RECEIVED.json').read_bytes())
+        self.assertTrue(received['historical_quote_expired'])
+        self.assertEqual(received['execution_fee_basis'],sha256(self.raw))
+        self.assertEqual(received['verified_at'],self.received.isoformat())
+        self.assertEqual(len(json.loads(self.current.read_bytes())['original_sources']),4)
+        self.assertNotEqual(self.current.read_bytes(),self.raw)
+        for path,raw in self.original_files.items():
+            self.assertEqual(path.read_bytes(),raw)
+
+    def test_wrong_receipt_window_duplicate_event_and_missing_carrier_do_not_hold(self):
+        from datetime import timedelta
+        self.escrow.write_bytes(b'different original')
+        with self.assertRaisesRegex(RuntimeError,'FEE_CARRIER_CHANGED'):
+            self.hub.resume_precheck(self.g)
+        self.escrow.write_bytes(self.raw)
+        with sqlite3.connect(self.db)as con:
+            con.execute("UPDATE events SET at=? WHERE status='VERIFIED'",(self.ready['publication_until'],))
+        with self.assertRaisesRegex(RuntimeError,'RECEIPT_MISSING_OR_AMBIGUOUS'):
+            self.hub.resume_precheck(self.g)
+        with sqlite3.connect(self.db)as con:
+            con.execute("UPDATE events SET at=? WHERE status='VERIFIED'",(self.received.isoformat(),))
+            con.execute("INSERT INTO events(receipt,status,at,evidence) VALUES(?,?,?,?)",
+                        (self.packet['receipt_id'],'VERIFIED',(self.received+timedelta(microseconds=1)).isoformat(),'{}'))
+        with self.assertRaisesRegex(RuntimeError,'RECEIPT_MISSING_OR_AMBIGUOUS'):
+            self.hub.resume_precheck(self.g)
+        self.g['hold_before_post'].assert_not_called()
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+
+    def test_changed_writer_or_ready_pin_packet_or_missing_current_pair_fail_before_intent(self):
+        from unittest.mock import patch
+        with patch.object(self.hub.sys,'stdin',Mock()):
+            self.hub._EXPECTED_OBSERVING_READY_SHA256='f'*64
+            with self.assertRaisesRegex(RuntimeError,'READY_CHANGED'):self.hub.resume(self.g)
+            self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+            self.hub.read_publication.return_value=dict(self.packet,archive_sha256='d'*64)
+            with self.assertRaisesRegex(RuntimeError,'RECEIPT_CHANGED'):self.hub.resume(self.g)
+            self.hub.read_publication.return_value=self.packet
+            self.hub.observing_predecessor.return_value=dict(self.original,parent_pid=123)
+            with self.assertRaisesRegex(RuntimeError,'READY_IDENTITY_CHANGED'):self.hub.resume(self.g)
+            self.hub.observing_predecessor.return_value=self.original
+            self.fees.fail={'SOLUSDT'}
+            with self.assertRaisesRegex(RuntimeError,'FEE_COVERAGE'):self.hub.resume(self.g)
+        self.assertFalse((self.work/'R187_CURRENT_RESUME_INTENT.json').exists())
+        self.g['hold_before_post'].assert_not_called()
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+
+    def test_only_coordinator_time_accepts_equivalent_utc_offsets(self):
+        from producer.contract_v1 import utc
+        self.assertEqual(self.hub.resume_precheck(self.g)['packet'],self.packet)
+        until=self.ready['publication_until']
+        for suffix in ('Z','+00:00'):
+            self.ready['publication_until']=until[:-6]+suffix
+            self.ready_path.write_bytes(canonical(self.ready))
+            self.assertEqual(self.hub.resume_precheck(self.g)['packet'],self.packet)
+        with self.assertRaisesRegex(ValueError,'utc_z_required'):
+            utc(until)
+        for value in (until[:-6],until[:-6]+'+01:00'):
+            self.ready['publication_until']=value
+            self.ready_path.write_bytes(canonical(self.ready))
+            with self.assertRaisesRegex(RuntimeError,'COORDINATOR_UTC'):
+                self.hub.resume_precheck(self.g)
+
+    def test_after_first_hold_or_unknown_attempt_another_resume_never_stops_parent(self):
+        from unittest.mock import patch
+        marker=self.work/'ADOPTION_INTENT.json'
+        marker.write_bytes(b'{}')
+        with self.assertRaisesRegex(RuntimeError,'RESUME_PHASE_CHANGED'):
+            self.hub.resume(self.g)
+        marker.unlink()
+        with patch.object(self.hub.sys,'stdin',Mock()),patch.object(self.fees.provider,'publish',return_value='WAIT_CURRENT_SOURCE_CHANGED'):
+            with self.assertRaisesRegex(RuntimeError,'FEE_PUBLICATION_UNKNOWN'):self.hub.resume(self.g)
+            self.assertTrue((self.work/'R187_CURRENT_RESUME_INTENT.json').exists())
+            with self.assertRaisesRegex(RuntimeError,'LATER_STAGE'):self.hub.resume(self.g)
+        self.g['hold_before_post'].assert_not_called()
+
+    def test_applied_readback_binds_the_original_receipt_and_current_selection(self):
+        pin=sha256(self.ready_path.read_bytes())
+        run='live-new'
+        records={'R187_CURRENT_RESUME_INTENT':dict(original_ready_sha256=pin,packet=self.packet),
+                 'R187_EXACT_PUBLICATION_RECEIVED':self.packet,'SELECTION_COMMITTED':{'new_run':run},
+                 'APPLIED':dict(state='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM',
+                   business_after={'loaded':dict(run_id=run,package_sha256=self.packet['digest'])})}
+        for name,record in records.items():
+            (self.work/(name+'.json')).write_bytes(canonical(record))
+        self.g['command'].return_value=canonical(dict(run_id=run,actual_loaded_live=True,phase='ON'))
+        self.assertEqual(self.hub.resume(self.g)['packet'],self.packet)
+        self.hub._EXPECTED_OBSERVING_READY_SHA256='f'*64
+        with self.assertRaisesRegex(RuntimeError,'APPLIED_CHANGED'):self.hub.resume(self.g)
+        self.g['hold_before_post'].assert_not_called()
