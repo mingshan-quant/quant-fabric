@@ -817,7 +817,128 @@ class Papers(unittest.TestCase):
         with self.assertRaisesRegex(B.Refusal, "PAPER_DATABASE_REQUIRED"):
             self.capture()
 
+    def test_formal_ft11_root_contract_uses_actual_code_layout(self):
+        plist, _, inspect = existing.selector_fixture(self.root, forward=True, science=True)
+        selector = B.selector(plist)
+        inspect['Image'] = next(i for i, version in B.ENGINE_VERSIONS.items() if version == '2026.11')
+        selector['research_only'] = False
+        for path, volume, sub in (
+            ('/paper-trials','empty-trials',''), ('/papers/r1314','older-forward','r1314'),
+            (B.PAPER_MODEL_SOURCE,'older-model','runtime'), ('/qf-paper','formal',''),
+            ('/qf/model-public','projected','')):
+            selector['mounts'][path] = [volume,False]
+            selector['subpaths'][path] = sub
+            inspect['Mounts'].append(dict(Destination=path,Name=volume,RW=False,Type='volume',Driver='local'))
+            options = dict(NoCopy=True, Subpath=sub) if sub else {}
+            inspect['HostConfig']['Mounts'].append(dict(Target=path,Source=volume,Type='volume',ReadOnly=True,VolumeOptions=options))
+        root = next(m for m in inspect['HostConfig']['Mounts'] if m['Target']=='/qf/runtime')
+        root.update(VolumeOptions={},Type='volume',Source='code-a',ReadOnly=True)
+        next(m for m in inspect['Mounts'] if m['Destination']=='/qf/runtime').update(Type='volume',Driver='local')
+        selector['subpaths']['/qf/runtime']=''
+        instance=B.container_contract(selector,inspect)
+        self.assertEqual(B.backup_code_mount(instance),'type=volume,src=code-a,dst=/code,readonly')
+        selector['subpaths']['/qf/runtime']='runtime'
+        with self.assertRaisesRegex(B.Refusal,'SUBPATHS'):
+            B.container_contract(selector, inspect)
+        selector['subpaths']['/qf/runtime']=''
+        declared=next(m for m in inspect['HostConfig']['Mounts'] if m['Target']=='/qf/model-public')
+        with patch.dict(declared,Source='different-original'),self.assertRaises(B.Refusal):
+            B.container_contract(selector,inspect)
+
+    def formal_fixture(self):
+        formal, projected, trials = (self.root / name for name in ('formal','projection','trial-volume'))
+        for folder in (formal, projected, trials): folder.mkdir()
+        (trials / 'native_frozen_rounds').mkdir(mode=0o755)
+        def save(filename, obj):
+            filename.parent.mkdir(parents=True, exist_ok=True)
+            raw=B.wire(obj);filename.write_bytes(raw)
+            return B.sha(raw)
+        trial_identity=dict(Name='trials-volume',Driver='local',CreatedAt='2026-12-01T00:00:00Z')
+        sources={role:dict(trial_identity,Name=role+'-volume') for role in ('formal','projection')}
+        registry=dict(record_id='a'*64,account_configs={r:'/qf-paper/'+r+'/config.json' for r in ('rolling','baseline')})
+        source=dict(state='REGISTERED_EMPTY_BOOKS',comparison_id=registry['record_id'],config_sha256={},registry_sha256={})
+        model=dict(freqai=dict(identifier='first-freeze'),freqaimodel='Ridge',qf_freqai={'horizon':60},strategy='Shadow',timeframe='1m')
+        exchange=dict(name='binance',enable_ws=False,pair_blacklist=[],pair_whitelist=['ETH/USDT:USDT'])
+        for index,role in enumerate(('rolling','baseline'),1):
+            scoped=formal/role
+            source['registry_sha256'][role]=save(scoped/'COMPARISON_PREREGISTER.json',registry)
+            cfg=dict(model,dry_run=True,force_entry_enable=False,exchange=exchange)
+            cfg['freqai']=dict(model['freqai'],extra_returns_per_train={'raw':True})
+            source['config_sha256'][role]=save(scoped/'config.json',cfg)
+            conn=sqlite3.connect(scoped/'trades.dryrun.sqlite')
+            self.addCleanup(conn.close)
+            conn.execute('PRAGMA journal_mode=WAL');conn.execute('PRAGMA wal_autocheckpoint=0')
+            conn.execute('CREATE TABLE trades(id INTEGER,arm TEXT)')
+            conn.executemany('INSERT INTO trades VALUES(?,?)',[(n,role) for n in range(index)])
+            conn.commit()
+            self.assertTrue((scoped/'trades.dryrun.sqlite-wal').exists())
+        source['fee_original_sha256']=save(formal/'frozen-paper-fee-original.json',{'kind':'fee'})
+        risk=save(formal/'frozen-risk-original.json',{'kind':'risk'})
+        save(formal/'rolling/QUALIFICATION_INPUTS.json',{'risk_original_sha256':risk})
+        save(formal/'SOURCE_PIN.json',source)
+        save(formal/'records/qfthin_research.jsonl',{'decision':'pre-registered'})
+        (formal/'state').mkdir();(formal/'state'/'transient.lock').touch()
+        (formal/'rolling/user_data/data').mkdir(parents=True)
+        (formal/'rolling/user_data/data/reconstructible').write_bytes(b'download')
+        public=dict(model,freqai=dict(model['freqai'],continual_learning=False))
+        save(projected/'MODEL_PUBLIC_CONFIG.json',public)
+        (projected/'out-of-scope.txt').write_text('ignore')
+        def digest(obj):return B.sha(json.dumps(obj,sort_keys=True,allow_nan=False).encode())
+        export=dict(schema='QF_RIDGE_AFFINE_V1',configuration_sha256=digest(public))
+        models=formal/'rolling/user_data/models/first-freeze'
+        save(models/'sub-train-ETH/model_qf_affine_export.json',dict(export,export_sha256=digest(export)))
+        (models/'historic_predictions.pkl').write_bytes(b'opportunity before outcome')
+        (models/'historic_predictions.backup.pkl').write_bytes(b'previous opportunity')
+        save(models/'qf_forward_current.json',{'at_first_observation':1})
+        return dict(formal_paper=(formal,projected,sources),paper_trials=(trials,trial_identity))
+
+    def test_formal_pair_live_wal_projection_and_older_sources_restore(self):
+        scope=self.formal_fixture()
+        formal, projected, sources=scope['formal_paper']
+        scope['paper_prospective']=self.prospective_fixture()
+        spec=B.frozen_paper_spec
+        def synthetic_ids(name):
+            row=spec(name)
+            return (row[0],os.getuid(),os.getgid(),row[3]) if row and os.geteuid() else row
+        with patch.object(B,'frozen_paper_spec',synthetic_ids):
+            raw,meta=self.capture(**scope)
+            restored=self.root/'restored-formal';restored.mkdir()
+            proof=B.restore_tree(raw,restored,modules=(existing.S,existing.F))
+        self.assertEqual(proof['formal_sources'],sources)
+        self.assertEqual(proof['formal_model_projection']['matched_affine_exports'],1)
+        self.assertEqual(proof['paper_trials_source'],scope['paper_trials'][1])
+        self.assertEqual(proof['paper_prospective']['volume'],scope['paper_prospective'][1])
+        self.assertEqual(proof['paper_volume'],VOLUME)
+        self.assertEqual(proof['formal_projection_sha256'],B.sha((projected/'MODEL_PUBLIC_CONFIG.json').read_bytes()))
+        for rows,arm in enumerate(('rolling','baseline'),1):
+            db='qf-paper/'+arm+'/trades.dryrun.sqlite'
+            self.assertEqual(proof['paper_databases'][db],{'trades':rows})
+            with contextlib.closing(sqlite3.connect(restored/db)) as conn:
+                self.assertEqual(conn.execute('SELECT id,arm FROM trades ORDER BY id').fetchall(),[(i,arm) for i in range(rows)])
+        self.assertFalse(any(n.startswith(('qf-paper/state','qf-paper/rolling/user_data/data')) for n in meta['files']))
+        self.assertNotIn('model-public/out-of-scope.txt',meta['files'])
+        for name in B.FORMAL_ORIGINALS+B.PROSPECTIVE_QUALIFICATION_ORIGINALS+('rolling/user_data/models/first-freeze/historic_predictions.pkl',
+            'rolling/user_data/models/first-freeze/historic_predictions.backup.pkl','rolling/user_data/models/first-freeze/qf_forward_current.json'):
+            self.assertEqual((restored/'qf-paper'/name).read_bytes(),(formal/name).read_bytes())
+        self.assertFalse((restored/'qf-paper/rolling/MODEL_PUBLIC_CONFIG.json').exists())
+        # A valid projection from another loaded configuration can have the same four strategy fields.
+        projection=projected/'MODEL_PUBLIC_CONFIG.json'
+        modified=B.decode(projection.read_bytes());modified['freqai']['continual_learning']=True
+        projection.write_bytes(B.wire(modified))
+        with self.assertRaisesRegex(B.Refusal,'FORMAL_MODEL_EXPORT'):
+            B.formal_originals(formal,projected)
+        projection.write_bytes((restored/B.PROJECTION_FILE).read_bytes())
+        (formal/'baseline/config.json').write_bytes((formal/'baseline/config.json').read_bytes()+b' ')
+        with self.assertRaisesRegex(B.Refusal,'FORMAL_CONFIG_BINDING'):
+            B.formal_originals(formal,projected)
+
     def test_signed_ft11_empty_prepared_base_and_original_legacy_volume_restore(self):
+        self.signed_ft11_once()
+
+    def test_signed_ft11_once_captures_both_formal_volumes_from_pinned_host(self):
+        self.signed_ft11_once(self.formal_fixture())
+
+    def signed_ft11_once(self, formal=None):
         from producer import macos_resident_host as host
         plist, cfg, value = existing.selector_fixture(self.root, forward=True)
         source = dict(Name='separate-trials', Driver='local', CreatedAt='test-created')
@@ -832,6 +953,19 @@ class Papers(unittest.TestCase):
         value['Config']['Env'].append('QF_NATIVE_ENGINE_IMAGE='+cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'])
         cfg['mount_contract']['/paper-trials'] = [source['Name'], False]
         cfg['mount_subpaths']['/paper-trials'] = ''
+        if formal:
+            form, projection, names=formal['formal_paper']
+            formal_args=dict(formal_paper=(form,projection,names))
+            for role,target in (('formal','/qf-paper'),('projection','/qf/model-public')):
+                name=names[role]['Name']
+                cfg['mount_contract'][target]=[name,False]
+                cfg['mount_subpaths'][target]=''
+                value['Mounts'].append(dict(Destination=target,Name=name,RW=False,Type='volume',Driver='local'))
+                value['HostConfig']['Mounts'].append(dict(Target=target,Source=name,ReadOnly=True,Type='volume'))
+            cfg['mount_subpaths']['/qf/runtime']=''
+            next(m for m in value['Mounts'] if m['Destination']=='/qf/runtime').update(Type='volume',Driver='local')
+            next(m for m in value['HostConfig']['Mounts'] if m['Target']=='/qf/runtime').update(
+                VolumeOptions={},Source='code-a',Type='volume',ReadOnly=True)
         agent = existing.plistlib.loads(plist.read_bytes())
         raw = B.wire(cfg)
         Path(agent['ProgramArguments'][3]).with_name('RESIDENT_FIXED.json').write_bytes(raw)
@@ -864,13 +998,20 @@ class Papers(unittest.TestCase):
             def __call__(fake, argv, **kwargs):
                 args = argv[3:]
                 if args[:3] == ['volume','inspect','--format']:
-                    return subprocess.CompletedProcess(argv,0,B.wire(dict(source, Name=args[-1])),b'')
+                    identities={v['Name']:v for v in names.values()} if formal else {}
+                    return subprocess.CompletedProcess(argv,0,B.wire(identities.get(args[-1],dict(source,Name=args[-1]))),b'')
+                if formal and args[0]=='run' and any('qf.backup.purpose='+p in args for p in ('capture','restore')):
+                    self.assertIn('type=volume,src=code-a,dst=/code,readonly',args)
+                    self.assertFalse(any('dst=/code,' in arg and 'volume-subpath=' in arg for arg in args))
                 if args[0] == 'run' and 'qf.backup.purpose=capture' in args:
+                    if formal:
+                        for name,target in (('formal-volume','/qf-paper'),('projection-volume','/model-public')):
+                            self.assertIn(f'type=volume,src={name},dst={target},readonly,volume-nocopy',args)
                     self.assertIn('type=volume,src=separate-trials,dst=/paper-trials,readonly,volume-nocopy',args)
                     self.assertIn("paper_trials="+repr(('/paper-trials',B.decode(B.wire(source)))),args[-1])
                     with patch.object(B,'core_modules',return_value=(existing.S,existing.F)):
                         B.capture_consistent(fake.data,kwargs['stdout'],paper_root=paper_root,paper_volume='paper-vol',
-                                             paper_trials=(trial_root,source))
+                                             paper_trials=(trial_root,source),**(formal_args if formal else {}))
                     return subprocess.CompletedProcess(argv,0,b'',b'')
                 if args[0]=='run' and 'qf.backup.purpose=paper-owners' in args:
                     count=B.restore_frozen_paper_owners(Path(fake.temp[-1].name))
@@ -890,6 +1031,10 @@ class Papers(unittest.TestCase):
         receipt = B.decode((backup/(result['run_id']+'.verified.json')).read_bytes())
         self.assertEqual(receipt['restore']['paper_trials_source'],source)
         self.assertEqual(receipt['restore']['paper_volume'],'paper-vol')
+        if formal:
+            self.assertEqual(receipt['restore']['formal_sources'],names)
+            self.assertEqual(receipt['restore']['formal_model_projection']['matched_affine_exports'],1)
+            self.assertEqual(receipt['restore']['paper_databases']['qf-paper/baseline/trades.dryrun.sqlite'],{'trades':2})
 
     def test_ft11_and_legacy_equal_package_keep_distinct_sql_and_round_originals(self):
         from contextlib import nullcontext
