@@ -191,6 +191,39 @@ class ObservingPublication(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
                 self.mini.registered_observing_frame(dict(ready,**change),refresh,check)
 
+    def test_verified_receipt_survives_elapsed_fee_deadline_during_hold(self):
+        from datetime import timedelta
+        started=datetime.now(timezone.utc)
+        now=started
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return now
+        self.hub.datetime=Clock
+        self.fee['valid_until']=(started+timedelta(seconds=600)).isoformat()
+        read_publication=self.hub.read_publication
+        def near_deadline(*args,**kwargs):
+            nonlocal now
+            now=started+timedelta(seconds=530)
+            return read_publication(*args,**kwargs)
+        def slow_hold(*args):
+            nonlocal now
+            self.assertIn('hold',self.trace)
+            now=started+timedelta(seconds=601)
+        self.hub.read_publication=near_deadline
+        self.hub.api_adopt.side_effect=slow_hold
+        self.assertEqual(self.execute(),self.packet)
+        self.assertEqual(self.trace,['observe','fee','read','receipt','observe','hold','finish'])
+        with self.assertRaisesRegex(RuntimeError,'FEE_EXPIRED'):
+            self.hub.require_original_fee_current(self.g,self.p0)
+
+    def test_post_receipt_carrier_substitution_still_stops_completion(self):
+        self.hub.api_adopt.side_effect=lambda *_:self.carrier.write_bytes(b'different quote')
+        with self.assertRaisesRegex(RuntimeError,'FEE_CARRIER_CHANGED'):
+            self.execute()
+        self.assertIn('receipt',self.trace)
+        self.assertNotIn('finish',self.trace)
+
     def test_competing_fee_write_between_publish_and_lease_never_emits_ready_or_stops_parent(self):
         self.collide=True
         with self.assertRaisesRegex(RuntimeError,'FEE_CARRIER_CHANGED'):self.execute()

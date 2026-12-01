@@ -12,7 +12,6 @@ from decimal import Decimal
 
 from producer.cost_quote_window_v2 import _pairs, canonical, cost_probe_window, registered_probe_engine, stamp
 from producer.forward_paper_eligibility import verify_original_record
-from producer.historical_return_strategy import from_candidate
 from producer.node_runtime_v1 import LOCAL_IMAGE, LOCAL_IMAGE_11
 
 
@@ -93,6 +92,8 @@ def _parent_settings(candidate, settings):
         interval = dict(symbol=candidate["symbol"], start=start.isoformat().replace("+00:00", "Z"),
                         end=end.isoformat().replace("+00:00", "Z"))
         candidate = dict(candidate, dependency_membership_intervals=[interval])
+    # Reading the signer profile must not import Freqtrade before its pinned signing dependency.
+    from producer.historical_return_strategy import from_candidate
     return from_candidate(candidate)
 
 

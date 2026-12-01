@@ -413,7 +413,7 @@ def _shadow_signing_record(path):
     return record
 
 
-def _prepare_shadow_signing(path, proposed, deadline, provider):
+def _prepare_shadow_signing(path, proposed, deadline, provider, before_sign=None):
     if path.exists():
         record = _shadow_signing_record(path)
         candidate = record['unsigned_manifest']
@@ -430,6 +430,10 @@ def _prepare_shadow_signing(path, proposed, deadline, provider):
         candidate = proposed
         record = {'unsigned_manifest': candidate, 'shadow_arm': None}
         S.exclusive(path, S.canonical(record))
+    # Without a signed package a previously persisted arm may already have reached the key.
+    # Only the caller that writes the arm can prove a later pre-sign refusal made no key call.
+    if before_sign is not None and record['shadow_arm'] is not None:
+        raise ValueError('return_prepare_original_delivery_inspect')
     expires_at = datetime.fromisoformat(candidate['expires_at'].replace('Z', '+00:00'))
     if datetime.now(timezone.utc) >= expires_at:
         raise ValueError('frozen_checkpoint_expired_before_sign')
@@ -441,10 +445,28 @@ def _prepare_shadow_signing(path, proposed, deadline, provider):
         return candidate, None
     if type(arm) is not dict or not arm or record['shadow_arm'] not in (None, arm):
         raise ValueError('frozen_shadow_arm_changed')
+
+    def check_at_signing_time():
+        when = datetime.now(timezone.utc)
+        if when >= expires_at:
+            raise ValueError('frozen_checkpoint_expired_before_sign')
+        if before_sign is not None:
+            before_sign(when)
+
+    if before_sign is not None:
+        check_at_signing_time()  # The evidence write and final Root read can cross either clock.
     if record['shadow_arm'] is None:
-        S.atomic_bytes(path, S.canonical(dict(record, shadow_arm=arm)))
-    if datetime.now(timezone.utc) >= expires_at:
-        raise ValueError('frozen_checkpoint_expired_before_sign')
+        armed = S.canonical(dict(record, shadow_arm=arm))
+        S.atomic_bytes(path, armed)
+    try:
+        check_at_signing_time()  # Recheck after fsync, immediately before returning to the key call.
+    except ValueError:
+        if before_sign is not None:
+            # This invocation still holds the pack lock and has never entered signer.sign.
+            # An interrupted key call, an unknown write, or an earlier arm cannot take this path.
+            S.sync_file(path, armed)
+            S.atomic_bytes(path, S.canonical(record))
+        raise
     return candidate, arm
 
 
@@ -542,10 +564,10 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                     'expires_at':C.rfc3339_z(expires),
                     'files':{name:{'bytes':len(raw),'sha256':S.digest(raw)}for name,raw in payload.items()}}
                 if shadow_provider is not None:
-                    manifest,shadow_arm=_prepare_shadow_signing(shadow_path,manifest,deadline,shadow_provider)
+                    manifest,shadow_arm=_prepare_shadow_signing(shadow_path,manifest,deadline,shadow_provider,before_sign)
                     if shadow_arm is None:
                         return {'status':'WAIT_SHADOW','package_id':package_id}
-                if before_sign is not None:
+                elif before_sign is not None:
                     before_sign(datetime.now(timezone.utc))
                 manifest['signature']=signer.sign(C.canonical_bytes(manifest)).hex()
                 if capacity is not False:

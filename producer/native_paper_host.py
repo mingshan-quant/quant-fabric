@@ -71,6 +71,28 @@ def selection_view(root, config_sha, active_checkpoint=None):
     if type(rollover) is not bool or (active_checkpoint is not None
             and (not rollover or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
         raise ValueError('paper_rollover_binding')
+    def risk_request():
+        risk = config.get('eligibility_inputs', {})
+        if not generated or active_checkpoint is not None or risk.get('paper_log_source') != 'ROOT_ORIGINAL_CONTAINER_V1':
+            return None
+        try:
+            state = json.loads(read(root/'state/continuation.json',524288))
+        except FileNotFoundError:
+            return None
+        report = state.get('native_transport',{}).get('forward_prepare',{})
+        if report.get('missing') != ['return_prepare_current_paper_observation_missing']:
+            return None
+        first = risk['paper_bound_originals']['start']
+        path = Path('/registered-return')/(first['sha256']+'.json')
+        if first != {'path':str(path),'sha256':first['sha256']} or not re.fullmatch('[a-f0-9]{64}',first['sha256']):
+            raise ValueError('paper_risk_start_ref')
+        raw = read(path,50000)
+        start = json.loads(raw)
+        if (digest(raw) != first['sha256'] or not re.fullmatch('[a-f0-9]{64}',start['container'])
+                or start['returncode'] != 0 or start['config'] != generated['paper_root']+'/config.json'):
+            raise ValueError('paper_risk_start_binding')
+        return {'risk_log_request':selector,'container':start['container'],'config':start['config']}
+
     try:
         directory = root/'state/native_paper_selections'
         item = json.loads(read(directory/(selector+'.json'),4096))
@@ -117,11 +139,45 @@ def selection_view(root, config_sha, active_checkpoint=None):
                 raise ValueError('paper_return_replay')
             extras['generated_return_replay_sha256'] = replay['sha256']
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
+        view = dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
                     **({'rollover':True} if rollover else {}),
                     **({'paper_engine':engine} if engine != '2026.10' else {}))
+        if generated and request['shadow_arm'] is None:
+            sample = risk_request()
+            if sample is not None:
+                return dict(sample, selected=view)
+        return view
     except FileNotFoundError:
-        return None
+        if (root/'state/native_paper_selections'/(selector+'.json')).exists():
+            return None
+        return risk_request()
+
+
+def install_original_log(selector):
+    """The isolated Host writer can replace only this fixed registration's public sample."""
+    import os,re,stat,sys,tempfile
+    from pathlib import Path
+    folder = Path('/output')
+    info = folder.stat()
+    if not re.fullmatch('[a-f0-9]{64}',selector) or not stat.S_ISDIR(info.st_mode) or info.st_uid or info.st_mode & 0o022:
+        raise ValueError('paper_risk_output_owner')
+    raw = sys.stdin.buffer.read(1_000_001)
+    if not 0 < len(raw) <= 1_000_000:
+        raise ValueError('paper_risk_output_size')
+    fd,name=tempfile.mkstemp(dir=folder)
+    path=Path(name)
+    try:
+        with os.fdopen(fd,'wb') as output:
+            output.write(raw)
+            output.flush()
+            os.fchmod(output.fileno(),0o444)
+            os.fsync(output.fileno())
+        os.replace(path,folder/('return-log-'+selector+'.gz'))
+        fd=os.open(folder,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(fd)
+        finally:os.close(fd)
+    finally:path.unlink(missing_ok=True)
+    return 'PAPER_ORIGINAL_LOG_REPLACED'
 
 
 def terminal_view(parent, package, prepared, expiry, version='2026.10'):
@@ -347,6 +403,8 @@ class Monitor:
         self.config_sha = hashlib.sha256(json.dumps([forward_sha,config],sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.next_read = 0
         self.reader = program(module_bytes,'selection_view')
+        self.log_writer = program(module_bytes,'install_original_log')
+        self.next_log_read = 0
         self.terminal = program(module_bytes,'terminal_view')
         self.retirement_reader = program(module_bytes,'expired_unresolved_view')
         self.preparer = program(module_bytes,'prepare_output')
@@ -423,8 +481,70 @@ class Monitor:
 
     def selected_view(self, checkpoint=None):
         active = [checkpoint] if checkpoint is not None else []
-        return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
+        view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
                                         self.reader,ROOT,self.forward,*active]))
+        if isinstance(view,dict) and 'risk_log_request' in view:
+            if time.monotonic() >= self.next_log_read:
+                self.next_log_read = time.monotonic()+30
+                self.refresh_original_log(view)
+            return view.get('selected')
+        return view
+
+    def refresh_original_log(self, request):
+        import gzip
+        selector,cid,config = (request[k] for k in ('risk_log_request','container','config'))
+        need(self.image == PAPER_FT11_IMAGE and self.paper_trials and re.fullmatch(SHA,selector)
+             and re.fullmatch(SHA,cid) and re.fullmatch(r'/papers/return1h-[a-f0-9]{64}/config\.json',config),
+             'paper_risk_fixed_source')
+        folder=Path(config).parent
+        raw_folder=str(folder)
+        argv=[PYTHON,'-B','-m','freqtrade','trade','--dry-run','--config',config]
+        cover=lambda target:target==raw_folder or target.startswith(raw_folder+'/') or raw_folder.startswith(target.rstrip('/')+'/')
+        need([m['Target'] for m in self.parent['HostConfig']['Mounts'] if cover(m['Target'])]==['/papers'],
+             'paper_risk_signer_database_mount')
+        wanted={raw_folder:(folder.name,False),raw_folder+'/strategies':(folder.name+'/strategies',True)}
+        def identity():
+            data = self.inspect(cid)
+            mappings={m['Target']:(m.get('VolumeOptions',{}).get('Subpath'),m.get('ReadOnly',False))
+                      for m in data['HostConfig']['Mounts'] if cover(m['Target']) and m['Type']=='volume' and m['Source']==self.papers}
+            mounted={m['Destination']:(m['Type'],m.get('Name'),m['RW']) for m in data['Mounts'] if cover(m['Destination'])}
+            need(mappings==wanted and mounted=={dest:('volume',self.papers,not pair[1]) for dest,pair in wanted.items()},
+                 'paper_risk_original_database_mount')
+            state = data['State']
+            semantics = data['HostConfig']['LogConfig']
+            limit = semantics['Config'].get('max-size','')
+            count = semantics['Config'].get('max-file','1')
+            size = re.fullmatch(r'([1-9][0-9]{0,8})([km]?)',limit)
+            need(semantics['Type']=='json-file' and semantics['Config'].get('mode','blocking')=='blocking'
+                 and size and re.fullmatch(r'[1-9][0-9]?',count)
+                 and int(size[1])*{'':1,'k':1024,'m':1024**2}[size[2]]*int(count) <= 64*1024**2,
+                 'paper_risk_unbounded_log')
+            need(data['Id']==cid and data['Image']==self.image and state['Running'] is True and data['RestartCount']==0
+                 and [data['Path'],*data['Args']]==argv,
+                 'paper_risk_original_container')
+            return dict(id=cid,image=data['Image'],running=True,restarts=0,created=data['Created'],
+                        started=state['StartedAt'],log=semantics)
+        before = identity()
+        pid=self.checked(['exec','--user','1000:1000',cid,PYTHON,'-I','-B','-c',
+                          'import pathlib,sys;sys.stdout.buffer.write(pathlib.Path("/proc/1/cmdline").read_bytes())'],timeout=8)
+        need(pid.rstrip(b'\0').decode().split('\0')==argv,'paper_risk_original_process')
+        cutoff = datetime.now(timezone.utc).isoformat()
+        result=self.call(['logs','--timestamps','--until',cutoff,cid],timeout=12,combined=True)
+        raw=result.stdout
+        need(result.returncode==0 and 0<len(raw)<=64*1024**2 and identity()==before,'paper_risk_log_read')
+        lines=raw.splitlines()
+        timestamp=lambda line:line.split(b' ',1)[0].decode('ascii')
+        obs=dict(container=before,first=timestamp(lines[0]),last=timestamp(lines[-1]),line_count=len(lines),
+                 raw_size=len(raw),sha256=hashlib.sha256(raw).hexdigest(),checked_until=cutoff)
+        header=json.dumps(obs,sort_keys=True,separators=(',',':')).encode()
+        packet=gzip.compress(header+b'\n'+raw,mtime=0)
+        need(len(packet)<=1_000_000,'paper_risk_output_size')
+        args=['run','--rm','--pull','never','--platform','linux/arm64','--network','none','--read-only',
+              '--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--pids-limit','16',
+              *mount_args([volume(self.paper_trials,'/output','native_frozen_rounds',False)]),
+              '--entrypoint',PYTHON,'-i',self.image,'-I','-B','-c',self.log_writer,selector]
+        out=self.call(args,input=packet,timeout=12)
+        need(out.returncode==0 and json.loads(out.stdout)=='PAPER_ORIGINAL_LOG_REPLACED','paper_risk_sample_not_persisted')
 
     def observe(self):
         primary, following = 'native_paper', 'native_paper_following'

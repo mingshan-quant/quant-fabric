@@ -52,6 +52,18 @@ FROZEN_HISTORICAL_CALLBACKS = '''class QFHistoricalReturn:
 
 
 class GeneratedReturnProbe(unittest.TestCase):
+    def test_reading_the_strategy_identity_does_not_load_exchange_or_signing_libraries(self):
+        import subprocess
+        import sys
+        source = """
+import sys
+from producer.generated_return_probe import STRATEGY_CLASS
+assert STRATEGY_CLASS == "QFFrozenReturnCostProbe"
+assert not {"freqtrade.strategy", "ccxt", "cryptography"}.intersection(sys.modules)
+"""
+        subprocess.run([sys.executable, '-B', '-c', source], check=True,
+                       cwd=Path(__file__).resolve().parents[1])
+
     def setUp(self):
         base = FROZEN_HISTORICAL_CALLBACKS
         paper = Path(frozen_return_paper_strategy.__file__).read_text()

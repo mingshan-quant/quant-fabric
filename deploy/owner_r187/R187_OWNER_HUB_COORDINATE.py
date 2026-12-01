@@ -1093,7 +1093,9 @@ def publish_with_observing_parent(g,p0):
                 transition.close()
                 held.enter_context(g['hold_before_post'](p0))
                 api_adopt(g,p0)
-                require_original_fee_current(g,p0)
+                # Intake proved timeliness before the hold. Recheck the exact archived
+                # carrier here; each later entry requires its own current Root quote.
+                require_original_fee_carrier(g,p0)
         return finish_exact_publication(g,p0,packet)
 
 
