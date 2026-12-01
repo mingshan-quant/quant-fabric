@@ -7,7 +7,8 @@ from pathlib import Path
 from producer.contract_v1 import ContractError, sha256
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,WAIT_REASONS,encoded,digest,stamp,utc,number
 from executor.account_native_client import (read_fixed,atomic,h,cancel_entry_side,cancel_pair,
-    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files,native_paper_engine)
+    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files,native_paper_engine,
+    hub_engine_for, MINI_PAPER_PROFILE)
 from executor.freqtrade_supervisor import collect_native,risk_control
 from executor.position_policy import policy_for,is_dynamic
 
@@ -40,8 +41,10 @@ _LEGACY_FOREIGN_RECORDS = {
 
 
 def ordinary_test_record(record):
-    """Current 2026.10 TEST execution does not repeat the finished F70 upgrade."""
-    return record.get('freqtrade_version_required') == '2026.10'
+    """Official Hub execution has no dependency on the historical F70 upgrade."""
+    profile = record.get('execution_profile')
+    return (hub_engine_for(record.get('freqtrade_version_required')) is not None
+            and (type(profile) is not dict or profile.get('scope') != MINI_PAPER_PROFILE))
 
 
 def retained_scope(record, raw):
@@ -60,7 +63,7 @@ def ordinary_slot(consumer, record, connection):
     """Caller holds the original single_bot flock; no account state is reset."""
     from executor.native_prepare_profile import check_execution_binding
     from executor.execution_environment import environment
-    need(ordinary_test_record(record) and check_execution_binding(record) == '2026.10'
+    need(ordinary_test_record(record) and check_execution_binding(record) == record['freqtrade_version_required']
          and record['account_gate_scope']['environment'] == environment(record), 'account_ordinary_environment_required')
     scope = encoded([record['account_gate_scope'][k]
                      for k in ('environment', 'exchange', 'account_id')])
@@ -102,11 +105,12 @@ class NativeAccountRoot:
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
         from executor.keyless_test_incident_v1 import load_optional
         self.incident=load_optional(consumer,record)
-        mini_next_engine = record.get('freqtrade_version_required') == '2026.11'
-        if mini_next_engine:
+        profile = record.get('execution_profile')
+        mini_paper = type(profile) is dict and profile.get('scope') == MINI_PAPER_PROFILE
+        if mini_paper:
             native_paper_engine(record)
         self.retired_history=(_isolated_reference(consumer,record)
-            if self.incident is None and not mini_next_engine and not ordinary_test_record(record) else None)
+            if self.incident is None and not mini_paper and not ordinary_test_record(record) else None)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
@@ -420,7 +424,7 @@ class NativeAccountRoot:
                  and proof['delete_route']=='FreqtradeBot.handle_cancel_enter/Trade.delete'
                  and proof['phase']=='BEFORE_ORIGINAL_DELETE'
                  and loaded.get('model_delete_terminal_v2')=={'sdk_sha256':expected_sdk}
-                 and (r.get('freqtrade_version_required','2026.9')=='2026.9' or (loaded.get('freqtrade_version')=='2026.10'
+                 and (r.get('freqtrade_version_required','2026.9')=='2026.9' or (loaded.get('freqtrade_version')==r.get('freqtrade_version_required')
                       and loaded.get('execution_profile_sha256')==r['execution_profile_sha256']))
                  and loaded.get('account_gate_source_commit')==cfg['source_commit']
                  and loaded.get('run_id')==r['run_id'] and loaded.get('package_sha256')==r['package_sha256']
@@ -1101,11 +1105,13 @@ def _isolated_af5_fresh_guard(target,c):
 
 
 def _isolated_reference(consumer,record):
-    if record.get('freqtrade_version_required')=='2026.10':
-        return _engine_upgrade_reference(consumer,record) if 'engine_upgrade_f70_v1' in record else None
+    if hub_engine_for(record.get('freqtrade_version_required')) is not None:
+        if 'engine_upgrade_f70_v1' in record:
+            need(record['freqtrade_version_required'] == '2026.10', 'engine_upgrade_reference3_contract')
+            return _engine_upgrade_reference(consumer,record)
+        return None
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):
-        need(record.get('freqtrade_version_required')!='2026.10','ft10_forward_history_reference_required')
         return None
     need(Path(consumer.directory)==p.BASE and Path(consumer.db)==p.BASE/'consumer.sqlite3'
       and os.geteuid()==0,'isolated_fixed_Root_consumer')

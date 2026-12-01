@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import errno, fcntl, hashlib, json, os, re, shlex, sqlite3, stat, subprocess, time
 from producer.contract_v1 import ContractError, sha256, utc
+from executor.account_native_client import hub_engine_for
 
 POLICY_NAME = 'native_boot_recovery_v1.json'
 SCHEMA = 'qf.native.same-run.boot-recovery.v1'
@@ -191,9 +192,11 @@ def verify_restored_mounts(supervisor, record, policy, work):
     command exists in this helper; explicit host .mount units restore old bytes.
     """
     N=_native();base=supervisor.consumer.directory/record['package_sha256']
+    from executor.account_native_client import native_hub_engine
+    root = Path(native_hub_engine(record)['rootfs'])
     for row in policy['readonly_mounts']:
         target=N._path(row['target'])
-        N._official_readonly(target,directory=True)
+        N._official_readonly(target, root, directory=True)
         if row['kind']=='overlay':
             for value in row['lowerdirs']:
                 alias=Path(value['path']);physical=Path(value['resolved'])
@@ -436,7 +439,7 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
              and host['no_new_privs']=='1', 'OUTER_UID_OR_CAP_DROP_FAILED')
         need(low['uid']==UID and low['gid']==UID and int(low['cap_eff'],16)==int(low['cap_prm'],16)==0
              and low['no_new_privs']=='1'and low['pid_namespace']!=host['host_pid_namespace'], 'SANDBOX_UID_OR_PID_NAMESPACE_FAILED')
-        need(low['freqtrade_version']=='2026.10' and low['worker_loaded']is False and not any(low['forbidden_existence'].values()),'SANDBOX_FS_OR_ENGINE_BOUNDARY_FAILED')
+        need(low['freqtrade_version']==record['freqtrade_version_required'] and low['worker_loaded']is False and not any(low['forbidden_existence'].values()),'SANDBOX_FS_OR_ENGINE_BOUNDARY_FAILED')
         need(low['input_sha256']==record['config_sha256']and low['input_control_mount_ro']is True
              and low['state_mount_rw']is True and low['state_write']is True,'ACTUAL_LOW_UID_INPUT_CONTROL_STATE_FAILED')
         negative=low['network']
@@ -729,7 +732,7 @@ def _recovery_id(boot, original_boot, loaded_raw, record):
     loaded=_parse(loaded_raw)
     need(loaded.get('run_id')==record['run_id']
          and loaded.get('package_sha256')==record['package_sha256']
-         and loaded.get('freqtrade_version')=='2026.10'
+         and loaded.get('freqtrade_version')==record.get('freqtrade_version_required')
          and loaded.get('dry_run')is True and loaded.get('exchange_credentials_present')is False
          and type(loaded.get('pid'))is int and loaded['pid']>0
          and type(loaded.get('process_start_ticks'))is int and loaded['process_start_ticks']>0,
@@ -770,7 +773,7 @@ def recover_same_run(supervisor, record, *, prestart_configuration=None):
     record=supervisor.consumer._authoritative(record)
     need(record['package_sha256']==p['selected_package_sha256']
          and record['run_id']==p['run_id'] and sha256(encoded(record))==p['record_sha256']
-         and record.get('freqtrade_version_required')=='2026.10' and record.get('mode')=='DRYRUN'
+         and hub_engine_for(record.get('freqtrade_version_required')) is not None and record.get('mode')=='DRYRUN'
          and record.get('account_gate_scope',{}).get('environment')=='TEST','same_prepared_TEST_record_required')
     boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     need(UUID.fullmatch(boot),'real_boot_id_required')

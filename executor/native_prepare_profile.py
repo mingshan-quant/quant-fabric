@@ -15,6 +15,7 @@ from datetime import timedelta, timezone
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.daily_probe_ctl import WINDOW, JST, next_slot, validate_config
+from executor.account_native_client import hub_engine_for
 from executor.position_policy import is_dynamic,validate_policy,LEGACY_POLICY,MINIMUM_ENTRY_SIZING
 
 LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
@@ -107,12 +108,15 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
 
 # No host path or image is supplied by the producer. Main freezes the exact
 # mount pairs in the protected profile after a real host preflight.
-def validate_execution_profile(profile):
-    from executor.account_native_client import OFFICIAL_FT10_ENGINE
-    need(type(profile) is dict and set(profile)=={'schema_version','engine','readonly_runtime_mounts'}
-         and type(profile['schema_version']) is int and profile['schema_version']==1
-         and profile['engine']==OFFICIAL_FT10_ENGINE,'native_fixed_2026_10_engine_required')
-    root=Path(OFFICIAL_FT10_ENGINE['rootfs'])
+def validate_execution_profile(profile, *, version=None):
+    need(type(profile) is dict and set(profile) == {'schema_version','engine','readonly_runtime_mounts'}
+         and type(profile['schema_version']) is int and profile['schema_version'] == 1
+         and type(profile['engine']) is dict, 'native_fixed_hub_engine_required')
+    declared = profile['engine'].get('freqtrade_version')
+    engine = hub_engine_for(declared)
+    need(engine is not None and profile['engine'] == engine
+         and (version is None or declared == version), 'native_fixed_hub_engine_required')
+    root = Path(engine['rootfs'])
     expected=[(src,dst) for src,dst in (
         ('/usr/local','/usr/local'),('/usr/lib','/usr/lib'),('/usr/lib','/lib'),
         ('/usr/lib/x86_64-linux-gnu','/lib64'),('/freqtrade','/freqtrade'),
@@ -124,8 +128,9 @@ def validate_execution_profile(profile):
     return profile
 
 def execution_run_id(digest,version,mode='DRYRUN'):
-    need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
-    need(mode in ('DRYRUN','LIVE') and (mode!='LIVE' or version=='2026.10'),'native_execution_mode')
+    official = hub_engine_for(version)
+    need(version == '2026.9' or official is not None, 'native_engine_version_not_accepted')
+    need(mode in ('DRYRUN','LIVE') and (mode != 'LIVE' or official is not None), 'native_execution_mode')
     if mode=='LIVE':return 'live-'+sha256((digest+':freqtrade'+version+':LIVE:v1').encode())[:32]
     return 'dry-'+sha256((digest+':freqtrade'+version+':v1').encode())[:32]
 
@@ -133,10 +138,11 @@ def check_execution_binding(record):
     from executor.execution_environment import environment
     env=environment(record)
     version=record.get('freqtrade_version_required','2026.9')
-    need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
-    if version=='2026.10':
-        profile=validate_execution_profile(record.get('execution_profile'))
-        need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),'2026.10',record['mode'])
+    official = hub_engine_for(version)
+    need(version == '2026.9' or official is not None, 'native_engine_version_not_accepted')
+    if official is not None:
+        profile = validate_execution_profile(record.get('execution_profile'), version=version)
+        need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),version,record['mode'])
              and record.get('execution_profile_sha256')==sha256(canonical(profile))
              and record.get('native_account_adapter_status')==(LIVE_ADAPTER if env=='LIVE' else ADAPTER)
              and 'native_profile_sha256' in record
@@ -155,7 +161,8 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
     required={'schema_version','environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
     version=record.get('freqtrade_version_required')
-    extra={'execution_profile'} if version=='2026.10' else set()
+    official = hub_engine_for(version)
+    extra={'execution_profile'} if official is not None else set()
     live=record.get('mode')=='LIVE'
     if live:extra|={'credentials_file','credentials_identity','live_switch_file'}
     need(type(cfg) is dict and required|extra <= set(cfg)
@@ -179,8 +186,8 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
          and len(set(legacy))==len(legacy),
          'native_profile_legacy_scope_required')
     need(manifest.get('test') is True and record['mode']in('DRYRUN','LIVE')
-         and version in ('2026.9','2026.10'), 'native_profile_TEST_package_required')
-    engine=validate_execution_profile(cfg['execution_profile']) if version=='2026.10' else None
+         and (version == '2026.9' or official is not None), 'native_profile_TEST_package_required')
+    engine = validate_execution_profile(cfg['execution_profile'], version=version) if official is not None else None
     dynamic=is_dynamic(cfg)
     if dynamic:validate_policy(cfg['account_policy'])
     files={}
@@ -203,7 +210,7 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
         scope.update(max_order_notional=LEGACY_POLICY['max_order_notional'],order_notional='20',
             target_order_notional='20',leverage=LEGACY_POLICY['max_leverage'])
     if live:
-        need(version=='2026.10' and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
+        need(official is not None and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
         for key in ('credentials_file','live_switch_file'):
             value=Path(cfg[key])
             need(value.is_absolute() and '..'not in value.parts and str(value).startswith('/opt/quant-fabric/09_configs/'),'native_live_protected_reference')

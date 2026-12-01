@@ -15,8 +15,8 @@ from executor import freqtrade_native_supervisor as N
 from test_freqtrade_consumer import IntakeFixture,mod,NOW
 from test_native_supervisor import limits
 
-def profile():
- e=copy.deepcopy(A.OFFICIAL_FT10_ENGINE);r=e['rootfs']
+def profile(engine=A.OFFICIAL_FT10_ENGINE):
+ e=copy.deepcopy(engine);r=e['rootfs']
  return {'schema_version':1,'engine':e,'readonly_runtime_mounts':[[r+src,dst] for src,dst in
      (('/usr/local','/usr/local'),('/usr/lib','/usr/lib'),('/usr/lib','/lib'),('/usr/lib/x86_64-linux-gnu','/lib64'),
       ('/freqtrade','/freqtrade'),('/usr/share','/usr/share'))]+[[str(Path(r).parent/'official-site'),'/qf-official-site']]}
@@ -152,6 +152,30 @@ class Preparation(unittest.TestCase):
   self.assertTrue(again['resumed']);self.assertEqual((self.c.directory/d/'input/binding.json').read_bytes(),raw)
   p.write_bytes(p.read_bytes()+b' ')
   with self.assertRaisesRegex(ContractError,'existing_run_native_profile_immutable'):self.c.prepare(d,now=NOW,native_profile=p)
+ def test_official11_test_requires_its_own_amd64_profile_and_reopens_same_binding(self):
+  digest=self.add('2026.11')
+  with self.assertRaisesRegex(ContractError,'native_fixed_2026_11_profile_required'):
+   self.c.prepare(digest,now=NOW)
+  path=self.make_profile()
+  with self.assertRaisesRegex(ContractError,'native_fixed_hub_engine_required'):
+   self.c.prepare(digest,now=NOW,native_profile=path)
+  cfg=json.loads(path.read_bytes())
+  cfg['execution_profile']=profile(A.OFFICIAL_FT11_ENGINE)
+  path.write_bytes(canonical(cfg))
+  record=self.c.prepare(digest,now=NOW,native_profile=path)
+  self.assertEqual(P.check_execution_binding(record),'2026.11')
+  self.assertEqual(A.model_sdk_files(record),A.OFFICIAL_FT11_ENGINE['sdk_sha256'])
+  self.assertNotEqual(record['run_id'],P.execution_run_id(digest,'2026.10'))
+  original=(self.c.directory/digest/'input/binding.json').read_bytes()
+  self.assertTrue(self.c.prepare(digest,now=NOW)['resumed'])
+  self.assertEqual((self.c.directory/digest/'input/binding.json').read_bytes(),original)
+  for other_engine in (A.OFFICIAL_FT10_ENGINE,A.MINI_TEST_FT11_ENGINE):
+   changed=copy.deepcopy(record)
+   changed['execution_profile']['engine']=other_engine
+   changed['execution_profile_sha256']=sha256(canonical(changed['execution_profile']))
+   changed['account_gate_scope']['execution_profile_sha256']=changed['execution_profile_sha256']
+   with self.subTest(engine=other_engine['platform']),self.assertRaisesRegex(ContractError,'native_fixed_hub_engine_required'):
+    P.check_execution_binding(changed)
  def test_same_digest_cannot_resume_a_different_engine_record(self):
   d=self.add('2026.10');r=self.c.prepare(d,now=NOW,native_profile=self.make_profile())
   with self.c.connect() as c:
@@ -210,7 +234,7 @@ class Preparation(unittest.TestCase):
   d=self.add('2026.10')
   with self.assertRaisesRegex(ContractError,'fixed_2026_10_profile'):self.c.prepare(d,now=NOW)
   self.assertFalse((self.c.directory/d).exists())
-  d=self.add('2026.11')
+  d=self.add('2026.12')
   with self.assertRaisesRegex(ContractError,'version_not_accepted'):self.c.prepare(d,now=NOW)
  def test_old9_resume_keeps_original_bytes(self):
   d=self.add('2026.9');r=self.c.prepare(d,now=NOW);raw=(self.c.directory/d/'input/binding.json').read_bytes()

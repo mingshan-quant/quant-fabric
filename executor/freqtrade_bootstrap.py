@@ -367,7 +367,8 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         raise RuntimeError("unknown_parameter_mode")
     if getattr(strategy, "_ft_params_from_file", {}) != params.get("params", {}):
         raise RuntimeError("loaded_strategy_parameters_mismatch")
-    if binding.get('freqtrade_version_required') in ('2026.10', '2026.11'):
+    from executor.account_native_client import hub_engine_for
+    if hub_engine_for(binding.get('freqtrade_version_required')) is not None:
         verify_parameter_values(strategy,params.get('params',{}))
 
 
@@ -375,32 +376,32 @@ def verify_engine_runtime(binding, *, mini_paper=False):
     """Independent engine files/interpreter checks; never a host identity claim."""
     import freqtrade,sys,platform
     version=binding.get('freqtrade_version_required','2026.9')
-    accepted = ('2026.9', '2026.10', '2026.11') if mini_paper else ('2026.9', '2026.10')
-    if version not in accepted or freqtrade.__version__ != version:
+    from executor.account_native_client import (hub_engine_for, MINI_PAPER_ENGINES, MINI_PAPER_PROFILE,
+        native_hub_engine, native_paper_engine, model_sdk_identity)
+    supported = (type(version) is str and version in MINI_PAPER_ENGINES if mini_paper
+                 else hub_engine_for(version) is not None)
+    profile = binding.get('execution_profile')
+    paper_binding = type(profile) is dict and profile.get('scope') == MINI_PAPER_PROFILE
+    if ((version != '2026.9' and not supported) or freqtrade.__version__ != version
+            or (paper_binding and not mini_paper)):
         raise RuntimeError('freqtrade_bound_version_required')
     if version=='2026.9':
         if mini_paper:
             raise RuntimeError('mini_paper_input_requires_arm64_test')
         return {}
-    from executor.account_native_client import OFFICIAL_FT10_ENGINE, model_sdk_files, model_sdk_identity
     label = 'official_' + version.replace('.', '_')
     if (binding.get('mode') not in ('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
             or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
             or sys.version_info[:2] != (3,14)):
         raise RuntimeError(label + '_native_TEST_runtime_required')
     if mini_paper:
-        from executor.account_native_client import native_paper_engine
         engine = native_paper_engine(binding)
         machines = ('arm64','aarch64')
     else:
-        engine = OFFICIAL_FT10_ENGINE
+        engine = native_hub_engine(binding)
         machines = ('x86_64','amd64')
     if platform.machine() not in machines or sys.executable != engine['python_entry']:
         raise RuntimeError(label + '_native_TEST_runtime_required')
-    if not mini_paper:
-        model_sdk_files(binding)
-        if binding['execution_profile']['engine'] != engine:
-            raise RuntimeError('account_fixed_engine_profile_required')
     with open('/proc/self/exe','rb') as f:binary=f.read(16_000_001)
     if len(binary)>16_000_000 or hashlib.sha256(binary).hexdigest()!=engine['python_entry_sha256']:
         raise RuntimeError(label + '_interpreter_changed')

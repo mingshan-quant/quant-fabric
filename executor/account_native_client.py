@@ -483,7 +483,30 @@ MODEL_DELETE_SDK_FILES={'exchange/binance.py': '22e7176a1edaae626fa818c9d295a0e0
 
 # Official amd64 release metadata, not a machine identity or adoption receipt.
 OFFICIAL_FT10_ENGINE = {'freqtrade_version': '2026.10', 'platform': 'linux/amd64', 'image': 'freqtradeorg/freqtrade@sha256:956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e', 'image_id': 'sha256:54ea0bc1080f6d2fc970c5b40a7842318ace9924496bf84365938c7df9843bbd', 'rootfs': '/opt/quant-fabric/06_services/freqtrade/official-2026.10-linux-amd64-956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e/rootfs', 'python_entry': '/usr/local/bin/python3.14', 'python_entry_sha256': '30a7def0b3e8d24a36d3829202717542bef124c0a40608b2232b7c837b271bc9', 'sdk_sha256': {'exchange/binance.py': '0ce3cb6e8a7a567546d4d06c460e5c2ba166c37768289ccdc83f6a6e838c8cc3', 'exchange/exchange.py': '78d0485b0ce4298e7ff9f2804362e7f421665eaadb25ac969f654a642d7bf9c0', 'freqtradebot.py': 'fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f', 'persistence/trade_model.py': 'a011ca8686a205fd279ef665a2a3d5a1a4e3fb8cec9cbbac7f429eed0da85c2d', 'persistence/wallet_history.py': '5973dbb7aa483015034b3a04a083b6b8ec553066d89bb23239b2315cf875d0a5', 'rpc/rpc_manager.py': '4df51ad98738b537e2f25fc5c869be666516b0863e4aac6fada88c0c691e4157', 'strategy/interface.py': '87f06f0f2df0c3298949002a250d99cf801b9cee794f332deffcc875c2c6f4a1', 'wallets.py': '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370', 'worker.py': '9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65'}, 'sdk_bytes': {'exchange/binance.py': 23376, 'exchange/exchange.py': 189663, 'freqtradebot.py': 122532, 'persistence/trade_model.py': 87483, 'persistence/wallet_history.py': 2083, 'rpc/rpc_manager.py': 9201, 'strategy/interface.py': 81629, 'wallets.py': 21612, 'worker.py': 8733}}
+OFFICIAL_FT11_ENGINE = {
+    **OFFICIAL_FT10_ENGINE,
+    'freqtrade_version': '2026.11',
+    'image': 'freqtradeorg/freqtrade@sha256:342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365',
+    'image_id': 'sha256:a84cfe2502f3ef0463e036da7eef3fd054791f0e1c805ca0df2967819b974129',
+    'rootfs': '/opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/rootfs',
+    'sdk_sha256': {
+        **OFFICIAL_FT10_ENGINE['sdk_sha256'],
+        'persistence/trade_model.py': '930ab12f6a7ae8e446ee38859cf5609fa25257c9971ff2ed2f7d940384d05491',
+        'strategy/interface.py': 'be4c5d3eecc1e71ca279277de090dbf8a7236e7a5867a0f71834ccd5160a7513',
+    },
+    'sdk_bytes': {
+        **OFFICIAL_FT10_ENGINE['sdk_bytes'],
+        'persistence/trade_model.py': 86116,
+        'strategy/interface.py': 81631,
+    },
+}
+HUB_OFFICIAL_ENGINES = {engine['freqtrade_version']: engine
+                        for engine in (OFFICIAL_FT10_ENGINE, OFFICIAL_FT11_ENGINE)}
 MODEL_DELETE_SDK_FILES_2026_10 = dict(OFFICIAL_FT10_ENGINE['sdk_sha256'])
+
+
+def hub_engine_for(version):
+    return HUB_OFFICIAL_ENGINES.get(version) if type(version) is str else None
 
 # Fixed Mini paper SDK and interpreter. The nine SDK sources are byte-identical
 # to the official amd64 runtime. Hub preparation still requires its own profile.
@@ -515,14 +538,13 @@ def paper_run_id(package, version):
     return 'paper-' + h([MINI_PAPER_PROFILE, version, package])[:32]
 
 
-def native_ft10_engine(binding):
-    """Resolve the original Hub or Mini 2026.10 prepared binding."""
+def native_hub_engine(binding):
+    """Resolve the official Hub engine by the immutable prepared binding."""
     profile = binding.get('execution_profile')
-    need(binding.get('freqtrade_version_required') == '2026.10' and type(profile) is dict
+    engine = hub_engine_for(binding.get('freqtrade_version_required'))
+    need(engine is not None and type(profile) is dict and profile.get('engine') == engine
          and binding.get('execution_profile_sha256') == h(profile), 'account_fixed_engine_profile_required')
-    if profile.get('engine') == OFFICIAL_FT10_ENGINE:
-        return OFFICIAL_FT10_ENGINE
-    return native_paper_engine(binding)
+    return engine
 
 
 def native_paper_engine(binding):
@@ -557,7 +579,11 @@ def model_sdk_files(binding=None):
     version = binding.get('freqtrade_version_required', '2026.9')
     if version == '2026.9':
         return dict(MODEL_DELETE_SDK_FILES)
-    engine = native_paper_engine(binding) if version == '2026.11' else native_ft10_engine(binding)
+    profile = binding.get('execution_profile')
+    if type(profile) is dict and profile.get('scope') == MINI_PAPER_PROFILE:
+        engine = native_paper_engine(binding)
+    else:
+        engine = native_hub_engine(binding)
     return dict(engine['sdk_sha256'])
 
 
