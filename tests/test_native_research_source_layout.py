@@ -20,7 +20,7 @@ class InstalledResearch(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()/'installed'; self.root.mkdir()
         files = {}
         for name in Node.SOURCE_FILES+Node.LOCAL_EXTRAS:
-            target = name.removeprefix('core/')
+            target = Node.installed_source_name(name)
             path = self.root/target; path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT/name, path); path.chmod(0o644)
             raw = path.read_bytes()
@@ -141,16 +141,27 @@ else:raise AssertionError('invalid installed source accepted')
 
     def test_registered_return_preparation_uses_only_installed_sources(self):
         result = self.isolated("""
-from importlib.util import find_spec
+from importlib import import_module
 from producer import node_runtime_v1 as N
-N._local_source_contract(r)
+manifest = N._local_source_contract(r)
 names = ('producer.generated_return_probe', 'generated_return_package', 'generated_return_replay', 'generated_return_risk')
 for name in names:
-    path = pathlib.Path(find_spec(name).origin).resolve()
-    assert path == r/'producer'/(name.split('.')[-1]+'.py')
+    assert pathlib.Path(import_module(name).__file__).resolve() == r/'producer'/(name.split('.')[-1]+'.py')
+risk = import_module('generated_return_risk')
+wire = import_module('producer.signed_wire_contract_v1')
+assert risk.strict_json is wire.strict_json
+assert manifest['files']['producer/signed_wire_contract_v1.py']['git_path'] == 'producer/contract_v1.py'
+assert manifest['files']['producer/contract_v1.py']['git_path'] == 'core/producer/contract_v1.py'
+assert risk.strict_json(b'{"ok":true}') == {'ok': True}
+for raw, reason in ((b'{"k":1,"k":1}', 'duplicate_key'), (b'{"r":0.25}', 'float_or_constant_forbidden'),
+                    (b'{"n":9007199254740992}', 'unsafe_integer')):
+    try: risk.strict_json(raw)
+    except wire.ContractError as error: assert str(error) == reason
+    else: raise AssertionError(raw)
 print(json.dumps({'modules':len(names)}))
 """)
         self.assertEqual(result, {'modules': 4})
+        self.refusal("(r/'producer/signed_wire_contract_v1.py').unlink()\n", 'local_source_extra_or_missing_files')
 
     def test_missing_dynamic_backend_cannot_fall_back_to_repository(self):
         self.refusal("(r/'producer/paired_backtest.py').unlink()\n", 'local_source_extra_or_missing_files')

@@ -23,6 +23,7 @@ SOURCE_FILES += (
     'core/producer/generated_return_replay.py',
     'core/producer/generated_return_risk.py',
     'producer/generated_return_probe.py',
+    'producer/contract_v1.py',
 )
 
 def _need(ok,reason):
@@ -78,6 +79,13 @@ def execution_plan(value):
    'research_01_registration_receipt':'UNKNOWN','old_producer_new_writes_frozen_receipt':'UNKNOWN',
   'old_worker214_migrated':False,'accounts_or_private_keys_copied':False}
 
+def installed_source_name(git_path):
+ # Both contracts have existing users. Keep the thin package protocol at its old path.
+ if git_path == 'producer/contract_v1.py':
+  return 'producer/signed_wire_contract_v1.py'
+ return git_path.removeprefix('core/')
+
+
 def installation_plan(repo,commit):
  _need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'fixed_node_commit')
  repo=Path(repo).resolve()
@@ -94,8 +102,7 @@ def installation_plan(repo,commit):
  for n in selected:
   row=git('ls-tree','-z',commit,'--',n).split(b'\0');_need(len(row)==2 and row[0].startswith((b'100644 blob ',b'100755 blob ')),'node_regular_source_blob')
   raw=git('show',commit+':'+n);_need(0<len(raw)<=262144,'node_source_bound')
-  prefix='core/'
-  target=n.removeprefix(prefix)if n.startswith(prefix)else n
+  target=installed_source_name(n)
   _need(target not in rows and not target.endswith(('.cmd','.vbs','.ps1')),'node_target_boundary')
   rows[target]={'git_path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  result={'schema_version':policy['schema_version'],'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
@@ -156,7 +163,7 @@ def _local_source_contract(root):
    else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
   and image in LOCAL_ENGINES and value.get('engine_image')==image
   and value.get('engine_profile')==LOCAL_ENGINES[image],'local_fixed_source_or_engine')
- targets={n.removeprefix('core/')if n.startswith('core/')else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
+ targets={installed_source_name(n) for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
  _need(set(value.get('files',{}))==targets,'local_exact_source_set')
  for folder in('producer','runner','dashboard','executor'):
   actual={p.relative_to(root).as_posix()for p in(root/folder).rglob('*')if p.is_file()or p.is_symlink()}

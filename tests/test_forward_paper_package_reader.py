@@ -32,12 +32,12 @@ EXPERIMENT=ORIGINAL_RECORD['experiment_id']
 
 class ForwardReader(unittest.TestCase):
     def test_exact_normalized_node_tree_uses_its_installed_core_contract(self):
-        from producer.node_runtime_v1 import SOURCE_FILES,LOCAL_EXTRAS
+        from producer.node_runtime_v1 import SOURCE_FILES,LOCAL_EXTRAS,installed_source_name
         repo=Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory()as temporary:
             node=Path(temporary).resolve()
             for name in SOURCE_FILES+LOCAL_EXTRAS:
-                relative=name.removeprefix('core/')if name.startswith('core/')else name
+                relative=installed_source_name(name)
                 target=node/relative;target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(repo/name,target)
             tests=node/'tests';tests.mkdir();shutil.copyfile(__file__,tests/Path(__file__).name)

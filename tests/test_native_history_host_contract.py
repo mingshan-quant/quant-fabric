@@ -44,7 +44,7 @@ class HostContract(unittest.TestCase):
         self.stack = ExitStack(); self.addCleanup(self.stack.close)
         files = {}
         for name in Node.SOURCE_FILES+Node.LOCAL_EXTRAS:
-            target = name.removeprefix('core/'); path = self.root/target
+            target = Node.installed_source_name(name); path = self.root/target
             path.parent.mkdir(parents=True, exist_ok=True); raw = (REPO/name).read_bytes(); path.write_bytes(raw)
             files[target] = dict(git_path=name, bytes=len(raw), sha256=F.digest(raw), mode='100644')
         manifest = dict(source_commit='a'*40, source_tag='r55-mini-contract-test', files=files,

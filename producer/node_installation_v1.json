@@ -60,7 +60,8 @@
     "core/producer/generated_return_package.py",
     "core/producer/generated_return_replay.py",
     "core/producer/generated_return_risk.py",
-    "producer/generated_return_probe.py"
+    "producer/generated_return_probe.py",
+    "producer/contract_v1.py"
   ],
   "excluded": [
     "adapters/windows/",

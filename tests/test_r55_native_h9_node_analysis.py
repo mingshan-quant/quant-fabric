@@ -479,7 +479,7 @@ class NativeH9Plan(unittest.TestCase):
         version=self.freeze();R.preregister_native_h9(self.root,version)
         files={}
         for name in Node.SOURCE_FILES+Node.LOCAL_EXTRAS:
-            target=name.removeprefix('core/') if name.startswith('core/') else 'dashboard/PIPELINE.md' if name=='PIPELINE.md' else name
+            target=Node.installed_source_name(name)
             path=self.root/target;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(REPO/name,path)
             files[target]={'bytes':path.stat().st_size,'sha256':S.file_hash(path),'mode':'100644'}
         manifest={'source_commit':'1'*40,'source_tag':'r55-mini-inert-h9','files':files}
