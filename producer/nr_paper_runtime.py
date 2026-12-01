@@ -12,7 +12,7 @@ import re
 import sqlite3
 import stat
 
-from executor.account_native_client import MINI_PAPER_PROFILE, atomic, h, native_paper_engine, read_fixed, read_fixed_bytes
+from executor.account_native_client import MINI_PAPER_PROFILE, atomic, h, native_paper_engine, paper_run_id, read_fixed, read_fixed_bytes
 from executor.freqtrade_consumer import Consumer, _json, parameter_mode
 from producer.nr_paper_process import (
     _check_stage, _engine, _loaded_fields, _need, _paper_minimum_opening, _private, _raw, _time,
@@ -75,7 +75,7 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
         from producer.nr_paper_fees import check_spec
         check_spec(paper_commission, public, root, require_mount=True)
     run, package = receipt['run_id'], receipt['package_sha256']
-    _need(run == 'paper-' + package[:32], 'runtime_run_binding')
+    _need(run == paper_run_id(package, public['engine']), 'runtime_run_binding')
     state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
     journal = root/'consumer.sqlite3-journal'
     _need(set(root.iterdir()) <= {base, store, journal, root/'single_bot.lock'}, 'dedicated_registry')
@@ -312,7 +312,8 @@ def _observe_native(consumer, binding, controller, pid, quote_source, capture_pl
     _need(h(stage) == binding['paper_stage_sha256'], 'observer_stage_binding')
     locator = retain_closed_round(consumer.directory, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                                   public_config_sha256=stage['public_config_sha256'], plan_sha256=capture_plan,
-                                  control_sha256=core.file_hash(path))
+                                  control_sha256=core.file_hash(path),
+                                  engine_version=binding['freqtrade_version_required'])
     return account, locator
 
 

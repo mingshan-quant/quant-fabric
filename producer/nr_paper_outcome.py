@@ -15,7 +15,7 @@ from executor.account_native_root import native_time
 from executor.freqtrade_supervisor import collect_native
 from producer.nr_paper_process import check_paper_opening, core, _raw, _time
 from producer.paper_forward_comparison import (
-    PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_fee_amount_matches, paper_slot_directory,
+    PAPER_ARCHIVE_BYTES, PAPER_EXPERIMENT_STATE, PAPER_SHARED_STATE, paper_fee_amount_matches, paper_slot_directory,
 )
 
 PEER_REFUSAL_LIMIT = 16
@@ -114,7 +114,7 @@ def _paper_peer_refusals(state, plan, body, entry_at, accepted_wallet):
 
 
 def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
-                      include_originals=False):
+                      include_originals=False, engine_version='2026.10'):
     """Require a trusted paper state root and externally selected original digests.
 
     Historical observations remain tied to their own reconciled snapshot.
@@ -129,6 +129,7 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
     state, inputs = base/'state', base/'input'
     originals = {} if include_originals else None
     public = _pinned(inputs/'public_config.json', public_config_sha256, originals=originals, name='public_config')
+    _need(public.get('engine') == engine_version, 'requested_engine')
     staged_raw = _raw(inputs/'staged.json')
     staged = json.loads(staged_raw)
     plan = _pinned(state/'paper_entry_plans'/(plan_sha256+'.json'), plan_sha256, originals=originals, name='plan')
@@ -323,7 +324,8 @@ def _archive_path(state_root, package_sha256, plan_sha256):
     return path
 
 
-def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=None, archive_sha256=None):
+def _archive_read(path, run_id, package_sha256, plan_sha256, *,
+                  source_sha256=None, archive_sha256=None, engine_version='2026.10'):
     raw = _raw(path, PAPER_ARCHIVE_BYTES)
     actual = core.digest(raw)
     _need(archive_sha256 is None or actual == archive_sha256, 'archive_digest')
@@ -333,6 +335,9 @@ def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=No
           and archive['schema'] == 'qf.mini-paper-closed-round/1' and core.digest(result) == archive['outcome_sha256'],
           'archive_content')
     source = result['source']
+    _need(source['record'].get('freqtrade_version_required') == engine_version, 'archive_engine')
+    if engine_version != '2026.10':
+        native_paper_engine(source['record'])
     scope = source['record']['account_gate_scope']
     _need(result['state'] == 'CLOSED' and result['run_id'] == source['record']['run_id'] == run_id
           and result['package_sha256'] == source['record']['package_sha256'] == package_sha256
@@ -361,8 +366,11 @@ def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=No
           and permit['scope'] == intent['scope'] == encoded(result['account_scope'])
           and all(intent.get(k) == v for k,v in body.items())
           and body['position_plan'] == plan['position_plan'] and body['order_plan'] == plan['order_plan'], 'archive_intent')
-    return result, dict(run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
-                        source_sha256=source_digest, archive_sha256=actual), raw
+    locator = dict(run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
+                   source_sha256=source_digest, archive_sha256=actual)
+    if engine_version != '2026.10':
+        locator['engine_version'] = engine_version
+    return result, locator, raw
 
 
 def _outcome_slot(outcome):
@@ -400,18 +408,21 @@ def _shared_slot_coverage(base, outcome, control_sha256):
                 request_sha256=request['body_sha256'], order_id=request['order_id'])
 
 
-def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
+def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
+                        engine_version='2026.10'):
     """Retain a settled view; a shared slot must first cover the full original signal window."""
     path = _archive_path(state_root, package_sha256, plan_sha256)
     root = Path(state_root)
-    shared = root.parent == PAPER_SHARED_STATE
+    directories = {PAPER_SHARED_STATE: '2026.10', PAPER_EXPERIMENT_STATE: '2026.11'}
+    shared = root.parent in directories
     if shared:
-        info = PAPER_SHARED_STATE.stat()
-        _need(root.name == package_sha256 and info.st_uid == 0 and not info.st_mode & 0o022, 'archive_shared_root')
+        info = root.parent.stat()
+        _need(root.name == package_sha256 and directories[root.parent] == engine_version
+              and info.st_uid == 0 and not info.st_mode & 0o022, 'archive_shared_root')
     if not path.exists():
         result = read_closed_round(state_root, run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
                                    public_config_sha256=public_config_sha256, control_sha256=control_sha256,
-                                   include_originals=True)
+                                   include_originals=True, engine_version=engine_version)
         archive = dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result), outcome=result)
         raw = feedback.native_bytes(archive)
         if len(raw) > PAPER_ARCHIVE_BYTES and result['originals'].pop('peer_refusals', None) is not None:
@@ -421,7 +432,7 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
         _need(len(raw) <= PAPER_ARCHIVE_BYTES, 'archive_size')
         path.parent.mkdir(mode=0o700, exist_ok=True)
         core.exclusive(_archive_path(state_root, package_sha256, plan_sha256), raw)
-    result, locator, raw = _archive_read(path, run_id, package_sha256, plan_sha256)
+    result, locator, raw = _archive_read(path, run_id, package_sha256, plan_sha256, engine_version=engine_version)
     _need(result['public_config_sha256'] == public_config_sha256
           and (shared or result['control_file_sha256'] == control_sha256),
           'archive_capture_conflict')
@@ -454,10 +465,11 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
     return locator
 
 
-def read_retained_round(state_root, *, run_id, package_sha256, plan_sha256, source_sha256, archive_sha256):
+def read_retained_round(state_root, *, run_id, package_sha256, plan_sha256, source_sha256, archive_sha256,
+                        engine_version='2026.10'):
     """Read a sealed TEST outcome from its locator, independently of current SQLite and control."""
     _need(all(type(s) is str and feedback.HEX.fullmatch(s) for s in (source_sha256,archive_sha256)), 'archive_pin')
     path = _archive_path(state_root, package_sha256, plan_sha256)
     result, _, _ = _archive_read(path, run_id, package_sha256, plan_sha256,
-                                 source_sha256=source_sha256, archive_sha256=archive_sha256)
+                                 source_sha256=source_sha256, archive_sha256=archive_sha256, engine_version=engine_version)
     return result

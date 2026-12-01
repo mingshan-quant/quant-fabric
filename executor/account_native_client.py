@@ -509,6 +509,12 @@ MINI_PAPER_ENGINES = {'2026.10': MINI_TEST_FT10_ENGINE, '2026.11': MINI_TEST_FT1
 MINI_PAPER_PROFILE = 'MINI_UNSIGNED_PAPER_TEST_V1'
 
 
+def paper_run_id(package, version):
+    if version == '2026.10':
+        return 'paper-' + package[:32]
+    return 'paper-' + h([MINI_PAPER_PROFILE, version, package])[:32]
+
+
 def native_ft10_engine(binding):
     """Resolve the original Hub or Mini 2026.10 prepared binding."""
     profile = binding.get('execution_profile')
@@ -538,7 +544,8 @@ def native_paper_engine(binding):
          and scope.get('entry_mode') == 'STRATEGY' and scope.get('run_id') == run_id
          and scope.get('package_sha256') == package
          and scope.get('execution_profile_sha256') == binding['execution_profile_sha256']
-         and (version == '2026.10' or (scope.get('legacy_run_ids') == []
+         and (version == '2026.10' or (run_id == paper_run_id(package, version)
+                                     and scope.get('legacy_run_ids') == []
                                      and not scope.get('terminal_model_delete_v2'))),
          'account_fixed_engine_profile_required')
     return engine

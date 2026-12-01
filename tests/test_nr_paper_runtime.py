@@ -103,7 +103,8 @@ class NativePaperRuntime(unittest.TestCase):
         from executor.freqtrade_bootstrap import verify_engine_runtime
         from freqtrade import __version__ as engine_version
         from producer import nr_paper_outcome
-        from producer.nr_paper_custody import custody_tick
+        from producer import nr_paper_custody
+        from producer.nr_paper_custody import custody_tick, paper_location
         from producer.nr_paper_outcome import read_retained_round
         from producer import nr_paper_process, nr_paper_runtime
         from producer.nr_paper_runtime import confirm_native_load, observe_native, prepare_native
@@ -112,15 +113,24 @@ class NativePaperRuntime(unittest.TestCase):
         self.addCleanup(case.doCleanups)
         case.setUp()
         case.state_root.parent.chmod(0o755)
-        share = (Path(os.environ['QF_TEST_PAPER_WRITE'])/'native_frozen_rounds'
-                 if dynamic_fees else case.state_root.parent/'shared_paper')
+        mount = Path(os.environ['QF_TEST_PAPER_WRITE']) if dynamic_fees else case.state_root.parent
+        shared, experiments = mount/'native_frozen_rounds', mount/'native_ft11_trials'
+        for module in (nr_paper_custody, nr_paper_outcome):
+            self.enterContext(patch.object(module, 'PAPER_SHARED_STATE', shared))
+            self.enterContext(patch.object(module, 'PAPER_EXPERIMENT_STATE', experiments))
+        case.state_root, case.run_id = paper_location(case.digest, engine_version)
+        share = case.state_root.parent
         share.mkdir(mode=0o755)
-        case.state_root = share/case.digest
         case.state_root.mkdir(mode=0o700)
-        self.enterContext(patch.object(nr_paper_outcome, 'PAPER_SHARED_STATE', share))
         from executor.position_policy import MINIMUM_ENTRY_SIZING
         opening = dict(entry_sizing=MINIMUM_ENTRY_SIZING, simulation_wallet=500) if minimum else {}
         other_version = '2026.11' if engine_version == '2026.10' else '2026.10'
+        other_root, other_id = paper_location(case.digest, other_version)
+        self.assertEqual(case.state_root.name, other_root.name)
+        self.assertNotEqual(case.run_id, other_id)
+        other_root.mkdir(mode=0o700, parents=True)
+        existing = other_root/'consumer.sqlite3'
+        existing.write_bytes(b'other engine original')
         with self.assertRaisesRegex(ValueError, 'nr_paper_engine'):
             case.stage(paper_engine=other_version, **opening)
         self.assertFalse(list(case.state_root.iterdir()))
@@ -363,6 +373,13 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(poll(103., custody=True, at=observed+timedelta(seconds=1))[1],[])
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
+        if engine_version == '2026.11':
+            self.assertEqual(loc['engine_version'], engine_version)
+            legacy = {key:value for key,value in loc.items() if key != 'engine_version'}
+            with self.assertRaisesRegex(ValueError, 'nr_paper_outcome_archive_engine'):
+                read_retained_round(case.state_root, **legacy)
+        else:
+            self.assertNotIn('engine_version', loc)
         execution = closed['round_execution']
         self.assertEqual(closed['state'],'CLOSED')
         charges = tuple(Decimal(execution['fees'][leg]['amount']) for leg in ('open','close'))
@@ -418,8 +435,12 @@ class NativePaperRuntime(unittest.TestCase):
                  "archive, locator, root = map(pathlib.Path, sys.argv[1:4])\n"
                  "assert not any(os.access(p, os.W_OK) for p in (archive, locator, locator.parent))\n"
                  "assert hashlib.sha256(archive.read_bytes()).hexdigest() == json.loads(locator.read_bytes())['archive_sha256']\n"
-                 "result = read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0)\n"
-                 "assert result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n")
+                 "try:\n"
+                 " result = read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0)\n"
+                 "except ValueError as error:\n"
+                 " assert sys.argv[5] == '2026.11' and str(error) == 'nr_paper_slot_locator'\n"
+                 "else:\n"
+                 " assert sys.argv[5] == '2026.10' and result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n")
         slot_query = dict(run_id=receipt['run_id'], package_sha256=case.digest,
                           public_config_sha256=receipt['public_config_sha256'], pair=case.pairs[0],
                           signal_at=context['candle_closed_at'])
@@ -429,7 +450,7 @@ class NativePaperRuntime(unittest.TestCase):
             read_archive = read_root/archive.relative_to(case.state_root)
             read_locator = read_root/locator.relative_to(case.state_root)
         subprocess.run([sys.executable, '-B', '-c', query, str(read_archive), str(read_locator),
-                        str(read_root), json.dumps(slot_query)], check=True,
+                        str(read_root), json.dumps(slot_query), engine_version], check=True,
             user=1000, group=1000, extra_groups=[], text=True, timeout=10)
         for original in (archive, locator):
             self.assertEqual((original.stat().st_uid,original.stat().st_gid,original.stat().st_mode&0o777), (0,1000,0o440))
@@ -463,6 +484,7 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(consumer.db.stat().st_mode&0o777, 0o640)
         self.assertEqual(consumer.db.read_bytes(), original_db)
         self.assertEqual(read_retained_round(case.state_root, **loc), closed)
+        self.assertEqual(existing.read_bytes(), b'other engine original')
         if engine_version == '2026.11':
             self.assertFalse(ready.exists())
         print('NR_PAPER_SPLIT_ROUND '+json.dumps(dict(

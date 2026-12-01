@@ -23,8 +23,8 @@ from producer.nr_paper_runtime import (
     _access, _lease, _loaded_worker, _selected_worker, _selection_path,
     confirm_native_load, expired_native_binding, observe_native, prepare_native,
 )
-from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
-from producer.paper_forward_comparison import PAPER_SHARED_STATE
+from executor.account_native_client import MINI_TEST_FT10_ENGINE, native_paper_engine, paper_run_id
+from producer.paper_forward_comparison import PAPER_EXPERIMENT_STATE, PAPER_SHARED_STATE
 
 
 _NO_FILL_STATUSES = ('canceled','cancelled','expired','rejected')
@@ -159,6 +159,7 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
           and binding['account_gate_scope']['environment'] == 'TEST'
           and binding['account_gate_scope']['live_enabled'] is False, 'custody_TEST_only')
     observe_native(consumer, binding, controller, pid=pid, quote_source=quote_source)
+    engine = native_paper_engine(binding)
     root = Path(consumer.directory)
     base = root/binding['package_sha256']
     gate = base/'control/entry_gate.json'
@@ -179,7 +180,7 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
             try:
                 locator = retain_closed_round(root, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                     public_config_sha256=prepared['public_config_sha256'], plan_sha256=digest,
-                    control_sha256=control_sha256)
+                    control_sha256=control_sha256, engine_version=engine['freqtrade_version'])
             except (OSError, sqlite3.OperationalError, ValueError) as exc:
                 notices.append(dict(plan_sha256=digest,state='INCOMPLETE',reason=str(exc)[:120]))
             else:
@@ -193,7 +194,7 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
         deadline = min(valid_until,_time(binding['expires_at']))
         # A 2026.11 paper round measures the new engine; the existing deployment
         # contract still requires the 2026.10 shadow before signing.
-        if (binding['freqtrade_version_required'] == LOCAL_ENGINE['version']
+        if (engine == MINI_TEST_FT10_ENGINE
                 and report['reconciliation'] == 'PASS' and report['new_entries_allowed'] is True
                 and observed_at <= now < deadline
                 and 0 < (valid_until-observed_at).total_seconds() <= 15
@@ -206,7 +207,7 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
                 package_sha256=binding['package_sha256'],prepared_sha256=prepared['prepared_sha256'],
                 public_config_sha256=prepared['public_config_sha256'],control_sha256=control_sha256,
                 observed_at=report['observed_at'],valid_until=report['valid_until'],
-                engine=LOCAL_ENGINE['version'],engine_image=LOCAL_IMAGE,dry_run=True,
+                engine=engine['freqtrade_version'],engine_image=engine['image'],dry_run=True,
                 exchange_credentials_present=False)
             atomic(base/'control/shadow_ready.json',ready,mode=0o444)
         return report, notices
@@ -329,6 +330,12 @@ def run(consumer, binding, receipt):
                 signal.signal(sig,handler)
 
 
+def paper_location(package, version):
+    _need(version in ('2026.10', '2026.11'), 'custody_paper_engine')
+    directory = PAPER_SHARED_STATE if version == '2026.10' else PAPER_EXPERIMENT_STATE
+    return directory/package, paper_run_id(package, version)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('request','prepared','paper-policy'):
@@ -351,18 +358,20 @@ def main():
     paper_engine = policy.pop('paper_engine', '2026.10')
     _engine(paper_engine)
     _need(paper_engine == '2026.10' or pending['shadow_arm'] is None, 'custody_experiment_cannot_sign')
-    info = PAPER_SHARED_STATE.parent.stat()
-    _need(PAPER_SHARED_STATE.parent.resolve() == PAPER_SHARED_STATE.parent and info.st_uid == 0
+    root, run_id = paper_location(package, paper_engine)
+    directory = root.parent
+    info = directory.parent.stat()
+    _need(directory.parent.resolve() == directory.parent and directory.resolve() == directory and info.st_uid == 0
           and not info.st_mode & 0o022, 'custody_shared_volume_root')
-    root = PAPER_SHARED_STATE/package
-    run_id = 'paper-'+package[:32]
+    if paper_engine != '2026.10' and PAPER_SHARED_STATE.parent.exists():
+        _need(not directory.parent.samefile(PAPER_SHARED_STATE.parent), 'custody_experiment_shared_volume')
     expired = datetime.now(timezone.utc) >= _time(pending['unsigned_manifest']['expires_at'])
     if expired:
         _need(core.digest(_raw(args.prepared)) == args.prepared_sha256,'custody_prepared_pin')
         receipt = read_stage(root,run_id=run_id,package_sha256=package,prepared_sha256=args.prepared_sha256,
                              allow_expired=True)
     else:
-        PAPER_SHARED_STATE.mkdir(mode=0o755,exist_ok=True)
+        directory.mkdir(mode=0o755,exist_ok=True)
         root.mkdir(mode=0o700,exist_ok=True)
         pairs = json.loads(_raw(args.prepared.parent/'config_fragment.json'))['pairs']
         receipt = stage(args.prepared,args.prepared_sha256,manifest,package,pairs=pairs,state_root=root,

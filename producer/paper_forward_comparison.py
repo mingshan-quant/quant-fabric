@@ -18,6 +18,7 @@ ARMS = ("FreqAI_R160_rolling", "PAST_5M_RETURN_SIGN_V1")
 UNKNOWN = "UNKNOWN"
 PAPER_ARCHIVE_BYTES = 8_200_000
 PAPER_SHARED_STATE = Path('/papers/native_frozen_rounds')
+PAPER_EXPERIMENT_STATE = Path('/paper-trials/native_frozen_rounds')
 
 
 def paper_fee_amount_matches(order, persisted):

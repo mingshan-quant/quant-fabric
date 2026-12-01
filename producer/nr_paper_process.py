@@ -22,7 +22,7 @@ import sys
 from producer import freqai_frozen_strategy as renderer
 from producer import freqai_research as research
 from producer.node_runtime_v1 import LOCAL_ENGINE
-from executor.account_native_client import MINI_PAPER_ENGINES
+from executor.account_native_client import MINI_PAPER_ENGINES, paper_run_id
 
 
 FILES = ('strategy.py', 'params.json', 'config_fragment.json', 'evidence.json')
@@ -109,6 +109,11 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
     _need(not (state_root.is_relative_to(prepared.parent) or prepared.is_relative_to(state_root)),
           'separate_mounts')
     _need(isinstance(run_id, str) and re.fullmatch(r'paper-[A-Za-z0-9_.-]{1,100}', run_id), 'independent_run_id')
+    if paper_engine != '2026.10':
+        from producer.paper_forward_comparison import PAPER_SHARED_STATE
+        _need(not state_root.is_relative_to(PAPER_SHARED_STATE), 'experiment_state_root')
+        _need(type(manifest_sha256) is str and re.fullmatch('[0-9a-f]{64}', manifest_sha256)
+              and run_id == paper_run_id(manifest_sha256, paper_engine), 'experiment_run_id')
     _need(type(pairs) in (list, tuple) and len(pairs) == 2 and len(set(pairs)) == 2
           and all(re.fullmatch(r'[A-Z0-9]+/USDT:USDT', p) for p in pairs), 'two_pairs')
     pairs = list(pairs)
@@ -251,6 +256,8 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     engine = MINI_PAPER_ENGINES.get(version) if type(version) is str else None
     _need(engine is not None and record.get('registered_image') == engine['image']
           and config.get('dry_run') is True, 'stage_engine')
+    if version != '2026.10':
+        _need(run_id == paper_run_id(package_sha256, version), 'experiment_run_id')
     _need(config['package_sha256'] == package_sha256 and config['strategy_sha256'] == manifest['files']['strategy.py']['sha256']
           and config['pairs'] == record['pairs'] == json.loads(_raw(folder/'config_fragment.json'))['pairs'], 'public_config')
     _need(core.digest(raw) == package_sha256 and core.digest(public) == record['public_config_sha256']
