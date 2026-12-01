@@ -194,13 +194,13 @@ class OrdinaryRotation(unittest.TestCase):
     def arm_live(self):
         # Use the existing real preparation boundary, including its current
         # LIVE adapter/support/identity contract; no hand-edited TEST binding.
-        from test_live_execution import LivePreparation
+        from test_live_execution import LivePreparation, prepare_legacy_live
         from test_freqtrade_consumer import NOW
         fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
         fixture.setUp();self.addCleanup(fixture.tearDown)
         digest=fixture.add('2026.10');profile=fixture.make_profile()
         cfg=json.loads(profile.read_bytes());cfg['account_id']='existing-account';profile.write_bytes(canonical(cfg))
-        self.record=fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+        self.record=prepare_legacy_live(fixture.c,digest,now=NOW,profile=profile)
         self.control=self.root/digest/'control';self.control.mkdir(parents=True)
         with self.c.connect()as c:c.execute('UPDATE runs SET digest=?,run_id=?,record=?',
             (digest,self.record['run_id'],canonical(self.record)))
@@ -378,14 +378,14 @@ class AutomaticTurnover(unittest.TestCase):
     @unittest.skipUnless(__import__('os').geteuid()==0,'actual UID drop requires the Root test container')
     def test_parent_private_umask_keeps_strategy_and_gate_readable_without_ledger_access(self):
         import os,subprocess
-        from test_live_execution import LivePreparation
+        from test_live_execution import LivePreparation, prepare_legacy_live
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_supervisor import _atomic
         fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
         fixture.setUp();self.addCleanup(fixture.tearDown);fixture.root.chmod(0o711)
         digest=fixture.add('2026.10');profile=fixture.make_profile();previous=os.umask(0o077)
         try:
-            fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+            prepare_legacy_live(fixture.c,digest,now=NOW,profile=profile)
             base=fixture.c.directory/digest;(base/'control').mkdir(mode=0o755)
             _atomic(base/'control/entry_gate.json',{'new_entries_allowed':False})
             N._sandbox_paths(base)
@@ -427,6 +427,48 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(),self.after)
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
         with self.c.connect()as c:self.assertEqual(c.execute('SELECT digest,status FROM runs ORDER BY digest').fetchall(),[('next','PREPARED'),('old','STOPPED')])
+
+    def test_live_upgrade_preserves_already_running_legacy_selection(self):
+        from contextlib import nullcontext
+
+        self.cfg.write_bytes(self.after)
+        path = self.T.transition_path(self.root)
+        self.T.save(path, dict(self.event, phase='SELECTED'))
+        original = path.read_bytes()
+        with self.c.connect() as c:
+            c.executemany('UPDATE runs SET status=? WHERE digest=?', [('STOPPED', 'old'), ('RUNNING', 'next')])
+        self.c.check_live_selection = Mock(side_effect=AssertionError('legacy writer is already running'))
+        with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'), patch.object(self.T, 'sync_live_selection') as sync,
+              patch('executor.live_selection_v1.selection_lock', return_value=nullcontext())):
+            self.resume()
+            sync.assert_called_once_with(self.c, 'next')
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(self.cfg.read_bytes(), self.after)
+        self.c.check_live_selection.assert_not_called()
+
+    def test_live_upgrade_blocks_unadmitted_legacy_prepare_on_either_side_of_rename(self):
+        from contextlib import nullcontext
+
+        path = self.T.transition_path(self.root)
+        with self.c.connect() as c:
+            c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")
+        self.c.check_live_selection = Mock(side_effect=ContractError('live_prepared_admission_missing'))
+        for actual, phase in ((self.before, 'SELECTION_COMMIT_INTENT'), (self.after, 'SELECTED')):
+            with self.subTest(phase=phase):
+                self.cfg.write_bytes(actual)
+                self.T.save(path, dict(self.event, phase=phase))
+                original = path.read_bytes()
+                with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'), patch.object(self.T, 'sync_live_selection') as sync,
+                      patch('executor.live_selection_v1.selection_lock', return_value=nullcontext()),
+                      self.assertRaisesRegex(ContractError, 'live_prepared_admission_missing')):
+                    self.resume()
+                sync.assert_not_called()
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(self.cfg.read_bytes(), actual)
+        for call in self.c.check_live_selection.call_args_list:
+            self.assertEqual(call.kwargs['predecessor'], 'old')
+            self.assertIsNone(call.kwargs['committed_proof_sha256'])
+
     def test_SQL_rollback_or_stop_unknown_resumes_original_without_resend(self):
         for phase in ('STOP_INTENT','OLD_NEEDS_SAME_RUN_MANAGEMENT','SELECTION_COMMIT_INTENT'):
             with self.subTest(phase=phase):
@@ -513,6 +555,7 @@ class AutomaticTurnover(unittest.TestCase):
         stack.enter_context(patch.object(N,'CONFIG',self.cfg))
         stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
         stack.enter_context(patch.object(self.T,'_candidate',return_value=following))
+        self.c.check_live_selection=Mock(return_value='e'*64)  # Signed admission is tested separately.
         stack.enter_context(patch.object(self.T,'_prepare_state'))
         stack.enter_context(patch.object(self.T,'_policy',return_value={'unchanged_account_state':True}))
         stack.enter_context(patch.object(N.NativeSupervisor,'plan',return_value=plan))
@@ -588,8 +631,15 @@ class AutomaticTurnover(unittest.TestCase):
         supervisor,record,following,observed,before,command,feedback=values
         record.update(mode='LIVE',expires_at='2026-11-05T00:00:00Z')
         following.update(mode='LIVE',pairs=['ETH/USDT:USDT','SOL/USDT:USDT'])
+        scope=dict(environment='LIVE',exchange='binance',account_id='fixture',
+                   credentials_file='UNOPENED',credentials_identity={},live_switch_file='fixture-switch',
+                   source_commit='d'*40,signal_ttl_seconds=60)
+        for run in (record,following):run['account_gate_scope'].update(scope)
         observed['native_snapshot'].update(completed_rounds=0,snapshot_sha256='a'*64)
         self.live_deployment()
+        switch=self.root/'09_configs/research_executor_v1/live_switch.json'
+        switch.write_bytes(canonical(dict(schema_version=1,enabled=True,manage_existing=True,phase='ON',
+            source_commit=scope['source_commit'],package_sha256=record['package_sha256'],run_id=record['run_id'])))
         with self.c.connect()as c:c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
         root=NS(gate=NS(scope='fixture',tx=self.c.connect))
         def venue_update(snapshot,control,*args,**kwargs):
@@ -614,6 +664,28 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+
+    def test_live_cutover_requires_same_financial_authority_before_stop(self):
+        from datetime import timedelta
+        from executor.position_policy import dynamic_policy
+
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        switch=self.root/'09_configs/research_executor_v1/live_switch.json'
+        prior=json.loads(switch.read_bytes())
+        switch.write_bytes(canonical(dict(prior,source_commit='f'*40)))
+        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        path=self.T.transition_path(self.root)
+        waiting=json.loads(path.read_bytes())
+        self.assertEqual(waiting['phase'],'WAIT_PACKAGE')
+        self.assertIn('live_rotation_source',waiting['wait_detail'])
+        self.assertNotIn(following['package_sha256'],waiting['rejected'])
+        switch.write_bytes(canonical(prior))
+        following['account_gate_scope']['account_policy']=dynamic_policy()
+        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now+timedelta(seconds=6)))
+        self.assertIn('live_account_policy_changed',json.loads(path.read_bytes())['rejected'][following['package_sha256']])
+        self.assertEqual(self.cfg.read_bytes(),before)
+        command.assert_not_called();root.update.assert_not_called();feedback.assert_not_called();sync.assert_not_called()
 
 
     def market_network_fixture(self, supervisor, record, current):
@@ -702,6 +774,38 @@ class AutomaticTurnover(unittest.TestCase):
             self.assertIsNone(self.T.consider(supervisor,record,observed,now=now))
         self.assertEqual(self.cfg.read_bytes(),before)
         self.assertFalse(self.T.transition_path(self.root).exists())
+        command.assert_not_called()
+        root.update.assert_not_called()
+        feedback.assert_not_called()
+        sync.assert_not_called()
+
+    def test_admission_near_expiry_cannot_stop_the_live_predecessor(self):
+        from datetime import timedelta
+
+        values, root, sync = self.live_rotation_fixture()
+        supervisor, record, following, observed, before, command, feedback = values
+        profile = self.root/'06_services/research-executor-v1/releases/original/live-profile.json'
+        _, _, _, now = self.market_network_fixture(supervisor, record, before)
+        cutoff = now + timedelta(seconds=100)
+
+        def proof(digest, *, now, predecessor):
+            self.assertEqual(digest, following['package_sha256'])
+            self.assertEqual(predecessor, record['package_sha256'])
+            if now >= cutoff:
+                raise ContractError('live_first_entry_receipt_binding')
+            return 'e' * 64
+
+        self.c.check_live_selection.side_effect = proof
+        with (patch.object(N.NativeLimits, 'validate'),
+              patch.object(self.T, '_live_profiles', return_value=(profile, None, None))):
+            self.assertIsNone(self.T.consider(supervisor, record, observed, now=now))
+        checked_at = self.c.check_live_selection.call_args.kwargs['now']
+        self.assertGreater(checked_at, cutoff)
+        self.assertEqual(self.cfg.read_bytes(), before)
+        transition = json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(transition['phase'], 'CANDIDATE_REJECTED')
+        self.assertEqual(transition['rejected'][following['package_sha256']],
+                         'ContractError:live_first_entry_receipt_binding')
         command.assert_not_called()
         root.update.assert_not_called()
         feedback.assert_not_called()

@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from pathlib import Path
@@ -59,11 +60,15 @@ class HeldEntry(unittest.TestCase):
         f.bot.strategy.dp=f.bot.dataprovider
         self.assertEqual(f.bot.strategy.minimal_roi,{0:.1})
         self.assertEqual(f.bot.strategy.stoploss,-.035)
+        original_params=(f.root/'signed-source/params.json').read_bytes()
         def signed(version, changed=False, minutes=35):
             src=f.root/'signed-source'
             if changed:
-                sidecar['params']['stoploss']['stoploss']=-.07
-                (src/'params.json').write_text(json.dumps(sidecar,sort_keys=True))
+                changed_params=json.loads(original_params)
+                changed_params['params']['stoploss']['stoploss']=-.07
+                (src/'params.json').write_text(json.dumps(changed_params,sort_keys=True))
+            else:
+                (src/'params.json').write_bytes(original_params)
             archive=build(src,dict(schema_version=1,producer_id=a['producer_id'],package_version=version,
                     test=True,strategy_class=a['strategy_class'],generated_at=sdk.stamp(f.now),
                     expires_at=sdk.stamp(f.now+timedelta(minutes=minutes))),key)
@@ -73,6 +78,7 @@ class HeldEntry(unittest.TestCase):
                                     native_profile=f.root/'signed-native-profile.json')
         self.b=signed('renewal-identical',minutes=self.renewal_minutes())
         self.changed=signed('changed-stop',True,minutes=self.renewal_minutes())
+        self.signed=signed
         f.consumer,f.record,f.state=consumer,a,state
         f.control=state.parent/'control'
         f.control.mkdir()
@@ -243,18 +249,8 @@ os._exit(47)
             with self.assertRaisesRegex(ContractError,'single_bot_slot_occupied'):
                 ordinary_slot(f.consumer,f.consumer._authoritative(self.b),c)
         self.assertFalse((f.consumer.directory/self.b['package_sha256']/'state/trades.dryrun.sqlite').exists())
-        f.bot.strategy.order_types={**f.bot.strategy.order_types,'entry':'limit'}
-        f.exchange.fetch_l2_order_book=lambda pair,limit:{'bids':[[f.rates[pair]*.99,1000.]],
-                                                        'asks':[[f.rates[pair]*1.05,1000.]]}
-        self.assertTrue(f.enter(sdk.SOL))
-        item=next(t for t in Trade.get_open_trades() if t.pair==sdk.SOL)
-        order_id=item.orders[0].order_id
-        order=f.exchange.fetch_dry_run_order(order_id)
-        self.assertEqual(order['status'],'open')
         fill=.04
-        order.update(filled=fill,remaining=order['amount']-fill,cost=fill*order['price'])
-        f.exchange.add_dry_order_fee(sdk.SOL,order,'maker')
-        f.bot.update_trade_state(item,order_id,action_order=dict(order),send_msg=False)
+        order_id=self.fill_open_SOL_order(fill)
         f.poll();self.reopen();f.exchange._dry_run_open_orders.clear()
         self.assertEqual(f.exchange.fetch_dry_run_order(order_id)['filled'],fill)
         f.poll()
@@ -304,28 +300,170 @@ os._exit(47)
         self.assert_normal_rotation(snap)
         self.assertTrue(f.guard.allow(now=f.now)[0])
 
-    def assert_normal_rotation(self,snap):
+    @contextmanager
+    def rotation_driver(self):
         f=self.f
         config=f.root/'selected.json';config.write_text(json.dumps({'selected_package_sha256':f.record['package_sha256']}))
         (f.consumer.directory/'single_bot.lock').touch()
         rotation.save(f.control/'native_rotation_clock.json',dict(run_id=f.record['run_id'],started_at=sdk.stamp(f.now)))
         profile=f.root/'ordinary-test-profile.json'
         profile.write_bytes((f.root/'signed-native-profile.json').read_bytes());profile.chmod(0o444)
-        observed=dict(control=dict(f.last,account_gate={}),native_snapshot=snap)
         native=SimpleNamespace(consumer=f.consumer,limits=SimpleNamespace(uid=os.getuid()))
         symbols=[dict(symbol=p.split('/')[0]+'USDT',status='TRADING') for p in f.record['pairs']]
         def exchange_info(*args,**kwargs):return io.BytesIO(json.dumps(dict(symbols=symbols)).encode())
         with (patch.object(supervisor,'CONFIG',config),
               patch.object(rotation,'__file__',str(f.root/'executor/rotation.py')),
               patch.object(rotation.urllib.request,'urlopen',side_effect=exchange_info)):
+            def consider(control,snapshot):
+                return rotation.consider(native,f.record,dict(control=control,native_snapshot=snapshot),now=f.now)
+            yield consider
+        self.assertEqual(json.loads(config.read_bytes())['selected_package_sha256'],f.record['package_sha256'])
+
+    def assert_normal_rotation(self,snap):
+        f=self.f
+        with self.rotation_driver() as consider:
             for _ in range(2):
-                self.assertIsNone(rotation.consider(native,f.record,observed,now=f.now))
+                control=json.loads((f.control/'entry_gate.json').read_bytes())
+                self.assertIsNone(consider(control,snap))
                 f.now+=timedelta(seconds=6);f.poll()
         choice=f.peer.gate.snapshot()['account'].get('entry_source')
         self.assertIsNotNone(choice)
         self.assertEqual(choice['package_sha256'],self.b['package_sha256'])
-        self.assertEqual(json.loads(config.read_bytes())['selected_package_sha256'],f.record['package_sha256'])
         self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+
+    def test_expired_writer_rotates_expired_B_to_C_once_while_A_manages_ETH(self):
+        f=self.f
+        self.advance_writer_past_expiry()
+        before_B=json.loads((f.control/'entry_gate.json').read_bytes())
+        b=self.select()
+        c=self.signed('serial-C',minutes=120)
+        with self.assertRaisesRegex(ContractError,'held_TEST_source_already_selected'):
+            f.peer.select_equivalent_entry(c,expected_previous=b)
+        f.now=datetime.fromisoformat(b['expires_at']);f.signal_at=f.now;f.poll()
+        stale=f.ordinary.account.expected('qf-expired-b',sdk.stamp(f.now),sdk.SOL)
+        self.assertEqual(f.peer.gate.reserve_intent(dict(stale,entry_source=b))['reason'],'ENTRY_SOURCE_CHANGED_OR_EXPIRED')
+        with self.rotation_driver() as consider:
+            snapshot=sdk.collect_native(f.state,f.record)
+            self.assertIsNone(consider(before_B,snapshot))
+            self.assertEqual(f.peer.gate.snapshot()['account']['entry_source'],b)
+            f.now+=timedelta(seconds=6);f.poll()
+            control=json.loads((f.control/'entry_gate.json').read_bytes())
+            self.assertEqual(control['account_gate']['entry_source'],b)
+            self.assertIsNone(consider(control,sdk.collect_native(f.state,f.record)))
+        selected=f.peer.gate.snapshot()['account']['entry_source']
+        self.assertEqual((selected['package_sha256'],selected['writer_run_id']),(c['package_sha256'],f.record['run_id']))
+        self.reopen()
+        self.assertEqual(f.peer.select_equivalent_entry(c,expected_previous=b),selected)
+        other=self.signed('serial-D',minutes=120)
+        with self.assertRaisesRegex(ContractError,'held_TEST_selection_changed'):
+            f.peer.select_equivalent_entry(other,expected_previous=b)
+        with f.peer.gate.tx() as db:
+            rows=db.execute('SELECT previous_choice,next_choice FROM held_test_entry_handoffs WHERE scope=? AND writer_run_id=?',
+                            (f.peer.gate.scope,f.record['run_id'])).fetchall()
+        self.assertEqual([(json.loads(old),json.loads(new)) for old,new in rows],[(b,selected)])
+        f.poll();f.signal_at=f.now
+        old=f.ordinary.account.expected('qf-superseded-b',sdk.stamp(f.now),sdk.SOL)
+        self.assertEqual(f.peer.gate.reserve_intent(dict(old,entry_source=b))['reason'],'ENTRY_SOURCE_NOT_SELECTED')
+        self.assertFalse(f.enter(sdk.SOL));f.poll();self.assertTrue(f.enter(sdk.SOL));f.poll()
+        self.assertEqual(self.journal(sdk.SOL)[1]['body']['entry_source'],selected)
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+        eth=next(t for t in Trade.get_open_trades() if t.pair==sdk.ETH)
+        rate=float(eth.open_rate)*1.15
+        exit_check=next(r for r in f.bot.strategy.should_exit(eth,rate,f.now,enter=False,exit_=False)
+                        if r.exit_type==ExitType.ROI)
+        self.assertTrue(f.bot.execute_trade_exit(eth,rate,exit_check))
+        self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.SOL])
+
+    def test_expired_writer_competing_successors_commit_one_handoff(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        f=self.f;self.advance_writer_past_expiry();b=self.select()
+        candidates=[self.signed(name,minutes=120) for name in ('serial-C','serial-D')]
+        f.now=datetime.fromisoformat(b['expires_at']);f.poll()
+        self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.ETH])
+        barrier=Barrier(2)
+        def compete(package):
+            root=NativeAccountRoot(f.consumer,f.record,worker_uid=os.getuid(),clock=lambda:f.now)
+            barrier.wait(timeout=5)
+            try:
+                return root.select_equivalent_entry(package,expected_previous=b)
+            except ContractError as error:
+                self.assertEqual(str(error),'held_TEST_selection_changed')
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            decisions=list(pool.map(compete,candidates))
+        self.assertEqual(decisions.count(None),1)
+        winner=next(choice for choice in decisions if choice is not None)
+        self.reopen()
+        self.assertEqual(f.peer.gate.snapshot()['account']['entry_source'],winner)
+        with f.peer.gate.tx() as db:
+            rows=db.execute('SELECT previous_choice,next_choice FROM held_test_entry_handoffs WHERE scope=? AND writer_run_id=?',
+                            (f.peer.gate.scope,f.record['run_id'])).fetchall()
+        self.assertEqual([(json.loads(old),json.loads(new)) for old,new in rows],[(b,winner)])
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+
+    def fill_open_SOL_order(self,fill):
+        f=self.f
+        f.bot.strategy.order_types={**f.bot.strategy.order_types,'entry':'limit'}
+        f.exchange.fetch_l2_order_book=lambda pair,limit:{'bids':[[f.rates[pair]*.99,1000.]],
+                                                        'asks':[[f.rates[pair]*1.05,1000.]]}
+        self.assertTrue(f.enter(sdk.SOL))
+        item=next(t for t in Trade.get_open_trades() if t.pair==sdk.SOL)
+        order_id=item.orders[0].order_id
+        order=f.exchange.fetch_dry_run_order(order_id)
+        self.assertEqual(order['status'],'open')
+        order.update(filled=fill,remaining=order['amount']-fill,cost=fill*order['price'])
+        f.exchange.add_dry_order_fee(sdk.SOL,order,'maker')
+        f.bot.update_trade_state(item,order_id,action_order=dict(order),send_msg=False)
+        return order_id
+
+    def assert_unresolved_B_blocks_C(self,b):
+        f=self.f
+        c=self.signed('serial-C',minutes=120)
+        f.now=datetime.fromisoformat(b['expires_at']);f.signal_at=f.now;f.poll()
+        local,root=self.journal(sdk.SOL)
+        self.assertEqual(root['body']['entry_source'],b)
+        with self.rotation_driver() as consider:
+            self.assertIsNone(consider(json.loads((f.control/'entry_gate.json').read_bytes()),
+                                       sdk.collect_native(f.state,f.record)))
+        with self.assertRaisesRegex(ContractError,'held_TEST_(unresolved_or_flat|current_observation_required)'):
+            f.peer.select_equivalent_entry(c,expected_previous=b)
+        self.assertEqual(f.peer.gate.snapshot()['account']['entry_source'],b)
+        self.assertEqual(self.journal(sdk.SOL)[0],local)
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+
+    def test_expired_writer_partial_B_blocks_C(self):
+        f=self.f;self.advance_writer_past_expiry();b=self.select()
+        self.assertFalse(f.enter(sdk.SOL));f.poll()
+        order_id=self.fill_open_SOL_order(.04);f.poll()
+        self.assertTrue(f.exchange.fetch_dry_run_order(order_id)['remaining']>0)
+        self.assert_unresolved_B_blocks_C(b)
+
+    def test_expired_writer_unknown_B_blocks_C(self):
+        f=self.f;self.advance_writer_past_expiry();b=self.select()
+        self.lose_SOL_return()
+        self.assertEqual(self.journal(sdk.SOL)[0][1:3],('UNKNOWN',None))
+        self.assert_unresolved_B_blocks_C(b)
+
+    def test_expired_writer_new_native_exit_requires_current_observation_before_C(self):
+        f=self.f;self.advance_writer_past_expiry();b=self.select()
+        c=self.signed('serial-C',minutes=120)
+        self.assertFalse(f.enter(sdk.SOL));f.poll();self.assertTrue(f.enter(sdk.SOL));f.poll()
+        f.now=datetime.fromisoformat(b['expires_at']);f.signal_at=f.now;f.poll()
+        previous=json.loads((f.control/'entry_gate.json').read_bytes())
+        before=sdk.collect_native(f.state,f.record)
+        sol=next(t for t in Trade.get_open_trades() if t.pair==sdk.SOL)
+        self.assertTrue(f.bot.execute_trade_exit(sol,float(sol.open_rate)*1.15,ExitCheckTuple(ExitType.ROI)))
+        after=sdk.collect_native(f.state,f.record)
+        self.assertNotEqual(before['snapshot_sha256'],after['snapshot_sha256'])
+        self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.ETH])
+        with self.rotation_driver() as consider:
+            self.assertIsNone(consider(previous,before))
+            self.assertEqual(f.peer.gate.snapshot()['account']['entry_source'],b)
+            f.now+=timedelta(seconds=6);f.poll()
+            self.assertIsNone(consider(json.loads((f.control/'entry_gate.json').read_bytes()),after))
+        self.assertEqual(f.peer.gate.snapshot()['account']['entry_source']['package_sha256'],c['package_sha256'])
 
     def test_forged_or_absent_source_does_not_receive_B_permit(self):
         f=self.f;choice=self.select()
@@ -383,15 +521,7 @@ os._exit(47)
 
     def test_unknown_return_after_B_selection_never_reissues(self):
         f=self.f;choice=self.select()
-        self.assertFalse(f.enter(sdk.SOL));f.poll()
-        def lost(*args,**kwargs):
-            # Original before_create has already committed. Simulate lost venue response,
-            # then invoke the ordinary production unknown transition explicitly on ARM.
-            ctx=f.guard.context.get()
-            f.ordinary.unknown(ctx['client_id'])
-            raise TimeoutError('isolated_lost_return')
-        with patch.object(f.bot,'execute_entry',side_effect=lost),self.assertRaises(TimeoutError):
-            f.enter(sdk.SOL)
+        self.lose_SOL_return()
         self.reopen()
         local,root=self.journal(sdk.SOL)
         self.assertEqual((local[1],local[2],root['body']['entry_source']),('UNKNOWN',None,choice))
@@ -404,3 +534,13 @@ os._exit(47)
             writer=f.record['run_id'], local_phase=local[1],root_state=root['state'],
             returned_order=local[2],native_open_pairs=[t.pair for t in Trade.get_open_trades()],
             original_key_reused=self.journal(sdk.SOL)[0][0]==local[0]),sort_keys=True),flush=True)
+
+    def lose_SOL_return(self):
+        f=self.f
+        self.assertFalse(f.enter(sdk.SOL));f.poll()
+        def lost(*args,**kwargs):
+            # before_create has already committed; mark that original request unknown.
+            f.ordinary.unknown(f.guard.context.get()['client_id'])
+            raise TimeoutError('isolated_lost_return')
+        with patch.object(f.bot,'execute_entry',side_effect=lost),self.assertRaises(TimeoutError):
+            f.enter(sdk.SOL)

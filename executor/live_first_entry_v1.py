@@ -1,0 +1,600 @@
+"""Identity of a rolling candidate. Identity comparison does not grant admission."""
+
+import ast
+import csv
+from datetime import datetime, timezone
+from decimal import Decimal, localcontext
+import hashlib
+import io
+import json
+import re
+
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
+from producer.cost_quote_window_v2 import QuoteError, cost_probe_window
+
+
+_PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
+             'EXECUTION_COMMISSION_READ'}
+_MODEL_RECIPE = ('schema', 'scope', 'source_binding_scope', 'identifier', 'algorithm',
+                 'configuration_sha256', 'sources', 'features', 'targets', 'input_dtype',
+                 'output_dtype', 'support', 'parity_tolerance', 'input_scope')
+_FIT = ('coefficients', 'intercept', 'feature_scaler', 'label_scaler')
+_MODEL_FIELDS = {*_MODEL_RECIPE, *_FIT, 'pair', 'model_version', 'trained_timestamp',
+                 'native_files', 'export_sha256'}
+_SCALER = {'scale', 'min', 'clip', 'inverse_clips', 'feature_range'}
+_SCOPE = ('environment', 'exchange', 'account_id', 'account_policy', 'entry_sizing')
+_HEX = re.compile(r'[0-9a-f]{64}\Z')
+_TRAINER_SOURCE = 'freqai/QFMultiTargetRegressor.py'
+# Payload-stripped AST of the R1314 strategy whose Root fee reader was
+# exercised on the signed package. Other bodies retain their entire cost map.
+_R1314_CURRENT_FEE_AST = '0d2b37388b3681c7b6df943a6b0761bca56f98ca52247c1701167596764ea291'
+# R1314's original trainer -> the same fit with native observations. The
+# compiled edge is directional and excludes any other recipe or source change.
+R1314_TRAINER_OBSERVATION = {
+    'origin': '4ff5ad5110fdbcf4db7b4d20be1497237a97ccee30aff2b8dba93e16ec8b0ab5',
+    'before': 'e87ec90ef2c8199d49a69808e221c7fe82c4d57e9b9fed716f3f1a882e6a45a7',
+    'after': 'ed0f5f2d259a71955a36bc2662a78eeb737f5ef40f69ffeec4bc717f8ee3c917',
+    'observer': 'ed3603830730e4aa3151935f10e00650e783241abd1820d5dc77d46ffc01cefa',
+}
+HOLDOUT = 'FROZEN_HOLDOUT_MINIMUM_V1'
+PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
+RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
+HISTORICAL_FREEZE = 'qf.live.historical-holdout-freeze.v1'
+_FORWARD_FREEZE = 'qf.live.holdout-freeze.v1'
+_LEGACY_HOLDOUT_ENGINE = '2026.10'
+_COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
+_COST_BASES = {'commission': 'QUOTE_COMMISSION_PER_FILL', 'funding': 'SIGNED_SETTLEMENT',
+               'slippage': 'DEBIT_OUTSIDE_REFERENCE_GROSS', 'unfilled': 'COST_ON_ALL_ELIGIBLE_UNFILLED'}
+_LOOKAHEAD_COLUMNS = ['filename', 'strategy', 'has_bias', 'total_signals',
+                      'biased_entry_signals', 'biased_exit_signals', 'biased_indicators']
+
+
+class LiveEntryReceiptPending(ContractError):
+    """Intake reached the consumer before an independent receipt was present."""
+
+    def __init__(self):
+        super().__init__('live_first_entry_admission_required')
+
+
+def _need(condition, reason):
+    if not condition:
+        raise ContractError(reason)
+
+
+def _digest(value):
+    return type(value) is str and _HEX.fullmatch(value) is not None
+
+
+def holdout_candidate_sha256(files):
+    """The strategy and execution inputs frozen before the holdout opened."""
+    return sha256(canonical({name: sha256(files[name])
+        for name in ('strategy.py', 'params.json', 'config_fragment.json')}))
+
+
+def _holdout_freeze(freeze_raw):
+    from executor.account_native_client import hub_engine_for
+
+    freeze = strict_json(freeze_raw)
+    fields = {'schema', 'candidate_sha256', 'cost_model_sha256', 'preregistered_at', 'start', 'end',
+              'training_cutoff'}
+    _need(type(freeze) is dict and freeze.get('schema') in (_FORWARD_FREEZE, HISTORICAL_FREEZE),
+          'live_holdout_freeze_binding')
+    historical = freeze['schema'] == HISTORICAL_FREEZE
+    if historical:
+        fields.add('history_sha256')
+    if 'engine' in freeze:
+        fields.add('engine')
+    _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
+          and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
+          and (not historical or _digest(freeze['history_sha256'])), 'live_holdout_freeze_binding')
+    start, end, registered = (utc(freeze[key]) for key in ('start', 'end', 'preregistered_at'))
+    _need(start < end and (end <= registered if historical else registered <= start),
+          'live_holdout_window_binding')
+    if freeze['training_cutoff'] != 'NOT_APPLICABLE':
+        _need(utc(freeze['training_cutoff']) <= min(start, registered), 'live_holdout_model_freeze')
+    return freeze
+
+
+def _holdout_model(freeze, model_raw):
+    model = strict_json(model_raw)
+    _need(sha256(model_raw) == freeze['cost_model_sha256'] and type(model) is dict
+          and set(model) == {'schema', 'evaluator_sha256', 'commission_multiplier', 'coverage'}
+          and model['schema'] == 'qf.live.holdout-cost-model.v1'
+          and _digest(model['evaluator_sha256'])
+          and type(model['commission_multiplier']) is int and model['commission_multiplier'] == 2
+          and model['coverage'] == _COST_BASES, 'live_holdout_cost_model_binding')
+    return model
+
+
+def holdout_registration(freeze_raw, source, now, *, model_raw):
+    """Bind exact freeze bytes to the existing trusted publisher's clock."""
+    freeze = _holdout_freeze(freeze_raw)
+    _holdout_model(freeze, model_raw)
+    _need(utc(freeze['preregistered_at']) <= now
+          and (freeze['schema'] == HISTORICAL_FREEZE or now < utc(freeze['start'])),
+          'live_holdout_registration_window')
+    _need(type(source) is str and re.fullmatch('[0-9a-f]{40}', source),
+          'live_holdout_registration_source')
+    return canonical({'schema': 'qf.live.holdout-registration.v1', 'freeze_sha256': sha256(freeze_raw),
+                      'observed_at': now.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                      'publisher_source_commit': source})
+
+
+def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw):
+    registration = strict_json(registration_raw)
+    _need(type(registration) is dict and set(registration) == {
+          'schema', 'freeze_sha256', 'observed_at', 'publisher_source_commit'},
+          'live_holdout_registration_binding')
+    observed = utc(registration['observed_at'])
+    _need(observed <= now
+          and holdout_registration(freeze_raw, registration['publisher_source_commit'], observed,
+                                   model_raw=model_raw) == registration_raw,
+          'live_holdout_registration_binding')
+    return observed
+
+
+def _historical_exposure(freeze_raw, freeze, registration_raw, registered, evaluated, exposure_raw):
+    """Check the retained historical declaration and its claimed read time."""
+    _need(exposure_raw is not None, 'live_holdout_exposure_missing')
+    proof = strict_json(exposure_raw)
+    fields = {'schema', 'freeze_sha256', 'registration_sha256', 'history_sha256', 'first_exposure_at'}
+    _need(type(proof) is dict and set(proof) == fields
+          and proof['schema'] == 'qf.live.holdout-first-exposure.v1'
+          and proof['freeze_sha256'] == sha256(freeze_raw)
+          and proof['registration_sha256'] == sha256(registration_raw)
+          and proof['history_sha256'] == freeze['history_sha256'], 'live_holdout_exposure_binding')
+    _need(registered < utc(proof['first_exposure_at']) <= evaluated, 'live_holdout_exposure_order')
+
+
+def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine):
+    """Check the retained tool artifacts after independent custody and binding."""
+    diagnostics = strict_json(diagnostics_raw, limit=1_000_000)
+    _need(type(diagnostics) is dict and set(diagnostics) == {
+        'schema', 'freeze_sha256', 'strategy', 'engine', 'lookahead', 'recursive'}
+        and diagnostics['schema'] == 'qf.live.holdout-diagnostics.v1'
+        and diagnostics['freeze_sha256'] == sha256(freeze_raw)
+        and diagnostics['strategy'] == strategy and diagnostics['engine'] == engine,
+        'live_holdout_diagnostic_binding')
+    lookahead, recursive = diagnostics['lookahead'], diagnostics['recursive']
+    _need(type(lookahead) is dict and set(lookahead) == {'exit_code', 'csv'}
+          and type(lookahead['exit_code']) is int and lookahead['exit_code'] == 0
+          and type(lookahead['csv']) is str and 0 < len(lookahead['csv'].encode()) <= 50000,
+          'live_holdout_lookahead_original')
+    try:
+        reader = csv.DictReader(io.StringIO(lookahead['csv'], newline=''), strict=True)
+        row = next(reader, None)
+        _need(reader.fieldnames == _LOOKAHEAD_COLUMNS and row is not None and next(reader, None) is None
+              and None not in row and row['strategy'] == strategy and row['has_bias'] == 'False'
+              and re.fullmatch(r'[0-9]{1,8}', row['total_signals'] or '') and int(row['total_signals']) > 10
+              and row['biased_entry_signals'] == row['biased_exit_signals'] == '0'
+              and row['biased_indicators'] == '', 'live_holdout_lookahead_not_passed')
+    except csv.Error as exc:
+        raise ContractError('live_holdout_lookahead_not_passed') from exc
+    _need(type(recursive) is dict and set(recursive) == {'exit_code', 'stdout', 'stderr'}
+          and type(recursive['exit_code']) is int and recursive['exit_code'] == 0
+          and type(recursive['stdout']) is str and type(recursive['stderr']) is str,
+          'live_holdout_recursive_original')
+    output = recursive['stdout'] + '\n' + recursive['stderr']
+    _need('No variance on indicator(s) found due to recursive formula.' in output
+          and 'No lookahead bias on indicators found.' in output
+          and 'Recursive Analysis' not in output and '=> found lookahead in indicator' not in output,
+          'live_holdout_recursive_not_passed')
+
+
+def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, model_raw,
+                              diagnostics_raw, files, now, *, strategy, exposure_raw=None):
+    freeze = _holdout_freeze(freeze_raw)
+    _need(freeze['candidate_sha256'] == holdout_candidate_sha256(files), 'live_holdout_freeze_binding')
+    engine = freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)
+    evidence = json.loads(files['evidence.json'])
+    _need(evidence.get('freqtrade_version') == engine, 'live_holdout_engine_binding')
+    registered = verify_holdout_registration(freeze_raw, registration_raw, now, model_raw=model_raw)
+    model = _holdout_model(freeze, model_raw)
+    evaluation = strict_json(evaluation_raw)
+    native = strict_json(native_evaluation_raw, limit=1_000_000)
+    historical = freeze['schema'] == HISTORICAL_FREEZE
+    evaluation_fields = {'schema', 'freeze_sha256', 'evaluated_at', 'raw_evaluation_sha256',
+                         'diagnostics_sha256', 'lookahead', 'recursive'}
+    _need(type(evaluation) is dict and set(evaluation) == (
+          evaluation_fields | {'exposure_sha256'} if historical else evaluation_fields)
+          and evaluation['schema'] == 'qf.live.holdout-evaluation.v2'
+          and evaluation['freeze_sha256'] == sha256(freeze_raw)
+          and evaluation['raw_evaluation_sha256'] == sha256(native_evaluation_raw)
+          and evaluation['diagnostics_sha256'] == sha256(diagnostics_raw)
+          and evaluation['lookahead'] == evaluation['recursive'] == 'PASS', 'live_holdout_evaluation_binding')
+    native_fields = {'schema', 'freeze_sha256', 'cost_model_sha256', 'evaluator_sha256',
+                     'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
+    if 'engine' in freeze:
+        native_fields.add('engine')
+    _need(type(native) is dict and set(native) == (native_fields | {'history_sha256'} if historical else native_fields)
+          and native['schema'] == ('qf.live.holdout-cost-result.v2' if historical else 'qf.live.holdout-cost-result.v1')
+          and native['freeze_sha256'] == evaluation['freeze_sha256']
+          and native['cost_model_sha256'] == freeze['cost_model_sha256']
+          and native['evaluator_sha256'] == model['evaluator_sha256']
+          and native.get('engine', _LEGACY_HOLDOUT_ENGINE) == engine, 'live_holdout_cost_source_binding')
+    evaluated = utc(evaluation['evaluated_at'])
+    _need(utc(freeze['end']) <= evaluated <= now, 'live_holdout_window_binding')
+    if historical:
+        _historical_exposure(freeze_raw, freeze, registration_raw, registered, evaluated, exposure_raw)
+        _need(evaluation['exposure_sha256'] == sha256(exposure_raw)
+              and native['history_sha256'] == freeze['history_sha256'], 'live_holdout_exposure_binding')
+        # The v1 declaration binds these bytes, but cannot attest their first read.
+        raise ContractError('live_holdout_first_exposure_needs_independent_evidence')
+    _need(exposure_raw is None, 'live_holdout_exposure_binding')
+    # Known native frozen fits carry their training cutoff in the candidate.
+    # Other strategies still require an independently frozen input assertion.
+    try:
+        exports = [ast.literal_eval(node.value) for node in ast.parse(files['strategy.py']).body
+                   if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'FROZEN_EXPORTS'
+                       for target in node.targets)]
+        if exports:
+            _need(len(exports) == 1 and type(exports[0]) is dict and exports[0]
+                  and all(type(row['trained_timestamp']) is int for row in exports[0].values()), 'live_holdout_model_freeze')
+            training_cutoff = datetime.fromtimestamp(max(row['trained_timestamp'] for row in exports[0].values()), timezone.utc)
+            _need(training_cutoff == utc(freeze['training_cutoff']), 'live_holdout_model_freeze')
+    except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
+        raise ContractError('live_holdout_model_freeze') from exc
+    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine)
+
+    def cost(name, *, signed=False):
+        value = native[name]
+        _need(type(value) is str and re.fullmatch(('-?' if signed else '') + r'[0-9]{1,18}(?:\.[0-9]{1,18})?', value),
+              'live_holdout_cost_number')
+        return Decimal(value)
+
+    with localcontext() as decimal:
+        decimal.prec = 60
+        net = (cost('gross_usdt', signed=True) - model['commission_multiplier'] * cost('commission_usdt')
+               + cost('funding_usdt', signed=True) - cost('slippage_usdt') - cost('unfilled_usdt'))
+    _need(net > 0, 'live_holdout_net_not_positive')
+    decision = {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
+                'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'), 'costs': _COSTS}
+    return decision
+
+
+def probe_plan(raw):
+    plan = strict_json(raw)
+    fields = {'schema', 'experiment_id', 'origin_trial_record_id', 'prereg_sha256', 'authorization_source',
+              'candidate_sha256', 'pairs', 'entry_sizing', 'purpose', 'start', 'end'}
+    _need(isinstance(plan, dict) and set(plan) == fields and plan['schema'] == 'qf.live.cost-probe-plan.v1'
+          and plan['purpose'] == PROBE and plan['entry_sizing'] == 'VENUE_MINIMUM'
+          and all(_digest(plan[k]) for k in ('candidate_sha256', 'prereg_sha256', 'origin_trial_record_id'))
+          and isinstance(plan['experiment_id'], str) and bool(plan['experiment_id'])
+          and isinstance(plan['authorization_source'], str) and bool(plan['authorization_source'].strip())
+          and isinstance(plan['pairs'], list) and bool(plan['pairs'])
+          and all(isinstance(pair, str) and pair for pair in plan['pairs'])
+          and len(set(plan['pairs'])) == len(plan['pairs']) and utc(plan['start']) < utc(plan['end']),
+          'live_probe_plan_binding')
+    return plan
+
+
+def verified_probe_candidate(files, plan, prereg, signed_at, registered_at):
+    from executor.intake_v1 import _json_data
+
+    evidence = _json_data(files['evidence.json'])
+    refs = evidence.get('forward_refs')
+    _need(isinstance(refs, dict) and isinstance(refs.get('prereg_ref'), dict), 'live_probe_prereg_reference')
+    reference = refs['prereg_ref']
+    row = _json_data(prereg)
+    _need(isinstance(row, dict) and isinstance(row.get('result'), dict)
+          and row['result'].get('classification') == 'FORWARD_PREREGISTRATION', 'live_probe_candidate_binding')
+    try:
+        start, end = cost_probe_window(row['result'], plan['authorization_source'])
+    except QuoteError as error:
+        raise ContractError(str(error)) from error
+    body = {k:v for k,v in row.items() if k != 'record_id'}
+    algorithm = reference.get('record_digest_algorithm')
+    _need(algorithm in ('CORE_CANONICAL_V1', 'FREQAI_DEFAULT_JSON_V1'), 'live_probe_prereg_algorithm')
+    wire = (json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+            if algorithm == 'CORE_CANONICAL_V1' else json.dumps(body, sort_keys=True, allow_nan=False))
+    pairs = strict_json(files['config_fragment.json'])['pairs']
+    registered_pairs = row['result'].get('pairs')
+    expected = {'source': plan['authorization_source'], 'purpose': PROBE, 'experiment_id': plan['experiment_id'],
+                'origin_trial_record_id': plan['origin_trial_record_id']}
+    _need(sha256(prereg) == reference.get('sha256') == plan['prereg_sha256']
+          and row.get('classification') == 'FREQAI_EXPERIMENT'
+          and sha256(wire.encode()) == row.get('record_id') == plan['origin_trial_record_id']
+          and row.get('experiment_id') == row['result'].get('experiment_id') == plan['experiment_id']
+          and evidence.get('execution_probe') == expected
+          and evidence.get('origin_trial_record_id') == expected['origin_trial_record_id']
+          and plan['candidate_sha256'] == holdout_candidate_sha256(files)
+          and isinstance(registered_pairs, list) and all(isinstance(pair, str) for pair in registered_pairs)
+          and set(pairs) <= set(plan['pairs']) <= set(registered_pairs)
+          and start <= utc(plan['start']) < utc(plan['end']) <= end
+          and registered_at <= signed_at, 'live_probe_candidate_binding')
+
+
+def signed_return_contract(source, strategy_class):
+    """Read the pinned renderer output without importing or executing its code."""
+    names = {'signal_kind', 'timeframe', 'lookback_hours', 'hold_hours', 'threshold',
+             'stoploss', 'can_short', 'startup_candle_count'}
+    try:
+        body = ast.parse(source).body
+        cls, = [node for node in body if isinstance(node, ast.ClassDef) and node.name == strategy_class]
+        def constants(nodes, wanted):
+            values = {}
+            for node in nodes:
+                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                    name = node.targets[0].id
+                    if name in wanted:
+                        if name in values:
+                            raise ValueError('duplicate declaration')
+                        values[name] = ast.literal_eval(node.value)
+            if set(values) != wanted:
+                raise ValueError('missing declaration')
+            return values
+        return constants(body, {'FROZEN_RULE_BINDING'})['FROZEN_RULE_BINDING'], constants(cls.body, names)
+    except (KeyError, TypeError, ValueError, SyntaxError) as exc:
+        raise ContractError('native_rule_probe_strategy_mismatch') from exc
+
+
+def _registered_return_rule(files, strategy_class, plan, prereg):
+    frozen, settings = signed_return_contract(files['strategy.py'], strategy_class)
+    try:
+        trial = strict_json(prereg)['result']
+        rule, paper, scope = trial['rule'], trial['parent_paper'], trial['execution_cost_sampling']
+        _need(isinstance(paper, dict) and paper.get('schema') == 'generated_return_forward/v2',
+              'live_registered_return_rule_paper_schema')
+        signed = strict_json(files['config_fragment.json'])
+        fees = json.loads(files['evidence.json'])['execution_commission_read']
+        _need(fees['plan_valid_until'] == plan['end'], 'live_registered_rule_commission_deadline')
+        parents = {p: dict(trial=v['parent_trial_id'], candidate=v['candidate_id'],
+                           plan_sha256=v['parent_plan']['sha256'], candidate_sha256=v['parent_candidate']['sha256'])
+                   for p, v in paper['parent_plans'].items()}
+        _need(trial['family'] == 'GENERATED_PAST_RETURN_1H' and settings['signal_kind'] == 'past_return'
+              and signed['timeframe'] == settings['timeframe'] == rule['timeframe'] == '1h'
+              and signed['pairs'] == plan['pairs'] == trial['pairs'] == sorted(parents)
+              and frozen['parents'] == parents and frozen['paper_freeze_sha256'] == paper['freeze_sha256']
+              and frozen['paper_strategy_sha256'] == paper['strategy_sha256']
+              and frozen['prereg_sha256'] == plan['prereg_sha256']
+              and frozen['experiment_id'] == plan['experiment_id']
+              and frozen['origin_trial_record_id'] == plan['origin_trial_record_id']
+              and frozen['start'] == scope['start'] and frozen['sample_end'] == scope['end']
+              and utc(frozen['sample_end']) <= utc(frozen['paper_end'])
+              and settings['can_short'] is False and rule['direction'] == 'long'
+              and type(rule['decision_delay_hours']) is int and rule['decision_delay_hours'] > 0
+              and all(type(item[key]) is int for item in (settings, rule) for key in ('hold_hours', 'lookback_hours'))
+              and type(settings['startup_candle_count']) is int
+              and 0 < rule['hold_hours'] == settings['hold_hours'] < rule['lookback_hours'] == settings['lookback_hours']
+              and settings['startup_candle_count'] == rule['lookback_hours'] + rule['decision_delay_hours'] + 1
+              and Decimal(str(settings['threshold'])) == Decimal(rule['threshold_strict_gt'])
+              and -1 < Decimal(str(settings['stoploss'])) < 0, 'live_registered_return_rule_binding')
+    except ContractError:
+        raise
+    except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
+        raise ContractError('live_registered_return_rule_binding') from exc
+    # Native binding documents use the contract's decimal-string representation.
+    settings.update(threshold=str(settings['threshold']), stoploss=str(settings['stoploss']))
+    return dict(settings=settings, delay_hours=rule['decision_delay_hours'], pairs=plan['pairs'],
+                start=plan['start'], end=plan['end'], source_start=frozen['start'],
+                sample_end=frozen['sample_end'], paper_end=frozen['paper_end'])
+
+
+def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None,
+                          probe=None, signed_at=None):
+    """Read one externally verified, exact Hub-owned first-entry receipt.
+
+    Its protected publisher must already have checked the original holdout and
+    execution assumptions, or verified the independent cost-probe permission.
+    Bytes from the signed strategy package cannot issue this receipt.
+    """
+    receipt = strict_json(raw)
+    common = {'schema_version', 'kind', 'package_sha256', 'profile_sha256',
+              'evidence_sha256', 'original_sha256', 'valid_until', 'decision'}
+    _need(type(receipt) is dict and (set(receipt) == common)
+          and type(receipt['schema_version']) is int and receipt['schema_version'] == 1,
+          'live_first_entry_receipt_fields')
+    _need(record['account_gate_scope'].get('entry_sizing') == 'VENUE_MINIMUM'
+          and receipt['package_sha256'] == record['package_sha256']
+          and receipt['profile_sha256'] == record['native_profile_sha256']
+          and receipt['evidence_sha256'] == sha256(files['evidence.json'])
+          and _digest(receipt['original_sha256'])
+          and now < utc(receipt['valid_until']) <= utc(record['expires_at']),
+          'live_first_entry_receipt_binding')
+    evidence = json.loads(files['evidence.json'])
+    kind = receipt['kind']
+    policy = record['account_gate_scope'].get('account_policy', {})
+    from executor.position_policy import RULE_PROBE
+    if policy.get('algorithm') == RULE_PROBE:
+        pins = policy['rule_probe']
+        _need(kind == PROBE and receipt['original_sha256'] == pins['plan_sha256']
+              and sha256(files['strategy.py']) == pins['strategy_sha256'], 'live_rule_probe_plan_binding')
+    decision = receipt['decision']
+    if kind == HOLDOUT:
+        _need(evidence.get('qualification') != PROBE
+              and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
+              'live_first_entry_holdout_unqualified')
+        _need(holdout is not None, 'live_holdout_original_missing')
+        originals, exposure_raw = holdout
+        _need(sha256(originals[1]) == receipt['original_sha256'], 'live_holdout_original_missing')
+        _need(decision == verified_holdout_decision(*originals, files, now, strategy=record['strategy_class'],
+                                                    exposure_raw=exposure_raw),
+              'live_holdout_decision_changed')
+    elif kind == PROBE:
+        _need(evidence.get('freqtrade_version') == _LEGACY_HOLDOUT_ENGINE, 'live_probe_engine_binding')
+        _need(type(decision) is dict and set(decision) == {'experiment_id'}
+              and type(decision['experiment_id']) is str and bool(decision['experiment_id'])
+              and evidence.get('qualification') == PROBE
+              and evidence.get('formal_qualification') == 'NOT_GRANTED'
+              and evidence.get('experiment_id') == decision['experiment_id'],
+              'live_first_entry_probe_scope')
+        _need(probe is not None and signed_at is not None, 'live_probe_original_missing')
+        plan, prereg, binding = probe
+        _need(receipt['original_sha256'] == binding['plan_sha256'] and decision['experiment_id'] == plan['experiment_id']
+              and utc(receipt['valid_until']) <= utc(plan['end']), 'live_probe_receipt_scope')
+        verified_probe_candidate(files, plan, prereg, signed_at, utc(binding['registered_at']))
+        proof = {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+                 'original_sha256': receipt['original_sha256'], 'probe_binding': binding}
+        if policy.get('algorithm') == RULE_PROBE:
+            proof['registered_rule'] = _registered_return_rule(files, record['strategy_class'], plan, prereg)
+        return proof
+    elif kind == RENEWAL:
+        _need(renewal is not None and decision == renewal
+              and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')
+        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+                'original_sha256': receipt['original_sha256'], **renewal}
+    else:
+        raise ContractError('live_first_entry_receipt_kind')
+    return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+            'original_sha256': receipt['original_sha256']}
+
+
+def _hash(value):
+    raw = json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _float_values(value):
+    if type(value) is list:
+        return [_float_values(item) for item in value]
+    if type(value) not in (int, float):
+        raise ValueError('rolling_model_non_numeric')
+    number = float(value)
+    return 0.0 if number == 0 else number
+
+
+def _utc_seconds(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value):
+        raise ValueError('rolling_deadline_format')
+    return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
+
+
+def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False,
+                                normalize_legacy_trainer=False):
+    """Read verified package bytes without evaluating its Python.
+
+    Compare this identity only to a separately trusted incumbent. An outbox
+    statement, a PREPARED row, or an equal digest is never that authority.
+    """
+    evidence = json.loads(files['evidence.json'])
+    if evidence.get('qualification') != 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION':
+        return None
+    trial = evidence.get('origin_trial_record_id')
+    experiment = evidence.get('experiment_id')
+    if type(trial) is not str or not _HEX.fullmatch(trial) or type(experiment) is not str or not experiment:
+        return None
+    transition = R1314_TRAINER_OBSERVATION if normalize_legacy_trainer else None
+    if transition is not None and trial != transition['origin']:
+        return None
+
+    fragment = json.loads(files['config_fragment.json'])
+    scope = record['account_gate_scope']
+    pairs = fragment['pairs']
+    if (record.get('mode') != 'LIVE' or scope.get('environment') != 'LIVE'
+            or scope.get('entry_sizing') != 'VENUE_MINIMUM' or record.get('pairs') != pairs
+            or record.get('producer_id') != manifest['producer_id']
+            or record.get('strategy_class') != manifest['strategy_class']):
+        return None
+
+    try:
+        tree = ast.parse(files['strategy.py'])
+        payloads = {}
+        for node in tree.body:
+            if (not isinstance(node, ast.Assign) or len(node.targets) != 1
+                    or not isinstance(node.targets[0], ast.Name) or node.targets[0].id not in _PAYLOADS):
+                if not isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+                        isinstance(child, ast.Name) and child.id in _PAYLOADS for child in ast.walk(node)):
+                    return None
+                continue
+            name = node.targets[0].id
+            if name in payloads:
+                return None
+            payloads[name] = ast.literal_eval(node.value)
+            node.value = ast.Constant(value=None)
+        if set(payloads) not in (_PAYLOADS, _PAYLOADS - {'EXECUTION_COMMISSION_READ'}):
+            return None
+        if any(type(value) is not dict for value in payloads.values()):
+            return None
+        if any(set(payloads[key]) != set(pairs) for key in ('FROZEN_EXPORTS', 'MODEL_VALID_UNTIL',
+                                                          'COMMISSION_OBSERVATIONS')):
+            return None
+        recipes, checkpoints = {}, {}
+        for pair, model in payloads['FROZEN_EXPORTS'].items():
+            if type(model) is not dict or set(model) != _MODEL_FIELDS:
+                return None
+            recipe = {key: model[key] for key in _MODEL_RECIPE}
+            if (model['pair'] != pair or recipe['schema'] != 'QF_RIDGE_AFFINE_V1'
+                    or recipe['algorithm'] != 'sklearn.Ridge'
+                    or type(model['trained_timestamp']) is not int or model['trained_timestamp'] <= 0
+                    or type(recipe['configuration_sha256']) is not str or not _HEX.fullmatch(recipe['configuration_sha256'])
+                    or type(model['model_version']) is not str
+                    or not model['model_version'].endswith('_' + str(model['trained_timestamp']))):
+                return None
+            for kind in ('feature_scaler', 'label_scaler'):
+                if set(model[kind]) != _SCALER:
+                    return None
+                recipe[kind] = {key: model[kind][key] for key in ('clip', 'inverse_clips', 'feature_range')}
+            if transition is not None:
+                sources = recipe['sources']
+                if type(sources) is not dict or sources.get(_TRAINER_SOURCE) != transition['before']:
+                    return None
+                recipe['sources'] = {**sources, _TRAINER_SOURCE: transition['after']}
+            recipes[pair] = recipe
+            trained = model['trained_timestamp']
+            expiry = _utc_seconds(payloads['MODEL_VALID_UNTIL'][pair])
+            if expiry <= trained:
+                return None
+            numeric = {key: _float_values(model[key]) for key in ('coefficients', 'intercept')}
+            for kind in ('feature_scaler', 'label_scaler'):
+                numeric[kind] = {key: _float_values(model[kind][key]) for key in ('scale', 'min')}
+            checkpoints[pair] = {'trained_at': trained, 'sha256': _hash(model), 'valid_until': expiry,
+                                 'fit_sha256': _hash(numeric)}
+        commission = payloads.get('EXECUTION_COMMISSION_READ')
+        if (commission != record.get('execution_commission_read')
+                or commission is not None and commission['model_valid_until'] != payloads['MODEL_VALID_UNTIL']):
+            return None
+        fee_scope = {k: v for k, v in commission.items() if k != 'model_valid_until'} if commission else None
+        strategy_body = ast.dump(tree, include_attributes=False)
+        costs = payloads['COMMISSION_OBSERVATIONS']
+        if commission is not None:
+            verified_reader = hashlib.sha256(strategy_body.encode()).hexdigest() == _R1314_CURRENT_FEE_AST
+            for pair in pairs:
+                row = costs[pair]['60']
+                if (not isinstance(row, dict) or row.get('complete') is not True
+                        or any(not isinstance(row.get(side), dict) for side in ('long', 'short'))):
+                    return None
+                if verified_reader:
+                    # These exact values are replaced before the frozen strategy
+                    # can see them; all remaining values still bind the recipe.
+                    for field in ('observed_at', 'valid_until', 'source_ref'):
+                        row.pop(field, None)
+                    for side in ('long', 'short'):
+                        for field in ('entry_fee_rate', 'exit_fee_rate'):
+                            row[side].pop(field, None)
+        identity = dict(origin=trial, experiment=experiment, engine=evidence['freqtrade_version'],
+                        producer=manifest['producer_id'], strategy=manifest['strategy_class'],
+                        ast=strategy_body, fragment=fragment, commission_observations=costs,
+                        parameters=hashlib.sha256(files['params.json']).hexdigest(), recipes=recipes,
+                        fee_scope=fee_scope, account_scope={k: scope[k] for k in _SCOPE},
+                        execution_profile=record['execution_profile_sha256'])
+        digest = _hash(identity)
+    except (KeyError, TypeError, ValueError, OverflowError, SyntaxError, RecursionError):
+        return None
+    result = {'sha256': digest, 'checkpoints': checkpoints}
+    if with_exports:
+        result['exports'] = payloads['FROZEN_EXPORTS']
+    return result
+
+
+def is_forward_checkpoint(candidate, incumbent, *, observed_at):
+    if candidate is None or incumbent is None or candidate['sha256'] != incumbent['sha256']:
+        return False
+    previous, current = incumbent['checkpoints'], candidate['checkpoints']
+    if current.keys() != previous.keys():
+        return False
+    advanced = False
+    for pair, model in current.items():
+        old = previous[pair]
+        if not old['trained_at'] <= model['trained_at'] <= observed_at < model['valid_until']:
+            return False
+        if model['trained_at'] == old['trained_at']:
+            if model != old:
+                return False
+        else:
+            # The incumbent's independently bound deadline determines the recipe's
+            # lifetime. A renamed, numerically identical fit cannot renew it.
+            if (model['valid_until'] - model['trained_at'] != old['valid_until'] - old['trained_at']
+                    or model['fit_sha256'] == old['fit_sha256']):
+                return False
+            advanced = True
+    return advanced

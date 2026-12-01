@@ -106,6 +106,7 @@ def meta():
                 'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
                 'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
         need(type(m[key]) is str and re.fullmatch('[0-9a-f]{40}' if key=='source_commit' else '[0-9a-f]{64}',m[key]),'META_HASH_REQUIRED_'+key)
+    standby_manifest_pin(m)
     for key in ('old_run_id','run_id'):need(re.fullmatch('live-[0-9a-f]{32}',m[key]),'META_LIVE_RUN_REQUIRED')
     need(m['run_id']!=m['old_run_id'] and m['package_sha256']!=m['old_package_sha256'],'DISTINCT_SUCCESSOR_REQUIRED')
     need(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
@@ -143,11 +144,39 @@ def verify_release(path, expected, source=None, profile_pin=None):
     return manifest,None
 
 
+def standby_manifest_pin(m):
+    pin=m.get('standby_manifest_sha256',m['manifest_sha256'])
+    need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'STANDBY_MANIFEST_PIN_REQUIRED')
+    return pin
+
+
+def verify_standby_release(m,manifest,profile):
+    if 'standby_manifest_sha256'in m:
+        need(m['standby']==m['release']+'-standby','STANDBY_ROLE_PATH_CHANGED')
+    standby,standby_profile=verify_release(m['standby'],standby_manifest_pin(m),
+        m['source_commit'],m['standby_profile_sha256'])
+    if 'standby_manifest_sha256'in m:
+        name='live-profile.json'
+        need(manifest['files'].get(name)==m['profile_sha256']
+             and standby['files'].get(name)==m['standby_profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+        expected=dict(manifest,files={**manifest['files'],name:m['standby_profile_sha256']})
+        if 'live_prepare_profile_sha256'in expected:
+            need(expected['live_prepare_profile_sha256']==m['profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+            expected['live_prepare_profile_sha256']=m['standby_profile_sha256']
+        need(standby==expected,'STANDBY_SOURCE_CHANGED')
+    need(standby['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
+         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    return standby,standby_profile
+
+
 def modules(m):
     sys.dont_write_bytecode=True;os.environ['QF_EXECUTION_ENVIRONMENT']='LIVE'
     sys.path.insert(0,m['release'])
     from executor import freqtrade_native_supervisor as N,native_recovery_v1 as R
     from executor.freqtrade_consumer import Consumer,config_for
+    # The target must recheck admission during both preparation and selection.
+    need(callable(getattr(Consumer,'check_live_selection',None)),'TARGET_LIVE_SELECTION_UNSUPPORTED')
     from executor.live_ctl import Controller
     from executor.native_test_rotation import atomic,runtime_configuration
     from executor.live_selection_v1 import selection_lock
@@ -161,10 +190,15 @@ def modules(m):
         commission_source=commission_policy(m['commission_source'])
         need(commission_source['reader_source_commit']==m['source_commit'],
              'CURRENT_FEE_READER_SOURCE_CHANGED')
-    from executor.intake_v1 import unpack,validate_contents
+    from executor.intake_v1 import Intake,unpack,validate_contents
     from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
+    class ReadOnlyIntake:
+        db=HOME/'14_ledgers/research_intake_v1/intake.sqlite3'
+        directory=db.parent
+        def connect(self):return sql(self.db)
+        key=Intake.key
     class ReadOnlyConsumer(Consumer):
-        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3'
+        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3';self.intake=ReadOnlyIntake()
         def connect(self):return sql(self.db)
     return locals()
 
@@ -185,6 +219,9 @@ def current_execution_commission(p, *, publish=False, refresh=False):
     if refresh or captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
             captured['packet']['valid_until'].replace('Z','+00:00')):
         captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
+    required_pairs = p['m'].get('required_execution_commission_pairs')
+    need(required_pairs is None or set(required_pairs) <= set(captured['obtained_pairs']),
+         'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
@@ -422,6 +459,7 @@ def before_post_meta():
          'FIXED_CANDIDATE_DIRECTORY')
     for key in('source_commit','manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):
         need(type(m[key])is str and re.fullmatch('[0-9a-f]{40}'if key=='source_commit'else'[0-9a-f]{64}',m[key]),'BEFORE_POST_HASH_REQUIRED')
+    standby_manifest_pin(m)
     need(re.fullmatch('live-[0-9a-f]{32}',m['old_run_id']),'OLD_LIVE_RUN_REQUIRED')
     return m,pin
 
@@ -434,10 +472,7 @@ def prepare_before_post(*,allow_exposure=False):
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
     if m['source_commit']!=SOURCE_BASE:
-        standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-        need(standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-        need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-             {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+        verify_standby_release(m,manifest,profile)
     old_manifest,old_profile=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     if m['source_commit']!=SOURCE_BASE:
@@ -587,13 +622,14 @@ def prepare(*,held=None):
         for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
                    'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
             need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        if 'standby_manifest_sha256'in m or 'standby_manifest_sha256'in held['m']:
+            for key in ('standby','standby_manifest_sha256','profile_sha256','standby_profile_sha256'):
+                need(m.get(key)==held['m'].get(key),'HELD_STANDBY_RECIPE_CHANGED')
         need(receiver_source_commit(m)==receiver_source_commit(held['m']),'HELD_RECEIVER_SOURCE_CHANGED')
         held_old_management(held)
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
-    standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-    need(manifest['tag']==standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    verify_standby_release(m,manifest,profile)
     verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     oldbase,newbase=[ROOT/m[k]for k in ('old_package_sha256','package_sha256')]
@@ -641,6 +677,7 @@ def prepare(*,held=None):
              and newrec['receipt_id']==m['receipt_id']=='package-'+m['package_sha256'],'RECEIPT_PRODUCER_CHANGED')
         key=c.execute('SELECT pubkey FROM producers WHERE producer=?',(signed['producer_id'],)).fetchone();need(key is not None,'REGISTERED_PRODUCER_REQUIRED')
         D['verify'](signed,key[0]);need(D['identity_hash'](signed)==m['package_sha256'] and D['canonical'](signed)==blob(pkg[1]),'PACKAGE_IDENTITY_CHANGED')
+    admission_sha=consumer.check_live_selection(m['package_sha256'], predecessor=m['old_package_sha256'])
     fragment=json.loads(files['config_fragment.json'])
     need(fragment['leverage_max']=='EXCHANGE' and fragment['pairs']==newrec['pairs'],'SIGNED_EXCHANGE_PAIR_BINDING')
     need(read(newbase/'input/manifest.json')==D['canonical'](signed),'PREPARED_MANIFEST_CHANGED')
@@ -696,6 +733,7 @@ def prepare(*,held=None):
         DROP:newdrop,WRAPPER:wrapper,newbase/'control/owner_live_switch.json':D['canonical'](worker)}
     selection={'old':m['old_package_sha256'],'next':m['package_sha256'],'phase':'SELECTED',
         'reason':'OWNER_FIXED_DYNAMIC_SUCCESSOR','at':datetime.now(timezone.utc).isoformat(),
+        'live_entry_admission_sha256':admission_sha,
         'before':base64.b64encode(previous[CONFIG]).decode(),'after':base64.b64encode(runtime_raw).decode()}
     updates[SELECTION]=D['N']._json(selection)
     work=Path(m['work'])
@@ -846,6 +884,8 @@ def commit_selection(p,old_db,old_signals,venue):
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
+        need(p['consumer'].check_live_selection(m['package_sha256'],predecessor=m['old_package_sha256'],connection=c)
+             ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
         need(row is not None and row[0]==m['old_policy_hash'],'POLICY_CHANGED_INSPECT');body=row[1]

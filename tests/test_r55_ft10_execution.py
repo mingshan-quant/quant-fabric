@@ -204,8 +204,8 @@ class Preparation(unittest.TestCase):
   self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name).resolve();self.store=IntakeFixture(self.root/'intake.db');self.c=mod.Consumer(self.store,self.root/'consumer')
   self.v=patch.object(mod,'verify',return_value=None);self.v.start()
  def tearDown(self):self.v.stop();self.t.cleanup()
- def add(self,version,*,dynamic=False):
-  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
+ def add(self,version,*,dynamic=False,evidence=None):
+  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;e.update(evidence or {});f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
   if dynamic:
    fragment=json.loads(f['config_fragment.json']);fragment['leverage_max']='EXCHANGE'
    f['config_fragment.json']=canonical(fragment)
@@ -336,9 +336,13 @@ class Preparation(unittest.TestCase):
    self.assertEqual(gate.reserve_intent(intent(name,bad)),refusal)
   bare={key:value for key,value in plan.items() if key!='entry_sizing'}
   self.assertEqual(gate.reserve_intent(intent('missing',bare))['reason'],'POSITION_PLAN_INVALID')
-  self.assertEqual(gate.reserve_intent(intent('exceeds',dict(plan,original_allocation_notional='6')))['reason'],
+  self.assertEqual(gate.reserve_intent(intent('invalid-allocation',dict(plan,original_allocation_notional='0')))['reason'],
                    'POSITION_PLAN_INVALID')
-  self.assertEqual(gate.reserve_intent(intent('valid-minimum',plan))['state'],'RESERVED')
+  venue_minimum=dict(plan,original_allocation_notional='6')
+  reserved=gate.reserve_intent(intent('valid-minimum',venue_minimum))
+  self.assertEqual(reserved['state'],'RESERVED')
+  self.assertTrue(gate.begin_submit('valid-minimum')['submit_once'])
+  self.assertFalse(gate.begin_submit('valid-minimum')['submit_once'])
 
  def test_new10_requires_native_profile_and_unknown_version_denied(self):
   d=self.add('2026.10')

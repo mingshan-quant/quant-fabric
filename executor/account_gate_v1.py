@@ -301,7 +301,7 @@ class AccountGate:
             try:
                 sizing=scope.get('entry_sizing')
                 if (plan.get('entry_sizing')!=sizing
-                        or (sizing is not None and notional>number(plan['original_allocation_notional']))
+                        or (sizing is not None and number(plan['original_allocation_notional'])<=0)
                         or notional<=0 or leverage<1 or number(plan['leverage'])!=leverage
                         or number(plan['notional'])!=notional or plan['policy']!=self.policy
                         or number(plan['margin'])!=notional/leverage

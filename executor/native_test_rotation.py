@@ -20,6 +20,10 @@ import subprocess
 import urllib.request
 
 from producer.contract_v1 import ContractError, canonical, sha256, utc
+from executor.live_first_entry_v1 import LiveEntryReceiptPending
+
+
+PENDING_LIVE_RECEIPT = 'AWAITING_PROTECTED_LIVE_ENTRY_RECEIPT'
 
 
 def need(value, reason):
@@ -126,15 +130,21 @@ def ranked_packages(consumer,*,live=False):
 
 
 def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
-               minimum_pairs=1, previous_profile=None, profile_sha256=None):
+               minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None):
     """Active intake slots are bounded; history is not loaded or truncated."""
-    candidates=ranked_packages(consumer,live=execution_mode=='LIVE')
+    live = execution_mode == 'LIVE'
+    candidates=ranked_packages(consumer,live=live)
     active = set(candidates)
     for digest in list(rejected):
         if digest not in active:del rejected[digest]
     for digest in candidates:
         if digest in rejected:
-            continue
+            if (not live or rejected[digest] != PENDING_LIVE_RECEIPT
+                    or not os.path.lexists(consumer.live_entry_receipt_path(digest))):
+                continue
+            # The separately published receipt may arrive after signed intake.
+            # Presence only allows rechecking it through Consumer.prepare.
+            del rejected[digest]
         with consumer.connect() as c:
             old = c.execute('SELECT status,record FROM runs WHERE digest=?', (digest,)).fetchone()
         if old and old[0] != 'PREPARED':
@@ -166,7 +176,11 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
             prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
                                         execution_mode=execution_mode, **args)
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
+            if live:
+                consumer.check_live_selection(digest, now=now, predecessor=predecessor)
             return prepared
+        except LiveEntryReceiptPending:
+            rejected[digest] = PENDING_LIVE_RECEIPT
         except (ContractError, ValueError, KeyError, TypeError) as error:
             rejected[digest] = type(error).__name__ + ':' + str(error)[:120]
     return None
@@ -280,6 +294,13 @@ def transition_path(directory):
     return Path(directory)/'native_test_rotation.json'
 
 
+def _live_selection_switch(controller, record):
+    switch = controller.state()
+    need(switch['manage_existing'] and switch.get('source_commit') == record['account_gate_scope']['source_commit'],
+         'live_rotation_source')
+    return switch
+
+
 def sync_live_selection(consumer,digest):
     from executor import freqtrade_native_supervisor as N
     if N.EXECUTION_ENVIRONMENT!='LIVE':return
@@ -290,8 +311,7 @@ def sync_live_selection(consumer,digest):
         with consumer.connect()as c:
             row=c.execute('SELECT record FROM runs WHERE digest=?',(digest,)).fetchone()
         need(row is not None,'live_selected_record_missing')
-        following=json.loads(row[0]);switch=controller.state()
-        need(switch['manage_existing']and switch.get('source_commit')==following['account_gate_scope']['source_commit'],'live_rotation_source')
+        following=json.loads(row[0]);switch=_live_selection_switch(controller,following)
         switch.update(package_sha256=digest,run_id=following['run_id'])
         update(controller.switch,switch);controller.worker_switch(switch)
 
@@ -342,13 +362,18 @@ def finish_committed_selection(consumer):
     after = base64.b64decode(event['after'], validate=True)
     actual = N._read(N.CONFIG)
     from executor.live_selection_v1 import selection_lock
-    with (selection_lock(N.ROOT)if N.EXECUTION_ENVIRONMENT=='LIVE'else nullcontext()),consumer.connect() as c:
+    live = N.EXECUTION_ENVIRONMENT == 'LIVE'
+    committed_proof = event.get('live_entry_admission_sha256')
+    with (selection_lock(N.ROOT)if live else nullcontext()),consumer.connect() as c:
         c.execute('BEGIN IMMEDIATE')
         old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
         new = c.execute('SELECT status FROM runs WHERE digest=?', (event['next'],)).fetchone()
         need(actual in (before, after), 'selection_unknown_changed')
         if actual == before:
             if old == ('STOPPED',) and new == ('PREPARED',):
+                if live:
+                    consumer.check_live_selection(event['next'], predecessor=event['old'], connection=c,
+                                                  committed_proof_sha256=committed_proof)
                 atomic(N.CONFIG, after, before=before)
             else:
                 # The SQL transaction did not commit; leave the original run selected.
@@ -358,6 +383,9 @@ def finish_committed_selection(consumer):
                 return
         else:
             need(old == ('STOPPED',) and new is not None, 'selected_SQL_unknown')
+            if live and new == ('PREPARED',):
+                consumer.check_live_selection(event['next'], predecessor=event['old'], connection=c,
+                                              committed_proof_sha256=committed_proof)
     if event['phase'] != 'SELECTED':
         save(path, dict(event, phase='SELECTED'))
     sync_live_selection(consumer,event['next'])
@@ -438,7 +466,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     profile, previous_profile, profile_sha256 = _live_profiles(N.ROOT, source)
     prepared = _candidate(supervisor.consumer, profile, now, rejected,
                           execution_mode='LIVE', previous_profile=previous_profile,
-                          profile_sha256=profile_sha256)
+                          profile_sha256=profile_sha256, predecessor=record['package_sha256'])
     if prepared is None:
         waiting = dict(old=record['package_sha256'], phase='WAIT_PACKAGE',
                        reason='FAILED_UNINITIALIZED_START', rejected=rejected)
@@ -492,9 +520,11 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
                      retained_start_identity_sha256=N._start_identity(supervisor.limits,local_preflight),
                      venue_original=dict(path=str(venue_path), bytes=len(venue_raw), sha256=sha256(venue_raw)))
         if journal_pin is not None:event['initialized_journal']=journal_pin
-        save(path, event)
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            event['live_entry_admission_sha256'] = supervisor.consumer.check_live_selection(
+                following['package_sha256'], predecessor=record['package_sha256'], connection=c)
+            save(path, event)
             changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED' AND record=?",
                                 (record['package_sha256'],old_record_db)).rowcount
             need(changed == 1, 'failed_start_slot_changed')
@@ -515,7 +545,6 @@ def _consider_held_test(supervisor, writer, observed, now):
             or (snapshot['completed_rounds']<3 and now<timestamp(writer['expires_at']))
             or not any(t['is_open'] for t in snapshot['trades'])
             or any(o['ft_is_open'] for o in snapshot['orders']) or control.get('capacity_blocker')
-            or control.get('account_gate',{}).get('entry_source')
             or getattr(supervisor,'_held_incompatible_writer',None)==writer['run_id']
             or now.timestamp()<getattr(supervisor,'_held_check_after',0)):
         return
@@ -525,6 +554,13 @@ def _consider_held_test(supervisor, writer, observed, now):
     if getattr(supervisor,'_held_writer',None)!=writer['run_id']:
         supervisor._held_writer,supervisor._held_rejected=writer['run_id'],{}
     try:
+        previous = control.get('account_gate', {}).get('entry_source')
+        if previous is not None:
+            need(isinstance(previous, dict), 'held_TEST_invalid_entry_source')
+            if (previous.get('entry_authority_version') != 1
+                    or previous.get('writer_run_id') != writer['run_id']
+                    or now < timestamp(previous['expires_at'])):
+                return
         # Public market preflight and candidate preparation precede the existing
         # account-slot lock. The authoritative selection is checked again below.
         profile=Path(__file__).resolve().parents[1]/'ordinary-test-profile.json'
@@ -536,7 +572,7 @@ def _consider_held_test(supervisor, writer, observed, now):
                  'selection_changed')
             account=NativeAccountRoot(supervisor.consumer,writer,worker_uid=supervisor.limits.uid)
             try:
-                account.select_equivalent_entry(candidate)
+                account.select_equivalent_entry(candidate, expected_previous=previous)
             except ContractError as err:
                 if str(err)=='held_TEST_entry_recipe_changed':
                     supervisor._held_rejected[candidate['package_sha256']]=str(err)
@@ -674,7 +710,7 @@ def consider(supervisor, record, observed, *, now=None):
         return None
     prepared = _candidate(supervisor.consumer, profile, now, rejected, execution_mode=record['mode'],
                           minimum_pairs=2 if first_multi else 1, previous_profile=previous_profile,
-                          profile_sha256=profile_sha256)
+                          profile_sha256=profile_sha256, predecessor=record['package_sha256'] if live else None)
     if prepared is None:
         waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                    'rejected': rejected}
@@ -724,9 +760,42 @@ def consider(supervisor, record, observed, *, now=None):
         if not live:need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
         else:
             from executor.live_account_v1 import LiveAccountRoot
+            from executor.live_ctl import Controller
+            from executor.position_policy import policy_for
             account=LiveAccountRoot(supervisor.consumer,record,worker_uid=supervisor.limits.uid)
             with account.gate.tx()as c:
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
+            # Leave the predecessor running if the verified successor cannot
+            # stay eligible through the existing stop and reconciliation budget.
+            try:
+                old_scope, next_scope = (item['account_gate_scope'] for item in (record, following))
+                scope_fields = ('environment', 'exchange', 'account_id', 'credentials_file',
+                                'credentials_identity', 'live_switch_file', 'source_commit')
+                need(all(old_scope[key] == next_scope[key] for key in scope_fields),
+                     'live_account_scope_changed')
+                need(policy_for(old_scope) == policy_for(next_scope), 'live_account_policy_changed')
+                commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
+                supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
+                                                          predecessor=record['package_sha256'])
+            except ContractError as error:
+                rejected[following['package_sha256']] = (PENDING_LIVE_RECEIPT if isinstance(error, LiveEntryReceiptPending)
+                                                         else type(error).__name__ + ':' + str(error)[:120])
+                save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
+                            'reason': reason, 'rejected': rejected})
+                return None
+            try:
+                switch = _live_selection_switch(Controller(root=N.ROOT), following)
+                need(switch.get('run_id') == record['run_id'] and
+                     switch.get('package_sha256') == record['package_sha256'],
+                     'live_rotation_switch_predecessor_changed')
+            except (OSError, ValueError, KeyError) as error:
+                # A changing switch says nothing about the signed successor.
+                waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
+                           'rejected': rejected, 'wait_detail': type(error).__name__ + ':' + str(error)[:120]}
+                if waiting != prior:
+                    save(path, waiting)
+                supervisor._rotation_retry_at = now.timestamp() + 5
+                return None
         event = {'old': record['package_sha256'], 'next': following['package_sha256'],
                  'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
                  'before': base64.b64encode(cfgraw).decode(),
@@ -771,9 +840,12 @@ def consider(supervisor, record, observed, *, now=None):
             persist_feedback_snapshot(supervisor.consumer, record, final, control)
         if network:
             need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_commit')
-        save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            if live:
+                event['live_entry_admission_sha256'] = supervisor.consumer.check_live_selection(
+                    following['package_sha256'], predecessor=record['package_sha256'], connection=c)
+            save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
             changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status=?",
                                 (record['package_sha256'],old_status[0])).rowcount
             need(changed == 1, 'old_slot_CAS_changed')

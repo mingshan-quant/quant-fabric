@@ -119,12 +119,8 @@ def _commission_tariff_roles(raw, pair):
     raise ValueError('paper_commission_role_pair')
 
 
-def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at, _need=None):
-    """Project a supplied current original and its declared expiry, never invent a TTL.
-
-    Historical comparison files and non-commission cost fields are untouched.
-    The provider's expiry is an acceptance policy, not an exchange guarantee.
-    """
+def commission_packet(raw, *, producer, account_scope, reader_source_commit, at, _need=None):
+    """Validate the protected CURRENT envelope shared by fee projections."""
     _need = _need or _commission_need
     doc=_commission_document(raw, _need=_need)
     _need(set(doc)=={'schema_version','producer_id','account_scope','reader_source_commit',
@@ -133,6 +129,18 @@ def execution_commission_projection(raw, template, *, producer, account_scope, r
         and doc['reader_source_commit']==reader_source_commit,'prepare_current_commission_scope')
     rates,observed=_commission_rates(raw, _need=_need);end=_commission_utc(doc['valid_until'], _need=_need);now=_commission_time(at)
     for ref in doc['original_sources']:_commission_utc(ref['received_at'], _need=_need)
+    return doc, rates, observed, end, now
+
+
+def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at, _need=None):
+    """Project a supplied current original and its declared expiry, never invent a TTL.
+
+    Historical comparison files and non-commission cost fields are untouched.
+    The provider's expiry is an acceptance policy, not an exchange guarantee.
+    """
+    _need = _need or _commission_need
+    doc, rates, observed, end, now = commission_packet(raw, producer=producer, account_scope=account_scope,
+        reader_source_commit=reader_source_commit, at=at, _need=_need)
     _need(type(template)is dict and template and set(template)<=set(rates),'prepare_current_commission_pairs')
     costs=copy.deepcopy(template)
     for pair in costs:

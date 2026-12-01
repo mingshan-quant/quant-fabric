@@ -3,7 +3,9 @@ from pathlib import Path
 import re
 FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
-def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None, commission_source=None):
+def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None,
+                             commission_source=None, expected_renewal_original_sha256=None,
+                             required_execution_commission_pairs=None, expected_archive_sha256=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
     if target is None:
         assert predecessor is None and current is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
@@ -30,7 +32,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     os.environ['QF_EXECUTION_ENVIRONMENT'] = 'LIVE'
     from executor import freqtrade_native_supervisor as N, native_test_rotation as T
     from executor.freqtrade_consumer import Consumer, _ClosingConnection, _json
-    from executor.intake_v1 import Intake
+    from executor.intake_v1 import Intake, unpack, validate_contents
+    from producer.contract_v1 import canonical, identity_hash, validate_manifest, verify
     root = Path('/opt/quant-fabric/14_ledgers/research_live_consumer_v1')
     cfgpath = Path('/opt/quant-fabric/09_configs/research_executor_v1/native_live_runtime.json')
     before = cfgpath.read_bytes()
@@ -41,17 +44,26 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         assert commission_source['reader_source_commit']==PINS['source'],'CURRENT_FEE_READER_SOURCE_CHANGED'
     class ReadOnlyIntake:
         db = Path('/opt/quant-fabric/14_ledgers/research_intake_v1/intake.sqlite3')
+        directory = db.parent
     
         def connect(self):
             return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
         key = Intake.key
     intake = ReadOnlyIntake()
     with intake.connect() as c:
-        row = c.execute('SELECT receipt,status,archive FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
+        row = c.execute('SELECT receipt,status,archive,manifest FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
         assert row and row[1] == 'VERIFIED' and row[2], 'ACTIVE_VERIFIED_PACKAGE_REQUIRED'
         receipt = row[0]
         archive_sha = hashlib.sha256(row[2]).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
+    assert receipt == 'package-'+digest, 'EXACT_PREPARE_RECEIPT_CHANGED'
+    assert expected_archive_sha256 is None or archive_sha == expected_archive_sha256, 'EXACT_PREPARE_ARCHIVE_CHANGED'
+    signed_manifest, signed_files = unpack(row[2])
+    validate_manifest(signed_manifest, now=datetime.datetime.now(datetime.timezone.utc))
+    assert canonical(signed_manifest) == row[3] and identity_hash(signed_manifest) == digest, 'EXACT_PREPARE_MANIFEST_CHANGED'
+    verify(signed_manifest, intake.key(signed_manifest['producer_id']))
+    validate_contents(signed_manifest, signed_files)
+    signed_pairs = json.loads(signed_files['config_fragment.json'])['pairs']
     consumer = Consumer.__new__(Consumer)
     consumer.directory = root
     consumer.db = root / 'consumer.sqlite3'
@@ -65,9 +77,33 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
             assert old[:2]==(expected['old_package_sha256'],expected['old_run_id'])and hashlib.sha256(original).hexdigest()==expected['old_record_sha256'],'EXACT_PREDECESSOR_CHANGED'
         existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
         assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
-    record = consumer.prepare(PINS['package'], native_profile=profile, execution_mode='LIVE')
+    required = required_execution_commission_pairs
+    if required is not None:
+        assert target is not None and commission_source is not None and type(required) is list \
+            and all(type(pair) is str for pair in required) \
+            and len(required) >= (1 if predecessor is not None else 2) \
+            and len(required) == len(set(required)) \
+            and set(required) <= set(commission_source['coverage']['pairs']), 'EXACT_PREPARE_PAIR_SCOPE'
+        assert set(signed_pairs) == set(required), 'EXACT_PREPARE_PAIRS_CHANGED'
+    elif predecessor is None:
+        assert signed_pairs == ['ETH/USDT:USDT', 'SOL/USDT:USDT'], 'EXACT_PREPARE_PAIRS_CHANGED'
+    renewal_receipt_sha256 = None
+    if expected_renewal_original_sha256 is not None:
+        # Only the fixed Main caller may supply the separately captured original
+        # digest. Never derive this argument from the incoming signed package.
+        from executor.live_selection_v1 import selection_lock
+        assert target is not None and current is not None and existing is None, 'LIVE_RENEWAL_CURRENT_PREDECESSOR_REQUIRED'
+        with selection_lock(Path('/opt/quant-fabric')):
+            now = datetime.datetime.now(datetime.timezone.utc)
+            renewal_receipt_sha256 = consumer.publish_live_renewal(
+                PINS['package'], profile, now=now,
+                expected_original_sha256=expected_renewal_original_sha256,
+                expected_predecessor=(current['old_package_sha256'], current['old_run_id'], current['old_record_sha256']))
+            record = consumer.prepare(PINS['package'], now=now, native_profile=profile, execution_mode='LIVE')
+    else:
+        record = consumer.prepare(PINS['package'], native_profile=profile, execution_mode='LIVE')
     assert record['mode'] == 'LIVE' and record['leverage_max'] == 'EXCHANGE'
-    assert record['pairs'] and (predecessor is not None or record['pairs'] == ['ETH/USDT:USDT', 'SOL/USDT:USDT'])
+    assert record['pairs'] == signed_pairs, 'EXACT_PREPARED_PAIRS_CHANGED'
     assert datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(record['expires_at'].replace('Z','+00:00')),'CANDIDATE_EXPIRED'
     engine_profile = record['execution_profile']
     limits = replace(N.NativeLimits(**cfg['limits']), release_root=PINS['release'],
@@ -96,6 +132,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         assert c.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?', (old[0],)).fetchone() == old
     assert cfgpath.read_bytes() == before and (not supervisor._inspect('qf-native-' + record['run_id'] + '.service'))
     result = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'state': 'UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED', 'source_commit': PINS['source'], 'work': str(work), 'package_sha256': PINS['package'], 'receipt_id': receipt, 'archive_sha256': archive_sha, 'producer_id': record['producer_id'], 'run_id': record['run_id'], 'record_sha256': hashlib.sha256(record_raw).hexdigest(), 'new_prepared_at': prepared_at, 'new_runtime_sha256': hashlib.sha256(raw).hexdigest(), 'new_state_image': {'bytes': st.st_size, 'dev': st.st_dev, 'inode': st.st_ino}, 'pairs': record['pairs'], 'profile_sha256': PINS['profile'], 'binding_source_commit': record['account_gate_scope']['source_commit'], 'selected_configuration_unchanged': True, 'old_run_unchanged': True, 'policy_adoption': False, 'record': record}
+    if renewal_receipt_sha256 is not None:
+        result['renewal_receipt_sha256'] = renewal_receipt_sha256
     p = work / 'PREPARATION_RESULT.json'
     T.atomic(p, _json(result), mode=384)
     return result

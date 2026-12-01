@@ -146,6 +146,65 @@ class NotSelected(unittest.TestCase):
         with self.store.connect() as c:
             self.assertEqual(c.execute('SELECT archive FROM packages WHERE digest=?',(self.digest,)).fetchone()[0],b'')
 
+    def test_live_readonly_adapters_verify_the_same_retired_payload(self):
+        from deploy.owner_r187 import OWNER_R187_R166_SPLIT_DRAFT as operator
+        from executor import live_ctl
+
+        ledgers = self.root / '14_ledgers'
+        ledgers.mkdir()
+        for adapter, name in ((self.store, 'research_intake_v1'),
+                              (self.consumer, 'research_live_consumer_v1')):
+            adapter.directory = adapter.directory.rename(ledgers / name)
+            adapter.db = adapter.directory / adapter.db.name
+        original = Path(self.archive()['recovery_path'])
+        before = self.rows()
+
+        def check(consumer):
+            self.assertEqual(consumer._verified_package(self.digest, self.now), unpack(self.raw))
+            damaged = bytearray(self.raw)
+            damaged[-1] ^= 1
+            original.write_bytes(damaged)
+            try:
+                with self.assertRaisesRegex(ContractError, 'retention_backup_hash'):
+                    consumer._verified_package(self.digest, self.now)
+            finally:
+                original.write_bytes(self.raw)
+            with consumer.intake.connect() as connection:
+                with self.assertRaises(sqlite3.OperationalError):
+                    connection.execute('CREATE TABLE readonly_probe (id INTEGER)')
+
+        source = 'd' * 40
+        release = Path(live_ctl.__file__).resolve().parents[1]
+        entries = ('executor/live_ctl.py', 'executor/native_renewal_custody.py', 'executor/freqtrade_consumer.py',
+                   'executor/live_first_entry_v1.py', 'producer/freqai_fit_observation.py',
+                   'executor/engineering_source_v1.py', 'live-profile.json')
+        controller = live_ctl.Controller(root=self.root, clock=lambda: self.now)
+        lstat = Path.lstat
+
+        def root_owned_database(path):
+            info = lstat(path)
+            if path not in (self.store.db, self.consumer.db):
+                return info
+            fields = list(info)
+            fields[4] = 0
+            return os.stat_result(fields)
+
+        def publish(consumer, digest, profile, **options):
+            check(consumer)
+            return 'a' * 64
+
+        with patch.object(Path, 'lstat', root_owned_database):
+            with (patch.object(controller, 'deployment', return_value={'source_commit': source, 'release_root': str(release)}),
+                  patch.object(live_ctl, 'read_fixed', return_value={'files': dict.fromkeys(entries)}),
+                  patch.object(live_ctl, 'selection_lock'), patch.object(Consumer, 'publish_live_renewal', publish)):
+                receipt = controller.renewal_receipt(source, self.digest, 'b' * 64, None, None)
+                self.assertEqual(receipt['receipt_sha256'], 'a' * 64)
+            with (patch.object(operator, 'HOME', self.root), patch.object(operator, 'ROOT', self.consumer.directory),
+                  patch.object(sys, 'path', sys.path.copy()), patch.dict(os.environ)):
+                modules = operator.modules({'release': str(release)})
+                check(modules['ReadOnlyConsumer']())
+        self.assertEqual(self.rows(), before)
+
     def test_bad_pins_actor_evidence_and_original_state_refuse(self):
         for change in [dict(actor='Harness'),dict(evidence_sha256='c'*64)]:
             with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive(**change)

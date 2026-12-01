@@ -1678,6 +1678,12 @@ def _bar_replay_rule(root, package):
     path=_bar_rule_path(root,package)
     if not path.exists():return None
     rule=S.load(path)
+    if rule.get('rule')=='FROZEN_GENERATED_RETURN_PAPER_V2':
+        if (rule['package_sha256'] != package or rule['registration_sha256']!=S.digest(
+                {k:v for k,v in rule.items() if k!='registration_sha256'})
+                or type(rule.get('after_cursor')) is not int or rule['after_cursor']<0):
+            raise ValueError('return_replay_rule_changed')
+        return rule
     if rule.get('rule')=='FROZEN_NR_SIGNAL_REPLAY_V1':
         if rule.get('package_sha256')!=package:raise ValueError('feedback_nr_package_binding')
         _nr_replay_source(root,rule)
@@ -1805,10 +1811,27 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package, 
         if any(prior.get(k)!=v for k,v in identity.items()):raise ValueError('feedback_nr_registration_changed')
         if shadow_arm is not None and prior.get('shadow_arm') != shadow_arm:
             raise ValueError('feedback_nr_shadow_registration_changed')
+        if prior['rule']=='FROZEN_GENERATED_RETURN_PAPER_V2':
+            import generated_return_replay as replay
+            replay.verify_rule(root,prior)
         S.sync_file(path)
         return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=True)
     if (root/'outbox'/(kw['package_id']+'.queued')).exists():
         return dict(status='NOT_REGISTERED',reason='EXISTING_OUTBOX_NOT_RETROACTIVE',reused=True)
+    if manifest['strategy_class']=='QFFrozenReturnCostProbe':
+        import generated_return_replay as replay
+        if shadow_arm is not None:
+            raise ValueError('return_replay_single_registered_paper_required')
+        declared = S.now()
+        ref = S.load(deployment)['generated_return_replay_ref']
+        frozen = replay.fields(root,identity,ref,declared)
+        if replay._utc(declared)>=replay._utc(frozen['sampling']['end']):
+            raise ValueError('return_replay_sampling_window_expired')
+        rule=dict(identity,**{k:v for k,v in frozen.items() if k not in identity},
+                  declared_at=declared,after_cursor=transport_cursor(root)['fetch_cursor'])
+        rule['registration_sha256']=S.digest(rule)
+        S.exclusive(path,S.canonical(rule)+b'\n')
+        return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=False)
     # Parse only literals, then compare the WHOLE source with the real renderer.
     import ast
     source=(directory/'strategy.py').read_text();values={}
@@ -1914,13 +1937,14 @@ def _bar_replay_disposition(root, payload, sequence):
     if execution is None:return {'reason':'REPLAY_EXECUTION_DETAILS_PENDING','G2_improvement':False}
     if execution['engine']!=rule['engine'] or execution['timeframe_minutes']!=rule['timeframe_minutes'] or rule['direction']not in('BOTH',execution['direction']):
         return {'reason':'REPLAY_EXECUTION_CONFIGURATION_DIFFERS','G2_improvement':False}
-    if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
+    if rule['rule'] in ('FROZEN_NR_SIGNAL_REPLAY_V1','FROZEN_GENERATED_RETURN_PAPER_V2'):
         if (execution['opened_at']=='UNKNOWN' or
                 datetime.fromisoformat(execution['opened_at'].replace('Z','+00:00'))<
                 datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))):
             return {'reason':'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION','G2_improvement':False}
         return {'status':'REPLAY_PENDING','application':'REPLAY_BEFORE_FOLLOWUP',
-            'reason':('FROZEN_NR_TWO_PAIR_REPLAY_QUEUED' if rule['comparison_scope'] == NR_TWO_PAIR
+            'reason':('FROZEN_RETURN_PAPER_COMPARISON_QUEUED' if rule['rule']=='FROZEN_GENERATED_RETURN_PAPER_V2'
+                      else 'FROZEN_NR_TWO_PAIR_REPLAY_QUEUED' if rule['comparison_scope'] == NR_TWO_PAIR
                       else 'FROZEN_NR_CONDITIONAL_REPLAY_QUEUED'),'G2_improvement':False,
             'replay_rule_ref':{'package_sha256':row['package_sha256'],
                 'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
@@ -2961,6 +2985,10 @@ def _replay_data_coverage(data, rule, start, end):
 
 def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None, nr_joint_reader=None):
     """Use the original Core invocation journal and public download command."""
+    if rule['rule']=='FROZEN_GENERATED_RETURN_PAPER_V2':
+        import generated_return_replay as replay
+        payload = reception['payload']
+        return replay.observe(root,payload,rule,_round_execution(payload),_entry_request_evidence(payload))
     if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
         # advance_bar_replay has read back the original durable page and its exact payload hash.
         proof = (reception.get('entry_input_observation', {}).get(FLAT_WITNESS)
@@ -3135,7 +3163,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None, nr_joint_reader=No
                 except BlockingIOError:raise
                 except (ValueError,OSError,KeyError)as exc:
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
-                if result.get('status') in ('WAIT_CLOSED_CANDLE', WAIT_NR_JOINT):continue
+                if result.get('status') in ('WAIT_CLOSED_CANDLE', WAIT_NR_JOINT, 'WAIT_RETURN_PAPER_CLOSE'):continue
                 stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
                 S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,payload_sha256=S.digest(payload),completed_at=stamp))+b'\n')
         except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'

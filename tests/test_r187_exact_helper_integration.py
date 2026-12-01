@@ -1,14 +1,13 @@
 """Real exact helper -> Consumer inputs -> operator.prepare, on private fixtures.
 
-No signature assertion, Root/official-engine isolation, ext4 mount, systemd,
-firewall, venue or loaded LIVE evidence. Those external boundaries are inert;
-the helper, support builder, profile/manifest checks and bootstrap copy run.
+Fixtures use ephemeral Ed25519 signing and actual signature verification.
+Root/official-engine isolation, ext4, systemd, firewall, venue and LIVE loading
+remain inert. The helper, support builder and profile/manifest checks run.
 """
 from contextlib import contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 import importlib.util
-import io
 import json
 import os
 from pathlib import Path
@@ -18,15 +17,20 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
-import zipfile
 
-from producer.contract_v1 import canonical, identity_hash, sha256
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from producer.contract_v1 import ContractError, canonical, identity_hash, sha256
+from producer.package_v1 import build as build_signed_package
+from executor.intake_v1 import Intake, unpack
 from producer.freqai_frozen_strategy import render
 from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
 from executor import native_test_rotation as T, native_recovery_v1 as R
 from executor import live_ctl, native_prepare_profile as P
 from tools.build_input_support import build
 from test_freqtrade_consumer import IntakeFixture
+from test_live_first_entry_v1 import install_holdout_receipt
 from test_native_supervisor import limits
 from test_r55_ft10_execution import profile as execution_profile
 from tests.test_freqai_frozen_strategy import exports
@@ -39,6 +43,10 @@ def load(name, folder):
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result
+
+
+class RegisteredIntakeFixture(IntakeFixture):
+    key = Intake.key
 
 
 class ExactHelperIntegration(unittest.TestCase):
@@ -70,12 +78,13 @@ class ExactHelperIntegration(unittest.TestCase):
         support = build(self.release, self.release / 'live-input-support', live=True)
         self.assertEqual(set(support), P.LIVE_SUPPORT)
         self.assertEqual(len(support), 11)
-        from executor.position_policy import dynamic_policy
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
         self.policy = dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)
         self.profile = dict(schema_version=1, environment='LIVE', exchange='binance',
             account_id='SYNTHETIC', source_commit=self.commit, signal_ttl_seconds=60,
             daily_diagnostic=False, legacy_run_ids=[], support_directory=str(self.release / 'live-input-support'),
             support_sha256=support, execution_profile=execution_profile(), account_policy=self.policy,
+            entry_sizing=MINIMUM_ENTRY_SIZING,
             credentials_file='/opt/quant-fabric/09_configs/SYNTHETIC_NEVER_READ',
             credentials_identity=dict(dev=1, ino=2, size=3, mtime_ns='4', ctime_ns='5'),
             live_switch_file='/opt/quant-fabric/09_configs/SYNTHETIC_SWITCH_NEVER_READ')
@@ -92,18 +101,18 @@ class ExactHelperIntegration(unittest.TestCase):
         ledger = self.home / '14_ledgers'
         intake_dir = ledger / 'research_intake_v1'
         intake_dir.mkdir(parents=True)
-        self.intake = IntakeFixture(intake_dir / 'intake.sqlite3')
+        self.intake = RegisteredIntakeFixture(intake_dir / 'intake.sqlite3')
+        self.signing_key = Ed25519PrivateKey.generate()
+        public_key = self.signing_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
         with self.intake.connect() as c:
             c.execute('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT)')
-            c.execute('INSERT INTO producers VALUES(?,?)', ('research-01', 'a' * 64))
+            c.execute('INSERT INTO producers VALUES(?,?)', ('research-01', public_key))
         self.consumer = C.Consumer(self.intake, ledger / 'research_live_consumer_v1')
-        self.verifier = patch.object(C, 'verify')
-        self.verifier.start()
-        self.addCleanup(self.verifier.stop)
         self.old, _, _ = self.package('old')
         old_profile = self.release / 'live-profile.json'
         self.predecessor_profile = self.oldrelease / 'live-profile.json'
         self.predecessor_profile.write_bytes(old_profile.read_bytes())
+        self.install_receipt(self.old, self.predecessor_profile)
         oldrec = self.consumer.prepare(self.old, native_profile=self.predecessor_profile, execution_mode='LIVE')
         with self.consumer.connect() as c:
             c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (self.old,))
@@ -115,6 +124,7 @@ class ExactHelperIntegration(unittest.TestCase):
             execution_profile=self.profile['execution_profile'])
         self.cfgpath.write_bytes(C._json(dict(selected_package_sha256=self.old, limits=asdict(self.native_limits), preflight={})))
         self.digest, self.signed, self.archive = self.package('new')
+        self.install_receipt(self.digest, self.release / 'live-profile.json')
         with self.intake.connect() as c:
             c.execute('ALTER TABLE packages ADD COLUMN receipt TEXT')
             c.execute("UPDATE packages SET receipt='package-'||digest")
@@ -127,6 +137,15 @@ class ExactHelperIntegration(unittest.TestCase):
         self.helper = load('R187_PREPARE_EXACT_CANDIDATE', self.work)
         self.operator = load('OWNER_R187_R166_SPLIT_DRAFT', self.work)
 
+    def signed_archive(self, manifest, files):
+        with tempfile.TemporaryDirectory(dir=self.root) as temporary:
+            payload = Path(temporary)
+            for name, raw in files.items():
+                (payload/name).write_bytes(raw)
+            archive = build_signed_package(payload, manifest, self.signing_key)
+        signed, _ = unpack(archive)
+        return signed, archive
+
     def package(self, version):
         strategy_class = 'QFThinNRFrozenRidge'
         strategy = render(exports(), strategy_class=strategy_class).encode()
@@ -138,21 +157,24 @@ class ExactHelperIntegration(unittest.TestCase):
         fragment.update(pairs=['ETH/USDT:USDT', 'SOL/USDT:USDT'], leverage_max='EXCHANGE')
         files['config_fragment.json'] = canonical(fragment)
         evidence = json.loads(files['evidence.json'])
-        evidence['freqtrade_version'] = '2026.10'
+        evidence.update(freqtrade_version='2026.10', lookahead='PASS', recursive='PASS')
         files['evidence.json'] = json.dumps(evidence).encode()
         manifest.update(producer_id='research-01', package_version=version, strategy_class=strategy_class,
-            generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)),
-            files={name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, 'w') as z:
-            for name, raw in files.items(): z.writestr(name, raw)
-            z.writestr('manifest.json', canonical(manifest))
-        new = identity_hash(manifest)
+            generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)))
+        signed, archive = self.signed_archive(manifest, files)
+        new = identity_hash(signed)
         with self.intake.connect() as c:
             c.execute('DELETE FROM packages WHERE digest=?', (digest,))
             c.execute('INSERT INTO packages VALUES(?,?,?,?)',
-                (new, 'VERIFIED', canonical(manifest), out.getvalue()))
-        return new, manifest, out.getvalue()
+                (new, 'VERIFIED', canonical(signed), archive))
+        return new, signed, archive
+
+    def install_receipt(self, digest, profile, *, engine=None):
+        with self.intake.connect() as c:
+            archive = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()[0]
+        manifest, files = unpack(archive)
+        install_holdout_receipt(self.consumer, digest, profile, files,
+                                datetime.now(timezone.utc), manifest['expires_at'], engine=engine)
 
     def mapped_path(self, *args):
         path = Path(*args)
@@ -237,6 +259,7 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
             alternate.write_bytes(raw)
+            self.install_receipt(self.digest, alternate)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
                                     execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertEqual(prepared['native_profile_sha256'], pin)
@@ -298,36 +321,64 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'native_prepared_source_changed'):
                 self.consumer._authoritative(record)
 
+    def ft11_signed_successor(self, **evidence_changes):
+        manifest, files = unpack(self.archive)
+        evidence = json.loads(files['evidence.json'])
+        evidence['freqtrade_version'] = '2026.11'
+        evidence.update(evidence_changes)
+        files['evidence.json'] = json.dumps(evidence).encode()
+        manifest, raw_archive = self.signed_archive(manifest, files)
+        digest = identity_hash(manifest)
+        with self.intake.connect() as connection:
+            connection.execute("INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)",
+                               (digest, 'VERIFIED', canonical(manifest), raw_archive, 'package-' + digest))
+        return digest
+
+    def test_unqualified_ft11_test_does_not_enter_live_rotation(self):
+        from executor import account_native_client as A
+        profile = self.release / 'live-profile.json'
+        profile.write_bytes(canonical(dict(self.profile, execution_profile=execution_profile(A.OFFICIAL_FT11_ENGINE))))
+        digest = self.ft11_signed_successor(formal_qualification='NOT_GRANTED', double_cost='UNKNOWN',
+                                            lookahead='UNKNOWN', recursive='UNKNOWN')
+        original = self.cfgpath.read_bytes()
+        with self.isolated_host(), patch.object(T, '_market_possible'):
+            self.assertIsNone(T._candidate(self.consumer, profile, datetime.now(timezone.utc), {},
+                                           execution_mode='LIVE'))
+        with self.consumer.connect() as c:
+            self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (digest,)).fetchone())
+        self.assertFalse((self.consumer.directory / digest).exists())
+        self.assertEqual(self.cfgpath.read_bytes(), original)
+
     def test_successor_plan_uses_prepared_engine_without_rebinding_legacy_slot(self):
         from executor import account_native_client as A
         profile = self.release / 'live-profile.json'
         candidate = execution_profile(A.OFFICIAL_FT11_ENGINE)
         profile.write_bytes(canonical(dict(self.profile, execution_profile=candidate)))
-        from executor.intake_v1 import unpack
-        manifest, files = unpack(self.archive)
-        evidence = json.loads(files['evidence.json'])
-        evidence['freqtrade_version'] = '2026.11'
-        files['evidence.json'] = json.dumps(evidence).encode()
-        manifest['files']['evidence.json'] = dict(bytes=len(files['evidence.json']), sha256=sha256(files['evidence.json']))
-        digest = identity_hash(manifest)
-        package = io.BytesIO()
-        with zipfile.ZipFile(package, 'w') as archive:
-            for name, raw in files.items():
-                archive.writestr(name, raw)
-            archive.writestr('manifest.json', canonical(manifest))
-        with self.intake.connect() as connection:
-            connection.execute("INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)",
-                               (digest, 'VERIFIED', canonical(manifest), package.getvalue(), 'package-' + digest))
+        digest = self.ft11_signed_successor()
         target = dict(release=str(self.release), source=self.commit,
             manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()), profile=sha256(profile.read_bytes()))
         predecessor = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw))
         original = self.cfgpath.read_bytes()
+        from executor.live_first_entry_v1 import HOLDOUT, LiveEntryReceiptPending
+        with self.isolated_host(), self.assertRaises(LiveEntryReceiptPending):
+            self.helper.prepare_exact_unselected(digest, str(self.work), target=target,
+                                                predecessor=predecessor, commission_source=self.fee)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        self.assertEqual(self.cfgpath.read_bytes(), original)
+        self.install_receipt(digest, profile, engine='2026.10')
+        with self.isolated_host(), self.assertRaisesRegex(ContractError, 'live_holdout_engine_binding'):
+            self.helper.prepare_exact_unselected(digest, str(self.work), target=target,
+                                                predecessor=predecessor, commission_source=self.fee)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        self.assertEqual(self.cfgpath.read_bytes(), original)
+        self.install_receipt(digest, profile)
         with self.isolated_host():
             result = self.helper.prepare_exact_unselected(digest, str(self.work),
                 target=target, predecessor=predecessor, commission_source=self.fee)
         record = result['record']
         self.assertEqual(record['freqtrade_version_required'], '2026.11')
         self.assertEqual(record['mode'], 'LIVE')
+        self.assertEqual(record['live_entry_admission']['kind'], HOLDOUT)
         P.check_execution_binding(record)
         self.assertEqual(A.native_hub_engine(record), A.OFFICIAL_FT11_ENGINE)
         runtime = json.loads((self.work / 'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
@@ -362,6 +413,149 @@ class ExactHelperIntegration(unittest.TestCase):
                     patch.object(self.operator, 'sql', side_effect=AssertionError('MUST_NOT_READ_SQL')):
                 with self.subTest(code=code), self.assertRaisesRegex(RuntimeError, code):
                     self.operator.read_loaded(plan)
+
+    def four_pair_package(self, version='four-pairs'):
+        from copy import deepcopy
+        from producer.freqai_research import digest as model_digest
+
+        manifest, files = unpack(self.archive)
+        models = exports()
+        for pair in ('BTC/USDT:USDT', 'BNB/USDT:USDT'):
+            model = deepcopy(models['ETH/USDT:USDT'])
+            model.pop('export_sha256')
+            model['pair'] = pair
+            model['export_sha256'] = model_digest(model)
+            models[pair] = model
+        pairs = sorted(models)
+        config = json.loads(files['config_fragment.json'])
+        files['config_fragment.json'] = canonical(dict(config, pairs=pairs))
+        files['strategy.py'] = render(models, strategy_class=manifest['strategy_class']).encode()
+        manifest, raw_archive = self.signed_archive(dict(manifest, package_version=version), files)
+        digest = identity_hash(manifest)
+        with self.intake.connect() as c:
+            c.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
+                      (digest, 'VERIFIED', canonical(manifest), raw_archive, 'package-'+digest))
+        self.install_receipt(digest, self.release/'live-profile.json')
+        packet = dict(digest=digest, receipt_id='package-'+digest,
+                      archive_sha256=sha256(raw_archive), expires_at=manifest['expires_at'])
+        return pairs, packet
+
+    def prepare_via_coordinator(self, packet, declared, *, running):
+        import builtins
+
+        coordinator = load('R187_OWNER_HUB_COORDINATE', SOURCE/'deploy/owner_r187')
+        helper = self.work/'R187_PREPARE_EXACT_CANDIDATE.py'
+        # Mirror the operator's out-of-repo rendering without bypassing helper_source.
+        coordinator.HELPER_PINS = {helper.name: sha256(helper.read_bytes())}
+        m = dict(source_commit=self.commit, receiver_source_commit=self.receiver, tag='synthetic',
+            release=str(self.release), standby=str(self.standby),
+            manifest_sha256=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+            profile_sha256=sha256((self.release/'live-profile.json').read_bytes()),
+            standby_profile_sha256=sha256((self.standby/'live-profile.json').read_bytes()),
+            old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw),
+            commission_source=self.fee)
+        if declared is not None:
+            m['required_execution_commission_pairs'] = declared
+        if running:
+            with self.consumer.connect() as c:
+                c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        else:
+            m['uninitialized_predecessor'] = {'kind':'SYNTHETIC_FAILED_SELECTED'}
+
+        def fixture_exec(code, namespace):
+            builtins.exec(code, namespace)
+            namespace['Path'] = self.mapped_path
+
+        with self.isolated_host(), patch.object(coordinator,'WORK',self.work), \
+                patch.object(coordinator,'exec',side_effect=fixture_exec,create=True):
+            return coordinator.prepare_exact({'read':lambda p, **_:p.read_bytes()}, packet, p0={'m':m})
+
+    def assert_no_new_exact_preparation(self, packet, original_config):
+        self.assertEqual(self.cfgpath.read_bytes(), original_config)
+        self.assertFalse((self.consumer.directory/packet['digest']).exists())
+        self.assertFalse((self.work/'PREPARED_NATIVE_LIVE_RUNTIME.json').exists())
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                             ('RUNNING',self.oldraw))
+            self.assertIsNone(c.execute('SELECT status FROM runs WHERE digest=?',(packet['digest'],)).fetchone())
+
+    def test_running_exact_prepare_honors_four_declared_pairs(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        result = self.prepare_via_coordinator(packet, list(reversed(pairs)), running=True)
+        self.assertEqual(result['record']['pairs'], pairs)
+        self.assertEqual(result['archive_sha256'], packet['archive_sha256'])
+        self.assertEqual(self.cfgpath.read_bytes(), original_config)
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(packet['digest'],)).fetchone(),
+                             ('PREPARED',))
+            self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                             ('RUNNING',self.oldraw))
+        with self.assertRaisesRegex(AssertionError,'UNKNOWN_PREPARATION_INSPECT'):
+            self.prepare_via_coordinator(packet, pairs, running=True)
+
+    def test_running_exact_prepare_mismatched_or_undeclared_pairs_writes_nothing(self):
+        original_config = self.cfgpath.read_bytes()
+        for index, declaration in enumerate((None, ['ETH/USDT:USDT','SOL/USDT:USDT'])):
+            with self.subTest(declaration=declaration):
+                pairs, packet = self.four_pair_package(f'four-pairs-{index}')
+                self.fee['coverage']['pairs'] = pairs
+                with self.assertRaises(AssertionError) as caught:
+                    self.prepare_via_coordinator(packet, declaration, running=True)
+                self.assert_no_new_exact_preparation(packet, original_config)
+                self.assertEqual(str(caught.exception),'EXACT_PREPARE_PAIRS_CHANGED')
+
+    def test_running_exact_prepare_wrong_archive_hash_writes_nothing(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        wrong = dict(packet, archive_sha256='0'*64)
+        with self.assertRaises(AssertionError) as caught:
+            self.prepare_via_coordinator(wrong, pairs, running=True)
+        self.assert_no_new_exact_preparation(packet, original_config)
+        self.assertEqual(str(caught.exception),'EXACT_PREPARE_ARCHIVE_CHANGED')
+
+    def test_running_exact_prepare_untrusted_signature_writes_nothing(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        unrelated_public_key = Ed25519PrivateKey.generate().public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        with self.intake.connect() as c:
+            c.execute('UPDATE producers SET pubkey=? WHERE producer=?',
+                      (unrelated_public_key, 'research-01'))
+        with patch.object(C.Consumer,'prepare',side_effect=AssertionError('PREPARE_MUST_NOT_RUN')) as prepare:
+            with self.assertRaisesRegex(ContractError,'signature_invalid'):
+                self.prepare_via_coordinator(packet, pairs, running=True)
+        prepare.assert_not_called()
+        self.assert_no_new_exact_preparation(packet, original_config)
+
+    def test_uninitialized_exact_prepare_still_allows_four_pairs_without_new_scope(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        result = self.prepare_via_coordinator(packet, None, running=False)
+        self.assertEqual(result['record']['pairs'], pairs)
+
+    def test_exact_renewal_does_not_fall_back_to_an_existing_holdout_receipt(self):
+        from executor import live_selection_v1
+
+        target = dict(release=str(self.release), source=self.commit,
+                      manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()),
+                      profile=sha256((self.release / 'live-profile.json').read_bytes()))
+        current = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'],
+                       old_record_sha256=sha256(self.oldraw))
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        receipt = self.consumer.directory / 'live_entry_receipts' / (self.digest + '.json')
+        original = receipt.read_bytes()
+        with self.isolated_host(), patch.object(live_selection_v1, 'selection_lock') as lock:
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                self.helper.prepare_exact_unselected(self.digest, str(self.work), target=target,
+                    current=current, expected_renewal_original_sha256='a' * 64)
+            lock.assert_called_once_with(self.home)
+            lock.return_value.__enter__.assert_called_once()
+        self.assertEqual(receipt.read_bytes(), original)
+        self.assertFalse((self.consumer.directory / self.digest).exists())
 
     def check_operator(self, result, target):
         o = self.operator
@@ -423,7 +617,7 @@ class ExactHelperIntegration(unittest.TestCase):
             return canonical(dict(phase='ON', actual_loaded_live=False, run_id=self.oldrec['run_id'], new_entries_allowed=False))
         with patch.object(o.os, 'geteuid', return_value=0), patch.object(o, 'read', side_effect=lambda p, **kw: original_read(p, **dict(kw, owner=os.getuid()))), \
                 patch.object(P, 'protected', side_effect=lambda p, **kw: original_protected(p, **dict(kw, owner=os.getuid()))), \
-                patch.object(o, 'sql', side_effect=fixture_sql), patch.object(C, 'verify'), patch('producer.contract_v1.verify'), \
+                patch.object(o, 'sql', side_effect=fixture_sql), \
                 patch.object(o, 'old_flat', return_value={'fixture_old_execution': 'NOT_OBSERVED'}), \
                 patch.object(o, 'venue_flat', return_value={'fixture_venue': 'NOT_OBSERVED'}), \
                 patch.object(o, 'command', side_effect=status), patch.object(R, '_verify_state_mount'), \

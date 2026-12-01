@@ -1159,7 +1159,10 @@ class NativeSupervisor:
                     elif not warm_mode:
                         with self.consumer.connect() as c:
                             c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (record["package_sha256"],))
-                        if local_preflight.get('schema') in ('native_current_TEST_runtime_v1','native_current_LIVE_runtime_v1'):
+                        # A clean rotation stop cannot use failed-unit recovery. Keep the
+                        # live writer until the health check restores its restart budget.
+                        can_resume_current = record['mode'] != 'LIVE' or failures < 2
+                        if can_resume_current and local_preflight.get('schema') in ('native_current_TEST_runtime_v1','native_current_LIVE_runtime_v1'):
                             # Candidate preparation errors are local to rotation;
                             # the already reconciled current run stays healthy.
                             try:

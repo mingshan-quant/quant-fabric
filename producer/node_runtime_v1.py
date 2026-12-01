@@ -13,10 +13,17 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 # installed runtime, including their dynamically loaded strategies and model.
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
  'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py',
- 'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
+ 'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
  'producer/generated_history_supply.py','core/producer/research_generator.py','core/producer/research_allocation.py')
+
+SOURCE_FILES += (
+    'core/producer/generated_return_package.py',
+    'core/producer/generated_return_replay.py',
+    'core/producer/generated_return_risk.py',
+    'producer/generated_return_probe.py',
+)
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)

@@ -451,6 +451,33 @@ class Receipts(Fixture):
         intents = [c.args[1] for c in write.call_args_list if c.args[1].get('reason') == 'live_same_run_restart_intent']
         self.assertEqual(intents[0]['retry_not_before'], 1010)
 
+    def test_live_rotation_preserves_writer_until_restart_budget_recovers(self):
+        record = dict(self.record, mode='LIVE')
+        preflight = {'schema': 'native_current_LIVE_runtime_v1'}
+        fault = self.base / 'control/native_supervisor_fault.json'
+        identity = n._start_identity(self.supervisor.limits, preflight)
+        for failures, age_seconds, expected_rotations in ((2, 10, 0), (2, 305, 1), (1, 10, 1)):
+            with self.subTest(failures=failures, age_seconds=age_seconds):
+                n._atomic(fault, dict(run_id=record['run_id'], start_identity_sha256=identity,
+                                      start_failures=failures))
+                started = datetime.now(timezone.utc) - timedelta(seconds=age_seconds)
+                (self.base / 'state/loaded_runtime.json').write_text(json.dumps({
+                    'started_at': started.isoformat().replace('+00:00', 'Z')}))
+                result = {'native_snapshot': {}, 'control': {'reconciliation': 'PASS'}}
+                with (patch.object(n, '_read', side_effect=lambda path, **_: Path(path).read_bytes()),
+                      patch.object(self.supervisor, '_inspect', return_value={'ActiveState': 'active'}),
+                      patch.object(self.supervisor, 'plan', return_value={}),
+                      patch.object(self.supervisor, '_verify_unit'),
+                      patch.object(self.supervisor, 'observe_once', return_value=result) as observe,
+                      patch.object(self.supervisor, 'start_or_resume') as start,
+                      patch('executor.native_test_rotation.consider', return_value=None) as rotate):
+                    self.supervisor.serve(record, self.Stop(1), local_preflight=preflight)
+                self.assertEqual(rotate.call_count, expected_rotations)
+                observe.assert_called_once()
+                start.assert_not_called()
+                expected_count = 0 if age_seconds >= 300 else failures
+                self.assertEqual(json.loads(fault.read_bytes())['start_failures'], expected_count)
+
     def test_active_live_child_health_reset_survives_parent_restart(self):
         record = dict(self.record, mode='LIVE')
         fault = self.base/'control/native_supervisor_fault.json'

@@ -390,12 +390,14 @@ class LiveAccountRoot(NativeAccountRoot):
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
         account=self.gate.observe_account(observation)
+        proven = (self.record.get('live_entry_admission') is None
+                  or self.consumer.live_entry_authorized(self.record, self.clock()))
         current_control.update(equity=venue['equity'],day_start_equity=account['day_start_equity'],
             peak_equity=account['peak_equity'],day_halt=account['day_halt'],drawdown_halt=account['drawdown_halt'],
             reconciliation='PASS'if checked['reconciled']else'UNKNOWN_OR_FAILED',
             live_venue={'rounds':rounds,'permissions':permissions,'source_sha256':source_sha,
                         'observed_at':at,'reconciliation':checked},
-            new_entries_allowed=bool(current_control.get('live_candidate_entry_eligible'))and self.enabled()and checked['reconciled']
+            new_entries_allowed=bool(current_control.get('live_candidate_entry_eligible'))and proven and self.enabled()and checked['reconciled']
                 and not current_control.get('capacity_blocker')
                 and (is_dynamic(self.cfg) or not account['day_halt'])and not account['drawdown_halt'])
         bundle={self.record['run_id']:{'record':self.record,'snapshot':current_snapshot,'control':current_control,'state_path':self.base/'state'}}

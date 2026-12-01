@@ -17,6 +17,7 @@ from executor import native_recovery_v1 as R
 from executor import freqtrade_native_supervisor as N
 from executor.live_ctl import Controller
 from executor.native_test_rotation import atomic
+from producer.contract_v1 import ContractError
 
 SOURCE=Path(__file__).resolve().parents[1]/'deploy/owner_r187'
 
@@ -212,45 +213,63 @@ class ExistingPublisherContinuation(unittest.TestCase):
 
 class FailedSelectionCommit(unittest.TestCase):
     def setUp(self):
-        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
-        self.root=Path(tmp.name).resolve();self.o=load('OWNER_R187_R166_SPLIT_DRAFT')
-        self.o.ROOT=self.root/'consumer';self.o.ROOT.mkdir()
+        from test_live_first_entry_v1 import LiveFirstPreparation, install_holdout_receipt
+
+        candidate=LiveFirstPreparation()
+        self.addCleanup(candidate.doCleanups)
+        candidate.setUp()
+        self.candidate=candidate
+        digest,files=candidate.package()
+        self.admission_receipt,_=install_holdout_receipt(candidate.consumer,digest,candidate.profile,
+            files,candidate.now,candidate.expiry)
+        prepared=candidate.prepare(digest)
+        old_digest='a'*64
+        admission=candidate.consumer.check_live_selection(digest,predecessor=old_digest)
+
+        self.root=candidate.root;self.o=load('OWNER_R187_R166_SPLIT_DRAFT')
+        self.o.ROOT=candidate.consumer.directory
         self.o.CONFIG=self.root/'configuration.json';self.o.SELECTION=self.root/'selection.json'
         self.o.DROP=self.root/'parent.conf';self.work=self.root/'work';self.work.mkdir()
-        self.oldbase=self.root/'old';self.newbase=self.root/'new'
-        for base in(self.oldbase,self.newbase):
-            (base/'input').mkdir(parents=True);(base/'state').mkdir();(base/'control').mkdir()
-            (base/'input/binding.json').write_bytes(b'{"immutable":"original signed binding"}')
-        oldraw=self.o.wire({'run_id':'old-run','mode':'LIVE','package_sha256':'old'})
-        newraw=self.o.wire({'run_id':'new-run','mode':'LIVE','package_sha256':'new'})
-        self.m={'old_package_sha256':'old','package_sha256':'new','old_run_id':'old-run','run_id':'new-run',
-            'old_record_sha256':self.o.sha(oldraw),'record_sha256':self.o.sha(newraw),
+        self.oldbase=self.o.ROOT/old_digest;self.newbase=self.o.ROOT/digest
+        (self.oldbase/'input').mkdir(parents=True);(self.oldbase/'state').mkdir()
+        # Exact native preparation creates this directory before selection.
+        (self.newbase/'control').mkdir(mode=0o755)
+        oldraw=self.o.wire({'run_id':'old-run','mode':'LIVE','package_sha256':old_digest})
+        (self.oldbase/'input/binding.json').write_bytes(oldraw)
+        db=candidate.consumer.db
+        with candidate.consumer.connect() as c:
+            newraw=c.execute('SELECT record FROM runs WHERE digest=?',(digest,)).fetchone()[0]
+        self.m={'old_package_sha256':old_digest,'package_sha256':digest,
+            'old_run_id':'old-run','run_id':prepared['run_id'],
+            'old_record_sha256':self.o.sha(oldraw),'record_sha256':self.o.sha(self.o.blob(newraw)),
             'account_scope':'account','old_policy_hash':'same-policy','new_policy_hash':'same-policy',
             'uninitialized_predecessor':{'kind':'R185_EXECUTOR_IMPORT_FAILED','work':str(self.work),
                 'selection_sha256':'a'*64,'failure_sha256':'b'*64}}
-        db=self.o.ROOT/'consumer.sqlite3'
-        with sqlite3.connect(db)as c:
-            c.executescript('CREATE TABLE runs(digest TEXT,run_id TEXT,status TEXT,record BLOB,prepared_at TEXT);'
-                'CREATE TABLE account_gate_scope(scope TEXT,policy_hash TEXT,body BLOB);'
+        with candidate.consumer.connect()as c:
+            c.executescript('CREATE TABLE account_gate_scope(scope TEXT,policy_hash TEXT,body BLOB);'
                 'CREATE TABLE account_gate_intents(scope TEXT,state TEXT);'
                 'CREATE TABLE retained_failure(id TEXT,value BLOB);')
-            c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',('old','old-run','UNVERIFIED',oldraw,'original-time'))
-            c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',('new','new-run','PREPARED',newraw,'new-time'))
+            c.execute('INSERT INTO runs(digest,run_id,status,record,prepared_at) VALUES(?,?,?,?,?)',
+                (old_digest,'old-run','UNVERIFIED',oldraw,'original-time'))
             c.execute('INSERT INTO account_gate_scope VALUES(?,?,?)',('account','same-policy',b'peak/equity/risk-history'))
             c.execute('INSERT INTO retained_failure VALUES(?,?)',('denominator',b'original failed trial'))
-            self.oldrow=c.execute('SELECT run_id,status,prepared_at,record FROM runs WHERE digest="old"').fetchone()
+            self.oldrow=c.execute('SELECT run_id,status,prepared_at,record FROM runs WHERE digest=?',
+                (old_digest,)).fetchone()
+        self.consumer=candidate.consumer
         old_config=b'old selected configuration';selection=b'{"phase":"ON"}'
         marker=self.work/'CUTOVER_IN_PROGRESS';marker.write_bytes(b'original start fence')
         previous={self.o.CONFIG:old_config,self.o.SELECTION:selection,self.o.DROP:b'[Service]\n',
             self.oldbase/'input/binding.json':(self.oldbase/'input/binding.json').read_bytes(),
             self.newbase/'input/binding.json':(self.newbase/'input/binding.json').read_bytes(),
             self.newbase/'control/owner_live_switch.json':None}
-        for path,raw in previous.items():
-            if raw is not None:path.write_bytes(self.o.fenced_drop(raw,marker)if path==self.o.DROP else raw)
+        self.o.CONFIG.write_bytes(old_config)
+        self.o.SELECTION.write_bytes(selection)
+        self.o.DROP.write_bytes(self.o.fenced_drop(previous[self.o.DROP],marker))
         self.p={'m':self.m,'work':self.work,'oldbase':self.oldbase,'newbase':self.newbase,
-            'previous':previous,'selection':{'phase':'ON','package_sha256':'new'},'public':{'new_run':'new-run'},
+            'previous':previous,'selection':{'phase':'ON','package_sha256':digest,
+                'live_entry_admission_sha256':admission},'public':{'new_run':prepared['run_id']},
             'D':{'N':N,'atomic':atomic},'old':NS(limits=NS(uid=os.getuid())),
-            'R':R,'oldrow':self.oldrow,
+            'R':R,'oldrow':self.oldrow,'consumer':candidate.consumer,
             'updates':{self.o.DROP:b'[Service]\nExecStart=new\n',
                 self.newbase/'control/owner_live_switch.json':b'{"enabled":true}',
                 self.o.CONFIG:b'new selected configuration',self.o.SELECTION:b'{"phase":"ON","new":"selected"}'}}
@@ -273,16 +292,18 @@ class FailedSelectionCommit(unittest.TestCase):
         self.absent={'absent':True}
 
     def state(self):
-        with sqlite3.connect(self.o.ROOT/'consumer.sqlite3')as c:
+        with self.consumer.connect()as c:
             return {'runs':c.execute('SELECT * FROM runs ORDER BY digest').fetchall(),
                 'scope':c.execute('SELECT * FROM account_gate_scope').fetchall(),
-                'failures':c.execute('SELECT * FROM retained_failure').fetchall()}
+                'failures':c.execute('SELECT * FROM retained_failure').fetchall(),
+                'orders':c.execute('SELECT * FROM order_events').fetchall()}
 
     def commit(self):self.o.commit_selection(self.p,self.absent,self.absent,{'state':'READONLY_VENUE_PROOF'})
 
     def test_real_sql_commit_changes_only_failed_status_and_preserves_absence(self):
         before=self.state();self.commit();after=self.state()
-        expected=[tuple('STOPPED'if i==2 and row[0]=='old'else v for i,v in enumerate(row))for row in before['runs']]
+        expected=[tuple('STOPPED'if i==2 and row[0]==self.m['old_package_sha256']else v
+                        for i,v in enumerate(row))for row in before['runs']]
         self.assertEqual(after,dict(before,runs=expected))
         self.assertFalse(any('UPDATE account_gate_scope' in q for q in self.trace))
         self.assertEqual([p.name for p in(self.oldbase/'state').iterdir()],[])
@@ -290,13 +311,99 @@ class FailedSelectionCommit(unittest.TestCase):
         self.assertEqual(dict(self.events)['SQL_COMMITTED']['authorized_changed_cells'],1)
         self.assertIn('SELECTION_COMMITTED',dict(self.events))
 
+    def test_running_predecessor_keeps_trade_attempt_and_risk_records(self):
+        from datetime import timedelta
+        from test_live_first_entry_v1 import install_holdout_receipt
+
+        candidate=self.candidate
+        candidate.now-=timedelta(seconds=1)
+        old_digest,files=candidate.package()
+        install_holdout_receipt(candidate.consumer,old_digest,candidate.profile,
+            files,candidate.now,candidate.expiry)
+        old=candidate.prepare(old_digest)
+        oldbase=self.o.ROOT/old_digest
+        old_binding=oldbase/'input/binding.json'
+        with self.consumer.connect()as c:
+            c.execute('DELETE FROM runs WHERE digest=?',(self.m['old_package_sha256'],))
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(old_digest,))
+            self.p['oldrow']=c.execute('SELECT run_id,status,prepared_at,record FROM runs WHERE digest=?',
+                (old_digest,)).fetchone()
+        self.p['previous'].pop(self.oldbase/'input/binding.json')
+        self.p['previous'][old_binding]=old_binding.read_bytes()
+        self.p['oldbase']=oldbase
+        self.m.pop('uninitialized_predecessor')
+        self.m.update(old_package_sha256=old_digest,old_run_id=old['run_id'],
+            old_record_sha256=self.o.sha(self.o.blob(self.p['oldrow'][3])))
+        self.p['selection']['live_entry_admission_sha256']=self.consumer.check_live_selection(
+            self.m['package_sha256'],predecessor=old_digest)
+        (oldbase/'state').mkdir(exist_ok=True)
+        snapshots=[]
+        for name in ('trades.live.sqlite','entry_attempts.sqlite3'):
+            path=oldbase/'state'/name
+            with contextlib.closing(sqlite3.connect(path)) as c, c:
+                c.execute('CREATE TABLE retained (value TEXT)')
+                c.execute('INSERT INTO retained VALUES (?)',(name+' closed fixture',))
+            snapshots.append((path,R._logical_database(path,os.getuid())))
+        before=self.state()
+        old_trades,old_attempts=(value for _,value in snapshots)
+        self.o.commit_selection(self.p,old_trades,old_attempts,{'state':'READONLY_FIXTURE'})
+        expected=[tuple('STOPPED'if i==2 and row[0]==old_digest else v
+                        for i,v in enumerate(row))for row in before['runs']]
+        self.assertEqual(self.state(),dict(before,runs=expected))
+        self.assertEqual([R._logical_database(path,os.getuid())for path,_ in snapshots],
+                         [value for _,value in snapshots])
+        self.assertEqual(dict(self.events)['SQL_COMMITTED']['authorized_changed_cells'],1)
+
+    def assert_deferred_commit_stays_inspect_only(self,before):
+        intent=self.o.SELECTION.read_bytes()
+        self.assertEqual(json.loads(intent)['phase'],'SELECTION_COMMIT_INTENT')
+        self.assertEqual(self.o.CONFIG.read_bytes(),self.p['previous'][self.o.CONFIG])
+        with self.assertRaisesRegex(RuntimeError,'PREIMAGE_CHANGED_INSPECT'):
+            self.commit()
+        self.assertEqual(self.o.SELECTION.read_bytes(),intent)
+        self.assertEqual(self.state(),before)
+        self.assertFalse(any(q.startswith('UPDATE ')for q in self.trace))
+        self.assertNotIn('SQL_COMMITTED',dict(self.events))
+
+    def finish_with_isolated_actuators(self):
+        self.p['held']={'transition_fd':-1}
+        self.p['newrec']={'expires_at':self.candidate.expiry}
+        self.p['oldrec']={'run_id':self.m['old_run_id']}
+        self.p['D']['selection_lock']=lambda _:contextlib.nullcontext()
+        with patch.object(self.o,'held_old_management'), \
+             patch.object(self.o,'old_flat'), \
+             patch.object(self.o,'venue_flat',return_value={'state':'READONLY_FIXTURE'}), \
+             patch.object(R,'_quiet'), \
+             patch.object(self.o,'existing_lock',return_value=contextlib.nullcontext()), \
+             patch.object(self.o,'command') as command:
+            try:
+                return self.o.finish_after_post(self.p,-1)
+            finally:
+                command.assert_called_once_with(
+                    ['/usr/bin/systemctl','stop','qf-native-'+self.m['old_run_id']+'.service'],120)
+
+    def assert_failed_post_stops_without_restart(self,before,error_type):
+        self.assert_deferred_commit_stays_inspect_only(before)
+        self.assertEqual(dict(self.events)['FAILED_POST_INSPECT_ONLY'],{
+            'error_type':error_type,'old_child_stop_requested':True,
+            'commit_requested':True,'start_fence_marker_present':True,'old_parent_auto_restart':False,
+        })
+
     def test_pending_order_intent_leaves_sql_and_original_records_untouched(self):
         from executor.account_gate_v1 import HELD
-        with sqlite3.connect(self.o.ROOT/'consumer.sqlite3')as c:
+        with self.consumer.connect()as c:
             c.execute('INSERT INTO account_gate_intents VALUES(?,?)',('account',HELD[0]))
         before=self.state()
-        with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.commit()
-        self.assertEqual(self.state(),before);self.assertNotIn('SQL_COMMITTED',dict(self.events))
+        with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):
+            self.finish_with_isolated_actuators()
+        self.assert_failed_post_stops_without_restart(before,'RuntimeError')
+
+    def test_withdrawn_admission_aborts_before_retiring_the_old_run(self):
+        self.admission_receipt.unlink()
+        before=self.state()
+        with self.assertRaisesRegex(ContractError,'live_first_entry_admission_required'):
+            self.finish_with_isolated_actuators()
+        self.assert_failed_post_stops_without_restart(before,'LiveEntryReceiptPending')
 
     def test_crash_after_sql_requires_inspection_without_second_sql_or_order_write(self):
         original=self.o.publish

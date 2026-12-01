@@ -1,8 +1,8 @@
 """Original selection/CAS with real files/SQLite; host and venue are isolated seams."""
 from contextlib import ExitStack, nullcontext
-from copy import deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
+from functools import partialmethod
 import json
 import base64
 import os
@@ -80,28 +80,38 @@ class ForecastDeclaration(unittest.TestCase):
 
 class FailedUninitializedSelection(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name).resolve(); self.db = self.root/'consumer.sqlite3'
-        self.old, self.new = 'a'*64, 'b'*64
+        from test_freqtrade_consumer import IntakeFixture
+        from test_live_first_entry_v1 import LiveFirstPreparation, install_holdout_receipt
+
+        signed = LiveFirstPreparation()
+        self.addCleanup(signed.doCleanups)
+        signed.setUp()
+        self.c = signed.consumer
+        self.root, self.db = self.c.directory, self.c.db
+        profile = json.loads(signed.profile.read_bytes())
+        profile.update(account_id='same', source_commit='c'*40, account_policy=dynamic_policy(
+            algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60))
+        signed.profile.write_bytes(canonical(profile))
+        source = b'class DiagnosticStrategy:\n    trade_horizon = 60\n'
+        with patch.object(IntakeFixture, 'add', partialmethod(IntakeFixture.add, strategy=source)):
+            self.new, files = signed.package()
+        self.receipt, _ = install_holdout_receipt(self.c, self.new, signed.profile, files, signed.now, signed.expiry)
+        self.following = self.c._authoritative(signed.prepare(self.new))
+        self.old = 'a'*64
         self.record = dict(mode='LIVE', account_execution_role='ORIGINAL_STRATEGY', package_sha256=self.old,
-                           run_id='live-old', account_gate_scope=dict(environment='LIVE', exchange='binance',
-                           account_id='same', source_commit='c'*40, package_sha256=self.old, run_id='live-old',
-                           account_policy=dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)))
-        self.following = dict(deepcopy(self.record), package_sha256=self.new, run_id='live-new')
-        self.following['account_gate_scope'].update(package_sha256=self.new, run_id='live-new')
-        db, root = self.db, self.root
-        class Consumer:
-            directory = root
-            def connect(self):return sqlite3.connect(db)
-            def _authoritative(self, value):return value
-        self.c = Consumer()
+                           run_id='live-old', account_gate_scope=dict(self.following['account_gate_scope'],
+                           package_sha256=self.old, run_id='live-old'))
         with self.c.connect() as c:
-            c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, status TEXT, record BLOB)')
-            for r,status in ((self.record,'UNVERIFIED'), (self.following,'PREPARED')):
-                c.execute('INSERT INTO runs VALUES(?,?,?)', (r['package_sha256'],status,canonical(r)))
-            c.execute('CREATE TABLE order_events(run_id TEXT, body TEXT)')
+            c.execute('INSERT INTO runs VALUES(?,?,?,?,?)', (self.old, self.record['run_id'], 'UNVERIFIED',
+                      signed.now.isoformat(), canonical(self.record)))
             c.execute('CREATE TABLE account_gate_intents(scope TEXT, state TEXT, body TEXT)')
             c.execute('CREATE TABLE retained(value BLOB)'); c.execute('INSERT INTO retained VALUES(?)', (b'unchanged account/failed denominator',))
+        # The failed predecessor predates this fixture's signed archive. Its retained record is still authoritative.
+        check_prepared = self.c._check_prepared
+        def check_input(record):
+            if record['package_sha256'] != self.old:
+                check_prepared(record)
+        self.c._check_prepared = check_input
         self.base = self.root/self.old
         (self.base/'control').mkdir(parents=True); (self.base/'state').mkdir()
         (self.root/'single_bot.lock').write_bytes(b'original lock')
@@ -128,7 +138,8 @@ class FailedUninitializedSelection(unittest.TestCase):
             credentials_identity={}), gate=NS(scope='same', tx=self.c.connect), reader_factory=Mock(return_value=self.reader))
         self.next_supervisor = NS(plan=Mock(return_value={'plan_sha256':'e'*64}))
         stack = ExitStack(); self.addCleanup(stack.close)
-        for target,value in ((N,'CONFIG'),):stack.enter_context(patch.object(target,value,self.cfg))
+        stack.enter_context(patch.object(N,'CONFIG',self.cfg))
+        stack.enter_context(patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'))
         stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
         self.quiet = stack.enter_context(patch.object(R,'_quiet',return_value={'uid_empty':True}))
         self.candidate = stack.enter_context(patch.object(T,'_candidate',return_value=self.following))
@@ -151,15 +162,37 @@ class FailedUninitializedSelection(unittest.TestCase):
         if not selected:self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
 
     def test_real_sql_config_selection_preserves_old_attempt_fault_and_account(self):
-        record,cfg = self.call()
+        real_check = self.c.check_live_selection
+        def check_at_commit(digest, *, predecessor, connection):
+            self.assertEqual((digest, predecessor), (self.new, self.old))
+            self.assertTrue(connection.in_transaction)
+            self.assertEqual(connection.execute('SELECT status FROM runs WHERE digest=?', (predecessor,)).fetchone(),
+                             ('UNVERIFIED',))
+            return real_check(digest, predecessor=predecessor, connection=connection)
+        with patch.object(self.c, 'check_live_selection', side_effect=check_at_commit) as selection:
+            record,cfg = self.call()
+        selection.assert_called_once()
         self.assertEqual(record,self.following); self.assertEqual(cfg['commission_source'],{'preserve':True})
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],self.new)
         event=json.loads(T.transition_path(self.root).read_bytes())
         self.assertEqual(event['phase'],'SELECTED'); self.assertEqual(event['reason'],'FAILED_UNINITIALIZED_START')
+        self.assertEqual(event['live_entry_admission_sha256'], sha256(canonical(self.following['live_entry_admission'])))
         raw=Path(event['venue_original']['path']).read_bytes()
         self.assertEqual(sha256(raw),event['venue_original']['sha256'])
         self.sync.assert_called_once_with(self.c,self.new)
         self.assert_retained(selected=True)
+
+    def test_withdrawn_admission_keeps_both_runs_and_failed_start_originals(self):
+        with self.c.connect() as c:
+            before = c.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        self.receipt.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
+            self.call()
+        self.assertFalse(T.transition_path(self.root).exists())
+        self.sync.assert_not_called()
+        self.assert_retained()
+        with self.c.connect() as c:
+            self.assertEqual(c.execute('SELECT * FROM runs ORDER BY digest').fetchall(), before)
 
     def test_any_existing_native_fact_or_sidecar_keeps_failed_slot(self):
         for name in ('loaded_runtime.json','trades.live.sqlite','trades.live.sqlite-wal',
@@ -173,12 +206,9 @@ class FailedUninitializedSelection(unittest.TestCase):
     def initialized_journal(self):
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.account_native_client import WorkerPermit
-        for r in (self.record,self.following):
-            r['account_gate_scope'].update(entry_mode='STRATEGY',
-                live_enabled=True,adapter_status='LIVE_NATIVE_SHARED_BRIDGE_V1',signal_ttl_seconds=60)
         with self.c.connect()as c:
-            for r in (self.record,self.following):
-                c.execute('UPDATE runs SET record=? WHERE digest=?',(canonical(r),r['package_sha256']))
+            c.execute('UPDATE runs SET run_id=?, record=? WHERE digest=?',
+                      (self.record['run_id'],canonical(self.record),self.old))
         guard=EntryGuard(self.record,self.base/'control/entry_gate.json',self.base/'state')
         WorkerPermit(self.record,guard,control_owner=os.getuid())
         os.chown(guard.db,self.limits.uid,self.limits.uid)
@@ -261,13 +291,12 @@ class FailedUninitializedSelection(unittest.TestCase):
         target.parent.mkdir(parents=True);self.addCleanup(shutil.rmtree,root)
         shutil.copytree(self.root,target)
         self.root=target;self.db=target/'consumer.sqlite3';self.c.directory=target
-        self.c.connect=lambda:sqlite3.connect(self.db)
+        self.c.db=self.db
         self.base=target/self.old;self.attempt=self.base/'control/native_current_start_attempt.json'
         self.fault=self.base/'control/native_supervisor_fault.json';self.cfg=target/'runtime.json'
         N.CONFIG=self.cfg
         self.record.update(run_id='live-'+'a'*32,loaded_runtime='UNKNOWN')
-        self.following.update(run_id='live-'+'b'*32,loaded_runtime='UNKNOWN')
-        for r in(self.record,self.following):r['account_gate_scope']['run_id']=r['run_id']
+        self.record['account_gate_scope']['run_id']=self.record['run_id']
         self.proof.update(run_id=self.record['run_id'],package_sha256=self.old,uid=self.limits.uid,live=True)
         self.before_attempt=N._json(dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=self.record['run_id'],
             package_sha256=self.old,plan_sha256=self.proof['plan_sha256'],preflight_sha256=sha256(N._json(self.proof))))
@@ -352,7 +381,9 @@ class FailedUninitializedSelection(unittest.TestCase):
         self.reader.snapshot.assert_not_called()
 
     def test_repair_cannot_migrate_account_policy_or_arming_source(self):
-        self.following['account_gate_scope']['source_commit']='f'*40
+        self.record['account_gate_scope']['source_commit']='f'*40
+        with self.c.connect() as c:
+            c.execute('UPDATE runs SET record=? WHERE digest=?',(canonical(self.record),self.old))
         with self.assertRaisesRegex(ContractError,'account_policy_changed'):self.call()
         self.prepare.assert_not_called();self.assert_retained()
 
@@ -365,6 +396,7 @@ class FailedUninitializedSelection(unittest.TestCase):
             with self.assertRaises(OSError):self.call()
         self.assert_retained(selected=True)
         self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
+        self.receipt.unlink()  # Recovery must use the admission pinned by the committed transaction.
         T.finish_committed_selection(self.c)
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],self.new)
         self.assertEqual(self.reader.snapshot.call_count,1)

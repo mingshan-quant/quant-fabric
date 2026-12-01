@@ -253,14 +253,21 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
     """Freeze UTC day baseline/peak; include remaining fees/funding/unrealized."""
     now = now or datetime.now(timezone.utc)
     if binding.get('mode')=='LIVE':
+        from executor.execution_environment import entry_deadline
+
+        deadline = entry_deadline(binding)
+        eligible = now < deadline
+        observed_until = now + timedelta(seconds=15)
+        if eligible:
+            observed_until = min(observed_until, deadline)
         # The same observer replaces these unknowns with the independently
         # fetched venue source before committing any usable entry control.
         return {'schema_version':1,'package_sha256':binding['package_sha256'],'run_id':binding['run_id'],
             'observed_at':now.isoformat().replace('+00:00','Z'),
-            'valid_until':(now+timedelta(seconds=15)).isoformat().replace('+00:00','Z'),
+            'valid_until':observed_until.isoformat().replace('+00:00','Z'),
             'risk_date':now.date().isoformat(),'equity':'UNKNOWN','day_start_equity':'UNKNOWN','peak_equity':'UNKNOWN',
             'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
-            'new_entries_allowed':False,'live_candidate_entry_eligible':utc(binding['expires_at'])>now,'snapshot_sha256':snapshot['snapshot_sha256'],
+            'new_entries_allowed':False,'live_candidate_entry_eligible':eligible,'snapshot_sha256':snapshot['snapshot_sha256'],
             'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
     from executor.position_policy import is_dynamic,LEGACY_POLICY
     dynamic=is_dynamic(binding)

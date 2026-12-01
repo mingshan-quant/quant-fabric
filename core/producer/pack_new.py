@@ -451,7 +451,7 @@ def _prepare_shadow_signing(path, proposed, deadline, provider):
 def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
                    files, signer, outbox_metadata=None, prepare=None,
                    before_outbox=None, recorded=None, legacy=False, not_after=None,
-                   shadow_provider=None, require_prospective=False, recover_only=False):
+                   shadow_provider=None, require_prospective=False, recover_only=False, before_sign=None, report_expired_recovery=False):
     """Publish four frozen files through the original pack/capacity transaction.
 
     No research qualification or transport occurs here. Callbacks keep the old
@@ -545,6 +545,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                     manifest,shadow_arm=_prepare_shadow_signing(shadow_path,manifest,deadline,shadow_provider)
                     if shadow_arm is None:
                         return {'status':'WAIT_SHADOW','package_id':package_id}
+                if before_sign is not None:
+                    before_sign(datetime.now(timezone.utc))
                 manifest['signature']=signer.sign(C.canonical_bytes(manifest)).hex()
                 if capacity is not False:
                     memory=io.BytesIO()
@@ -582,6 +584,10 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 if any(z.read(name)!=(pdir/name).read_bytes()for name in FILES+('manifest.json',)):
                     raise ValueError('existing_archive_changed')
             S.sync_file(archive)
+            expired = (report_expired_recovery and recover_only
+                       and datetime.now(timezone.utc) >= datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00')))
+            if expired and not outpath.exists():
+                return {'status':'SIGNED_EXPIRED_NOT_QUEUED','package_id':package_id}
             if before_outbox is not None:
                 if shadow_arm is None:before_outbox(pdir,manifest,mh)
                 else:before_outbox(pdir,manifest,mh,shadow_arm=shadow_arm)
@@ -598,7 +604,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 raise ValueError('native_h9_original_outbox_inspect_required')
             S.sync_file(outpath)
             if recorded is not None:recorded(row,pdir)
-            return S.load(outpath)
+            result = S.load(outpath)
+            return dict(result, signed_expired=True) if expired else result
 
 
 def package(root, item, param, signer=None):

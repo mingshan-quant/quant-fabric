@@ -139,6 +139,19 @@ except ValueError as e:print(json.dumps(str(e)))
 else:raise AssertionError('invalid installed source accepted')
 """), error)
 
+    def test_registered_return_preparation_uses_only_installed_sources(self):
+        result = self.isolated("""
+from importlib.util import find_spec
+from producer import node_runtime_v1 as N
+N._local_source_contract(r)
+names = ('producer.generated_return_probe', 'generated_return_package', 'generated_return_replay', 'generated_return_risk')
+for name in names:
+    path = pathlib.Path(find_spec(name).origin).resolve()
+    assert path == r/'producer'/(name.split('.')[-1]+'.py')
+print(json.dumps({'modules':len(names)}))
+""")
+        self.assertEqual(result, {'modules': 4})
+
     def test_missing_dynamic_backend_cannot_fall_back_to_repository(self):
         self.refusal("(r/'producer/paired_backtest.py').unlink()\n", 'local_source_extra_or_missing_files')
 
