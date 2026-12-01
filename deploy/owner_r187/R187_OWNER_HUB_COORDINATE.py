@@ -375,15 +375,21 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
-                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
-         'OLD_RELEASE_SOURCE_CHANGED')
-    old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
+    previous_selection = None
+    if cfg.get('preflight',{}).get('schema') == 'native_live_maintenance_ft11_v1':
+        old, _, previous_selection = g['predecessor_runtime'](D['N'], consumer, cfg, oldrec, old_manifest,
+                                                              old_profile, deployment, switch)
+        g['check_prior_selection'](previous[g['SELECTION']], m['old_package_sha256'], previous_selection)
+    else:
+        need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                             old_manifest,old_profile,oldrec.get('native_profile_sha256')),
+             'OLD_RELEASE_SOURCE_CHANGED')
+        old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,old=old,oldbase=oldbase,
         oldrec=oldrec,oldscope=oldscope,previous=previous,before_post=True,before_post_meta_sha256=meta_pin,
         post_possible=not current or fee is not None,api_adoption_requested=not current or fee is not None,
-        entry_closed_at=hold['atUTC'],
+        entry_closed_at=hold['atUTC'],previous_selection=previous_selection,
         before_post_hold_receipt=originals['BEFORE_POST_PARENT_HELD.json'])
     need(g['read'](work/'CUTOVER_IN_PROGRESS')==g['marker_bytes'](p0),'ORIGINAL_START_MARKER_CHANGED')
     p0['start_fence_marker_bytes']=g['marker_bytes'](p0)

@@ -950,6 +950,55 @@ class NativeSupervisor:
                 _need(changed==1,'engine_upgrade_starting_CAS_changed')
             return result
 
+    def check_loaded_process(self, record, loaded):
+        """Check the worker heartbeat, image and live process without publishing a gate."""
+        base = self.consumer.directory/record["package_sha256"]
+        heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
+        profile = (self.limits.execution_profile if self.maintenance is not None
+                   else record.get('execution_profile'))
+        runtime_version = profile['engine']['freqtrade_version'] if self.maintenance is not None else record.get(
+            'freqtrade_version_required','2026.9')
+        _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
+              "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == runtime_version
+              and loaded.get("live_maintenance_sha256") == self.maintenance
+              and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
+              and heartbeat.get("run_id") == record["run_id"]
+              and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
+              and 0 <= (datetime.now(timezone.utc)-utc(heartbeat["at"])).total_seconds() <= 30,
+              "native_loaded_or_heartbeat_not_fresh_bound")
+        # The untrusted inner PID must map to a currently live host process
+        # in this exact unit, with the prepared venv/bootstrap command.
+        expected = "/system.slice/qf-native-"+record["run_id"]+".service"
+        pids = Path("/sys/fs/cgroup/pids"+expected+"/cgroup.procs").read_text().split()
+        _need(0 < len(pids) <= self.limits.pids, "native_live_pid_set_bound")
+        alive = False
+        for pid in pids:
+            _need(pid.isdigit(), "native_kernel_pid_shape")
+            try:
+                status = dict(line.split(":", 1) for line in Path("/proc/"+pid+"/status").read_text().splitlines() if ":" in line)
+                cmd = Path("/proc/"+pid+"/cmdline").read_bytes().rstrip(b"\0").split(b"\0")
+                matches = (cmd == [self.limits.python_entry.encode(), b"-B", b"/input/qf_runtime_bootstrap.py"]
+                          and int(status["NSpid"].split()[-1]) == heartbeat["pid"]
+                          and _same_birth(loaded, heartbeat, Path("/proc/"+pid+"/stat").read_text())
+                          and [int(x) for x in status["Uid"].split()] == [self.limits.uid]*4
+                          and int(status["CapEff"].strip(), 16) == 0
+                          and status["NoNewPrivs"].strip() == "1"
+                          and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
+                if matches and profile is not None:
+                    _check_process_engine(pid,profile)
+                    engine=profile['engine']
+                    profile_pin = (sha256(canonical(profile)) if self.maintenance is not None
+                                   else record['execution_profile_sha256'])
+                    _need(loaded.get('execution_profile_sha256')==profile_pin
+                          and loaded.get('engine_image')==engine['image'] and loaded.get('engine_platform')==engine['platform']
+                          and loaded.get('python_entry_sha256')==engine['python_entry_sha256']
+                          and loaded.get('sdk_sha256')==engine['sdk_sha256'],'native_actual_loaded_engine_not_bound')
+                alive |= matches
+            except (OSError, KeyError, ValueError):
+                continue
+        _need(alive, "native_actual_bootstrap_process_not_alive")
+        return heartbeat
+
     def observe_once(self, record, *, quote_source=public_quotes, collector=collect_native,
                      controller=risk_control):
         """No unbounded JSON read; a fresh file alone cannot sign RUNNING."""
@@ -985,50 +1034,7 @@ class NativeSupervisor:
                     _need(loaded.get('runtime_current_commission_v1') is True,
                           'native_loaded_current_commission_reader_missing')
             stage = "heartbeat_receipt_read"
-            heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
-            profile = (self.limits.execution_profile if self.maintenance is not None
-                       else record.get('execution_profile'))
-            runtime_version = profile['engine']['freqtrade_version'] if self.maintenance is not None else record.get(
-                'freqtrade_version_required','2026.9')
-            _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
-                  "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == runtime_version
-                  and loaded.get("live_maintenance_sha256") == self.maintenance
-                  and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
-                  and heartbeat.get("run_id") == record["run_id"]
-                  and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
-                  and 0 <= (datetime.now(timezone.utc)-utc(heartbeat["at"])).total_seconds() <= 30,
-                  "native_loaded_or_heartbeat_not_fresh_bound")
-            # The untrusted inner PID must map to a currently live host process
-            # in this exact unit, with the prepared venv/bootstrap command.
-            expected = "/system.slice/qf-native-"+record["run_id"]+".service"
-            pids = Path("/sys/fs/cgroup/pids"+expected+"/cgroup.procs").read_text().split()
-            _need(0 < len(pids) <= self.limits.pids, "native_live_pid_set_bound")
-            alive = False
-            for pid in pids:
-                _need(pid.isdigit(), "native_kernel_pid_shape")
-                try:
-                    status = dict(line.split(":", 1) for line in Path("/proc/"+pid+"/status").read_text().splitlines() if ":" in line)
-                    cmd = Path("/proc/"+pid+"/cmdline").read_bytes().rstrip(b"\0").split(b"\0")
-                    matches = (cmd == [self.limits.python_entry.encode(), b"-B", b"/input/qf_runtime_bootstrap.py"]
-                              and int(status["NSpid"].split()[-1]) == heartbeat["pid"]
-                              and _same_birth(loaded, heartbeat, Path("/proc/"+pid+"/stat").read_text())
-                              and [int(x) for x in status["Uid"].split()] == [self.limits.uid]*4
-                              and int(status["CapEff"].strip(), 16) == 0
-                              and status["NoNewPrivs"].strip() == "1"
-                              and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
-                    if matches and profile is not None:
-                        _check_process_engine(pid,profile)
-                        engine=profile['engine']
-                        profile_pin = (sha256(canonical(profile)) if self.maintenance is not None
-                                       else record['execution_profile_sha256'])
-                        _need(loaded.get('execution_profile_sha256')==profile_pin
-                              and loaded.get('engine_image')==engine['image'] and loaded.get('engine_platform')==engine['platform']
-                              and loaded.get('python_entry_sha256')==engine['python_entry_sha256']
-                              and loaded.get('sdk_sha256')==engine['sdk_sha256'],'native_actual_loaded_engine_not_bound')
-                    alive |= matches
-                except (OSError, KeyError, ValueError):
-                    continue
-            _need(alive, "native_actual_bootstrap_process_not_alive")
+            self.check_loaded_process(record, loaded)
             stage = "native_sqlite_read"
             snapshot = collector(base/"state", record)
             snapshot_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
