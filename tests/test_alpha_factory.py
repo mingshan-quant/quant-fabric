@@ -285,14 +285,34 @@ def test_relabelled_books_match_stable_sorts_with_tied_cutoffs_and_missing_score
             np.testing.assert_array_equal(old, new)
 
 
+def test_shared_draw_order_matches_scalar_relabelling_for_distinct_masks():
+    scores = np.array([[2., -0., 2., 1.], [3., 2., 1., 0.], [-0., 0., 4., 2.]])
+    masks = (np.ones_like(scores, dtype=bool),
+             np.array([[False, True, True, False], [False] * 4, [True, False, True, True]]))
+    rows = np.array([1, 3, 6])
+    keys = A._Keys((8, 4), rows, 42)
+    rng = np.random.default_rng(42)
+    raw = np.array([rng.random((8, 4))[rows] for _ in range(7)])
+    orders = np.concatenate([keys.get(0, 3), keys.get(3, 7)])
+    for valid in masks:
+        expected = np.full(raw.shape, np.nan)
+        for d, draw in enumerate(raw):
+            for p, eligible in enumerate(valid):
+                columns = np.flatnonzero(eligible)
+                expected[d, p, columns] = scores[p, columns[np.argsort(draw[p, columns])]]
+        result = A._relabel(scores, valid, orders, ordered=True)
+        assert result.tobytes() == expected.tobytes()
+
+
 def test_partial_null_bound_survives_vectorized_evaluation_and_serialization():
     maxima = np.array([11.0] * 11 + [np.nan] * 19 + [0.0] * 9)
     keys = mock.Mock()
     keys.get.side_effect = lambda lo, hi: np.arange(lo, hi)[:, None, None]
     book = mock.Mock()
 
-    def run(_signal, ranks, *, null_cutoffs):
-        values = maxima[ranks[:, 0, 0]]
+    def run(_signal, draw_ids, *, null_cutoffs, ordered):
+        assert ordered
+        values = maxima[draw_ids[:, 0, 0]]
         return dict(net=values, incomplete=np.isnan(values), periods=np.ones(len(values)))
 
     book.run.side_effect = run
