@@ -15,56 +15,116 @@ def write(path, text):
     path.write_text(text)
 
 
+def kinds(result, path):
+    return {g["line"]: g["kind"] for g in result["gates"] if g["file"] == path}
+
+
 class RepositoryGates(unittest.TestCase):
     def test_counts_branches_not_comments_tests_or_plain_mentions(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             write(root / "executor/a.py", "\n".join([
                 "if v == '2026.10':",
-                "need(v in ('2026.9', '2026.10'), 'x')",
+                "    need(v in ('2026.9', '2026.10'), 'x')",
                 "ok = '2026.11' != v",
                 "# if v == '2026.10': comment only",
                 "doc = 'Freqtrade 2026.10 returns early'",
                 "MAP = {'2026.10': A, '2026.11': B}",
             ]))
             write(root / "tests/test_a.py", "assert v == '2026.10'\n")
-            write(root / "producer/b.py", "accepted = ('2026.9', '2026.10', '2026.11') if m else ()\n")
+            write(root / "producer/b.py",
+                  "accepted = ('2026.9', '2026.10', '2026.11') if m else ('2026.9',)\n"
+                  "if version not in accepted:\n    raise E\n")
             r = E.repository_gates(root, "2026.11")
-            lines = [(g["file"], g["line"]) for g in r["gates"]]
-            # Line 6 is an acceptance map; the acceptance tuple in b.py gates via `in accepted`.
-            self.assertEqual(lines, [("executor/a.py", 1), ("executor/a.py", 2),
-                                     ("executor/a.py", 3), ("executor/a.py", 6),
-                                     ("producer/b.py", 1)])
+            self.assertEqual(kinds(r, "executor/a.py"),
+                             {1: "compare", 2: "compare", 3: "compare", 6: "collection"})
+            self.assertEqual(kinds(r, "producer/b.py"), {1: "collection", 2: "membership_indirect"})
+            self.assertFalse(any(g["file"].startswith("tests/") for g in r["gates"]))
             self.assertEqual(r["files"], 2)
-            self.assertEqual(r["open_for_new"], 2)  # lines 1 and 2 never name 2026.11
+            # Lines 1 and 2 never name the target; line 3 names it and still rejects it,
+            # so mentions_target is not acceptance.
+            self.assertEqual(r["candidates_without_target_literal"], 2)
+            line3 = next(g for g in r["gates"] if g["file"] == "executor/a.py" and g["line"] == 3)
+            self.assertTrue(line3["mentions_target"])
+
+    def test_future_year_multiline_collection_and_indirect_membership(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            write(root / "executor/c.py", "\n".join([
+                "if v == '2027.1':",
+                "    pass",
+                "ACCEPTED = (",
+                "    '2026.10',",
+                "    '2026.11',",
+                ")",
+                "if v not in ACCEPTED:",
+                "    raise E",
+                "def f(r):",
+                "    return r.get('freqtrade_version_required', '2026.9')",
+            ]))
+            r = E.repository_gates(root, "2027.1")
+            self.assertEqual(kinds(r, "executor/c.py"),
+                             {1: "compare", 3: "collection", 7: "membership_indirect",
+                              10: "unclassified"})
+            self.assertEqual(r["branch_lines"], 3)
+            self.assertEqual(r["candidates_without_target_literal"], 2)
+
+    def test_config_candidates_and_unparsed_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            write(root / "deploy/x.json", r'{"freqtrade_version": "2026.10", "certifi": "2026.10.19",'
+                  r' "nested": "{\"version\":\"2026.9\"}"}' + "\n")
+            write(root / "tools/broken.py", "if v == '2026.10'\n")
+            r = E.repository_gates(root, "2026.11")
+            self.assertEqual([c["versions"] for c in r["config_candidates"]], [["2026.10", "2026.9"]])
+            self.assertEqual([u["file"] for u in r["scope"]["unparsed"]], ["tools/broken.py"])
+            self.assertTrue(r["scope"]["not_covered"])
 
     def test_main_repository_inventory_runs_and_is_nonempty(self):
         r = E.repository_gates(ROOT, "2026.11")
         self.assertGreater(r["branch_lines"], 0)
+        self.assertEqual(r["scope"]["unparsed"], [])
         self.assertTrue(any(g["file"] == "executor/intake_v1.py" for g in r["gates"]))
+        self.assertIn("membership_indirect", r["by_kind"])  # freqtrade_bootstrap `accepted`
 
 
 class UpstreamSurface(unittest.TestCase):
-    def test_reports_changed_pins_unpinned_callee_and_major_moves(self):
+    def _trees(self, d, extra_old=None):
+        old, new = Path(d, "old"), Path(d, "new")
+        for tree, body, util, req in (
+                (old, "x = 1\n", "def p(): return round(v, 14)\n",
+                 "ccxt==4.5.90\npython-dateutil==2.9.0.post0\nnumpy==2.5.4\n"),
+                (new, "x = 2\n", "def p(): return v\n",
+                 "ccxt==4.5.94\npython-dateutil==4.0.0\nnumpy==2.5.4\n")):
+            write(tree / "freqtrade/freqtradebot.py", "same\n")
+            write(tree / "freqtrade/persistence/trade_model.py", body)
+            write(tree / "freqtrade/exchange/exchange_utils.py", util)
+            write(tree / "requirements.txt", req)
+        write(old / "requirements-freqai.txt", "-r requirements.txt\nlightgbm==4.6.0\n")
+        write(new / "requirements-freqai.txt", "-r requirements.txt\nlightgbm==5.0.0\n")
+        if extra_old:
+            write(old / extra_old, "scikit-learn==1.8.0\n")
+        return old, new
+
+    def test_reports_changed_pins_unpinned_callee_all_requirement_files_and_unknown(self):
         with tempfile.TemporaryDirectory() as d:
-            old, new = Path(d, "old"), Path(d, "new")
-            for tree, body, util, req in (
-                    (old, "x = 1\n", "def p(): return round(v, 14)\n",
-                     "ccxt==4.5.90\npython-dateutil==2.9.0.post0\nnumpy==2.5.4\n"),
-                    (new, "x = 2\n", "def p(): return v\n",
-                     "ccxt==4.5.94\npython-dateutil==4.0.0\nnumpy==2.5.4\n")):
-                write(tree / "freqtrade/freqtradebot.py", "same\n")
-                write(tree / "freqtrade/persistence/trade_model.py", body)
-                write(tree / "freqtrade/exchange/exchange_utils.py", util)
-                write(tree / "requirements.txt", req)
+            old, new = self._trees(d, extra_old="requirements-hyperopt.txt")
             u = E.upstream_surface(old, new, ["freqtradebot.py", "persistence/trade_model.py",
                                               "wallets.py"])
             self.assertEqual(u["pinned_sdk"], {"freqtradebot.py": "same",
                                                "persistence/trade_model.py": "CHANGED",
-                                               "wallets.py": "MISSING"})
+                                               "wallets.py": "UNKNOWN"})
             self.assertEqual(u["unpinned_callees"]["exchange/exchange_utils.py"]["status"], "CHANGED")
-            self.assertEqual(u["major_moves"], ["python-dateutil"])
-            self.assertEqual([x["name"] for x in u["dependencies"]], ["ccxt", "python-dateutil"])
+            self.assertEqual(u["requirements_files"], {"requirements-freqai.txt": "CHANGED",
+                                                       "requirements-hyperopt.txt": "UNKNOWN",
+                                                       "requirements.txt": "CHANGED"})
+            self.assertEqual(u["major_moves"], ["lightgbm", "python-dateutil"])
+            self.assertEqual(u["unknown"], ["requirements-hyperopt.txt", "wallets.py"])
+
+    def test_tree_without_package_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                E.upstream_surface(Path(d, "nope"), Path(d, "nope2"), [])
 
     def test_pinned_set_read_from_account_native_client_without_import(self):
         pins = E._pinned_sdk_files(ROOT)
@@ -72,12 +132,17 @@ class UpstreamSurface(unittest.TestCase):
         self.assertIn("persistence/trade_model.py", pins)
         self.assertEqual(len(pins), 9)
 
-    def test_cli_emits_json(self):
-        out = subprocess.run([sys.executable, "-I", str(ROOT / "tools/engine_upgrade_inventory.py"),
-                              "--new", "2026.11"], capture_output=True, text=True, check=True)
+    def test_cli_emits_json_and_refuses_one_sided_source(self):
+        tool = str(ROOT / "tools/engine_upgrade_inventory.py")
+        out = subprocess.run([sys.executable, "-I", tool, "--new", "2026.11"],
+                             capture_output=True, text=True, check=True)
         data = json.loads(out.stdout)
-        self.assertEqual(data["schema"], "QF_ENGINE_UPGRADE_INVENTORY_V1")
-        self.assertNotIn("upstream", data)
+        self.assertEqual(data["schema"], "QF_ENGINE_UPGRADE_INVENTORY_V2")
+        self.assertEqual(data["upstream"], "NOT_REQUESTED")
+        one = subprocess.run([sys.executable, "-I", tool, "--old-src", "/tmp"],
+                             capture_output=True, text=True)
+        self.assertEqual(one.returncode, 2)
+        self.assertIn("must be given together", one.stderr)
 
 
 if __name__ == "__main__":

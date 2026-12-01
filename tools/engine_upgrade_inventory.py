@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""List what a Freqtrade engine upgrade must touch, before anyone rediscovers it.
+"""List candidate places a Freqtrade engine upgrade must touch, before anyone rediscovers them.
 
-Read-only. Two parts, both from originals:
+Read-only and heuristic: the output is a checklist of candidates, never a claim
+that a new engine is accepted. Two parts, both from originals:
 
-1. Repository gates: every non-test line that branches on an engine version
-   literal (``== '2026.10'``, ``in ('2026.9', '2026.10')`` ...). Each one is a
-   place where a new engine is rejected or silently routed to an old branch.
-2. Upstream surface (optional, needs two local Freqtrade source trees):
-   the pinned SDK files (``executor.account_native_client``) that changed,
-   other upstream files our executor calls into, and dependency pins whose
-   major version moved.
+1. Repository gates (Python AST, so comments are ignored and collections may
+   span lines): comparisons against an engine version literal, collections
+   (tuple/list/set/dict keys) holding version literals, and membership tests
+   against a name bound to such a collection. Other version literals (default
+   arguments, engine records) are listed as unclassified candidates. Quoted
+   version literals in non-Python configuration are listed as candidates.
+2. Upstream surface (optional, needs both Freqtrade source trees): pinned SDK
+   files (``executor.account_native_client``) that changed, unpinned upstream
+   files our executor calls into, and every requirements*.txt pin change, with
+   files missing on either side reported as UNKNOWN.
 
 Usage:
   python3 tools/engine_upgrade_inventory.py [--new 2026.11]
       [--old-src DIR --new-src DIR]
-Exit code 0 always; the JSON on stdout is the inventory.
 """
 import argparse
+import ast
 import hashlib
 import json
 import re
@@ -25,18 +29,46 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCAN = ("executor", "producer", "core", "runtime", "deploy", "tools")
-VERSION = r"2026\.(?:[1-9]|1[0-2])"
-LITERAL = re.compile(r"['\"](" + VERSION + r")['\"]")
-# A comparison or membership test against a quoted engine version.
-BRANCH = re.compile(
-    r"(?:==|!=)\s*['\"]" + VERSION + r"['\"]"
-    r"|['\"]" + VERSION + r"['\"]\s*(?:==|!=)"
-    r"|\bin\s*[\(\[\{][^\)\]\}]*['\"]" + VERSION + r"['\"]")
+CONFIG_SUFFIXES = (".json", ".toml", ".yaml", ".yml", ".sh", ".cfg", ".ini")
+# Freqtrade calendar versions: YYYY.M or YYYY.MM, any year.
+ENGINE = re.compile(r"20[0-9]{2}\.(?:1[0-2]|[1-9])")
+# Quoted, also inside JSON-encoded strings (\"2026.9\").
+QUOTED = re.compile(r"['\"](" + ENGINE.pattern + r")\\?['\"]")
 # Upstream modules reached through the bot/exchange objects but not hash-pinned.
 UNPINNED_CALLEES = {
     "price_to_precision": "exchange/exchange_utils.py",
     "amount_to_precision": "exchange/exchange_utils.py",
 }
+NOT_COVERED = [
+    "indirect version tests beyond a name bound to a literal collection in the same file",
+    "versions built at runtime (string formatting, arithmetic, values read from files)",
+    "unpinned transitive dependencies of the official images",
+    "image build profile actually used on each node (pass the matching requirements file)",
+]
+
+
+def _is_engine(node):
+    return isinstance(node, ast.Constant) and isinstance(node.value, str) \
+        and ENGINE.fullmatch(node.value) is not None
+
+
+def _collection_versions(node):
+    """Engine literals held directly by a tuple/list/set/dict (keys) inside node."""
+    found = set()
+    for sub in ast.walk(node):
+        items = sub.keys if isinstance(sub, ast.Dict) else \
+            sub.elts if isinstance(sub, (ast.Tuple, ast.List, ast.Set)) else ()
+        found.update(e.value for e in items if e is not None and _is_engine(e))
+    return found
+
+
+def _targets(node):
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    for t in targets:
+        if isinstance(t, ast.Name):
+            yield t.id
+        elif isinstance(t, ast.Attribute):
+            yield t.attr
 
 
 def _python_files(root):
@@ -49,76 +81,169 @@ def _python_files(root):
                     yield path
 
 
+def _config_files(root):
+    for top in SCAN:
+        base = root / top
+        if base.is_dir():
+            for path in sorted(base.rglob("*")):
+                parts = set(path.relative_to(root).parts)
+                if path.is_file() and path.suffix in CONFIG_SUFFIXES and not parts & {"tests"}:
+                    yield path
+
+
+def _scan_python(tree):
+    """Return {line: (kind, versions)} for one module; first classification wins."""
+    collections, hits, covered = {}, {}, set()
+
+    def cover(node):
+        covered.update(id(sub) for sub in ast.walk(node) if _is_engine(sub))
+
+    def add(line, kind, versions):
+        if line not in hits:
+            hits[line] = (kind, set(versions))
+        else:
+            hits[line][1].update(versions)
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            versions = _collection_versions(node.value)
+            if versions:
+                for name in _targets(node):
+                    collections[name] = versions
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Compare):
+            sides = [node.left, *node.comparators]
+            direct = {s.value for s in sides if _is_engine(s)}
+            held = set().union(*(_collection_versions(s) for s in sides
+                                 if isinstance(s, (ast.Tuple, ast.List, ast.Set, ast.Dict))))
+            named = set()
+            if any(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops):
+                for s in sides:
+                    name = s.id if isinstance(s, ast.Name) else \
+                        s.attr if isinstance(s, ast.Attribute) else None
+                    named |= collections.get(name, set())
+            if direct or held:
+                add(node.lineno, "compare", direct | held)
+                for side in sides:
+                    if _is_engine(side) or isinstance(side, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
+                        cover(side)
+            elif named:
+                add(node.lineno, "membership_indirect", named)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
+            versions = _collection_versions(node)
+            if versions:
+                add(node.lineno, "collection", versions)
+                items = node.keys if isinstance(node, ast.Dict) else node.elts
+                covered.update(id(e) for e in items if e is not None and _is_engine(e))
+    for node in ast.walk(tree):
+        if _is_engine(node) and id(node) not in covered:
+            add(node.lineno, "unclassified", {node.value})
+    return hits
+
+
 def repository_gates(root, new_version=None):
-    gates, files = [], {}
+    gates, unparsed, files, scanned = [], [], {}, 0
     for path in _python_files(root):
         rel = str(path.relative_to(root))
+        text = path.read_text(errors="replace")
+        scanned += 1
+        try:
+            tree = ast.parse(text)
+        except SyntaxError as exc:
+            unparsed.append(dict(file=rel, error=str(exc)))
+            continue
+        lines = text.splitlines()
+        for number, (kind, versions) in sorted(_scan_python(tree).items()):
+            gates.append(dict(file=rel, line=number, kind=kind, versions=sorted(versions),
+                              mentions_target=bool(new_version and new_version in versions),
+                              text=lines[number - 1].strip()[:200] if number <= len(lines) else ""))
+            if kind != "unclassified":
+                files[rel] = files.get(rel, 0) + 1
+    config = []
+    for path in _config_files(root):
+        rel = str(path.relative_to(root))
         for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
-            if line.lstrip().startswith("#"):
-                continue
-            versions = sorted(set(LITERAL.findall(line)))
-            # A comparison, or an acceptance list/map naming two or more engines.
-            if not (BRANCH.search(line) or len(versions) >= 2):
-                continue
-            gates.append(dict(file=rel, line=number, versions=versions,
-                              names_new=bool(new_version and new_version in versions),
-                              text=line.strip()[:200]))
-            files[rel] = files.get(rel, 0) + 1
-    return dict(branch_lines=len(gates), files=len(files),
-                per_file=dict(sorted(files.items(), key=lambda kv: (-kv[1], kv[0]))),
-                open_for_new=None if new_version is None else
-                sum(1 for g in gates if not g["names_new"]),
-                gates=gates)
+            versions = sorted(set(QUOTED.findall(line)))
+            if versions:
+                config.append(dict(file=rel, line=number, versions=versions, text=line.strip()[:200]))
+    branches = [g for g in gates if g["kind"] != "unclassified"]
+    kinds = {}
+    for g in gates:
+        kinds[g["kind"]] = kinds.get(g["kind"], 0) + 1
+    return dict(
+        scope=dict(directories=list(SCAN), python_files=scanned, unparsed=unparsed,
+                   config_suffixes=list(CONFIG_SUFFIXES), not_covered=NOT_COVERED),
+        branch_lines=len(branches), files=len(files), by_kind=kinds,
+        per_file=dict(sorted(files.items(), key=lambda kv: (-kv[1], kv[0]))),
+        # Lines that never name the target. Naming it is not acceptance either
+        # (``v != '2026.11'`` names it and still rejects it): both are review candidates.
+        candidates_without_target_literal=None if new_version is None else
+        sum(1 for g in branches if not g["mentions_target"]),
+        gates=gates, config_candidates=config)
 
 
 def _sha(path):
     try:
         return hashlib.sha256(path.read_bytes()).hexdigest()
-    except FileNotFoundError:
+    except (FileNotFoundError, IsADirectoryError):
         return None
+
+
+def _status(a, b):
+    return "UNKNOWN" if a is None or b is None else ("CHANGED" if a != b else "same")
 
 
 def _pins(text):
     pins = {}
     for line in text.splitlines():
-        match = re.match(r"\s*([A-Za-z0-9_.\-\[\]]+)\s*==\s*([^;\s]+)", line)
+        match = re.match(r"\s*([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?\s*==\s*([^;\s]+)", line)
         if match:
-            pins[match[1].split("[")[0].lower()] = match[2]
+            pins[match[1].lower()] = match[2]
     return pins
 
 
 def _major(version):
-    head = re.match(r"(\d+)", version)
+    head = re.match(r"(\d+)", version or "")
     return int(head[1]) if head else None
 
 
 def upstream_surface(old_src, new_src, pinned_files):
     old_src, new_src = Path(old_src), Path(new_src)
+    for tree in (old_src, new_src):
+        if not (tree / "freqtrade").is_dir():
+            raise ValueError("freqtrade_source_tree_required:" + str(tree))
     pkg_old, pkg_new = old_src / "freqtrade", new_src / "freqtrade"
-    pinned = {}
-    for rel in sorted(pinned_files):
-        a, b = _sha(pkg_old / rel), _sha(pkg_new / rel)
-        pinned[rel] = "MISSING" if a is None or b is None else ("CHANGED" if a != b else "same")
+    pinned = {rel: _status(_sha(pkg_old / rel), _sha(pkg_new / rel)) for rel in sorted(pinned_files)}
     unpinned = {}
     for call, rel in sorted(UNPINNED_CALLEES.items()):
-        a, b = _sha(pkg_old / rel), _sha(pkg_new / rel)
         if rel not in pinned_files:
-            unpinned.setdefault(rel, {"calls": [], "status": None})
-            unpinned[rel]["calls"].append(call)
-            unpinned[rel]["status"] = "MISSING" if a is None or b is None else (
-                "CHANGED" if a != b else "same")
-    deps = []
-    old_req, new_req = old_src / "requirements.txt", new_src / "requirements.txt"
-    if old_req.exists() and new_req.exists():
-        a, b = _pins(old_req.read_text()), _pins(new_req.read_text())
-        for name in sorted(set(a) | set(b)):
-            if a.get(name) != b.get(name):
-                ma, mb = _major(a.get(name) or ""), _major(b.get(name) or "")
-                deps.append(dict(name=name, old=a.get(name), new=b.get(name),
-                                 major_moved=ma is not None and mb is not None and ma != mb))
-    return dict(pinned_sdk=pinned, unpinned_callees=unpinned, dependencies=deps,
+            entry = unpinned.setdefault(rel, {"calls": [], "status": None})
+            entry["calls"].append(call)
+            entry["status"] = _status(_sha(pkg_old / rel), _sha(pkg_new / rel))
+    requirements, deps = {}, []
+    names = sorted({p.name for t in (old_src, new_src) for p in t.glob("requirements*.txt")})
+    for name in names:
+        a_path, b_path = old_src / name, new_src / name
+        if not (a_path.is_file() and b_path.is_file()):
+            requirements[name] = "UNKNOWN"
+            continue
+        a, b = _pins(a_path.read_text()), _pins(b_path.read_text())
+        changed = [n for n in sorted(set(a) | set(b)) if a.get(n) != b.get(n)]
+        requirements[name] = "CHANGED" if changed else "same"
+        for n in changed:
+            ma, mb = _major(a.get(n)), _major(b.get(n))
+            deps.append(dict(file=name, name=n, old=a.get(n), new=b.get(n),
+                             major_moved=ma is not None and mb is not None and ma != mb))
+    if not names:
+        requirements["requirements*.txt"] = "UNKNOWN"
+    return dict(pinned_sdk=pinned, unpinned_callees=unpinned, requirements_files=requirements,
+                dependencies=deps,
                 pinned_changed=sorted(k for k, v in pinned.items() if v == "CHANGED"),
-                major_moves=[d["name"] for d in deps if d["major_moved"]])
+                unknown=sorted([k for k, v in pinned.items() if v == "UNKNOWN"]
+                               + [k for k, v in unpinned.items() if v["status"] == "UNKNOWN"]
+                               + [k for k, v in requirements.items() if v == "UNKNOWN"]),
+                major_moves=sorted({d["name"] for d in deps if d["major_moved"]}))
 
 
 def _pinned_sdk_files(root):
@@ -136,11 +261,15 @@ def main(argv=None):
     p.add_argument("--old-src", help="Freqtrade source tree of the running engine")
     p.add_argument("--new-src", help="Freqtrade source tree of the new engine")
     a = p.parse_args(argv)
+    if bool(a.old_src) != bool(a.new_src):
+        p.error("--old-src and --new-src must be given together")
+    if a.new and not ENGINE.fullmatch(a.new):
+        p.error("--new must look like YYYY.M")
     root = Path(a.root)
-    out = dict(schema="QF_ENGINE_UPGRADE_INVENTORY_V1", new=a.new,
+    out = dict(schema="QF_ENGINE_UPGRADE_INVENTORY_V2", heuristic=True, new=a.new,
                repository=repository_gates(root, a.new))
-    if a.old_src and a.new_src:
-        out["upstream"] = upstream_surface(a.old_src, a.new_src, _pinned_sdk_files(root))
+    out["upstream"] = upstream_surface(a.old_src, a.new_src, _pinned_sdk_files(root)) \
+        if a.old_src else "NOT_REQUESTED"
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")
     return 0
