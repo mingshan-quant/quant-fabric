@@ -91,7 +91,8 @@ def _snapshot(account, analysis):
     with closing(sqlite3.connect(p.as_uri()+'?mode=ro',uri=True))as db:
         db.row_factory=sqlite3.Row;db.execute('PRAGMA query_only=ON')
         version=db.execute('PRAGMA data_version').fetchone()[0];db.execute('BEGIN')
-        logical=E._logical(*E._table_rows(db))
+        writer=E._verified_capture_writer(db, refs[0].get('forward_capture_writer'))
+        logical=E._logical(*E._table_rows(db),writer)
         E._need(logical==refs[0]['logical_sha256'],'prepare_db_changed')
         raw=db.serialize();db.execute('ROLLBACK')
         E._need(db.execute('PRAGMA data_version').fetchone()[0]==version,'prepare_db_changed')

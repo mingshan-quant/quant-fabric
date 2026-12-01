@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import base64, copy, gzip, hashlib, io, json, math, os, re
 from pathlib import Path
 import sqlite3
-from producer.paper_forward_comparison import ARMS, compare, _equity
+from producer.paper_forward_comparison import ARMS, compare, _equity, FORWARD_CAPTURE_WRITER_KEY, forward_capture_writer
 
 EXPERIMENT="FREQAI_R160_RIDGE_FORWARD_20261112"
 ORIGIN="8f36a12b78cc095dcc8d00add209075ff5f05a443915d4030e9cfdee03c57b03"
@@ -171,8 +171,24 @@ def _table_rows(db):
             [dict(r)for r in db.execute("SELECT * FROM orders ORDER BY rowid")])
 
 
-def _logical(rows, orders):
-    return hashlib.sha256(json.dumps([rows,orders],sort_keys=True,allow_nan=False,separators=(",",":")).encode()).hexdigest()
+def _logical(rows, orders, writer=None):
+    originals = [rows, orders]
+    if writer is not None:
+        originals.append(writer)
+    return hashlib.sha256(json.dumps(originals,sort_keys=True,allow_nan=False,separators=(",",":")).encode()).hexdigest()
+
+
+def _verified_capture_writer(db, expected):
+    if expected is None:
+        return None
+    try:
+        rows = db.execute('SELECT string_value FROM "KeyValueStore" WHERE key=? LIMIT 2',
+                          (FORWARD_CAPTURE_WRITER_KEY,)).fetchall()
+    except sqlite3.OperationalError:
+        raise MissingOriginal("forward_capture_writer_missing") from None
+    _need(rows, "forward_capture_writer_missing")
+    _need(len(rows) == 1 and rows[0][0] == expected, "forward_capture_writer_changed")
+    return rows[0][0]
 
 
 def _active_unchanged(record):
@@ -181,11 +197,12 @@ def _active_unchanged(record):
     with closing(sqlite3.connect(Path(ref["path"]).as_uri()+"?mode=ro",uri=True))as db:
         db.row_factory=sqlite3.Row;db.execute("PRAGMA query_only=ON")
         version=db.execute("PRAGMA data_version").fetchone()[0];db.execute("BEGIN")
-        _need(_logical(*_table_rows(db))==ref["logical_sha256"],"native_active_changed")
+        writer = _verified_capture_writer(db, ref.get("forward_capture_writer"))
+        _need(_logical(*_table_rows(db), writer)==ref["logical_sha256"],"native_active_changed")
         db.execute("ROLLBACK");_need(db.execute("PRAGMA data_version").fetchone()[0]==version,"native_active_changed")
 
 
-def _trades(account, pairs, since, observed, rates, refs):
+def _trades(account, pairs, since, observed, rates, refs, *, capture_writer=None):
     active=account.get("source_kind")=="ACTIVE_NATIVE_SQLITE"
     _need(active or account.get("source_kind")in(None,"FROZEN_NATIVE_SQLITE"),"native_source_kind")
     p=Path(account["active_db_path"]if active else account["snapshot_path"]).absolute()
@@ -202,6 +219,7 @@ def _trades(account, pairs, since, observed, rates, refs):
     with closing(sqlite3.connect(p.as_uri()+("?mode=ro"if active else"?mode=ro&immutable=1"),uri=True))as db:
         db.row_factory=sqlite3.Row;db.execute("PRAGMA query_only=ON")
         version=db.execute("PRAGMA data_version").fetchone()[0];db.execute("BEGIN")
+        writer = _verified_capture_writer(db, capture_writer)
         rows,orders=_table_rows(db)
         for record in rows:
             row=dict(record);total+=1;pair=row["pair"]
@@ -226,8 +244,10 @@ def _trades(account, pairs, since, observed, rates, refs):
         if active:
             db.execute("ROLLBACK")
             _need(db.execute("PRAGMA data_version").fetchone()[0]==version,"native_active_changed")
-            ref.update(logical_sha256=_logical(rows,orders),read_at=datetime.now(timezone.utc).isoformat(),
+            ref.update(logical_sha256=_logical(rows,orders,writer),read_at=datetime.now(timezone.utc).isoformat(),
                 trade_rows=len(rows),order_rows=len(orders))
+            if writer is not None:
+                ref["forward_capture_writer"] = writer
     if not active:_need(hashlib.sha256(p.read_bytes()).hexdigest()==digest,"native_snapshot_changed")
     return dict(closed_ids=closed,closed_net=net,open=opened,total=total,
                 trades=rows,orders=orders,source_ref=ref)
@@ -354,7 +374,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             _need(cfg["dry_run"]is True and cfg["timeframe"]=="1m"and account["pairs"]==pairs,"public_experiment_binding")
             _need(cfg["qf_freqai"]["trade_horizon"]==horizon and cfg["qf_freqai"].get("rule_baseline",False)==(arm==ARMS[1]),"original_rule_baseline_missing")
             _need(all(cfg[k]==v for k,v in budget.items())and _number(cfg["dry_run_wallet"])==_number(original["simulation_seed"]["equity"]),"comparable_risk_budget_missing")
-            records[arm]=_trades(account,pairs,first_trade_at,observed,rates,refs)
+            writer = forward_capture_writer(comparison_record, arm) if method.get("native_engine") == "2026.11" else None
+            records[arm]=_trades(account,pairs,first_trade_at,observed,rates,refs,capture_writer=writer)
         checks["raw_costs_and_risk_budget"]=True;model=records[ARMS[0]]
         metrics.update(completed_paper_rounds=len(model["closed_ids"]),all_native_trades=model["total"],closed_native_net=model["closed_net"])
         checks["sample_sufficient"]=len(model["closed_ids"])>=policy["minimum_completed_paper_rounds"]

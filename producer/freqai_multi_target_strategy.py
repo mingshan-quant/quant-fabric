@@ -18,6 +18,10 @@ class QFMinuteMultiTarget(IStrategy):
     minimal_roi = {}
     stoploss = -0.99
 
+    def bot_start(self, **kwargs):
+        from producer.paper_forward_comparison import bind_forward_capture_writer
+        bind_forward_capture_writer(self.config)
+
     def feature_engineering_standard(self, dataframe, metadata, **kwargs):
         return features(dataframe)
 

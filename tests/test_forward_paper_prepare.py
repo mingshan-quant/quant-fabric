@@ -845,6 +845,20 @@ class ForwardPrepare(unittest.TestCase):
         f.write(f.public.name, dict(json.loads(f.public.read_bytes()), **bindings))
         f.write(f.history.name, dict(observations=[dict(f.snapshot(i), **bindings) for i in range(13)]))
         self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_missing'])
+        for arm, db in f.writers.items():
+            db.execute('CREATE TABLE "KeyValueStore"(key TEXT, string_value TEXT)')
+            db.execute('INSERT INTO "KeyValueStore" VALUES(?,?)', (P.E.FORWARD_CAPTURE_WRITER_KEY,
+                       P.E.forward_capture_writer(comparison['record_id'], arm)))
+            db.commit()
+        model_db = f.writers[P.E.ARMS[0]]
+        model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
+                         (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[1]),))
+        model_db.commit()
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_writer_changed'])
+        model_db.execute('UPDATE "KeyValueStore" SET string_value=?',
+                         (P.E.forward_capture_writer(comparison['record_id'], P.E.ARMS[0]),))
+        model_db.commit()
         with patch.dict(sys.modules, freqtrade=SimpleNamespace(__version__='2026.10')):
             self.assertEqual(P.E.read_plan(**inputs)['missing'], ['forward_capture_reader_engine'])
         try:
