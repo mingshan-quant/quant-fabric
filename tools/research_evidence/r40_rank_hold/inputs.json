@@ -1,0 +1,416 @@
+[
+  {
+    "file": "ADAUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "ADAUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "eb21add1a12d80a6e01f7ac5d622115812b4ef871db101226c29eb2a4fb7be7f"
+  },
+  {
+    "file": "ADAUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "ADAUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "e51222f74723afb0bcecaa130f9022261cfb552b236c90576a2bc3036ffa2b17"
+  },
+  {
+    "file": "ADAUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "ADAUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "08c6e544a8621e7b775549211f036199e475014d5864eb4b0bb8c5f4532a7e73"
+  },
+  {
+    "file": "ADAUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "ADAUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "0e5a13d2edac7c0fa4d35fdf3a74fb0ea9c91d39738e79588ab074a25029931d"
+  },
+  {
+    "file": "ADAUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "ADAUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "7edde58d4d962b387f5471a0e2e7de231f054322b606b096677bb0e23a20204f"
+  },
+  {
+    "file": "BNBUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "BNBUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "ac5159ecb85ebce799456bcbe29a02065b39f841512de2552e1214a66e33907b"
+  },
+  {
+    "file": "BNBUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "BNBUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "82770be20180d8ab1a11bfb1841e3c4c0bee6b92d49cee314ebd44e6b5d35608"
+  },
+  {
+    "file": "BNBUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "BNBUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "8fc25427530e8721bf0ed9d7afc6bc6c879ae238d25b0b4b412c418c038e9806"
+  },
+  {
+    "file": "BNBUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "BNBUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "8b946077e60d3a551bf0a13e549de5f54b2d18488e6cc6819315caa38af290cb"
+  },
+  {
+    "file": "BNBUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "BNBUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "1c5d17348756b439b2d9362aa23dacf546f9f67e3dad48b940ea754969c8a6fd"
+  },
+  {
+    "file": "BTCUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "BTCUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "9b2c63d5370168f3c55b36bd3ae2c70e4ae1ab1ffb57822c3b39a23a919dee12"
+  },
+  {
+    "file": "BTCUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "BTCUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "f899d84d3274ef6e283c9dd2b29a0c0f0990687d562676474e521f4cb15c4283"
+  },
+  {
+    "file": "BTCUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "BTCUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "c8a42d982489e2e78afb87c92853ff17a34990baeb04425a93d392ee0cc6f4b3"
+  },
+  {
+    "file": "BTCUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "BTCUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "38562248652c91f9d8762eaf07c466faac4545fd95c2d7046a43555d9b47a47f"
+  },
+  {
+    "file": "BTCUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "BTCUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "58a05d686829dc39eb37c9d23f620c5a70a6297c01469892d8182502e36972b4"
+  },
+  {
+    "file": "ETHUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "ETHUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "90d07e3f7e6a7a2accdb8022327c26546367c8a60ba8b0d0b0940e6db0f466a8"
+  },
+  {
+    "file": "ETHUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "ETHUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "3c8f7482804d10829cd26d7be5a389d3bce9f6ca0956b8d0a85f9a97a00817d6"
+  },
+  {
+    "file": "ETHUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "ETHUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "4edb4efa991c9077b724e85a6520e888fd9480693d7ff060ddfbb38117a989b0"
+  },
+  {
+    "file": "ETHUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "ETHUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "6b0dd42fbc7a73bfc2d24740249e9385ea62c09a02354b17ba3041ee088adf67"
+  },
+  {
+    "file": "ETHUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "ETHUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "0242b92dfbe4610d492ae567ea23b16a9b1280e825b7dbaf584810dbcacfc42c"
+  },
+  {
+    "file": "SOLUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "SOLUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "ceca9e768d756edfd9ddee1ccd51d4152554e26a77590cb64c216b848ed117a3"
+  },
+  {
+    "file": "SOLUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "SOLUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "9b487d1eaa46ebf72f874759a4f9f8cdcae1c223b100e3093c19c9b519472007"
+  },
+  {
+    "file": "SOLUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "SOLUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "05e417920318c66d5230631cc06eec03c7f4faaa70977885afbab9a20859ed29"
+  },
+  {
+    "file": "SOLUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "SOLUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "8cc5bd14dabf4974fd2432bf99542d020b86e945ea085a0efa866393a0ac1031"
+  },
+  {
+    "file": "SOLUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "SOLUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "8f30943974a84fbf160f7a3f792f148a0b624af26f3231aa3670aaf24928568a"
+  },
+  {
+    "file": "XRPUSDT_f0.json",
+    "url": "https://fapi.binance.com/fapi/v1/fundingRate",
+    "tool_endpoint": "funding_rate_history",
+    "args": {
+      "symbol": "XRPUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1769903999999,
+      "limit": 500
+    },
+    "rows": 192,
+    "saved_json_sha256": "dd90c20854b7f5a3595eab72c839ee498933529b050c6ef8fb933106680b78e0"
+  },
+  {
+    "file": "XRPUSDT_k0.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "XRPUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "cfcd7ff4bfaa4501fe0e92c17f5b1bdd6d1741d3043da9e8190e61ba94ce4839"
+  },
+  {
+    "file": "XRPUSDT_k1.json",
+    "url": "https://fapi.binance.com/fapi/v1/klines",
+    "tool_endpoint": "kline_candlestick_data",
+    "args": {
+      "symbol": "XRPUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "3e578b099e654fa0edd04e8302f68aed46f0ce6488c2bd62d36c61a709b94f16"
+  },
+  {
+    "file": "XRPUSDT_m0.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "XRPUSDT",
+      "startTime": 1764374400000,
+      "endTime": 1767139199999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "9b056975f32360bc62208b88443737cc163545750eed105a2c04312d816e4ecf"
+  },
+  {
+    "file": "XRPUSDT_m1.json",
+    "url": "https://fapi.binance.com/fapi/v1/markPriceKlines",
+    "tool_endpoint": "mark_price_kline_candlestick_data",
+    "args": {
+      "symbol": "XRPUSDT",
+      "startTime": 1767139200000,
+      "endTime": 1769903999999,
+      "limit": 768,
+      "interval": "1h"
+    },
+    "rows": 768,
+    "saved_json_sha256": "4249e665e1bdf6ec3b43b0157e0f41942f0b0f2ffd4317ba20f8ecaaaa3e85b6"
+  }
+]

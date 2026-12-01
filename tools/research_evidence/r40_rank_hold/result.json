@@ -1,0 +1,135 @@
+{
+  "A": {
+    "gross": 1026.5056846125055,
+    "funding": -7.648523787738409,
+    "commission": 2282.2315834594483,
+    "slippage": 815.0829650047955,
+    "traded": 1630165.9300095912,
+    "turnover_x": 177.40411026938204,
+    "gross_norm": 0.10988615540428465,
+    "funding_norm": -0.0007863791661961764,
+    "cost_norm": 0.33706773905013376,
+    "final": 7921.542612360528,
+    "return_pct": -20.784573876394717,
+    "mdd_8h": -0.22556517526437136,
+    "mdd_hourmark": -0.23138852940086796,
+    "periods": 185,
+    "switch_long_short": [
+      92,
+      86
+    ],
+    "monthly_attribution_by_entry": {
+      "2025-12": -619.9390093374976,
+      "2026-01": -1458.5183783019797
+    },
+    "mark_adverse_episode_bound": 0.1005448663374765,
+    "paired_period_simple_mean_bps": -12.321334002210378,
+    "exposure_periods": 185,
+    "leg_cash": {
+      "BTCUSDT": 53,
+      "ETHUSDT": 49,
+      "BNBUSDT": 64,
+      "SOLUSDT": 48,
+      "XRPUSDT": 56,
+      "ADAUSDT": 100
+    }
+  },
+  "B": {
+    "gross": 1118.0363371306235,
+    "funding": -5.7477397111434545,
+    "commission": 1718.7284935498358,
+    "slippage": 613.8318843483112,
+    "traded": 1227663.7686966227,
+    "turnover_x": 128.75911696473318,
+    "gross_norm": 0.12005429235490055,
+    "funding_norm": -0.0006232035609822242,
+    "cost_norm": 0.24464224466965268,
+    "final": 8779.728219521343,
+    "return_pct": -12.202717804786566,
+    "mdd_8h": -0.1381776425363025,
+    "mdd_hourmark": -0.14956287899802478,
+    "periods": 185,
+    "switch_long_short": [
+      69,
+      59
+    ],
+    "monthly_attribution_by_entry": {
+      "2025-12": -477.1206107427441,
+      "2026-01": -743.1511697359236
+    },
+    "mark_adverse_episode_bound": 0.1005448663374765,
+    "paired_period_simple_mean_bps": -6.767271572300801,
+    "exposure_periods": 185,
+    "leg_cash": {
+      "BTCUSDT": 54,
+      "ETHUSDT": 48,
+      "BNBUSDT": 71,
+      "SOLUSDT": 51,
+      "XRPUSDT": 57,
+      "ADAUSDT": 89
+    }
+  },
+  "delta": {
+    "weeks_block_bootstrap_95_mean_daily_delta_bps": [
+      0.2557596430532577,
+      29.887901910171173
+    ],
+    "mean_daily_delta_bps": 16.433892605552643,
+    "positive_days": 38,
+    "days": 62,
+    "identical_ranked_books": 120,
+    "traded_reduction": 0.24690870659442643,
+    "norm_turnover_reduction": 0.2742044320776058,
+    "sensitivity_bps": {
+      "0": [
+        -13.426369929065118,
+        -6.3564207648591164
+      ],
+      "2.5": [
+        -17.187166747768302,
+        -9.326674912979493
+      ],
+      "5": [
+        -20.784573876394717,
+        -12.202717804786566
+      ],
+      "10": [
+        -27.51745022660583,
+        -17.684034015515603
+      ]
+    },
+    "source_sha256": {
+      "ADAUSDT_f0.json": "eb21add1a12d80a6e01f7ac5d622115812b4ef871db101226c29eb2a4fb7be7f",
+      "ADAUSDT_k0.json": "e51222f74723afb0bcecaa130f9022261cfb552b236c90576a2bc3036ffa2b17",
+      "ADAUSDT_k1.json": "08c6e544a8621e7b775549211f036199e475014d5864eb4b0bb8c5f4532a7e73",
+      "ADAUSDT_m0.json": "0e5a13d2edac7c0fa4d35fdf3a74fb0ea9c91d39738e79588ab074a25029931d",
+      "ADAUSDT_m1.json": "7edde58d4d962b387f5471a0e2e7de231f054322b606b096677bb0e23a20204f",
+      "BNBUSDT_f0.json": "ac5159ecb85ebce799456bcbe29a02065b39f841512de2552e1214a66e33907b",
+      "BNBUSDT_k0.json": "82770be20180d8ab1a11bfb1841e3c4c0bee6b92d49cee314ebd44e6b5d35608",
+      "BNBUSDT_k1.json": "8fc25427530e8721bf0ed9d7afc6bc6c879ae238d25b0b4b412c418c038e9806",
+      "BNBUSDT_m0.json": "8b946077e60d3a551bf0a13e549de5f54b2d18488e6cc6819315caa38af290cb",
+      "BNBUSDT_m1.json": "1c5d17348756b439b2d9362aa23dacf546f9f67e3dad48b940ea754969c8a6fd",
+      "BTCUSDT_f0.json": "9b2c63d5370168f3c55b36bd3ae2c70e4ae1ab1ffb57822c3b39a23a919dee12",
+      "BTCUSDT_k0.json": "f899d84d3274ef6e283c9dd2b29a0c0f0990687d562676474e521f4cb15c4283",
+      "BTCUSDT_k1.json": "c8a42d982489e2e78afb87c92853ff17a34990baeb04425a93d392ee0cc6f4b3",
+      "BTCUSDT_m0.json": "38562248652c91f9d8762eaf07c466faac4545fd95c2d7046a43555d9b47a47f",
+      "BTCUSDT_m1.json": "58a05d686829dc39eb37c9d23f620c5a70a6297c01469892d8182502e36972b4",
+      "ETHUSDT_f0.json": "90d07e3f7e6a7a2accdb8022327c26546367c8a60ba8b0d0b0940e6db0f466a8",
+      "ETHUSDT_k0.json": "3c8f7482804d10829cd26d7be5a389d3bce9f6ca0956b8d0a85f9a97a00817d6",
+      "ETHUSDT_k1.json": "4edb4efa991c9077b724e85a6520e888fd9480693d7ff060ddfbb38117a989b0",
+      "ETHUSDT_m0.json": "6b0dd42fbc7a73bfc2d24740249e9385ea62c09a02354b17ba3041ee088adf67",
+      "ETHUSDT_m1.json": "0242b92dfbe4610d492ae567ea23b16a9b1280e825b7dbaf584810dbcacfc42c",
+      "SOLUSDT_f0.json": "ceca9e768d756edfd9ddee1ccd51d4152554e26a77590cb64c216b848ed117a3",
+      "SOLUSDT_k0.json": "9b487d1eaa46ebf72f874759a4f9f8cdcae1c223b100e3093c19c9b519472007",
+      "SOLUSDT_k1.json": "05e417920318c66d5230631cc06eec03c7f4faaa70977885afbab9a20859ed29",
+      "SOLUSDT_m0.json": "8cc5bd14dabf4974fd2432bf99542d020b86e945ea085a0efa866393a0ac1031",
+      "SOLUSDT_m1.json": "8f30943974a84fbf160f7a3f792f148a0b624af26f3231aa3670aaf24928568a",
+      "XRPUSDT_f0.json": "dd90c20854b7f5a3595eab72c839ee498933529b050c6ef8fb933106680b78e0",
+      "XRPUSDT_k0.json": "cfcd7ff4bfaa4501fe0e92c17f5b1bdd6d1741d3043da9e8190e61ba94ce4839",
+      "XRPUSDT_k1.json": "3e578b099e654fa0edd04e8302f68aed46f0ce6488c2bd62d36c61a709b94f16",
+      "XRPUSDT_m0.json": "9b056975f32360bc62208b88443737cc163545750eed105a2c04312d816e4ecf",
+      "XRPUSDT_m1.json": "4249e665e1bdf6ec3b43b0157e0f41942f0b0f2ffd4317ba20f8ecaaaa3e85b6"
+    },
+    "code_sha256": "c3ff1c7e5ccc93cb6c3fb3cfb86447bbca0e8c82619943162d396fc87d0a1008"
+  }
+}
