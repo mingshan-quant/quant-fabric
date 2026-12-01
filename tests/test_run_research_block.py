@@ -929,6 +929,34 @@ class Runner(unittest.TestCase):
                              (2, 2, None))
             self.assertEqual([r["problem"] for r in bad["problems"]], ["NET_NEW_BLOCK_COUNTER_MISMATCH"] * 2)
 
+    def test_legacy_credits_are_bound_to_the_receipts_own_terminal(self):
+        blocks = R.enumerate_blocks(["xs_grid"], P.clock(START), P.clock(END), [P2], partial_quarters=True, **KW)
+        (self.state / "receipts").mkdir(parents=True)
+        end = "2025-01-02T12:00:00Z"
+        rows = []
+        for block, stamp, labels in zip(blocks, ("2025-01-01T12:00:00Z", end), (("A",), ("B", "C"))):
+            ids = [R._sha(label) for label in labels]
+            output = dict(tool={"status": "SCREENED"}, effective_ids=ids, coordinates=len(ids), clusters=1,
+                          verdict="NOT", p=.9, p_exact=True, best={"question_id": ids[0]})
+            with mock.patch.object(R, "_utc", return_value=stamp):
+                row, _ = R.commit(self.state, block, ("f" * 64, "DONE", None, None, output), .1, rows)
+            self.assertNotIn("attempt_start", row)
+            rows.append(row)
+        with mock.patch.object(R, "_utc", return_value=end):
+            valid = self.verify()
+            self.assertEqual((valid["net_new_credited"], valid["rolling_24h"]["net_new_effective"]), (3, 2))
+            paths = [self.state / "receipts" / R.receipt_name(row) for row in rows]
+            originals = [path.read_bytes() for path in paths]
+            for row, path, swapped in zip(rows, paths, reversed(originals)):
+                path.write_bytes(swapped)
+                row["receipt_sha256"] = P.digest(swapped)
+                row["counts"]["net_new_effective"] = len(json.loads(swapped)["net_new_ids"])
+            (self.state / "blocks.jsonl").write_bytes(b"".join(P.canonical(row) + b"\n" for row in rows))
+            R.write_handoff(self.state)
+            failed = self.verify(code=1)
+            self.assertEqual((failed["net_new_credited"], failed["rolling_24h"]["net_new_effective"]), (3, None))
+            self.assertEqual([r["problem"] for r in failed["problems"]], ["RECEIPT_TERMINAL_IDENTITY_MISMATCH"] * 2)
+
     def test_handoff_only_returns_the_snapshot_checked_against_the_same_log_bytes(self):
         self.collect()
         with self.stub({"xs_grid": 0.04}):

@@ -1140,9 +1140,16 @@ def verify(state):
         except ValueError as error:
             problems.append(dict(block_id=block_id, problem=str(error).split(":", 1)[0]))
             continue
+        receipt = json.loads(raw)
+        # Before attempt_start existed these three fields already bound a receipt
+        # to its scientific block. A valid SHA alone also fits a different receipt.
+        if (type(receipt) is not dict or receipt.get("block_id") != block_id
+                or receipt.get("status") != line["status"] or block_id != _sha(line["spec"])
+                or P.canonical(receipt.get("spec")) != P.canonical(line["spec"])):
+            problems.append(dict(block_id=block_id, problem="RECEIPT_TERMINAL_IDENTITY_MISMATCH"))
+            continue
         if line["status"] != "DONE":
             continue
-        receipt = json.loads(raw)
         effective, reported = receipt.get("effective_ids"), receipt.get("net_new_ids")
         if any(type(group) is not list or any(type(q) is not str for q in group) for group in (effective, reported)):
             problems.append(dict(block_id=block_id, problem="NET_NEW_BLOCK_EVIDENCE_MISSING"))
