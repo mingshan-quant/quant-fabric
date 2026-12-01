@@ -826,7 +826,95 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
     return selected, None
 
 
-def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed):
+def _registered_return_generation(root, prereg, signer, now):
+    """Resolve the current original, or a single successor to its proven, expired delivery."""
+    from continuing_plan import _safe
+    import pack_new
+
+    if not isinstance(prereg,str) or not re.fullmatch('[0-9a-f]{64}',prereg):
+        raise ValueError('return_prepare_root_selection_identity')
+    path = _safe(root,'state/native_paper_selections/'+prereg+'.json')
+    selected = S.load(path)
+    if selected is None:
+        return None
+    ck = selected['checkpoint_id']
+    if (selected['selection_id'] != prereg or not re.fullmatch('[0-9a-f]{64}',ck)
+            or not re.fullmatch('[0-9a-f]{64}',selected['prepared_sha256'])):
+        raise ValueError('return_prepare_predecessor_selection')
+    area = _safe(root,'freeze/forward/return-'+ck)
+    marker = _safe(root,str((area/'PREPARED.json').relative_to(root)))
+    if not marker.is_file() or S.file_hash(marker) != selected['prepared_sha256']:
+        raise ValueError('return_prepare_root_selection_changed')
+    kw = S.load(marker)['publish_kwargs']
+    meta = kw['outbox_metadata']
+    package = kw['producer_id']+'-forward-'+ck[:32]
+    if (kw['package_id'] != selected['package_id'] or package != selected['package_id']
+            or meta['origin_trial_record_id'] != selected['origin_trial_record_id']
+            or meta['prereg_ref']['sha256'] != prereg or meta['checkpoint_id'] != ck):
+        raise ValueError('return_prepare_predecessor_selection')
+    ref = meta['deployment_ref']
+    deployment = _safe(root,ref['path'])
+    if deployment != area/'deployment.json' or S.file_hash(deployment) != ref['sha256']:
+        raise ValueError('return_prepare_predecessor_deployment')
+    deployed = S.load(deployment)
+    current = deployed.get('registered_predecessor')
+    if now < datetime.fromisoformat(deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00')):
+        return current
+
+    row = S.load(_safe(root,'outbox/'+package+'.queued'), {})
+    state = row.get('native_package_state')
+    absent = state == 'EXPIRED_ABSENT_NO_RESIGN'
+    if not absent and not (state == 'CONFIRMED' and row.get('status') in {'VERIFIED','DRYRUN','LIVE'}):
+        return current
+    digest = row['manifest_sha256']
+    if (row['package_id'] != package or row['checkpoint_id'] != ck or row['deployment_ref'] != ref
+            or row['not_after'] != kw['not_after'] or row['kind'] != 'NATIVE_FORWARD_PAPER_TEST_PACKAGE'):
+        raise ValueError('return_prepare_predecessor_outbox')
+    raw_manifest = _safe(root,'packages/'+package+'/manifest.json').read_bytes()
+    if now < datetime.fromisoformat(json.loads(raw_manifest)['expires_at'].replace('Z','+00:00')):
+        return current
+    archive = pack_new._archive_identity(root,row)
+    import zipfile
+    with zipfile.ZipFile(archive) as z:
+        raw = z.read('manifest.json')
+    manifest, _ = _confirmed_paper_manifest(raw,digest,signer)
+    if (raw != raw_manifest
+            or manifest['strategy_class'] != 'QFFrozenReturnCostProbe' or manifest['producer_id'] != kw['producer_id']
+            or manifest['package_version'] != kw['package_version']
+            or now < datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))):
+        raise ValueError('return_prepare_predecessor_manifest')
+    if absent:
+        pin = row['native_negative_read_sha256']
+        filename = pin+'.negative.json'
+        ref = row['native_negative_read_ref']
+    else:
+        pin = row['receipt_sha256']
+        filename = pin+'.json'
+        ref = row['receipt_ref']
+    if (not re.fullmatch('[0-9a-f]{64}',pin) or ref != 'outbox/package_receipts/'+filename
+            or S.file_hash(_safe(root,ref)) != pin):
+        raise ValueError('return_prepare_predecessor_receipt')
+    proof = S.load(root/ref)
+    if absent:
+        request = dict(proof['request'])
+        signature = request.pop('signature')
+        if (proof['http_status'] != 404 or proof['body'] != {'detail':'research_package_not_received'}
+                or json.loads(proof['body_utf8']) != proof['body'] or S.digest(proof['body_utf8'].encode()) != proof['body_sha256']
+                or request['path'] != '/api/research/package_receipt/'+kw['producer_id']+'/'+digest
+                or request['method'] != 'GET' or request['domain'] != 'qf.research.read.v1'
+                or request['producer_id'] != kw['producer_id'] or request['query'] != ''
+                or not C.verify_hex(signer.public_key(),signature,C.canonical_bytes(request))
+                or datetime.fromisoformat(proof['received_at'].replace('Z','+00:00'))
+                   < datetime.fromisoformat(row['native_send_intent_at'].replace('Z','+00:00'))):
+            raise ValueError('return_prepare_predecessor_negative_receipt')
+    elif (proof != row['receipt'] or proof['manifest_sha256'] != digest
+            or proof['receipt_id'] != 'package-'+digest or proof['status'] != row['status']):
+        raise ValueError('return_prepare_predecessor_receipt')
+    return dict(checkpoint_id=ck, prepared_sha256=selected['prepared_sha256'], manifest_sha256=digest,
+                receipt_sha256=pin, expires_at=manifest['expires_at'])
+
+
+def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed, predecessor=None):
     """Bind one future-window registration to its own Host selection, never to a moving latest."""
     from continuing_plan import _safe
     kw = prepared['publish_kwargs']
@@ -853,8 +941,15 @@ def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed):
     path = _safe(root, 'state/native_paper_selections/'+prereg_sha+'.json')
     with S.lock(root/'state/.core-pack.lock'):
         if os.path.lexists(path):
-            if S.load(path) != item:
-                raise ValueError('return_prepare_root_selection_changed')
+            prior = S.load(path)
+            if prior != item:
+                if (signed or predecessor is None or prior['selection_id'] != prereg_sha
+                        or prior['origin_trial_record_id'] != origin or prior['checkpoint_id'] != predecessor['checkpoint_id']
+                        or prior['prepared_sha256'] != predecessor['prepared_sha256']
+                        or S.load(_safe(root,ref['path'])).get('registered_predecessor') != predecessor):
+                    raise ValueError('return_prepare_root_selection_changed')
+                S.exclusive(path.with_name(prereg_sha+'.'+prior['checkpoint_id']+'.json'),path.read_bytes())
+                S.atomic(path,item)
         elif signed:
             raise ValueError('return_prepare_root_selection_missing')
         else:
@@ -920,7 +1015,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 # Both fresh and recovered signatures require its own Root paper arm.
                 if generated_return:
                     marker = _fixed_return_paper_selection(root,prepared,
-                        inputs['generated_return_selection']['prereg_sha256'],signed=recover_only)
+                        inputs['generated_return_selection']['prereg_sha256'],signed=recover_only,predecessor=return_predecessor)
                 else:
                     from continuing_plan import _safe
                     deployment = _safe(root,kw['outbox_metadata']['deployment_ref']['path'])
@@ -1094,7 +1189,14 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     if policy_recheck is not None:
                         raise
                     report['commission_refresh_error']=str(exc)[:160]
-            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None)
+            return_predecessor = None
+            options = {}
+            if signer is not None and paper_engine == '2026.11':
+                return_predecessor = _registered_return_generation(root, inputs['generated_return_selection']['prereg_sha256'],
+                                                                  signer, datetime.now(timezone.utc))
+                if return_predecessor is not None:
+                    options['_return_predecessor'] = return_predecessor
+            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,**options)
             if 'rule_inputs' in prepared:
                 report['rule_inputs']=prepared['rule_inputs']
             publish(prepared)
@@ -1593,7 +1695,8 @@ def _native_package_rows(root):
             if typed_return:
                 from generated_return_package import checkpoint_id
                 if checkpoint != checkpoint_id(manifest['package_version'], refs['prereg_ref']['sha256'],
-                        S.digest(files['strategy.py']), runtime_commission, deployment['risk_policy_ref']['sha256']):
+                        S.digest(files['strategy.py']), runtime_commission, deployment['risk_policy_ref']['sha256'],
+                        deployment.get('registered_predecessor')):
                     raise ValueError('return_prepare_reader_checkpoint')
             # contract_v1 emits manifest timestamps at whole-second precision.
             if execution_commission is not None and datetime.fromisoformat(execution_commission['prepared_at'].replace('Z','+00:00')).replace(microsecond=0)>datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')):

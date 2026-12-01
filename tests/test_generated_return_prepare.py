@@ -85,7 +85,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
         expiry = (datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
         kw = dict(package_id=package, producer_id='research-01', files=fields,
                   strategy_class=rule.STRATEGY_CLASS, package_version='test',not_after=expiry,
-                  outbox_metadata=dict(checkpoint_id=checkpoint, origin_trial_record_id='a'*64,
+                  outbox_metadata=dict(kind='NATIVE_FORWARD_PAPER_TEST_PACKAGE',not_after=expiry,checkpoint_id=checkpoint, origin_trial_record_id='a'*64,
                       prereg_ref={'sha256':self.inputs['generated_return_selection']['prereg_sha256']},
                       deployment_ref={'path':str(deploy.relative_to(self.root)), 'sha256':S.file_hash(deploy)},
                       source_refs={k:{'bytes':len(v),'sha256':S.digest(v)} for k,v in fields.items()}))
@@ -193,6 +193,50 @@ class GeneratedReturnPrepare(unittest.TestCase):
             self.assertEqual(H.native_prepare_forward_paper(self.root,signer=key,
                 shadow_provider=lambda *args:{} )['missing'], ['native_forward_ft11_root_shadow_required'])
 
+            # The same original remains the only delivery until the prior POST has a
+            # typed receipt and the signed lifetime ends. A fresh fee alone is inert.
+            after = datetime.fromisoformat(expiry) + timedelta(seconds=1)
+            self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after))
+            row = S.load(delivery)
+            actor = 'research-01'
+            reply = dict(status='VERIFIED', manifest_sha256=digest, receipt_id='package-'+digest,
+                         reason='verified', checks={}, duplicate=False)
+            H._native_package_receipt(self.root,delivery,row,S.canonical(reply),method='ORIGINAL_ARCHIVE_POST')
+            self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after-timedelta(minutes=2)))
+            parent = H._registered_return_generation(self.root,selection_id,key,after)
+            self.assertEqual((parent['manifest_sha256'], parent['prepared_sha256']), (digest, selected['prepared_sha256']))
+            self.assertEqual(parent, H._registered_return_generation(self.root,selection_id,key,after))
+
+            # A zero receipt before expiry followed by another POST cannot authorize a successor.
+            from io import BytesIO
+            from urllib.error import HTTPError
+            from unittest.mock import Mock
+            path = '/api/research/package_receipt/'+actor+'/'+digest
+            client = Mock()
+            client.open.side_effect = HTTPError(path,404,'Not found',{},BytesIO(b'{"detail":"research_package_not_received"}'))
+            proof = {}
+            class AfterExpiry(datetime):
+                @classmethod
+                def now(cls,tz=None):
+                    return after
+            with patch.object(H,'datetime',AfterExpiry), patch.object(S,'now',return_value=after.isoformat()):
+                self.assertIsNone(H.native_signed_get(path,signer=key,opener_factory=lambda:client,
+                                                      missing=True,missing_proof=proof))
+            self.assertGreater(datetime.fromisoformat(proof['received_at']), datetime.fromisoformat(expiry))
+            raw = H.C.canonical_bytes(proof)
+            ref = 'outbox/package_receipts/'+S.digest(raw)+'.negative.json'
+            S.exclusive(self.root/ref,raw)
+            absent = dict(row,status='UNKNOWN',native_package_state='EXPIRED_ABSENT_NO_RESIGN',
+                          native_negative_read_ref=ref,native_negative_read_sha256=S.digest(raw),
+                          native_send_intent_at=(after+timedelta(seconds=1)).isoformat())
+            S.atomic(delivery,absent)
+            with self.assertRaisesRegex(ValueError,'return_prepare_predecessor_negative_receipt'):
+                H._registered_return_generation(self.root,selection_id,key,after)
+            S.atomic(delivery,dict(absent,native_send_intent_at=proof['request']['generated_at']))
+            negative_parent = H._registered_return_generation(self.root,selection_id,key,after)
+            self.assertEqual(negative_parent,dict(parent,receipt_sha256=S.digest(raw)))
+            self.assertEqual(S.load(selected_path),selected)
+
     def test_signed_expiry_uses_the_earliest_registered_deadline(self):
         from generated_return_package import _admission_end
         start, middle, last = ('2026-11-30T18:00:00Z','2026-11-30T18:10:00Z','2026-11-30T18:20:00Z')
@@ -201,6 +245,8 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertEqual(_admission_end({'end':last}, {'valid_until':start}, probe), start)
         self.assertEqual(_admission_end({'end':start}, {'valid_until':last}, probe), start)
         self.assertEqual(_admission_end({'end':last}, {'valid_until':middle}, {}), middle)
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':start}, probe,per_entry_fees=True),middle)
+        self.assertEqual(_admission_end({'end':start}, {'valid_until':middle}, probe,per_entry_fees=True),start)
 
     def test_replaced_or_corrected_trial_stops_at_registration(self):
         with self.ledger.open('ab') as ledger:
