@@ -366,15 +366,18 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
             accrual = _number(row["funding_fees"])
             crosses = any(funding_from.timestamp()*1000 <= e["fundingTime"] <= closed.timestamp()*1000
                           for e in events)
-            funding_states = (row,)
+            before_funding = None
             if accrual or crosses:
-                if pair not in verified_funding_pairs or row["is_open"]:
+                if (pair not in verified_funding_pairs or row["is_open"]
+                        or row.get("exchange") != "binance"):
                     raise ValueError("funding_crossing_requires_cashflow_path")
                 entry_order, = (order for order in filled if order["ft_order_side"] == entry)
                 _verify_single_paper_settlement(row, entry_order, opened, closed, history, quantity)
                 funded_rounds += 1
                 if accrual:
-                    funding_states = (row, dict(row, funding_fees=0.0))
+                    before_funding = dict(row, funding_fees=0.0)
+                    if "funding_fee_running" in row:
+                        before_funding["funding_fee_running"] = 0.0
             times,values=index[pair];begin=opened.replace(second=0,microsecond=0)
             finish=closed.replace(second=0,microsecond=0)
             if closed==finish:finish-=timedelta(minutes=1)
@@ -393,8 +396,15 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                 rates=[lo,hi]
                 if at==begin:rates.append(_number(row["open_rate"]))
                 if at==finish and not row["is_open"]:rates.append(_number(row["close_rate"]))
-                profits = [_number(profit_for(dict(state), rate).profit_abs)
-                           for state in funding_states for rate in (min(rates), max(rates))]
+                extrema = min(rates), max(rates)
+                profits = [_number(profit_for(dict(row), rate).profit_abs) for rate in extrema]
+                if before_funding is not None:
+                    without = [_number(profit_for(dict(before_funding), rate).profit_abs) for rate in extrema]
+                    if any(not math.isclose(after - before, accrual, rel_tol=0, abs_tol=1e-8)
+                           for after, before in zip(profits, without)):
+                        raise ValueError("paper_funding_profit_callback_mismatch")
+                    # Cover both native rounding and the exact cash adjustment.
+                    profits.extend(without + [after - accrual for after in profits])
                 if at==begin:profits.append(0.)  # Before this round's entry.
                 low,high=intervals.setdefault(at,([],[]))
                 low.append(min(profits));high.append(max(profits))
@@ -412,7 +422,7 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
             drawdown_upper_bound=drawdown,trade_count=len(identities),start=start,end=end,
             funding_scope=("VERIFIED_SINGLE_SETTLEMENT_CLOSED_ROUND_ENVELOPE" if funded_rounds
                            else "NO_SETTLEMENT_WITHIN_ANY_SUPPORTED_ROUND"),
-            price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
+            funded_rounds=funded_rounds,price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
     except (KeyError,TypeError,ValueError,AttributeError,OverflowError) as error:
         result["reason"]=str(error)
     return result
