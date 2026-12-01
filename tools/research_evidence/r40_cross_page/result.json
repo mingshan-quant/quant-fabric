@@ -1,0 +1,74 @@
+{
+  "claims": [
+    {
+      "page": 3,
+      "expr": "neg(rank_div(ts_rank(ret_1h,72),neg(ts_mean(funding_rate_last,6))))",
+      "ids": [
+        "860c91cdee1798ec41e9e140d8c170fce090835128999ef72496d02cbd3eef16",
+        "b7ac7955c3c6179491d68b68b52c98bb022ef49cbafee4da4a97b80ce721b48f"
+      ],
+      "net": [
+        -38.7349472738581,
+        56.67404237630103
+      ],
+      "legs": [
+        312,
+        40
+      ],
+      "credited": [
+        true,
+        true
+      ],
+      "new_count": 178
+    },
+    {
+      "page": 4,
+      "expr": "rank_div(neg(ts_mean(funding_rate_last,6)),ts_rank(ret_1h,72))",
+      "ids": [
+        "c4ea83864717b019b7bb5996b3fc12ade60b28f34c629886360352da5f85f632",
+        "43c54810c891cd0458a41cbde170febb3b6df97badf1382c8a6950cd0e146781"
+      ],
+      "net": [
+        -38.7349472738581,
+        56.67404237630103
+      ],
+      "legs": [
+        312,
+        40
+      ],
+      "credited": [
+        true,
+        true
+      ],
+      "new_count": 184
+    }
+  ],
+  "current_handoff_m": 2,
+  "four_ids_bound_to_original_credits": true,
+  "together": [
+    [
+      24,
+      "neg(rank_div(ts_rank(ret_1h,72),neg(ts_mean(funding_rate_last,6))))",
+      "NEW",
+      null
+    ],
+    [
+      168,
+      "neg(rank_div(ts_rank(ret_1h,72),neg(ts_mean(funding_rate_last,6))))",
+      "NEW",
+      null
+    ],
+    [
+      24,
+      "rank_div(neg(ts_mean(funding_rate_last,6)),ts_rank(ret_1h,72))",
+      "REDUNDANT",
+      1.0
+    ],
+    [
+      168,
+      "rank_div(neg(ts_mean(funding_rate_last,6)),ts_rank(ret_1h,72))",
+      "REDUNDANT",
+      1.0
+    ]
+  ]
+}
