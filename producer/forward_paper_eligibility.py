@@ -261,7 +261,9 @@ def _bound_native_paper_funding(start, end, public, funding, registration):
         from freqtrade import __version__
     except ImportError:
         return False
-    return __version__ == "2026.10"
+    # The capture stays bound to its original engine. The verified 2026.11
+    # reader also reproduces the original Binance settlement and profit math.
+    return __version__ in ("2026.10", "2026.11")
 
 
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
