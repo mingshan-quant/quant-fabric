@@ -127,12 +127,29 @@ class LiveMaintenancePlan(Fixture):
                                   (boot,'/input/qf_runtime_bootstrap.py')):
                 index = mount.index(str(source))
                 self.assertEqual(mount[index-1:index+2], ['--ro-bind',str(source),target])
+            prior = {'schema':'native_current_LIVE_runtime_v1','run_id':self.record['run_id'],
+                     'plan_sha256':'a'*64}
+            previous = n._json({'selected_package_sha256':self.record['package_sha256'],
+                                'preflight':prior})
+            (generation/'previous_runtime.json').write_bytes(previous)
+            original_start = n._json({'schema_version':1,'reason':'CURRENT_TEST_PACKAGE',
+                'run_id':self.record['run_id'],'package_sha256':self.record['package_sha256'],
+                'plan_sha256':prior['plan_sha256'],'preflight_sha256':n.sha256(n._json(prior))})
+            original_start_path = self.base/'control/native_current_start_attempt.json'
+            original_start_path.write_bytes(original_start)
             configuration = {'schema':n.LIVE_MAINTENANCE_SCHEMA,'live':True,
                              'run_id':self.record['run_id'],'package_sha256':self.record['package_sha256'],
                              'uid':fixed.uid,'plan_sha256':launch['plan_sha256'],'generation_sha256':pin,
-                             'previous_config_sha256':'e'*64}
+                             'previous_config_sha256':n.sha256(previous),
+                             'previous_start_attempt_sha256':n.sha256(original_start)}
             self.supervisor.limits = replace(fixed,local_preflight_sha256=n.sha256(n._json(configuration)))
             self.supervisor._preflight(self.record,launch,configuration)
+            cfg = {'selected_package_sha256':self.record['package_sha256'],'preflight':configuration}
+            self.assertEqual(n._maintenance_previous_runtime(self.consumer,cfg,pin), previous)
+            original_start_path.write_bytes(original_start+b'\n')
+            with self.assertRaisesRegex(ValueError, 'native_live_maintenance_previous_start_identity'):
+                n._maintenance_previous_runtime(self.consumer,cfg,pin)
+            original_start_path.write_bytes(original_start)
             with self.assertRaisesRegex(ValueError,'native_live_maintenance_preflight'):
                 self.supervisor._preflight(self.record,launch,dict(configuration,generation_sha256='f'*64))
             (generation/'owner_live_switch.json').write_bytes(n._json({'enabled':True}))

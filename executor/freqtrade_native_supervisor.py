@@ -417,11 +417,14 @@ class NativeSupervisor:
     def _preflight(self, record, plan, proof):
         if self.maintenance is not None:
             previous = proof.get('previous_config_sha256')
+            previous_attempt = proof.get('previous_start_attempt_sha256')
             _need(type(previous) is str and HEX.fullmatch(previous)
+                  and type(previous_attempt) is str and HEX.fullmatch(previous_attempt)
                   and proof == {'schema':LIVE_MAINTENANCE_SCHEMA, 'live':True,
                             'run_id':record['run_id'], 'package_sha256':record['package_sha256'],
                             'plan_sha256':plan['plan_sha256'], 'uid':self.limits.uid,
-                            'generation_sha256':self.maintenance, 'previous_config_sha256':previous}
+                            'generation_sha256':self.maintenance, 'previous_config_sha256':previous,
+                            'previous_start_attempt_sha256':previous_attempt}
                   and sha256(_json(proof)) == self.limits.local_preflight_sha256,
                   'native_live_maintenance_preflight')
             return
@@ -875,6 +878,7 @@ class NativeSupervisor:
                   and configured['preflight'] == proof and NativeLimits(**configured['limits']) == self.limits,
                   'native_live_maintenance_selection_changed')
             self._preflight(record, self.plan(record), proof)
+            _maintenance_previous_runtime(self.consumer, configured, self.maintenance)
             switch = read_fixed(record['account_gate_scope']['live_switch_file'], 0)
             _need(switch.get('manage_existing') is True and switch.get('enabled') is False
                   and switch.get('source_commit') == record['account_gate_scope']['source_commit']
@@ -1394,6 +1398,29 @@ def _configured_supervisor(consumer, cfg):
     return NativeSupervisor(consumer, limits, maintenance=pin)
 
 
+def _maintenance_previous_runtime(consumer, cfg, maintenance):
+    digest = cfg['selected_package_sha256']
+    control = consumer.directory / digest / 'control'
+    original_path = control / ('live-maintenance-' + maintenance) / 'previous_runtime.json'
+    original_raw = _read(original_path)
+    original = json.loads(original_raw)
+    proof = cfg['preflight']
+    prior = original.get('preflight', {})
+    _need(sha256(original_raw) == proof.get('previous_config_sha256')
+          and original.get('selected_package_sha256') == digest
+          and prior.get('schema') == 'native_current_LIVE_runtime_v1'
+          and prior.get('run_id') == proof.get('run_id'),
+          'native_live_maintenance_previous_selection')
+    original_attempt = _read(control / 'native_current_start_attempt.json')
+    _need(sha256(original_attempt) == proof.get('previous_start_attempt_sha256')
+          and json.loads(original_attempt) == {
+              'schema_version':1, 'reason':'CURRENT_TEST_PACKAGE', 'run_id':proof['run_id'],
+              'package_sha256':digest, 'plan_sha256':prior['plan_sha256'],
+              'preflight_sha256':sha256(_json(prior)),
+          }, 'native_live_maintenance_previous_start_identity')
+    return original_raw
+
+
 def _load_maintenance_record(consumer, cfg):
     """Keep the existing SQL row and any fully committed selection event intact."""
     import base64
@@ -1402,16 +1429,7 @@ def _load_maintenance_record(consumer, cfg):
 
     supervisor = _configured_supervisor(consumer, cfg)
     digest = cfg['selected_package_sha256']
-    base = consumer.directory / digest
-    original_cfg_path = base / 'control' / ('live-maintenance-' + supervisor.maintenance) / 'previous_runtime.json'
-    original_raw = _read(original_cfg_path)
-    original = json.loads(original_raw)
-    proof = cfg['preflight']
-    _need(sha256(original_raw) == proof.get('previous_config_sha256')
-          and original.get('selected_package_sha256') == digest
-          and original.get('preflight',{}).get('schema') == 'native_current_LIVE_runtime_v1'
-          and original['preflight'].get('run_id') == proof.get('run_id'),
-          'native_live_maintenance_previous_selection')
+    original_raw = _maintenance_previous_runtime(consumer, cfg, supervisor.maintenance)
     path = transition_path(consumer.directory)
     with selection_lock(ROOT), consumer.connect() as c:
         c.execute('BEGIN')
@@ -1526,6 +1544,7 @@ def launch_fixed():
         scope=record['account_gate_scope'];switch=read_fixed(scope['live_switch_file'],0)
         _need(switch.get('manage_existing')is True and switch.get('source_commit')==scope['source_commit'], 'live_owner_runtime_not_armed')
         if supervisor.maintenance is not None:
+            _maintenance_previous_runtime(consumer, cfg, supervisor.maintenance)
             _need(switch.get('enabled') is False
                   and all(switch.get(k) == record[k] for k in ('run_id','package_sha256')),
                   'native_live_maintenance_owner_switch')
