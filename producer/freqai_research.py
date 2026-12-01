@@ -1612,8 +1612,8 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                     note(dict(experiment_id=name,state='INSPECT_SOURCE_CHANGED',ready_at=spec['ready_at']))
                 elif now<datetime.fromisoformat(spec['ready_at'].replace('Z','+00:00')):
                     note(dict(experiment_id=name,state='WAIT_MATURITY',ready_at=spec['ready_at']))
-                elif (host_wait := _native_history_host_wait(spec)) is not None:
-                    note(dict(experiment_id=name,state=host_wait))
+                elif (reason := _native_history_claim_wait(spec)) is not None:
+                    note(dict(experiment_id=name,state=reason))
                 elif candidate is None:
                     if spec.get('backend')=='PAIRED_COST_BACKTEST':
                         from producer import freqai_historical_run as history
@@ -1699,9 +1699,9 @@ def _native_history_host_mode():
     return history._host_mode()
 
 
-def _native_history_host_wait(spec):
+def _native_history_claim_wait(spec):
     from producer import freqai_historical_run as history
-    return history.host_wait_reason(spec) if history._host_mode() else None
+    return history.claim_wait_reason(spec)
 
 
 def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
@@ -1735,9 +1735,9 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and 'parent_feedback' in spec:
                 if (gap:=_nr_match_claim_gap(root,name,spec)) is not None:
                     outcomes.append(dict(experiment_id=name,state='INSPECT_NR_PARENT',reason=gap));continue
-            host_wait = _native_history_host_wait(spec)
-            if host_wait is not None:
-                outcomes.append(dict(experiment_id=name,state=host_wait));continue
+            reason = _native_history_claim_wait(spec)
+            if reason is not None:
+                outcomes.append(dict(experiment_id=name,state=reason));continue
             native_history = spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST')
             hosted_history = native_history and _native_history_host_mode()
             admission=None
