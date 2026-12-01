@@ -20,6 +20,14 @@ NATIVE_BASELINE = {"result_sha256": "b9d6164bf791a1a7ea19fec6f863d4ac502c5baa2ed
 def native_mode():
     return os.environ.get("QF_NATIVE_TEST_RESIDENT") == "1"
 
+def configured_engine():
+    from producer.node_runtime_v1 import LOCAL_ENGINES
+
+    image = os.environ.get("QF_NATIVE_ENGINE_IMAGE", ENGINE_IMAGE)
+    if image not in LOCAL_ENGINES:
+        raise ValueError("local_fixed_host_source_or_engine_pin")
+    return image, LOCAL_ENGINES[image]
+
 
 def native_policy(root):
     """A fixed local TEST adoption declaration; never a Host/Main identity proof."""
@@ -35,7 +43,7 @@ def native_policy(root):
     fixed = {"schema_version": 1, "mode": "TEST", "live": False,
              "producer_id": "research-01", "owner_sha256": NATIVE_OWNER_SHA256,
              "hub": "https://47.239.19.85:18080", "ca_sha256": NATIVE_CA_SHA256,
-             "engine_manifest_digest": ENGINE_IMAGE.split("@", 1)[1]}
+             "engine_manifest_digest": configured_engine()[1]["manifest_digest"]}
     if (type(value) is not dict or set(value) not in (set(fixed) | {"source_manifest_sha256"},
             set(fixed) | {"source_manifest_sha256","configured_test"})
             or any(type(value.get(k)) is not type(v) or value[k] != v for k,v in fixed.items())
@@ -256,13 +264,14 @@ def _local_identity(context):
     # Engineering commits, comments, time, iteration counters and nonces are
     # deliberately absent. Re-entry cannot make the same economic trial new.
     semantic = H.mechanism_semantic_hash(LOCAL_SOURCE.format(name="FrozenLocalIdentity"))
+    profile = context["manifest"]["identity"].get("native_profile", {})
     identity = {"version":"R53-local-dev-single-arm-v1", "mechanism_semantic_sha256":semantic,
         "rule":{k:LOCAL_RULE[k] for k in ("mechanism","lookback_hours","maximum_hold_hours",
                 "stoploss","minimal_roi","timeframe","pair","stages","holdout",
                 "formal_qualification","funding_evidence")}, "execution_config":execution_config(context["config"], input_manifest=context['manifest']),
         "timerange":context["manifest"]["identity"]["timerange"],
-        "data_sha256":context["data_sha256"], "engine":"2026.10",
-        "engine_manifest_digest":"sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"}
+        "data_sha256":context["data_sha256"], "engine":profile.get("engine", "2026.10"),
+        "engine_manifest_digest":profile.get("manifest_digest", ENGINE_IMAGE.split("@", 1)[1])}
     if context.get("public_market_metadata_sha256"):
         identity["public_market_metadata_sha256"] = context["public_market_metadata_sha256"]
     return identity
@@ -1295,6 +1304,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
     manifest_path = C._safe(root,"NODE_SOURCE_MANIFEST.json")
     manifest_raw,_ = read_once(manifest_path,524288);manifest = json.loads(manifest_raw)
     manifest_sha = hashlib.sha256(manifest_raw).hexdigest()
+    image, profile = configured_engine()
     commit,tag = os.environ.get("QF_NATIVE_SOURCE_COMMIT"),os.environ.get("QF_NATIVE_SOURCE_TAG")
     if (not re.fullmatch(r"[0-9a-f]{40}",commit or "")
             or not re.fullmatch(r"(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}" if native_mode()
@@ -1302,7 +1312,9 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
             or type(manifest) is not dict or type(manifest.get("files")) is not dict
             or manifest.get("source_commit") != commit or manifest.get("source_tag") != tag
             or manifest_sha != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")
-            or os.environ.get("QF_NATIVE_ENGINE_IMAGE") != ENGINE_IMAGE):
+            or os.environ.get("QF_NATIVE_ENGINE_IMAGE") != image
+            or profile["version"] == "2026.11"
+                and (manifest.get("engine_image") != image or manifest.get("engine_profile") != profile)):
         raise ValueError("local_fixed_host_source_or_engine_pin")
     modules = {"producer/runtime_context_v1.py":self_module,"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
         "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
@@ -1453,7 +1465,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
             store = S._job_store();modules["producer/closed_jobs_v1.py"] = store
             pending.append(("producer/closed_jobs_v1.py",store))
     return {"source_commit":commit,"source_tag":tag,"manifest_sha256":manifest_sha,
-            "engine_image":ENGINE_IMAGE,"loaded_files":{p:manifest["files"][p] for p in modules},
+            "engine_image":image,"loaded_files":{p:manifest["files"][p] for p in modules},
             "contextlib_source_sha256":hashlib.sha256(stdraw).hexdigest(),"pyc_policy":"PINNED_CACHED_FILE_ABSENT_REQUIRED"}
 
 
@@ -1465,8 +1477,11 @@ def engine_metadata():
         "freqtrade":importlib.metadata.version("freqtrade"),"numpy":importlib.metadata.version("numpy"),
         "pandas":importlib.metadata.version("pandas"),"psutil":importlib.metadata.version("psutil"),
         "executable":str(Path(sys.executable).resolve())}
-    if any(facts[k] != v for k,v in {"system":"Linux","machine":"aarch64","python":"3.14.10",
-            "freqtrade":"2026.10","numpy":"2.5.4","pandas":"3.0.6","psutil":"7.2.2"}.items()):
+    _, profile = configured_engine()
+    expected = {key: profile[key] for key in ("python", "numpy", "pandas", "psutil", "executable")}
+    expected.update(system="Linux", machine="aarch64", freqtrade=profile["version"])
+    if (any(facts[key] != value for key, value in expected.items())
+            or profile["version"] == "2026.11" and importlib.metadata.version("ccxt") != profile["ccxt"]):
         raise ValueError("local_actual_engine_metadata")
     return facts
 

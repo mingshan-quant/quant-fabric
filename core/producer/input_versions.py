@@ -36,6 +36,19 @@ NATIVE_PROFILE = {"mode": "TEST", "live": False, "engine": "2026.10",
 BO2_PREHEAT = "R55-BO2-unchanged-window-preheat-v1"
 
 
+def _configured_native_profile(pairs, *, version=None):
+    if version is None and os.environ.get("QF_NATIVE_ENGINE_IMAGE"):
+        from producer.runtime_context_v1 import configured_engine
+        version = configured_engine()[1]["version"]
+    if version in (None, "2026.10"):
+        return dict(NATIVE_PROFILE, pairs=pairs)
+    if version == "2026.11":
+        from producer.node_runtime_v1 import LOCAL_ENGINE_11
+        return dict(NATIVE_PROFILE, pairs=pairs, engine=version,
+                    manifest_digest=LOCAL_ENGINE_11["manifest_digest"])
+    raise ValueError("native_input_profile")
+
+
 def native_plan(plan):
     if type(plan) is not dict or type(plan.get("identity")) is not dict:
         return False
@@ -47,7 +60,9 @@ def native_plan(plan):
     if configured is not None:
         import continuing_plan as C
         configuration = C.research_configuration(configured["value"])
-        expected = dict(NATIVE_PROFILE, pairs=configuration["pairs"])
+        if type(profile) is not dict or "engine" not in profile:
+            raise ValueError("native_input_profile")
+        expected = _configured_native_profile(configuration["pairs"], version=profile["engine"])
     if S.canonical(profile) != S.canonical(expected):
         raise ValueError("native_input_profile")
     return True
@@ -442,7 +457,7 @@ def make_native_plan(root, at=None, attempt=1):
         base = old["config_path"].parent
         sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
         sources[frozen_configuration] = configuration["sha256"]
-        identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=dict(NATIVE_PROFILE, pairs=value["pairs"]),
+        identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=_configured_native_profile(value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
         if queue is not None:
@@ -667,7 +682,7 @@ def _native_publication_chain(root, state):
         if (type(plan_id) is not str or not re.fullmatch("[0-9a-f]{64}", plan_id)
                 or not re.fullmatch(plan_id + "-[0-9]{4}", str(receipt.get("execution_id")))
                 or receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0
-                or receipt.get("resource_stop") or receipt.get("engine_version") != "2026.10"):
+                or receipt.get("resource_stop") or receipt.get("engine_version") != identity["native_profile"]["engine"]):
             raise ValueError("native_input_publication_receipt")
         pin = dict(path=str(path), bytes=len(raw), sha256=S.digest(raw))
         intent_path = "state/input_download/" + plan_id + ".publish.json"
@@ -702,7 +717,7 @@ def publish(root, plan, receipt):
         raise ValueError("download_receipt_identity")
     native = native_plan(plan)
     preheat = native_preheat(plan)
-    if native and receipt.get("engine_version") != "2026.10":
+    if native and receipt.get("engine_version") != plan["identity"]["native_profile"]["engine"]:
         raise ValueError("native_download_engine_identity")
     intent_path = safe(root, "state/input_download/"+plan["plan_id"]+".publish.json")
     intent = S.load(intent_path)
@@ -777,7 +792,7 @@ def publish(root, plan, receipt):
         cfg['startup_candle_count'] = plan['identity']['preheat_completion']['effective_startup_candle_count']
     rules = json.loads(S.canonical(prior["rules"])) if native else S.load(root / "freeze/rules.json")
     if native and not preheat:
-        rules["engine"]["version_expected"] = "2026.10"
+        rules["engine"]["version_expected"] = identity["native_profile"]["engine"]
     if not preheat:
         rules["ranges"]["in_sample"] = identity["timerange"]
         rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
@@ -1372,7 +1387,7 @@ def child(root, plan, python):
     try:
         check = subprocess.run([python, "-c", "import freqtrade; print(freqtrade.__version__)"],
                                capture_output=True, text=True, timeout=20, check=False)
-        expected_engine = "2026.10" if native_plan(plan) else "2026.9"
+        expected_engine = plan["identity"]["native_profile"]["engine"] if native_plan(plan) else "2026.9"
         if check.returncode != 0 or check.stdout.strip() != expected_engine:
             code = 13
             receipt["resource_stop"] = "engine_version_mismatch"

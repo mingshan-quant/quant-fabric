@@ -30,6 +30,24 @@ class LocalHost(unittest.TestCase):
   for name in('state','records','items','strategies','freeze'):(self.root/name).mkdir(exist_ok=True)
   self.manifest=manifest;self.evidence=self.root/'records/local-runs/inert-host';self.evidence.mkdir(parents=True)
   return manifest
+ def test_ft11_source_and_result_require_the_same_official_engine(self):
+  manifest=self.fixture()
+  old_manifest_path=self.root/'NODE_SOURCE_MANIFEST.json'
+  with patch.dict(os.environ, {'QF_NATIVE_ENGINE_IMAGE': N.LOCAL_IMAGE_11}):
+   with self.assertRaisesRegex(ValueError,'local_fixed_source_or_engine'):
+    N._local_source_contract(self.root)
+   manifest=dict(manifest, engine_image=N.LOCAL_IMAGE_11, engine_profile=N.LOCAL_ENGINE_11)
+   S.atomic(old_manifest_path,manifest)
+   os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(old_manifest_path)
+   self.assertEqual(N._local_source_contract(self.root),manifest)
+  observed={'freqtrade':'2026.11'}
+  record={'engine_version':'2026.11','actual_engine':observed}
+  identity={'engine':'2026.11','engine_manifest_digest':N.LOCAL_ENGINE_11['manifest_digest']}
+  N._check_local_result_engine({'identity':identity},record,observed)
+  for field,value in (('engine','2026.10'),('engine_manifest_digest',N.LOCAL_ENGINE['manifest_digest'])):
+   with self.subTest(field=field),self.assertRaisesRegex(ValueError,'local_result_engine_binding'):
+    N._check_local_result_engine({'identity':dict(identity,**{field:value})},record,observed)
+
  def test_exact_manifest_requires_profile_and_41_products(self):
   manifest=self.fixture();self.assertEqual(N._local_source_contract(self.root),manifest)
   for change in('profile','missing','extra','symlink'):
