@@ -77,6 +77,7 @@ class RegisteredPaper(unittest.TestCase):
                    entry_sizing='VENUE_MINIMUM',start=start,end=end)
         trial=dict(classification='FORWARD_PREREGISTRATION',family='GENERATED_PAST_RETURN_1H',purpose=scope['purpose'],
                    execution_cost_sampling=scope,economic_qualification='NOT_GRANTED',at=stamp(clock-timedelta(hours=2)),
+                   promotion={'kind':'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION'},
                    experiment_id=experiment,pairs=self.pairs,rule=dict(timeframe='1h',direction='long',decision_delay_hours=1,
                        lookback_hours=settings['lookback_hours'],hold_hours=settings['hold_hours'],threshold_strict_gt=str(settings['threshold'])),
                    parent_paper=dict(schema='generated_return_forward/v2',engine='2026.11',parent_plans=members,

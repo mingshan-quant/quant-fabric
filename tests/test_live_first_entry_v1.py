@@ -565,6 +565,86 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(trial['record_id'], sha256(canonical({k:v for k,v in trial.items() if k != 'record_id'})))
         self.assertEqual(list(directory.glob('*.json')), [])
 
+    def test_ft11_registered_rule_receipt_reaches_actual_prepare_and_is_reused(self):
+        from tests import test_registered_return_paper_custody as paper_fixture
+        from tools.build_input_support import build as build_support
+        from executor.account_native_client import OFFICIAL_FT11_ENGINE
+        from tests.test_r55_ft10_execution import profile as execution_profile
+        if paper_fixture.ft_version != '2026.11':
+            self.skipTest('requires official 2026.11 paper renderer')
+
+        paper = paper_fixture.RegisteredPaper()
+        self.addCleanup(paper.doCleanups)
+        paper.setUp()
+        directory = paper.prepared.parent
+        plan_raw = (directory / 'probe-plan.json').read_bytes()
+        pin, plan = sha256(plan_raw), json.loads(plan_raw)
+        originals = self.consumer.directory / 'live_entry_receipts/originals'
+        originals.mkdir(mode=0o700, parents=True)
+
+        def save(raw, suffix='.json'):
+            name = sha256(raw)
+            (originals / (name + suffix)).write_bytes(raw)
+            return name
+
+        self.assertEqual(save(plan_raw), pin)
+        self.assertEqual(save((directory / 'prereg.json').read_bytes()), plan['prereg_sha256'])
+        replay = json.loads(paper.replay.read_bytes())['originals']
+        for name in ('strategies/FORWARD.json', 'config.json'):
+            save(replay[name].encode())
+        locator = plan['authorization_source']
+        original = save(b'Synthetic cost observation only', '.owner.txt')
+        authority = dict(schema='qf.live.probe-authority.v1', source=locator, source_sha256=original,
+                         purpose=PROBE, entry_sizing=MINIMUM_ENTRY_SIZING)
+        (originals / (sha256(locator.encode()) + '.probe-authority.json')).write_bytes(canonical(authority))
+        started = datetime.fromisoformat(plan['start'])
+        self.consumer.register_live_probe(pin, clock=lambda: started - timedelta(minutes=1), source='d'*40)
+
+        config = json.loads(self.profile.read_bytes())
+        prior = config['account_policy']
+        scope = [config[k] for k in ('environment','exchange','account_id')]
+        risk_pin = save(canonical(dict(
+            source='14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy',
+            account_scope_sha256=sha256(canonical(scope)), account_policy_sha256=sha256(canonical(prior)),account_policy=prior)))
+        support = self.root / 'registered-fee-support'
+        config.update(account_policy=paper.account, execution_profile=execution_profile(OFFICIAL_FT11_ENGINE),
+                      support_directory=str(support), support_sha256=build_support(
+                          Path(__file__).resolve().parents[1], support, live=True, dynamic=True, current_commission=True))
+        self.profile.write_bytes(canonical(config))
+
+        payload = self.root / 'signed-inputs'
+        payload.mkdir()
+        for name in ('strategy.py', 'params.json', 'config_fragment.json'):
+            (payload / name).write_bytes((directory / name).read_bytes())
+        evidence = json.loads((directory / 'evidence.json').read_bytes())
+        evidence.update(dict.fromkeys(('trade_count','profit','max_drawdown','walk_forward','double_cost','lookahead',
+                                       'recursive','fee_basis','funding_basis'), 'UNKNOWN'))
+        evidence.update(data_interval='fixture',data_sha256=plan['prereg_sha256'],decision='TEST',
+                        generated_at=self.now.isoformat(),paper_drawdown_policy_sha256=risk_pin,
+                        comparison_checks={'drawdown_within_original_limit':True},
+                        execution_probe={k:plan[k] for k in ('purpose','experiment_id','origin_trial_record_id')})
+        evidence['execution_probe']['source'] = locator
+        evidence['forward_refs']['prereg_ref'] = dict(sha256=plan['prereg_sha256'],record_digest_algorithm='FREQAI_DEFAULT_JSON_V1')
+        (payload/'evidence.json').write_bytes(canonical(evidence))
+        metadata = json.loads(paper.unsigned)
+        del metadata['files']
+        archive = build(payload, metadata, self.key)
+        manifest, _ = unpack(archive)
+        self.store.register(manifest['producer_id'], self.key.public_key().public_bytes_raw().hex(), manifest,
+                            trusted_receipt_sha256='b'*64, receiver='Main')
+        digest = self.store.package(archive)['receipt_id'].removeprefix('package-')
+        with self.assertRaisesRegex(ContractError,'live_first_entry_admission_required'):
+            self.consumer.prepare(digest, native_profile=self.profile, execution_mode='LIVE', now=self.now)
+        receipt = self.consumer.publish_live_probe(digest,self.profile,now=self.now,plan_sha256=pin)
+        record = self.consumer.prepare(digest,native_profile=self.profile,execution_mode='LIVE',now=self.now)
+        self.assertEqual((record['freqtrade_version_required'],record['account_gate_scope']['freqtrade_version_required']),
+                         ('2026.11','2026.11'))
+        self.assertEqual((record['live_entry_admission']['kind'],record['live_entry_admission']['receipt_sha256'],
+                          record['live_entry_admission']['original_sha256']), (PROBE,receipt,pin))
+        again = self.consumer.prepare(digest,native_profile=self.profile,execution_mode='LIVE',now=self.now)
+        self.assertTrue(again['resumed'])
+        self.assertEqual(again['live_entry_admission'],record['live_entry_admission'])
+
     def test_ft11_rule_registration_requires_its_own_custodied_paper(self):
         from executor.account_native_client import MINI_PAPER_ENGINES
 
