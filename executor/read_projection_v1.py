@@ -34,6 +34,7 @@ MAX_BYTES = 50_000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # candidate, separate from the wire ceiling
 MAX_GZIP_RATIO = 64
 MAX_ROWS = 32
+MAX_RUN_RECORD_BYTES = 50_000
 MAX_ORDER_STATE_ROWS = 16
 MAX_ORDER_COUNT_ROWS = 4096
 ARTIFACT_NAMES = frozenset({
@@ -113,8 +114,8 @@ def _latest(values):
     return max(values, key=utc) if values else None
 
 
-def _json(raw):
-    if not isinstance(raw, (str, bytes)) or len(raw) > 8192:
+def _json(raw, *, limit=8192):
+    if not isinstance(raw, (str, bytes)) or len(raw) > limit:
         raise ContractError("read_source_row_limit")
     def pairs(rows):
         result = {}
@@ -144,16 +145,20 @@ def _fields(value, allowed):
     return result
 
 
-@contextmanager
-def _readonly(path):
+def _readonly_uri(path):
     path = Path(path).absolute()
     if not path.exists():
         raise FileNotFoundError()
     if path.resolve(strict=True) != path or not stat.S_ISREG(path.lstat().st_mode):
         raise ContractError("read_source_file_boundary")
+    return path.as_uri() + "?mode=ro"
+
+
+@contextmanager
+def _readonly(path):
     # mode=ro cannot create a missing DB or execute SQL writes. query_only is
     # defense in depth; no Intake, Pairing or Consumer object is constructed.
-    conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25,
+    conn = sqlite3.connect(_readonly_uri(path), uri=True, timeout=0.25,
                            isolation_level=None)
     try:
         conn.execute("PRAGMA query_only=ON")
@@ -165,7 +170,7 @@ def _readonly(path):
         conn.close()
 
 
-def _file_snapshot(path):
+def _file_snapshot(path, *, limit=MAX_BYTES, private_owner=None):
     """Freeze bounded regular bytes at attach, checking replacement/read races."""
     path = Path(path).absolute()
     if path.resolve(strict=True) != path:
@@ -178,17 +183,53 @@ def _file_snapshot(path):
         same = lambda a, b: (a.st_dev, a.st_ino, a.st_size, a.st_mtime_ns, a.st_ctime_ns) == (
             b.st_dev, b.st_ino, b.st_size, b.st_mtime_ns, b.st_ctime_ns)
         if (not stat.S_ISREG(opened.st_mode) or not same(before, opened)
-                or opened.st_nlink != 1 or not 0 < opened.st_size <= MAX_BYTES):
+                or opened.st_nlink != 1 or not 0 < opened.st_size <= limit
+                or (private_owner is not None and
+                    (opened.st_uid != private_owner or opened.st_mode & 0o077))):
             raise ContractError("read_artifact_file_boundary")
         with os.fdopen(fd, "rb", closefd=False) as stream:
-            raw = stream.read(MAX_BYTES + 1)
-        if (len(raw) != opened.st_size or len(raw) > MAX_BYTES
+            raw = stream.read(limit + 1)
+        if (len(raw) != opened.st_size or len(raw) > limit
                 or not same(opened, os.fstat(fd)) or not same(opened, path.lstat())
                 or path.resolve(strict=True) != path):
             raise ContractError("read_artifact_changed")
         return raw
     finally:
         os.close(fd)
+
+
+def _native_result_tables(db):
+    st = db.stat()
+    if st.st_nlink != 1 or st.st_size > 160_000_000:
+        raise ContractError("read_native_result_file")
+    with _readonly(db) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
+        tables = {}
+        for name in ("trades", "orders"):
+            schema = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
+            if (schema is None or schema[0] != "table" or schema[1] <= 0
+                    or not schema[2].lstrip().upper().startswith("CREATE TABLE")):
+                raise ContractError("read_native_result_table")
+            rows = [dict(row) for row in conn.execute("SELECT * FROM " + name + " LIMIT 257")]
+            if len(rows) > 256:
+                raise ContractError("read_native_result_capacity")
+            tables[name] = rows
+    return tables
+
+
+def _retained_result_tables(base, run, owner):
+    from executor.feedback_v1 import (MAX_RESULT_DOCUMENT, RESULT_SNAPSHOT, native_document,
+                                      result_identity, result_tables_bytes)
+    raw = _file_snapshot(base / "control" / RESULT_SNAPSHOT, limit=MAX_RESULT_DOCUMENT, private_owner=owner)
+    value = native_document(raw)
+    if type(value) is not dict or "tables" not in value:
+        raise ContractError("read_native_retained_result_shape")
+    tables = value.pop("tables")
+    if type(value.get("schema_version")) is not int or value != {"schema_version": 1, **result_identity(run)}:
+        raise ContractError("read_native_retained_result_binding")
+    result_tables_bytes(tables)
+    return tables
 
 
 class ReadProjection:
@@ -348,23 +389,12 @@ class ReadProjection:
             return unknown
         try:
             from executor.execution_environment import database_name, order_id_valid
-            db = self.consumer_db.parent / run["package_sha256"] / "state" / database_name(run)
-            st = db.stat()
-            if st.st_nlink != 1 or st.st_size > 160_000_000:
-                raise ContractError("read_native_result_file")
-            with _readonly(db) as conn:
-                conn.row_factory = sqlite3.Row
-                conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
-                tables = {}
-                for name in ("trades", "orders"):
-                    schema = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
-                    if (schema is None or schema[0] != "table" or schema[1] <= 0
-                            or not schema[2].lstrip().upper().startswith("CREATE TABLE")):
-                        raise ContractError("read_native_result_table")
-                    rows = [dict(row) for row in conn.execute("SELECT * FROM " + name + " LIMIT 257")]
-                    if len(rows) > 256:
-                        raise ContractError("read_native_result_capacity")
-                    tables[name] = rows
+            base = self.consumer_db.parent / run["package_sha256"]
+            try:
+                tables = _native_result_tables(base / "state" / database_name(run))
+            except PermissionError:
+                # The restricted service cannot traverse the worker's private state.
+                tables = _retained_result_tables(base, run, self.consumer_db.stat().st_uid)
             encoded = json.dumps(tables, ensure_ascii=False, sort_keys=True,
                                  separators=(",", ":"), allow_nan=False).encode()
             if len(encoded) > 2_000_000 or sha256(encoded) != snapshot_hash:
@@ -424,7 +454,8 @@ class ReadProjection:
                     "qualification": "NOT_EVALUATED"})
             collect(costs,self,run,observation,tables,events)
             return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}
-        except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError):
+        except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError,
+                ImportError, RecursionError):
             return unknown
 
     def _order_summary(self, conn, bindings, returned):
@@ -476,33 +507,38 @@ class ReadProjection:
             return finish([], [], "UNKNOWN")
         try:
             with _readonly(self.consumer_db) as conn:
-                # Receipt pagination is not a runtime filter: an active run can
-                # be older than the newest 32 received package revisions.
-                runs = conn.execute("""SELECT digest,run_id,status,prepared_at,record FROM runs
-                    WHERE length(record)<=50000
-                    ORDER BY CASE WHEN status IN ('RUNNING','STARTING','UNVERIFIED') THEN 0 ELSE 1 END,
-                    prepared_at DESC LIMIT ?""", (MAX_ROWS,)).fetchall()
-                received = dict(digests)
-                missing = sorted({row[0] for row in runs} - set(received))
-                if missing:
-                    with _readonly(self.intake_db) as intake:
-                        marks = ",".join("?" for _ in missing)
-                        owners_marks = ','.join('?' for _ in self.read_owners)
-                        for digest, manifest, status_ in intake.execute(f"""SELECT digest,manifest,status FROM packages
-                                WHERE producer IN ({owners_marks}) AND digest IN ({marks}) AND length(manifest)<=8192""",
-                                (*self.read_owners, *missing)):
-                            received[digest] = (_fields(_json(manifest), {"strategy_class"}).get("strategy_class"), status_)
+                # Scope to receipts before paging. An unprojectable active run
+                # makes this view incomplete even when another run fits.
+                conn.execute("ATTACH DATABASE ? AS receipts", (_readonly_uri(self.intake_db),))
+                owners = ",".join("?" for _ in self.read_owners)
+                runs = conn.execute(f"""WITH scoped AS (
+                    SELECT r.digest, r.run_id, r.status, r.prepared_at, r.record,
+                           r.status IN ('RUNNING','STARTING','UNVERIFIED') AS active,
+                           length(CAST(r.record AS BLOB)) AS record_bytes,
+                           p.producer, p.manifest, p.status AS intake_status
+                    FROM main.runs r JOIN receipts.packages p ON p.digest=r.digest
+                    WHERE p.producer IN ({owners}))
+                    SELECT digest, run_id, status, prepared_at,
+                           CASE WHEN record_bytes<=? THEN CAST(record AS BLOB) END,
+                           producer, intake_status,
+                           CASE WHEN length(CAST(manifest AS BLOB))<=8192 THEN manifest END, active
+                    FROM scoped WHERE active OR record_bytes<=?
+                    ORDER BY active DESC, prepared_at DESC, digest LIMIT ?""",
+                    (*self.read_owners, MAX_RUN_RECORD_BYTES, MAX_RUN_RECORD_BYTES, MAX_ROWS + 1))
                 prepared = []
-                for digest, rid, state, at, record in runs:
-                    if digest not in received:
-                        continue  # Never expose another producer's runtime.
-                    r = _fields(_json(record), RUN_FIELDS)
-                    if (r.get("producer_id") not in self.read_owners or r.get("run_id") != rid
-                            or r.get("package_sha256") != digest
-                            or r.get("strategy_class") != received[digest][0]):
+                for index, (digest, rid, state, at, record, producer, intake_state, manifest, active) in enumerate(runs):
+                    if index == MAX_ROWS:
+                        if active:
+                            raise ContractError("read_active_run_page_limit")
+                        break
+                    bound = digests.get(digest)
+                    strategy = bound[0] if bound else _fields(_json(manifest), {"strategy_class"}).get("strategy_class")
+                    r = _fields(_json(record, limit=MAX_RUN_RECORD_BYTES), RUN_FIELDS)
+                    if (r.get("producer_id") != producer or r.get("run_id") != rid
+                            or r.get("package_sha256") != digest or r.get("strategy_class") != strategy):
                         raise ContractError("read_run_binding")
                     prepared.append({**r, "status": state, "prepared_at": _source_time(at),
-                                     "intake_status": received[digest][1]})
+                                     "intake_status": intake_state})
                 bindings = {x["run_id"]: (x["package_sha256"], x["strategy_class"]) for x in prepared}
                 run_ids = list(bindings)
                 if not run_ids:
@@ -609,11 +645,12 @@ class ReadProjection:
                     if (table is None or table[0] != "table" or table[1] <= 0
                             or not table[2].lstrip().upper().startswith("CREATE TABLE")):
                         raise ContractError("read_account_table")
-                records = conn.execute("SELECT record FROM runs WHERE digest=? AND run_id=? LIMIT 2",
-                    (run["package_sha256"], run["run_id"])).fetchall()
+                records = conn.execute("""SELECT CAST(record AS BLOB) FROM runs WHERE digest=? AND run_id=?
+                    AND length(CAST(record AS BLOB))<=? LIMIT 2""",
+                    (run["package_sha256"], run["run_id"], MAX_RUN_RECORD_BYTES)).fetchall()
                 if len(records) != 1:
                     raise ContractError("read_account_current_run")
-                record = _json(records[0][0])
+                record = _json(records[0][0], limit=MAX_RUN_RECORD_BYTES)
                 if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") not in self.read_owners:
                     raise ContractError("read_account_run_binding")
                 cfg = record.get("account_gate_scope")
@@ -645,8 +682,9 @@ class ReadProjection:
                             or not re.fullmatch(r"[0-9a-f]{64}", body.get("package_sha256", ""))):
                         raise ContractError("read_account_intent_binding")
                     rows.append({"intent_id": intent, "state": state, "body_sha256": sha256(raw.encode() if isinstance(raw, str) else raw)})
+                run_record_sha256 = sha256(records[0][0].encode() if isinstance(records[0][0], str) else records[0][0])
                 result.update(held_intents=len(rows), unknown_intents=sum(r["state"] == "UNKNOWN" for r in rows),
-                    ledger_snapshot_sha256=sha256(canonical({"run_record_sha256": sha256(records[0][0].encode() if isinstance(records[0][0], str) else records[0][0]),
+                    ledger_snapshot_sha256=sha256(canonical({"run_record_sha256": run_record_sha256,
                         "scope": scope, "policy_hash": policy_hash, "scope_body_sha256": sha256(scope_raw.encode() if isinstance(scope_raw, str) else scope_raw), "held": rows})))
                 observation = scope_state.get("observation")
                 if type(observation) is dict:
@@ -675,6 +713,7 @@ class ReadProjection:
                 age = (self.clock() - utc(result["source_at"])).total_seconds()
                 if age < 0:
                     raise ContractError("read_account_future_observation")
+                result.update(run_record_sha256=run_record_sha256, account_policy_sha256=policy_hash)
                 result["fresh"] = age <= 20
                 if not observation["reconciled"]:
                     return {**result, "state": "UNRECONCILED", "reason": "ACCOUNT_OBSERVATION_UNRECONCILED"}

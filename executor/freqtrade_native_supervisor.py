@@ -952,6 +952,12 @@ class NativeSupervisor:
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
+        if snapshot is not None and value.get("reconciliation") == "PASS":
+            try:
+                from executor.feedback_v1 import retain_result_snapshot
+                retain_result_snapshot(base, record, snapshot, value)
+            except ImportError:
+                pass  # The projection does not control the execution lifecycle.
         if (snapshot is not None and record['mode']=='LIVE' and 'account_gate_scope' in record
                 and value.get('reconciliation')=='PASS'):
             account_adapter.retain_entry_evidence(value['account_gate'],eligible=value['new_entries_allowed'])
