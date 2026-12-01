@@ -1380,6 +1380,7 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
  pointer=root/'records/local-runs/HOST_VOLUME_POINTER.json'
  if pointer.exists():raise FileExistsError('local_existing_pointer_inspect_required')
  value=_local_source_contract(root)
+ _need(value['engine_image']==LOCAL_IMAGE,'local_once_engine_not_adopted')
  _verify_local_source(source_repo,source_commit,source_tag,value)
  evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
  identity=hashlib.sha256(str(root).encode()).hexdigest()[:20]

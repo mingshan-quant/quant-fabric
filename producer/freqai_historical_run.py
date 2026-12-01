@@ -775,7 +775,11 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
             current = {k:v for k,v in current.items() if k != 'identifier'}
         if declared != current:raise ValueError('historical_model_recipe')
     engine = R.engine_metadata()
-    if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
+    declared_engine = identity.get('engine_version', '2026.10')
+    if (declared_engine not in ('2026.10','2026.11') or engine['freqtrade'] != declared_engine
+            or engine['machine'] != 'aarch64'
+            or declared_engine == '2026.11'
+                and identity.get('engine_manifest_digest') != Node.LOCAL_ENGINE_11['manifest_digest']):
         raise ValueError('historical_engine')
     # The original RUNNING binds the admission made before claiming. Both
     # prepare and the finite child retain its effective thread/CPU decision.
@@ -849,6 +853,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
+    if declared_engine == '2026.11':
+        binding['backtest_observation']['engine'] = declared_engine
     if raw_funding is not None:
         binding['research_funding_clock'] = raw_funding
     if generated:

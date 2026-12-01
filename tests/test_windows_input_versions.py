@@ -313,6 +313,7 @@ class InputTests(unittest.TestCase):
 
     def test_public_funding_http_failure_records_bounded_details(self):
         plan = self.plan()
+        plan["identity"]["native_profile"] = dict(I.NATIVE_PROFILE)
         fake = SimpleNamespace(Process=lambda: SimpleNamespace(pid=os.getpid(), create_time=lambda: 1.0))
         seed = {"state": "REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD", "phases": []}
         error = HTTPError("https://example.invalid/should-not-record", 429, "should-not-record", {}, None)

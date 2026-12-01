@@ -756,11 +756,17 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
     from freqtrade.enums import RunMode
     from freqtrade.optimize.backtesting import Backtesting
 
-    if (freqtrade.__version__ != "2026.10" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
+    if (freqtrade.__version__ not in ("2026.10", "2026.11") or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
             or sorted(p.name for p in Path("/sys/class/net").iterdir()) != ["lo"]):
         raise _CoarseFrozenFailure("coarse_official_keyless_sdk_required")
     if not requests or type(minimum_trades) is not int or minimum_trades < 1:
         raise _CoarseFrozenFailure("coarse_block_contract")
+    if freqtrade.__version__ == "2026.11":
+        from producer.runtime_context_v1 import engine_metadata
+        measured = engine_metadata()
+        if any(request["engine"] != measured or request["binding"]["backtest_observation"].get("engine") != "2026.11"
+               for request in requests):
+            raise _CoarseFrozenFailure("coarse_official_keyless_sdk_required")
     members = [_configured_member(req) for req in requests]
     ids = {item[0] for item in members}
     if len(ids) != len(members) or any(item[2] != members[0][2] for item in members):
