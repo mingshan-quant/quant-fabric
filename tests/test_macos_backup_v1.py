@@ -666,6 +666,13 @@ class Backups(unittest.TestCase):
    (root/"NODE_SOURCE_MANIFEST.json").write_bytes(bad)
    with self.subTest(image=value),self.assertRaisesRegex(B.Refusal,"OFFICIAL_ARM_ENGINE_MAPPING"):
     B.verify_source(root,B.sha(bad),"a"*40,B.ENGINE_DIGEST)
+  next_image=next(image for image,version in B.ENGINE_VERSIONS.items() if version=="2026.11")
+  upgraded=dict(document,engine_image="freqtradeorg/freqtrade@"+next_image,
+   engine_profile=dict(profile,manifest_digest=next_image,version="2026.11"))
+  newer=B.wire(upgraded);(root/"NODE_SOURCE_MANIFEST.json").write_bytes(newer)
+  self.assertEqual(B.verify_source(root,B.sha(newer),"a"*40,next_image),dict(proof,manifest=B.sha(newer)))
+  with self.assertRaisesRegex(B.Refusal,"OFFICIAL_ARM_ENGINE_MAPPING"):
+   B.verify_source(root,B.sha(newer),"a"*40,B.ENGINE_DIGEST)
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   legacy=copy.deepcopy(document);body=b"# old producer without shared fence\n"
   legacy["files"]["producer/loop.py"].update(bytes=len(body),sha256=B.sha(body))

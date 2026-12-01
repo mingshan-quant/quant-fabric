@@ -20,6 +20,10 @@ MINI_TRANSFER_SECONDS = 1800
 MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
+ENGINE_VERSIONS = {
+    ENGINE_DIGEST: "2026.10",
+    "sha256:0aca0d03bcddab1a767b3e1afb859f8ea27be6b588bdad614997b6dbc99b0f4a": "2026.11",
+}
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
 PAPER_MODEL_SOURCE = '/opt/qf-paper-original'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -298,9 +302,9 @@ def verify_source(root,pin,commit,image):
  profile=v.get("engine_profile",{})
  need(sha(raw)==pin and v.get("source_commit")==commit
   and type(v.get("files"))is dict and v["files"],"SOURCE_MANIFEST")
- need(image==ENGINE_DIGEST and v.get("engine_image")=="freqtradeorg/freqtrade@"+ENGINE_DIGEST
-  and type(profile)is dict and profile.get("manifest_digest")==ENGINE_DIGEST
-  and profile.get("platform")=="linux/arm64"and profile.get("version")=="2026.10"
+ need(image in ENGINE_VERSIONS and v.get("engine_image")=="freqtradeorg/freqtrade@"+image
+  and type(profile)is dict and profile.get("manifest_digest")==image
+  and profile.get("platform")=="linux/arm64"and profile.get("version")==ENGINE_VERSIONS[image]
   and profile.get("python")=="3.14.10"and profile.get("executable")=="/usr/local/bin/python3.14"
   and profile.get("uid")==1000 and profile.get("gid")==1000
   and profile.get("home")=="/home/ftuser","OFFICIAL_ARM_ENGINE_MAPPING")
@@ -1211,7 +1215,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
                   model_source_root=None,model_source_manifest=None,guest_pin=None,transfer=None,staged=False):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
-  +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
+  +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nENGINE_VERSIONS="+repr(ENGINE_VERSIONS)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
   +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
@@ -1435,7 +1439,7 @@ class Docker:
     route=self.guest_transfer_route() if purpose=="transfer" else None
     result=self.call(a,timeout=budget,input=input,stdout=stdout,route=route)
    else:
-    need(root and purpose=="init" and image==ENGINE_DIGEST and init_mode in ("create","resume")
+    need(root and purpose=="init" and image in ENGINE_VERSIONS and init_mode in ("create","resume")
      and input is None and stdout is None,"GUEST_INIT_SCOPE")
     expected=None
     if init_mode=="create":
