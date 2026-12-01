@@ -251,6 +251,19 @@ def _costs(snapshot, commission_sha, pairs):
     return snapshot
 
 
+def _bound_native_paper_funding(start, end, public, funding, registration):
+    if (registration is None or funding.get("status") != "COMPLETE"
+            or funding.get("registration_record_id") != registration
+            or funding.get("capture_asof") != end["as_of"]
+            or not all(capture.get("native_engine") == "2026.10" for capture in (start, end, public))):
+        return False
+    try:
+        from freqtrade import __version__
+    except ImportError:
+        return False
+    return __version__ == "2026.10"
+
+
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
               end_path, public_sources_path, commission_path, risk_path=None, equity_history_path=None,
               price_path=None, funding_history_path=None, profit_for=None, execution_probe=None,
@@ -369,10 +382,15 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                           "successor_drawdown_price_volume_required")
                 metrics["drawdown_price_basis"]=SUCCESSOR_PRICE_BASIS
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
-                wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),end=end["price_at"],profit_for=profit_for)
+                wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),
+                end=end["price_at"],profit_for=profit_for,
+                binance_paper_2026_10=_bound_native_paper_funding(start,end,public,funding,comparison_record))
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
+            if bound["funded_rounds"]:
+                metrics.update(drawdown_funding_scope=bound["funding_scope"],
+                               drawdown_funded_rounds=bound["funded_rounds"])
             checks["drawdown_within_original_limit"]=bound["drawdown_upper_bound"]<limit
         elif risk_path is not None and equity_history_path is not None:
             limit=_drawdown_limit(risk_path,refs,risk_original_sha256)

@@ -269,7 +269,31 @@ def capture(accounts, *, prices, price_at, as_of, price_source_ref, profit_for):
     return report
 
 
-def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, end, profit_for):
+def _verify_single_paper_settlement(row, entry, opened, closed, history, quantity):
+    filled_at = _time(entry["order_filled_date"], native=True)
+    funding_from = max(opened, filled_at)
+    # Binance's native 2026.10 dry-run includes the settlement at the
+    # start of the hour when its effective entry is in the first 15 seconds.
+    if funding_from.minute == 0 and funding_from.second < 15:
+        funding_from = funding_from.replace(second=0, microsecond=0)
+    query = history["query"]
+    if filled_at > closed or query["startTime"] > funding_from.timestamp() * 1000:
+        raise ValueError("paper_funding_entry_coverage")
+    eligible = [event for event in history["result"]
+                if funding_from.timestamp() * 1000 <= event["fundingTime"] <= closed.timestamp() * 1000]
+    if len(eligible) != 1:
+        raise ValueError("funding_crossing_requires_cashflow_path")
+    event = eligible[0]
+    mark = _number(event["markPrice"])
+    expected = quantity * mark * _number(event["fundingRate"]) * (1 if row["is_short"] else -1)
+    native = _number(row["funding_fees"])
+    if (mark <= 0 or (expected > 0) != (native > 0) or (expected == 0) != (native == 0)
+            or not math.isclose(expected, native, rel_tol=0, abs_tol=1e-10)):
+        raise ValueError("paper_funding_native_amount_changed")
+
+
+def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, end, profit_for,
+                   binance_paper_2026_10=False):
     """Conservative full-window bound for linear native-paper, full-fill rounds.
 
     Each completed minute combines only its active rounds' profit intervals and
@@ -278,11 +302,13 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
     Intrabar extrema may occur in either order; no intra-candle path or measured
     equity trajectory is inferred from these intervals.
     Native profit_abs is the full round here; total_profit would double closed
-    realized_profit. Partial/rebalanced rounds or crossed funding need a richer
-    original source and remain UNKNOWN. This never changes a trading gate.
+    realized_profit. A verified single settlement on a closed Binance dry-run
+    round can be bounded both before and after the funding amount was applied.
+    Other funding paths and partial/rebalanced rounds remain UNKNOWN.
     """
     from bisect import bisect_left
     from datetime import timedelta
+    from producer.paper_forward_comparison import _funding_projection
     result=dict(status=UNKNOWN,scope="NATIVE_PAPER_CONSERVATIVE_EQUITY_BOUND_NOT_MEASURED_DRAWDOWN")
     try:
         first,last=_time(start),_time(end);seed=_number(wallet)
@@ -297,6 +323,8 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                 times.append(at);values.append((lo,hi))
             index[pair]=(times,values)
         intervals={};settlements={};identities=set()
+        verified_funding_pairs = set()
+        funded_rounds = 0
         for row in trades:
             identity=row["id"];pair=row["pair"]
             opened=_time(row["open_date"],native=True)
@@ -305,7 +333,7 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                     or not pair.endswith("/USDT:USDT") or not first<=opened<closed<=last
                     or row["is_open"] not in (0,1) or row["is_short"] not in (0,1)
                     or row["trading_mode"] not in ("FUTURES","futures")
-                    or _number(row["funding_fees"])!=0 or _number(row["interest_rate"])!=0):
+                    or _number(row["interest_rate"])!=0):
                 raise ValueError("unsupported_round_or_window")
             identities.add(identity);quantity=_number(row["amount"])
             if quantity<=0:raise ValueError("positive_full_fill")
@@ -325,8 +353,31 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                     or any(e["symbol"]!=symbol or type(e["fundingTime"])is not int
                         or not query["startTime"]<=e["fundingTime"]<=query["endTime"] for e in events)):
                 raise ValueError("funding_history_coverage")
-            if any(opened.timestamp()*1000<=e["fundingTime"]<=closed.timestamp()*1000 for e in events):
-                raise ValueError("funding_crossing_requires_cashflow_path")
+            if binance_paper_2026_10 and pair not in verified_funding_pairs and "pages" in history:
+                original = _funding_projection(history["pages"], symbol, query["startTime"])
+                if original["query"] != query or original["result"] != events:
+                    raise ValueError("paper_funding_original_changed")
+                verified_funding_pairs.add(pair)
+            funding_from = opened
+            if binance_paper_2026_10 and opened.minute == 0 and opened.second < 15:
+                funding_from = opened.replace(second=0, microsecond=0)
+            if query["startTime"] > funding_from.timestamp() * 1000:
+                raise ValueError("paper_funding_entry_coverage")
+            accrual = _number(row["funding_fees"])
+            crosses = any(funding_from.timestamp()*1000 <= e["fundingTime"] <= closed.timestamp()*1000
+                          for e in events)
+            before_funding = None
+            if accrual or crosses:
+                if (pair not in verified_funding_pairs or row["is_open"]
+                        or row.get("exchange") != "binance"):
+                    raise ValueError("funding_crossing_requires_cashflow_path")
+                entry_order, = (order for order in filled if order["ft_order_side"] == entry)
+                _verify_single_paper_settlement(row, entry_order, opened, closed, history, quantity)
+                funded_rounds += 1
+                if accrual:
+                    before_funding = dict(row, funding_fees=0.0)
+                    if "funding_fee_running" in row:
+                        before_funding["funding_fee_running"] = 0.0
             times,values=index[pair];begin=opened.replace(second=0,microsecond=0)
             finish=closed.replace(second=0,microsecond=0)
             if closed==finish:finish-=timedelta(minutes=1)
@@ -345,7 +396,15 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                 rates=[lo,hi]
                 if at==begin:rates.append(_number(row["open_rate"]))
                 if at==finish and not row["is_open"]:rates.append(_number(row["close_rate"]))
-                profits=[_number(profit_for(dict(row),rate).profit_abs)for rate in(min(rates),max(rates))]
+                extrema = min(rates), max(rates)
+                profits = [_number(profit_for(dict(row), rate).profit_abs) for rate in extrema]
+                if before_funding is not None:
+                    without = [_number(profit_for(dict(before_funding), rate).profit_abs) for rate in extrema]
+                    if any(not math.isclose(after - before, accrual, rel_tol=0, abs_tol=1e-8)
+                           for after, before in zip(profits, without)):
+                        raise ValueError("paper_funding_profit_callback_mismatch")
+                    # Cover both native rounding and the exact cash adjustment.
+                    profits.extend(without + [after - accrual for after in profits])
                 if at==begin:profits.append(0.)  # Before this round's entry.
                 low,high=intervals.setdefault(at,([],[]))
                 low.append(min(profits));high.append(max(profits))
@@ -361,7 +420,9 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
             drawdown=max(drawdown,1-lo/peak)
         result.update(status="KNOWN",equity_lower_bound=lower,equity_upper_bound=upper,
             drawdown_upper_bound=drawdown,trade_count=len(identities),start=start,end=end,
-            funding_scope="NO_SETTLEMENT_WITHIN_ANY_SUPPORTED_ROUND",price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
+            funding_scope=("VERIFIED_SINGLE_SETTLEMENT_CLOSED_ROUND_ENVELOPE" if funded_rounds
+                           else "NO_SETTLEMENT_WITHIN_ANY_SUPPORTED_ROUND"),
+            funded_rounds=funded_rounds,price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
     except (KeyError,TypeError,ValueError,AttributeError,OverflowError) as error:
         result["reason"]=str(error)
     return result
