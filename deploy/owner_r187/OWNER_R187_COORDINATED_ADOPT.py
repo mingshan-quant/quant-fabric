@@ -10,12 +10,12 @@ from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '10eaa0359f71ee1dbee7af8ed8dfe0b6df35863e25f0b445cc8ca688e9d1da9f'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '6f3e337a055b0297d3754ab1826f3fd3b97fa3f145dfd7dceff14182182f8707', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': 'eb59131e8aa9bf4c43ceef86d8a8d78e89286959a5c09e8cac7ff8fd4eb5008c'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 HUB_RESUME_DRIVER_SHA256='8b8c66fc3da1761dcb8241473e28947e372a488b79e329adcec07051b861064d'
 HUB_RESUME_DRIVER_NAME='R187_OWNER_HUB_RESUME.py'
 MINI_REPAIR_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
-PINS['R187_MINI_SOURCE_REPAIR.py']='73fc12bdc36b3e7aceb17f9211743fac3dd04528d627d73ca6d4f11bbac751e5'
+PINS['R187_MINI_SOURCE_REPAIR.py']='793dadac51069d5d0b043d3509244f49029ef725f4a57aecd90ae86910842c44'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-failed-selected-r359'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -176,17 +176,28 @@ def precheck():
     if r.returncode:raise RuntimeError('HUB_READONLY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace'))
     h=json.loads(r.stdout)
     if h['state']!='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':raise RuntimeError('HUB_PREFLIGHT_STATE')
-    model_raw=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
-    if sha(model_raw)!=MODEL_CONFIG_SHA256:raise RuntimeError('FIXED_MODEL_CONFIG_CHANGED')
-    model=json.loads(model_raw)['qf_freqai'];policy=h['target_policy']
-    if (policy['algorithm']!='FORECAST_HORIZON_EXPOSURE_V1' or
-        policy['horizon_minutes']!=model['trade_horizon'] or
-        policy['prediction_column']!=f"&-return_{model['trade_horizon']}m"):
-        raise RuntimeError('MODEL_AND_TARGET_POLICY_MISMATCH')
-    m['target_model_sha256']=MODEL_CONFIG_SHA256
+    policy=h['target_policy']
+    if refresh is not None and 'registered_rule' in refresh:
+        rule=refresh['registered_rule']
+        if (not re.fullmatch(r'[0-9a-f]{64}',h.get('current_predecessor_plan_sha256') or '')
+                or (refresh['commission_read']['reader_source_commit'] != h['public']['source_commit'])
+                or rule['policy'] != policy or policy.get('algorithm') != 'REGISTERED_RETURN_RULE_MINIMUM_V1'):
+            raise RuntimeError('REGISTERED_TARGET_POLICY_OR_READER_CHANGED')
+        identity={'target_rule_plan_sha256':policy['rule_probe']['plan_sha256']}
+        m.update(identity)
+    else:
+        model_raw=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+        if sha(model_raw)!=MODEL_CONFIG_SHA256:raise RuntimeError('FIXED_MODEL_CONFIG_CHANGED')
+        model=json.loads(model_raw)['qf_freqai']
+        if (policy['algorithm']!='FORECAST_HORIZON_EXPOSURE_V1' or
+            policy['horizon_minutes']!=model['trade_horizon'] or
+            policy['prediction_column']!=f"&-return_{model['trade_horizon']}m"):
+            raise RuntimeError('MODEL_AND_TARGET_POLICY_MISMATCH')
+        m['target_model_sha256']=MODEL_CONFIG_SHA256
+        identity={'model_config_sha256':MODEL_CONFIG_SHA256}
     before=pub['read_original_forward_rows'](m['old_container_id'],[])
     result={'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,
-        'target_policy':policy,'model_config_sha256':MODEL_CONFIG_SHA256,'forward_outbox_before':before}
+        'target_policy':policy,**identity,'forward_outbox_before':before}
     if refresh is not None:
         refresh_fee_identity(refresh,h['public'].get('current_execution_commission',{}))
         result['healthy_refresh']=refresh
@@ -228,6 +239,11 @@ def healthy_refresh_plan():
 
 
 def refresh_fee_identity(refresh,fee):
+    if 'registered_rule' in refresh:
+        rule=refresh['registered_rule']
+        start,end=(datetime.fromisoformat(rule[k].replace('Z','+00:00')) for k in ('start','end'))
+        if not start <= datetime.now(timezone.utc) < end:
+            raise RuntimeError('HEALTHY_REFRESH_REGISTERED_WINDOW_EXPIRED_OR_NOT_STARTED')
     scope=refresh['commission_read']
     if (fee.get('producer_id')!=refresh['producer_id']
         or fee.get('account_scope')!=scope['account_scope']

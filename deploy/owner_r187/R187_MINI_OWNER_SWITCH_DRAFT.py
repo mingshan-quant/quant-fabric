@@ -94,7 +94,7 @@ p=Path('/code/NODE_SOURCE_MANIFEST.json');raw=p.read_bytes();assert hashlib.sha2
 for name,row in m['files'].items():
  f=Path('/code')/name;assert f.is_file()and not f.is_symlink();b=f.read_bytes()
  assert len(b)==row['bytes']and hashlib.sha256(b).hexdigest()==row['sha256'],'actual_source:'+name
-expected=set(m['files']);actual={f.relative_to('/code').as_posix()for folder in('producer','runner','dashboard')for f in(Path('/code')/folder).rglob('*')if f.is_file()or f.is_symlink()};assert actual==expected,'actual_source_set'
+expected=set(m['files']);actual={f.relative_to('/code').as_posix()for folder in('producer','runner','dashboard','executor')for f in(Path('/code')/folder).rglob('*')if f.is_file()or f.is_symlink()};assert actual==expected,'actual_source_set'
 p=Path('/freeze/native_test_adoption.json');assert p.is_file()and not p.is_symlink();assert hashlib.sha256(p.read_bytes()).hexdigest()==OLD_POLICY_SHA,'actual_policy_preimage'
 f=Path('/freeze/forward-model-public-config.json');exists=f.exists();assert not f.is_symlink()
 if exists:assert f.is_file()and f.stat().st_size<=32768
@@ -139,6 +139,15 @@ def boundary(v):
     c=json.loads(base64.b64decode(v['control']))
     return(c.get('pause_new')is True and v['action']=='WAIT_PAUSE'and not v['active']and not v['input_active']
         and v['reservation_intent']is None and not v['research_children']and all(x!='BUSY'for x in v['locks'].values()))
+def readonly_code_mount(cfg):
+    volume, writable = cfg['mount_contract']['/qf/runtime']
+    subpath = cfg['mount_subpaths']['/qf/runtime']
+    need(writable is False and isinstance(volume, str)
+         and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]+', volume)
+         and subpath in ('', 'runtime'), 'readonly_code_volume_binding')
+    return 'type=volume,src='+volume+',dst=/code,readonly,volume-nocopy'+(',volume-subpath='+subpath if subpath else '')
+
+
 def mounted_probe(cfg,script,data=None,write=False):
     codevol=cfg['mount_contract']['/qf/runtime'][0]
     wanted=[DATA_VOLUME]if write else[DATA_VOLUME,codevol]
@@ -146,8 +155,8 @@ def mounted_probe(cfg,script,data=None,write=False):
     argv=DOCKER+['run','--rm','-i','--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--memory','128m','--pids-limit','16']
     argv+=['--mount','type=volume,src='+DATA_VOLUME+',dst=/freeze,volume-subpath=runtime/freeze'+(''if write else',readonly')]
     if write:argv+=['--mount','type=volume,src='+DATA_VOLUME+',dst=/state,volume-subpath=runtime/state']
-    else:argv+=['--mount','type=volume,src='+codevol+',dst=/code,volume-subpath=runtime,readonly']
-    return call(argv+['--entrypoint',PYTHON,IMAGE,'-I','-B','-c',script],data,20)
+    else:argv+=['--mount',readonly_code_mount(cfg)]
+    return call(argv+['--entrypoint',PYTHON,cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],'-I','-B','-c',script],data,20)
 
 def _switch_bindings(refresh=None):
     if refresh is None:return OLD,NEW,OLD_ID,NEW_ID,NEW_CONFIG_SHA,OLD_POLICY_SHA,None
@@ -180,12 +189,25 @@ def target_freeze(cfg, *, refresh=None):
 
 def refresh_mounts(old,cfg):
     changed={'/qf/runtime','/qf/runtime/config'}
-    need(set(old['mount_contract'])==set(cfg['mount_contract'])and
-        all(old['mount_contract'][k][1]is False and cfg['mount_contract'][k][1]is False
-            for k in changed)and
-        {k:v for k,v in old['mount_contract'].items()if k not in changed}==
-        {k:v for k,v in cfg['mount_contract'].items()if k not in changed}and
-        old['mount_subpaths']==cfg['mount_subpaths'],'refresh_existing_data_mounts_changed')
+    prior, current = old['mount_contract'], cfg['mount_contract']
+    prior_paths, paths = old['mount_subpaths'], cfg['mount_subpaths']
+    extra = set(current) - set(prior)
+    if extra:
+        need(extra == {'/registered-return'} and registered_volume_name(cfg) is not None,
+             'refresh_existing_data_mounts_changed')
+    need(set(prior) == set(current)-extra and set(paths) == set(prior_paths)|extra
+         and all(prior[k][1] is False and current[k][1] is False for k in changed)
+         and all(paths[k] == prior_paths[k] and (k in changed or prior[k] == current[k])
+                 for k in prior), 'refresh_existing_data_mounts_changed')
+
+
+def registered_volume_name(cfg):
+    mount = cfg['mount_contract'].get('/registered-return')
+    if (not isinstance(mount,(list,tuple)) or len(mount)!=2 or mount[1] is not False
+            or not isinstance(mount[0], str) or not re.fullmatch(r'qf-r55-mini-ft11-registered-[0-9a-f]{12}', mount[0])
+            or cfg['mount_subpaths'].get('/registered-return') != ''):
+        return None
+    return mount[0]
 
 
 def compare_container_configs(before,after,allowed):
@@ -247,6 +269,23 @@ def refresh_container_differences(before,after,old,cfg,*,repair_alias=False):
         if target in ('/qf/runtime','/qf/runtime/config')and y.get('Target')==target:
             permit(('HostConfig','Mounts',str(index),'Source'),old['mount_contract'][target][0],
                 cfg['mount_contract'][target][0],'Pinned readonly code/config volume; all other mount fields still compared')
+    if '/registered-return' not in old['mount_contract'] and '/registered-return' in cfg['mount_contract']:
+        source = registered_volume_name(cfg)
+        indexes = [i for i, mount in enumerate(b) if mount.get('Target') == '/registered-return']
+        need(source and len(indexes) == 1 and len(b) == len(a)+1,
+             'registered_readonly_mount_shape')
+        expected = []
+        for mount in a:
+            item = mount.copy()
+            target = item.get('Target')
+            if target in ('/qf/runtime','/qf/runtime/config'):
+                need(item.get('Source') == old['mount_contract'][target][0], 'previous_readonly_source_binding')
+                item['Source'] = cfg['mount_contract'][target][0]
+            expected.append(item)
+        expected.insert(indexes[0], {'Type':'volume','Source':source,'Target':'/registered-return',
+                                     'ReadOnly':True,'VolumeOptions':{'NoCopy':True}})
+        permit(('HostConfig','Mounts'),a,expected,
+               'Existing mount order and options plus the pinned read-only registered public volume')
     # Explicitly permit this daemon representation change, not general null/false normalization.
     # https://docs.docker.com/engine/containers/run/ : --oom-kill-disable=false.
     permit(('HostConfig','OomKillDisable'),None,False,'No --oom-kill-disable in either creation descriptor; explicit default false')
@@ -254,6 +293,26 @@ def refresh_container_differences(before,after,old,cfg,*,repair_alias=False):
         permit(('HostConfig','ExtraHosts'),None,['qf-public-egress:127.0.0.1'],
             'Known R412 failed-create repair restores original loopback alias; native guard remains')
     return allowed
+
+
+def creation_image(descriptor, actual, cfg):
+    """Tie Docker's Config.Image to the pinned create record and the inspected command tail."""
+    image = actual['Config']['Image']
+    commands = descriptor.get('commands')
+    if commands is not None:
+        need(isinstance(commands,list) and commands and isinstance(commands[0],list), 'actual_create_command_shape')
+        create = commands[0]
+        cmd = actual['Config']['Cmd'] or []
+        at = len(create) - len(cmd) - 1
+        need(at > 0 and 'create' in create[:at] and '--entrypoint' in create[:at]
+             and create[at] == image and create[at+1:] == cmd, 'actual_Config_Image_declaration_changed')
+    if 'candidate' in descriptor or commands is None:
+        need(descriptor.get('candidate') == actual['Id'] and descriptor.get('name') == cfg['container_name']
+             and descriptor.get('image') == actual['Image'] and descriptor.get('started') is False
+             and image in (actual['Image'], cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'])
+             and all(re.fullmatch(r'[a-f0-9]{64}', descriptor.get(k) or '')
+                     for k in ('launch_args_sha256','environment_sha256')), 'actual_creation_receipt_binding')
+    return image
 
 
 def mini_preflight(*, refresh=None):
@@ -278,8 +337,7 @@ def mini_preflight(*, refresh=None):
         comparison=compare_container_configs(old_actual,new_actual,
             refresh_container_differences(old_actual,new_actual,old,cfg))
     commands_raw=(NEW/'PREPARE_COMMANDS.json').read_bytes();need(sha(commands_raw)==cfg['creation_commands_sha256'],'actual_create_descriptor_changed')
-    create=json.loads(commands_raw)['commands'][0];declared_image=create[create.index('--entrypoint')+2]
-    need(new_actual['Config']['Image']==declared_image,'actual_Config_Image_declaration_changed')
+    creation_image(json.loads(commands_raw),new_actual,cfg)
     images=json.loads(call(DOCKER+['image','inspect',new_actual['Image']]))
     need(len(images)==1 and images[0]['Id']==new_actual['Image']and images[0]['Architecture']=='arm64'
         and images[0]['Os']=='linux'and cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE']in(images[0].get('RepoDigests')or[]),'actual_official_ARM_image_identity_unknown')

@@ -21,7 +21,16 @@ def paper_selection(root, config_sha256):
     config = _safe(root, 'config/forward_prepare.json').read_bytes()
     if sha256(config).hexdigest() != config_sha256:
         raise ValueError('SELECTED_PAPER_FORWARD_CONFIG_CHANGED')
-    configured = json.loads(config).get('paper_shadow')
+    forward = json.loads(config)
+    generated = forward.get('generated_return_selection')
+    if 'generated_return_selection' in forward:
+        if (not isinstance(generated,dict) or generated.get('family') != 'GENERATED_PAST_RETURN_1H'
+                or forward.get('paper_engine') != '2026.11'
+                or 'paper_shadow' in forward or 'paper_shadow_rollover' in forward):
+            raise ValueError('SELECTED_REGISTERED_PAPER_CONFIG_REQUIRED')
+        configured = {'selection_id':generated.get('prereg_sha256')}
+    else:
+        configured = forward.get('paper_shadow')
     if (not isinstance(configured, dict) or set(configured) != {'selection_id'}
             or not isinstance(configured['selection_id'], str)
             or not re.fullmatch('[0-9a-f]{64}', configured['selection_id'])):
@@ -36,6 +45,11 @@ def paper_selection(root, config_sha256):
                 for key in ('checkpoint_id', 'origin_trial_record_id', 'prepared_sha256'))
             or selected['package_id'] != 'research-01-forward-'+selected['checkpoint_id'][:32]):
         raise ValueError('SELECTED_PAPER_IDENTITY_CHANGED')
+    if generated is not None:
+        pin = forward['eligibility_inputs']['registered_probe_plan_ref']['sha256']
+        if not isinstance(pin,str) or not re.fullmatch('[0-9a-f]{64}',pin):
+            raise ValueError('SELECTED_REGISTERED_PAPER_PLAN_REQUIRED')
+        return dict(selected,registered_plan_sha256=pin)
     return selected
 
 
@@ -98,7 +112,21 @@ def read_rows(root, before, paper_config_sha256=None):
                 rule = _bar_replay_rule(root, digest)
                 prepared_ref = {'sha256': selected['prepared_sha256'],
                     'path': 'freeze/forward/'+selected['origin_trial_record_id']+'-'+selected['checkpoint_id']+'/PREPARED.json'}
-                if (not rule or rule.get('comparison_scope') != NR_TWO_PAIR
+                if 'registered_plan_sha256' in selected:
+                    import generated_return_replay as replay
+                    prepared_ref['path']='freeze/forward/return-'+selected['checkpoint_id']+'/PREPARED.json'
+                    if (not rule or rule.get('rule')!=replay.KIND or rule.get('engine')!='2026.11'
+                            or rule.get('package_sha256')!=digest or rule.get('prepared_ref')!=prepared_ref
+                            or rule.get('manifest_file_sha256')!=sha256(manifest_raw).hexdigest()):
+                        raise ValueError('SELECTED_REGISTERED_REPLAY_ORIGINAL_REQUIRED')
+                    replay.verify_rule(root,rule)
+                    metadata=json.loads(_safe(root,prepared_ref['path']).read_bytes())['publish_kwargs']['outbox_metadata']
+                    deployment=json.loads(_safe(root,metadata['deployment_ref']['path']).read_bytes())
+                    if (metadata['prereg_ref']['sha256']!=selected['selection_id']
+                            or deployment['registered_probe_plan_ref']['sha256']!=selected['registered_plan_sha256']
+                            or deployment['origin_trial_record_id']!=selected['origin_trial_record_id']):
+                        raise ValueError('SELECTED_REGISTERED_REPLAY_BINDING_CHANGED')
+                elif (not rule or rule.get('comparison_scope') != NR_TWO_PAIR
                         or rule['registration_scope'] != 'NEW_PACKAGE_PRIOR_UPLOAD'
                         or rule['prepared_ref'] != prepared_ref
                         or rule['manifest_file_sha256'] != sha256(manifest_raw).hexdigest()

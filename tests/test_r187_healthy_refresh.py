@@ -92,6 +92,67 @@ class HealthyRefreshBindings(unittest.TestCase):
             with self.subTest(name=name),self.assertRaisesRegex(RuntimeError,'refresh_existing_data_mounts_changed'):
                 self.m.refresh_mounts(old,changed)
 
+    def test_frozen_registered_volume_is_the_only_new_mount(self):
+        old={'mount_contract':{'/qf/runtime':['code',False],'/qf/runtime/config':['config',False]},
+             'mount_subpaths':{'/qf/runtime':'','/qf/runtime/config':''},'guest_env':{}}
+        new=copy.deepcopy(old)
+        volume='qf-r55-mini-ft11-registered-'+'e2e9d17895ba'
+        new['mount_contract']['/registered-return']=[volume,False]
+        new['mount_subpaths']['/registered-return']=''
+        new['mount_contract']['/qf/runtime'][0]='next'
+        def inspect(cfg):
+            mounts=[{'Target':k,'Type':'volume','Source':v[0],'ReadOnly':not v[1],
+                     'VolumeOptions':{'NoCopy':True}} for k,v in cfg['mount_contract'].items()]
+            return {'Config':{},'HostConfig':{'Mounts':mounts}}
+        before,after=inspect(old),inspect(new)
+        self.m.refresh_mounts(old,new)
+        allowed=self.m.refresh_container_differences(before,after,old,new)
+        self.assertEqual(self.m.compare_container_configs(before,after,allowed)['unlisted_differences'],[])
+        for key,value in [('Source','unrelated'),('ReadOnly',False),('VolumeOptions',{'NoCopy':False})]:
+            changed=copy.deepcopy(after);changed['HostConfig']['Mounts'][-1][key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(RuntimeError,'UNDECLARED_CONTAINER_DIFFERENCES'):
+                self.m.compare_container_configs(before,changed,allowed)
+        shifted=copy.deepcopy(after);shifted['HostConfig']['Mounts'][0]['VolumeOptions']={}
+        with self.assertRaisesRegex(RuntimeError,'UNDECLARED_CONTAINER_DIFFERENCES'):
+            self.m.compare_container_configs(before,shifted,allowed)
+        for target,vol,rw,sub in [('/other',volume,False,''),('/registered-return','alien',False,''),
+                ('/registered-return',volume,True,''),('/registered-return',volume,False,'runtime')]:
+            bad=copy.deepcopy(old);bad['mount_contract'][target]=[vol,rw];bad['mount_subpaths'][target]=sub
+            with self.subTest(target=target,rw=rw,sub=sub),self.assertRaises(RuntimeError):
+                self.m.refresh_mounts(old,bad)
+
+    def test_readonly_probe_uses_declared_root_or_historical_subdirectory(self):
+        cfg={'mount_contract':{'/qf/runtime':['actual-source',False]},
+             'mount_subpaths':{'/qf/runtime':''},'guest_env':{'QF_NATIVE_ENGINE_IMAGE':'ft11'}}
+        for sub in ('','runtime'):
+            cfg['mount_subpaths']['/qf/runtime']=sub
+            with self.subTest(sub=sub),patch.object(self.m,'call',side_effect=[
+                    json.dumps([{'Name':self.m.DATA_VOLUME},{'Name':'actual-source'}]).encode(),b'ok']) as run:
+                self.m.mounted_probe(cfg,'script')
+                argv=run.call_args.args[0];self.assertIn('ft11',argv)
+                self.assertIn('type=volume,src=actual-source,dst=/code,readonly,volume-nocopy'
+                              +(',volume-subpath=runtime' if sub else ''),argv)
+        for mount,sub in [(['actual-source',True],''),(['actual-source',False],'other')]:
+            cfg['mount_subpaths']['/qf/runtime']=sub;cfg['mount_contract']['/qf/runtime']=mount
+            with self.assertRaisesRegex(RuntimeError,'readonly_code_volume_binding'):
+                self.m.readonly_code_mount(cfg)
+
+    def test_create_receipt_binds_image_to_payload_even_with_intervening_flags(self):
+        image='sha256:'+'a'*64
+        actual={'Id':'1'*64,'Image':image,'Config':{'Image':image,'Cmd':['-I','/program.py']}}
+        cfg={'container_name':'node','guest_env':{'QF_NATIVE_ENGINE_IMAGE':'freqtradeorg/freqtrade@'+image}}
+        descriptor=dict(candidate=actual['Id'],started=False,name='node',image=image,
+                        launch_args_sha256='2'*64,environment_sha256='3'*64)
+        self.assertEqual(self.m.creation_image(descriptor,actual,cfg),image)
+        command=['docker','create','--entrypoint','/python','--security-opt','no-new-privileges',
+                 '--env-file','/public/env',image,*actual['Config']['Cmd']]
+        full=dict(descriptor,commands=[command])
+        self.assertEqual(self.m.creation_image(full,actual,cfg),image)
+        for bad in [dict(full,commands=[command[:-3]+['wrong',*command[-2:]]]),
+                    dict(full,commands=[command[:-1]+['other']]),dict(descriptor,candidate='other')]:
+            with self.assertRaises(RuntimeError):
+                self.m.creation_image(bad,actual,cfg)
+
     def test_actual_command_or_isolation_difference_is_found_before_stopping_healthy_current(self):
         old=Path(self.profile['old_release']);new=Path(self.profile['new_release'])
         manifest=b'original pinned manifest';host=b'inert pinned host; never executed'
@@ -254,6 +315,36 @@ class HealthyRefreshContinuation(unittest.TestCase):
             legacy.assert_not_called()
             public['current_execution_commission']=dict(self.fee(),account_scope=['LIVE','binance','wrong'])
             with self.assertRaisesRegex(RuntimeError,'HEALTHY_REFRESH_FEE_SCOPE_CHANGED'):self.o.precheck()
+
+    def test_registered_refresh_requires_current_root_and_exact_policy_and_reader(self):
+        import subprocess
+        from datetime import datetime, timedelta, timezone
+        now=datetime.now(timezone.utc)
+        account=dict(algorithm='REGISTERED_RETURN_RULE_MINIMUM_V1',drawdown_fraction='0.20',
+                     rule_probe=dict(plan_sha256='3'*64,strategy_sha256='4'*64))
+        rule=dict(policy=account,start=(now-timedelta(hours=1)).isoformat(),
+                  end=(now+timedelta(hours=1)).isoformat(),prereg_sha256='1'*64)
+        self.refresh.pop('trade_horizon')
+        self.refresh['registered_rule']=rule
+        self.refresh['preflight']={'state':'READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','old_container_id':'old'}
+        hub=dict(state='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
+                 current_predecessor_plan_sha256='2'*64,target_policy=account,
+                 public=dict(source_commit='e'*40,current_execution_commission=self.fee()))
+        self.f.pub['read_original_forward_rows'].return_value={'rows':[]}
+        def check():
+            with patch.object(self.o,'original',side_effect=lambda name:{} if 'SWITCH' in name else self.f.pub), \
+                 patch.object(self.o,'healthy_refresh_plan',return_value=self.refresh), \
+                 patch.object(self.o.subprocess,'run',return_value=subprocess.CompletedProcess([],0,json.dumps(hub).encode())):
+                return self.o.precheck()
+        self.assertEqual(check()['target_rule_plan_sha256'],'3'*64)
+        for change in ({'target_policy':dict(account,drawdown_fraction='0.30')},
+                       {'target_policy':dict(account,rule_probe=dict(account['rule_probe'],strategy_sha256='0'*64))},
+                       {'current_predecessor_plan_sha256':None},
+                       {'public':dict(hub['public'],source_commit='f'*40)}):
+            with self.subTest(change=change),patch.dict(hub,change),self.assertRaisesRegex(RuntimeError,'REGISTERED_TARGET'):
+                check()
+        with patch.dict(rule,end=(now-timedelta(seconds=1)).isoformat()),self.assertRaisesRegex(RuntimeError,'REGISTERED_WINDOW'):
+            check()
 
     def test_initial_healthy_hold_uses_prechecked_root_identity_and_rejects_wrong_receiver(self):
         import contextlib,io,os

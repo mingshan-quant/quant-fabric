@@ -147,6 +147,90 @@ class RegisteredPaper(unittest.TestCase):
                        state_root=self.state,run_id=self.run,account_policy=self.account,entry_sizing='VENUE_MINIMUM',
                        simulation_wallet='500',paper_engine='2026.11',generated_return_replay=self.replay)
 
+    def test_coordinator_verifies_signed_engine_registration_and_exact_receipt_selector(self):
+        import copy, runpy
+        from hashlib import sha256
+        root=self.root
+        def pin(raw):return sha256(raw).hexdigest()
+        self.maxDiff=None
+        ops=Path(__file__).resolve().parents[1]/'deploy/owner_r187'
+        repair=runpy.run_path(str(ops/'R187_MINI_SOURCE_REPAIR.py'))
+        receipt=runpy.run_path(str(ops/'R187_ORIGINAL_FORWARD_RECEIPT_READ.py'))
+        guest={'__name__':'isolated_receipt_reader'}
+        exec(receipt['READ'],guest)
+        bundle=json.loads(self.replay.read_bytes())
+        prereg=bundle['registration'].encode();row=json.loads(prereg);directory=self.prepared.parent
+        for name, body in bundle['originals'].items():
+            file=root/'paper'/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_bytes(body.encode())
+        path=root/'prereg.json';path.write_bytes(prereg)
+        plan_path=directory/'probe-plan.json'
+        plan=json.loads(plan_path.read_bytes())
+        query=dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='a'*40)
+        config=dict(paper_engine='2026.11',strategy_class=G.STRATEGY_CLASS,
+                    generated_return_selection=dict(family=row['result']['family'],paper_root=str(root/'paper'),
+                        prereg_path=str(path),prereg_sha256=pin(prereg)),execution_commission_read=query,
+                    execution_probe=dict(experiment_id=row['experiment_id'],origin_trial_record_id=row['record_id'],
+                        purpose=plan['purpose'],source=plan['authorization_source']),
+                    eligibility_inputs=dict(registered_probe_plan_ref={'path':str(plan_path),'sha256':pin(plan_path.read_bytes())}))
+        policy=dict(paper_engine='2026.11',entry_sizing='VENUE_MINIMUM',account_policy=self.account)
+        def check(c=config,p=policy):
+            return repair['registered_refresh_inputs'](c,p,'research-01')
+        verified=check();self.assertEqual(verified['policy'],self.account)
+        self.assertEqual((verified['start'],verified['end'],verified['pairs']), (plan['start'],plan['end'],self.pairs))
+        bad=copy.deepcopy(config);bad['eligibility_inputs']['registered_probe_plan_ref']['sha256']='b'*64
+        with self.assertRaisesRegex(ValueError,'fee_plan_original'):check(bad)
+        with self.assertRaisesRegex(ValueError,'REGISTERED_RULE_REQUIRED'):check(p=dict(policy,entry_sizing='DEFAULT'))
+        bad=copy.deepcopy(policy);bad['account_policy']['rule_probe']['strategy_sha256']='b'*64
+        with self.assertRaisesRegex(ValueError,'REGISTERED_RULE_BINDING'):check(p=bad)
+        cfg=root/'config/forward_prepare.json';cfg.write_bytes(json.dumps(config).encode())
+        selected=guest['paper_selection'](root,pin(cfg.read_bytes()))
+        self.assertEqual(selected['registered_plan_sha256'],self.account['rule_probe']['plan_sha256'])
+        # Use an SDK-shaped, isolated paper receipt. The independent replay
+        # calculator is exercised separately; its rejection must propagate here.
+        import zipfile
+        import generated_return_replay as replay
+        from unittest.mock import patch
+        signed=json.loads(self.unsigned);name=selected['package_id']
+        package=root/'packages'/name;package.mkdir(parents=True)
+        archive=package.with_suffix('.zip')
+        manifest=P.core.canonical(dict(signed,signature={'fixture':'TEST_ONLY'}))
+        with zipfile.ZipFile(archive,'w')as z:
+            z.writestr('manifest.json',manifest)
+            for member in signed['files']:
+                z.writestr(member,(directory/member).read_bytes())
+        reply=dict(status='VERIFIED',manifest_sha256=self.digest,receipt_id='package-'+self.digest)
+        inbox=root/'inbox'/'test-receipt.json';inbox.parent.mkdir(exist_ok=True);inbox.write_bytes(P.core.canonical(reply))
+        outbox=root/'outbox';outbox.mkdir(exist_ok=True)
+        row=dict(manifest_sha256=self.digest,zip=str(archive),receipt=reply,receipt_ref='inbox/test-receipt.json',
+                 receipt_sha256=pin(inbox.read_bytes()),archive_sha256=pin(archive.read_bytes()),package_id=name,
+                 not_after=signed['expires_at'],received_at=signed['generated_at'],checkpoint_id=selected['checkpoint_id'],status='VERIFIED')
+        (outbox/(name+'.queued')).write_bytes(P.core.canonical(row))
+        (outbox/'research-01-forward-unrelated.queued').write_text('invalid unrelated entry')
+        arm=dict(run_id=self.run, public_config_sha256='f'*64)
+        pending=root/'freeze/forward_signing'/(name+'.json')
+        pending.write_bytes(P.core.canonical(dict(unsigned_manifest=signed,shadow_arm=arm)))
+        financial=dict(engine='2026.11',registration_scope='NEW_PACKAGE_PRIOR_UPLOAD')
+        record=dict(financial,rule=replay.KIND,package_sha256=self.digest,manifest_file_sha256=pin(manifest),
+                    prepared_ref={'sha256':selected['prepared_sha256'],'path':self.prepared.relative_to(root).as_posix()},
+                    producer_id='research-01',strategy_class=signed['strategy_class'],strategy_sha256=signed['files']['strategy.py']['sha256'],
+                    package_directory=package.relative_to(root).as_posix(),generated_return_replay_ref={},
+                    declared_at=signed['generated_at'],after_cursor=0,shadow_arm=arm)
+        rr_path=root/'freeze/feedback_replay_rules'/(self.digest+'.json');rr_path.parent.mkdir(exist_ok=True)
+        rr_path.write_bytes(P.core.canonical(dict(record,registration_sha256=P.core.digest(record))))
+        with patch.object(replay,'fields',return_value=financial)as recalc:
+            read=guest['read_rows'](root,[],pin(cfg.read_bytes()))
+            self.assertEqual([x['digest']for x in read['rows']],[self.digest]);recalc.assert_called_once()
+            wrong_origin=dict(selected,origin_trial_record_id='3'*64);wrong_origin.pop('registered_plan_sha256')
+            side=root/'state/native_paper_selections'/(selected['selection_id']+'.json')
+            side.write_bytes(P.core.canonical(wrong_origin))
+            with self.assertRaisesRegex(ValueError,'SELECTED_REGISTERED_REPLAY_BINDING_CHANGED'):
+                guest['read_rows'](root,[],pin(cfg.read_bytes()))
+        with patch.object(replay,'fields',side_effect=ValueError('upstream_original_changed')), self.assertRaisesRegex(ValueError,'upstream_original_changed'):
+            guest['read_rows'](root,[],pin(cfg.read_bytes()))
+        cfg.write_bytes(json.dumps(dict(config,paper_shadow={'selection_id':pin(prereg)})).encode())
+        with self.assertRaisesRegex(ValueError,'SELECTED_REGISTERED_PAPER_CONFIG_REQUIRED'):
+            guest['paper_selection'](root,pin(cfg.read_bytes()))
+
     def test_host_selection_stage_resolver_and_tampering(self):
         view=H.selection_view(self.root,self.config_pin)
         self.assertEqual((view['package_sha256'],view['generated_return_replay_sha256']),
