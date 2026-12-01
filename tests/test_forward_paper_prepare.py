@@ -1009,6 +1009,104 @@ class ForwardPrepare(unittest.TestCase):
             self.assertFalse((self.root/'outbox'/(other['package_id']+'.queued')).exists())
             self.assertEqual(key.calls, 0)
 
+    def test_expired_ft11_signed_before_outbox_looks_up_original_before_rotation(self):
+        self._check_expired_ft11_receipt(received=False)
+
+    def test_expired_ft11_signed_before_outbox_recovers_existing_receipt(self):
+        self._check_expired_ft11_receipt(received=True)
+
+    def _check_expired_ft11_receipt(self, *, received):
+        import io
+        import urllib.error
+        from datetime import datetime
+        from executor.account_native_client import paper_run_id
+        import consume_feedback
+        import pack_new
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+
+        key = CountedKey()
+        public = IO.C.public_key_hex(key.public_key())
+        P.S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01',public_key=public))
+        cfg = self.ft11_config()
+        path = self.root/'config/forward_prepare.json'
+        P.S.atomic(path, dict(cfg, paper_shadow={'selection_id':'f'*64}))
+        when = P.E._time(stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return when
+
+        def publish():
+            return IO.native_prepare_forward_paper(self.root, signer=key)
+
+        with patch.object(IO,'datetime',Clock), patch.object(pack_new,'datetime',Clock), \
+                patch.object(P.S,'now',side_effect=lambda:when.isoformat()):
+            with patch.object(IO,'_native_shadow_ready',return_value=None):
+                waiting = publish()
+            self.assertEqual(waiting['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            package = waiting['package_id']
+            outbox = self.root/'outbox'/(package+'.queued')
+            signing = self.root/'freeze/forward_signing'/(package+'.json')
+            original = P.S.load(signing)
+            digest = P.S.digest(P.S.canonical(original['unsigned_manifest']))
+            arm = dict(run_id=paper_run_id(digest,'2026.11'),public_config_sha256='a'*64)
+            with (patch.object(consume_feedback,'freeze_forward_package_replay',side_effect=OSError('interrupted before replay')),
+                    patch.object(IO,'_native_shadow_ready',return_value=arm)):
+                self.assertEqual(publish()['state'],'NEEDS_EVIDENCE')
+            manifest = self.root/'packages'/package/'manifest.json'
+            signed = manifest.read_bytes()
+            self.assertFalse(outbox.exists())
+            registration = consume_feedback._bar_rule_path(self.root,digest)
+            self.assertFalse(registration.exists())
+            original_signing = signing.read_bytes()
+            mixed = dict(arm,run_id=paper_run_id(digest,'2026.10'))
+            P.S.atomic_bytes(signing,P.S.canonical(dict(P.S.load(signing),shadow_arm=mixed)))
+            self.assertEqual(publish()['missing'],['native_paper_shadow_recovery_run_changed'])
+            self.assertFalse(registration.exists())
+            self.assertFalse(outbox.exists())
+            P.S.atomic_bytes(signing,original_signing)
+            when = P.E._time(json.loads(signed)['expires_at'])
+            with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('already signed')):
+                self.assertEqual(publish()['state'],'FORWARD_PACKAGE_EXPIRED_EXISTING_RECEIPT')
+            row = P.S.load(outbox)
+            self.assertEqual((row['status'],row['attempts'],row['native_package_state']),
+                             ('UNKNOWN',0,'UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            self.assertEqual(key.calls,1)
+
+            def no_post():
+                self.fail('expired archive cannot be posted')
+
+            IO.native_upload_h9_package(self.root,opener_factory=no_post)
+            self.assertEqual(P.S.load(outbox),row)
+            calls = []
+
+            class Endpoint:
+                def open(self,request,timeout):
+                    calls.append((request.get_method(),request.full_url))
+                    if received:
+                        body = io.BytesIO(P.S.canonical(dict(receipt_id='package-'+digest,manifest_sha256=digest,
+                            status='VERIFIED',reason='awaiting_isolated_dryrun',checks={},duplicate=True)))
+                        body.status = 200
+                        return body
+                    body = io.BytesIO(b'{"detail":"research_package_not_received"}')
+                    raise urllib.error.HTTPError(request.full_url,404,'absent',{},body)
+
+            reconciled = IO.native_reconcile_packages(self.root,signer=key,opener_factory=Endpoint)
+            self.assertEqual(reconciled['queries'],1,reconciled)
+            self.assertEqual(calls,[('GET',IO.HUB+'/api/research/package_receipt/research-01/'+digest)])
+            if received:
+                confirmed = P.S.load(outbox)
+                self.assertEqual(confirmed['native_confirmation'],'SIGNED_RECEIPT_GET')
+                self.assertEqual(confirmed['receipt']['receipt_id'],'package-'+digest)
+                IO.native_upload_h9_package(self.root,opener_factory=no_post)
+                self.assertEqual(P.S.load(outbox),confirmed)
+            else:
+                self.assertEqual(IO.native_upload_h9_package(self.root,opener_factory=no_post)['state'],'PACKAGE_EXPIRED_NO_RESIGN')
+                self.assertEqual(P.S.load(outbox)['native_package_state'],'EXPIRED_ABSENT_NO_RESIGN')
+            self.assertEqual(manifest.read_bytes(),signed)
+
     def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
         from datetime import datetime
         import pack_new

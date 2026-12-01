@@ -586,7 +586,7 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
             S.sync_file(archive)
             expired = (report_expired_recovery and recover_only
                        and datetime.now(timezone.utc) >= datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00')))
-            if expired and not outpath.exists():
+            if expired and not require_prospective and not outpath.exists():
                 return {'status':'SIGNED_EXPIRED_NOT_QUEUED','package_id':package_id}
             if before_outbox is not None:
                 if shadow_arm is None:before_outbox(pdir,manifest,mh)
@@ -598,7 +598,11 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 raise ValueError('frozen_outbox_metadata_reserved')
             identity.update(metadata)
             if not outpath.exists():
-                S.atomic(outpath,dict(identity,status='QUEUED',attempts=0,next_attempt_epoch=0,created_at=S.now()))
+                row=dict(identity,status='QUEUED',attempts=0,next_attempt_epoch=0,created_at=S.now())
+                if expired:
+                    # A recovered signature alone cannot prove the Hub never received it.
+                    row.update(status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP')
+                S.atomic(outpath,row)
             row=S.load(outpath)
             if any(row.get(k)!=v for k,v in identity.items()):
                 raise ValueError('native_h9_original_outbox_inspect_required')

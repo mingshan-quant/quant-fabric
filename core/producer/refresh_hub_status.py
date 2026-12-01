@@ -889,6 +889,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             import pack_new,consume_feedback
             registration={}
             def before_outbox(directory, manifest, digest, *, shadow_arm=None):
+                if recover_only and paper_engine == '2026.11':
+                    from executor.account_native_client import paper_run_id
+                    if not shadow_arm or shadow_arm.get('run_id') != paper_run_id(digest, paper_engine):
+                        raise ValueError('native_paper_shadow_recovery_run_changed')
                 registration.update(consume_feedback.freeze_forward_package_replay(
                     root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
             if marker is not None:
@@ -906,10 +910,13 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
                 require_prospective=marker is not None, recover_only=recover_only,
-                before_sign=prepared.get('before_sign'), report_expired_recovery=generated_return, **kw)
+                before_sign=prepared.get('before_sign'),
+                report_expired_recovery=generated_return or paper_engine == '2026.11', **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
-            if row['status']=='SIGNED_EXPIRED_NOT_QUEUED':
+            if paper_engine == '2026.11' and row.get('native_package_state')=='EXPIRED_ABSENT_NO_RESIGN':
+                report.update(state='FORWARD_PACKAGE_EXPIRED_NO_RESIGN',missing=[])
+            elif row['status']=='SIGNED_EXPIRED_NOT_QUEUED':
                 report['missing']=['signed_original_expired_before_queue']
             elif row.get('signed_expired') and row['status'] not in _NATIVE_PACKAGE_FINAL:
                 report.update(state='FORWARD_PACKAGE_EXPIRED_EXISTING_RECEIPT',
@@ -1059,7 +1066,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             publish(prepared, provider=shadow_provider if selection is None else None)
     except Exception as error:
         reason = str(error)
-        report.update(state='NEEDS_EVIDENCE',missing=[reason if re.fullmatch('return_prepare_[a-z_]{1,96}', reason)
+        report.update(state='NEEDS_EVIDENCE',missing=[reason if re.fullmatch('return_prepare_[a-z_]{1,96}|native_paper_shadow_recovery_run_changed', reason)
                                                      else type(error).__name__])
     return report
 
@@ -1663,7 +1670,7 @@ def native_reconcile_packages(root,*,signer,opener_factory):
                 if row.get('native_package_state')=='ATTEMPT_BOUND_HOLD':complete=False;continue
                 if row.get('next_attempt_epoch',0)>time.time():complete=False;continue
                 if row.get('native_package_state')=='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
-                if not row.get('attempts',0):continue
+                if not row.get('attempts',0) and row.get('native_package_state')!='UNKNOWN_HOLD_RECEIPT_LOOKUP':continue
                 if queries>=32:return {'complete':False,'state':'PACKAGE_LOOKUP_BATCH_BOUND','queries':queries}
                 proof={};queries+=1
                 try:
@@ -1796,7 +1803,7 @@ def native_upload_h9_package(root,*,opener_factory):
             for path,row,archive,manifest in _native_package_rows(root):
                 if row.get('next_attempt_epoch',0)>time.time():continue
                 if row.get('attempts',0)and row.get('native_package_state')!='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
-                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD'}:continue
+                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD','UNKNOWN_HOLD_RECEIPT_LOOKUP'}:continue
                 if row.get('attempts',0)>=64:
                     row['native_package_state']='ATTEMPT_BOUND_HOLD';S.atomic(path,row)
                     return {'state':'PACKAGE_ATTEMPT_BOUND_HOLD'}

@@ -44,6 +44,13 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertFalse((self.root/'packages').exists())
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_ft11_generated_return_rejects_before_opening_any_trial_or_signed_delivery(self):
+        import forward_paper_prepare as prepare
+        self.inputs['paper_engine'] = '2026.11'
+        with patch.object(prepare,'prepare_generated_return_inputs',wraps=prepare.prepare_generated_return_inputs) as lookup:
+            self.assert_rejected_before_signing('prepare_return_mixed_contract')
+        lookup.assert_not_called()
+
     def test_signed_expiry_uses_the_earliest_registered_deadline(self):
         from generated_return_package import _admission_end
         start, middle, last = ('2026-11-30T18:00:00Z','2026-11-30T18:10:00Z','2026-11-30T18:20:00Z')
