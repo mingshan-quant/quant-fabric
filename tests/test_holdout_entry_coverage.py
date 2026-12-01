@@ -18,8 +18,8 @@ class HoldoutEntryCoverageTest(unittest.TestCase):
         self.path = Path(directory.name) / "observations.jsonl.gz"
         self.expected_binding_pins = {}
 
-    def write_observation(self, *rows, include_end=True, binding=None):
-        header = dict(kind="HEADER", schema_version=1, engine="2026.10",
+    def write_observation(self, *rows, include_end=True, binding=None, engine="2026.10"):
+        header = dict(kind="HEADER", schema_version=1, engine=engine,
                       start="2023-11-02T00:00:00+00:00", end="2023-11-03T00:00:00+00:00")
         if binding is not None:
             header["binding"] = binding
@@ -62,6 +62,37 @@ class HoldoutEntryCoverageTest(unittest.TestCase):
     def test_pinned_but_incomplete_observation_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "stream integrity failed"):
             check_entry_coverage(self.path, self.write_observation(include_end=False))
+
+    def test_new_engine_requires_explicit_selection_and_matching_frozen_binding(self):
+        binding = {"backtest_observation": {"engine": "2026.11", "sha256": "a"*64}}
+        frozen_pin = sha256(quotes.canonical(binding)).hexdigest()
+        source = self.write_observation(engine="2026.11", binding=binding)
+        report = check_entry_coverage(self.path, source, engine="2026.11", expected_binding_sha256=frozen_pin)
+        self.assertEqual((report["engine"], report["binding_sha256"]), ("2026.11", frozen_pin))
+        with self.assertRaisesRegex(ValueError, "invalid native observation header"):
+            check_entry_coverage(self.path, source)
+        with self.assertRaisesRegex(ValueError, "expected frozen observation binding required"):
+            check_entry_coverage(self.path, source, engine="2026.11")
+        tampered = self.write_observation(engine="2026.11", binding={
+            "backtest_observation": {"engine": "2026.11", "sha256": "b"*64},
+        })
+        with self.assertRaisesRegex(ValueError, "frozen observation binding mismatch"):
+            check_entry_coverage(self.path, tampered, engine="2026.11", expected_binding_sha256=frozen_pin)
+        for wrong in (None, {"backtest_observation": {"engine": "2026.10"}}):
+            with self.subTest(binding=wrong), self.assertRaisesRegex(ValueError, "engine binding mismatch"):
+                unbound = self.write_observation(engine="2026.11", binding=wrong)
+                check_entry_coverage(self.path, unbound, engine="2026.11", expected_binding_sha256=frozen_pin)
+
+    def test_older_header_cannot_claim_new_engine_in_its_binding(self):
+        source = self.write_observation(binding={"backtest_observation": {"engine": "2026.11"}})
+        with self.assertRaisesRegex(ValueError, "engine binding mismatch"):
+            check_entry_coverage(self.path, source)
+
+    def test_legacy_census_tolerates_unbound_stream_metadata(self):
+        for binding in (["before structured binding"], {"backtest_observation": None}):
+            with self.subTest(binding=binding):
+                source = self.write_observation(binding=binding)
+                self.assertEqual(check_entry_coverage(self.path, source)["engine"], "2026.10")
 
     pair = "ETH/USDT:USDT"
     created = "2023-11-02T00:01:00Z"
