@@ -20,6 +20,30 @@ def kinds(result, path):
 
 
 class RepositoryGates(unittest.TestCase):
+    def test_official_image_and_matching_digest_only_host_are_candidates(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            digest = "sha256:" + "a" * 64
+            image = "freqtradeorg/freqtrade@" + digest
+            tag = "docker.io/freqtradeorg/freqtrade:2026.11_freqai"
+            write(root / "executor/profiles.py", f"ARM = {image!r}\n"
+                  + "'freqtradeorg/freqtrade:example'\n"
+                  + "dynamic = f'{registry}/unused:{tag}'\n"
+                  + "dynamic2 = f'{prefix}freqtradeorg/freqtrade:private'\n")
+            write(root / "producer/host.py", f"# old {image}\nIMAGE = {digest!r}\n"
+                  + "OTHER = 'sha256:" + "b" * 64 + "'\n")
+            write(root / "producer/tests/example.py", f"IMAGE = {image!r}\n")
+            write(root / "deploy/compose.yaml", f"image: {tag} # {image}\n"
+                  + "image: registry.local/freqtradeorg/freqtrade:private\n")
+            write(root / "deploy/extra.ini", f"; {image}\n")
+            r = E.repository_gates(root, "2026.11")
+            self.assertEqual(r["image_candidates"], [
+                dict(file="deploy/compose.yaml", line=1, image=tag),
+                dict(file="executor/profiles.py", line=1, image=image),
+                dict(file="producer/host.py", line=2, image=digest),
+            ])
+            self.assertEqual(r["branch_lines"], 0)
+
     def test_counts_branches_not_comments_tests_or_plain_mentions(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
