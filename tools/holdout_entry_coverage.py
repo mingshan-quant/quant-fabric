@@ -19,6 +19,7 @@ _TERMINATIONS = {
     "NATIVE_CANCEL_OPEN_ORDERS", "NATIVE_WINDOW_END_DISCARD",
 }
 _RECORDS = {"HEADER", "COVERAGE", "POINT", "SIGNAL", "OUTCOME", "NATIVE_TRADE_FINAL", "END"}
+_ENGINES = ("2026.10", "2026.11")
 
 
 def unique_fields(pairs):
@@ -51,8 +52,10 @@ def order_sizes(order):
     return requested, filled
 
 
-def check_entry_coverage(path, expected_sha256, *, entry=None):
+def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10"):
     """Match submitted entry identities with retained fills or dispositions."""
+    if engine not in _ENGINES:
+        raise ValueError("unsupported native observation engine")
     path = Path(path)
     if stored_digest(path) != expected_sha256:
         raise ValueError("observation file digest mismatch")
@@ -118,8 +121,15 @@ def check_entry_coverage(path, expected_sha256, *, entry=None):
             if kind not in _RECORDS:
                 raise ValueError("invalid native observation record")
             if header is None:
-                if kind != "HEADER" or row["engine"] != "2026.10" or row["schema_version"] != 1:
+                if kind != "HEADER" or row["engine"] != engine or row["schema_version"] != 1:
                     raise ValueError("invalid native observation header")
+                header_binding = row.get("binding", {})
+                observer_pin = (header_binding.get("backtest_observation", {})
+                                if isinstance(header_binding, dict) else None)
+                # Earlier observations did not bind an engine. Their historical
+                # meaning is .10, and they cannot establish a .11 run.
+                if not isinstance(observer_pin, dict) or observer_pin.get("engine", "2026.10") != engine:
+                    raise ValueError("native observation engine binding mismatch")
                 header = row
                 if entry is not None and isinstance(row.get("binding"), dict):
                     binding_pin = sha256(quotes.canonical(json.loads(raw)["binding"])).hexdigest()
@@ -296,6 +306,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observation", type=Path)
     parser.add_argument("--sha256", required=True)
+    parser.add_argument("--engine", choices=_ENGINES, default="2026.10",
+                        help="engine from the independent frozen plan")
     parser.add_argument("--entry", nargs=3, metavar=("PAIR", "TRADE_ID", "ORDER_ID"),
                         help="inspect a single submitted native entry and its observed terminal remainder")
     parser.add_argument("--quote-reference", type=Path,
@@ -307,7 +319,7 @@ if __name__ == "__main__":
     if any(reference_options) and not (args.entry and all(reference_options)):
         parser.error("pricing a remainder requires --entry, --quote-reference, --raw-quote and --binding-sha256")
     entry = (args.entry[0], int(args.entry[1]), int(args.entry[2])) if args.entry else None
-    report = check_entry_coverage(args.observation, args.sha256, entry=entry)
+    report = check_entry_coverage(args.observation, args.sha256, entry=entry, engine=args.engine)
     if args.quote_reference:
         try:
             with args.quote_reference.open("rb") as stream:
