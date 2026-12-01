@@ -1,0 +1,4 @@
+{"plan": "2026.10", "actual": "2026.10", "reason": "REACHED_DISPATCH", "loaded_files": 14, "status": "STARTING", "files": ["runner.stderr.txt", "runner.stdout.txt"]}
+{"plan": "2026.10", "actual": "2026.11", "reason": "REACHED_DISPATCH", "loaded_files": 14, "status": "STARTING", "files": ["runner.stderr.txt", "runner.stdout.txt"]}
+{"plan": "2026.11", "actual": "2026.10", "reason": "REACHED_DISPATCH", "loaded_files": 14, "status": "STARTING", "files": ["runner.stderr.txt", "runner.stdout.txt"]}
+{"plan": "2026.11", "actual": "2026.11", "reason": "REACHED_DISPATCH", "loaded_files": 14, "status": "STARTING", "files": ["runner.stderr.txt", "runner.stdout.txt"]}
