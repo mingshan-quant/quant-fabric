@@ -879,6 +879,51 @@ class ForwardPrepare(unittest.TestCase):
                     for k,v in inputs.items()}, model_selection=selection, commission_observations=self.costs,
                     package_version='TEST_FORWARD', paper_engine='2026.11')
 
+    def test_ft11_new_signing_requires_the_exact_selected_shadow_on_every_branch(self):
+        from datetime import datetime
+        import pack_new
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+
+        key = CountedKey()
+        public = IO.C.public_key_hex(key.public_key())
+        P.S.atomic(self.root/'handoff/HANDOFF.json', dict(producer_id='research-01', public_key=public))
+        cfg = self.ft11_config()
+        path = self.root/'config/forward_prepare.json'
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return P.E._time(stamp(12))
+
+        with patch.object(IO,'datetime',Clock), patch.object(pack_new,'datetime',Clock), \
+                patch.object(IO,'_native_shadow_ready',return_value=None):
+            P.S.atomic(path, cfg)
+            refused = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(refused['missing'], ['native_forward_ft11_root_shadow_required'], refused)
+            self.assertEqual(key.calls, 0)
+            self.assertFalse((self.root/'packages'/refused['package_id']).exists())
+            self.assertFalse((self.root/'outbox'/(refused['package_id']+'.queued')).exists())
+
+            cfg = dict(cfg, paper_shadow={'selection_id':'f'*64}, paper_shadow_rollover=False)
+            P.S.atomic(path, cfg)
+            waiting = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(waiting['state'], 'FORWARD_PACKAGE_WAIT_SHADOW', waiting)
+            original = self.root/'freeze/forward_signing'/(waiting['package_id']+'.json')
+            pending = original.read_bytes()
+            for row in cfg['commission_observations'].values():
+                for side in ('long','short'):
+                    row['60'][side]['entry_fee_rate'] = .0002
+            P.S.atomic(path, cfg)
+            other = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(other['paper_selection']['package_id'], waiting['package_id'])
+            self.assertNotEqual(other['package_id'], waiting['package_id'], other)
+            self.assertEqual(other['missing'], ['native_forward_ft11_root_shadow_required'], other)
+            self.assertEqual(original.read_bytes(), pending)
+            self.assertFalse((self.root/'packages'/other['package_id']).exists())
+            self.assertFalse((self.root/'outbox'/(other['package_id']+'.queued')).exists())
+            self.assertEqual(key.calls, 0)
+
     def test_ft11_captures_keep_the_engine_through_test_publication_and_intake(self):
         from datetime import datetime
         import pack_new
@@ -921,7 +966,20 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(first['state'], 'FORWARD_PACKAGE_QUEUED', first)
         self.assertEqual(again['package_id'], first['package_id'])
         self.assertEqual(key.calls, 1)
-        self.assertEqual(P.S.load(self.root/'freeze/forward_signing'/(first['package_id']+'.json'))['shadow_arm'],arm)
+        signing = self.root/'freeze/forward_signing'/(first['package_id']+'.json')
+        self.assertEqual(P.S.load(signing)['shadow_arm'],arm)
+        with patch.object(IO,'datetime',Clock), patch.object(pack_new,'datetime',Clock), \
+                patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('recovery reads original arm')):
+            P.S.atomic(self.root/'config/forward_prepare.json', cfg)
+            reopened = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(reopened['state'], 'FORWARD_PACKAGE_QUEUED', reopened)
+            self.assertEqual(reopened['package_id'], first['package_id'])
+            saved = signing.read_bytes()
+            signing.unlink()
+            blocked = IO.native_prepare_forward_paper(self.root, signer=key)
+            self.assertEqual(blocked['state'], 'NEEDS_EVIDENCE', blocked)
+            self.assertEqual(key.calls, 1)
+            P.S.exclusive(signing, saved)
         [(outbox, row, archive, manifest)] = IO._native_package_rows(self.root)
         raw = archive.read_bytes()
         _, files = intake.unpack(raw)

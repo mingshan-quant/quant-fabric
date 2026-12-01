@@ -827,6 +827,17 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 package_id=prepared.get('package_id') or kw.get('package_id'), reused=prepared.get('reused',False))
             if signer is None or prepared['state'] not in ('PREPARED_UNSIGNED','PREPARED_SIGNED_RECOVERY'):
                 return None
+            recover_only = prepared['state']=='PREPARED_SIGNED_RECOVERY'
+            if paper_engine == '2026.11' and marker is None:
+                if not recover_only:
+                    report.update(state='NEEDS_EVIDENCE',missing=['native_forward_ft11_root_shadow_required'])
+                    return None
+                # A signed original may be reopened without an active selector,
+                # but the packer must still require its original prospective arm.
+                from continuing_plan import _safe
+                deployment = _safe(root,kw['outbox_metadata']['deployment_ref']['path'])
+                _, raw_marker = P._raw(deployment.with_name('PREPARED.json'))
+                marker = S.digest(raw_marker)
             import pack_new,consume_feedback
             registration={}
             def before_outbox(directory, manifest, digest, *, shadow_arm=None):
@@ -846,8 +857,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     return arm
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
-                require_prospective=marker is not None,
-                recover_only=prepared['state']=='PREPARED_SIGNED_RECOVERY', **kw)
+                require_prospective=marker is not None, recover_only=recover_only, **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
             if row['status']=='WAIT_SHADOW':
