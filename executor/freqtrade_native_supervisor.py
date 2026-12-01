@@ -887,7 +887,8 @@ class NativeSupervisor:
             _need(configured['selected_package_sha256'] == record['package_sha256']
                   and configured['preflight'] == proof and NativeLimits(**configured['limits']) == self.limits,
                   'native_live_maintenance_selection_changed')
-            self._preflight(record, self.plan(record), proof)
+            _need(plan == self.plan(record), 'native_live_maintenance_plan_changed')
+            self._preflight(record, plan, proof)
             _maintenance_previous_runtime(self.consumer, configured, self.maintenance)
             switch = read_fixed(record['account_gate_scope']['live_switch_file'], 0)
             self._maintenance_owner(record, switch)
@@ -1450,7 +1451,10 @@ def _load_maintenance_record(consumer, cfg):
                       and c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone() == ('STOPPED',),
                       'native_live_maintenance_rotation_not_settled')
             else:
-                _need(event.get('phase') == 'WAIT_PACKAGE' and event.get('old') == digest,
+                # A flat expiry can be waiting for a package with no pending publication.
+                _need(set(event) == {'old','phase','reason','rejected'}
+                      and event['phase'] == 'WAIT_PACKAGE' and event['old'] == digest
+                      and event['reason'] == 'EXPIRED_PACKAGE_FLAT',
                       'native_live_maintenance_rotation_not_settled')
     return consumer._authoritative(json.loads(row[0]))
 

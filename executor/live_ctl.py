@@ -196,10 +196,11 @@ class Controller:
 
     def on(self):
         with self.lock():
-            d=self.deployment();prior=self.state()
+            prior=self.state()
             need(not frozen_window(self.clock()),'WAIT_0630_0730_JST')
+            need(self.maintenance_generation(prior) is None, 'maintenance_exit_only')
+            d=self.deployment()
             if prior['manage_existing']:
-                need(self.maintenance_generation(prior) is None, 'maintenance_exit_only')
                 need(prior.get('source_commit')==d['source_commit'],'active_release_migration_required')
                 need(prior.get('phase')in('ON','OFF_MANAGING'),'interrupted_transition_inspect')
                 self.run(['/usr/bin/systemctl','daemon-reload'])

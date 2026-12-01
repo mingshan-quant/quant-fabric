@@ -572,6 +572,39 @@ class StatusCounts(unittest.TestCase):
 
 
 class OwnerTransition(unittest.TestCase):
+    def test_on_cannot_start_from_off_with_a_maintenance_configuration(self):
+        from executor import live_ctl
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            command, reader, intake=Mock(),Mock(),Mock()
+            controller=Controller(root,clock=lambda:NOW,run=command,reader_factory=reader)
+            controller.cfg.mkdir(parents=True)
+            prior={'schema_version':1,'enabled':False,'manage_existing':False,'phase':'OFF',
+                   'run_id':'live-'+'a'*32,'package_sha256':'b'*64,'source_commit':'c'*40}
+            path=controller.cfg/'native_live_runtime.json'
+            configuration={'selected_package_sha256':prior['package_sha256'],
+                           'preflight':{'schema':live_ctl.LIVE_MAINTENANCE_SCHEMA,
+                                        'generation_sha256':'d'*64,'run_id':prior['run_id'],
+                                        'package_sha256':prior['package_sha256']}}
+            original=json.dumps(configuration).encode()
+            path.write_bytes(original)
+            def read_config(actual,*_args):
+                self.assertEqual(actual,path)
+                return json.loads(actual.read_bytes())
+            with patch.object(controller,'lock',return_value=nullcontext()), \
+                 patch.object(controller,'deployment',return_value={'source_commit':prior['source_commit']}), \
+                 patch.object(controller,'state',return_value=prior), \
+                 patch.object(controller,'intake_ready',intake), \
+                 patch.object(live_ctl,'read_fixed',side_effect=read_config), \
+                 patch.object(live_ctl,'atomic') as publish:
+                with self.assertRaisesRegex(ValueError,'qf_live_maintenance_exit_only'):
+                    controller.on()
+                publish.assert_not_called()
+            intake.assert_not_called()
+            reader.assert_not_called()
+            command.assert_not_called()
+            self.assertEqual(path.read_bytes(),original)
+
     def test_transition_dependencies_are_loaded_before_status_dispatch(self):
         required={'cryptography.hazmat.primitives.asymmetric.ed25519',
             'executor.daily_probe_ctl','executor.execution_environment',
