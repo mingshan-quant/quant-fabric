@@ -34,6 +34,8 @@ FROZEN_PAPER = "papers/native_frozen_rounds"
 TRIALS_DIR = "paper-trials"
 FORMAL_TARGET = "/qf-paper"
 PROJECTION_TARGET = "/qf/model-public"
+REGISTERED_TARGET = "/registered-return"
+REGISTERED_VOLUME = r"qf-r55-mini-ft11-registered-[0-9a-f]{12}"
 PROJECTION_FILE = "model-public/MODEL_PUBLIC_CONFIG.json"
 FORMAL_ORIGINALS = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
                     "baseline/COMPARISON_PREREGISTER.json", "rolling/QUALIFICATION_INPUTS.json",
@@ -258,7 +260,9 @@ def container_contract(s,v):
  formal_targets={FORMAL_TARGET,PROJECTION_TARGET}
  formal=bool(formal_targets & extra)
  if formal:need(signed_ft11 and formal_targets<=extra,'FORMAL_PAPER_MOUNTS')
- forward=extra-{'/deps',trial_target}-formal_targets
+ registered=REGISTERED_TARGET in extra
+ if registered:need(signed_ft11,'REGISTERED_RETURN_MOUNT')
+ forward=extra-{'/deps',trial_target,REGISTERED_TARGET}-formal_targets
  model_source=PAPER_MODEL_SOURCE in forward
  fixed={'/papers','/opt/qf'}
  nested=forward-fixed-{PAPER_MODEL_SOURCE}
@@ -307,6 +311,17 @@ def container_contract(s,v):
   declared=next(m for m in rows if m['Target']=='/qf/runtime')
   need(actual.get('Type')=='volume' and actual.get('Driver')=='local' and declared.get('Type')=='volume'
    and declared.get('ReadOnly') is True and declared.get('Source')==actual['Name'],'FORMAL_CODE_ROOT')
+ if registered:
+  # Content-addressed public originals pinned read-only by the registered FT11 switch;
+  # the volume name carries the first 12 hex of its member manifest digest.
+  actual=next(m for m in v['Mounts']if m['Destination']==REGISTERED_TARGET)
+  declared=next(m for m in rows if m['Target']==REGISTERED_TARGET)
+  name=mounts[REGISTERED_TARGET][0]
+  need(type(name)is str and re.fullmatch(REGISTERED_VOLUME,name)
+   and all(other==REGISTERED_TARGET or link[0]!=name for other,link in mounts.items())
+   and actual.get('Type')=='volume' and actual.get('Driver')=='local'
+   and declared==dict(Type='volume',Source=name,Target=REGISTERED_TARGET,ReadOnly=True,VolumeOptions={'NoCopy':True}),
+   'REGISTERED_RETURN_MOUNT')
  if '/deps'in extra:
   actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
   declared=next(m for m in rows if m['Target']=='/deps')
