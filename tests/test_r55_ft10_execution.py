@@ -118,6 +118,38 @@ class FixedContracts(unittest.TestCase):
  def test_original_legacy_runtime_does_not_import_new_sdk_registry(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2026.9'),'executor.account_native_client':None}):
    self.assertEqual(B.verify_engine_runtime({'freqtrade_version_required':'2026.9'}),{})
+ def test_hub_bootstrap_with_immutable_old_10_support_does_not_enable_11(self):
+  import executor
+  binary=b'old-10-python'
+  engine={**A.OFFICIAL_FT10_ENGINE,'python_entry_sha256':sha256(binary)}
+  old_client=NS(OFFICIAL_FT10_ENGINE=engine,model_sdk_files=lambda record:engine['sdk_sha256'],
+                model_sdk_identity=lambda bot,trade,record:engine['sdk_sha256'])
+  record=binding(engine)
+  modules={'executor.account_native_client':old_client,'freqtrade':NS(__version__='2026.10'),
+           'freqtrade.freqtradebot':NS(FreqtradeBot=object),'freqtrade.persistence':NS(Trade=object)}
+  with patch.dict(sys.modules,modules),patch.object(executor,'account_native_client',old_client), \
+       patch('platform.machine',return_value='x86_64'), \
+       patch.object(sys,'version_info',(3,14,0)),patch.object(sys,'executable',engine['python_entry']), \
+       patch.object(B,'open',return_value=io.BytesIO(binary),create=True):
+   self.assertEqual(B.verify_engine_runtime(record)['sdk_sha256'],engine['sdk_sha256'])
+  modules['freqtrade']=NS(__version__='2026.11')
+  with patch.dict(sys.modules,modules),patch.object(executor,'account_native_client',old_client), \
+       self.assertRaisesRegex(RuntimeError,'freqtrade_bound_version_required'):
+   B.verify_engine_runtime(binding(A.OFFICIAL_FT11_ENGINE))
+ def test_mini_paper_profile_cannot_pass_hub_bootstrap(self):
+  for version in A.MINI_PAPER_ENGINES:
+   record={'freqtrade_version_required':version,'execution_profile':{'scope':A.MINI_PAPER_PROFILE}}
+   with self.subTest(version=version),patch.dict(sys.modules,{'freqtrade':NS(__version__=version)}), \
+        self.assertRaisesRegex(RuntimeError,'freqtrade_bound_version_required'):
+    B.verify_engine_runtime(record,mini_paper=False)
+ def test_11_writer_cannot_select_legacy_held_10_equivalent_source(self):
+  from executor import account_native_root
+  writer=binding(A.OFFICIAL_FT11_ENGINE)
+  candidate={**binding(),'package_sha256':'c'*64,'expires_at':'2030-01-01T00:00:00Z'}
+  account=NS(record=writer,clock=lambda:NOW,incident=None,
+             consumer=NS(_authoritative=lambda row:row,prepare=lambda *a,**kw:candidate))
+  with self.assertRaisesRegex(ContractError,'held_TEST_entry_source_ineligible'):
+   account_native_root.NativeAccountRoot.select_equivalent_entry(account,candidate)
  def test_unknown_actual_engine_rejected_before_hooks(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2027.1')}):
    with self.assertRaisesRegex(RuntimeError,'bound_version'):B.verify_engine_runtime({'freqtrade_version_required':'2027.1'})
@@ -212,16 +244,17 @@ class Preparation(unittest.TestCase):
   path.write_bytes(canonical(cfg))
   with self.assertRaisesRegex(ContractError,'native_execution_mode'):
    self.c.prepare(digest,now=NOW,native_profile=path,execution_mode='LIVE')
-  stale_client=Path(cfg['support_directory'])/'executor/account_native_client.py'
-  original_client=stale_client.read_bytes()
-  stale_client.chmod(0o644)
-  stale_client.write_bytes(original_client+b'\n# different reviewed source\n')
-  cfg['support_sha256']['executor/account_native_client.py']=sha256(stale_client.read_bytes())
-  path.write_bytes(canonical(cfg))
-  with self.assertRaisesRegex(ContractError,'native_hub_engine_support_release_mismatch'):
-   self.c.prepare(digest,now=NOW,native_profile=path)
-  stale_client.write_bytes(original_client)
-  cfg['support_sha256']['executor/account_native_client.py']=sha256(original_client)
+  for name in ('executor/account_native_client.py','executor/daily_native_intents.py'):
+   stale=Path(cfg['support_directory'])/name
+   original=stale.read_bytes()
+   stale.chmod(0o644)
+   stale.write_bytes(original+b'\n# different reviewed source\n')
+   cfg['support_sha256'][name]=sha256(stale.read_bytes())
+   path.write_bytes(canonical(cfg))
+   with self.subTest(support=name),self.assertRaisesRegex(ContractError,'native_hub_engine_support_release_mismatch'):
+    self.c.prepare(digest,now=NOW,native_profile=path)
+   stale.write_bytes(original)
+   cfg['support_sha256'][name]=sha256(original)
   path.write_bytes(canonical(cfg))
   record=self.c.prepare(digest,now=NOW,native_profile=path)
   with self.assertRaisesRegex(A.Blocked,'account_hub_engine_test_only'):
@@ -239,6 +272,20 @@ class Preparation(unittest.TestCase):
    changed['account_gate_scope']['execution_profile_sha256']=changed['execution_profile_sha256']
    with self.subTest(engine=other_engine['platform']),self.assertRaisesRegex(ContractError,'native_fixed_hub_engine_required'):
     P.check_execution_binding(changed)
+ def test_11_stored_binding_rejects_real_10_delete_scope(self):
+  path=self.make_profile()
+  old=self.c.prepare(self.add('2026.10'),now=NOW,native_profile=path)
+  self.assertIs(old['account_gate_scope']['terminal_model_delete_v2'],True)
+  cfg=json.loads(path.read_bytes())
+  cfg['execution_profile']=profile(A.OFFICIAL_FT11_ENGINE)
+  cfg.pop('terminal_model_delete_v2')
+  path.write_bytes(canonical(cfg))
+  record=self.c.prepare(self.add('2026.11'),now=NOW,native_profile=path)
+  record['account_gate_scope']['terminal_model_delete_v2']=old['account_gate_scope']['terminal_model_delete_v2']
+  with self.assertRaisesRegex(ContractError,'native_hub_engine_delete_unverified'):
+   P.check_execution_binding(record)
+  with self.assertRaisesRegex(A.Blocked,'account_hub_engine_delete_unverified'):
+   A.native_hub_engine(record)
  def test_same_digest_cannot_resume_a_different_engine_record(self):
   d=self.add('2026.10');r=self.c.prepare(d,now=NOW,native_profile=self.make_profile())
   with self.c.connect() as c:
