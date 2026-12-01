@@ -1184,13 +1184,33 @@ def _inside_local_once(root):
    except subprocess.TimeoutExpired:cache.kill();cache.wait()
 
 
+def native_signer_profile(root,*,forward=None):
+ """The existing Host also runs this check without keys or a network."""
+ image=os.environ.get('QF_NATIVE_ENGINE_IMAGE',LOCAL_IMAGE)
+ _need(image in LOCAL_ENGINES,'native_signer_engine_not_adopted')
+ from producer import runtime_context_v1 as R
+ R.engine_metadata()
+ if image==LOCAL_IMAGE_11:
+  import refresh_hub_status
+  import supply_core as S
+  mount=getattr(refresh_hub_status,'_native_paper_mount',None)
+  _need(callable(mount)and mount('2026.11')==Path('/paper-trials/native_frozen_rounds'),
+        'native_ft11_publisher_not_adopted')
+  if forward is None:forward=S.load(Path(root)/'config/forward_prepare.json',{})
+  shadow=forward.get('paper_shadow')
+  _need(forward.get('paper_engine')=='2026.11'and type(shadow)is dict
+        and set(shadow)=={'selection_id'}and type(shadow['selection_id'])is str
+        and re.fullmatch(r'[0-9a-f]{64}',shadow['selection_id'])
+        and type(forward.get('paper_shadow_rollover',False))is bool,
+        'native_ft11_forward_paper_policy')
+ return R
+
+
 def _inside_native_resident(root,ca_file):
  """One existing Loop owns the RAM signer; no signer server or new queue."""
  import signal,ssl,threading,time,urllib.request,stat
- _need(os.environ.get('QF_NATIVE_ENGINE_IMAGE',LOCAL_IMAGE)==LOCAL_IMAGE,
-       'native_signer_engine_not_adopted')
  _inside_local_check(root);root=Path(root)
- from producer import runtime_context_v1 as R
+ R=native_signer_profile(root)
  import supply_core as S
  import contract_v1 as C
  # The already verified separate dependency volume remains immutable. No pip,

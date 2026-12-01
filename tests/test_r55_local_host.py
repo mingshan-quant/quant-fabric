@@ -52,6 +52,33 @@ class LocalHost(unittest.TestCase):
    with self.subTest(field=field),self.assertRaisesRegex(ValueError,'local_result_engine_binding'):
     N._check_local_result_engine({'identity':dict(identity,**{field:value})},record,observed)
 
+ def test_signer_requires_the_real_profile_before_the_dependency_or_key_paths(self):
+  for image in (N.LOCAL_IMAGE,N.LOCAL_IMAGE_11):
+   with (self.subTest(image=image),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':image}),
+         patch.object(N,'_inside_local_check'),
+         patch.object(R,'engine_metadata',side_effect=ValueError('local_actual_engine_metadata')) as actual,
+         patch.object(N.sys,'stdin',SimpleNamespace(buffer=SimpleNamespace(read=self.fail)))):
+    with self.assertRaisesRegex(ValueError,'local_actual_engine_metadata'):
+     N._inside_native_resident(self.root,'unused')
+    actual.assert_called_once_with()
+
+ def test_ft11_signer_requires_prospective_publisher_and_pinned_selection(self):
+  import refresh_hub_status as IO
+  config={'paper_engine':'2026.11','paper_shadow':{'selection_id':'a'*64}}
+  with patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':N.LOCAL_IMAGE_11}),patch.object(R,'engine_metadata'):
+   with patch.object(IO,'_native_paper_mount',None,create=True),self.assertRaisesRegex(ValueError,'native_ft11_publisher_not_adopted'):
+    N.native_signer_profile(self.root,forward=config)
+   with patch.object(IO,'_native_paper_mount',return_value=Path('/papers/native_frozen_rounds'),create=True):
+    with self.assertRaisesRegex(ValueError,'native_ft11_publisher_not_adopted'):
+     N.native_signer_profile(self.root,forward=config)
+   with patch.object(IO,'_native_paper_mount',return_value=Path('/paper-trials/native_frozen_rounds'),create=True):
+    self.assertIs(N.native_signer_profile(self.root,forward=config),R)
+    for wrong in ({},dict(config,paper_engine='2026.10'),dict(config,paper_shadow={'package_id':'old'}),
+                  dict(config,paper_shadow={'selection_id':int('1'*64)}),
+                  dict(config,paper_shadow_rollover='true')):
+     with self.subTest(config=wrong),self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
+      N.native_signer_profile(self.root,forward=wrong)
+
  def test_exact_manifest_requires_profile_and_41_products(self):
   manifest=self.fixture();self.assertEqual(N._local_source_contract(self.root),manifest)
   for change in('profile','missing','extra','symlink'):
