@@ -447,7 +447,8 @@ FORWARD_CAPTURE_WRITER_KEY = "qf_forward_capture_writer"
 def forward_capture_writer(registration, arm):
     from executor.account_native_client import MINI_TEST_FT11_ENGINE
     return json.dumps(dict(registration_record_id=registration, arm=arm,
-        version=MINI_TEST_FT11_ENGINE["freqtrade_version"], registered_image=MINI_TEST_FT11_ENGINE["image"]),
+        version=MINI_TEST_FT11_ENGINE["freqtrade_version"],
+        registered_image=MINI_TEST_FT11_ENGINE["image"].split("@", 1)[1]),
         sort_keys=True, separators=(",", ":"))
 
 
