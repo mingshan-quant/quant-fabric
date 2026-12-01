@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import tempfile
 
 import continuing_plan as C
@@ -204,6 +205,31 @@ def _risk_source(name, ref):
             blob = stream.read(E.MAX_PRICE_SOURCE_BYTES + 1)
         E._need(0 < len(blob) <= E.MAX_PRICE_SOURCE_BYTES, 'return_prepare_risk_source')
     return blob
+
+
+def current_paper_log(registration_sha, *, directory=Path('/paper-trials/native_frozen_rounds')):
+    """Read one atomic original from the Host's existing independent, read-only paper volume."""
+    E._need(re.fullmatch('[0-9a-f]{64}',registration_sha),'return_prepare_original_registration')
+    path = directory/('return-log-'+registration_sha+'.gz')
+    E._need(directory==directory.resolve() and os.statvfs(directory).f_flag & os.ST_RDONLY
+            and all(d.stat().st_uid==0 and not d.stat().st_mode & 0o022 for d in (directory,directory.parent)),
+            'return_prepare_paper_source_not_protected')
+    try:
+        file=os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb')
+    except FileNotFoundError:
+        raise E.MissingOriginal('return_prepare_current_paper_observation_missing') from None
+    with file:
+        st=os.fstat(file.fileno())
+        E._need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and not st.st_mode & 0o022
+                and 0<st.st_size<=1_000_000,'return_prepare_original_paper_log_owner')
+        with gzip.GzipFile(fileobj=file) as stream:
+            header=stream.readline(8193)
+            E._need(len(header)<=8192 and header.endswith(b'\n'),'return_prepare_lifecycle_original_changed')
+            raw=stream.read(E.MAX_PRICE_SOURCE_BYTES+1)
+    witness=json.loads(header)
+    E._need(0<len(raw)==witness.get('raw_size')<=E.MAX_PRICE_SOURCE_BYTES and S.digest(raw)==witness.get('sha256'),
+            'return_prepare_lifecycle_original_changed')
+    return {'observation':header.rstrip(b'\n'),'log':raw}
 
 
 def _last_closed_minute(at):
@@ -406,14 +432,18 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
             snapshot=_capture_book(config,inputs)
             now=S.now()
             originals_risk={}
-            compressed={}
+            if 'paper_log_source' in risk_settings:
+                E._need(risk_settings['paper_log_source']=='ROOT_ORIGINAL_CONTAINER_V1'
+                        and G.registered_probe_engine(json.loads(registration)['result'])=='2026.11'
+                        and set(references) in ({'start','initial'},{'start','initial','prices','funding'}),
+                        'return_prepare_paper_source_contract')
+                originals_risk=current_paper_log(inputs['prereg_sha256'])
             for name,ref in references.items():
                 E._need(name in ('equity','start','initial','observation','log','prices','funding')
                         and set(ref)=={'path','sha256'},'return_prepare_risk_source')
-                original_risk = _risk_source(name, ref)
-                originals_risk[name]=original_risk
-                compressed[name]=gzip.compress(original_risk,mtime=0)
-                E._need(len(compressed[name])<=1_000_000,'return_prepare_equity_archive_size')
+                originals_risk[name]=_risk_source(name, ref)
+            compressed={name:gzip.compress(raw,mtime=0) for name,raw in originals_risk.items()}
+            E._need(all(len(raw)<=1_000_000 for raw in compressed.values()),'return_prepare_equity_archive_size')
             freeze=json.loads(originals['strategies/FORWARD.json'])
             trades,orders=native_rows(snapshot,config=config,freeze=freeze,prepared_at=now)
             closed=sum(not t['is_open'] for t in trades)

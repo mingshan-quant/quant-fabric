@@ -44,6 +44,21 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertFalse((self.root/'packages').exists())
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_live_original_requires_ft11_frozen_launch_and_independent_policy(self):
+        base=dict(self.inputs['eligibility_inputs'],risk_path='/registered-return/account',
+                  risk_original_sha256='9'*64,registered_probe_plan_ref={},risk_scope_proof={},
+                  paper_log_source='ROOT_ORIGINAL_CONTAINER_V1',paper_bound_originals={'start':{},'initial':{}})
+        self.inputs['eligibility_inputs']=base
+        self.assert_rejected_before_signing('return_prepare_paper_source_contract')
+        self.inputs['paper_engine']='2026.11'
+        self.inputs['eligibility_inputs']=dict(base,paper_bound_originals=dict(start={},initial={},log={},observation={}))
+        self.assert_rejected_before_signing('return_prepare_paper_source_contract')
+        self.inputs['eligibility_inputs']=dict(base, paper_log_source='arbitrary')
+        self.assert_rejected_before_signing('return_prepare_paper_source_contract')
+        self.inputs['eligibility_inputs']=dict(base)
+        del self.inputs['eligibility_inputs']['risk_scope_proof']
+        self.assert_rejected_before_signing('return_prepare_paper_source_contract')
+
     def test_ft11_request_cannot_repurpose_an_unmarked_registration(self):
         import forward_paper_prepare as prepare
         self.inputs['paper_engine'] = '2026.11'

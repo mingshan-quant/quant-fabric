@@ -383,6 +383,73 @@ class HostPaper(unittest.TestCase):
         pin=dict(filename='native_paper_host.py',bytes=len(self.module),sha256='0'*64)
         with self.assertRaisesRegex(ValueError,'paper_Host_source_changed'):
             host.paper_monitor({'native_paper':dict(self.spec,module=pin)},self.parent,None,None,{},None)
+    def test_original_log_is_requested_only_for_the_missing_generated_observation(self):
+        selector='a'*64
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve(); path=root/'config/forward_prepare.json';path.parent.mkdir()
+            config={'paper_engine':'2026.11','generated_return_selection':{'family':'GENERATED_PAST_RETURN_1H',
+                    'prereg_sha256':selector,'paper_root':'/papers/pinned'},
+                    'eligibility_inputs':{'paper_log_source':'ROOT_ORIGINAL_CONTAINER_V1',
+                    'paper_bound_originals':{'start':{'sha256':'b'*64,'path':'/untrusted/start.json'}}}}
+            path.write_text(json.dumps(config));pin=hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertIsNone(paper.selection_view(root,pin))
+            state=root/'state/continuation.json';state.parent.mkdir()
+            def waiting(reason):
+                state.write_text(json.dumps({'native_transport':{'forward_prepare':{'missing':[reason]}}}))
+            waiting('generated_return_current_commission_original_missing')
+            self.assertIsNone(paper.selection_view(root,pin))
+            waiting('return_prepare_current_paper_observation_missing')
+            with self.assertRaisesRegex(ValueError,'paper_risk_start_ref'):
+                paper.selection_view(root,pin)
+            waiting('return_prepare_original_delivery_inspect')
+            self.assertIsNone(paper.selection_view(root,pin))
+
+    def test_current_log_read_is_bound_to_the_original_paper_and_stable_docker_identity(self):
+        import gzip
+        cid='1'*64;selector='2'*64;cfg='/papers/return1h-'+'3'*64+'/config.json'
+        req={'risk_log_request':selector,'container':cid,'config':cfg}
+        obj={'Id':cid,'Image':paper.PAPER_FT11_IMAGE,'Path':paper.PYTHON,
+             'Args':['-B','-m','freqtrade','trade','--dry-run','--config',cfg],
+             'Created':'2026-11-30T23:59:59Z','RestartCount':0,
+             'State':{'Running':True,'StartedAt':'2026-12-01T00:00:00Z'},
+             'HostConfig':{'LogConfig':{'Type':'json-file','Config':{'max-file':'2','max-size':'5m'}}}}
+        folder=Path(cfg).parent
+        mappings=[paper.volume(self.mon.papers,str(folder),folder.name,False),
+                  paper.volume(self.mon.papers,str(folder/'strategies'),folder.name+'/strategies')]
+        obj['HostConfig']['Mounts']=mappings
+        obj['Mounts']=[dict(Destination=m['Target'],Name=m['Source'],Type='volume',RW=not m.get('ReadOnly',False)) for m in mappings]
+        raw=b'2026-12-01T19:00:00Z native source\n'
+        self.mon.image=paper.PAPER_FT11_IMAGE;self.mon.paper_trials='qf-original-paper-trials'
+        writes=[]
+        def call(args, **opts):
+            if args[0]=='exec':
+                return subprocess.CompletedProcess(args,0,'\0'.join([obj['Path'],*obj['Args']]).encode()+b'\0',b'')
+            if args[0]=='logs':
+                self.assertTrue(opts['combined']);self.assertEqual(args[-1],cid)
+                return subprocess.CompletedProcess(args,0,raw,None)
+            self.assertEqual(args[0],'run');self.assertIn('--network',args);self.assertIn('none',args)
+            mounts=[args[i+1] for i,arg in enumerate(args) if arg=='--mount']
+            self.assertEqual(mounts,['type=volume,src=qf-original-paper-trials,dst=/output,volume-subpath=native_frozen_rounds,volume-nocopy'])
+            header,body=gzip.decompress(opts['input']).split(b'\n',1)
+            writes.append((json.loads(header),body))
+            return subprocess.CompletedProcess(args,0,b'"PAPER_ORIGINAL_LOG_REPLACED"',b'')
+        self.mon.call=call
+        self.mon.inspect=lambda _:obj
+        self.mon.refresh_original_log(req)
+        header,body=writes[0]
+        self.assertEqual((header['container']['id'],body,header['sha256']),(cid,raw,hashlib.sha256(raw).hexdigest()))
+        for bad in [dict(obj,RestartCount=1),dict(obj,Args=obj['Args'][:-1]+['/other/config.json']),
+                    dict(obj,Id='4'*64),dict(obj,HostConfig=dict(obj['HostConfig'],LogConfig={'Type':'json-file','Config':{}})),
+                    dict(obj,Mounts=[dict(obj['Mounts'][0],Name='unrelated'),obj['Mounts'][1]]),
+                    dict(obj,HostConfig=dict(obj['HostConfig'],Mounts=[dict(mappings[0],VolumeOptions={'Subpath':'other'}),mappings[1]]))]:
+            self.mon.inspect=lambda _,bad=bad:bad
+            with self.assertRaises(ValueError):
+                self.mon.refresh_original_log(req)
+        self.mon.inspect=unittest.mock.Mock(side_effect=[obj,dict(obj,Created='2026-12-01T01:00:00Z')])
+        with self.assertRaisesRegex(ValueError,'paper_risk_log_read'):
+            self.mon.refresh_original_log(req)
+        self.assertEqual(len(writes),1)
+
     def test_missing_original_hash_is_never_a_selection(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder).resolve();p=root/'config/forward_prepare.json';p.parent.mkdir()
