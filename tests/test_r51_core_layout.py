@@ -42,7 +42,7 @@ class CurrentCoreContracts(unittest.TestCase):
         self.assertIn("producer/native_daily_summary.py", N.SOURCE_FILES)
         self.assertEqual(policy["source_files"],list(N.SOURCE_FILES))
         plan=N.local_installation_plan(self.repo,self.commit,"r53-mini-retirement-inert")
-        expected={p.removeprefix("core/")if p.startswith("core/")else p for p in N.SOURCE_FILES}|set(N.LOCAL_EXTRAS)
+        expected={N.installed_source_name(p) for p in N.SOURCE_FILES}|set(N.LOCAL_EXTRAS)
         self.assertEqual(set(plan["files"]),expected)
         self.assertFalse(any("l0_"in p or "continuing_l0"in p or p.startswith("dashboard/")for p in plan["files"]))
         self.assertIn("runner/research_item.py",plan["files"])

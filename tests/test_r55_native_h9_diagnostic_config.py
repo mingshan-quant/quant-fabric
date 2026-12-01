@@ -186,7 +186,7 @@ class LegacyMapping(unittest.TestCase):
         f=F.NativeH9Plan('test_freeze_is_inactive_and_byte_preserving');f.setUp();self.addCleanup(f.doCleanups)
         version=f.freeze();R.preregister_native_h9(f.root,version);files={}
         for name in N.SOURCE_FILES+N.LOCAL_EXTRAS:
-            target=name.removeprefix('core/')if name.startswith('core/')else'dashboard/PIPELINE.md'if name=='PIPELINE.md'else name
+            target=N.installed_source_name(name)
             path=f.root/target;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(REPO/name,path)
             files[target]={'bytes':path.stat().st_size,'sha256':S.file_hash(path),'mode':'100644'}
         manifest={'source_commit':'1'*40,'source_tag':'r55-mini-inert-diagnostic','files':files}

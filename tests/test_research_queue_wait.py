@@ -266,7 +266,7 @@ print(json.dumps({'recorded':recorded}))
         with tempfile.TemporaryDirectory() as temporary:
             installed=Path(temporary)
             for name in N.SOURCE_FILES+N.LOCAL_EXTRAS:
-                target=installed/(name.removeprefix("core/") if name.startswith("core/") else name)
+                target=installed/N.installed_source_name(name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(ROOT/name,target)
             self.assertFalse((installed/"producer/summary_v2.py").exists())

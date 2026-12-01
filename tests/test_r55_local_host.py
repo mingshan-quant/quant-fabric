@@ -25,7 +25,7 @@ class LocalHost(unittest.TestCase):
  def source_fixture(self):
   files={}
   for name in N.SOURCE_FILES+N.LOCAL_EXTRAS:
-   target=name.removeprefix('core/')if name.startswith('core/')else'dashboard/PIPELINE.md'if name=='PIPELINE.md'else name
+   target=N.installed_source_name(name)
    destination=self.root/target;destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes((HERE/name).read_bytes())
    files[target]={'bytes':destination.stat().st_size,'sha256':S.file_hash(destination),'mode':'100644'}
   manifest={'source_commit':'1'*40,'source_tag':'r53-mini-r55-inert','files':files,'engine_image':N.LOCAL_IMAGE,'engine_profile':N.LOCAL_ENGINE}

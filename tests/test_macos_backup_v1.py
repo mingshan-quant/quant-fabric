@@ -691,7 +691,7 @@ class Backups(unittest.TestCase):
   root=self.root/'ft11-source';root.mkdir()
   files={}
   for git_path in installer.SOURCE_FILES+installer.LOCAL_EXTRAS:
-   filename=git_path.removeprefix('core/');installed=root/filename
+   filename=installer.installed_source_name(git_path);installed=root/filename
    src=Path(__file__).resolve().parents[1]/git_path
    installed.parent.mkdir(parents=True,exist_ok=True);body=src.read_bytes();installed.write_bytes(body)
    installed.chmod(src.stat().st_mode & 0o777)

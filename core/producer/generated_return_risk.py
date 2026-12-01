@@ -8,7 +8,13 @@ from pathlib import Path
 import re
 
 from producer import forward_paper_eligibility as E
-from producer.contract_v1 import strict_json
+# The checkout and flat Mini release use different import names for the same Git blob.
+try:
+    from producer.signed_wire_contract_v1 import strict_json
+except ModuleNotFoundError as error:
+    if error.name != 'producer.signed_wire_contract_v1':
+        raise
+    from producer.contract_v1 import strict_json
 from producer.generated_return_probe import original_paper_engine
 from producer.paper_account_snapshot import drawdown_bound, native_profit
 import generated_return_replay as R
