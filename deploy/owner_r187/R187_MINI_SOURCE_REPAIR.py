@@ -24,7 +24,7 @@ TARGET_ID='8c8c1bc3c64d4cab5aa37fb8e5968a013f79ca5c038ad7b3207d92a7ec978f3a'
 TARGET_CONFIG='5b795e970ea1a7a050dfb3f816f5f6104cf6b134829f62deb80e42b5c6b014ff'
 TARGET_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
 sha=lambda b:hashlib.sha256(b).hexdigest()
-SWITCH_COMPARISON_SHA256='2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d'
+SWITCH_COMPARISON_SHA256='6f3e337a055b0297d3754ab1826f3fd3b97fa3f145dfd7dceff14182182f8707'
 
 
 def base():
@@ -63,7 +63,7 @@ def source_assets(root,cfg,tmpfs_targets):
     for name,pin in manifest['files'].items():
         raw=read(name)
         need(len(raw)==pin['bytes']and hashlib.sha256(raw).hexdigest()==pin['sha256'],'SOURCE_FILE_CHANGED:'+name)
-    actual={p.relative_to(root).as_posix()for d in('producer','runner','dashboard')
+    actual={p.relative_to(root).as_posix()for d in('producer','runner','dashboard','executor')
         for p in(root/d).rglob('*')if p.is_file()or p.is_symlink()}
     need(actual==set(manifest['files']),'SOURCE_FILE_SET_CHANGED')
     public={'public-cache/ledger.json':cfg['guest_env']['QF_PUBLIC_CACHE_LEDGER_SHA256'],
@@ -75,17 +75,28 @@ def source_assets(root,cfg,tmpfs_targets):
         'source_files':len(manifest['files']),'manifest_sha256':cfg['source_manifest_sha256'],'public_assets':public}
 
 
+def fixed_probe_source(function):
+    """Extract from one read and match the exact function loaded by the operator."""
+    import ast, types
+    raw = Path(__file__).read_bytes()
+    compiled = compile(raw, function.__code__.co_filename, 'exec', dont_inherit=True)
+    if not any(isinstance(value,types.CodeType) and value == function.__code__ for value in compiled.co_consts):
+        raise RuntimeError('FIXED_PROBE_FUNCTION_CHANGED')
+    text = raw.decode('utf-8')
+    node = next(n for n in ast.parse(text).body if isinstance(n,ast.FunctionDef) and n.name == function.__name__)
+    return ast.get_source_segment(text,node)
+
+
 def source_volume_precheck(b,cfg,actual):
     """Mount only the existing source read-only; no resident entrypoint or signer."""
-    import inspect
     volume=cfg['mount_contract']['/qf/runtime'][0]
     b['call'](b['DOCKER']+['volume','inspect',volume])
     public_cfg={k:cfg[k]for k in('mount_contract','source_commit','source_manifest_sha256')}
     public_cfg['guest_env']={k:cfg['guest_env'][k]for k in('QF_PUBLIC_CACHE_LEDGER_SHA256','QF_PUBLIC_METADATA_SHA256')}
-    script=inspect.getsource(source_assets)+'\nprint(__import__("json").dumps(source_assets("/code",'+repr(public_cfg)+','+repr(list(actual['HostConfig']['Tmpfs']))+')))'
+    script=fixed_probe_source(source_assets)+'\nprint(__import__("json").dumps(source_assets("/code",'+repr(public_cfg)+','+repr(list(actual['HostConfig']['Tmpfs']))+')))'
     return json.loads(b['call'](b['DOCKER']+['run','--rm','--pull','never','--platform','linux/arm64',
         '--network','none','--read-only','--user','1000:1000','--cap-drop','ALL',
-        '--memory','128m','--pids-limit','16','--mount','type=volume,src='+volume+',dst=/code,volume-subpath=runtime,readonly',
+        '--memory','128m','--pids-limit','16','--mount',container_comparison()['readonly_code_mount'](cfg),
         '--entrypoint',b['PYTHON'],cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],'-I','-B','-c',script]))
 
 
@@ -297,7 +308,7 @@ def healthy_refresh_precheck(b,profile):
         financial_write=False,host_started=False)
 
 
-def registered_refresh_inputs(forward, paper_policy, producer):
+def registered_refresh_inputs(forward, paper_policy, producer, registered_volume=None):
     """Runs in the existing isolated Host probe with its pinned public volumes."""
     from pathlib import Path
     import json
@@ -313,6 +324,20 @@ def registered_refresh_inputs(forward, paper_policy, producer):
         if not 0 < len(value) <= limit:
             raise ValueError('HEALTHY_REFRESH_REGISTERED_ORIGINAL_SIZE')
         return value
+
+    if registered_volume is not None:
+        import hashlib, re
+        match = re.fullmatch(r'qf-r55-mini-ft11-registered-([0-9a-f]{12})', registered_volume)
+        if not match:
+            raise ValueError('HEALTHY_REFRESH_REGISTERED_VOLUME_NAME')
+        entries = {}
+        for path in Path('/registered-return').iterdir():
+            digest = hashlib.sha256(original(path,1000000)).hexdigest()
+            if path.name != digest+'.json':
+                raise ValueError('HEALTHY_REFRESH_REGISTERED_VOLUME_MEMBER')
+            entries[path.name] = digest
+        if not entries or hashlib.sha256(rule.canonical(entries)+b'\n').hexdigest()[:12] != match.group(1):
+            raise ValueError('HEALTHY_REFRESH_REGISTERED_VOLUME_IDENTITY')
 
     selected = forward['generated_return_selection']
     reference = forward['eligibility_inputs']['registered_probe_plan_ref']
@@ -355,7 +380,6 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     b['call'](b['DOCKER']+['volume','inspect',dependency['volume']])
     # The original Host probe verifies all public configuration bytes first.
     # Expose only the current-fee scope, pair names and configured paper selection.
-    import inspect
     signed_ft11 = host.get('signed_ft11', lambda _: False)(cfg)
     mounts = []
     if signed_ft11:
@@ -365,7 +389,7 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
         b['need'](isinstance(policy_volume,str) and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',policy_volume)
                   and policy_volume not in {m.get('Name') for m in actual['Mounts']},'HEALTHY_REFRESH_PAPER_POLICY_VOLUME')
         b['call'](b['DOCKER']+['volume','inspect',policy_volume])
-        mounts += ['--mount','type=volume,src='+policy_volume+',dst=/qf/paper-policy,readonly']
+        mounts += ['--mount','type=volume,src='+policy_volume+',dst=/qf/paper-policy,readonly,volume-nocopy']
         for dest in ('/qf/runtime','/papers','/registered-return','/qf/runtime/config'):
             if dest not in cfg['mount_contract']:continue
             volume,writable=cfg['mount_contract'][dest]
@@ -373,26 +397,28 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
             b['need'](writable is False and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',volume)
                       and (not sub or all(re.fullmatch(r'[a-zA-Z0-9_-]+',part) for part in sub.split('/'))),
                       'HEALTHY_REFRESH_PUBLIC_READONLY_VOLUME')
-            mount='type=volume,src='+volume+',dst='+dest+',readonly'
+            mount='type=volume,src='+volume+',dst='+dest+',readonly,volume-nocopy'
             mounts+=['--mount',mount+(',volume-subpath='+sub if sub else '')]
         for key in ('QF_NATIVE_ENGINE_IMAGE','QF_NATIVE_SOURCE_TAG','QF_NATIVE_SOURCE_COMMIT',
                     'QF_NODE_SOURCE_MANIFEST_SHA256','QF_NATIVE_TEST_RESIDENT'):
             mounts+=['--env',key+'='+cfg['guest_env'][key]]
+    registered_mount=cfg['mount_contract'].get('/registered-return') if signed_ft11 else None
+    registered_volume=registered_mount[0] if registered_mount else None
     script=('try:\n exec(compile('+repr(script)+',"fixed_Host_public_probe","exec"))\n'
         'except SystemExit as stop:\n if stop.code not in (None,0):raise\n'
         'import json\nfrom pathlib import Path\np=json.loads((Path("/qf/config")/'
         +repr(cfg['forward_prepare']['filename'])+').read_bytes())\n'
-        +inspect.getsource(registered_refresh_inputs)+'\n'
+        +fixed_probe_source(registered_refresh_inputs)+'\n'
         'out={"scope":p.get("execution_commission_read"),"paper_shadow":p.get("paper_shadow")}\n'
         'if "generated_return_selection" in p:\n'
-        ' if not '+repr(signed_ft11)+':raise ValueError("HEALTHY_REFRESH_REGISTERED_FT11_REQUIRED")\n'
+        ' if not '+repr(bool(signed_ft11 and registered_volume))+':raise ValueError("HEALTHY_REFRESH_REGISTERED_FT11_REQUIRED")\n'
         ' out["registered_rule"]=registered_refresh_inputs(p,json.loads(Path("/qf/paper-policy/policy.json").read_bytes()),'
-        +repr(json.loads(policy)['producer_id'])+')\n out["pairs"]=out["registered_rule"]["pairs"]\n'
+        +repr(json.loads(policy)['producer_id'])+','+repr(registered_volume)+')\n out["pairs"]=out["registered_rule"]["pairs"]\n'
         'else:out["pairs"]=sorted(p["commission_observations"])\nprint(json.dumps(out))')
     image=cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'] if signed_ft11 else b['IMAGE']
     raw=b['call'](b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only',
         '--user','1000:1000','--cap-drop','ALL','--mount',
-        'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',*mounts,
+        'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly,volume-nocopy',*mounts,
         '--entrypoint',b['PYTHON'],image,'-I','-B','-c',script])
     lines=raw.splitlines()
     b['need'](len(lines)==2 and lines[0]==b'FIXED_PUBLIC_CONFIG_VERIFIED',
