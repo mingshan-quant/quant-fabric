@@ -650,6 +650,19 @@ def cold_frozen_paper_database(path, limit):
     return original
 
 
+def closed_paper_wal_snapshot(path, limit):
+    """Copy a self-contained paper database left in WAL mode after exit."""
+    sidecars = [path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal')]
+    identity = ident(path.lstat())
+    need(not any(os.path.lexists(sidecar) for sidecar in sidecars), 'PAPER_DATABASE_SIDECAR')
+    data = read_file(path, limit, False)
+    need(ident(path.lstat()) == identity and not any(os.path.lexists(sidecar) for sidecar in sidecars),
+         'PAPER_DATABASE_CHANGED')
+    need(data.startswith(b'SQLite format 3\0') and data[18:20] == b'\x02\x02',
+         'PAPER_DATABASE_WAL_HEADER')
+    return data
+
+
 def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoint=None):
  paths,dirs,ids,databases=paper_inventory(root,cohort,empty_mountpoint)
  data_bound(meta['logical_bytes'],len(meta['files'])+len(paths),limits,'papers')
@@ -708,9 +721,12 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
      try:
       journal_mode=src.execute('PRAGMA journal_mode').fetchone()[0]
      except sqlite3.OperationalError as error:
-      if not (spec and path.name in ('trades.dryrun.sqlite','entry_attempts.sqlite3')
-       and error.sqlite_errorcode==sqlite3.SQLITE_CANTOPEN):raise
-      target.write_bytes(cold_frozen_paper_database(path,limits['file']))
+      if error.sqlite_errorcode!=sqlite3.SQLITE_CANTOPEN:raise
+      if spec and path.name in ('trades.dryrun.sqlite','entry_attempts.sqlite3'):
+       target.write_bytes(cold_frozen_paper_database(path,limits['file']))
+      elif path.name=='trades.dryrun.sqlite':
+       target.write_bytes(closed_paper_wal_snapshot(path,limits['file']))
+      else:raise
      else:
       if journal_mode=='wal':
        src.execute('BEGIN')
@@ -1186,7 +1202,7 @@ def restore_frozen_paper_owners(dest):
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,archive_reader,archive_pin,fsync_dir,exclusive,safe_name,
   verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_parent,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
-  cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
+  cold_frozen_paper_database,closed_paper_wal_snapshot,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners,
   guest_archive_pin,capture_guest_archive,restore_guest_archive,guest_archive_range)

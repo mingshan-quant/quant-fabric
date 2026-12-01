@@ -203,6 +203,21 @@ class FakeDocker:
   raise AssertionError("unexpected command "+repr(a))
 
 class Backups(unittest.TestCase):
+ def test_retired_paper_wal_snapshot_preserves_rows_and_refuses_sidecar(self):
+  path=self.root/'trades.dryrun.sqlite'
+  with contextlib.closing(B.sqlite3.connect(path)) as db:
+   self.assertEqual(db.execute('PRAGMA journal_mode=WAL').fetchone(),('wal',))
+   db.execute('CREATE TABLE trades (id INTEGER PRIMARY KEY)')
+   db.execute('INSERT INTO trades VALUES (191)')
+   db.commit()
+  raw=path.read_bytes()
+  self.assertEqual(B.closed_paper_wal_snapshot(path,8192*4),raw)
+  sidecar=path.with_name(path.name+'-wal')
+  sidecar.symlink_to(self.root/'absent')
+  with self.assertRaisesRegex(B.Refusal,'PAPER_DATABASE_SIDECAR'):
+   B.closed_paper_wal_snapshot(path,8192*4)
+  self.assertEqual(path.read_bytes(),raw)
+
  def test_inventory_uses_only_validated_manifest_and_keeps_bounded_totals(self):
   entries={'runtime/items/a':dict(bytes=30),'runtime/state/b':dict(bytes=7),
    'papers/freqai/c':dict(bytes=11)}
