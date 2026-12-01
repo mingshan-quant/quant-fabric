@@ -851,6 +851,63 @@ class Papers(unittest.TestCase):
         with patch.dict(declared,Source='different-original'),self.assertRaises(B.Refusal):
             B.container_contract(selector,inspect)
 
+    def registered_return_fixture(self, formal):
+        plist, _, inspect = existing.selector_fixture(Path(tempfile.mkdtemp(dir=self.root)), forward=True, science=True)
+        selector = B.selector(plist)
+        inspect['Image'] = next(i for i, version in B.ENGINE_VERSIONS.items() if version == '2026.11')
+        selector['research_only'] = False
+        rows = [('/paper-trials','empty-trials','',{})]
+        if formal:
+            rows += [('/qf-paper','formal','',{}), ('/qf/model-public','projected','',{})]
+        rows.append((B.REGISTERED_TARGET,'qf-r55-mini-ft11-registered-0123456789ab','',{'NoCopy':True}))
+        for path, volume, sub, options in rows:
+            selector['mounts'][path] = [volume,False]
+            selector['subpaths'][path] = sub
+            inspect['Mounts'].append(dict(Destination=path,Name=volume,RW=False,Type='volume',Driver='local'))
+            inspect['HostConfig']['Mounts'].append(dict(Target=path,Source=volume,Type='volume',ReadOnly=True,VolumeOptions=dict(options)))
+        if formal:
+            root = next(m for m in inspect['HostConfig']['Mounts'] if m['Target']=='/qf/runtime')
+            root.update(VolumeOptions={},Type='volume',Source='code-a',ReadOnly=True)
+            next(m for m in inspect['Mounts'] if m['Destination']=='/qf/runtime').update(Type='volume',Driver='local')
+            selector['subpaths']['/qf/runtime']=''
+        next(m for m in inspect['HostConfig']['Mounts'] if m['Target']=='/deps')['VolumeOptions']={'NoCopy':True}
+        return selector, inspect
+
+    def test_registered_ft11_switch_readonly_public_volume_is_accepted_only_exactly(self):
+        # 12/02 06:30 JST Mini backup refused NAMED_MOUNTS after the registered switch added /registered-return.
+        for formal in (False, True):
+            with self.subTest(formal=formal):
+                selector, inspect = self.registered_return_fixture(formal)
+                instance = B.container_contract(selector, inspect)
+                self.assertEqual(instance['mounts'][B.REGISTERED_TARGET], ['qf-r55-mini-ft11-registered-0123456789ab', False])
+                declared = next(m for m in inspect['HostConfig']['Mounts'] if m['Target']==B.REGISTERED_TARGET)
+                actual = next(m for m in inspect['Mounts'] if m['Destination']==B.REGISTERED_TARGET)
+                for patch_target, change in ((declared, {'VolumeOptions':{}}), (declared, {'VolumeOptions':{'NoCopy':True,'Subpath':'x'}}),
+                                             (declared, {'ReadOnly':False}), (actual, {'Type':'bind'}), (actual, {'Driver':'other'})):
+                    with self.subTest(change=change), patch.dict(patch_target, change), self.assertRaises(B.Refusal):
+                        B.container_contract(selector, inspect)
+                for name in ('qf-r55-mini-ft11-registered-XYZ', 'empty-trials'):
+                    s2, i2 = self.registered_return_fixture(formal)
+                    s2['mounts'][B.REGISTERED_TARGET][0] = name
+                    next(m for m in i2['Mounts'] if m['Destination']==B.REGISTERED_TARGET)['Name'] = name
+                    next(m for m in i2['HostConfig']['Mounts'] if m['Target']==B.REGISTERED_TARGET)['Source'] = name
+                    with self.subTest(name=name), self.assertRaises(B.Refusal):
+                        B.container_contract(s2, i2)
+        selector, inspect = self.registered_return_fixture(False)
+        selector['mounts'][B.REGISTERED_TARGET][1] = True
+        next(m for m in inspect['Mounts'] if m['Destination']==B.REGISTERED_TARGET)['RW'] = True
+        with self.assertRaises(B.Refusal):
+            B.container_contract(selector, inspect)
+        selector, inspect = self.registered_return_fixture(False)
+        inspect['Image'] = next(i for i, version in B.ENGINE_VERSIONS.items() if version == '2026.10')
+        for target in ('/paper-trials',):
+            selector['mounts'].pop(target); selector['subpaths'].pop(target)
+            inspect['Mounts'] = [m for m in inspect['Mounts'] if m['Destination'] != target]
+            inspect['HostConfig']['Mounts'] = [m for m in inspect['HostConfig']['Mounts'] if m['Target'] != target]
+        selector['research_only'] = True
+        with self.assertRaisesRegex(B.Refusal, 'REGISTERED_RETURN_MOUNT'):
+            B.container_contract(selector, inspect)
+
     def formal_fixture(self):
         formal, projected, trials = (self.root / name for name in ('formal','projection','trial-volume'))
         for folder in (formal, projected, trials): folder.mkdir()
