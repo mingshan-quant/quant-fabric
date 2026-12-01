@@ -258,7 +258,7 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
 
 def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_probe,
                                     strategy_class, package_version, commission_scope=None, risk_settings=None, refresh_quote=None,
-                                    paper_engine=E.LEGACY_CAPTURE_ENGINE):
+                                    paper_engine=E.LEGACY_CAPTURE_ENGINE, predecessor=None):
     """Prepare the registered hourly rule from its own single paper and sampling scope."""
     from producer import generated_return_probe as rule
 
@@ -294,6 +294,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
                   paper_unfilledtimeout=frozen['execution']['unfilledtimeout'],
                   paper_originals={name:S.digest(value) for name,value in originals.items()},
                   sampling_window=trial['execution_cost_sampling'])
+    if predecessor is not None:
+        inputs['registered_predecessor'] = predecessor
     missing = []
     at = E._time(S.now())
     if at >= E._time(trial['execution_cost_sampling']['end']):
@@ -360,7 +362,7 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
             execution_probe=None, execution_commission_path=None, runtime_commission=False,
             successor_after=None, paper_engine=E.LEGACY_CAPTURE_ENGINE,
-            execution_commission_read=None, _return_fee_refresh=None):
+            execution_commission_read=None, _return_fee_refresh=None, _return_predecessor=None):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -386,7 +388,7 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
                 ledger_path=eligibility_inputs['ledger_path'], execution_probe=execution_probe,
                 strategy_class=strategy_class, package_version=package_version, commission_scope=execution_commission_read,
                 risk_settings=eligibility_inputs if 'risk_path' in eligibility_inputs else None,refresh_quote=_return_fee_refresh,
-                paper_engine=paper_engine)
+                paper_engine=paper_engine, predecessor=_return_predecessor)
         E._need(execution_commission_read is None, 'prepare_unresolved_commission_reader')
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))

@@ -69,11 +69,11 @@ def selection_view(root, config_sha, active_checkpoint=None):
     selector = selected['selection_id']
     rollover = config.get('paper_shadow_rollover',False)
     if type(rollover) is not bool or (active_checkpoint is not None
-            and (not rollover or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
+            and (not (rollover or generated is not None) or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
         raise ValueError('paper_rollover_binding')
     def risk_request():
         risk = config.get('eligibility_inputs', {})
-        if not generated or active_checkpoint is not None or risk.get('paper_log_source') != 'ROOT_ORIGINAL_CONTAINER_V1':
+        if not generated or risk.get('paper_log_source') != 'ROOT_ORIGINAL_CONTAINER_V1':
             return None
         try:
             state = json.loads(read(root/'state/continuation.json',524288))
@@ -142,14 +142,14 @@ def selection_view(root, config_sha, active_checkpoint=None):
         view = dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
                     **({'rollover':True} if rollover else {}),
                     **({'paper_engine':engine} if engine != '2026.10' else {}))
-        if generated and request['shadow_arm'] is None:
+        if generated:
             sample = risk_request()
             if sample is not None:
                 return dict(sample, selected=view)
         return view
     except FileNotFoundError:
-        if (root/'state/native_paper_selections'/(selector+'.json')).exists():
-            return None
+        # A freshly selected successor may still need its original risk log before
+        # the first unsigned request exists. A malformed selected input fails above.
         return risk_request()
 
 
@@ -625,12 +625,13 @@ class Monitor:
         local = self.state.get(slot,{})
         original = local.get('view') or {}
         finished = local.get('phase') == 'FINISHED'
-        if finished and local.get('forward_sha') == self.forward and not original.get('rollover'):
+        registered = bool(original.get('generated_return_replay_sha256'))
+        if finished and local.get('forward_sha') == self.forward and not (original.get('rollover') or registered):
             return
         # While the prior runner is owned, read its immutable selection even
         # if the publisher is preparing a later checkpoint.
         if view is None:
-            active = original['checkpoint_id'] if original.get('rollover') and not finished else None
+            active = original['checkpoint_id'] if (original.get('rollover') or registered) and not finished else None
             view = self.selected_view(active)
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
@@ -638,7 +639,7 @@ class Monitor:
             return
         expiry = expiry_at(view)
         if finished:
-            if original == view or (view.get('rollover') and expiry <= datetime.now(timezone.utc)):
+            if original == view or ((view.get('rollover') or registered) and expiry <= datetime.now(timezone.utc)):
                 return
             local = {}
             self.persist(dict(self.state, **{slot: local}))
@@ -672,7 +673,7 @@ class Monitor:
         need(cid is None or ids==[cid],'paper_original_container_missing')
         if not ids:
             if expiry<=datetime.now(timezone.utc):
-                if view.get('rollover'):
+                if view.get('rollover') or view.get('generated_return_replay_sha256'):
                     self.save(slot, view=view,phase='FINISHED',forward_sha=self.forward,
                               observation='EXPIRED_NO_NEW_BOOK',reason=None)
                 else:
