@@ -88,6 +88,18 @@ class ObservationReader(unittest.TestCase):
         self.assertEqual([Decimal(p["equity_usdt"]) for p in result["equity_path"]],
                          list(map(Decimal, ("1000", "999", "1009", "1009"))))
 
+    def test_new_stream_cannot_switch_the_engine_of_an_existing_consumer(self):
+        binding = dict(BINDING, backtest_observation={"engine": "2026.11"})
+        rows = records()
+        rows[0].update(engine="2026.11", binding=binding)
+        write_stream(self.path, rows)
+        inputs = dict(binding=binding, initial_capital="1000", final_balance="1009")
+        with self.assertRaisesRegex(ValueError, "observation_engine_binding"):
+            read_observation(self.path, **inputs)
+        report = read_observation(self.path, **inputs, engine="2026.11")
+        self.assertEqual(report["unknown_points"], 0)
+        self.assertFalse(report["ranking_allowed"])
+
     def test_missing_grid_mark_is_unknown_instead_of_carried_or_filled_flat(self):
         rows = records(); del rows[3]
         write_stream(self.path, rows)

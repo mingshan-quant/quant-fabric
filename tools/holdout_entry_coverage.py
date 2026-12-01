@@ -129,11 +129,11 @@ def check_entry_coverage(path, expected_sha256, *, entry=None, engine="2026.10",
                 if kind != "HEADER" or row["engine"] != engine or row["schema_version"] != 1:
                     raise ValueError("invalid native observation header")
                 header_binding = row.get("binding", {})
-                observer_pin = (header_binding.get("backtest_observation", {})
-                                if isinstance(header_binding, dict) else None)
-                # Earlier observations did not bind an engine. Their historical
-                # meaning is .10, and they cannot establish a .11 run.
-                if not isinstance(observer_pin, dict) or observer_pin.get("engine", "2026.10") != engine:
+                observer_pin = header_binding.get("backtest_observation") if isinstance(header_binding, dict) else None
+                # Already-written .10 streams can omit this optional metadata.
+                # .11 always needs its explicit independently pinned engine.
+                bound_engine = observer_pin.get("engine", "2026.10") if isinstance(observer_pin, dict) else "2026.10"
+                if bound_engine != engine:
                     raise ValueError("native observation engine binding mismatch")
                 header = row
                 if isinstance(row.get("binding"), dict):

@@ -88,6 +88,12 @@ class HoldoutEntryCoverageTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "engine binding mismatch"):
             check_entry_coverage(self.path, source)
 
+    def test_legacy_census_tolerates_unbound_stream_metadata(self):
+        for binding in (["before structured binding"], {"backtest_observation": None}):
+            with self.subTest(binding=binding):
+                source = self.write_observation(binding=binding)
+                self.assertEqual(check_entry_coverage(self.path, source)["engine"], "2026.10")
+
     pair = "ETH/USDT:USDT"
     created = "2023-11-02T00:01:00Z"
     cutoff = "2023-11-02T00:05:00Z"

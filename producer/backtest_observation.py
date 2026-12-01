@@ -504,7 +504,7 @@ def run(path, binding):
 
 
 def read_observation(path, *, binding, initial_capital, final_balance,
-        grid_step_seconds=None, expected_window=None):
+        grid_step_seconds=None, expected_window=None, engine='2026.10'):
     """Stream the original; optionally select exact UTC grid points, never interpolate.
 
     The default native path retains its original shape. A coarser requested
@@ -512,7 +512,8 @@ def read_observation(path, *, binding, initial_capital, final_balance,
     unknown native points cannot disappear through calendar selection.
     """
     from datetime import datetime, timedelta
-    engine = observation_engine(binding)
+    if observation_engine(binding) != engine:
+        raise ValueError('observation_engine_binding')
     path = Path(path)
     if path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("observation_artifact_bound")
