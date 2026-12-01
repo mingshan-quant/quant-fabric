@@ -1,0 +1,57 @@
+{
+  "scope": "settled funding / fee-only feasibility, not a complete strategy result",
+  "input_window_ms": [
+    1796053620000,
+    1796140020000
+  ],
+  "actual_account_fees": "UNKNOWN",
+  "future_funding": "UNKNOWN",
+  "execution_basis": "UNKNOWN: asynchronous BBO",
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "settlements": 3,
+      "sum_historical_rates_bp": "2.25330000",
+      "funding_cash_for_one_base_unit_held_at_all_settlements": "13.5013416140898678",
+      "fee_scenarios": [
+        {
+          "illustrative_spot_fee_bp_per_fill": "10",
+          "illustrative_future_fee_bp_per_fill": "5",
+          "two_leg_roundtrip_fee_bp": "30",
+          "double_fee_bp": "60",
+          "sum_historical_funding_covers_fee_only": false
+        },
+        {
+          "illustrative_spot_fee_bp_per_fill": "2",
+          "illustrative_future_fee_bp_per_fill": "2",
+          "two_leg_roundtrip_fee_bp": "8",
+          "double_fee_bp": "16",
+          "sum_historical_funding_covers_fee_only": false
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "settlements": 3,
+      "sum_historical_rates_bp": "2.26240000",
+      "funding_cash_for_one_base_unit_held_at_all_settlements": "0.3792157192966072",
+      "fee_scenarios": [
+        {
+          "illustrative_spot_fee_bp_per_fill": "10",
+          "illustrative_future_fee_bp_per_fill": "5",
+          "two_leg_roundtrip_fee_bp": "30",
+          "double_fee_bp": "60",
+          "sum_historical_funding_covers_fee_only": false
+        },
+        {
+          "illustrative_spot_fee_bp_per_fill": "2",
+          "illustrative_future_fee_bp_per_fill": "2",
+          "two_leg_roundtrip_fee_bp": "8",
+          "double_fee_bp": "16",
+          "sum_historical_funding_covers_fee_only": false
+        }
+      ]
+    }
+  ],
+  "interpretation": "The observed rate sum does not cover either illustrative two-leg round-trip fee hurdle. Rate sums are a normalized feasibility screen, not realized return on capital. A real fixed-unit hedge uses each settlement mark, basis PnL, both entry/exit prices, actual account fees, slippage, collateral/financing and execution constraints. No extrapolation of this history to future funding, no rejection of all carry mechanisms."
+}

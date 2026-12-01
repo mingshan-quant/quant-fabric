@@ -1,0 +1,118 @@
+{
+  "protocol": {
+    "schema": 1,
+    "seat": "GPT-cloud",
+    "frozen_at_utc": "2026-12-01T15:47:00Z",
+    "stage": "external public-data feasibility probe; not live qualification or production trial",
+    "mechanism": "spot long plus USDT perpetual short, holding to receive signed funding; venue Binance",
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "history_start_ms": 1796053620000,
+    "history_end_ms": 1796140020000,
+    "queries": "fixed 24h settled funding plus current public BBO; do not splice nonsynchronous BBO into tradable basis",
+    "tests": [
+      "sum positive/negative settled funding over fixed wall-clock window, no APR extrapolation",
+      "two-leg round trip per-notional fee-only hurdle = 2 * (spot fee + futures fee), separately with doubled fees",
+      "evaluate 10/5 bp and 2/2 bp per fill illustrative fees only; account fees UNKNOWN",
+      "no future funding forecast, no live order, no net-profit claim; basis PnL, borrowing/capital, slippage, venue minimums and synchronized depth remain unknown"
+    ],
+    "falsification": "If funding histories are missing, stale or timestamps outside window, do not impute. If fee-only history does not cover hurdle, do not claim current short-horizon carry works. Negative funding flips payer, not necessarily valid reverse trade.",
+    "consumer": "Main original G1 external exploration scope; link result without adding first-entry waiting gate"
+  },
+  "funding": {
+    "BTCUSDT": [
+      {
+        "symbol": "BTCUSDT",
+        "fundingTime": 1796054400000,
+        "fundingRate": "0.00003966",
+        "markPrice": "58880.04483333",
+        "rateType": "Regular"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "fundingTime": 1796083200000,
+        "fundingRate": "0.00009087",
+        "markPrice": "59586.80000000",
+        "rateType": "Regular"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "fundingTime": 1796112000000,
+        "fundingRate": "0.00009480",
+        "markPrice": "60669.90000000",
+        "rateType": "Regular"
+      }
+    ],
+    "ETHUSDT": [
+      {
+        "symbol": "ETHUSDT",
+        "fundingTime": 1796054400000,
+        "fundingRate": "0.00004294",
+        "markPrice": "1633.88950388",
+        "rateType": "Regular"
+      },
+      {
+        "symbol": "ETHUSDT",
+        "fundingTime": 1796083200000,
+        "fundingRate": "0.00008330",
+        "markPrice": "1664.88000000",
+        "rateType": "Regular"
+      },
+      {
+        "symbol": "ETHUSDT",
+        "fundingTime": 1796112000000,
+        "fundingRate": "0.00010000",
+        "markPrice": "1703.72000000",
+        "rateType": "Regular"
+      }
+    ]
+  },
+  "futures_bbo": [
+    {
+      "symbol": "BTCUSDT",
+      "bidPrice": "60931.80",
+      "bidQty": "13.145",
+      "askPrice": "60931.90",
+      "askQty": "0.576",
+      "time": 1796140017022,
+      "lastUpdateId": 12297951933536
+    },
+    {
+      "symbol": "ETHUSDT",
+      "bidPrice": "1699.25",
+      "bidQty": "122.710",
+      "askPrice": "1699.26",
+      "askQty": "32.081",
+      "time": 1796140017302,
+      "lastUpdateId": 12297951976870
+    }
+  ],
+  "spot_bbo": [
+    {
+      "symbol": "BTCUSDT",
+      "bidPrice": "60990.38000000",
+      "bidQty": "7.01740000",
+      "askPrice": "60990.39000000",
+      "askQty": "0.03144000"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "bidPrice": "1700.46000000",
+      "bidQty": "57.90990000",
+      "askPrice": "1700.47000000",
+      "askQty": "27.19090000"
+    }
+  ],
+  "query_failure": {
+    "error": "McpServerError: Invalid params: Error calling tool 'get_spot_symbol_order_book_ticker': HTTP error 400: Bad Request - {'code': -1101, 'msg': \"Duplicate values for parameter 'symbols'.\"}",
+    "error_code": "INVALID_ARGUMENT",
+    "error_data": {
+      "type": "json_rpc_error",
+      "code": -32602,
+      "message": "Invalid params: Error calling tool 'get_spot_symbol_order_book_ticker': HTTP error 400: Bad Request - {'code': -1101, 'msg': \"Duplicate values for parameter 'symbols'.\"}"
+    }
+  },
+  "limits": "BBO requests are asynchronous; spot feed provides no event time. Do not calculate executable cross-market basis from these observations."
+}

@@ -1,0 +1,48 @@
+{
+  "source": "859c838141035c36301852ff46a2dac6fca25064",
+  "input": "synthetic FIXTURE, seed=3, T=1050, N=12",
+  "generators": [
+    "grammar:momentum:0",
+    "grammar:momentum:1"
+  ],
+  "per_page_net_new": [
+    153,
+    174
+  ],
+  "unique_credited_ids": 327,
+  "same_id_retry_new": 0,
+  "joint_effective": 305,
+  "split_credited_joint_redundant": 28,
+  "cross_page_prior_representative": 28,
+  "sample": [
+    {
+      "expr": "rank_div(neg(delta(ret_24h,6)),ts_rank(ret_24h,72))",
+      "redundant_of": "rank_div(neg(ts_mean(ret_1h,6)),ts_rank(ret_24h,72))",
+      "rho_max_accepted": 0.8360089042682551,
+      "rebalance": 24,
+      "id": "e5bc7f5f4f6fe479d9497c23feed2d4b91522eccf8c9c926d53f4266a8b8dedd"
+    },
+    {
+      "expr": "rank_div(neg(delta(ret_24h,6)),ts_rank(ret_24h,72))",
+      "redundant_of": "rank_div(neg(ts_mean(ret_1h,6)),ts_rank(ret_24h,72))",
+      "rho_max_accepted": 0.8360089042682551,
+      "rebalance": 168,
+      "id": "fd9877e6476ae0e713f253fe0c39f0c9ceb4cf98b49fd6731b3993e5a2e191fb"
+    }
+  ],
+  "candidate": {
+    "per_page_joint_rank_complete_coordinates": [
+      153,
+      152
+    ],
+    "joint_oracle_matched": 305,
+    "original_journal_unchanged": true,
+    "restart_idempotent": true,
+    "disposable_cache_rebuilt": true,
+    "changed_projector_rebuilt": true,
+    "altered_input_rejected": true,
+    "correlation_undefined": 0,
+    "cache_bytes": 34043,
+    "reference_projection_cpu_seconds": 0.428
+  }
+}

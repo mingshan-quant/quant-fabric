@@ -1,0 +1,62 @@
+{
+  "source": "859c838141035c36301852ff46a2dac6fca25064",
+  "fixture": "8 momentum pages x 100, T=1050 N=12 seed=3, BLAS=1",
+  "timings": [
+    {
+      "page": 1,
+      "prior_reps_recomputed": 0,
+      "new_reps": 77,
+      "cpu_seconds": 0.1525,
+      "cache_bytes": 16453
+    },
+    {
+      "page": 2,
+      "prior_reps_recomputed": 77,
+      "new_reps": 77,
+      "cpu_seconds": 0.2953,
+      "cache_bytes": 34043
+    },
+    {
+      "page": 3,
+      "prior_reps_recomputed": 154,
+      "new_reps": 65,
+      "cpu_seconds": 0.4415,
+      "cache_bytes": 50991
+    },
+    {
+      "page": 4,
+      "prior_reps_recomputed": 219,
+      "new_reps": 57,
+      "cpu_seconds": 0.6177,
+      "cache_bytes": 67727
+    },
+    {
+      "page": 5,
+      "prior_reps_recomputed": 276,
+      "new_reps": 61,
+      "cpu_seconds": 0.7197,
+      "cache_bytes": 84717
+    },
+    {
+      "page": 6,
+      "prior_reps_recomputed": 337,
+      "new_reps": 58,
+      "cpu_seconds": 0.9132,
+      "cache_bytes": 101899
+    },
+    {
+      "page": 7,
+      "prior_reps_recomputed": 395,
+      "new_reps": 53,
+      "cpu_seconds": 1.0331,
+      "cache_bytes": 118604
+    },
+    {
+      "page": 8,
+      "prior_reps_recomputed": 448,
+      "new_reps": 53,
+      "cpu_seconds": 2.5921,
+      "cache_bytes": 135255
+    }
+  ]
+}
