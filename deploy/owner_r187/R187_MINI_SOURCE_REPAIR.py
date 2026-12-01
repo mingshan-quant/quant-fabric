@@ -297,6 +297,56 @@ def healthy_refresh_precheck(b,profile):
         financial_write=False,host_started=False)
 
 
+def registered_refresh_inputs(forward, paper_policy, producer):
+    """Runs in the existing isolated Host probe with its pinned public volumes."""
+    from pathlib import Path
+    import json
+    from producer import generated_return_probe as rule
+    from producer import forward_paper_eligibility as eligibility
+
+    def original(path, limit):
+        path = Path(path)
+        if path.resolve() != path or not path.is_file() or not 0 < path.stat().st_size <= limit:
+            raise ValueError('HEALTHY_REFRESH_REGISTERED_ORIGINAL_PATH')
+        with path.open('rb') as stream:
+            value = stream.read(limit + 1)
+        if not 0 < len(value) <= limit:
+            raise ValueError('HEALTHY_REFRESH_REGISTERED_ORIGINAL_SIZE')
+        return value
+
+    selected = forward['generated_return_selection']
+    reference = forward['eligibility_inputs']['registered_probe_plan_ref']
+    if (forward['paper_engine'] != '2026.11' or forward['strategy_class'] != rule.STRATEGY_CLASS
+            or selected['family'] != 'GENERATED_PAST_RETURN_1H' or set(reference) != {'path','sha256'}
+            or paper_policy['paper_engine'] != '2026.11' or paper_policy['entry_sizing'] != 'VENUE_MINIMUM'):
+        raise ValueError('HEALTHY_REFRESH_REGISTERED_RULE_REQUIRED')
+    prereg = original(selected['prereg_path'], 50000)
+    plan_raw = original(reference['path'], 50000)
+    row = json.loads(prereg)
+    trial = row['result']
+    probe = eligibility.trial_probe_scope(forward['execution_probe'], row['experiment_id'], row['record_id'])
+    originals = {name: original(Path(selected['paper_root']) / name, 1000000) for name in rule.ORIGINAL_PINS}
+    strategy = rule.render(prereg, originals, expected_prereg_sha256=selected['prereg_sha256'],
+                           authorization_source=probe['source'])
+    pairs = trial['pairs']
+    fragment = dict(pairs=pairs,timeframe='1h',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE')
+    import hashlib
+    def digest(value):
+        return hashlib.sha256(value).hexdigest()
+    members = {'strategy.py':digest(strategy.encode()),'params.json':digest(b'{}\n'),
+               'config_fragment.json':digest(rule.canonical(fragment))}
+    fee = rule.registered_fee_policy(plan_raw, reference['sha256'], prereg, members,
+                                     forward['execution_commission_read'], producer)
+    plan = json.loads(plan_raw)
+    policy = paper_policy['account_policy']
+    if (plan['engine'] != '2026.11' or plan['entry_sizing'] != 'VENUE_MINIMUM'
+            or plan['purpose'] != 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC' or len(pairs) != 4
+            or policy['algorithm'] != 'REGISTERED_RETURN_RULE_MINIMUM_V1'
+            or policy['rule_probe'] != {'plan_sha256':fee['plan_sha256'],'strategy_sha256':members['strategy.py']}):
+        raise ValueError('HEALTHY_REFRESH_REGISTERED_RULE_BINDING')
+    return dict(pairs=pairs,policy=policy,start=plan['start'],end=plan['end'],prereg_sha256=digest(prereg))
+
+
 def cold_refresh_details(b,target,cfg,model,policy,actual):
     """Read verified cold source/config/entry; caller owns state-specific guards."""
     assets=source_volume_precheck(b,cfg,actual)
@@ -305,16 +355,45 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     b['call'](b['DOCKER']+['volume','inspect',dependency['volume']])
     # The original Host probe verifies all public configuration bytes first.
     # Expose only the current-fee scope, pair names and configured paper selection.
+    import inspect
+    signed_ft11 = host.get('signed_ft11', lambda _: False)(cfg)
+    mounts = []
+    if signed_ft11:
+        # Same public dependencies as the resident Host, plus the already declared
+        # read-only portfolio/registration roots. No orders, signing inputs or keys.
+        policy_volume = cfg['native_paper']['policy_volume']
+        b['need'](isinstance(policy_volume,str) and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',policy_volume)
+                  and policy_volume not in {m.get('Name') for m in actual['Mounts']},'HEALTHY_REFRESH_PAPER_POLICY_VOLUME')
+        b['call'](b['DOCKER']+['volume','inspect',policy_volume])
+        mounts += ['--mount','type=volume,src='+policy_volume+',dst=/qf/paper-policy,readonly']
+        for dest in ('/qf/runtime','/papers','/registered-return','/qf/runtime/config'):
+            if dest not in cfg['mount_contract']:continue
+            volume,writable=cfg['mount_contract'][dest]
+            sub=cfg['mount_subpaths'][dest]
+            b['need'](writable is False and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{1,127}',volume)
+                      and (not sub or all(re.fullmatch(r'[a-zA-Z0-9_-]+',part) for part in sub.split('/'))),
+                      'HEALTHY_REFRESH_PUBLIC_READONLY_VOLUME')
+            mount='type=volume,src='+volume+',dst='+dest+',readonly'
+            mounts+=['--mount',mount+(',volume-subpath='+sub if sub else '')]
+        for key in ('QF_NATIVE_ENGINE_IMAGE','QF_NATIVE_SOURCE_TAG','QF_NATIVE_SOURCE_COMMIT',
+                    'QF_NODE_SOURCE_MANIFEST_SHA256','QF_NATIVE_TEST_RESIDENT'):
+            mounts+=['--env',key+'='+cfg['guest_env'][key]]
     script=('try:\n exec(compile('+repr(script)+',"fixed_Host_public_probe","exec"))\n'
         'except SystemExit as stop:\n if stop.code not in (None,0):raise\n'
         'import json\nfrom pathlib import Path\np=json.loads((Path("/qf/config")/'
         +repr(cfg['forward_prepare']['filename'])+').read_bytes())\n'
-        'print(json.dumps({"scope":p.get("execution_commission_read"),'
-        '"pairs":sorted(p["commission_observations"]),"paper_shadow":p.get("paper_shadow")}))')
+        +inspect.getsource(registered_refresh_inputs)+'\n'
+        'out={"scope":p.get("execution_commission_read"),"paper_shadow":p.get("paper_shadow")}\n'
+        'if "generated_return_selection" in p:\n'
+        ' if not '+repr(signed_ft11)+':raise ValueError("HEALTHY_REFRESH_REGISTERED_FT11_REQUIRED")\n'
+        ' out["registered_rule"]=registered_refresh_inputs(p,json.loads(Path("/qf/paper-policy/policy.json").read_bytes()),'
+        +repr(json.loads(policy)['producer_id'])+')\n out["pairs"]=out["registered_rule"]["pairs"]\n'
+        'else:out["pairs"]=sorted(p["commission_observations"])\nprint(json.dumps(out))')
+    image=cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'] if signed_ft11 else b['IMAGE']
     raw=b['call'](b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only',
         '--user','1000:1000','--cap-drop','ALL','--mount',
-        'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',
-        '--entrypoint',b['PYTHON'],b['IMAGE'],'-I','-B','-c',script])
+        'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',*mounts,
+        '--entrypoint',b['PYTHON'],image,'-I','-B','-c',script])
     lines=raw.splitlines()
     b['need'](len(lines)==2 and lines[0]==b'FIXED_PUBLIC_CONFIG_VERIFIED',
         'HEALTHY_REFRESH_PUBLIC_CONFIG_CHANGED')
@@ -329,8 +408,12 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     declaration=json.loads(policy)
     entry=resident_entry_precheck(b,cfg,actual,policy)
     details = {'producer_id': declaration['producer_id'], 'commission_read': scope, 'pairs': public['pairs'],
-        'trade_horizon': json.loads(model)['qf_freqai']['trade_horizon'],
         'source_assets': assets, 'resident_entry': entry}
+    if 'registered_rule' in public:
+        details['registered_rule'] = public['registered_rule']
+        details['paper_forward_config_sha256'] = cfg['forward_prepare']['sha256']
+    else:
+        details['trade_horizon'] = json.loads(model)['qf_freqai']['trade_horizon']
     selection = public.get('paper_shadow')
     if isinstance(selection, dict) and 'selection_id' in selection:
         forward = cfg['forward_prepare']

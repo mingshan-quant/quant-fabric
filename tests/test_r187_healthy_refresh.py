@@ -255,6 +255,36 @@ class HealthyRefreshContinuation(unittest.TestCase):
             public['current_execution_commission']=dict(self.fee(),account_scope=['LIVE','binance','wrong'])
             with self.assertRaisesRegex(RuntimeError,'HEALTHY_REFRESH_FEE_SCOPE_CHANGED'):self.o.precheck()
 
+    def test_registered_refresh_requires_current_root_and_exact_policy_and_reader(self):
+        import subprocess
+        from datetime import datetime, timedelta, timezone
+        now=datetime.now(timezone.utc)
+        account=dict(algorithm='REGISTERED_RETURN_RULE_MINIMUM_V1',drawdown_fraction='0.20',
+                     rule_probe=dict(plan_sha256='3'*64,strategy_sha256='4'*64))
+        rule=dict(policy=account,start=(now-timedelta(hours=1)).isoformat(),
+                  end=(now+timedelta(hours=1)).isoformat(),prereg_sha256='1'*64)
+        self.refresh.pop('trade_horizon')
+        self.refresh['registered_rule']=rule
+        self.refresh['preflight']={'state':'READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','old_container_id':'old'}
+        hub=dict(state='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
+                 current_predecessor_plan_sha256='2'*64,target_policy=account,
+                 public=dict(source_commit='e'*40,current_execution_commission=self.fee()))
+        self.f.pub['read_original_forward_rows'].return_value={'rows':[]}
+        def check():
+            with patch.object(self.o,'original',side_effect=lambda name:{} if 'SWITCH' in name else self.f.pub), \
+                 patch.object(self.o,'healthy_refresh_plan',return_value=self.refresh), \
+                 patch.object(self.o.subprocess,'run',return_value=subprocess.CompletedProcess([],0,json.dumps(hub).encode())):
+                return self.o.precheck()
+        self.assertEqual(check()['target_rule_plan_sha256'],'3'*64)
+        for change in ({'target_policy':dict(account,drawdown_fraction='0.30')},
+                       {'target_policy':dict(account,rule_probe=dict(account['rule_probe'],strategy_sha256='0'*64))},
+                       {'current_predecessor_plan_sha256':None},
+                       {'public':dict(hub['public'],source_commit='f'*40)}):
+            with self.subTest(change=change),patch.dict(hub,change),self.assertRaisesRegex(RuntimeError,'REGISTERED_TARGET'):
+                check()
+        with patch.dict(rule,end=(now-timedelta(seconds=1)).isoformat()),self.assertRaisesRegex(RuntimeError,'REGISTERED_WINDOW'):
+            check()
+
     def test_initial_healthy_hold_uses_prechecked_root_identity_and_rejects_wrong_receiver(self):
         import contextlib,io,os
         from types import SimpleNamespace as NS
