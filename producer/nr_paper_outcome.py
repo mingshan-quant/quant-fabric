@@ -316,7 +316,7 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         if record.get('paper_commission') is not None:
             try:
                 fees = _paper_fee_originals(root,record,execution,plan_sha256,event['pair'])
-            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, ArithmeticError) as error:
+            except (FileNotFoundError, ValueError, KeyError, TypeError, ArithmeticError) as error:
                 fees = dict(state='INCOMPLETE',reason=str(error)[:120])
             originals['reference_fees'] = core.canonical(fees).decode()
         result['originals'] = originals
