@@ -647,10 +647,10 @@ class NativeSupervisor:
         A missing/unbound ledger is UNKNOWN, never evidence of an empty account.
         No venue operation, new permission or order identity is produced here.
         """
-        from executor.account_native_client import hub_engine_for
+        from executor.account_native_client import HUB_LIVE_ENGINE_VERSIONS
         version = record.get('freqtrade_version_required')
         if (record.get('mode') != 'LIVE' or record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
-                or hub_engine_for(version) is None
+                or version not in HUB_LIVE_ENGINE_VERSIONS
                 or local_preflight.get('schema') != 'native_current_LIVE_runtime_v1'
                 or row is None or row.get('LoadState') != 'loaded' or row.get('ActiveState') != 'failed'):
             return False

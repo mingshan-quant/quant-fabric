@@ -15,7 +15,7 @@ from datetime import timedelta, timezone
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.daily_probe_ctl import WINDOW, JST, next_slot, validate_config
-from executor.account_native_client import hub_engine_for
+from executor.account_native_client import HUB_LIVE_ENGINE_VERSIONS, OFFICIAL_FT10_ENGINE, hub_engine_for
 from executor.position_policy import is_dynamic,validate_policy,LEGACY_POLICY,MINIMUM_ENTRY_SIZING
 
 LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
@@ -130,7 +130,8 @@ def validate_execution_profile(profile, *, version=None):
 def execution_run_id(digest,version,mode='DRYRUN'):
     official = hub_engine_for(version)
     need(version == '2026.9' or official is not None, 'native_engine_version_not_accepted')
-    need(mode in ('DRYRUN','LIVE') and (mode != 'LIVE' or official is not None), 'native_execution_mode')
+    need(mode in ('DRYRUN','LIVE') and (mode != 'LIVE' or version in HUB_LIVE_ENGINE_VERSIONS),
+         'native_execution_mode')
     if mode=='LIVE':return 'live-'+sha256((digest+':freqtrade'+version+':LIVE:v1').encode())[:32]
     return 'dry-'+sha256((digest+':freqtrade'+version+':v1').encode())[:32]
 
@@ -142,6 +143,8 @@ def check_execution_binding(record):
     need(version == '2026.9' or official is not None, 'native_engine_version_not_accepted')
     if official is not None:
         profile = validate_execution_profile(record.get('execution_profile'), version=version)
+        need(official == OFFICIAL_FT10_ENGINE or not record.get('account_gate_scope', {}).get('terminal_model_delete_v2'),
+             'native_hub_engine_delete_unverified')
         need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),version,record['mode'])
              and record.get('execution_profile_sha256')==sha256(canonical(profile))
              and record.get('native_account_adapter_status')==(LIVE_ADAPTER if env=='LIVE' else ADAPTER)
@@ -188,6 +191,8 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
     need(manifest.get('test') is True and record['mode']in('DRYRUN','LIVE')
          and (version == '2026.9' or official is not None), 'native_profile_TEST_package_required')
     engine = validate_execution_profile(cfg['execution_profile'], version=version) if official is not None else None
+    if official is not None and official != OFFICIAL_FT10_ENGINE:
+        need(not cfg.get('terminal_model_delete_v2'), 'native_hub_engine_delete_unverified')
     dynamic=is_dynamic(cfg)
     if dynamic:validate_policy(cfg['account_policy'])
     files={}
@@ -210,7 +215,8 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
         scope.update(max_order_notional=LEGACY_POLICY['max_order_notional'],order_notional='20',
             target_order_notional='20',leverage=LEGACY_POLICY['max_leverage'])
     if live:
-        need(official is not None and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
+        need(version in HUB_LIVE_ENGINE_VERSIONS and not cfg.get('terminal_model_delete_v2', False),
+             'native_live_execution_profile')
         for key in ('credentials_file','live_switch_file'):
             value=Path(cfg[key])
             need(value.is_absolute() and '..'not in value.parts and str(value).startswith('/opt/quant-fabric/09_configs/'),'native_live_protected_reference')
@@ -244,6 +250,11 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
         need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
         data=protected(root/relative,owner=owner,maximum=100000)
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
+        if (official is not None and official != OFFICIAL_FT10_ENGINE
+                and relative in ('executor/account_native_client.py', 'executor/daily_native_intents.py')):
+            reviewed = Path(__file__).with_name(Path(relative).name)
+            need(protected(reviewed, owner=owner, maximum=100000) == data,
+                 'native_hub_engine_support_release_mismatch')
         if relative in support:
             files['qf_daily_support/'+relative]=data
     fields['daily_support_sha256']={name:cfg['support_sha256'][name] for name in sorted(support)}

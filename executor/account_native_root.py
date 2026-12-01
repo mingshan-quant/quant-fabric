@@ -126,7 +126,7 @@ class NativeAccountRoot:
         self.base=Path(consumer.directory)/record['package_sha256']
 
     def select_equivalent_entry(self, prepared):
-        """Root-only, one prospective TEST entry source while this writer holds trades."""
+        """Legacy .10 TEST equivalent-source handoff while its original writer holds trades."""
         writer = self.consumer._authoritative(self.record)
         now = self.clock()
         candidate = self.consumer.prepare(prepared['package_sha256'], now=now, execution_mode='DRYRUN')
