@@ -835,8 +835,14 @@ class Papers(unittest.TestCase):
         root.update(VolumeOptions={},Type='volume',Source='code-a',ReadOnly=True)
         next(m for m in inspect['Mounts'] if m['Destination']=='/qf/runtime').update(Type='volume',Driver='local')
         selector['subpaths']['/qf/runtime']=''
+        science=next(m for m in inspect['HostConfig']['Mounts'] if m['Target']=='/deps')
+        science['VolumeOptions']={'NoCopy':True}
         instance=B.container_contract(selector,inspect)
         self.assertEqual(B.backup_code_mount(instance),'type=volume,src=code-a,dst=/code,readonly')
+        for options in ({'NoCopy':False},{'NoCopy':1},{'NoCopy':True,'Labels':{'extra':'value'}},
+                        {'NoCopy':True,'Subpath':'elsewhere'}):
+            with self.subTest(options=options),patch.dict(science,VolumeOptions=options),self.assertRaises(B.Refusal):
+                B.container_contract(selector,inspect)
         selector['subpaths']['/qf/runtime']='runtime'
         with self.assertRaisesRegex(B.Refusal,'SUBPATHS'):
             B.container_contract(selector, inspect)

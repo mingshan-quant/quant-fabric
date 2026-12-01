@@ -310,9 +310,14 @@ def container_contract(s,v):
  if '/deps'in extra:
   actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
   declared=next(m for m in rows if m['Target']=='/deps')
+  expected_science=dict(Type='volume',Source=SCIENCE_DEPS,Target='/deps',ReadOnly=True)
+  if 'VolumeOptions' in declared:
+   options=declared['VolumeOptions']
+   need(type(options)is dict and set(options)=={'NoCopy'} and options['NoCopy'] is True,'SCIENCE_DEPS_MOUNT')
+   expected_science['VolumeOptions']={'NoCopy':True}
   need(all(n=='/deps'or m[0]!=SCIENCE_DEPS for n,m in mounts.items())
-   and actual.get('Type')=='volume'and actual.get('Driver')=='local'and declared.get('ReadOnly')is True and declared==dict(
-   Type='volume',Source=SCIENCE_DEPS,Target='/deps',ReadOnly=True),'SCIENCE_DEPS_MOUNT')
+   and actual.get('Type')=='volume'and actual.get('Driver')=='local'
+   and declared.get('ReadOnly')is True and declared==expected_science,'SCIENCE_DEPS_MOUNT')
  env=dict(x.split("=",1)for x in c.get("Env",[]))
  need(all(env.get(k)==v for k,v in s["source_env"].items())
   and env.get("QF_NATIVE_SOURCE_COMMIT")==s["source"]
