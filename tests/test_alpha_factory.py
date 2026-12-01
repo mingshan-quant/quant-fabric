@@ -268,13 +268,30 @@ def test_family_null_equals_vec_panel_screen_max_null_and_early_not():
             assert (got[k] is None and want[k] is None) or math.isclose(got[k], want[k]), (drift, k)
 
 
+@pytest.mark.parametrize("quantile", [0.2, 1 / 3, 0.5])
+def test_relabelled_books_match_stable_sorts_with_tied_cutoffs_and_missing_scores(quantile):
+    scores = np.array([[3, 2, 2, 2, 2, 1], [2, 2, np.nan, 1, 1, 2], [1, 1, 1, 1, 1, 1],
+                       [3, np.nan, 1, np.nan, 0, -0.0], [np.nan] * 6])
+    valid = np.isfinite(scores)
+    valid[1, 0] = False
+    rng = np.random.default_rng(16)
+    order = np.argsort(rng.random((65, *scores.shape)), axis=-1)
+    relabelled = A._relabel(scores, valid, order)
+    for min_n in (2, 5):
+        expected = A._books(relabelled, valid, quantile, min_n)
+        cutoffs = A._null_book_cutoffs(scores, valid, quantile, min_n)
+        actual = A._null_books(relabelled, valid, cutoffs)
+        for old, new in zip(expected, actual, strict=True):
+            np.testing.assert_array_equal(old, new)
+
+
 def test_partial_null_bound_survives_vectorized_evaluation_and_serialization():
     maxima = np.array([11.0] * 11 + [np.nan] * 19 + [0.0] * 9)
     keys = mock.Mock()
     keys.get.side_effect = lambda lo, hi: np.arange(lo, hi)[:, None, None]
     book = mock.Mock()
 
-    def run(_signal, ranks):
+    def run(_signal, ranks, *, null_cutoffs):
         values = maxima[ranks[:, 0, 0]]
         return dict(net=values, incomplete=np.isnan(values), periods=np.ones(len(values)))
 
