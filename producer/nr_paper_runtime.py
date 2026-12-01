@@ -115,6 +115,19 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                            paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
             if paper_commission is not None:
                 binding['paper_commission'] = dict(paper_commission)
+            if 'paper_rule' in public:
+                from executor.current_commission import REGISTERED_RULE_FEES, read_policy
+                from executor.position_policy import RULE_PROBE
+                rule = public['paper_rule']
+                _need(paper_commission is not None and scope['account_policy']['algorithm'] == RULE_PROBE
+                      and scope['account_policy']['rule_probe'] == dict(plan_sha256=rule['plan_sha256'],
+                                                                       strategy_sha256=public['strategy_sha256']),
+                      'paper_rule_policy_binding')
+                tariff = read_policy(public['execution_commission_read'], pairs=receipt['pairs'])
+                _need(tariff['mode'] == REGISTERED_RULE_FEES and tariff['plan_sha256'] == rule['plan_sha256']
+                      and tariff['plan_valid_until'] == rule['registered_rule']['end'], 'paper_rule_fee_binding')
+                binding['paper_rule'] = rule
+                binding['paper_rule_commission'] = tariff
             _need(not journal.exists() or store.exists(), 'runtime_recovery_identity')
             if store.exists():
                 saved = _registry_rows(store,inputs/'binding.json',binding,restore=True)
@@ -244,6 +257,9 @@ def _loaded_worker(consumer, binding, pid):
           and loaded['account_gate_config_sha256'] == binding['account_gate_config_sha256']
           and loaded['engine_platform'] == engine['platform'] and loaded['engine_image'] == engine['image']
           and loaded['freqtrade_version'] == engine['freqtrade_version'] and loaded['dry_run'] is True
+          and ('paper_rule' not in binding
+               or (loaded.get('paper_rule_sha256') == h(binding['paper_rule'])
+                   and loaded.get('paper_rule_commission_sha256') == h(binding['paper_rule_commission'])))
           and (binding.get('paper_commission') is None or loaded.get('paper_commission_sha256') == h(binding['paper_commission']))
           and loaded['exchange_credentials_present'] is False, 'load_process_binding')
     return loaded

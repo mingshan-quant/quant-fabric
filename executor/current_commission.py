@@ -130,6 +130,29 @@ def check_quote(binding, quote, pair, signal_at, *, now, fee_rate=None):
     else:
         _need(pair in policy['model_valid_until'], 'commission_quote_binding')
         policy_deadline = _time(policy['model_valid_until'][pair])
+    return _check_quote_fields(binding, policy, policy_deadline, quote, pair, signal_at, now, fee_rate)
+
+
+def check_paper_rule_quote(binding, quote, pair, signal_at, *, now, fee_rate=None):
+    """A keyless native TEST uses an identified tariff from the shared read-only packet."""
+    from executor.account_native_client import native_paper_engine
+    native_paper_engine(binding)
+    cfg = binding['account_gate_scope']
+    _need(binding.get('mode') == 'DRYRUN' and cfg.get('environment') == 'TEST' and cfg.get('live_enabled') is False
+          and binding.get('execution_commission_read') is None and binding.get('live_entry_admission') is None,
+          'paper_fee_test_binding')
+    policy = read_policy(binding.get('paper_rule_commission'), pairs=binding['pairs'])
+    captured = binding['paper_rule']
+    rule = captured['registered_rule']
+    _need(policy['mode'] == REGISTERED_RULE_FEES and policy['plan_sha256'] == captured['plan_sha256']
+          == cfg['account_policy']['rule_probe']['plan_sha256'] and pair in rule['pairs'] == policy['pairs']
+          and _time(rule['start']) <= _time(signal_at) and rule['end'] == policy['plan_valid_until'],
+          'commission_rule_plan_binding')
+    return _check_quote_fields(binding, policy, _time(rule['end']), quote, pair, signal_at, now, fee_rate)
+
+
+def _check_quote_fields(binding, policy, policy_deadline, quote, pair, signal_at, now, fee_rate):
+    cfg = binding['account_gate_scope']
     keys = {'schema_version', 'policy_sha256', 'source_sha256', 'pair',
             'observed_at', 'valid_until', 'fee_rate', 'decided_at'}
     _need(type(quote) is dict and set(quote) == keys and type(quote['schema_version']) is int

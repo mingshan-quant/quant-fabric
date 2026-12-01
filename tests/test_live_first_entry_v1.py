@@ -565,6 +565,63 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(trial['record_id'], sha256(canonical({k:v for k,v in trial.items() if k != 'record_id'})))
         self.assertEqual(list(directory.glob('*.json')), [])
 
+    def test_ft11_rule_registration_requires_its_own_custodied_paper(self):
+        from executor.account_native_client import MINI_PAPER_ENGINES
+
+        pairs = sorted(symbol + '/USDT:USDT' for symbol in ('BTC', 'ETH', 'BNB', 'SOL'))
+        files = {name: b'{}' for name in ('strategy.py', 'params.json', 'config_fragment.json')}
+        files['config_fragment.json'] = canonical({'pairs': pairs})
+        original = install_probe_originals(self.consumer, files, self.now)
+        root = original.plan.parent
+        legacy = json.loads(original.plan.read_bytes())
+        original_row = json.loads(original.prereg.read_bytes())
+
+        def save(document):
+            raw = json.dumps(document, sort_keys=True, allow_nan=False).encode()
+            pin = sha256(raw)
+            path = root / (pin + '.json')
+            path.write_bytes(raw)
+            path.chmod(0o600)
+            return pin
+
+        def register(engine='2026.11', image=None, trial_engine='2026.11', config_dry=True,
+                     plan_parent=None, frozen_at=None, registered_at=None):
+            trial = dict(original_row['result'], family='GENERATED_PAST_RETURN_1H',
+                         purpose=PROBE, economic_qualification='NOT_GRANTED')
+            freeze = dict(schema='generated_return_forward/v2', strategy_sha256='7'*64,
+                          economic_qualification='NOT_GRANTED',
+                          frozen_at=frozen_at or trial['at'], forward_start=trial['at'],
+                          observation_end=self.expiry, execution={'dry_run': True, 'stoploss': -.99})
+            if engine is not None:
+                freeze['engine_transition'] = dict(engine=engine, image=image or MINI_PAPER_ENGINES[engine]['image'],
+                    scope='NEW_INDEPENDENT_NATIVE_BOOK', predecessor_freeze='8'*64)
+            paper_pin = save(freeze)
+            config_pin = save(dict(dry_run=config_dry, qf_return_paper={'freeze_sha256': plan_parent or paper_pin},
+                                   exchange={'pair_whitelist': pairs}))
+            trial['parent_paper'] = dict(engine=trial_engine, schema=freeze['schema'], strategy_sha256='7'*64,
+                                         freeze_sha256=paper_pin, config_sha256=config_pin)
+            if registered_at:
+                trial['at'] = registered_at
+            row = dict(classification='FREQAI_EXPERIMENT', experiment_id=legacy['experiment_id'], result=trial)
+            row['record_id'] = sha256(json.dumps(row, sort_keys=True).encode())
+            plan = dict(legacy, schema='qf.live.cost-probe-plan.v2', engine='2026.11',
+                        prereg_sha256=save(row), origin_trial_record_id=row['record_id'])
+            return save(plan)
+
+        clock = lambda: self.now - timedelta(seconds=60)
+        good = register()
+        receipt = self.consumer.register_live_probe(good, clock=clock, source='d'*40)
+        self.assertEqual(self.consumer.register_live_probe(good, clock=clock, source='d'*40), receipt)
+        self.assertEqual(self.consumer._probe_originals(good, self.now)[2]['registration_sha256'], receipt)
+        for wrong in [dict(engine=None), dict(engine='2026.10'), dict(trial_engine='2026.10'),
+                      dict(image=MINI_PAPER_ENGINES['2026.10']['image']), dict(config_dry=False),
+                      dict(plan_parent='9'*64), dict(frozen_at=self.expiry), dict(registered_at=self.expiry)]:
+            with self.subTest(wrong=wrong):
+                pin = register(**wrong)
+                with self.assertRaisesRegex(ContractError, 'live_probe_paper_engine_original'):
+                    self.consumer.register_live_probe(pin, clock=clock, source='d'*40)
+                self.assertFalse((root / (pin + '.probe-registration.json')).exists())
+
     def test_probe_registration_before_start_cannot_cover_an_already_signed_candidate(self):
         start = self.now + timedelta(seconds=10)
         digest, _ = self.package(diagnostic=True, plan_changes={'start': start.strftime('%Y-%m-%dT%H:%M:%SZ')})

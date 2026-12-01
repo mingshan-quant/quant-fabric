@@ -93,6 +93,37 @@ class RegisteredRulePlanning(unittest.TestCase):
             clock.now.return_value = self.now
             return P.native_plan(self.bot, self.binding, self.control, PAIR, '100', 'long', 'limit', fee_rate='.002')
 
+    def test_keyless_rule_can_plan_with_paper_tariff_but_cannot_supply_live_authority(self):
+        from executor.account_native_client import MINI_PAPER_ENGINES, MINI_PAPER_PROFILE, h, paper_run_id
+        from executor.current_commission import check_quote
+
+        _, live = self.plan()
+        package = 'f'*64
+        run = paper_run_id(package, '2026.11')
+        profile = dict(engine=MINI_PAPER_ENGINES['2026.11'], scope=MINI_PAPER_PROFILE)
+        self.binding.pop('live_entry_admission')
+        self.binding.pop('execution_commission_read')
+        self.binding.update(mode='DRYRUN', execution_profile=profile, execution_profile_sha256=h(profile),
+                            freqtrade_version_required='2026.11', run_id=run, package_sha256=package,
+                            account_execution_role='ORIGINAL_STRATEGY', paper_rule_commission=self.fees,
+                            paper_rule=dict(registered_rule=self.proof['registered_rule'],
+                                plan_sha256=self.pins['plan_sha256'], prereg_sha256='a'*64, replay_sha256='b'*64))
+        self.scope.update(environment='TEST', live_enabled=False, run_id=run, package_sha256=package,
+                          execution_profile_sha256=h(profile), entry_mode='STRATEGY', legacy_run_ids=[])
+        _, simulated = self.plan()
+        self.assertEqual((simulated['weights'], simulated['signal_inputs']),
+                         (live['weights'], live['signal_inputs']))
+        marker = json.loads(self.mark(self.frame, PAIR).iloc[-1]['qf_commission_quote_json'])
+        with self.assertRaises(ValueError):
+            check_quote(self.binding, marker, PAIR, marker['decided_at'], now=self.now)
+        with patch.dict(self.binding['paper_rule'], plan_sha256='0'*64):
+            with self.assertRaisesRegex(ValueError, 'dynamic_rule_probe_binding'):
+                self.plan()
+        self.scope.update(environment='LIVE', live_enabled=True)
+        self.binding['mode'] = 'LIVE'
+        with self.assertRaisesRegex(ValueError, 'dynamic_rule_probe_binding'):
+            self.plan()
+
     def test_flat_or_moving_last_hour_preserves_the_same_rule_signal_risk_and_minimum(self):
         first_order, first_plan = self.plan()
         self.frame.loc[673, 'close'] = 121.

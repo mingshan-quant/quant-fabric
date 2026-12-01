@@ -57,6 +57,15 @@ def stamp(value, *, native=False):
     return result.astimezone(timezone.utc)
 
 
+def registered_probe_engine(trial):
+    """Unversioned registrations belong to the original 2026.10 reader."""
+    paper = trial.get("parent_paper", {})
+    need(isinstance(paper, dict), "live_probe_paper_binding")
+    engine = paper.get("engine", "2026.10")
+    need(engine in ("2026.10", "2026.11"), "live_probe_engine_binding")
+    return engine
+
+
 def cost_probe_window(result, source):
     """Read the frozen trial's source, sizing and time bounds for an execution-cost sample."""
     scope = result.get("execution_cost_sampling")
