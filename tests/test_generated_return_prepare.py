@@ -143,6 +143,32 @@ class GeneratedReturnPrepare(unittest.TestCase):
             self.assertIsNone(S.load(pending)['shadow_arm'])
             ready.side_effect = None
             self.assertEqual(key.calls, 0)
+
+            # The real closed-minute check crosses the boundary during the final custody read.
+            import pack_new
+            from generated_return_package import _check_sampling_coverage
+            boundary = datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(minutes=2)
+            now = boundary - timedelta(milliseconds=100)
+            observed = {'last': (boundary-timedelta(seconds=90)).isoformat()}
+            sampling = {'start': (boundary-timedelta(hours=1)).isoformat(), 'end': expiry}
+            def check_minute(when):
+                _check_sampling_coverage(observed, sampling, when.isoformat())
+            class Clock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return now
+            def seal(when):
+                nonlocal now
+                check_minute(when)
+                now = boundary
+            with patch.object(H, 'datetime', Clock), patch.object(pack_new, 'datetime', Clock):
+                prepared.update(before_arm=seal, before_sign=check_minute)
+                original = pending.read_bytes()
+                self.assertEqual(tick()['missing'], ['return_prepare_current_paper_observation_missing'])
+                self.assertEqual(pending.read_bytes(), original)
+                self.assertEqual(key.calls, 0)
+            prepared['before_arm'] = witness
+            del prepared['before_sign']
             self.assertEqual(tick()['state'],'FORWARD_PACKAGE_QUEUED')
             self.assertEqual(witness.call_count, 3)
             registered = feedback._bar_replay_rule(self.root,digest)
