@@ -31,6 +31,14 @@ JOURNAL = "runtime/records/qfthin_research.jsonl"
 UNSIGNED_DIR = "unsigned-research"
 UNSIGNED_JOURNAL = UNSIGNED_DIR + "/qfthin_research.jsonl"
 FROZEN_PAPER = "papers/native_frozen_rounds"
+TRIALS_DIR = "paper-trials"
+FORMAL_TARGET = "/qf-paper"
+PROJECTION_TARGET = "/qf/model-public"
+PROJECTION_FILE = "model-public/MODEL_PUBLIC_CONFIG.json"
+FORMAL_ORIGINALS = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
+                    "baseline/COMPARISON_PREREGISTER.json", "rolling/QUALIFICATION_INPUTS.json",
+                    "rolling/config.json", "baseline/config.json")
+FROZEN_TRIALS = TRIALS_DIR + "/native_frozen_rounds"
 PROSPECTIVE_PAPER = "papers/prospective_cohorts"
 PROSPECTIVE_PUBLIC = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
                       "rolling/QUALIFICATION_INPUTS.json", "rolling/MODEL_PUBLIC_CONFIG.json")
@@ -119,7 +127,7 @@ def consume_journal(reader,out=None):
 
 def streamed_data_file(name):
  return name in (JOURNAL,UNSIGNED_JOURNAL) or re.fullmatch(
-  r'papers/(?:prospective_cohorts/[^/]+/rolling|[A-Za-z0-9][A-Za-z0-9_.-]{0,127})/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
+  r'(?:qf-paper/rolling|papers/(?:prospective_cohorts/[^/]+/rolling|[A-Za-z0-9][A-Za-z0-9_.-]{0,127}))/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
   name) is not None
 
 def data_file_pin(path,name,limits):
@@ -214,7 +222,7 @@ def selector(plist,allow_stopped=False):
  result=dict(cid=adopted["container_id"],docker=c["docker"],name=c["container_name"],
   source=c["source_commit"],manifest=c["source_manifest_sha256"],selector_pin=sha(raw),
   config_pin=sha(c_raw),host_pin=c["host_tool_sha256"],mounts=c["mount_contract"],subpaths=c["mount_subpaths"],
-  resources=container_resources(c),
+  resources=container_resources(c),research_only=c.get("research_only"),
   source_env={k:c["guest_env"].get(k)for k in("QF_NATIVE_SOURCE_COMMIT","QF_NODE_SOURCE_MANIFEST_SHA256","QF_RESEARCH_RESOURCES")})
  if stopped:result.update(capture_mode="OFFLINE_NO_WRITERS",adopted_pin=sha(adopted_raw),
   host_state_pin=sha(state_raw),exit_code=int(stopped.group(1)))
@@ -243,7 +251,14 @@ def container_contract(s,v):
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro
- forward=extra-{'/deps'}
+ trial_target='/'+TRIALS_DIR
+ signed_ft11=ENGINE_VERSIONS.get(v['Image'])=='2026.11'
+ if signed_ft11:need(s.get('research_only') is False,'PAPER_TRIALS_RESIDENT_MODE')
+ need((trial_target in extra)==signed_ft11,'PAPER_TRIALS_MOUNT')
+ formal_targets={FORMAL_TARGET,PROJECTION_TARGET}
+ formal=bool(formal_targets & extra)
+ if formal:need(signed_ft11 and formal_targets<=extra,'FORMAL_PAPER_MOUNTS')
+ forward=extra-{'/deps',trial_target}-formal_targets
  model_source=PAPER_MODEL_SOURCE in forward
  fixed={'/papers','/opt/qf'}
  nested=forward-fixed-{PAPER_MODEL_SOURCE}
@@ -267,7 +282,8 @@ def container_contract(s,v):
   and all(type(x[0])is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}",x[0])for x in mounts.values()),"NAMED_MOUNTS")
  rows=h["Mounts"];subs={m["Target"]:m.get("VolumeOptions",{}).get("Subpath","")for m in rows}
  expected={"/qf/runtime/"+n:"runtime/"+n for n in RW}
- expected.update({n:"runtime"if n=="/qf/runtime"else paper_subpaths.get(n,"")for n in ro})
+ expected.update({n:paper_subpaths.get(n,"")for n in ro})
+ expected["/qf/runtime"]="" if formal else "runtime"
  need(len(rows)==len(expected)and subs==s["subpaths"]==expected,"SUBPATHS")
  for target in paper_subpaths:
   name=mounts[target][0]
@@ -277,12 +293,31 @@ def container_contract(s,v):
   need(actual.get('Type')=='volume' and actual.get('Driver')=='local'
    and declared.get('Type')=='volume' and declared.get('Source')==actual['Name']
    and declared.get('ReadOnly')is True and declared.get('VolumeOptions',{}).get('NoCopy')is True,"PAPER_MOUNT_IDENTITY")
+ for target in ([trial_target] if signed_ft11 else []) + (sorted(formal_targets) if formal else []):
+  actual=next(m for m in v['Mounts']if m['Destination']==target)
+  declared=next(m for m in rows if m['Target']==target)
+  name=mounts[target][0]
+  need('/papers' in mounts and len(name)>=2
+   and all(other==target or link[0]!=name for other,link in mounts.items())
+   and actual.get('Type')=='volume' and actual.get('Driver')=='local'
+   and declared.get('Type')=='volume' and declared.get('Source')==name
+   and declared.get('ReadOnly') is True,'PAPER_TRIALS_MOUNT')
+ if formal:
+  actual=next(m for m in v['Mounts']if m['Destination']=='/qf/runtime')
+  declared=next(m for m in rows if m['Target']=='/qf/runtime')
+  need(actual.get('Type')=='volume' and actual.get('Driver')=='local' and declared.get('Type')=='volume'
+   and declared.get('ReadOnly') is True and declared.get('Source')==actual['Name'],'FORMAL_CODE_ROOT')
  if '/deps'in extra:
   actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
   declared=next(m for m in rows if m['Target']=='/deps')
+  expected_science=dict(Type='volume',Source=SCIENCE_DEPS,Target='/deps',ReadOnly=True)
+  if 'VolumeOptions' in declared:
+   options=declared['VolumeOptions']
+   need(type(options)is dict and set(options)=={'NoCopy'} and options['NoCopy'] is True,'SCIENCE_DEPS_MOUNT')
+   expected_science['VolumeOptions']={'NoCopy':True}
   need(all(n=='/deps'or m[0]!=SCIENCE_DEPS for n,m in mounts.items())
-   and actual.get('Type')=='volume'and actual.get('Driver')=='local'and declared.get('ReadOnly')is True and declared==dict(
-   Type='volume',Source=SCIENCE_DEPS,Target='/deps',ReadOnly=True),'SCIENCE_DEPS_MOUNT')
+   and actual.get('Type')=='volume'and actual.get('Driver')=='local'
+   and declared.get('ReadOnly')is True and declared==expected_science,'SCIENCE_DEPS_MOUNT')
  env=dict(x.split("=",1)for x in c.get("Env",[]))
  need(all(env.get(k)==v for k,v in s["source_env"].items())
   and env.get("QF_NATIVE_SOURCE_COMMIT")==s["source"]
@@ -292,6 +327,11 @@ def container_contract(s,v):
   data=mounts["/qf/runtime/state"][0],code=mounts["/qf/runtime"][0],deps=mounts["/qf/deps"][0])
  if offline:result.update({k:s[k]for k in("capture_mode","adopted_pin","host_state_pin","exit_code")})
  return result
+
+def backup_code_mount(instance):
+ subpath=instance['subpaths']['/qf/runtime']
+ need(subpath in ('','runtime'),'SUBPATHS')
+ return 'type=volume,src='+instance['code']+',dst=/code,readonly'+(',volume-subpath='+subpath if subpath else '')
 
 def safe_name(n):
  need(type(n)is str and n and "\\"not in n and not n.startswith("/")
@@ -308,11 +348,19 @@ def verify_source(root,pin,commit,image):
   and profile.get("python")=="3.14.10"and profile.get("executable")=="/usr/local/bin/python3.14"
   and profile.get("uid")==1000 and profile.get("gid")==1000
   and profile.get("home")=="/home/ftuser","OFFICIAL_ARM_ENGINE_MAPPING")
+ source_dirs=('producer','runner','dashboard')
+ if ENGINE_VERSIONS[image]=='2026.11':
+  # node_runtime_v1.LOCAL_EXTRAS is shipped with this signed layout; the
+  # isolated verifier must not import or execute the source it is checking.
+  support={n for n in v['files'] if n.startswith('executor/')}
+  need(not support or support=={'executor/__init__.py','executor/account_native_client.py',
+   'executor/daily_probe_ctl.py','executor/position_policy.py'},'SOURCE_SCOPE')
+  source_dirs+=('executor',)
  for n,p in v["files"].items():
-  safe_name(n);need(n.split("/")[0]in("producer","runner","dashboard"),"SOURCE_SCOPE")
+  safe_name(n);need(n.split("/")[0]in source_dirs,"SOURCE_SCOPE")
   b=read_file(root/n,262144,False);mode="100755"if(root/n).stat().st_mode&0o111 else"100644"
   need(len(b)==p["bytes"]and sha(b)==p["sha256"]and mode==p["mode"],"SOURCE_MEMBER")
- actual={str(p.relative_to(root))for d in("producer","runner","dashboard")for p in(root/d).rglob("*")
+ actual={str(p.relative_to(root))for d in source_dirs for p in(root/d).rglob("*")
   if p.is_file()or p.is_symlink()}
  need(actual==set(v["files"]),"SOURCE_EXACT_SET")
  # A retained lock file alone does not prove an older rollback producer uses it.
@@ -339,11 +387,12 @@ def paper_model_record(value):
 
 def frozen_paper_spec(name):
     """The public TEST evidence, excluding live control, config and leases."""
-    if name == FROZEN_PAPER:
+    scope = FROZEN_TRIALS if name.partition('/')[0] == TRIALS_DIR else FROZEN_PAPER
+    if name == scope:
         return ("directory", 0, 0, 0o755)
-    if not name.startswith(FROZEN_PAPER + "/"):
+    if not name.startswith(scope + "/"):
         return None
-    package, *rest = name[len(FROZEN_PAPER) + 1:].split("/")
+    package, *rest = name[len(scope) + 1:].split("/")
     if not hexval(package):
         return None
     protected_dir = ("directory", 0, 1000, 0o750)
@@ -373,9 +422,9 @@ def frozen_paper_spec(name):
     return None
 
 
-def frozen_paper_inventory(root, paths, dirs, ids, databases):
+def frozen_paper_inventory(root, paths, dirs, ids, databases, namespace="papers"):
     def include(path):
-        name = 'papers/' + str(path.relative_to(root))
+        name = namespace + '/' + str(path.relative_to(root))
         spec = frozen_paper_spec(name)
         if spec is None:
             return False
@@ -390,7 +439,7 @@ def frozen_paper_inventory(root, paths, dirs, ids, databases):
         actual = (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode))
         if actual != (uid, gid, mode):
             # The root producer exposes a new file or subtree only after it is sealed.
-            if name != FROZEN_PAPER and actual == (0, 0, 0o700 if directory else 0o600):
+            if name not in (FROZEN_PAPER, FROZEN_TRIALS) and actual == (0, 0, 0o700 if directory else 0o600):
                 return False
             raise Refusal('PAPER_FROZEN_OWNER')
         if directory:
@@ -496,9 +545,14 @@ def return_paper_bundle(group,raws):
 
 
 def paper_path(name):
+ if name==PROJECTION_FILE:return True
+ if name.startswith('qf-paper/'):
+  member=name.removeprefix('qf-paper/')
+  return (member in FORMAL_ORIGINALS+PROSPECTIVE_QUALIFICATION_ORIGINALS+
+    ('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite') or member.startswith('rolling/user_data/models/'))
  if return_paper_member(name)in RETURN_PAPER_ORIGINALS:return True
  spec=frozen_paper_spec(name)
- if name.startswith(FROZEN_PAPER+'/'):return spec is not None and spec[0]!='directory'
+ if name.startswith((FROZEN_PAPER+'/',FROZEN_TRIALS+'/')):return spec is not None and spec[0]!='directory'
  if name.startswith(PROSPECTIVE_PAPER+'/'):
   cohort,_,member=name[len(PROSPECTIVE_PAPER)+1:].partition('/')
   return bool(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort) and (
@@ -515,6 +569,12 @@ def prospective_paper_scope(volume,cohort):
   and type(cohort)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort),'PAPER_PROSPECTIVE_SCOPE')
  return dict(volume=volume,cohort=cohort)
 
+def paper_trials_identity(value):
+ need(type(value)is dict and set(value)=={'Name','Driver','CreatedAt'} and value['Driver']=='local'
+  and type(value['Name'])is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{1,127}',value['Name'])
+  and type(value['CreatedAt'])is str and value['CreatedAt'],'PAPER_TRIALS_SOURCE')
+ return value
+
 def paper_capture_scope(instance,paper_volume,paper_prospective):
  scope=prospective_paper_scope(*paper_prospective)if paper_prospective else None
  if any(path.startswith('/papers/')for path in instance['mounts']):
@@ -522,17 +582,78 @@ def paper_capture_scope(instance,paper_volume,paper_prospective):
  if scope:need(paper_volume and scope['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
  return scope
 
-def paper_inventory(root,cohort=None,empty_mountpoint=None):
+def formal_originals(root,projection):
+ # Only the registered dry-run configs and their public projection belong to this archive.
+ root=Path(root);projection=Path(projection)
+ def original(name):return read_file(root/name,524288,False)
+ source=decode(original('SOURCE_PIN.json'))
+ need(source.get('state')=='REGISTERED_EMPTY_BOOKS' and hexval(source.get('comparison_id'))
+  and type(source.get('config_sha256'))is dict and type(source.get('registry_sha256'))is dict,'FORMAL_REGISTRATION')
+ public=decode(read_file(projection/'MODEL_PUBLIC_CONFIG.json',524288,False))
+ need(type(public)is dict and set(public)=={'freqai','freqaimodel','qf_freqai','strategy','timeframe'},'FORMAL_MODEL_PROJECTION')
+ for role in ('rolling','baseline'):
+  raw=original(role+'/config.json');cfg=decode(raw)
+  registry=original(role+'/COMPARISON_PREREGISTER.json')
+  need(sha(registry)==source['registry_sha256'].get(role),'FORMAL_REGISTRATION')
+  reg=decode(registry)
+  need(reg.get('record_id')==source['comparison_id'] and type(reg.get('account_configs'))is dict,'FORMAL_REGISTRATION')
+  accounts=[k for k,v in reg['account_configs'].items() if v==FORMAL_TARGET+'/'+role+'/config.json']
+  need(len(accounts)==1 and source['config_sha256'].get(accounts[0])==sha(raw),'FORMAL_CONFIG_BINDING')
+  need(type(cfg)is dict and cfg.get('dry_run') is True and cfg.get('force_entry_enable') is False
+   and not {'telegram','api_server','webhook','add_config_files'} & cfg.keys()
+   and type(cfg.get('exchange'))is dict and cfg['exchange'].get('name') and set(cfg['exchange'])<={'name','pair_whitelist','pair_blacklist','enable_ws'},
+   'FORMAL_PUBLIC_CONFIG')
+  # Refuse a credential-shaped extension even on a public frozen paper config.
+  pending=[cfg]
+  while pending:
+   obj=pending.pop()
+   if isinstance(obj,dict):
+    need(not any(re.search(r'(?:^|_)(?:key|secret|token|password|passphrase|credential|private)(?:$|_)',key,re.I)
+                 for key in obj),'FORMAL_PUBLIC_CONFIG')
+    pending.extend(obj.values())
+   elif isinstance(obj,list):pending.extend(obj)
+  if role=='rolling':
+   need(all(cfg.get(k)==public[k] for k in public if k!='freqai')
+    and type(public['freqai']) is dict and type(cfg.get('freqai')) is dict and public['freqai'].get('identifier')
+    and public['freqai']['identifier']==cfg['freqai'].get('identifier'),'FORMAL_MODEL_PROJECTION')
+   # Freqtrade expands defaults before export; compare against the loaded model's digest.
+   digest=sha(json.dumps(public,sort_keys=True,allow_nan=False).encode());exports=0
+   for export in (root/'rolling/user_data/models').glob('*/sub-train-*/*_qf_affine_export.json'):
+    record=decode(read_file(export,MINI_LIMITS['file'],False))
+    claimed=record.pop('export_sha256',None)
+    need(record.get('configuration_sha256')==digest and record.get('schema')=='QF_RIDGE_AFFINE_V1'
+     and claimed==sha(json.dumps(record,sort_keys=True,allow_nan=False).encode()),'FORMAL_MODEL_EXPORT')
+    exports+=1
+
+ qualification=decode(original('rolling/QUALIFICATION_INPUTS.json'))
+ need(source.get('fee_original_sha256')==sha(original('frozen-paper-fee-original.json'))
+  and qualification.get('risk_original_sha256')==sha(original('frozen-risk-original.json')),'FORMAL_ORIGINAL_BINDING')
+ return dict(configuration_sha256=digest,matched_affine_exports=exports)
+
+def paper_inventory(root,cohort=None,empty_mountpoint=None,*,trials=False,projection_root=None):
  """Only model/prediction originals, scorecards and paper databases; no config/keys."""
  root=physical(root);paths,dirs,ids,databases={}, {'papers':0o700}, {},set()
+ if trials:
+  dirs={TRIALS_DIR:0o700}
+  frozen_paper_inventory(root,paths,dirs,ids,databases,TRIALS_DIR)
+  need(FROZEN_TRIALS in dirs,'PAPER_TRIALS_BASE_REQUIRED')
+  return paths,dirs,ids,databases
  prefix='papers'
- if cohort is not None:
-  prospective_paper_scope('local',cohort)
-  root=physical(root/cohort)
-  prefix=PROSPECTIVE_PAPER+'/'+cohort
-  dirs.update({PROSPECTIVE_PAPER:0o700,prefix:0o700})
+ paired=(cohort is not None or projection_root is not None)
+ if paired:
+  if projection_root is not None:
+   need(cohort is None,'FORMAL_PAPER_SCOPE')
+   prefix='qf-paper';dirs={prefix:0o700,'model-public':0o700}
+   projected=physical(projection_root)/'MODEL_PUBLIC_CONFIG.json'
+   st=projected.lstat();need(stat.S_ISREG(st.st_mode) and st.st_nlink==1,'FORMAL_MODEL_PROJECTION')
+   paths[PROJECTION_FILE]=projected;ids[PROJECTION_FILE]=ident(st)
+  else:
+   prospective_paper_scope('local',cohort)
+   root=physical(root/cohort)
+   prefix=PROSPECTIVE_PAPER+'/'+cohort
+   dirs.update({PROSPECTIVE_PAPER:0o700,prefix:0o700})
   groups=[root/'rolling',root/'baseline']
-  for member in PROSPECTIVE_PUBLIC+PROSPECTIVE_QUALIFICATION_ORIGINALS:
+  for member in (FORMAL_ORIGINALS if projection_root is not None else PROSPECTIVE_PUBLIC)+PROSPECTIVE_QUALIFICATION_ORIGINALS:
    path=root/member;name=prefix+'/'+member
    parent=physical(path.parent)
    if parent!=root:dirs[prefix+'/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
@@ -554,10 +675,10 @@ def paper_inventory(root,cohort=None,empty_mountpoint=None):
      need(not child.is_symlink()and child.is_dir(),'PAPER_DIRECTORY');groups.append(child)
  for group in groups:
   if group.name=='native_frozen_rounds'and group.parent==root:continue
-  if not group.is_dir()and cohort is None:continue
+  if not group.is_dir()and not paired:continue
   need(group.is_dir()and not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
   nested=group.parent!=root;db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
-  generated=cohort is None and not nested and re.fullmatch(r'return1h-[0-9a-f]{64}',group.name)is not None
+  generated=not paired and not nested and re.fullmatch(r'return1h-[0-9a-f]{64}',group.name)is not None
   if generated:
    complete=all(os.path.lexists(group/n)for n in RETURN_PAPER_ORIGINALS)
    # Complete immutable originals survive before first start and after restore,
@@ -566,21 +687,21 @@ def paper_inventory(root,cohort=None,empty_mountpoint=None):
    if not complete and not os.path.lexists(group/'config.json')and not os.path.lexists(db):continue
    originals={n:read_file(group/n,MINI_LIMITS['file'],False)for n in RETURN_PAPER_ORIGINALS}
    return_paper_bundle(group.name,originals)
-  has_models=group.name=='rolling' if cohort is not None else not nested and models.exists()
+  has_models=group.name=='rolling' if paired else not nested and models.exists()
   if generated:has_models=False
-  if not generated and cohort is None and not nested and not db.exists()and not has_models:continue
+  if not generated and not paired and not nested and not db.exists()and not has_models:continue
   if not generated or os.path.lexists(db):need(not db.is_symlink()and db.is_file(),'PAPER_DATABASE_REQUIRED')
   for parent in(group.parent,group):
    if parent!=root:dirs[prefix+'/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
   if has_models:
-   if cohort is not None:physical(group/'user_data')
+   if paired:physical(group/'user_data')
    dirs[prefix+'/'+str(group.relative_to(root))+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
   selected=([group/'strategies',*(group/n for n in RETURN_PAPER_ORIGINALS)]if generated else [])
   if db.exists():selected.append(db)
   if has_models:
    need(models.is_dir()and not models.is_symlink(),'PAPER_MODELS_DIRECTORY')
    selected += [models,*sorted(models.rglob('*'))]
-  if cohort is None and not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
+  if not paired and not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
   for path in selected:
    name=prefix+'/'+str(path.relative_to(root));safe_name(name)
    publication=re.fullmatch(r'(.+)\.[a-z0-9_]{8}\.tmp',name)
@@ -602,7 +723,7 @@ def paper_inventory(root,cohort=None,empty_mountpoint=None):
    paths[name]=path
    if path==db:databases.add(name);ids[name]=(st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))
    else:ids[name]=ident(st)
- if cohort is None:
+ if not paired:
   frozen_paper_inventory(root,paths,dirs,ids,databases)
   need('papers/freqai/trades.dryrun.sqlite'in databases and any(n.startswith('papers/freqai/user_data/models/')for n in paths),'PAPER_NATIVE_MODELS_REQUIRED')
  else:
@@ -622,7 +743,7 @@ def paper_unchanged(before,after,phase,name=None):
 def paper_observation_file(name):
  # Prospective arms publish these by atomic replacement and have separately
  # pinned qualification originals. Keep legacy model coverage unchanged.
- return re.fullmatch(re.escape(PROSPECTIVE_PAPER)+r'/[^/]+/rolling/user_data/models/[^/]+/'
+ return re.fullmatch(r'(?:qf-paper|'+re.escape(PROSPECTIVE_PAPER)+r'/[^/]+)/rolling/user_data/models/[^/]+/'
   r'qf_forward_(?:current|comparison|qualification|dd_sources)_[0-9a-f]{16}\.json',name)is not None
 
 def paper_observation_replaced(before,after):
@@ -667,17 +788,22 @@ def closed_paper_wal_snapshot(path, limit):
     return data
 
 
-def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoint=None):
- paths,dirs,ids,databases=paper_inventory(root,cohort,empty_mountpoint)
+def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoint=None,trials_source=None,formal=None):
+ options={'trials':True} if trials_source else {'projection_root':formal[0]} if formal else {}
+ paths,dirs,ids,databases=paper_inventory(root,cohort,empty_mountpoint,**options)
  data_bound(meta['logical_bytes'],len(meta['files'])+len(paths),limits,'papers')
  existing_dirs=meta['directories'].keys()&dirs.keys()
  need(existing_dirs<={'papers'}and not meta['files'].keys()&paths.keys(),'PAPER_SCOPE_COLLISION')
  meta['directories'].update(dirs)
- if cohort is None:meta['paper_volume']=volume
+ if formal:
+  formal_originals(root,formal[0])
+  meta['formal_sources']=formal[1]
+ elif trials_source:meta['paper_trials_source']=trials_source
+ elif cohort is None:meta['paper_volume']=volume
  else:meta['paper_prospective']=prospective_paper_scope(volume,cohort)
  meta.setdefault('paper_databases',{})
  meta['paper_consistency']='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT'
- rolling_scope='papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
+ rolling_scope='qf-paper/rolling' if formal else 'papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
  prediction_name=re.escape(rolling_scope)+r'/user_data/models/[^/]+/historic_predictions\.pkl'
  pairs={name.removesuffix('.pkl')+'.backup.pkl':name for name in paths if re.fullmatch(prediction_name,name)}
  pairs={fallback:primary for fallback,primary in pairs.items() if fallback in paths}
@@ -749,7 +875,7 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
   data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,namespace)
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
- _,after_dirs,after_ids,after_db=paper_inventory(root,cohort,empty_mountpoint)
+ _,after_dirs,after_ids,after_db=paper_inventory(root,cohort,empty_mountpoint,**options)
  # One stable read of a published observation is enough. A subsequent atomic
  # refresh does not change it. Missing paths, mode changes and in-place edits
  # still fail the original final inventory check.
@@ -847,7 +973,7 @@ def capture_unsigned_journal(tf,root,scope,meta,limits):
    meta['unsigned_journal_source']=scope
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,
-                 unsigned_journal=None,fenced=False,paper_model_source=None):
+                 unsigned_journal=None,fenced=False,paper_model_source=None,paper_trials=None,formal_paper=None):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  if paper_model_source is not None:meta['paper_model_source']=paper_model_record(paper_model_source)
@@ -855,6 +981,15 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
   if unsigned_journal is not None:
    source,scope=unsigned_journal
    capture_unsigned_journal(tf,source,scope,meta,limits)
+  if formal_paper is not None:
+   paper,projection,formal_sources=formal_paper
+   need(paper_trials is not None,'FORMAL_PAPER_SCOPE')
+   capture_papers(tf,Path(paper),None,meta,limits,formal=(Path(projection),formal_sources))
+  if paper_trials is not None:
+   source,trial=paper_trials
+   paper_trials_identity(trial)
+   need(trial['Name']!=paper_volume and (not paper_prospective or trial['Name']!=paper_prospective[1]),'PAPER_TRIALS_SOURCE')
+   capture_papers(tf,Path(source),trial['Name'],meta,limits,trials_source=trial)
   if paper_prospective is not None:
    source,volume,cohort=paper_prospective
    need(paper_root is not None and volume!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
@@ -928,6 +1063,30 @@ def validate_archive(data,limits=None):
     and UNSIGNED_JOURNAL in files and files[UNSIGNED_JOURNAL]['mode']==0o600
     and files[UNSIGNED_JOURNAL]['bytes']>0,'UNSIGNED_JOURNAL_ARCHIVE_SET')
   else:need(not unsigned_members,'UNSIGNED_JOURNAL_ARCHIVE_SET')
+  trials={n for n in files if n.startswith(TRIALS_DIR+'/')}
+  trials_members={n for n in names if n==TRIALS_DIR or n.startswith(TRIALS_DIR+'/')}
+  if 'paper_trials_source' in meta:
+   trial=paper_trials_identity(meta['paper_trials_source'])
+   prospective=meta.get('paper_prospective')
+   need(prospective is None or type(prospective)is dict,'PAPER_PROSPECTIVE_SCOPE')
+   disjoint=(meta.get('paper_volume'),(prospective or {}).get('volume'))
+   need(trial['Name'] not in disjoint and dirs.get(TRIALS_DIR)==0o700 and FROZEN_TRIALS in dirs
+    and all(n==TRIALS_DIR or frozen_paper_spec(n) is not None for n in trials_members),'PAPER_TRIALS_ARCHIVE_SET')
+  else:need(not trials_members,'PAPER_TRIALS_ARCHIVE_SET')
+  formal_names={n for n in names if n.split('/',1)[0] in ('qf-paper','model-public')}
+  formal_files=formal_names & files.keys()
+  formal_sources=meta.get('formal_sources')
+  if formal_sources is not None:
+   need(type(formal_sources)is dict and set(formal_sources)=={'formal','projection'} and 'paper_trials_source' in meta,'FORMAL_PAPER_SCOPE')
+   identities=[paper_trials_identity(v)['Name'] for v in formal_sources.values()]
+   others=[meta.get('paper_volume'),(meta.get('paper_prospective') or {}).get('volume'),trial['Name']]
+   need(identities[0]!=identities[1] and not set(identities).intersection(others),'FORMAL_PAPER_SCOPE')
+   required={'qf-paper/'+n for n in FORMAL_ORIGINALS+PROSPECTIVE_QUALIFICATION_ORIGINALS+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite')}
+   need(required|{PROJECTION_FILE}<=formal_files and all(paper_path(n) for n in formal_files)
+    and any(n.startswith('qf-paper/rolling/user_data/models/') for n in formal_files),'FORMAL_PAPER_ARCHIVE')
+   expected_dirs={str(p) for n in formal_files for p in PurePosixPath(n).parents if str(p)!='.'}
+   need(expected_dirs<=formal_names & dirs.keys() and all(n in expected_dirs or n.startswith('qf-paper/rolling/user_data/models/') for n in formal_names & dirs.keys()),'FORMAL_PAPER_ARCHIVE')
+  else:need(not formal_names,'FORMAL_PAPER_ARCHIVE')
   paper={n for n in files if n.startswith('papers/')}
   return_groups={PurePosixPath(n).parts[1]for n in paper if return_paper_member(n)in RETURN_PAPER_ORIGINALS}
   for group in return_groups:
@@ -936,7 +1095,7 @@ def validate_archive(data,limits=None):
     and prefix+'strategies'in dirs and prefix[:-1]in dirs,'PAPER_RETURN_ORIGINAL_SET')
   return_pending={};return_bytes=0
   for m in members[:-1]:
-   if m.name==FROZEN_PAPER or m.name.startswith(FROZEN_PAPER+'/'):
+   if m.name in (FROZEN_PAPER,FROZEN_TRIALS) or m.name.startswith((FROZEN_PAPER+'/',FROZEN_TRIALS+'/')):
     spec=frozen_paper_spec(m.name)
     need(spec is not None and (m.uid,m.gid,m.mode)==spec[1:]
       and (m.name in dirs)==(spec[0]=='directory'),'PAPER_FROZEN_ARCHIVE_OWNER')
@@ -987,14 +1146,15 @@ def validate_archive(data,limits=None):
    need(not prospective_members,'PAPER_PROSPECTIVE_SCOPE')
   if paper:
    need(type(meta.get('paper_volume'))is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',meta['paper_volume']),'PAPER_VOLUME')
-   need(set(meta.get('paper_databases',{}))=={n for n in paper
-    if n.endswith('/trades.dryrun.sqlite') or (frozen_paper_spec(n) or (None,))[0]=='database'}
-    and 'papers/freqai/trades.dryrun.sqlite'in meta['paper_databases']
+   need('papers/freqai/trades.dryrun.sqlite'in meta.get('paper_databases',{})
     and any(n.startswith('papers/freqai/user_data/models/')for n in paper),'PAPER_DATABASE_SET')
-   for n in paper:
-    if n.startswith(FROZEN_PAPER+'/') and '/slots/' in n:
+  if paper or 'paper_trials_source' in meta:
+   need(set(meta.get('paper_databases',{}))=={n for n in paper|trials|formal_files
+    if n.endswith('/trades.dryrun.sqlite') or (frozen_paper_spec(n) or (None,))[0]=='database'},'PAPER_DATABASE_SET')
+   for n in paper|trials:
+    if n.startswith((FROZEN_PAPER+'/',FROZEN_TRIALS+'/')) and '/slots/' in n:
      archive,locator=n.split('/slots/',1)
-     need(archive+'/'+PurePosixPath(locator).name in paper,'PAPER_FROZEN_OUTCOME_MISSING')
+     need(archive+'/'+PurePosixPath(locator).name in (paper|trials),'PAPER_FROZEN_OUTCOME_MISSING')
   need(total==meta["logical_bytes"],"ARCHIVE_TOTAL")
   end=max(m.offset_data+((m.size+511)//512)*512 for m in members)
   need(not tf.pax_headers and all(pax_path_matches(m)for m in members),"UNDECLARED_TAR_HEADERS")
@@ -1045,9 +1205,9 @@ def snapshot_boundary(root,timeout=240,*,stage='resident_snapshot'):
   yield
 
 def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None,unsigned_journal=None,
-                       paper_model_source=None):
+                       paper_model_source=None,paper_trials=None,formal_paper=None):
  return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,paper_prospective=paper_prospective,
-                     unsigned_journal=unsigned_journal,fenced=True,paper_model_source=paper_model_source)
+                     unsigned_journal=unsigned_journal,fenced=True,paper_model_source=paper_model_source,paper_trials=paper_trials,formal_paper=formal_paper)
 
 def journal_summary(path):
  h=hashlib.sha256();rows=0;last=b"";size=0
@@ -1108,10 +1268,18 @@ def restore_tree(data,dest,limits=None,modules=None):
  expected=set(meta["files"])|set(meta["directories"])
  need(actual-expected <= {"runtime/state/.core-feedback.lock"},"READER_CREATED_UNEXPECTED_FILE")
  paper={}
- if meta.get('paper_volume'):
+ if meta.get('paper_volume') or 'paper_trials_source' in meta:
   tables={n:hub_sql_summary(dest/n,time.monotonic()+240)for n in meta['paper_databases']}
   need(tables==meta['paper_databases'],'PAPER_RESTORE_TABLES')
-  paper=dict(paper_volume=meta['paper_volume'],paper_databases=tables,paper_files=sum(n.startswith('papers/')for n in meta['files']))
+  paper['paper_databases']=tables
+  if 'paper_volume' in meta:
+   paper.update(paper_volume=meta['paper_volume'],paper_files=sum(n.startswith('papers/')for n in meta['files']))
+  if 'paper_trials_source' in meta:
+   paper['paper_trials_source']=meta['paper_trials_source']
+  if 'formal_sources' in meta:
+   paper['formal_model_projection']=formal_originals(dest/'qf-paper',dest/'model-public')
+   paper['formal_sources']=meta['formal_sources']
+   paper['formal_projection_sha256']=meta['files'][PROJECTION_FILE]['sha256']
   if 'paper_prospective'in meta:
    paper['paper_prospective']=meta['paper_prospective']
    prefix=PROSPECTIVE_PAPER+'/'+meta['paper_prospective']['cohort']+'/'
@@ -1179,9 +1347,10 @@ def guest_archive_range(path,expected,offset,out):
 def restore_frozen_paper_owners(dest):
     """Restore the fixed Linux ownership only in the disposable restore volume."""
     dest = Path(dest)
-    scope = physical(dest / FROZEN_PAPER)
+    scopes = [physical(dest/n) for n in (FROZEN_PAPER,FROZEN_TRIALS) if os.path.lexists(dest/n)]
+    need(scopes,'PAPER_FROZEN_RESTORE_PATH')
     count = 0
-    for path in sorted((scope, *scope.rglob('*')), reverse=True):
+    for path in sorted((p for scope in scopes for p in (scope,*scope.rglob('*'))), reverse=True):
         spec = frozen_paper_spec(str(path.relative_to(dest)))
         need(spec is not None, 'PAPER_FROZEN_RESTORE_PATH')
         kind, uid, gid, mode = spec
@@ -1205,18 +1374,19 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,archive_reader,archive_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_parent,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
+  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,paper_trials_identity,formal_originals,return_paper_member,return_paper_parent,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,closed_paper_wal_snapshot,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners,
   guest_archive_pin,capture_guest_archive,restore_guest_archive,guest_archive_range)
 
 def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,unsigned_journal_source=None,
-                  model_source_root=None,model_source_manifest=None,guest_pin=None,transfer=None,staged=False):
+                  model_source_root=None,model_source_manifest=None,guest_pin=None,transfer=None,staged=False,paper_trials=None,formal_sources=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nENGINE_VERSIONS="+repr(ENGINE_VERSIONS)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
-  +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
+  +"FORMAL_TARGET="+repr(FORMAL_TARGET)+"\nFORMAL_ORIGINALS="+repr(FORMAL_ORIGINALS)+"\nPROJECTION_FILE="+repr(PROJECTION_FILE)+"\n"
+  +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\nTRIALS_DIR="+repr(TRIALS_DIR)+"\nFROZEN_TRIALS="+repr(FROZEN_TRIALS)+"\n"
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
   +"RETURN_PAPER_ORIGINALS="+repr(RETURN_PAPER_ORIGINALS)+"\n"
@@ -1227,6 +1397,8 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   tail=("proof=capture_guest_archive(Path('/backup'),Path('/restore/archive.tar.gz')" if staged
         else "capture_consistent(Path('/backup'),sys.stdout.buffer")
   if paper_volume:tail+=",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)
+  if formal_sources:tail+=",formal_paper="+repr(('/qf-paper','/model-public',formal_sources))
+  if paper_trials:tail+=",paper_trials="+repr(('/paper-trials',paper_trials))
   if paper_prospective:tail+=",paper_prospective="+repr(('/paper-prospective',*paper_prospective))
   if unsigned_journal_source:tail+=",unsigned_journal="+repr(('/unsigned-source',unsigned_journal_source))
   if model_source_root is not None:tail+=",paper_model_source=model_source"
@@ -1374,10 +1546,18 @@ class Docker:
    need(not writes or not offline and other==cid,"OTHER_DATA_WRITER")
    if other==cid:selected_rw=writes
   need(offline or selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
- def paper_source(self,volume,instance,cohort=None):
-  target='/papers' if cohort is None else '/papers/'+cohort
+ def paper_trials_source(self,instance):
+  mount=instance['mounts'].get('/'+TRIALS_DIR)
+  if mount is not None:
+   return paper_trials_identity(self.paper_source(mount[0],instance,trials=True))
+ def formal_sources(self,instance):
+  if FORMAL_TARGET in instance['mounts']:
+   return {role:paper_trials_identity(self.paper_source(instance['mounts'][path][0],instance,target=path))
+    for role,path in (('formal',FORMAL_TARGET),('projection',PROJECTION_TARGET))}
+ def paper_source(self,volume,instance,cohort=None,*,trials=False,target=None):
+  target=target or (('/'+TRIALS_DIR if trials else '/papers') if cohort is None else '/papers/'+cohort)
   mounts=instance['mounts']
-  if any(path.startswith('/papers/')for path in mounts):
+  if trials or '/'+TRIALS_DIR in mounts or any(path.startswith('/papers/')for path in mounts):
    need(mounts.get(target)==[volume,False]
     and instance['subpaths'].get(target)==(cohort or ''),'PAPER_SEPARATE_VOLUME_REQUIRED')
   need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
@@ -1583,6 +1763,12 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospecti
                    model_source_manifest=None):
  s=selector(plist,allow_stopped=True);docker=Docker(s,runner,model_source_manifest=model_source_manifest);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=MINI_LIMITS);directory=Path(directory)
+ trials=docker.paper_trials_source(result['instance'])
+ formal=docker.formal_sources(result['instance'])
+ if formal:result['formal_sources']=formal
+ if trials:
+  result['paper_trials_source']=trials
+  if paper_volume is None:paper_volume=result['instance']['mounts']['/papers'][0]
  scope=paper_capture_scope(result["instance"],paper_volume,paper_prospective)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
  if scope:
@@ -1882,6 +2068,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    prior["guest_cleanup_pending"]=False
    cleaned=wire(prior);cas(statepath,cleaned,sha(prior_raw));prior_raw=cleaned
   before=docker.current(selected)
+  trials=docker.paper_trials_source(before)
+  formal=docker.formal_sources(before)
+  if trials and paper_volume is None:paper_volume=before['mounts']['/papers'][0]
   prospective=paper_capture_scope(before,paper_volume,paper_prospective)
   paper=docker.paper_source(paper_volume,before)if paper_volume else None
   init_original=interrupted_guest_init(directory,prior,resume_capture)if guest_stage and resume_capture else None
@@ -1896,11 +2085,13 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
   if guest_stage:state.update(guest_stage=True,data_storage=docker.data_storage(before))
   if unsigned_source:state['unsigned_journal_source']=unsigned_source
+  if trials:state["paper_trials_source"]=trials
+  if formal:state["formal_sources"]=formal
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   if init_original is not None:
    need(all(prior.get(key)==state.get(key)for key in ("instance","data_storage","last_verified",
-    "paper_source","paper_prospective","unsigned_journal_source")),"GUEST_INIT_SOURCE_CHANGED")
+    "paper_source","paper_prospective","unsigned_journal_source","paper_trials_source","formal_sources")),"GUEST_INIT_SOURCE_CHANGED")
    receipt=directory/(run+".interrupted-init.json")
    if not os.path.lexists(receipt):exclusive(receipt,init_original)
    need(read_file(receipt,1048576)==init_original,"GUEST_INIT_ORIGINAL_CHANGED")
@@ -1913,7 +2104,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    else:state["resumed_capture"]=retain_interrupted_capture(directory,prior,resume_capture,docker,before)
   if continuing:
    if not same_guest_data_scope(prior['instance'],before,prior['guest_restore'].get('paper_model_source')) or any(prior.get(k)!=state.get(k) for k in
-     ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
+     ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source","paper_trials_source","formal_sources")):
     prior.update(state="INSPECT_REQUIRED",reason="GUEST_TRANSFER_SOURCE_CHANGED",at_epoch=time.time())
     cas(statepath,wire(prior),sha(prior_raw))
     return prior
@@ -1930,6 +2121,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    current=docker.current(selector(plist,allow_stopped=True))
    if not guest_stage or exact:need(current==before,reason)
    else:need(same_guest_data_scope(state['instance'],current,state['guest_restore'].get('paper_model_source')),reason)
+   if trials:need(docker.paper_trials_source(current)==trials,'PAPER_VOLUME_CHANGED')
+   if formal:need(docker.formal_sources(current)==formal,'FORMAL_PAPER_VOLUME_CHANGED')
    if guest_stage:need(docker.data_storage(current)==state['data_storage'],'DATA_VOLUME_CHANGED')
   def transfer_checkpoint(offset,digest):
    state.update(received_bytes=offset,received_sha256=digest,transfer_stalls=0)
@@ -1965,7 +2158,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   advanced_transfer=False
   try:
    dm="type=volume,src="+before["data"]+",dst=/backup,readonly"
-   cm="type=volume,src="+before["code"]+",dst=/code,readonly,volume-subpath=runtime"
+   cm=backup_code_mount(before)
    deps="type=volume,src="+before["deps"]+",dst=/deps,readonly"
    mounts=[dm,cm,deps]
    model_source_root=None;model_mounts=[]
@@ -1974,20 +2167,24 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     model_volume=before["mounts"][PAPER_MODEL_SOURCE][0]
     model_mounts=[f"type=volume,src={model_volume},dst={model_source_root},readonly,volume-nocopy,volume-subpath=runtime"]
     mounts+=model_mounts
+   if formal:
+    mounts+=[f"type=volume,src={formal[role]['Name']},dst={path},readonly,volume-nocopy"
+             for role,path in (('formal','/qf-paper'),('projection','/model-public'))]
+   if trials:mounts+=[f"type=volume,src={trials['Name']},dst=/paper-trials,readonly,volume-nocopy"]
    if paper:mounts+=["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]
    if prospective:mounts+=["type=volume,src="+prospective['volume']+",dst=/paper-prospective,readonly,volume-nocopy"]
    if unsigned_source:mounts+=["type=volume,src="+unsigned_source['volume']+",dst=/unsigned-source,readonly,volume-nocopy"]
    if not continuing:
     capture=helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective,
      unsigned_journal_source=unsigned_source,model_source_root=model_source_root,
-     model_source_manifest=model_source_manifest,staged=guest_stage)
+     model_source_manifest=model_source_manifest,staged=guest_stage,paper_trials=trials,formal_sources=formal)
     if guest_stage:
      init_restore("resume" if init_original is not None else "create")
-     r=docker.helper(run,"capture",before["image"],mounts+[restore_mount],capture,paper=bool(paper))
+     r=docker.helper(run,"capture",before["image"],mounts+[restore_mount],capture,paper=bool(paper or trials))
     else:
      fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
      with os.fdopen(fd,"wb")as out:
-      r=docker.helper(run,"capture",before["image"],mounts,capture,stdout=out,paper=bool(paper))
+      r=docker.helper(run,"capture",before["image"],mounts,capture,stdout=out,paper=bool(paper or trials))
       out.flush();os.fsync(out.fileno())
     if r.returncode==MINI_CAPTURE_TIMEOUT_EXIT:
      raise Refusal("MINI_CAPTURE_DEADLINE",True)
@@ -2031,6 +2228,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
       'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    state['captured_inventory']=captured_inventory(meta)
    captured_pin=archive_pin(local_archive)
+   need(meta.get("formal_sources")==formal,"FORMAL_PAPER_CAPTURE_SCOPE")
+   need(meta.get("paper_trials_source")==trials,"PAPER_TRIALS_CAPTURE_SCOPE")
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
@@ -2044,7 +2243,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
       helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest),input=source)
     need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
-    and proof.get("paper_prospective")==prospective
+    and proof.get("formal_sources")==formal and (not formal or proof.get("formal_projection_sha256")==meta["files"][PROJECTION_FILE]["sha256"])
+    and proof.get("paper_trials_source")==trials and proof.get("paper_prospective")==prospective
     and (not prospective or proof.get("paper_qualification_originals")is True),"FULL_RESTORE_REQUIRED")
    if guest_stage:
     need(proof.get("files")==len(meta["files"])and proof.get("logical_bytes")==meta["logical_bytes"],
