@@ -1552,6 +1552,13 @@ def runner_context(root, job, runner, *, reservation_only=False):
     engine = engine_metadata()
     state = S.state_locked(root)
     plan,expected = _local_fields(root,state)
+    # engine_metadata() has verified the installed interpreter against this profile.
+    # Bind the frozen job before the Loop publishes STARTING or the worker writes files.
+    _, profile = configured_engine()
+    if (plan["identity"].get("engine") != profile["version"]
+            or profile["version"] != "2026.10"
+            and plan["identity"].get("engine_manifest_digest") != profile["manifest_digest"]):
+        raise ValueError("local_result_engine_binding")
     rows = state["supply"]["jobs"]
     matches = [row for row in rows if row.get("candidate_hash")==expected["candidate_hash"]]
     if len(matches)!=1:raise ValueError("local_persistent_job_not_unique")
