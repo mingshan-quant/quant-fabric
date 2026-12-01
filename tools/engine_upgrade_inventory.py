@@ -194,13 +194,24 @@ def _status(a, b):
     return "UNKNOWN" if a is None or b is None else ("CHANGED" if a != b else "same")
 
 
-def _pins(text):
-    pins = {}
-    for line in text.splitlines():
-        match = re.match(r"\s*([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?\s*==\s*([^;\s]+)", line)
-        if match:
-            pins[match[1].lower()] = match[2]
-    return pins
+def _requirements(text):
+    """Every requirement line as name -> specifier (markers kept); other lines kept verbatim."""
+    specs, other = {}, set()
+    for raw in text.splitlines():
+        line = raw.split(" #", 1)[0].strip()
+        if not line or line.startswith("#"):
+            continue
+        match = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9_.\-]*)(?:\[[^\]]*\])?\s*(.*)", line)
+        if match is None or line.startswith("-") or "://" in line:
+            other.add(line)
+            continue
+        specs[match[1].lower().replace("_", "-")] = re.sub(r"\s+", "", match[2])
+    return specs, other
+
+
+def _exact(spec):
+    match = re.fullmatch(r"==([^,;]+)(?:;.*)?", spec or "")
+    return match[1] if match else None
 
 
 def _major(version):
@@ -221,24 +232,38 @@ def upstream_surface(old_src, new_src, pinned_files):
             entry = unpinned.setdefault(rel, {"calls": [], "status": None})
             entry["calls"].append(call)
             entry["status"] = _status(_sha(pkg_old / rel), _sha(pkg_new / rel))
-    requirements, deps = {}, []
+    requirements, deps, unparsed = {}, [], []
     names = sorted({p.name for t in (old_src, new_src) for p in t.glob("requirements*.txt")})
     for name in names:
         a_path, b_path = old_src / name, new_src / name
         if not (a_path.is_file() and b_path.is_file()):
             requirements[name] = "UNKNOWN"
             continue
-        a, b = _pins(a_path.read_text()), _pins(b_path.read_text())
+        raw_a, raw_b = a_path.read_bytes(), b_path.read_bytes()
+        if raw_a == raw_b:
+            requirements[name] = "same"
+            continue
+        # Bytes decide CHANGED; the parsed detail below may still be incomplete.
+        requirements[name] = "CHANGED"
+        (a, other_a), (b, other_b) = (_requirements(raw_a.decode(errors="replace")),
+                                      _requirements(raw_b.decode(errors="replace")))
         changed = [n for n in sorted(set(a) | set(b)) if a.get(n) != b.get(n)]
-        requirements[name] = "CHANGED" if changed else "same"
         for n in changed:
-            ma, mb = _major(a.get(n)), _major(b.get(n))
+            ea, eb = _exact(a.get(n)), _exact(b.get(n))
+            ma, mb = _major(ea), _major(eb)
             deps.append(dict(file=name, name=n, old=a.get(n), new=b.get(n),
-                             major_moved=ma is not None and mb is not None and ma != mb))
+                             exact_pins=ea is not None and eb is not None,
+                             # None: a range or a one-sided change, not classified.
+                             major_moved=(ma != mb) if ma is not None and mb is not None else None))
+        lines = sorted(other_a ^ other_b)
+        if lines or not changed:
+            unparsed.append(dict(file=name, lines=lines,
+                                 note="changed lines outside parsed requirements" if lines else
+                                 "bytes differ with no requirement change parsed (comments/format?)"))
     if not names:
         requirements["requirements*.txt"] = "UNKNOWN"
     return dict(pinned_sdk=pinned, unpinned_callees=unpinned, requirements_files=requirements,
-                dependencies=deps,
+                dependencies=deps, requirements_unparsed_changes=unparsed,
                 pinned_changed=sorted(k for k, v in pinned.items() if v == "CHANGED"),
                 unknown=sorted([k for k, v in pinned.items() if v == "UNKNOWN"]
                                + [k for k, v in unpinned.items() if v["status"] == "UNKNOWN"]

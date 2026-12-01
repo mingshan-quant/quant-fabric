@@ -121,6 +121,32 @@ class UpstreamSurface(unittest.TestCase):
             self.assertEqual(u["major_moves"], ["lightgbm", "python-dateutil"])
             self.assertEqual(u["unknown"], ["requirements-hyperopt.txt", "wallets.py"])
 
+    def test_range_constraint_comment_and_include_changes_are_never_same(self):
+        # Main counterexample 7300627536: numpy>=2.0,<3 -> numpy>=2.4,<3 was reported "same".
+        with tempfile.TemporaryDirectory() as d:
+            old, new = Path(d, "old"), Path(d, "new")
+            for tree, req, ai in (
+                    (old, "numpy>=2.0,<3\nccxt==4.5.90\n", "-r requirements.txt\n# a\nlightgbm==4.6.0\n"),
+                    (new, "numpy>=2.4,<3\nccxt==4.5.90\n", "-r requirements-base.txt\n# a\nlightgbm==4.6.0\n")):
+                write(tree / "freqtrade/freqtradebot.py", "same\n")
+                write(tree / "requirements.txt", req)
+                write(tree / "requirements-freqai.txt", ai)
+                write(tree / "requirements-plot.txt", "plotly==6.0.0\n# old note\n" if tree is old
+                      else "plotly==6.0.0\n# new note\n")
+            u = E.upstream_surface(old, new, ["freqtradebot.py"])
+            self.assertEqual(u["requirements_files"], {"requirements-freqai.txt": "CHANGED",
+                                                       "requirements-plot.txt": "CHANGED",
+                                                       "requirements.txt": "CHANGED"})
+            self.assertEqual(u["dependencies"], [dict(
+                file="requirements.txt", name="numpy", old=">=2.0,<3", new=">=2.4,<3",
+                exact_pins=False, major_moved=None)])
+            self.assertEqual(u["major_moves"], [])
+            gaps = {g["file"]: g for g in u["requirements_unparsed_changes"]}
+            self.assertEqual(gaps["requirements-freqai.txt"]["lines"],
+                             ["-r requirements-base.txt", "-r requirements.txt"])
+            self.assertEqual(gaps["requirements-plot.txt"]["lines"], [])
+            self.assertNotIn("requirements.txt", gaps)
+
     def test_tree_without_package_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
