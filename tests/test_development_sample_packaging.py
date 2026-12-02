@@ -129,6 +129,13 @@ class DevelopmentSample(unittest.TestCase):
             package.publish_development_sample(self.root,pin,signer=self.signer)
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_malformed_paper_witness_clock_is_an_inspectable_value_error(self):
+        arm = dict(run_id='paper-1', public_config_sha256='a'*64, public_original='{}',
+                   ready_original='{"observed_at":1,"valid_until":1}',
+                   control_original='{"observed_at":1,"valid_until":1}')
+        with self.assertRaisesRegex(ValueError,'^development_paper_original_shape$'):
+            package._development_shadow_original(arm,'a'*64,{},'b'*64,[])
+
     def test_nonpositive_and_changed_inputs_do_not_sign(self):
         pin = self.request(gross='1.90', net='0.00')
         with self.assertRaisesRegex(ValueError, 'development_package_cost_net'):

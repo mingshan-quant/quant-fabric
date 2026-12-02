@@ -729,10 +729,14 @@ def _development_shadow_original(arm, pin, unsigned, digest, pairs):
     from executor.account_native_client import MINI_TEST_FT11_ENGINE, paper_run_id
 
     fields={'run_id','public_config_sha256','ready_original','control_original','public_original'}
-    if type(arm) is not dict or set(arm) != fields or len(S.canonical(arm)) > 24000:
+    if (type(arm) is not dict or set(arm) != fields or any(type(value) is not str for value in arm.values())
+            or len(S.canonical(arm)) > 24000):
         raise ValueError('development_paper_original_shape')
     ready, control, public = (json.loads(arm[k],object_pairs_hook=_unique_pairs)
                               for k in ('ready_original','control_original','public_original'))
+    if (any(type(value) is not dict for value in (ready,control,public))
+            or any(type(ready.get(k)) is not str for k in ('observed_at','valid_until'))):
+        raise ValueError('development_paper_original_shape')
     run = paper_run_id(digest,'2026.11')
     expected = dict(schema_version=1,state='RUNNING_KEYLESS_TEST',run_id=run, package_sha256=digest,
         prepared_sha256=pin,public_config_sha256=S.digest(arm['public_original'].encode()),
