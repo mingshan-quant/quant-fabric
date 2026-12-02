@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
 RULE_PROBE = 'REGISTERED_RETURN_RULE_MINIMUM_V1'
+DAILY_PROBE_EXPOSURE = 'PROTECTED_DAILY_VENUE_MINIMUM'
 
 
 LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin': '500',
@@ -560,7 +561,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         # Only the venue minimum is requested. No signal strength is fabricated
         # and borrowing never enlarges this diagnostic exposure.
         plan = dict(leverage='1', margin='0', algorithm=policy['algorithm'], fee_rate=str(fee),
-                    exposure_basis='PROTECTED_DAILY_VENUE_MINIMUM', daily_diagnostic=daily_diagnostic)
+                    exposure_basis=DAILY_PROBE_EXPOSURE, daily_diagnostic=daily_diagnostic)
     else:
         plan = allocation(equity=account['equity'], available=available,
             unreflected_reservations=account['unreflected_reservations'], weights=weights,

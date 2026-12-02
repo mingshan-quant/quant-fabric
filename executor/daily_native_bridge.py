@@ -168,7 +168,7 @@ class NativeWriter:
             signed = request.get('commission_quote')
             if signed is not None:
                 if fee > dec(signed['fee_rate']):
-                    return False
+                    raise Blocked('native_daily_fee_above_protected_quote')
                 fee = dec(signed['fee_rate'])
             plan = dict(amount=request['amount'], price=str(rate), notional=request['notional'],
                         fee_rate=str(fee), ordertype='market')
@@ -350,7 +350,7 @@ class NativeWriter:
             binding = self.runtime.binding
             extra = {}
             scope = binding['account_gate_scope']
-            if scope['account_policy']['algorithm'] == RULE_PROBE:
+            if binding['mode'] == 'LIVE' and scope['account_policy']['algorithm'] == RULE_PROBE:
                 from executor.current_commission import check_quote
                 self.runtime.authorize_entry()
                 now = utc(self.runtime.clock())

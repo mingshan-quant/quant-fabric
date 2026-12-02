@@ -965,7 +965,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         if daily is not None:
             daily.attach_bot(bot)
             from executor.position_policy import RULE_PROBE
-            if binding.get('account_gate_scope', {}).get('account_policy', {}).get('algorithm') == RULE_PROBE:
+            if (binding['mode'] == 'LIVE'
+                    and binding.get('account_gate_scope', {}).get('account_policy', {}).get('algorithm') == RULE_PROBE):
                 confirm = bot.strategy.confirm_trade_entry
                 bot.strategy.confirm_trade_entry = lambda **kwargs: daily.confirm_registered_entry(confirm, **kwargs)
             receipt['daily_config_sha256'] = daily.journal.config_sha256

@@ -152,8 +152,12 @@ class RegisteredRulePlanning(unittest.TestCase):
                     writer.prepare_account(c,cycle,result,dict(ask='100',pair=PAIR))
             root=SimpleNamespace(base=Path(directory),owner=os.getuid(),uid=os.getuid())
             body=dict(client_order_id=client,intent_id=client,signal_at=slot,pair=PAIR,
-                      position_plan=supplied['position_plan'],order_plan=supplied['order_plan'])
+                      leverage='1',position_plan=supplied['position_plan'],order_plan=supplied['order_plan'])
             NativeAccountRoot._check_registered_daily(root,self.binding,body,self.now)
+            for change in (dict(leverage='5',side='short'),dict(exposure_basis='OTHER')):
+                with self.assertRaisesRegex(ValueError,'account_registered_daily_plan'):
+                    wrong=dict(body,position_plan=dict(body['position_plan'],**change))
+                    NativeAccountRoot._check_registered_daily(root,self.binding,wrong,self.now)
             with self.assertRaisesRegex(ValueError,'unbound_registered_daily_entry'):
                 NativeAccountRoot._check_registered_daily(root,self.binding,dict(body,pair='BNB/USDT:USDT'),self.now)
             with closing(sqlite3.connect(db)) as c,c:
@@ -190,17 +194,31 @@ class RegisteredRulePlanning(unittest.TestCase):
             self.assertTrue(DailyNativeRuntime.confirm_registered_entry(worker,original,**args))
             self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**dict(args,amount=.06)))
             self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**dict(args,rate=101.)))
+            from freqtrade.enums import TradingMode
             from freqtrade.freqtradebot import FreqtradeBot
+            from freqtrade.wallets import Wallets
             rate=99.1
             stake=float(Decimal('.05')*Decimal(str(rate)))
-            sdk=SimpleNamespace(strategy=SimpleNamespace(order_time_in_force={'entry':'GTC'}),
-                exchange=SimpleNamespace(create_order=Mock(side_effect=RuntimeError('isolated_wire_boundary'))),
-                get_valid_enter_price_and_stake=lambda *args:(rate,stake,1.0))
+            wallet=SimpleNamespace(get_available_stake_amount=Mock(return_value=100.),_local_log=Mock())
+            wallet.validate_stake_amount=lambda **kw: Wallets.validate_stake_amount(wallet,**kw)
+            sdk=SimpleNamespace(strategy=SimpleNamespace(order_time_in_force={'entry':'GTC'},stoploss=-.99,
+                custom_entry_price=lambda **kw:kw['proposed_rate'],
+                custom_stake_amount=lambda **kw:P.frozen_stake(worker.guard.context,kw['proposed_stake'])),
+                exchange=SimpleNamespace(create_order=Mock(side_effect=RuntimeError('isolated_wire_boundary')),
+                    get_max_leverage=lambda *_:10.,get_min_pair_stake_amount=lambda *_:4.9,
+                    get_max_pair_stake_amount=lambda *_:100.),
+                wallets=wallet,trading_mode=TradingMode.FUTURES,get_valid_price=lambda custom,requested:custom)
+            sdk.get_valid_enter_price_and_stake=lambda *a:FreqtradeBot.get_valid_enter_price_and_stake(sdk,*a)
+            worker.guard.context.get()['position_plan']['margin']='5'
             sdk.strategy.confirm_trade_entry=lambda **kw:DailyNativeRuntime.confirm_registered_entry(worker,original,**kw)
             with self.assertRaisesRegex(RuntimeError,'isolated_wire_boundary'):
                 FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0)
             self.assertEqual(sdk.exchange.create_order.call_args.kwargs['amount'],stake/rate)
             sdk.exchange.create_order.reset_mock()
+            wallet.get_available_stake_amount.return_value=4.
+            self.assertFalse(FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0))
+            sdk.exchange.create_order.assert_not_called()
+            wallet.get_available_stake_amount.return_value=100.
             worker.writer._cycle.side_effect=sqlite3.OperationalError
             self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**args))
             self.assertFalse(FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0))
