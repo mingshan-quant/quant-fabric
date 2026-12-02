@@ -346,4 +346,78 @@ class NativeRegistered(unittest.TestCase):
             self.assertEqual(F.run_registered_batch(self.root,['changed'])['experiments'][0]['state'],'INSPECT_SOURCE_CHANGED')
 
 
+
+class CoarseReplay(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.question, self.block = '1'*64, '2'*64
+        self.pool = ['BTCUSDT', 'ETHUSDT']
+        self.pairs = ['BTC/USDT:USDT', 'ETH/USDT:USDT']
+        self.start, self.end = 1768435200000, 1768521600000
+        self.hour = 3_600_000
+        self.spec = dict(window=['2026-01-15T00:00:00Z', '2026-01-16T00:00:00Z'],
+                         warmup_hours=5, capital=600, fee_bps=35, pool=self.pool)
+        self.receipt = dict(block_id=self.block, status='DONE', qualification='NOT_GRANTED',
+                            spec=self.spec, effective_ids=[self.question],
+                            output={'families': [{'best': dict(id=self.question, expr='rank(ret_1h)', rebalance=24)}]})
+        self.origins = {f'{symbol[:-4]}_USDT_USDT-1h-{kind}.json': dict(bytes=1,sha256='3'*64)
+                        for symbol in self.pool for kind in ('futures', 'mark', 'funding_rate')}
+        self.points = [dict(decision_candle_open_ms=self.start-self.hour,executable_open_ms=self.start,
+                            long=self.pool[:1],short=self.pool[1:]),
+                       dict(decision_candle_open_ms=self.end-self.hour,executable_open_ms=self.end,
+                            long=[],short=[])]
+        self.packet = dict(scope='NEW_CANDIDATE_DEVELOPMENT_SDK_REPLAY',coarse_original_block=self.block,
+                           expression='rank(ret_1h)',question_id=self.question,capital=600,
+                           source_fee_per_side=.0035,period_hours=24,pool=self.pool, path_members=self.origins,
+                           data_start_ms=self.start-5*self.hour,data_end_ms=self.end,rebalance_points=self.points,
+                           maximum_open_symbols=2)
+        tape = [dict(decision_candle_open_ms=self.start-self.hour,long=self.pairs[:1],short=self.pairs[1:]),
+                dict(decision_candle_open_ms=self.end-self.hour,long=[],short=[])]
+        self.body = dict(counts_as_new_hypothesis=False,
+                         recipe_identity=dict(strategy='QFHistoricalPanel',timeframe='1h',pairs=self.pairs,
+                            timerange=f'{(self.start-self.hour)//1000}-{self.end//1000}',capital=600,
+                            stake_amount=240.,fee_per_side=.0035,engine_version='2026.11',
+                            coarse_replay_sha256=N._generated_digest(tape)),
+                         data_files={**self.origins,**{key.replace('-1h-','-8h-'):value
+                           for key,value in self.origins.items() if key.endswith('-funding_rate.json')}})
+
+    def pinned(self, name, value):
+        path = self.root/name
+        body = json.dumps(value,sort_keys=True).encode()
+        path.write_bytes(body)
+        return dict(path=str(path),bytes=len(body),sha256=F.digest(body))
+
+    def plan(self):
+        receipt = self.pinned('receipt.json', self.receipt)
+        packet = self.pinned('packet.json', dict(self.packet,coarse_original_receipt=receipt['sha256']))
+        return dict(self.body,coarse_replay=dict(receipt=receipt,packet=packet,fee_multiplier=1))
+
+    def test_exact_receipt_retains_direction_capital_and_sdk_window(self):
+        result=N.coarse_panel_replay(self.plan())
+        self.assertEqual(result['maximum'],2)
+        self.assertEqual(result['settings']['frozen_book']['points'][0]['short'],self.pairs[1:])
+        self.assertEqual((result['span'][0].isoformat(),result['span'][1].isoformat()),
+                         ('2026-01-12T19:00:00+00:00','2026-01-16T01:00:00+00:00'))
+
+    def test_refuses_receipt_reselection_or_retimed_executable_open(self):
+        self.receipt['effective_ids'] = []
+        with self.assertRaisesRegex(ValueError,'historical_coarse_question'):
+            N.coarse_panel_replay(self.plan())
+        self.receipt['effective_ids'] = [self.question]
+        self.points[1]['executable_open_ms'] -= self.hour
+        with self.assertRaisesRegex(ValueError,'historical_coarse_replay_clock'):
+            N.coarse_panel_replay(self.plan())
+
+    def test_same_tape_does_not_silently_change_stake_or_any_funding_alias(self):
+        plan = deepcopy(self.plan())
+        plan['recipe_identity']['stake_amount'] = 2500.
+        with self.assertRaisesRegex(ValueError,'historical_coarse_recipe'):
+            N.coarse_panel_replay(plan)
+        plan = deepcopy(self.plan())
+        plan['data_files']['BTC_USDT_USDT-8h-funding_rate.json'] = dict(bytes=1,sha256='4'*64)
+        with self.assertRaisesRegex(ValueError,'historical_coarse_original_data'):
+            N.coarse_panel_replay(plan)
+
 if __name__=='__main__':unittest.main()

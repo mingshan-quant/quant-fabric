@@ -168,6 +168,75 @@ with (state/'.lock').open('a') as lock:
   with patch.object(H,'HERE',self.home):
    return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120,record_started)
 
+ def fine_fixture(self):
+  self.policy['fine_panel']=True
+  funding=self.bundle/'FUNDING.json';funding.write_bytes(b'{}')
+  self.policy['files']['FUNDING.json']=H.sha(funding.read_bytes())
+  work=self.archive/'coarse-blocks';work.mkdir()
+  worker=self.bundle/'tools/run_research_block.py'
+  worker.write_text("""
+import json,sys
+from pathlib import Path
+question=sys.argv[sys.argv.index('--fine-export')+1]
+if question.startswith('1'):raise ValueError('fine_closed_bar_proof_failed')
+destination=Path(sys.argv[sys.argv.index('--fine-destination')+1])
+destination.mkdir()
+print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*64,
+                     packet_sha256='4'*64,receipt_sha256={'2':'b','3':'c'}[question[0]]*64)))
+""")
+  self.policy['files']['tools/run_research_block.py']=H.sha(worker.read_bytes())
+  H.atomic(work/'handoff.json',{'current':[
+    {'question_id':'1'*64,'receipt_sha256':'a'*64,'expr':'x','p':.01},
+    {'question_id':'2'*64,'receipt_sha256':'b'*64,'expr':'y','p':.02},
+  ]})
+  return work
+
+ def fine_finished(self,coarse,prior,now):
+  coarse.fine_child.wait(timeout=5)
+  return coarse.tick_fine(prior,now)
+
+ def test_fine_failed_first_candidate_does_not_starve_second_after_restart(self):
+  work=self.fine_fixture()
+  delivered=[]
+  def publish(folder,exported):
+   delivered.append(exported['question'])
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256='4'*64,receipt_sha256='b'*64)
+  first=self.monitor();first.fine_publish=publish
+  running=first.tick_fine({},1000)
+  self.assertEqual(running['question'],'1'*64)
+  failed=self.fine_finished(first,running,1001)
+  restarted=self.monitor();restarted.fine_publish=publish
+  second=restarted.tick_fine(failed,1122)
+  ready=self.fine_finished(restarted,second,1123)
+  self.assertEqual(second['question'],'2'*64)
+  self.assertEqual(restarted.tick_fine(ready,1124)['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(delivered,['2'*64])
+  marker=json.loads((work/'fine-books'/(('1'*64)+'.retry.json')).read_bytes())
+  self.assertTrue(marker['reason'].endswith('fine_closed_bar_proof_failed'))
+
+ def test_fine_unknown_delivery_preserves_bytes_and_real_campaign_wait(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[
+    {'question_id':'2'*64,'receipt_sha256':'b'*64,'expr':'y','p':.02},
+    {'question_id':'3'*64,'receipt_sha256':'c'*64,'expr':'z','p':.03},
+  ]})
+  coarse=self.monitor()
+  def publish(folder,exported):
+   if exported['question']=='2'*64:
+    raise subprocess.TimeoutExpired('original delivery',1)
+   return dict(state='WAIT_EXISTING_FINE_CAMPAIGN')
+  coarse.fine_publish=publish
+  ready=self.fine_finished(coarse,coarse.tick_fine({},1000),1001)
+  deferred=coarse.tick_fine(ready,1002)
+  self.assertEqual(deferred['state'],'FINE_CANDIDATE_DEFERRED')
+  self.assertTrue((work/'fine-books'/('2'*64+'-'+'b'*64)).is_dir())
+  second=self.fine_finished(coarse,coarse.tick_fine(deferred,1003),1004)
+  waiting=coarse.tick_fine(second,1005)
+  self.assertEqual(waiting['question'],'3'*64)
+  self.assertEqual(waiting['last_wait'],'WAIT_EXISTING_FINE_CAMPAIGN')
+  self.assertIsNone(coarse.tick_fine(waiting,1006))
+  self.assertFalse((work/'fine-books'/(('3'*64)+'.retry.json')).exists())
+
  def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
   config=self.bundle/'COARSE.json'
   spec=json.loads(config.read_bytes())

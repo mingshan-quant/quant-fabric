@@ -6,10 +6,12 @@ inspected under their original name/CID, never restarted from a timeout.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
+import io
 import json
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import time
 
 
@@ -33,6 +35,10 @@ COMPLETE_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
     "json.loads(sys.argv[2])),sort_keys=True))")
+COARSE_PANEL_CODE = (PYTHON_BOOTSTRAP+
+    "from producer import generated_history_supply as S;"
+    "print(json.dumps(S.receive_coarse_panel(Path('/qf/runtime'),sys.stdin.buffer,"
+    "sys.argv[1],sys.argv[2]),sort_keys=True))")
 
 
 def need(value, reason):
@@ -276,6 +282,39 @@ class Monitor:
         need(result.returncode == 0 and len(result.stdout) <= 65536,
              'history_original_reader_unknown')
         return json.loads(result.stdout)
+
+    def publish_coarse_panel(self, directory, exported):
+        """Deliver original public files to the verified resident's existing campaign."""
+        directory = Path(directory)
+        need(directory.is_absolute() and directory.resolve() == directory,
+             'history_coarse_book_directory')
+        files = [(directory / name, name) for name in ('PACKET.json', 'RECEIPT.json')]
+        futures = directory / 'futures'
+        need(futures.is_dir() and not futures.is_symlink(), 'history_coarse_book_futures')
+        files += [(path, 'futures/' + path.name) for path in sorted(futures.iterdir())]
+        need(len(files) == exported['files'] + 2 and len(files) <= 512, 'history_coarse_book_members')
+        payload = io.BytesIO()
+        limit = 64 * 1024 * 1024
+        with tarfile.open(fileobj=payload, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+            for path, name in files:
+                need(path.resolve() == path and path.is_file()
+                     and 0 < path.stat().st_size <= limit - payload.tell(), 'history_coarse_book_member')
+                archive.add(path, arcname=name, recursive=False)
+        raw = payload.getvalue()
+        need(len(raw) <= limit, 'history_coarse_book_bound')
+        result = self.call(['exec', '-i', self.parent['Id'], '/usr/local/bin/python3.14',
+                            '-I', '-B', '-c', COARSE_PANEL_CODE, exported['packet_sha256'],
+                            exported['receipt_sha256']], input=raw, timeout=35)
+        need(result.returncode == 0 and 0 < len(result.stdout) <= 4096,
+             'history_coarse_book_publish_unknown')
+        reply = json.loads(result.stdout)
+        need(reply.get('packet_sha256') == exported['packet_sha256']
+             and reply.get('state') in ('FINE_COARSE_BOOK_DELIVERED', 'WAIT_EXISTING_FINE_CAMPAIGN',
+                                        'WAIT_FINE_PUBLICATION_CONTROL'), 'history_coarse_book_reply')
+        if reply['state'] == 'FINE_COARSE_BOOK_DELIVERED':
+            need(reply.get('receipt_sha256') == exported['receipt_sha256']
+                 and reply.get('members') == len(files), 'history_coarse_book_reply_binding')
+        return reply
 
     def tick(self):
         """Bounded steps in the existing monitor; no new timer or start loop."""

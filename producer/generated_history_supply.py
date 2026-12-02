@@ -8,10 +8,12 @@ from heapq import nsmallest
 from itertools import chain
 from pathlib import Path
 import gzip
+from io import BytesIO
 import json
 import math
 import os
 import re
+import tarfile
 from tempfile import TemporaryDirectory
 import threading
 import time
@@ -222,15 +224,231 @@ def _register(root, trial, spec):
             return None
 
 
+
+def _coarse_panel_recipes(coarse):
+    from producer import runtime_context_v1
+
+    image = runtime_context_v1.configured_engine()[1]
+    base = dict(coarse["recipe"], engine_manifest_digest=image["manifest_digest"],
+        public_metadata_sha256=os.environ["QF_PUBLIC_METADATA_SHA256"],
+        data_sha256={name: pin["sha256"] for name, pin in coarse["data_files"].items()})
+    recipes = {}
+    for multiplier in (1, 2):
+        identity = dict(base, fee_per_side=float(Decimal(str(base["fee_per_side"])) * multiplier))
+        name = "coarse-panel-" + research.digest(dict(backend="NATIVE_RULE_BACKTEST", recipe=identity))
+        recipes[name] = (multiplier, identity)
+    return recipes
+
+
+def _coarse_panel_settled(root, originals):
+    """Allow another book only after the original fee pair is terminal."""
+    origin = dict(originals, fee_multiplier=1)
+    prior = history.coarse_panel_inputs(origin)
+    bundle = Path(originals["packet"]["path"]).parent
+    journal = root / "records/qfthin_research.jsonl"
+    if not journal.is_file():
+        return False
+    by_fee = {}
+    for row in core.journal_rows(journal):
+        body = row.get("result", {})
+        if body.get("kind") != research.OFFLINE_BATCH_KIND or body.get("state") != "READY":
+            continue
+        spec = body["spec"]
+        pin = spec.get("inputs", {}).get("plan")
+        if not isinstance(pin, dict) or Path(pin["path"]).parent != bundle:
+            continue
+        plan = _read(root, pin)
+        source = plan["coarse_replay"]
+        if any(source[key] != pin for key, pin in originals.items()):
+            raise ValueError("coarse_panel_previous_source")
+        factor = source["fee_multiplier"]
+        if factor in by_fee:
+            raise ValueError("coarse_panel_previous_duplicate")
+        by_fee[factor] = row["experiment_id"]
+    expected = {1, 2} if prior["recipe"]["fee_per_side"] else {2}
+    names = set(by_fee.values()) if set(by_fee) == expected else set(_coarse_panel_recipes(prior))
+    try:
+        rows, _ = research._offline_records(root, names, selection_only=True)
+    except ValueError as error:
+        if str(error) == "offline_experiment_not_registered":
+            return False
+        raise
+    return all(row["latest"]["result"]["state"] in ("DECIDED", "FAILED") for row in rows.values())
+
+
+def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
+    """Publish public replay inputs to the existing frozen campaign pointer."""
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1" or not history._host_mode():
+        raise ValueError("coarse_panel_resident_required")
+    pin_values = {"PACKET.json": packet_sha256, "RECEIPT.json": receipt_sha256}
+    if any(not re.fullmatch("[a-f0-9]{64}", value) for value in pin_values.values()):
+        raise ValueError("coarse_panel_delivery_identity")
+    limit = 64 * 1024 * 1024
+    raw = stream.read(limit + 1)
+    if not 0 < len(raw) <= limit:
+        raise ValueError("coarse_panel_delivery_bound")
+    members = {}
+    with tarfile.open(fileobj=BytesIO(raw), mode="r:") as archive:
+        for member in archive:
+            name = member.name
+            if (not member.isfile() or not 0 < member.size <= limit or name in members
+                    or len(members) >= 512 or name not in pin_values and not re.fullmatch(
+                        r"futures/[A-Z0-9]{1,24}_USDT_USDT-(?:1h|8h)-(?:futures|mark|funding_rate)\.json", name)):
+                raise ValueError("coarse_panel_delivery_members")
+            data = archive.extractfile(member).read()
+            if len(data) != member.size:
+                raise ValueError("coarse_panel_delivery_member_length")
+            members[name] = data
+    if (not set(pin_values) <= members.keys()
+            or any(sha256(members[name]).hexdigest() != pin for name, pin in pin_values.items())):
+        raise ValueError("coarse_panel_delivery_input_changed")
+    root = Path(root).resolve()
+    parent = paths._safe(root, "freeze/coarse-books")
+    bundle = parent / packet_sha256
+    originals = {key: dict(path=str(bundle / name), bytes=len(members[name]), sha256=pin_values[name])
+                 for key, name in (("packet", "PACKET.json"), ("receipt", "RECEIPT.json"))}
+    request = dict(coarse_panel=originals)
+    try:
+        with core.lock(root / "state/.core-research.lock", wait=False), core.snapshot_writes(root, wait=False):
+            _require_unpaused(root)
+            pointer = paths._safe(root, REQUEST)
+            if pointer.exists():
+                current = json.loads(history._regular(pointer, core.MAX_STATE))
+                if current != request and (type(current) is not dict or set(current) != {"coarse_panel"}
+                        or not _coarse_panel_settled(root, current["coarse_panel"])):
+                    return dict(state="WAIT_EXISTING_FINE_CAMPAIGN", packet_sha256=packet_sha256)
+            else:
+                current = None
+            parent.mkdir(exist_ok=True)
+            with TemporaryDirectory(prefix=".incoming-book-", dir=parent) as location:
+                partial = Path(location) / "book"
+                for name, value in members.items():
+                    core.exclusive(partial / name, value, single_link=True)
+                checks = {key: dict(pin, path=str(partial / Path(pin["path"]).name))
+                          for key, pin in originals.items()}
+                coarse = history.coarse_panel_inputs(dict(checks, fee_multiplier=1))
+                expected = {"futures/" + name: pin for name, pin in coarse["data_files"].items()}
+                if set(members) != set(expected) | set(pin_values):
+                    raise ValueError("coarse_panel_delivery_data_set")
+                for name, pin in expected.items():
+                    value = members[name]
+                    if len(value) != pin["bytes"] or sha256(value).hexdigest() != pin["sha256"]:
+                        raise ValueError("coarse_panel_delivery_data_pin")
+                if bundle.exists():
+                    for name, value in members.items():
+                        if history._regular(paths._safe(root, bundle / name), len(value)) != value:
+                            raise ValueError("coarse_panel_delivery_original_changed")
+                else:
+                    core._rename_noreplace(partial, bundle)
+                    core.sync_directory(parent)
+            if current != request:
+                core.atomic(pointer, request)
+    except (core.LockBusy, _Paused):
+        return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256)
+    return dict(state="FINE_COARSE_BOOK_DELIVERED", packet_sha256=packet_sha256,
+                receipt_sha256=receipt_sha256, members=len(members))
+
+
+def _coarse_panel_refill(root, originals):
+    """Read an explicitly pinned coarse book into the ordinary offline READY journal."""
+    from producer import runtime_context_v1
+
+    if type(originals) is not dict or set(originals) != {"packet", "receipt"}:
+        raise ValueError("coarse_panel_originals")
+    packet = _read(root, originals["packet"])
+    data = Path(originals["packet"]["path"]).parent
+    if (not data.is_relative_to(root / "freeze")
+            or Path(originals["packet"]["path"]) != data / "PACKET.json"
+            or Path(originals["receipt"]["path"]) != data / "RECEIPT.json"):
+        raise ValueError("coarse_panel_original_scope")
+    _read(root, originals["receipt"])
+    packet_id = originals["packet"]["sha256"]
+    origin = dict(originals, fee_multiplier=1)
+    coarse = history.coarse_panel_inputs(origin)
+    completed = coarse["original_completed_at"]
+    cutoff = datetime.fromisoformat(completed.replace("Z", "+00:00")) if isinstance(completed, str) else None
+    if cutoff is None or cutoff.tzinfo is None or not coarse["span"][1] <= cutoff <= datetime.now(timezone.utc):
+        raise ValueError("coarse_panel_original_clock")
+    if _reserved_window_wait(root, paths.research_reserved_windows(root), [coarse["span"]], packet_id):
+        return COARSE_WAIT
+    cache = root / "public-cache"
+    freeze = root / "freeze/public_egress.json"
+    ledger_pin, freeze_pin = os.environ["QF_PUBLIC_CACHE_LEDGER_SHA256"], os.environ["QF_PUBLIC_FREEZE_SHA256"]
+    public = public_market_proxy_v1.FrozenPublicCache(cache, freeze,
+        ledger_sha256=ledger_pin, freeze_sha256=freeze_pin)
+    if public.sha256 != os.environ["QF_PUBLIC_METADATA_SHA256"]:
+        raise ValueError("coarse_panel_public_source")
+    cfg = json.loads(history._regular(paths._safe(root, "config/qfthin_bt.json"), 50_000))
+    config = runtime_context_v1.execution_config(cfg)
+    config["datadir"] = str(data)
+    if config["trading_mode"] != "futures" or config["margin_mode"] != "isolated":
+        raise ValueError("historical_coarse_trading_mode")
+
+    source = Path(history.__file__).resolve().parents[1]
+    names = set(history.SOURCES) - {"producer/freqai_historical_strategy.py",
+        "producer/freqai_multi_target_strategy.py", "producer/freqai/QFMultiTargetRegressor.py"}
+    names.add("producer/historical_panel_strategy.py")
+    manifest_path = source / "NODE_SOURCE_MANIFEST.json"
+    if manifest_path.exists() or os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256"):
+        installed = node_runtime_v1._local_source_contract(source)["files"]
+        source_pins = {name: {key: installed[name.removeprefix("core/")][key]
+                       for key in ("bytes", "sha256")} for name in sorted(names)}
+    else:
+        source_pins = {}
+        for name in sorted(names):
+            raw = history._regular(source / name, 2_000_000)
+            source_pins[name] = dict(bytes=len(raw), sha256=sha256(raw).hexdigest())
+
+    data_files = coarse["data_files"]
+    base = dict(schema="QF_NATIVE_RULE_HISTORY_V1", counts_as_new_hypothesis=False,
+                datadir=str(data), data_files=data_files, base_config=config, source_files=source_pins,
+                public_cache_dir=str(cache), public_freeze=str(freeze),
+                public_ledger_sha256=ledger_pin, public_freeze_sha256=freeze_pin)
+    backend = "NATIVE_RULE_BACKTEST"
+    plans = {name: dict(base, recipe_identity=identity,
+                       coarse_replay=dict(origin, fee_multiplier=multiplier))
+             for name, (multiplier, identity) in _coarse_panel_recipes(coarse).items()}
+
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        journal = root / "records/qfthin_research.jsonl"
+        if journal.is_file():
+            for row in core.journal_rows(journal):
+                name = row.get("experiment_id")
+                result = row.get("result", {})
+                if name not in plans or result.get("state") != "READY":
+                    continue
+                recipe = history.recipe_key(result["spec"])
+                if name != "coarse-panel-" + recipe:
+                    raise ValueError("coarse_panel_registration_identity")
+                del plans[name]
+        if not plans:
+            return None
+        for filename, pin in data_files.items():
+            history.pinned(dict(pin, path=str(data / "futures" / filename)), limit=2_000_000_000)
+        registered = 0
+        for name, plan in plans.items():
+            history.coarse_panel_replay(plan)
+            pin = _coarse_seal(root, data / ("plan-" + research.digest(plan) + ".json"), plan)
+            spec = dict(backend=backend, hypothesis="Fine replay of coarse question " + packet["question_id"],
+                        data_use="SEEN_DEVELOPMENT", as_of=completed, ready_at=completed,
+                        source_sha256=source_pins["producer/freqai_research.py"]["sha256"], inputs={"plan": pin})
+            if name != "coarse-panel-" + history.recipe_key(spec):
+                raise ValueError("coarse_panel_registration_identity")
+            registered += _register(root, name, spec) is not None
+    return SCAN_ADVANCED if registered else None
+
+
 def refill(root):
     """Offer one READY item or report that a nonterminal scan page was saved."""
-    if not (os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1"
-            and os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"):
+    offline = os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1" or not (offline or history._host_mode()):
         return None
     pointer = paths._safe(root, REQUEST)
     if not pointer.is_file():
         return None
-    research._joint_once_loopback()
+    if offline:
+        research._joint_once_loopback()
     with pointer.open("rb") as stream:
         raw = stream.read(core.MAX_STATE + 1)
     if not 0 < len(raw) <= core.MAX_STATE:
@@ -239,6 +457,10 @@ def refill(root):
     try:
         with core.lock(root / "state/.core-research.lock", wait=False):
             request = json.loads(raw)
+            if type(request) is dict and set(request) == {"coarse_panel"}:
+                return _coarse_panel_refill(root, request["coarse_panel"])
+            if not offline:
+                return None
             if set(request) in ({"allocation_source"}, {"allocation_source", "allocation_progress"}):
                 return _publish_next_allocation(root, request, request_sha, previous_scope=None)
             if set(request) == {"automatic_space"}:
