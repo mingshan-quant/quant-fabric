@@ -51,6 +51,7 @@ ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": "/nonexistent
                "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1",
                "PYTHONUNBUFFERED": "1", "SSL_CERT_FILE": "/etc/qf-public-ca.pem"}
 UNBOUNDED_COLLECTOR_V2 = "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3"
+COST_OBSERVATION_MAX_QUOTES = 3
 
 
 def _need(ok, reason):
@@ -1051,7 +1052,7 @@ class NativeSupervisor:
         def remember_cost_response(*row):
             nonlocal cost_buffer_bad
             if (len(row) != 4 or type(row[1]) is not bytes or not 0 < len(row[1]) <= 50000
-                    or len(cost_samples) >= 3):
+                    or len(cost_samples) >= COST_OBSERVATION_MAX_QUOTES):
                 cost_buffer_bad = True  # Entire optional batch waits; never truncate an ACKed source.
                 return
             cost_samples.append(row)
@@ -1084,7 +1085,7 @@ class NativeSupervisor:
             # Cost filesystem I/O is deferred until AFTER the old gate is saved.
             if quote_source is not public_quotes:
                 quotes = quote_source(record["pairs"])
-            elif record["mode"] == "LIVE" and len(record["pairs"]) > 3:
+            elif record["mode"] == "LIVE" and len(record["pairs"]) > COST_OBSERVATION_MAX_QUOTES:
                 quotes = _live_market_batch(record["pairs"])
                 # The optional observer accepts at most three individual
                 # response bodies and never retained these larger scopes.

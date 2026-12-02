@@ -65,6 +65,39 @@ class LiveMarketBatch(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(N.ContractError, reason):
                 self.sample(rows)
 
+    def test_observer_routes_only_wide_live_away_from_individual_cost_capture(self):
+        cases = (("LIVE", self.pairs, True), ("LIVE", self.pairs[:3], False), ("DRYRUN", self.pairs, False))
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder).resolve()
+            digest = "a" * 64
+            (directory / digest / "state").mkdir(parents=True)
+            (directory / digest / "control").mkdir()
+            consumer = types.SimpleNamespace(directory=directory, _authoritative=lambda record: record)
+            supervisor = N.NativeSupervisor(consumer, types.SimpleNamespace(uid=os.getuid(), state_bytes=1))
+            for mode, pairs, use_batch in cases:
+                record = {"run_id": "synthetic", "package_sha256": digest, "pairs": pairs, "mode": mode}
+                with self.subTest(mode=mode, pairs=len(pairs)), \
+                     patch.object(supervisor, "_inspect"), patch.object(supervisor, "plan"), \
+                     patch.object(supervisor, "_verify_unit"), patch.object(supervisor, "check_loaded_process"), \
+                     patch.object(N, "_read", return_value=b"{}"), patch.object(N, "_atomic"), \
+                     patch.object(N, "_host_memory", return_value=(8, 8)), \
+                     patch.object(N, "_live_market_batch", return_value={}) as batch, \
+                     patch.object(N, "public_quotes", return_value={}) as single, \
+                     patch.object(R, "open_observer", return_value=None) as cost:
+                    observed = supervisor.observe_once(
+                        record, quote_source=single, collector=lambda *_: {"events": []},
+                        controller=lambda *_: {"reconciliation": "PASS", "new_entries_allowed": False})
+                    self.assertEqual(observed["control"]["reconciliation"], "PASS")
+                    if use_batch:
+                        batch.assert_called_once_with(pairs)
+                        single.assert_not_called()
+                        cost.assert_not_called()
+                    else:
+                        batch.assert_not_called()
+                        self.assertEqual(single.call_args.args, (pairs,))
+                        self.assertTrue(callable(single.call_args.kwargs["observation_sink"]))
+                        cost.assert_called_once()
+
 class Wiring(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.base=Path(self.tmp.name).resolve()/("a"*64)
