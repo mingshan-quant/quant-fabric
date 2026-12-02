@@ -1,0 +1,268 @@
+[
+  {
+    "branch": "claude/alpha-fields",
+    "head": "af80b714f6aed170648f3590d442c9774870e7be",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 288,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "f20ba696e024d49446c50acba540cf2910e4a0ea",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/f20ba696e024d49446c50acba540cf2910e4a0ea",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/f20ba696e024d49446c50acba540cf2910e4a0ea"
+    },
+    "files": [
+      {
+        "filename": "tests/test_alpha_factory.py",
+        "status": "modified",
+        "additions": 287,
+        "deletions": 4,
+        "changes": 291,
+        "previous_filename": null
+      },
+      {
+        "filename": "tests/test_alpha_grammar.py",
+        "status": "modified",
+        "additions": 215,
+        "deletions": 0,
+        "changes": 215,
+        "previous_filename": null
+      },
+      {
+        "filename": "tests/test_panel_from_pit.py",
+        "status": "modified",
+        "additions": 126,
+        "deletions": 0,
+        "changes": 126,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/alpha_factory.py",
+        "status": "modified",
+        "additions": 136,
+        "deletions": 19,
+        "changes": 155,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/alpha_grammar.py",
+        "status": "modified",
+        "additions": 37,
+        "deletions": 16,
+        "changes": 53,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/panel_from_pit.py",
+        "status": "modified",
+        "additions": 58,
+        "deletions": 5,
+        "changes": 63,
+        "previous_filename": null
+      }
+    ]
+  },
+  {
+    "branch": "claude/audit-program-durations",
+    "head": "cce641bc469ce55edd0233626457eb9b535396ff",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 700,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "4df37430bb7e651d7b669d9abd9748233ddc8b2d",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/4df37430bb7e651d7b669d9abd9748233ddc8b2d",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/4df37430bb7e651d7b669d9abd9748233ddc8b2d"
+    },
+    "files": [
+      {
+        "filename": "docs/CLAUDE_AUDIT.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      }
+    ]
+  },
+  {
+    "branch": "claude/journal-index-prototype",
+    "head": "1ce03e20af8b31a5f017a6dc867299cac408e079",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 526,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "852a27b87be87313471e4ea54a62947bad388c92",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/852a27b87be87313471e4ea54a62947bad388c92",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/852a27b87be87313471e4ea54a62947bad388c92"
+    },
+    "files": [
+      {
+        "filename": "core/producer/journal_index.py",
+        "status": "added",
+        "additions": 131,
+        "deletions": 0,
+        "changes": 131,
+        "previous_filename": null
+      },
+      {
+        "filename": "tests/test_journal_index.py",
+        "status": "added",
+        "additions": 106,
+        "deletions": 0,
+        "changes": 106,
+        "previous_filename": null
+      }
+    ]
+  },
+  {
+    "branch": "claude/panel-screen-prototype",
+    "head": "996f0980a01f15a17482e4f96697f5016218ede7",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 7,
+    "behind_by": 574,
+    "total_commits": 7,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "846786cc254a78045f4670de2095f62750900588",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/846786cc254a78045f4670de2095f62750900588",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/846786cc254a78045f4670de2095f62750900588"
+    },
+    "files": [
+      {
+        "filename": "tests/test_vec_panel_screen.py",
+        "status": "added",
+        "additions": 235,
+        "deletions": 0,
+        "changes": 235,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/vec_panel_screen.py",
+        "status": "added",
+        "additions": 247,
+        "deletions": 0,
+        "changes": 247,
+        "previous_filename": null
+      }
+    ]
+  },
+  {
+    "branch": "claude/vec-coarse-screen",
+    "head": "05163a32fd6d01fb2a7f2eaee8c5781a67863bed",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 574,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "846786cc254a78045f4670de2095f62750900588",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/846786cc254a78045f4670de2095f62750900588",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/846786cc254a78045f4670de2095f62750900588"
+    },
+    "files": [
+      {
+        "filename": "tests/test_vec_return_screen.py",
+        "status": "added",
+        "additions": 103,
+        "deletions": 0,
+        "changes": 103,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/vec_return_screen.py",
+        "status": "added",
+        "additions": 237,
+        "deletions": 0,
+        "changes": 237,
+        "previous_filename": null
+      }
+    ]
+  },
+  {
+    "branch": "codex/audit10-measured-coarse-allocation-r1682",
+    "head": "406c5fc60a5fc416d880fb86fb220fe70f3b2e55",
+    "repository_full_name": "aba415319ming/quant-fabric",
+    "base": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+    "status": "diverged",
+    "ahead_by": 4,
+    "behind_by": 488,
+    "total_commits": 4,
+    "too_large": null,
+    "base_commit": {
+      "sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/35d7d264d68c827184eb39d2f78a59c6f2d30438",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/35d7d264d68c827184eb39d2f78a59c6f2d30438"
+    },
+    "merge_base_commit": {
+      "sha": "ac6256691d633eb02d24015619399fa7f4640d0e",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/ac6256691d633eb02d24015619399fa7f4640d0e",
+      "html_url": "https://github.com/aba415319ming/quant-fabric/commit/ac6256691d633eb02d24015619399fa7f4640d0e"
+    },
+    "files": [
+      {
+        "filename": "core/producer/research_allocation.py",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 13,
+        "changes": 38,
+        "previous_filename": null
+      },
+      {
+        "filename": "producer/generated_history_supply.py",
+        "status": "modified",
+        "additions": 282,
+        "deletions": 10,
+        "changes": 292,
+        "previous_filename": null
+      },
+      {
+        "filename": "tests/test_generated_history_supply.py",
+        "status": "modified",
+        "additions": 237,
+        "deletions": 4,
+        "changes": 241,
+        "previous_filename": null
+      }
+    ]
+  }
+]

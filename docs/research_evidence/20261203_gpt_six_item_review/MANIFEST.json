@@ -1,0 +1,178 @@
+{
+  "schema": "qf.gpt.r52.evidence.v1",
+  "frozen_main": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+  "publish_base": "6633693b5c1af3e01a9716342b28fba7ca9d42a3",
+  "pr1040_head": "eac13ba97f3898fd1ef92b1b67846de9de69e7f6",
+  "manual_nonconstructor_gpt_review": "six semantic omissions corrected; not Claude formal review",
+  "source_scope": "Exact frozen blobs used; current main adds only PR1041 coordinator/test changes. No live adoption or trades.",
+  "entries_excluding_manifest": [
+    {
+      "path": "docs/GPT_REVIEW.md",
+      "bytes": 5489,
+      "sha256": "d50201099331297856f2ff8ffcfb046e3d5af9b479ac15428079b0a7e6d94797",
+      "git_blob_sha": "2fe0ac01b005abb554271aaafd33dc55316d8d46"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/README.md",
+      "bytes": 15910,
+      "sha256": "344f4c3e9a637a0687270643c384e78daf8ea7f7cc244f6adc5447449164fda9",
+      "git_blob_sha": "8a3c18f91385107cb348cf13a0ed6e305b242113"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/README.md",
+      "bytes": 8219,
+      "sha256": "d293d40bb4db2b7e0ab71830a30c7623bc9cf199c7f2f6ab35b58169e66f88ba",
+      "git_blob_sha": "274e9fae23cee79e55d568c9967f3367eabc580f"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/capacity_experiment.py",
+      "bytes": 3128,
+      "sha256": "57c3fa754d787adee4e8a129e634972095e39bf6874c52ec3b88bdb0dfec7ccc",
+      "git_blob_sha": "47bfa6202e553e8dddecd8d2a50990fb7dc95f06"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/evidence/BTCUSDT_metrics_2025_01_01.zip.base64.txt",
+      "bytes": 15506,
+      "sha256": "647cd245fcc133abaf435316c1358f140950b1d6e3445675c4db78078b6cc4f9",
+      "git_blob_sha": "41604666975c276c636de469f16cc88f0864d016"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/evidence/BTCUSDT_metrics_2026_11_01.zip.base64.txt",
+      "bytes": 15644,
+      "sha256": "af1a6697f181a03e53fcc01e0736c672cc0c4ff52953a7a4d63ea420d8d5eb55",
+      "git_blob_sha": "ea598b1d6d293798a3cc2f932ff888fa6f517bff"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/evidence/evidence.json",
+      "bytes": 13489,
+      "sha256": "9f9243c451728e21ca4817b18ba5c4f786aa3c1a9ca60a02db7f8d57f953dc55",
+      "git_blob_sha": "40a1341ab8b184509690e832c91ccd2cc456d742"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/metrics_adapter.py",
+      "bytes": 6668,
+      "sha256": "401be4aaae184a82f7282e8230bee5007595cb380b113e472347eda33a217c86",
+      "git_blob_sha": "bfae8eee91ce2aedf97cd19942572eb94a18a57b"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/reproduce.py",
+      "bytes": 6569,
+      "sha256": "54d8b7cc34d2c6437260bf1fc5c1df01a177ca03b4a9130f5ffe483a9373a05c",
+      "git_blob_sha": "4cfa01b179a0591f3112c6878b9c6629aa27b798"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/results.json",
+      "bytes": 17080,
+      "sha256": "61842e63234684656827821c73e51eb5c851469afbfd543a871a86da846cfe3f",
+      "git_blob_sha": "ae29ec3cd63c3f6b678e5442fb64d3ae7c033b8b"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/root_replay_result.json",
+      "bytes": 5617,
+      "sha256": "92b28c4fadc1243d092c33b07055f7c4f465ec04dc3ce7463cc1ddcf766aa5ce",
+      "git_blob_sha": "7d3322228edcaf619d92da56eeba9947a1e34196"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/source_contract.py",
+      "bytes": 1081,
+      "sha256": "3e2ee8799a852356dc6fe1b19c178b2e5f9035a567b3c12545d0cd0aaf75f6d8",
+      "git_blob_sha": "1626418edcf0f89d9ad36e86098d647de38fbc2d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/hygiene/README.md",
+      "bytes": 9373,
+      "sha256": "a1e7f75cd8f4ab3cc3bd6ddf8a244a31ef9dafaa9673e92b323451f0c74c2c96",
+      "git_blob_sha": "c62262ec0d8f515639eb301ab8b33bf74dad76c1"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/hygiene/cleanup_branches_compare.json",
+      "bytes": 9331,
+      "sha256": "bc35ef1de88d86e1df55b90ad70e5faace72a2f5e1fb5889a91c15c5272b1d23",
+      "git_blob_sha": "7591a71326171bc7f2417fc1a8c698f41048d11e"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/hygiene/field_permission_render.json",
+      "bytes": 829,
+      "sha256": "c30bfe0f8ff01d55964e2768d5368c64754dc6e34f9ffea316f42250baa83445",
+      "git_blob_sha": "cb5ff1f38c25f2d778f267eb369805365a3b6fec"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/hygiene/gpt_task_run_metadata.json",
+      "bytes": 1132,
+      "sha256": "c132cc7e0e3609bd56b8261bb2d7d4fdba2f081b38c198eec5969f1d5fcc5845",
+      "git_blob_sha": "67ef9815f34b08bc18b26649932ff8cae376a35d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/independent/capacity.md",
+      "bytes": 5568,
+      "sha256": "b37c1107b037ae09c48b9e85398797d0642f48c33a802773f766e9a5278d67ab",
+      "git_blob_sha": "8b21754bb989f756bf4e448dc0dade072f3359d3"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/independent/hygiene.md",
+      "bytes": 8411,
+      "sha256": "c050960d9e586763d37052d71cbd3f9bd6e8ba81a62ca063fa08e28edd7f0452",
+      "git_blob_sha": "87a6edb0abf44531bb5588fb6726362741e1bd8d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/independent/published_judgments.json",
+      "bytes": 13297,
+      "sha256": "8a00561a13e678d5fab00034d9a14949669a59362b2dae1f06b9cb0567c39537",
+      "git_blob_sha": "aa9ef745c8974833d93f4c384f80536cc3f673ee"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/independent/runtime.md",
+      "bytes": 13677,
+      "sha256": "8403193fb5c0798a59a7f99d66a9f4dc24064a9ce26f70dbfa43ff44b428492c",
+      "git_blob_sha": "244be8aae3e914fd68a6dc8d65fb828a1bbb2049"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/review/PR1040_REVIEW.md",
+      "bytes": 13559,
+      "sha256": "d8fa008f2bd24583cb97756bc81cc7f9321c45b6a7bb13b92da58d1e9b039a6e",
+      "git_blob_sha": "eb69144a9bc2e96eb3a31b2af63bb67bc79a898d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/review/REPRODUCE.md",
+      "bytes": 940,
+      "sha256": "d5ff54fca16d0b0a558772df89f64fd598e80576c58b3906ca7515a36a3f7ff6",
+      "git_blob_sha": "652ca61a827e4752fca09aebc26263916d68d4ad"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/review/probe_docs.py",
+      "bytes": 1969,
+      "sha256": "9bc852dd6c91815138cc90efd06a791a9a0c48172a0b964dc56ae0c6ba81484e",
+      "git_blob_sha": "d84a4b3b8bd425ff8b1457fde4bcf6ada25e660c"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/review/probe_docs_result.json",
+      "bytes": 535,
+      "sha256": "9734807340c225649995f75c8fb985aebe50e37773eb4577b317432b4210b56e",
+      "git_blob_sha": "c1c5fd8198fed285b5369c7e72ddc10ea7c213a0"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/runtime/README.md",
+      "bytes": 7696,
+      "sha256": "4b54ed892d68b311ecbbd70be44476cc444b39454b58636d9fbedd9d352b0fc3",
+      "git_blob_sha": "c7909433aeb13d6706162e1fe5b27e5ffeac90eb"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/runtime/probe_feedback_layers.py",
+      "bytes": 7374,
+      "sha256": "97ea51d742a5d277e9516824a95de52d644b1e7031340f818d346beea724d4f8",
+      "git_blob_sha": "e28daee2844ece3face2dc57ac28b6d700696721"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/runtime/probe_stop_wire.py",
+      "bytes": 2151,
+      "sha256": "0b858ce40a86d6e0a1d408e26f71f4820dcc34840a748f4252537fe295c1df73",
+      "git_blob_sha": "a14877b75e6b679cb882f2665ba2b99374becc76"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/runtime/result.json",
+      "bytes": 4929,
+      "sha256": "970cdb176b0eeb27d129cf960b0b98dc0bab5355aa055302fe393bf9e132630e",
+      "git_blob_sha": "7ecd3f668b7aa4f8b1c1114ae1d1d7a2ce9e99b7"
+    }
+  ]
+}

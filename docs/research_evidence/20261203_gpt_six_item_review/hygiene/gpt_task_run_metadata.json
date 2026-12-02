@@ -1,0 +1,31 @@
+[
+  {
+    "id": "Automation_7788830ab4ec8191b3de8339dc10d65d",
+    "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Tokyo:20261125T050900\nRRULE:FREQ=DAILY;BYHOUR=2,5,8,11,14,17,20,23;BYMINUTE=9;BYSECOND=0\nEND:VEVENT",
+    "is_enabled": true,
+    "last_run_time": "2026-12-02T17:15:08.397087+00:00",
+    "next_run_time": "2026-12-03T05:09:00+09:00",
+    "run_details": {
+      "delivery_status": "unknown",
+      "last_run": {
+        "id": "4793fd69-3be0-8331-9a75-cfb491d21ac1",
+        "recorded_status": "completed",
+        "scheduled_for": "2026-12-02T17:09:00Z",
+        "started_at": "2026-12-02T17:09:03.436934Z",
+        "completed_at": "2026-12-02T17:15:06.669967Z",
+        "chat_ref": {
+          "type": "chatgpt",
+          "id": "6b02e378-9c14-83e8-9ae3-00b957003eca"
+        }
+      },
+      "latest_result": {
+        "created_at": "2026-12-02T17:15:06.175954Z",
+        "completed_at": "2026-12-02T17:15:06.669967Z",
+        "scheduled_for": "2026-12-02T17:09:00Z",
+        "content_truncated": false,
+        "is_failure_message": false,
+        "run_id": "4793fd69-3be0-8331-9a75-cfb491d21ac1"
+      }
+    }
+  }
+]

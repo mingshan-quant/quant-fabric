@@ -1,0 +1,15 @@
+{
+  "action": "constructed argv only; no subprocess launch",
+  "legacy_228_permissions": [],
+  "current_949_permissions": [
+    "Bash(/Users/macmini/.local/bin/gh api --method POST repos/aba415319ming/quant-fabric/issues/949/comments *)",
+    "Bash(/Users/macmini/.local/bin/gh api repos/aba415319ming/quant-fabric/issues/949/comments --paginate)",
+    "Bash(/Users/macmini/.local/bin/gh api repos/aba415319ming/quant-fabric/issues/949/comments)",
+    "Bash(gh issue view 949 --repo aba415319ming/quant-fabric --comments)",
+    "Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/949/comments *)",
+    "Bash(gh api repos/aba415319ming/quant-fabric/issues/949/comments --paginate)",
+    "Bash(gh api repos/aba415319ming/quant-fabric/issues/949/comments)"
+  ],
+  "model": "claude-sonnet-5-5",
+  "effort": "medium"
+}

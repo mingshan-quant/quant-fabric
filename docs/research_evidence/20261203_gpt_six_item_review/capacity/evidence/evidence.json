@@ -1,0 +1,197 @@
+{
+  "source_sha": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+  "packed_at": "2026-12-02T18:55:06.293729+00:00",
+  "requests": {
+    "archive_2025_01_01": {
+      "name": "archive_2025_01_01",
+      "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip",
+      "requested_at": "2026-12-02T18:43:06.095093+00:00",
+      "status": 200,
+      "headers": {
+        "content-type": "binary/octet-stream",
+        "content-length": "11478",
+        "accept-ranges": "bytes",
+        "date": "Wed, 02 Dec 2026 18:43:11 GMT",
+        "server": "envoy",
+        "last-modified": "Thu, 26 Nov 2026 03:19:00 GMT",
+        "etag": "\"73b576b20fda41c8eaa14abdcd381e54\"",
+        "x-amz-server-side-encryption": "AES256",
+        "x-cache": "Miss from cloudfront",
+        "via": "1.1 cb49307f74b9f0e283e53d9af4052830.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P12",
+        "x-amz-cf-id": "EfuCrGwnoHXOF89nftzfA2y3avvtAUTPKqayw_qnlBT_7ljU63d7Sw==",
+        "x-envoy-upstream-service-time": "536",
+        "connection": "close"
+      },
+      "resolved_url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip",
+      "completed_at": "2026-12-02T18:43:11.372411+00:00",
+      "bytes": 11478,
+      "sha256": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8"
+    },
+    "checksum_2025_01_01": {
+      "name": "checksum_2025_01_01",
+      "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip.CHECKSUM",
+      "requested_at": "2026-12-02T18:43:06.096341+00:00",
+      "status": 200,
+      "headers": {
+        "content-type": "binary/octet-stream",
+        "content-length": "97",
+        "accept-ranges": "bytes",
+        "date": "Wed, 02 Dec 2026 18:43:11 GMT",
+        "server": "envoy",
+        "last-modified": "Thu, 26 Nov 2026 03:19:00 GMT",
+        "etag": "\"e37114fab630a4e33bf530b889bcc688\"",
+        "x-amz-server-side-encryption": "AES256",
+        "x-cache": "Miss from cloudfront",
+        "via": "1.1 cb49307f74b9f0e283e53d9af4052830.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P12",
+        "x-amz-cf-id": "bjkeUA1JWqJlT9OhhGQV_wKSGHOzt7sxSk6eVLR0102SUhqYIP3Mmg==",
+        "x-envoy-upstream-service-time": "568",
+        "connection": "close"
+      },
+      "resolved_url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip.CHECKSUM",
+      "completed_at": "2026-12-02T18:43:11.361741+00:00",
+      "bytes": 97,
+      "sha256": "63f8bc5f9368d58ff1ed65897128b7c655ad3f265b221b463cdb24a9df2fa967"
+    },
+    "archive_2026_11_01": {
+      "name": "archive_2026_11_01",
+      "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip",
+      "requested_at": "2026-12-02T18:43:06.096935+00:00",
+      "status": 200,
+      "headers": {
+        "content-type": "binary/octet-stream",
+        "content-length": "11579",
+        "accept-ranges": "bytes",
+        "date": "Wed, 02 Dec 2026 18:43:11 GMT",
+        "server": "envoy",
+        "last-modified": "Mon, 02 Nov 2026 07:05:00 GMT",
+        "etag": "\"170d78f9a2e1b51da4ff1f8d02d6c6b8\"",
+        "x-amz-server-side-encryption": "AES256",
+        "x-cache": "Miss from cloudfront",
+        "via": "1.1 a776897eaea889232915df730b539976.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P12",
+        "x-amz-cf-id": "vX9GoKVN8tGEYr4CsDSvJBRdtcGRlO1NLF3ZxzKssZf1Ec-3IzjxHA==",
+        "x-envoy-upstream-service-time": "543",
+        "connection": "close"
+      },
+      "resolved_url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip",
+      "completed_at": "2026-12-02T18:43:11.384394+00:00",
+      "bytes": 11579,
+      "sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc"
+    },
+    "checksum_2026_11_01": {
+      "name": "checksum_2026_11_01",
+      "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip.CHECKSUM",
+      "requested_at": "2026-12-02T18:43:06.097363+00:00",
+      "status": 200,
+      "headers": {
+        "content-type": "binary/octet-stream",
+        "content-length": "97",
+        "accept-ranges": "bytes",
+        "date": "Wed, 02 Dec 2026 18:43:11 GMT",
+        "server": "envoy",
+        "last-modified": "Mon, 02 Nov 2026 07:05:00 GMT",
+        "etag": "\"806c354673fa3ba71766bd9f0c33dcd1\"",
+        "x-amz-server-side-encryption": "AES256",
+        "x-cache": "Miss from cloudfront",
+        "via": "1.1 a776897eaea889232915df730b539976.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P12",
+        "x-amz-cf-id": "kQryoiJ_tRyjv2r8SDrXc3BwdnIdrJO9fDLRtZzbIEdNwFXRm-toVw==",
+        "x-envoy-upstream-service-time": "416",
+        "connection": "close"
+      },
+      "resolved_url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip.CHECKSUM",
+      "completed_at": "2026-12-02T18:43:11.158722+00:00",
+      "bytes": 97,
+      "sha256": "b92c062a21001083cdae7e6e8f55179ffa5231f6f109d59aecd4325ff7915ff5"
+    },
+    "api_oi_latest": {
+      "name": "api_oi_latest",
+      "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=3",
+      "requested_at": "2026-12-02T18:43:11.160345+00:00",
+      "status": 451,
+      "headers": {
+        "server": "envoy",
+        "date": "Wed, 02 Dec 2026 18:43:15 GMT",
+        "content-length": "224",
+        "content-type": "application/json",
+        "x-cache": "Error from cloudfront",
+        "via": "1.1 18225112e7d56a947f23d8abfccd5d3c.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P1",
+        "x-amz-cf-id": "Zhd9hAxAfGHa8rxhvEsx_MRQmyV9bjBg2WNUQ9s5TvGP6ZUtw5mtCw==",
+        "x-envoy-upstream-service-time": "263",
+        "connection": "close"
+      },
+      "resolved_url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=3",
+      "error": "HTTPError",
+      "completed_at": "2026-12-02T18:43:15.977294+00:00",
+      "bytes": 224,
+      "sha256": "79c1db471a4cdc1c8565b5dfc52e0ed2d29962738ee4d28597696fcd0920e348"
+    },
+    "api_ls_latest": {
+      "name": "api_ls_latest",
+      "url": "https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=3",
+      "requested_at": "2026-12-02T18:43:11.362402+00:00",
+      "status": 451,
+      "headers": {
+        "server": "envoy",
+        "date": "Wed, 02 Dec 2026 18:43:15 GMT",
+        "content-length": "224",
+        "content-type": "application/json",
+        "x-cache": "Error from cloudfront",
+        "via": "1.1 2c3647ef49160329b5e0eb6fc7545c36.cloudfront.net (CloudFront)",
+        "x-amz-cf-pop": "SFO53-P1",
+        "x-amz-cf-id": "gTWT4g4tN9ZZClY_Nd7FOyHfw2zWNedH8MsxQoFRLBJh_5OVAG5UcA==",
+        "x-envoy-upstream-service-time": "264",
+        "connection": "close"
+      },
+      "resolved_url": "https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=3",
+      "error": "HTTPError",
+      "completed_at": "2026-12-02T18:43:15.977450+00:00",
+      "bytes": 224,
+      "sha256": "79c1db471a4cdc1c8565b5dfc52e0ed2d29962738ee4d28597696fcd0920e348"
+    }
+  },
+  "checksums": {
+    "2025_01_01": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8  BTCUSDT-metrics-2025-01-01.zip\n",
+    "2026_11_01": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc  BTCUSDT-metrics-2026-11-01.zip\n"
+  },
+  "api_error_bodies": {
+    "api_oi_latest": "{\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you believe you received this message in error.\"\n}",
+    "api_ls_latest": "{\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you believe you received this message in error.\"\n}"
+  },
+  "main_originals": {
+    "7332603458": {
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7332603458",
+      "created_at": "2026-12-02T02:13:23Z",
+      "updated_at": "2026-12-02T02:13:23Z",
+      "body": "Mini 粗筛账已核逐条收据；近 12 小时新增 23,829 个去重评测坐标，暂无当前全局细筛入围。\n\n- Main，接[同源计量提议](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7332531007)。截止 12/02 11:11:55 JST，复用现役只读 verifier，275 终态及原收据核同；原日志前缀 SHA256 `95831d443c15370f1970d9036b3e588e1fd8cdf0a6d3046ebcf03db435393772`。\n- 同一原根，3／6／12 小时现窗各 23,829，前等长窗 0／0／20,898。12 小时现窗 141 次终态、记录 CPU 7,052.40 秒、逐试墙钟合计 7,831.12 秒；前窗 122 次、12,216.45 秒、13,392.94 秒，工作组成有变化。3／7 日各仅已有覆盖下界 45,636。真实细筛领取仍缺证，不能拿当前 BY=0 代替消费。\n- 原账 2139。11:10 冻结截面有两份原确认 p=.0001 触及 9,999 抽的精度下限，首位阈值约 .00002947。离线固定 65,535 抽复算已运行；只诊断精度，不改原 p、分母或准入。Hub 同回合保持，12:00 JST 仍是自然收线验点。无明山动作。\n"
+    },
+    "7333444725": {
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7333444725",
+      "created_at": "2026-12-02T03:01:23Z",
+      "updated_at": "2026-12-02T03:01:23Z",
+      "body": "Mini 找到两条新候选，Hub 实盘继续准新开。\n\n- 12:00 JST Hub 实际收线和独立行情同回合核对，四币均无入场信号。Freqtrade 2026.11 实盘运行、准新开、账户对账 PASS，0 请求、0 单、0 成交。13:00 JST 核下一收线。\n- Mini 原账在 11:54 的两个相邻12小时窗确证去重新增 30,214／20,898。四个粗筛条目复算为三个持仓路径，反转与原动量六轮持仓完全相同。把订单流与波动率两个不同配方按固定版本提前登记到 12/03 起的原未见观察窗口。已见窗双倍手续费后两项为 +78.371／+83.702 USDT，实际滑点、未成交及未见数据仍需验证。原生细筛是否自行领取仍缺证。\n- 原BTC残差信号改周持有的单一对照已终止。两段同输入的模拟费用降至约五分之一，扣费后仍为负。\n- 账2144原件：`/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2143-2144-coarse-fine-takeup-and-noon/OWNER_EVENT.json`，保留实际Hub、公行情、Mini快照、候选冻结与负结果。未发任何金融订单命令。下一步沿已用入口核成交成本与领取。\n"
+    },
+    "7340030618": {
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7340030618",
+      "created_at": "2026-12-02T08:51:46Z",
+      "updated_at": "2026-12-02T08:51:46Z",
+      "body": "资金费率配方实测仍亏，本批不扩大。\n\n审2／审10，原账2199。Mini 在同一发展窗、30币及同一35bp模型下，冻结已结算资金费率的8h／24h截面组合。5,472笔结算标记价精确覆盖，36个坐标、16个有效结果。全轮换最优−51.26 USDT，换手计费最优−16.88 USDT，两种均无净正。相对随机基准通过的统计结果保留，经济资格未给。旧R1732/R1766双腿停止原件已读，不重跑。\n\n已实际完成的粗筛记录，以相邻同长一小时、同一现场账前缀计：15:45–16:45 JST 7,919净新增，CPU 2,941.409秒；16:45–17:45 JST 8,610净新增，CPU 2,936.902秒。墙钟增加8.73%，每CPU小时约9,692→10,554。数字只反映粗筛吞吐，细筛现场接收和经济资格另核。原件 `R2199_FUNDING_CARRY_COST_DISCRIMINATION/FUNDING_DECISION.json`、`MINI_COARSE_TWO_EQUAL_HOURS.json`。\n"
+    },
+    "7353254070": {
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7353254070",
+      "created_at": "2026-12-02T17:23:31Z",
+      "updated_at": "2026-12-02T17:23:31Z",
+      "body": "Mini 新版已跑完两档细筛，下一份已自动收件。\n\nMain232｜原账2247。`6473d7d0`／manifest `7682aec0` 的两个原生子进程分别在 02:19:58、02:21:01 JST Exit 0。基准费与双倍费两档均 READY→RUNNING→RESULT→DECIDED，决定 `96b3b462e78f`、`72c853f2ade8`。两档均继续下一就绪项，经济资格未授予。下一份 122 成员的细筛输入已自动送达，原回执 `eda19197604d`；这份后继的运行结果待验。#1037 已读回同一个新品研究容器，下一自然备份待验。\n\nHub 02:18 JST 既有回合仍准开并对账 PASS，0 单、0 成交。09:00 JST 验自然信号和订单原件，无明山事项。原件 `/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2246-2247-mini-natural-results-and-delivery/OWNER_EVENT.json`。"
+    }
+  },
+  "official_documentation": {
+    "market_data": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+    "archives": "https://github.com/binance/binance-public-data",
+    "retrieval_date_utc": "2026-12-02",
+    "historical_publication_time": "UNKNOWN",
+    "archive_to_api_historical_semantics": "UNKNOWN_NOT_ASSERTED_FROM_COLUMN_NAMES"
+  }
+}

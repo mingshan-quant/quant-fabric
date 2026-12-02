@@ -1,0 +1,139 @@
+{
+  "kind": "ISOLATED_SYNTHETIC_NOT_LIVE",
+  "project_commit": "35d7d264d68c827184eb39d2f78a59c6f2d30438",
+  "feedback": {
+    "actual_source_projection": {
+      "schema_version": 1,
+      "kind": "NATIVE_LIVE_ROUND_EXECUTION_V1",
+      "run_id": "live-synthetic-r52",
+      "trade_id": 1,
+      "event_id": "round-4f49f13c63949c3fd09c2c2eebd01ab17ef2ccb8a4fcf7434d07c11d5cd45dd5",
+      "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_sha256": "9f84819e0a570faaa6be9f9d18dd6b559d8fb6cf512cbf7eba7d16baa49e208b",
+      "engine": "2026.11",
+      "timeframe_minutes": 60,
+      "direction": "LONG",
+      "currency": "USDT",
+      "opened_at": "2026-12-01T00:00:00Z",
+      "closed_at": "2026-12-01T01:00:00Z",
+      "holding_seconds": "3600",
+      "fills": [
+        {
+          "leg": "ENTRY",
+          "order_id": "1001",
+          "price": "100",
+          "quantity": "1"
+        },
+        {
+          "leg": "EXIT",
+          "order_id": "1002",
+          "price": "102",
+          "quantity": "1"
+        }
+      ],
+      "fees": {
+        "open": {
+          "amount": "0.04",
+          "currency": "USDT"
+        },
+        "close": {
+          "amount": "0.0408",
+          "currency": "USDT"
+        }
+      },
+      "net_profit": "1.8892",
+      "funding_fees": "-0.03",
+      "stake_amount": "100",
+      "net_profit_basis": "EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING",
+      "fee_basis": "EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS"
+    },
+    "unsettled_venue_proof": "NO_ROUND_EVENT",
+    "non_quote_fee_net": "UNKNOWN",
+    "2026_11_without_comparison": {
+      "report": {
+        "events": 1,
+        "has_more": false,
+        "next_cursor": 1,
+        "durable_disposition": "FROZEN_DECISION_DURABLE_NO_G2_CLAIM",
+        "G2": false
+      },
+      "decision": {
+        "G2_improvement": false,
+        "application": "NO_RESEARCH_CHANGE",
+        "baseline_economic_qualification": "NOT_ESTABLISHED",
+        "comparable_rounds": 1,
+        "disposed_at": "2026-12-02T18:44:40.593617Z",
+        "event_id": "round-4f49f13c63949c3fd09c2c2eebd01ab17ef2ccb8a4fcf7434d07c11d5cd45dd5",
+        "execution_sha256": "1d0470c1a483a40d7b53dc633256c6af8241cd47e08a681566cfd16907da6f77",
+        "holding_seconds": "3600",
+        "minimum_comparable_rounds": 30,
+        "native_net_profit": "1.8892",
+        "reason": "FROZEN_COMPARISON_NOT_REGISTERED",
+        "run_id": "live-synthetic-r52",
+        "scope_identity": [
+          "research-01",
+          "native_round_v1",
+          "live-synthetic-r52",
+          "round-4f49f13c63949c3fd09c2c2eebd01ab17ef2ccb8a4fcf7434d07c11d5cd45dd5"
+        ],
+        "status": "NO_CHANGE"
+      },
+      "ack_cursor": 1,
+      "same_signed_retry": true,
+      "successor_count": 0
+    },
+    "2026_11_against_2026_10_comparison": {
+      "G2_improvement": false,
+      "application": "NO_RESEARCH_CHANGE",
+      "baseline_economic_qualification": "INSUFFICIENT",
+      "comparable_rounds": 0,
+      "comparison_ref": {
+        "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "b8715bb123fca911ac8f54029af0a0f5803e5dde896944bc8a483400b9b5f440"
+      },
+      "disposed_at": "2026-12-02T18:44:40.606785Z",
+      "event_id": "round-4f49f13c63949c3fd09c2c2eebd01ab17ef2ccb8a4fcf7434d07c11d5cd45dd5",
+      "execution_sha256": "1d0470c1a483a40d7b53dc633256c6af8241cd47e08a681566cfd16907da6f77",
+      "holding_seconds": "3600",
+      "minimum_comparable_rounds": 30,
+      "native_net_profit": "1.8892",
+      "reason": "COMPARABLE_NATIVE_FIELDS_INSUFFICIENT",
+      "run_id": "live-synthetic-r52",
+      "scope_identity": [
+        "research-01",
+        "native_round_v1",
+        "live-synthetic-r52",
+        "round-4f49f13c63949c3fd09c2c2eebd01ab17ef2ccb8a4fcf7434d07c11d5cd45dd5"
+      ],
+      "status": "NO_CHANGE"
+    },
+    "2026_12_runtime_contract": "feedback_round_execution_binding",
+    "net_target_algebra_only": {
+      "target": "3",
+      "confirmed": "2",
+      "open_remaining": "1",
+      "new_quantity": "0",
+      "unknown_order_rule": "INSPECT_ORIGINAL_NOT_SUBMIT",
+      "attribution": "FROZEN_ALLOCATION_NOT_VENUE_RULE_FILL"
+    }
+  },
+  "stop_wire": {
+    "uncovered_stop_call": "live_wire_original_operation_required",
+    "stop_with_original_operation": "live_wire_order_type",
+    "vendor_create_calls": 0,
+    "persisted_orders": 0
+  },
+  "formula_counterexample": {
+    "source": "executor/feedback_v1.py:517-522",
+    "gross_realized_pnl": "2",
+    "usdt_commission": "0.0808",
+    "signed_funding": "-0.03",
+    "correct_net": "1.8892",
+    "wrong_subtract_signed_funding": "1.9492",
+    "error": "0.06"
+  },
+  "scripts_sha256": {
+    "probe_feedback_layers.py": "97ea51d742a5d277e9516824a95de52d644b1e7031340f818d346beea724d4f8",
+    "probe_stop_wire.py": "0b858ce40a86d6e0a1d408e26f71f4820dcc34840a748f4252537fe295c1df73"
+  }
+}

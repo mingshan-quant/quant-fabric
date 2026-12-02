@@ -1,0 +1,12 @@
+{
+  "kind": "literal_document_protocol_counterexample_not_live_history",
+  "first_page_read": 100,
+  "second_page_failed": true,
+  "unread": 51,
+  "reported_T1_next_query_unread_found": 0,
+  "safe_prefix_next_query_unread_found": 51,
+  "required_active_locator_rejected": [
+    "volatile_comment_link:docs/GPT_REVIEW.md:1:issuecomment-7111109122 → 评论链接，移到#233正文或docs/HISTORY.md",
+    "volatile_issue_ref:docs/GPT_REVIEW.md:1:/issues/228 → #233以外的issue/PR编号，移到#233正文或docs/HISTORY.md"
+  ]
+}
