@@ -1063,6 +1063,17 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        if 'development_sample_sha256' in inputs:
+            pin = inputs.pop('development_sample_sha256')
+            from pack_new import publish_development_sample
+            try:
+                report['development_sample'] = publish_development_sample(root, pin, signer=signer)
+            except S.LockBusy:
+                report['development_sample'] = {'state': 'WAIT_PACKAGE_LOCK'}
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                reason = str(error)
+                report['development_sample'] = {'state': 'DEVELOPMENT_PACKAGE_INSPECT',
+                    'error': reason if re.fullmatch(r'development_[a-z_]+', reason) else type(error).__name__}
         generated_return = 'generated_return_selection' in inputs
         candidate_fee_stage=inputs.pop('candidate_fee_stage',False)
         if type(candidate_fee_stage) is not bool or (candidate_fee_stage and not generated_return):
@@ -1619,7 +1630,7 @@ def _queued_package_paths(outbox):
                 yield outbox / entry.name
 
 
-def _native_package_rows(root):
+def _native_package_rows(root, *, development_inspect=None):
     import re,zipfile,json
     import pack_new as P
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -1842,13 +1853,24 @@ def _native_package_rows(root):
         row = S.load(path)
         kind = row.get('kind')
         if kind not in ('NATIVE_FORWARD_PAPER_TEST_PACKAGE', 'NATIVE_H9_FULL_TEST_PACKAGE',
-                        'NATIVE_CONFIGURED_FULL_TEST_PACKAGE'):
+                        'NATIVE_CONFIGURED_FULL_TEST_PACKAGE', P.DEVELOPMENT_SAMPLE_KIND):
             continue
         final = row.get('status') in _NATIVE_PACKAGE_FINAL
         # Final queue rows still prove that an original was already packaged.
         # Keep them in place without charging them to the pending upload budget.
         if not final and len(rows) >= _NATIVE_PENDING_PACKAGE_LIMIT:
             raise ValueError('native_package_pending_bound')
+        if kind == P.DEVELOPMENT_SAMPLE_KIND:
+            if not final:
+                try:
+                    rows.append(P.development_sample_outbox(root, path, row))
+                except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as error:
+                    if development_inspect is None:
+                        raise
+                    # Leave the exact row and any unknown send in place. A bad
+                    # development payload must not block ordinary acknowledgments or packages.
+                    development_inspect.append({'package': path.name, 'error': type(error).__name__})
+            continue
         if kind == 'NATIVE_FORWARD_PAPER_TEST_PACKAGE':
             if not final:
                 rows.append(forward_row(path, row))
@@ -1944,9 +1966,10 @@ def native_reconcile_packages(root,*,signer,opener_factory):
     """Bounded exact GETs only; uncertain responses never authorize a POST."""
     import time
     root=Path(root);queries=0;complete=True
+    development_inspect = []
     try:
         with S.lock(root/'state/.core-upload.lock',wait=False):
-            for path,row,archive,manifest in _native_package_rows(root):
+            for path,row,archive,manifest in _native_package_rows(root, development_inspect=development_inspect):
                 if row.get('native_package_state')=='EXPIRED_ABSENT_NO_RESIGN':continue
                 if row.get('native_package_state')=='ATTEMPT_BOUND_HOLD':complete=False;continue
                 if row.get('next_attempt_epoch',0)>time.time():complete=False;continue
@@ -1970,7 +1993,10 @@ def native_reconcile_packages(root,*,signer,opener_factory):
                     _native_package_failure(root,path,row,exc,operation='GET');complete=False
     except Exception as exc:
         return {'complete':False,'state':'PACKAGE_LOOKUP_REPAIR_REQUIRED','error':type(exc).__name__,'queries':queries}
-    return {'complete':complete,'queries':queries}
+    result = {'complete':complete,'queries':queries}
+    if development_inspect:
+        result['development_inspect'] = development_inspect
+    return result
 
 
 def _native_h9_light_fallback(root,job):
@@ -2081,7 +2107,7 @@ def native_upload_h9_package(root,*,opener_factory):
     root=Path(root)
     try:
         with S.lock(root/'state/.core-upload.lock',wait=False):
-            for path,row,archive,manifest in _native_package_rows(root):
+            for path,row,archive,manifest in _native_package_rows(root, development_inspect=[]):
                 if row.get('next_attempt_epoch',0)>time.time():continue
                 if row.get('attempts',0)and row.get('native_package_state')!='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
                 if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD','UNKNOWN_HOLD_RECEIPT_LOOKUP'}:continue

@@ -634,6 +634,153 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
             return dict(result, signed_expired=True) if expired else result
 
 
+DEVELOPMENT_SAMPLE_KIND = 'NATIVE_DEVELOPMENT_MINIMUM_PACKAGE'
+DEVELOPMENT_QUALIFICATION = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+
+
+def _development_inputs(root, request_sha256):
+    """Open the configuration-pinned, content-addressed originals for one sample."""
+    from continuing_plan import _safe
+    from decimal import Decimal, localcontext
+
+    def original(pin, suffix, maximum):
+        if type(pin) is not str or re.fullmatch('[0-9a-f]{64}', pin) is None:
+            raise ValueError('development_original_identity')
+        path = _safe(root, f'freeze/development/{pin}.{suffix}')
+        if not path.is_file():
+            raise ValueError('development_original_missing')
+        with path.open('rb') as handle:
+            raw = handle.read(maximum + 1)
+        if not raw or len(raw) > maximum or S.digest(raw) != pin:
+            raise ValueError('development_original_changed')
+        return raw
+
+    def document(pin, suffix='json'):
+        value = json.loads(original(pin, suffix, 50_000), object_pairs_hook=_unique_pairs)
+        if type(value) is not dict:
+            raise ValueError('development_original_shape')
+        return value
+
+    request = document(request_sha256)
+    if (set(request) != {'schema', 'strategy_class', 'not_after', 'files', 'freeze_sha256',
+                         'registration_sha256', 'evaluation_sha256'}
+            or request['schema'] != 'qf.native.development-package.v1'
+            or type(request['strategy_class']) is not str
+            or re.fullmatch('[A-Za-z_][A-Za-z0-9_]{0,95}', request['strategy_class']) is None
+            or type(request['files']) is not dict or set(request['files']) != set(FILES)):
+        raise ValueError('development_package_request')
+    freeze = document(request['freeze_sha256'])
+    registered = document(request['registration_sha256'])
+    evaluation = document(request['evaluation_sha256'])
+    model = document(freeze['cost_model_sha256'])
+    costs = document(evaluation['raw_evaluation_sha256'])
+    files = {name: original(pin, 'blob', 50_000 if name == 'strategy.py' else 1_000_000)
+             for name, pin in request['files'].items()}
+    evidence = json.loads(files['evidence.json'], object_pairs_hook=_unique_pairs)
+    if type(evidence) is not dict:
+        raise ValueError('development_original_shape')
+    strategy_inputs = {name: pin for name, pin in request['files'].items() if name != 'evidence.json'}
+
+    def utc(stamp):
+        if type(stamp) is not str or not stamp.endswith('Z'):
+            raise ValueError('development_package_clock')
+        return datetime.fromisoformat(stamp[:-1] + '+00:00')
+
+    cutoff = utc(request['not_after'])
+    evaluated = utc(evaluation['evaluated_at'])
+    if (freeze.get('engine') != '2026.11' or freeze.get('schema') != 'qf.live.development-freeze.v1'
+            or freeze.get('candidate_sha256') != S.digest(C.canonical_bytes(strategy_inputs))
+            or registered.get('schema') != 'qf.live.holdout-registration.v1'
+            or registered.get('freeze_sha256') != request['freeze_sha256']
+            or evaluation.get('schema') != 'qf.live.development-evaluation.v1'
+            or evaluation.get('freeze_sha256') != request['freeze_sha256']
+            or not max(utc(registered['observed_at']), utc(freeze['end'])) <= evaluated < cutoff
+            or evaluation.get('lookahead') != 'PASS' or evaluation.get('recursive') != 'PASS'
+            or model.get('schema') != 'qf.live.development-cost-model.v1' or model.get('commission_multiplier') != 2
+            or costs.get('schema') != 'qf.live.development-cost-result.v1' or costs.get('engine') != '2026.11'
+            or costs.get('freeze_sha256') != request['freeze_sha256']
+            or costs.get('cost_model_sha256') != freeze['cost_model_sha256']
+            or costs.get('evaluator_sha256') != model.get('evaluator_sha256')
+            or costs.get('history_sha256') != freeze.get('history_sha256')
+            or evidence.get('decision') != 'TEST' or evidence.get('freqtrade_version') != '2026.11'
+            or evidence.get('qualification') != DEVELOPMENT_QUALIFICATION
+            or evidence.get('formal_qualification') != 'NOT_GRANTED'
+            or evidence.get('data_sha256') != freeze.get('history_sha256')
+            or evidence.get('lookahead') != 'PASS' or evidence.get('recursive') != 'PASS'):
+        raise ValueError('development_package_evidence_binding')
+
+    def amount(field, *, signed=False):
+        value = costs[field]
+        pattern = ('-?' if signed else '') + r'[0-9]{1,18}(?:\.[0-9]{1,18})?'
+        if type(value) is not str or re.fullmatch(pattern, value) is None:
+            raise ValueError('development_package_cost_number')
+        return Decimal(value)
+
+    with localcontext() as ctx:
+        ctx.prec = 60
+        net = amount('gross_usdt', signed=True) - 2 * amount('commission_usdt') + amount('funding_usdt', signed=True)
+        if net <= 0 or evidence.get('profit') != format(net, 'f'):
+            raise ValueError('development_package_cost_net')
+    return request, files, evaluated, cutoff
+
+
+def publish_development_sample(root, request_sha256, *, signer):
+    """The existing resident publishes one immutable TEST envelope with its RAM key."""
+    if signer is None:
+        return {'state': 'WAIT_DEVELOPMENT_SIGNER'}
+    root = Path(root)
+    request, files, evaluated, cutoff = _development_inputs(root, request_sha256)
+    package_id = 'research-01-dev-' + request_sha256
+    now = datetime.now(timezone.utc)
+    if now < evaluated:
+        raise ValueError('development_evaluation_in_future')
+    recover_only = now >= cutoff
+    if recover_only and not (root / 'packages' / package_id).exists():
+        return {'state': 'DEVELOPMENT_REQUEST_EXPIRED', 'package_id': package_id}
+    row = publish_frozen(root, package_id, producer_id='research-01',
+        package_version='development-' + request_sha256, strategy_class=request['strategy_class'],
+        files=files, signer=signer, not_after=request['not_after'], recover_only=recover_only,
+        report_expired_recovery=True,
+        outbox_metadata={'kind': DEVELOPMENT_SAMPLE_KIND, 'development_request_sha256': request_sha256})
+    return {'state': 'DEVELOPMENT_PACKAGE_' + row['status'], 'package_id': package_id}
+
+
+def development_sample_outbox(root, path, row):
+    """Verify the same signed archive before the existing POST or receipt lookup."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    pin = row.get('development_request_sha256')
+    request, files, evaluated, cutoff = _development_inputs(root, pin)
+    package_id = 'research-01-dev-' + pin
+    if path.is_symlink() or path.resolve() != path or path.name != package_id + '.queued' or row.get('package_id') != package_id:
+        raise ValueError('development_outbox_identity')
+    archive = _archive_identity(root, row)
+    with zipfile.ZipFile(archive) as zipped:
+        if (sorted(zipped.namelist()) != sorted(FILES + ('manifest.json',))
+                or any(not 0 < info.file_size <= 1_000_000 for info in zipped.infolist())):
+            raise ValueError('development_archive_members')
+        manifest = json.loads(zipped.read('manifest.json'), object_pairs_hook=_unique_pairs)
+        unsigned = {name: value for name, value in manifest.items() if name != 'signature'}
+        public = S.load(root / 'handoff/HANDOFF.json')
+        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public['public_key']))
+        generated = datetime.fromisoformat(manifest['generated_at'].replace('Z', '+00:00'))
+        expires = datetime.fromisoformat(manifest['expires_at'].replace('Z', '+00:00'))
+        # The wire signs whole seconds, and the actual registration retains microseconds.
+        if (set(manifest) != {'schema_version', 'producer_id', 'package_version', 'test', 'strategy_class',
+                              'generated_at', 'expires_at', 'files', 'signature'}
+                or public['producer_id'] != 'research-01' or manifest['producer_id'] != 'research-01'
+                or manifest['package_version'] != 'development-' + pin or manifest['test'] is not True
+                or manifest['strategy_class'] != request['strategy_class'] or manifest['schema_version'] != 1
+                or not evaluated.replace(microsecond=0) <= generated < expires <= cutoff
+                or S.digest(C.canonical_bytes(unsigned)) != row.get('manifest_sha256')
+                or manifest['files'] != {name:{'bytes':len(raw), 'sha256':S.digest(raw)}
+                                         for name,raw in files.items()}
+                or not C.verify_hex(key, manifest.get('signature'), C.canonical_bytes(unsigned))
+                or any(zipped.read(name) != raw for name,raw in files.items())):
+            raise ValueError('development_archive_evidence_binding')
+    return path, row, archive, manifest
+
+
 def package(root, item, param, signer=None):
     root = Path(root)
     if not item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
