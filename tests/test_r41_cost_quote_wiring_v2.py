@@ -21,6 +21,83 @@ D=importlib.util.module_from_spec(s);s.loader.exec_module(D)
 def utc(v):return datetime.fromisoformat(v.replace("Z","+00:00"))
 def js(v):return Q.canonical(v)+b"\n"
 
+class LiveMarketBatch(unittest.TestCase):
+    now = utc("2026-12-02T15:00:10Z")
+    pairs = ["ETH/USDT:USDT", "BTC/USDT:USDT", "SOL/USDT:USDT", "BNB/USDT:USDT"]
+
+    def row(self, symbol, age=1):
+        return {"symbol": symbol, "bidPrice": "10", "askPrice": "12",
+                "time": int((self.now.timestamp() - age) * 1000)}
+
+    def sample(self, payload):
+        raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        with patch.object(N.urllib.request, "build_opener") as build, patch.object(N, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = self.now
+            body = build.return_value.open.return_value.__enter__.return_value
+            body.read.return_value = raw
+            result = N._live_market_batch(self.pairs)
+            build.return_value.open.assert_called_once_with(
+                "https://fapi.binance.com/fapi/v1/ticker/bookTicker", timeout=10)
+            body.read.assert_called_once_with(512001)
+        return result, raw
+
+    def test_one_call_keeps_selected_timestamp_and_exact_body_identity(self):
+        rows = [self.row("OTHERUSDT", age=60)] + [
+            self.row(pair.split("/")[0] + "USDT", age=i) for i, pair in enumerate(self.pairs)]
+        quotes, raw = self.sample(rows)
+        self.assertEqual(set(quotes), set(self.pairs))
+        self.assertEqual({q["raw_sha256"] for q in quotes.values()}, {hashlib.sha256(raw).hexdigest()})
+        self.assertEqual(quotes[self.pairs[-1]]["observed_at"], "2026-12-02T15:00:07Z")
+        self.assertEqual(quotes[self.pairs[-1]]["mark"], 11)
+
+    def test_bad_selected_rows_do_not_return_partial_snapshot(self):
+        btc, eth, sol, bnb = (self.row(symbol) for symbol in ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"))
+        cases = (
+            ([btc, eth, sol], "quote_market"),
+            ([btc, eth, sol, bnb, btc], "quote_market"),
+            ([btc, eth, sol, dict(bnb, askPrice="9")], "quote_market"),
+            ([btc, eth, sol, dict(bnb, time=None)], "quote_exchange_time_required"),
+            ([btc, eth, sol, self.row("BNBUSDT", age=21)], "quote_exchange_stale_or_future"),
+            ([btc, eth, sol, self.row("BNBUSDT", age=-1)], "quote_exchange_stale_or_future"),
+            (b"x" * 512001, "quote_size"),
+        )
+        for rows, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(N.ContractError, reason):
+                self.sample(rows)
+
+    def test_observer_routes_only_wide_live_away_from_individual_cost_capture(self):
+        cases = (("LIVE", self.pairs, True), ("LIVE", self.pairs[:3], False), ("DRYRUN", self.pairs, False))
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder).resolve()
+            digest = "a" * 64
+            (directory / digest / "state").mkdir(parents=True)
+            (directory / digest / "control").mkdir()
+            consumer = types.SimpleNamespace(directory=directory, _authoritative=lambda record: record)
+            supervisor = N.NativeSupervisor(consumer, types.SimpleNamespace(uid=os.getuid(), state_bytes=1))
+            for mode, pairs, use_batch in cases:
+                record = {"run_id": "synthetic", "package_sha256": digest, "pairs": pairs, "mode": mode}
+                with self.subTest(mode=mode, pairs=len(pairs)), \
+                     patch.object(supervisor, "_inspect"), patch.object(supervisor, "plan"), \
+                     patch.object(supervisor, "_verify_unit"), patch.object(supervisor, "check_loaded_process"), \
+                     patch.object(N, "_read", return_value=b"{}"), patch.object(N, "_atomic"), \
+                     patch.object(N, "_host_memory", return_value=(8, 8)), \
+                     patch.object(N, "_live_market_batch", return_value={}) as batch, \
+                     patch.object(N, "public_quotes", return_value={}) as single, \
+                     patch.object(R, "open_observer", return_value=None) as cost:
+                    observed = supervisor.observe_once(
+                        record, quote_source=single, collector=lambda *_: {"events": []},
+                        controller=lambda *_: {"reconciliation": "PASS", "new_entries_allowed": False})
+                    self.assertEqual(observed["control"]["reconciliation"], "PASS")
+                    if use_batch:
+                        batch.assert_called_once_with(pairs)
+                        single.assert_not_called()
+                        cost.assert_not_called()
+                    else:
+                        batch.assert_not_called()
+                        self.assertEqual(single.call_args.args, (pairs,))
+                        self.assertTrue(callable(single.call_args.kwargs["observation_sink"]))
+                        cost.assert_called_once()
+
 class Wiring(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.base=Path(self.tmp.name).resolve()/("a"*64)

@@ -22,17 +22,19 @@ from pathlib import Path
 import re
 import shlex
 import signal
+import ssl
 import stat
 import subprocess
 import sqlite3
 import sys
 import threading
 import time
+import urllib.request
 from contextlib import contextmanager, closing
 
 from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
-from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _host_memory
+from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _decimal, _host_memory
 from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
 
 ROOT = Path("/opt/quant-fabric")
@@ -49,11 +51,51 @@ ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": "/nonexistent
                "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1",
                "PYTHONUNBUFFERED": "1", "SSL_CERT_FILE": "/etc/qf-public-ca.pem"}
 UNBOUNDED_COLLECTOR_V2 = "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3"
+COST_OBSERVATION_MAX_QUOTES = 3
 
 
 def _need(ok, reason):
     if not ok:
         raise ContractError(reason)
+
+
+def _live_market_batch(pairs):
+    """Read a single bounded USD-M public snapshot for the selected LIVE pairs."""
+    selected = {}
+    for pair in pairs:
+        _need(re.fullmatch(r"[A-Z0-9]{1,32}/USDT:USDT", pair), "quote_pair")
+        selected[pair.split("/")[0] + "USDT"] = pair
+    _need(len(selected) == len(pairs), "quote_pair")
+
+    url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                        urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    maximum = 512_000
+    with opener.open(url, timeout=10) as response:
+        raw = response.read(maximum + 1)
+    _need(len(raw) <= maximum, "quote_size")
+    rows = json.loads(raw)
+    _need(isinstance(rows, list), "quote_market")
+    raw_sha256 = sha256(raw)
+    collected = datetime.now(timezone.utc)
+    collected_at = collected.isoformat().replace("+00:00", "Z")
+    result = {}
+    for row in rows:
+        _need(isinstance(row, dict) and isinstance(row.get("symbol"), str), "quote_market")
+        pair = selected.get(row["symbol"])
+        if pair is None:
+            continue
+        _need(pair not in result, "quote_market")
+        bid, ask = _decimal(row["bidPrice"]), _decimal(row["askPrice"])
+        _need(0 < bid <= ask, "quote_market")
+        _need(type(row.get("time")) is int, "quote_exchange_time_required")
+        exchange_at = datetime.fromtimestamp(row["time"] / 1000, timezone.utc)
+        _need(0 <= (collected - exchange_at).total_seconds() <= 20, "quote_exchange_stale_or_future")
+        result[pair] = {"mark": (bid + ask) / 2, "source": url, "raw_sha256": raw_sha256,
+                        "observed_at": exchange_at.isoformat().replace("+00:00", "Z"),
+                        "collected_at": collected_at}
+    _need(len(result) == len(selected), "quote_market")
+    return result
 
 
 def _path(value):
@@ -1010,7 +1052,7 @@ class NativeSupervisor:
         def remember_cost_response(*row):
             nonlocal cost_buffer_bad
             if (len(row) != 4 or type(row[1]) is not bytes or not 0 < len(row[1]) <= 50000
-                    or len(cost_samples) >= 3):
+                    or len(cost_samples) >= COST_OBSERVATION_MAX_QUOTES):
                 cost_buffer_bad = True  # Entire optional batch waits; never truncate an ACKed source.
                 return
             cost_samples.append(row)
@@ -1041,9 +1083,15 @@ class NativeSupervisor:
             stage = "risk_control"
             # This sink only buffers the very same bounded raw HTTP response.
             # Cost filesystem I/O is deferred until AFTER the old gate is saved.
-            quotes = (public_quotes(record["pairs"], observation_sink=remember_cost_response)
-                      if quote_source is public_quotes
-                      else quote_source(record["pairs"]))
+            if quote_source is not public_quotes:
+                quotes = quote_source(record["pairs"])
+            elif record["mode"] == "LIVE" and len(record["pairs"]) > COST_OBSERVATION_MAX_QUOTES:
+                quotes = _live_market_batch(record["pairs"])
+                # The optional observer accepts at most three individual
+                # response bodies and never retained these larger scopes.
+                cost_buffer_bad = True
+            else:
+                quotes = public_quotes(record["pairs"], observation_sink=remember_cost_response)
             account_adapter=None
             if (record.get('mode')=='DRYRUN' and record.get('params_mode')=='OFFICIAL_SIDECAR'
                     and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
