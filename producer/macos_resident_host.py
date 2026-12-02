@@ -583,6 +583,18 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   atomic(work/(question+'.retry.json'),evidence)
   return dict(state='FINE_CANDIDATE_DEFERRED',**evidence)
 
+ @staticmethod
+ def fine_directory(work,question,receipt):
+  legacy=work/(question+'-'+receipt)
+  try:
+   legacy.lstat()
+  except OSError as error:
+   if error.errno not in (errno.ENOENT,errno.ENAMETOOLONG):raise
+   # Both identities still bind a stable retry directory. Keep the suffix
+   # short enough for futures members under the existing Mac archive.
+   return work/sha((question+receipt).encode('ascii'))
+  return legacy
+
  def tick_fine(self,prior,now):
   """Use the same frozen evaluator; publish only a complete, current public book."""
   if not self.fine_enabled:return None
@@ -621,7 +633,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    receipt_sha=exported['receipt_sha256']
    need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt_sha)),
         'fine_host_question_or_receipt')
-   directory=work/(question+'-'+receipt_sha)
+   directory=self.fine_directory(work,question,receipt_sha)
    marker=work/(question+'.json')
    if marker.exists():
     need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,'fine_host_marker')
@@ -657,7 +669,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   args,budget=self.arguments()
   need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
   work.mkdir(exist_ok=True)
-  args+=['--fine-export',question,'--fine-destination',str(work/(question+'-'+receipt))]
+  args+=['--fine-export',question,'--fine-destination',str(self.fine_directory(work,question,receipt))]
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
