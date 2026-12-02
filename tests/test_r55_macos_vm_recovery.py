@@ -268,6 +268,43 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
    self.assertNotEqual(compact,H.CoarseBlocks.fine_directory(work,question,'c'*64))
    self.assertLess(896+len(compact.name+'/futures/1000PEPE_USDT_USDT-8h-funding_rate.json'),1024)
 
+ def test_native_completion_once_advances_fine_retry_but_receiver_still_decides(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[
+    {'question_id':'2'*64,'receipt_sha256':'b'*64,'expr':'y','p':.02},
+  ]})
+  coarse=self.monitor()
+  sent=[]
+  def publish(folder,exported):
+   sent.append(exported['packet_sha256'])
+   if len(sent)<3:return dict(state='WAIT_EXISTING_FINE_CAMPAIGN')
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256='4'*64,receipt_sha256='b'*64)
+  coarse.fine_publish=publish
+  ready=self.fine_finished(coarse,coarse.tick_fine({},1000),1001)
+  waiting=coarse.tick_fine(ready,1002,('1'*64,))
+  self.assertIsNone(coarse.tick_fine(waiting,1003,('1'*64,)))
+  errored=dict(waiting,last_error='unexpected filesystem error')
+  self.assertIsNone(coarse.tick_fine(errored,1003,('2'*64,)))
+  self.assertEqual(len(sent),1)
+  again=coarse.tick_fine(waiting,1004,('2'*64,))
+  self.assertEqual(again['last_wait'],'WAIT_EXISTING_FINE_CAMPAIGN')
+  self.assertIsNone(coarse.tick_fine(again,1005,('2'*64,)))
+  done=coarse.tick_fine(again,1006,('3'*64,))
+  self.assertEqual(done['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(sent,['4'*64]*3)
+
+ def test_fine_retry_hints_require_bound_published_exit_and_settlement_time(self):
+  def slot(identity,stamp,phase='EXITED_PUBLISHED'):
+   return dict(phase=phase,request_sha256=identity,completion=dict(request_sha256=identity,finished_at=stamp))
+  state={'native_history':slot('1'*64,'1970-01-01T00:01:00Z'),
+         'native_history_2':slot('2'*64,'1970-01-01T00:01:16Z'),
+         'native_history_3':slot('3'*64,'1970-01-01T00:00:01Z','EXIT_PUBLISH_INTENT'),
+         'native_history_4':dict(slot('4'*64,'1970-01-01T00:00:01Z'),request_sha256='5'*64),
+         'native_paper':slot('6'*64,'1970-01-01T00:00:01Z')}
+  pit=SimpleNamespace(state=state)
+  self.assertEqual(H.PublicPIT.settled_exit_hints(pit,120),('1'*64,))
+  self.assertEqual(H.PublicPIT.settled_exit_hints(pit,121),('1'*64,'2'*64))
+
  def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
   config=self.bundle/'COARSE.json'
   spec=json.loads(config.read_bytes())

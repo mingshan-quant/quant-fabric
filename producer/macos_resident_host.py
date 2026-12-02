@@ -595,7 +595,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    return work/sha((question+receipt).encode('ascii'))
   return legacy
 
- def tick_fine(self,prior,now):
+ def tick_fine(self,prior,now,history_exits=()):
   """Use the same frozen evaluator; publish only a complete, current public book."""
   if not self.fine_enabled:return None
   if self.fine_publish is None:return dict(state='WAIT_FINE_RESIDENT')
@@ -626,7 +626,13 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    except (ValueError,KeyError,TypeError) as error:
     return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now)
    return dict(state='FINE_BOOK_READY',question=self.fine_question,exported=exported)
-  if now<prior.get('next_at',0) or not self.permitted():return None
+  previous_exits=prior.get('observed_history_exits',history_exits)
+  completed_since_wait=(prior.get('state')=='FINE_BOOK_READY'
+     and prior.get('last_wait')=='WAIT_EXISTING_FINE_CAMPAIGN'
+     and not prior.get('last_error')
+     and any(identity not in previous_exits for identity in history_exits))
+  if now<prior.get('next_at',0) and not completed_since_wait:return None
+  if not self.permitted():return None
   if prior.get('state')=='FINE_BOOK_READY':
    question=prior['question']
    exported=prior['exported']
@@ -650,7 +656,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
      # its campaign lock and terminal check still gate any later book.
      return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
-     return dict(prior,last_wait=reply['state'],next_at=now+self.interval)
+     return dict(prior,last_wait=reply['state'],next_at=now+self.interval,
+                 observed_history_exits=list(history_exits),last_error=None)
     receipt=dict(question=question,block_id=exported['block_id'],**reply)
     atomic(marker,receipt)
    if directory.exists():shutil.rmtree(directory)
@@ -696,6 +703,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
 
 
 BOOK_QUOTE_LEAD_SECONDS=3
+# Four observed native exits took up to 34.6 s to reach a durable DECIDED.
+# An exit only advances the retry hint. The receiver still checks the entire
+# previous campaign under its original write locks.
+FINE_EXIT_SETTLE_SECONDS=45
 
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
@@ -807,6 +818,22 @@ class PublicPIT:
 
  def screen_members_complete(self,statuses):
   return all(statuses.get(s,{}).get('state')=='ACQUIRED' for s in self.screen_feed['symbols'])
+
+ def settled_exit_hints(self,now):
+  hints=[]
+  for name,slot in self.state.items():
+   if (not re.fullmatch('native_history(?:_[1-9][0-9]*)?',name) or not isinstance(slot,dict)
+       or slot.get('phase')!='EXITED_PUBLISHED'):continue
+   completion=slot.get('completion',{})
+   if not isinstance(completion,dict):continue
+   identity=completion.get('request_sha256')
+   finished=completion.get('finished_at')
+   if (not isinstance(identity,str) or not re.fullmatch('[a-f0-9]{64}',identity)
+       or identity!=slot.get('request_sha256') or not isinstance(finished,str)):continue
+   try:stamp=datetime.fromisoformat(finished)
+   except ValueError:continue
+   if stamp.tzinfo is not None and now-stamp.timestamp()>=FINE_EXIT_SETTLE_SECONDS:hints.append(identity)
+  return tuple(sorted(set(hints)))
 
  def next_subset_screen(self,prior,old,now):
   # The acquisition frontier advances consecutively. A date at/below it is
@@ -1110,7 +1137,10 @@ class PublicPIT:
                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
    if coarse is not None:self.save(coarse_blocks=coarse)
    prior=self.state.get('pit_archive',{})
-   try:fine=self.coarse.tick_fine(prior.get('fine_delivery',{}),now)
+   waiting=prior.get('fine_delivery',{})
+   try:
+    hints=self.settled_exit_hints(now) if waiting.get('state')=='FINE_BOOK_READY' else ()
+    fine=self.coarse.tick_fine(waiting,now,hints)
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
     fine=dict(prior.get('fine_delivery',{}),last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
    if fine is not None:self.save(fine_delivery=fine)
