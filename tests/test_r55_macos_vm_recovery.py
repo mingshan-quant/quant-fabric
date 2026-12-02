@@ -168,6 +168,24 @@ with (state/'.lock').open('a') as lock:
   with patch.object(H,'HERE',self.home):
    return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120,record_started)
 
+ def test_coarse_host_passes_only_frozen_valid_alpha_rebalances(self):
+  path=self.bundle/'COARSE.json'
+  monitor=self.monitor()
+  self.assertNotIn('--alpha-rebalances',monitor.arguments()[0])
+  spec=H.strict_json(path.read_bytes())
+  spec['alpha_rebalances']=[1,4]
+  path.write_bytes(H.wire(spec))
+  self.policy['files']['COARSE.json']=H.sha(path.read_bytes())
+  args,_=self.monitor().arguments()
+  offset=args.index('--alpha-rebalances')
+  self.assertEqual(args[offset+1:offset+3],['1','4'])
+  for periods in ([1,1], [True,4], []):
+   spec['alpha_rebalances']=periods
+   path.write_bytes(H.wire(spec))
+   self.policy['files']['COARSE.json']=H.sha(path.read_bytes())
+   with self.subTest(periods=periods),self.assertRaisesRegex(ValueError,'coarse_alpha_rebalances'):
+    self.monitor().arguments()
+
  def fine_fixture(self):
   self.policy['fine_panel']=True
   funding=self.bundle/'FUNDING.json';funding.write_bytes(b'{}')
