@@ -389,9 +389,17 @@ def registered_observing_frame(hold,refresh,check):
     """Validate the distinct pre-POST phase against this Mini and Root precheck."""
     original=hold.get('original')
     hub=check['hub'];public=hub['public']
+    active=hold.get('entries_closed') is False
+    child=original.get('child') if isinstance(original,dict) else None
+    active_child=(isinstance(child,dict) and set(child)=={'invocation','main_pid','process_start_ticks'}
+                  and re.fullmatch('[0-9a-f]{32}',child.get('invocation',''))
+                  and type(child.get('main_pid')) is int and child['main_pid']>0
+                  and type(child.get('process_start_ticks')) is int and child['process_start_ticks']>0)
     if (not isinstance(original,dict) or hold.get('state')!='HUB_OBSERVING_READY_FOR_REGISTERED_MINI'
         or hold.get('parent_stopped') is not False or hold.get('start_fence_armed') is not False
-        or hold.get('entries_closed') is not True or hold.get('meta_sha256')!=hub['meta_sha256']
+        or hold.get('entries_closed') not in (True,False) or type(hold.get('entries_closed')) is not bool
+        or (active and (not active_child or original!=hub.get('observing_predecessor')))
+        or hold.get('meta_sha256')!=hub['meta_sha256']
         or hold.get('source_commit')!=public['source_commit']
         or hold.get('receiver_source_commit')!=public['api_loaded_source_required_later']
         or hold.get('old_run_id')!=public['old_run'] or original.get('run_id')!=public['old_run']
@@ -399,7 +407,8 @@ def registered_observing_frame(hold,refresh,check):
         or hold.get('rule_plan_sha256')!=refresh['registered_rule']['policy']['rule_probe']['plan_sha256']
         or not re.fullmatch('[0-9a-f]{32}',original.get('parent_invocation',''))
         or type(original.get('parent_pid')) is not int or original['parent_pid']<=0
-        or not isinstance(original.get('child'),dict) or not original['child'].get('generation')):
+        or not isinstance(original.get('child'),dict)
+        or (not active and not original['child'].get('generation'))):
         raise RuntimeError('REGISTERED_OBSERVING_PREDECESSOR_FRAME_CHANGED')
 
 

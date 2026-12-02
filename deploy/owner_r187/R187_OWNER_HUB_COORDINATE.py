@@ -554,7 +554,8 @@ def recover_failed_selected_hold(g):
 
 def require_original_fee_carrier(g,p0):
     fee=p0['original_fee_publication']
-    carrier=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+    name='COMMISSION_CANDIDATE.json' if p0.get('active_prehold_candidate') else 'COMMISSION_CURRENT.json'
+    carrier=g['read'](g['ROOT']/'live_sources'/name,maximum=50000)
     need(sha(carrier)==fee['sha256'],'CURRENT_HELD_FEE_CARRIER_CHANGED_INSPECT')
 
 
@@ -1216,11 +1217,15 @@ def publish_with_observing_parent(g,p0):
             original=observing_predecessor(g,p0)
             receiver=receiver_source(p0)
             p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
-            fee=g['current_execution_commission'](p0,publish=True,refresh=True)
+            active=p0.get('original_active_child') is not None
+            fee=g['current_execution_commission'](p0,publish=True,refresh=True,
+                                                   **({'candidate':True} if active else {}))
             # publish() acquired and released this exact lock. A competing old writer
             # between its return and reacquisition must be detected before READY.
-            with g['existing_lock'](g['ROOT']/'live_sources/COMMISSION_CURRENT.lock'):
+            lock='COMMISSION_CANDIDATE.lock' if active else 'COMMISSION_CURRENT.lock'
+            with g['existing_lock'](g['ROOT']/'live_sources'/lock):
                 p0['original_fee_publication']=fee
+                p0['active_prehold_candidate']=active
                 require_original_fee_current(g,p0)
                 now=datetime.now(timezone.utc)
                 expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
@@ -1229,7 +1234,7 @@ def publish_with_observing_parent(g,p0):
                 need(until-now>reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
                 frame={'state':'HUB_OBSERVING_READY_FOR_REGISTERED_MINI','source_commit':p0['m']['source_commit'],
                        'receiver_source_commit':receiver,'old_run_id':original['run_id'],'original':original,
-                       'entries_closed':True,'parent_stopped':False,'start_fence_armed':False,
+                       'entries_closed':not active,'parent_stopped':False,'start_fence_armed':False,
                        'rule_plan_sha256':p0['m']['expected_probe_plan_sha256'],
                        'meta_sha256':p0['before_post_meta_sha256'],'publication_until':until.isoformat(),
                        'current_execution_commission':fee}
@@ -1251,6 +1256,14 @@ def publish_with_observing_parent(g,p0):
                 # Intake proved timeliness before the hold. Recheck the exact archived
                 # carrier here; each later entry requires its own current Root quote.
                 require_original_fee_carrier(g,p0)
+                if active:
+                    # The original parent is held only after an exact receipt.
+                    # Capture a fresh runtime quote for the new source; the
+                    # signed candidate remains separately pinned for recovery.
+                    current=g['current_execution_commission'](p0,publish=True,refresh=True)
+                    actual=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+                    need(sha(actual)==current['sha256'] and current['cache_published'] is True,
+                         'CANDIDATE_RUNTIME_FEE_PUBLICATION_CHANGED_INSPECT')
         return finish_exact_publication(g,p0,packet)
 
 

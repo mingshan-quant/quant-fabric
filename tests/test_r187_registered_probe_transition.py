@@ -250,6 +250,57 @@ class ObservingPublication(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
                 self.mini.registered_observing_frame(dict(ready,**change),refresh,check)
 
+    def test_active_observer_stages_fee_without_locking_current_and_rechecks_before_hold(self):
+        import fcntl
+        from contextlib import contextmanager
+        self.p0['original_active_child']={'invocation':'7'*32,'main_pid':24,'process_start_ticks':77}
+        self.original['child']=dict(self.p0['original_active_child'])
+        self.lock.touch(mode=0o600)
+        staged_lock=self.cache/'COMMISSION_CANDIDATE.lock'
+        staged_lock.touch(mode=0o600)
+        staged=self.cache/'COMMISSION_CANDIDATE.json'
+        self.carrier.write_bytes(b'original active quote')
+        @contextmanager
+        def locks(path):
+            path.touch(exist_ok=True)
+            with path.open('rb') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                yield fd
+        def publish(p,*,publish,refresh,candidate=False):
+            if candidate:
+                self.assertEqual(self.carrier.read_bytes(),b'original active quote')
+                staged.write_bytes(b'new actual fixture quote')
+                self.trace.append('candidate fee')
+                return dict(self.fee,cache_published=True)
+            self.assertIn('hold',self.trace)
+            self.carrier.write_bytes(b'new active quote')
+            self.trace.append('runtime fee')
+            return dict(sha256=sha256(b'new active quote'),cache_published=True)
+        def receive(*a,**kw):
+            self.trace.append('read')
+            with self.lock.open('rb') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with staged_lock.open('rb') as fd:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            self.assertEqual(self.carrier.read_bytes(),b'original active quote')
+            return self.packet
+        self.g['existing_lock']=locks
+        self.g['current_execution_commission']=publish
+        self.hub.read_publication=receive
+        self.assertEqual(self.execute(),self.packet)
+        self.assertEqual(self.trace,['observe','candidate fee','read','receipt','observe','hold','runtime fee','finish'])
+        ready=json.loads(self.stream.getvalue())
+        self.assertIs(ready['entries_closed'],False)
+        check={'hub':{'meta_sha256':'d'*64,'observing_predecessor':self.original,
+                 'public':{'source_commit':'a'*40,'api_loaded_source_required_later':'b'*40,
+                           'old_run':'live-old','old_package_sha256':'1'*64}}}
+        refresh={'registered_rule':{'policy':{'rule_probe':{'plan_sha256':'c'*64}}}}
+        self.mini.registered_observing_frame(ready,refresh,check)
+        check['hub']['observing_predecessor']=dict(self.original,parent_pid=99)
+        with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
+            self.mini.registered_observing_frame(ready,refresh,check)
+
     def test_verified_receipt_survives_elapsed_fee_deadline_during_hold(self):
         from datetime import timedelta
         started=datetime.now(timezone.utc)
