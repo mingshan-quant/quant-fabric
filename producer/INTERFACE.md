@@ -4,7 +4,7 @@
 
 ## 运行与身份
 
-Mac mini复用Core单一队列、[loop](../core/producer/loop.py)与[runner](../core/runner/research_item.py)；Hub独立负责收件、行情、执行风控、对账及反馈，Hub不反连Mini。现役原生入口由[macOS宿主](macos_resident_host.py)管理容器内的[node_runtime_v1.py](node_runtime_v1.py)，运行根为`/qf/runtime`，研究身份为`research-01`。官方Freqtrade **2026.10 / linux/arm64**、解释器和镜像绑定见其`LOCAL_ENGINE`；源码清单、输入与实际加载绑定见[runtime_context_v1.py](runtime_context_v1.py)，不从旧安装声明推定现场状态。
+Mac mini复用Core单一队列、[loop](../core/producer/loop.py)与[runner](../core/runner/research_item.py)；Hub独立负责收件、行情、执行风控、对账及反馈，Hub不反连Mini。现役原生入口由[macOS宿主](macos_resident_host.py)管理容器内的[node_runtime_v1.py](node_runtime_v1.py)，运行根为`/qf/runtime`，研究身份为`research-01`。官方Freqtrade版本、平台、解释器与镜像绑定见其`LOCAL_ENGINES`，按实际`engine_image`取对应配置；源码清单、输入与实际加载绑定见[runtime_context_v1.py](runtime_context_v1.py)，不从旧安装声明推定现场状态。
 
 身份登记与运行签名键须匹配原`handoff/HANDOFF.json`公钥；私钥不随源码或策略包交给Hub。原任务、去重、lease/outbox、研究账、反馈游标、真实交易和失败原件按SOP保全。
 
