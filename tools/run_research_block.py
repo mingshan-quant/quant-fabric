@@ -7,6 +7,10 @@ Block = (generator, window, pool). Generators: "xs_grid" (research_batch.batch o
 and "alpha:<family>" (one template family), or an explicitly requested "grammar:<family>:<shard>"
 (one frozen slice of up to 100 expressions in the same alpha factory). A finite inclusive range such as
 "grammar:volume_price:0..2999" opens one page per declaration at a time through the same block journal.
+The six original grammar series retain their five-field vocabulary. order_flow and activity use
+the nine-field vocabulary. hl_volatility, hl_funding and hl_liquidity contain only expressions of
+those original economic families that read hl_range. These five optional series are disjoint from
+every original page and use the pinned kline archives for their additional fields.
 The optional, bounded grammar_pages.json checkpoint can be discarded. Its checked ledger prefix,
 research settings, grammar source and PIT fingerprints protect resume. Range summaries count observed
 scientific identities across recorded coordinate versions, while remaining counts materialized work.
@@ -123,6 +127,8 @@ SCHEMA = "QF_RESEARCH_BLOCK_RUN_V1"
 TOOL_SCHEMA = {"xs_grid": "QF_RESEARCH_BATCH_V2", "alpha": "QF_ALPHA_FACTORY_V1"}
 ALPHA, SEED, BUSY = 0.05, 1, 75
 GRAMMAR_SHARD_SIZE = 100
+HL_SERIES = {"hl_" + family: family for family in ("volatility", "funding", "liquidity")}
+EXTRA_SERIES = (*A.EXTRA_FAMILIES, *HL_SERIES)
 FACTORY = dict(rebalances=[24, 168], quantile=0.2, rho_max=0.7)
 CRITERION = dict(by_survivor="block_inside_global_by_set_alpha_0.05",
                  family_beats="block_family_null_beats_alpha_0.05")
@@ -153,22 +159,48 @@ def all_generators():
 
 def allocation_arm(generator):
     """A new page adds a block, not a new family with an unmeasured budget."""
-    return generator.rsplit(":", 1)[0] if generator.startswith("grammar:") else generator
+    if not generator.startswith("grammar:"):
+        return generator
+    series = generator.split(":")[1]
+    return "grammar:" + HL_SERIES.get(series, series)
+
+
+def grammar_options(series):
+    # Import only for grammar generators: old template-only bundles omit this module.
+    import alpha_grammar as grammar
+    if series in A.FAMILIES:
+        return series, {}
+    if series in A.EXTRA_FAMILIES:
+        return series, dict(fields=grammar.EXTENDED_FIELDS)
+    return HL_SERIES[series], dict(fields=grammar.EXTENDED_FIELDS, required_field="hl_range")
+
+
+def kline_extra_options(generator):
+    parts = generator.split(":")
+    if len(parts) == 3 and parts[0] == "grammar":
+        if parts[1] == "order_flow":
+            return {"extras": True}
+        if parts[1] == "activity":
+            return {"extra_columns": L.ACTIVITY_COLUMNS}
+        if parts[1] in HL_SERIES:
+            return {"extra_columns": L.RANGE_COLUMNS}
+    return {}
 
 
 def expressions(generator):
     if generator.startswith("grammar:"):
         match = re.fullmatch(r"grammar:([a-z_]+):(0|[1-9][0-9]*)", generator)
-        if not match or match[1] not in A.FAMILIES:
+        if not match or match[1] not in (*A.FAMILIES, *EXTRA_SERIES):
             raise ValueError("block_generator_unknown:" + generator)
         # Old installed bundles can still run the template families without this optional module.
         import alpha_grammar as grammar
-        family, page = match.groups()
-        total = grammar.count(family)
+        series, page = match.groups()
+        family, options = grammar_options(series)
+        total = grammar.count(family, **options)
         last = str((total - 1) // GRAMMAR_SHARD_SIZE)
         if not total or (len(page), page) > (len(last), last):
             raise ValueError("block_grammar_shard_exhausted:" + generator)
-        return grammar.shard(family, int(page), size=GRAMMAR_SHARD_SIZE)
+        return grammar.shard(family, int(page), size=GRAMMAR_SHARD_SIZE, **options)
     if generator not in all_generators():
         raise ValueError("block_generator_unknown:" + generator)
     return [a for a in A.enumerate_expressions() if "alpha:" + a.family == generator]
@@ -183,15 +215,16 @@ def grammar_ranges(generators):
             explicit.append(g)
             continue
         match = re.fullmatch(r"grammar:([a-z_]+):" + number + r"\.\." + number, g)
-        if not match or match[1] not in A.FAMILIES:
+        if not match or match[1] not in (*A.FAMILIES, *EXTRA_SERIES):
             raise ValueError("block_generator_unknown:" + g)
         import alpha_grammar as grammar
-        family, first, last = match.groups()
-        total = grammar.count(family)
+        series, first, last = match.groups()
+        family, options = grammar_options(series)
+        total = grammar.count(family, **options)
         limit = str((total - 1) // GRAMMAR_SHARD_SIZE)
         if not total or (len(first), first) > (len(last), last) or (len(last), last) > (len(limit), limit):
             raise ValueError("block_grammar_range_invalid:" + g)
-        ranges[g] = (family, int(first), int(last))
+        ranges[g] = (series, int(first), int(last))
     return explicit, ranges
 
 
@@ -240,7 +273,7 @@ def range_pages(state, ranges, build, lines, index, reserved, retries):
         observed.update(test_id for _, _, test_id, _ in records)
         key = _sha([declaration, source, retries, [b["block_id"] for b in seed]])
         inputs = _sha({ctx: check[0] for ctx, check in checks.items()})
-        preblocked = all(reason in {"UNCOVERED", "SYMBOLS", "POOL_BELOW_MIN_N"} for _, reason, _ in checks.values())
+        preblocked = all(reason in {"UNCOVERED", "SYMBOLS", "POOL_BELOW_MIN_N", "KLINE_EXTRAS"} for _, reason, _ in checks.values())
         cached = old.get(key, {})
         cursor = cached.get("next") if isinstance(cached, dict) else None
         if type(cursor) is not int or not first <= cursor <= last + 1:
@@ -263,6 +296,7 @@ def range_pages(state, ranges, build, lines, index, reserved, retries):
 
 def finish_ranges(state, pages, old, remaining, lines, dry_run):
     untried = {family_test_id(b["spec"]) for b in remaining}
+    latest = latest_of(lines)
     progress, more, available, parked = False, False, False, 0
     # Retain the active declarations and at most one inactive slot per known grammar
     # family. The look-aside cache is disposable; it never contributes an attempt.
@@ -273,7 +307,8 @@ def finish_ranges(state, pages, old, remaining, lines, dry_run):
     for key, page in pages.items():
         pos = page["next"]
         finished = page["group"] and all(family_test_id(b["spec"]) not in untried for b in page["group"])
-        blocked = bool(finished and page["preblocked"])
+        blocked = bool(finished and (page["preblocked"] or all(
+            latest.get(b["block_id"], {}).get("wait_reason") == "KLINE_EXTRAS" for b in page["group"])))
         if blocked:
             # inputs_of is checked before any expression runs. Every later page has
             # the exact same prerequisite, so keep the witnessed block until it changes.
@@ -470,32 +505,44 @@ def family_results(lines):
 
 def manifest_index(root):
     state = P.load_manifest(root)
-    tasks = {}
+    tasks, kline_archives = {}, {}
     for key, t in state["tasks"].items():
         if t["kind"] in P.KINDS:
             tasks.setdefault(t["symbol"], []).append(
                 (key, t["kind"], t["start_ms"], t["end_ms"], t["state"], (t.get("selected") or {}).get("sha256")))
-    return dict(symbols=set(state["symbols"]), tasks=tasks)
+            if t["kind"] == "klines" and t["state"] == "ACQUIRED":
+                kline_archives[key] = ((t.get("originals") or {}).get("archive") or {}).get("sha256")
+    return dict(symbols=set(state["symbols"]), tasks=tasks, kline_archives=kline_archives)
 
 
 def inputs_of(index, spec, reserved):
     """(fingerprint, WAIT reason or None, detail) from the manifest snapshot; no archive is read."""
     lo, hi = P.clock(spec["window"][0]) - spec["warmup_hours"] * HOUR, P.clock(spec["window"][1])
     rows, open_tasks = [], 0
+    extra_options = kline_extra_options(spec["generator"])
+    read_archive = extra_options.get("extras") or extra_options.get("extra_columns") == L.ACTIVITY_COLUMNS
+    missing_archives = []
     for sym in spec["pool"]:
         for key, kind, a, b, state, sha in index["tasks"].get(sym, ()):
             pad = 2 * DAY if kind == "fundingRate" else 0
             if a < hi + pad and b > lo - pad:
-                rows.append([key, state, sha])
+                row = [key, state, sha]
+                if read_archive and kind == "klines" and state == "ACQUIRED":
+                    archive = index["kline_archives"].get(key)
+                    row.append(archive)
+                    if archive is None:
+                        missing_archives.append(key)
+                rows.append(row)
                 open_tasks += state not in ("ACQUIRED", "MISSING") and a < hi and b > lo
     absent = sorted(set(spec["pool"]) - index["symbols"])
     reason = ("POOL_BELOW_MIN_N" if len(spec["pool"]) < max(spec["min_n"], 2) else
-              "SYMBOLS" if absent else "UNCOVERED" if open_tasks else None)
+              "SYMBOLS" if absent else "UNCOVERED" if open_tasks else "KLINE_EXTRAS" if missing_archives else None)
     fingerprint = dict(tasks=sorted(rows), absent=absent, reserved=sorted(reserved or ()))
     if "exact_settlement_index_sha256" in index:
         fingerprint["exact_settlement_index_sha256"] = index["exact_settlement_index_sha256"]
     return (_sha(fingerprint), reason,
-            dict(missing=absent, tasks_not_final=open_tasks))
+            dict(missing=absent, tasks_not_final=open_tasks,
+                 **({"missing_kline_archives": sorted(missing_archives)} if missing_archives else {})))
 
 
 def two_stage(spec, once):
@@ -531,9 +578,10 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
     if spec["generator"].startswith("grammar:") and _sha([a.expr for a in planned]) != spec["params"]["coordinates_sha256"]:
         raise ValueError("block_grammar_shard_coordinates_changed")
     ready, waiting = A.warmup_split(planned, warmup)
-    ms, opn, close, qvol, funding, cost_known, report = L.load(
+    extra_options = kline_extra_options(spec["generator"])
+    ms, opn, close, qvol, funding, cost_known, report, *extra = L.load(
         root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
-        reserved=reserved, exact_settlements=exact_settlements)
+        reserved=reserved, exact_settlements=exact_settlements, **extra_options)
     load = A._clean({k: v for k, v in report.items() if k != "uncovered"})    # the task list can be long
     load["uncovered_count"] = len(report["uncovered"])
     base = dict(load=load, window=spec["window"], expressions_planned=len(planned), wait_warmup=waiting)
@@ -545,7 +593,8 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
         ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
         rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
         min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"], draws=draws, seed=seed, alpha=ALPHA,
-        verified_settlement_marks=L.settlement_marks_verified(report), window=spec["window"], pool=report["kept"], attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
+        verified_settlement_marks=L.settlement_marks_verified(report), window=spec["window"], pool=report["kept"],
+        extras=extra[0] if extra_options else None, attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
     ids = out["effective_ids"]
     best = fam.get("best")
     return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
@@ -585,6 +634,10 @@ def run_block(root, spec, index, reserved, workers=1):
         return fp, "DONE", None, None, res
     except Exception as e:                                   # the attempt is recorded and the runner goes on
         text = (type(e).__name__ + ":" + str(e))[:2000]
+        if kline_extra_options(spec["generator"]) and isinstance(e, ValueError) and str(e).startswith(
+            ("panel_extras_values:", "panel_extras_contract:", "panel_extras_missing:")
+        ):
+            return fp, "WAIT", "KLINE_EXTRAS", None, dict(tool=dict(status="WAIT_KLINE_EXTRAS", detail=text))
         if isinstance(e, ValueError) and str(e).startswith("panel_reserved_window"):
             return fp, "WAIT", "RESERVED_WINDOW", None, dict(tool=dict(status="WAIT_RESERVED_WINDOW", detail=text))
         return fp, "ERROR", None, text, dict(tool=dict(status="ERROR", detail=text))

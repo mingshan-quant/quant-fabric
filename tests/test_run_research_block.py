@@ -22,7 +22,7 @@ from producer import pit_history as P  # noqa: E402
 import continuing_plan as C  # noqa: E402
 import research_allocation as RA  # noqa: E402
 import run_research_block as R  # noqa: E402
-from test_panel_from_pit import Fixture  # noqa: E402
+from test_panel_from_pit import Fixture, FlowFixture  # noqa: E402
 
 GRID = [("mom", 2, 0, 4, 1 / 3), ("rev", 2, 0, 4, 1 / 3)]
 P2, P3, PX = ["AAAUSDT", "BBBUSDT"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"], ["AAAUSDT", "NOPEUSDT"]
@@ -147,6 +147,150 @@ class Runner(unittest.TestCase):
             self.assertNotEqual(enum([page])[0]["block_id"], mixed[len(old)]["block_id"])
             with self.assertRaisesRegex(ValueError, "block_grammar_shard_coordinates_changed"):
                 R.run_alpha(self.root, frozen, self.reserved)
+
+    def test_extended_series_partition_without_moving_old_pages_or_ids(self):
+        import alpha_grammar as grammar
+
+        base, wide = grammar.grammar(), grammar.grammar(fields=grammar.EXTENDED_FIELDS)
+        expected = dict(order_flow=1847600, activity=2968587, hl_volatility=730121,
+                        hl_funding=210800, hl_liquidity=200736)
+        self.assertEqual(base.count() + sum(expected.values()), wide.count())
+        for family in R.A.FAMILIES:
+            for depth in range(4):
+                old = base.count(family, depth)
+                extra = wide.count(family, depth, required_field="hl_range")
+                self.assertEqual(old + extra, wide.count(family, depth))
+                self.assertEqual(extra > 0, "hl_" + family in expected and
+                                 wide.count(family, depth) > old)
+        for series, count in expected.items():
+            family, options = R.grammar_options(series)
+            self.assertEqual(grammar.count(family, **options), count)
+            last = (count - 1) // R.GRAMMAR_SHARD_SIZE
+            declaration = f"grammar:{series}:0..{last}"
+            self.assertEqual(R.grammar_ranges([declaration]), ([], {declaration: (series, 0, last)}))
+            for name in (f"grammar:{series}:{last + 1}", f"grammar:{series}:0..{last + 1}"):
+                with self.assertRaisesRegex(ValueError, "block_grammar"):
+                    R.grammar_ranges([name]) if ".." in name else R.expressions(name)
+            seen = set()
+            for idx in (0, last // 2, last):
+                page = R.expressions(f"grammar:{series}:{idx}")
+                self.assertEqual(len(page), min(100, count - 100 * idx))
+                for item in page:
+                    fields = R.A.fields_of(R.A.parse(item.expr))
+                    self.assertEqual(item.family, family)
+                    self.assertTrue(fields.difference(R.A.BASE_FIELDS))
+                    if series.startswith("hl_"):
+                        self.assertEqual(fields.difference(R.A.BASE_FIELDS), {"hl_range"})
+                    self.assertNotIn(item.expr, seen)
+                    seen.add(item.expr)
+            self.assertEqual(R.allocation_arm(declaration), "grammar:" + family)
+        with self.assertRaisesRegex(ValueError, "block_generator_unknown"):
+            R.expressions("grammar:hl_momentum:0")
+
+        # Captured on 0e3df32a: page 0, 3 and the tail of all six old families. This includes
+        # block, canonical expression sequence and per-expression IDs on the original contract.
+        window = ["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"]
+        snapshots = []
+        for family in R.A.FAMILIES:
+            pages = [f"grammar:{family}:{i}" for i in (0, 3, (base.count(family) - 1) // 100)]
+            blocks = R.enumerate_blocks(pages, *map(P.clock, window), [P2], fee_bps=15, capital=600,
+                                        min_n=2, draws=19, warmup=744)
+            for block in blocks:
+                spec = block["spec"]
+                ids = [R.A.alpha_id(a.expr, 24, .2, window, P2, 15, 600, 2) for a in R.expressions(spec["generator"])]
+                snapshots.append([block["block_id"], spec["params"]["coordinates_sha256"], R._sha(ids)])
+        self.assertEqual(R._sha(snapshots), "fcf82bcef586726444802fd71166d32003b3dabbe09d4ecb255c30e5e305ff73")
+
+    def test_extended_pages_use_the_archive_and_original_journal_once(self):
+        self.src = FlowFixture()
+        self.collect()
+        args = ("--end", "2025-01-01T00:00:00Z")
+        scopes = [f"grammar:{s}:0..0" for s in R.EXTRA_SERIES]
+        out = self.call(*args, generators=scopes)
+        self.assertEqual((out["done"], out["fdr"]["m"]), (5, 5))
+        rows = self.lines()
+        seen = set()
+        for row in rows:
+            res = json.loads(R.bound_receipt_bytes(self.state, row))
+            tool = res["output"]
+            qids = set(res["net_new_ids"])
+            self.assertTrue(qids and qids.isdisjoint(seen))
+            self.assertEqual(row["status"], "DONE")
+            self.assertEqual(tool["families"][0]["family"], R.allocation_arm(row["spec"]["generator"]).split(":")[1])
+            self.assertEqual(tool["counts"].get("wait_fields", 0), 0)
+            seen.update(qids)
+        # An explicit page and a range denote exactly the same test, also after losing the cursor.
+        (self.state / "grammar_pages.json").unlink()
+        replay = self.call(*args, generators=scopes + [s.split("..")[0] for s in scopes])
+        self.assertEqual((replay["run_this_call"], replay["fdr"]["m"]), (0, 5))
+        self.assertEqual((self.verify()["net_new_credited"], len(self.lines())), (len(seen), 5))
+
+    def test_extended_range_parks_bad_archives_and_retries_a_corrected_original(self):
+        self.src = FlowFixture(taker="-1")
+        self.collect()
+        scope = ["grammar:order_flow:0..18475"]
+        args = ("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1")
+        first = self.call(*args, generators=scope)
+        bad, = self.lines()
+        self.assertEqual((first["grammar_supply"]["parked_ranges"], first["exhausted"], first["fdr"]["m"]), (1, True, 0))
+        self.assertEqual((bad["wait_reason"], bad["counts"]["net_new_effective"]), ("KLINE_EXTRAS", 0))
+        self.assertIn("panel_extras_values", json.loads(R.bound_receipt_bytes(self.state, bad))["output"]["detail"])
+        self.assertEqual(self.call(*args, generators=scope)["run_this_call"], 0)
+        legacy = dict(bad["spec"], generator="grammar:funding:0")
+        before = R.inputs_of(R.manifest_index(self.root), legacy, {})[0]
+        # Neither activity nor hl_range reads taker volume. A broken unrelated column
+        # must not withhold their otherwise evaluable hypotheses.
+        hl, activity = R.enumerate_blocks(["grammar:hl_volatility:0", "grammar:activity:0"],
+                                          *map(P.clock, bad["spec"]["window"]), [P2], **KW, partial_quarters=True)
+        index = R.manifest_index(self.root)
+        for block in (hl, activity):
+            result = R.run_block(self.root, block["spec"], index, {})
+            self.assertEqual(result[1], "DONE")
+            self.assertTrue(result[4]["effective_ids"])
+        hl_fp = R.inputs_of(index, hl["spec"], {})[0]
+        activity_fp = R.inputs_of(index, activity["spec"], {})[0]
+
+        # Repair only the extra columns in the original archive. The selected OHLCV records
+        # are unchanged. Keep the same state, including the failed input and its CPU cost.
+        self.root, self.src = self.tmp / "corrected", FlowFixture()
+        P.initialize(self.root, "2024-12-29T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+        P.discover(self.root, requests=100, read=self.src.read)
+        self.collect()
+        index = R.manifest_index(self.root)
+        self.assertEqual(before, R.inputs_of(index, legacy, {})[0])
+        self.assertEqual(hl_fp, R.inputs_of(index, hl["spec"], {})[0])
+        self.assertNotEqual(activity_fp, R.inputs_of(index, activity["spec"], {})[0])
+        self.assertNotEqual(bad["input_fingerprint"], R.inputs_of(index, bad["spec"], {})[0])
+        repaired = self.call(*args, generators=scope)
+        good = self.lines()[-1]
+        self.assertEqual((repaired["run_this_call"], repaired["fdr"]["m"], good["status"]), (1, 1, "DONE"))
+        self.assertEqual(good["block_id"], bad["block_id"])
+        self.assertEqual(self.verify()["attempts"], 2)
+
+    def test_selected_high_low_and_activity_are_checked_before_float_rounding_in_window(self):
+        target = P.clock("2025-01-02T12:00:00Z")
+        def edit(symbol, stamp, row):
+            if symbol == "AAAUSDT" and stamp == target:
+                row[2], row[3] = "10.00000000000000000", "10.00000000000000001"
+            if symbol == "AAAUSDT" and stamp == target - R.HOUR:
+                row[8] = "1.00000000000000001"
+        self.src = FlowFixture(edit=edit)
+        self.collect()
+        # A bad row just outside the window has no effect. Activity checks the raw count,
+        # price-only does not. Reading the inverted price bar fails both contracts.
+        load = lambda end, cols: R.L.load(self.root, start="2025-01-02T00:00:00Z",
+                                          end=end, symbols=P2, extra_columns=cols)[-1]
+        prices = load("2025-01-02T12:00:00Z", R.L.RANGE_COLUMNS)
+        self.assertEqual(tuple(prices), R.L.RANGE_COLUMNS)
+        with self.assertRaisesRegex(ValueError, "panel_extras_contract:count_not_integer:AAAUSDT"):
+            load("2025-01-02T12:00:00Z", R.L.ACTIVITY_COLUMNS)
+        with self.assertRaisesRegex(ValueError, "panel_extras_contract:low_above_high:AAAUSDT"):
+            load("2025-01-02T13:00:00Z", R.L.RANGE_COLUMNS)
+        args = ("--start", "2025-01-02T00:00:00Z", "--end", "2025-01-04T00:00:00Z", "--max-blocks", "1")
+        refused = self.call(*args, generators=["grammar:hl_volatility:0..400"])
+        self.assertEqual((refused["grammar_supply"]["parked_ranges"], refused["fdr"]["m"]), (1, 0))
+        row, = self.lines()
+        self.assertEqual((row["wait_reason"], row["counts"]["net_new_effective"]), ("KLINE_EXTRAS", 0))
 
     def test_grammar_pages_use_original_journal_and_one_family_budget(self):
         self.collect()
