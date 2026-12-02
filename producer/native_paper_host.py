@@ -138,6 +138,14 @@ def selection_view(root, config_sha, active_checkpoint=None):
             if digest(body) != replay['sha256'] or len(body) != replay['bytes']:
                 raise ValueError('paper_return_replay')
             extras['generated_return_replay_sha256'] = replay['sha256']
+            predecessor = deployment.get('registered_predecessor')
+            if isinstance(predecessor, dict) and predecessor.get('handoff') == 'ACTIVE_CONFIRMED_V1':
+                if (set(predecessor) != {'handoff','checkpoint_id','prepared_sha256','manifest_sha256',
+                                         'receipt_sha256','expires_at','not_before'}
+                        or not all(isinstance(predecessor[k], str) and re.fullmatch('[a-f0-9]{64}', predecessor[k])
+                                   for k in ('checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256'))):
+                    raise ValueError('paper_active_predecessor_identity')
+                extras['active_handoff_predecessor'] = predecessor
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
         view = dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],**extras,
                     **({'rollover':True} if rollover else {}),
@@ -463,13 +471,28 @@ class Monitor:
                 view = self.selected_view()
                 if view is None or view['checkpoint_id'] == predecessor['checkpoint_id']:
                     return
-                need(view.get('rollover') and all(view[k] == predecessor[k]
-                     for k in ('selection_id','origin_trial_record_id'))
+                need(all(view[k] == predecessor[k] for k in ('selection_id','origin_trial_record_id'))
                      and view['package_sha256'] != predecessor['package_sha256'],
                      'paper_following_registration_changed')
-                previous = self.state.get(slot, {}).get('view') or predecessor
-                if expiry_at(view) <= max(expiry_at(predecessor), expiry_at(previous)):
-                    return
+                if predecessor.get('generated_return_replay_sha256'):
+                    binding = view.get('active_handoff_predecessor')
+                    if binding is None:
+                        return
+                    need(view.get('paper_engine') == predecessor.get('paper_engine') == '2026.11'
+                         and view.get('generated_return_replay_sha256') == predecessor['generated_return_replay_sha256']
+                         and binding.get('handoff') == 'ACTIVE_CONFIRMED_V1'
+                         and binding.get('checkpoint_id') == predecessor['checkpoint_id']
+                         and binding.get('prepared_sha256') == predecessor['prepared_sha256']
+                         and binding.get('manifest_sha256') == predecessor['package_sha256']
+                         and expiry_at(binding) == expiry_at(predecessor),
+                         'paper_active_predecessor_changed')
+                    if expiry_at(view) <= datetime.now(timezone.utc):
+                        return
+                else:
+                    need(view.get('rollover'), 'paper_following_registration_changed')
+                    previous = self.state.get(slot, {}).get('view') or predecessor
+                    if expiry_at(view) <= max(expiry_at(predecessor), expiry_at(previous)):
+                        return
             self.reconcile(slot, view)
         except (ValueError,OSError,KeyError,TypeError,IndexError,AttributeError,OverflowError,subprocess.TimeoutExpired) as exc:
             try:
@@ -568,7 +591,8 @@ class Monitor:
             self.observe_slot(following)
             return
         original = old.get('view') or {}
-        if old.get('observation') != 'EXACT_CUSTODY_RUNNING' or not original.get('rollover'):
+        if (old.get('observation') != 'EXACT_CUSTODY_RUNNING'
+                or not (original.get('rollover') or original.get('generated_return_replay_sha256'))):
             return
         self.observe_slot(following, predecessor=original)
 

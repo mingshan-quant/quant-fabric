@@ -415,6 +415,30 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.mon.selected_view(),selected)
         self.mon.refresh_original_log.assert_called_once_with(request)
 
+    def test_registered_successor_can_follow_active_paper_with_equal_expiry(self):
+        from unittest.mock import Mock
+        original=dict(self.view,paper_engine='2026.11',generated_return_replay_sha256='1'*64)
+        candidate=dict(original,checkpoint_id='4'*64,package_sha256='3'*64)
+        self.state['native_paper']={'observation':'EXACT_CUSTODY_RUNNING','phase':'RUNNING','view':original}
+        self.mon.selected_view=Mock(return_value=candidate)
+        self.mon.reconcile=Mock()
+        self.mon.observe()
+        self.mon.reconcile.assert_called_once_with('native_paper',None)
+        binding=dict(handoff='ACTIVE_CONFIRMED_V1',checkpoint_id=original['checkpoint_id'],
+            prepared_sha256=original['prepared_sha256'],manifest_sha256=original['package_sha256'],
+            expires_at=original['expires_at'])
+        candidate['active_handoff_predecessor']=dict(binding,manifest_sha256='5'*64)
+        self.mon.reconcile.reset_mock()
+        self.mon.observe()
+        self.mon.reconcile.assert_called_once_with('native_paper',None)
+        self.assertEqual(self.state['native_paper_following']['reason'],'paper_active_predecessor_changed')
+        candidate['active_handoff_predecessor']=binding
+        self.mon.reconcile.reset_mock()
+        self.mon.observe()
+        self.assertEqual(self.mon.reconcile.call_args_list,[
+            unittest.mock.call('native_paper',None),unittest.mock.call('native_paper_following',candidate)])
+        self.assertIs(self.state['native_paper']['view'],original)
+
     def test_current_log_read_is_bound_to_the_original_paper_and_stable_docker_identity(self):
         import gzip
         cid='1'*64;selector='2'*64;cfg='/papers/return1h-'+'3'*64+'/config.json'

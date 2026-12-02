@@ -148,6 +148,30 @@ class RegisteredPaper(unittest.TestCase):
                        state_root=self.state,run_id=self.run,account_policy=self.account,entry_sizing='VENUE_MINIMUM',
                        simulation_wallet='500',paper_engine='2026.11',generated_return_replay=self.replay)
 
+    def test_host_reads_active_predecessor_from_pinned_deployment(self):
+        original=H.selection_view(self.root,self.config_pin)
+        self.assertNotIn('active_handoff_predecessor',original)
+        predecessor=dict(handoff='ACTIVE_CONFIRMED_V1',checkpoint_id='1'*64,
+            prepared_sha256='2'*64,manifest_sha256='3'*64,receipt_sha256='4'*64,
+            expires_at=original['expires_at'],not_before='2026-12-01T22:52:05Z')
+        marker=json.loads(self.prepared.read_bytes())
+        meta=marker['publish_kwargs']['outbox_metadata']
+        deployment=self.root/meta['deployment_ref']['path']
+        raw=P.core.canonical(dict(json.loads(deployment.read_bytes()),registered_predecessor=predecessor))
+        deployment.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError,'paper_return_deployment'):
+            H.selection_view(self.root,self.config_pin)
+        meta['deployment_ref'].update(bytes=len(raw),sha256=P.core.digest(raw))
+        marker['body_sha256']=P.core.digest({k:v for k,v in marker.items() if k!='body_sha256'})
+        self.prepared.write_bytes(P.core.canonical(marker))
+        selection=self.root/'state/native_paper_selections'/(original['selection_id']+'.json')
+        saved=json.loads(selection.read_bytes())
+        saved['prepared_sha256']=P.core.file_hash(self.prepared)
+        selection.write_bytes(P.core.canonical(saved))
+        view=H.selection_view(self.root,self.config_pin)
+        self.assertEqual(view['active_handoff_predecessor'],predecessor)
+        self.assertEqual(view['package_sha256'],original['package_sha256'])
+
     def test_active_successor_actual_prepare_selects_only_candidate_quote_and_preserves_predecessor(self):
         """Real registration, renderer and quote reader; no risk authorization or signing."""
         import forward_paper_prepare as prepare
