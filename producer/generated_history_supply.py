@@ -323,13 +323,14 @@ def _coarse_panel_refill(root, originals):
 
 def refill(root):
     """Offer one READY item or report that a nonterminal scan page was saved."""
-    if not (os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1"
-            and os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"):
+    offline = os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1" or not (offline or history._host_mode()):
         return None
     pointer = paths._safe(root, REQUEST)
     if not pointer.is_file():
         return None
-    research._joint_once_loopback()
+    if offline:
+        research._joint_once_loopback()
     with pointer.open("rb") as stream:
         raw = stream.read(core.MAX_STATE + 1)
     if not 0 < len(raw) <= core.MAX_STATE:
@@ -340,6 +341,8 @@ def refill(root):
             request = json.loads(raw)
             if type(request) is dict and set(request) == {"coarse_panel"}:
                 return _coarse_panel_refill(root, request["coarse_panel"])
+            if not offline:
+                return None
             if set(request) in ({"allocation_source"}, {"allocation_source", "allocation_progress"}):
                 return _publish_next_allocation(root, request, request_sha, previous_scope=None)
             if set(request) == {"automatic_space"}:
