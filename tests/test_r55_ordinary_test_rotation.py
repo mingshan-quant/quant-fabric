@@ -520,6 +520,7 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual([x.args[0]for x in self.c.prepare.call_args_list],[ids[2],ids[0]])
         self.assertEqual(set(rejected),{ids[2],ids[1]})
     def test_temporarily_untradable_package_is_rechecked_through_prepare(self):
+        from datetime import timedelta
         from test_freqtrade_consumer import ConsumerTests, NOW
         fixture = ConsumerTests('test_defaults_no_sidecar_and_no_strategy_import')
         fixture.setUp()
@@ -533,7 +534,8 @@ class AutomaticTurnover(unittest.TestCase):
         with patch.object(self.T.urllib.request, 'urlopen') as request:
             request.return_value.__enter__.return_value.read.return_value = old_market
             self.assertIsNone(self.T._candidate(consumer, None, NOW, rejected))
-            self.assertEqual(rejected[digest], 'ContractError:native_rotation_market_not_trading')
+            self.assertEqual(rejected[digest], {
+                'reason': self.T.MARKET_NOT_TRADING, 'retry_at': int(NOW.timestamp()) + 300})
             self.assertEqual(rejected[other], rejected[digest])
             self.assertEqual(request.call_count, 1)
             self.assertFalse((consumer.directory / digest).exists())
@@ -544,7 +546,10 @@ class AutomaticTurnover(unittest.TestCase):
             # The real supervisor persists this map in the normal iteration receipt.
             rejected = json.loads(canonical(rejected))
             request.return_value.__enter__.return_value.read.return_value = live_market
-            selected = self.T._candidate(consumer, None, NOW, rejected)
+            self.assertIsNone(self.T._candidate(consumer, None, NOW + timedelta(seconds=299), rejected))
+            self.assertEqual(request.call_count, 1)
+            later = NOW + timedelta(seconds=300)
+            selected = self.T._candidate(consumer, None, later, rejected)
             self.assertIsNotNone(selected)
             self.assertEqual(selected['package_sha256'], digest)
             self.assertTrue((consumer.directory / digest / 'input/config.json').is_file())
@@ -553,8 +558,34 @@ class AutomaticTurnover(unittest.TestCase):
 
             previous = request.call_count
             rejected[digest] = 'ContractError:signature_invalid'
-            self.assertIsNone(self.T._candidate(consumer, None, NOW, rejected))
+            self.assertIsNone(self.T._candidate(consumer, None, later, rejected))
             self.assertEqual(request.call_count, previous)
+
+    def test_bad_shared_market_data_cannot_permanently_reject_candidates(self):
+        from test_freqtrade_consumer import ConsumerTests, NOW
+        fixture = ConsumerTests('test_defaults_no_sidecar_and_no_strategy_import')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        digests = {
+            fixture.intake.add(params=canonical({
+                'strategy_name': 'DiagnosticStrategy', 'params': {'buy': {'member': n}}}))[0]
+            for n in range(2)
+        }
+        malformed = (b'{"data":[]}', b'not-json', b'{"symbols":[{"symbol":"BNBUSDT"}]}')
+        with patch.object(self.T.urllib.request, 'urlopen') as request:
+            read = request.return_value.__enter__.return_value.read
+            for response in malformed:
+                with self.subTest(response=response):
+                    read.return_value = response
+                    rejected = {}
+                    with self.assertRaisesRegex(OSError, 'native_rotation_public_metadata_shape'):
+                        self.T._candidate(fixture.consumer, None, NOW, rejected)
+                    self.assertEqual(rejected, {})
+                    self.assertFalse(any((fixture.consumer.directory / d).exists() for d in digests))
+            read.return_value = b'{"symbols":[{"symbol":"BNBUSDT","status":"TRADING"}]}'
+            chosen = self.T._candidate(fixture.consumer, None, NOW, {})
+            self.assertIn(chosen['package_sha256'], digests)
+            self.assertEqual(request.call_count, len(malformed) + 1)
 
     def test_market_reopen_does_not_replace_live_admission(self):
         from executor.intake_v1 import unpack

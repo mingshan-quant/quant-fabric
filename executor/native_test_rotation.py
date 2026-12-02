@@ -26,6 +26,7 @@ from executor.live_first_entry_v1 import LiveEntryReceiptPending
 
 PENDING_LIVE_RECEIPT = 'AWAITING_PROTECTED_LIVE_ENTRY_RECEIPT'
 MARKET_NOT_TRADING = 'ContractError:native_rotation_market_not_trading'
+MARKET_RECHECK_SECONDS = 300
 
 
 def need(value, reason):
@@ -143,7 +144,12 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
     for digest in candidates:
         if digest in rejected:
             reason = rejected[digest]
-            if (reason != MARKET_NOT_TRADING
+            if type(reason) is dict:
+                retry_at = reason.get('retry_at')
+                if (reason.get('reason') != MARKET_NOT_TRADING or type(retry_at) is not int
+                        or now.timestamp() < retry_at):
+                    continue
+            elif (reason != MARKET_NOT_TRADING
                     and (not live or reason != PENDING_LIVE_RECEIPT
                          or not os.path.lexists(consumer.live_entry_receipt_path(digest)))):
                 continue
@@ -187,7 +193,9 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
         except LiveEntryReceiptPending:
             rejected[digest] = PENDING_LIVE_RECEIPT
         except (ContractError, ValueError, KeyError, TypeError) as error:
-            rejected[digest] = type(error).__name__ + ':' + str(error)[:120]
+            reason = type(error).__name__ + ':' + str(error)[:120]
+            rejected[digest] = (dict(reason=reason, retry_at=int(now.timestamp()) + MARKET_RECHECK_SECONDS)
+                                if reason == MARKET_NOT_TRADING else reason)
     return None
 
 
@@ -204,16 +212,26 @@ def _market_info():
     url = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
     with urllib.request.urlopen(url, timeout=5) as response:
         raw = response.read(8_000_001)
-    need(len(raw) <= 8_000_000, 'public_metadata_size')
-    return json.loads(raw)
+    # A bad shared observation defers the pass rather than rejecting its packages.
+    if len(raw) > 8_000_000:
+        raise OSError('native_rotation_public_metadata_size')
+    try:
+        symbols = json.loads(raw)['symbols']
+    except (ValueError, KeyError, TypeError) as error:
+        raise OSError('native_rotation_public_metadata_shape') from error
+    if (type(symbols) is not list or not symbols
+            or any(type(row) is not dict or type(row.get('symbol')) is not str
+                   or type(row.get('status')) is not str for row in symbols)):
+        raise OSError('native_rotation_public_metadata_shape')
+    return symbols
 
 
 def _market_possible(pairs, market_info):
     """Market eligibility only; the order planner checks actual funds/filters."""
-    info = market_info()
+    symbols = market_info()
     for pair in pairs:
         symbol = pair.split('/')[0] + pair.split('/')[1].split(':')[0]
-        markets = [s for s in info['symbols'] if s['symbol'] == symbol]
+        markets = [s for s in symbols if s['symbol'] == symbol]
         need(len(markets) == 1 and markets[0]['status'] == 'TRADING', 'market_not_trading')
 
 
