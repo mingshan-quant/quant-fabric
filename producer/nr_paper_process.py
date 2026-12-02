@@ -89,6 +89,20 @@ def _paper_minimum_opening(entry_sizing, simulation_wallet):
     return dict(entry_sizing=entry_sizing, simulation_wallet=str(simulation_wallet))
 
 
+def development_inputs(prepared, prepared_sha256):
+    """Use the original validated development graph rather than re-exporting it."""
+    from pack_new import _development_inputs
+
+    prepared = Path(prepared)
+    original = prepared.parent
+    _need(type(prepared_sha256) is str and re.fullmatch('[a-f0-9]{64}', prepared_sha256)
+          and original.name == 'development' and original.parent.name == 'freeze'
+          and prepared.name == prepared_sha256 + '.json'
+          and prepared == prepared.resolve(), 'development_request_pin')
+    request, files, evaluated, _ = _development_inputs(original.parent.parent, prepared_sha256)
+    return request, files, evaluated
+
+
 def check_paper_opening(public_config, scope):
     expected = _paper_minimum_opening(scope.get('entry_sizing'), scope.get('simulation_wallet'))
     actual = {k: public_config[k] for k in ('entry_sizing', 'simulation_wallet') if k in public_config}
@@ -240,12 +254,17 @@ def _generated_rule_public(prepared, replay, record, manifest, payload, policy, 
 
 
 def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, state_root, run_id, account_policy,
-          entry_sizing=None, simulation_wallet=None, paper_engine='2026.10', generated_return_replay=None):
+          entry_sizing=None, simulation_wallet=None, paper_engine='2026.10', generated_return_replay=None,
+          development=False):
     """Consume the exact PREPARED and unsigned bytes chosen externally. No latest lookup."""
     from executor.position_policy import RULE_PROBE, MINIMUM_ENTRY_SIZING, validate_policy
     engine = _engine(paper_engine)
     registered = generated_return_replay is not None
-    if registered:
+    if development:
+        _need(not registered and paper_engine == '2026.11' and entry_sizing == MINIMUM_ENTRY_SIZING
+              and type(account_policy) is dict and account_policy.get('algorithm') == 'VOL_STOP_SIGNAL_V1',
+              'development_policy')
+    elif registered:
         _need(paper_engine == '2026.11' and entry_sizing == MINIMUM_ENTRY_SIZING and isinstance(account_policy,dict)
               and account_policy.get('algorithm') == RULE_PROBE, 'return_policy')
     else:
@@ -263,14 +282,22 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
         _need(not state_root.is_relative_to(PAPER_SHARED_STATE), 'experiment_state_root')
         _need(type(manifest_sha256) is str and re.fullmatch('[0-9a-f]{64}', manifest_sha256)
               and run_id == paper_run_id(manifest_sha256, paper_engine), 'experiment_run_id')
-    _need(type(pairs) in (list, tuple) and len(pairs) == (4 if registered else 2) and len(set(pairs)) == len(pairs)
-          and all(re.fullmatch(r'[A-Z0-9]+/USDT:USDT', p) for p in pairs), 'return_pairs' if registered else 'two_pairs')
+    _need(type(pairs) in (list, tuple)
+          and (len(pairs) > 1 if development else len(pairs) == (4 if registered else 2))
+          and len(set(pairs)) == len(pairs)
+          and all(re.fullmatch(r'[A-Z0-9]+/USDT:USDT', p) for p in pairs),
+          'development_pairs' if development else 'return_pairs' if registered else 'two_pairs')
     pairs = list(pairs)
-    raw = _raw(prepared)
-    _need(prepared.name == 'PREPARED.json' and core.digest(raw) == prepared_sha256, 'prepared_pin')
-    record = json.loads(raw)
-    _need(record.pop('body_sha256') == core.digest(record) and record['schema_version'] == 1, 'prepared_body')
-    kw = record['publish_kwargs']
+    if development:
+        request, files, evaluated = development_inputs(prepared, prepared_sha256)
+        kw = dict(producer_id='research-01', package_version='development-'+prepared_sha256,
+                  strategy_class=request['strategy_class'], not_after=request['not_after'])
+    else:
+        raw = _raw(prepared)
+        _need(prepared.name == 'PREPARED.json' and core.digest(raw) == prepared_sha256, 'prepared_pin')
+        record = json.loads(raw)
+        _need(record.pop('body_sha256') == core.digest(record) and record['schema_version'] == 1, 'prepared_body')
+        kw = record['publish_kwargs']
     _need(type(manifest_raw) is bytes and 0 < len(manifest_raw) <= 32000, 'manifest_size')
     manifest = json.loads(manifest_raw)
     _need(core.canonical(manifest) == manifest_raw and core.digest(manifest_raw) == manifest_sha256
@@ -281,11 +308,17 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
           and set(manifest['files']) == set(FILES) and _time(manifest['expires_at']) <= _time(kw['not_after']),
           'unsigned_manifest')
     _window(manifest['generated_at'], manifest['expires_at'])
+    if development:
+        _need(evaluated.replace(microsecond=0) <= _time(manifest['generated_at']), 'development_package_clock')
 
     source_is_readonly = bool(os.statvfs(prepared).f_flag & os.ST_RDONLY)
 
     def member(name):
         _need(Path(name).name == name, 'frozen_member')
+        if development:
+            data = files[name]
+            _need({'bytes':len(data), 'sha256':core.digest(data)} == manifest['files'][name], 'manifest_file')
+            return data
         original = prepared.parent/name
         _need(not source_is_readonly or os.statvfs(original).f_flag & os.ST_RDONLY, 'readonly_member_mount')
         data = _raw(original)
@@ -305,7 +338,14 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
                   position_policy_sha256=policy_sha,
                   strategy_class=kw['strategy_class'], strategy_sha256=core.digest(payload['strategy.py']),
                   trading_mode='futures', margin_mode='isolated')
-    if registered:
+    if development:
+        cfg = json.loads(payload['config_fragment.json'])
+        _need(cfg == dict(pairs=pairs, timeframe='1h', trading_mode='futures', margin_mode='isolated',
+                          leverage_max='EXCHANGE') and json.loads(payload['params.json']) == {},
+              'development_pair_or_config')
+        public.update(paper_development_request=prepared_sha256, timeframe=cfg['timeframe'],
+                      execution_commission_read=None)
+    elif registered:
         public.update(_generated_rule_public(prepared,generated_return_replay,record,manifest,payload,account_policy,pairs))
     else:
         public.update(_forecast_public(kw,manifest,payload,member,paper_engine,pairs))
@@ -352,6 +392,10 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     _need(core.digest(raw) == package_sha256 and core.digest(public) == record['public_config_sha256']
           and record['expires_at'] == manifest['expires_at'] and record['generated_at'] == manifest['generated_at']
           and record['strategy_class'] == manifest['strategy_class'], 'stage_source')
+    if 'paper_development_request' in config:
+        _need(config['paper_development_request'] == prepared_sha256
+              and manifest['package_version'] == 'development-'+prepared_sha256
+              and config['engine'] == '2026.11', 'stage_development_request')
     if allow_expired:
         _need(_time(record['generated_at']) <= datetime.now(timezone.utc), 'expired_or_future')
     else:
@@ -381,23 +425,29 @@ def load_staged(receipt):
           and not (folder/'unused-user-data').exists(), 'unexpected_strategy_module')
     strategy = StrategyResolver.load_strategy(dict(strategy=receipt['strategy_class'], strategy_path=str(folder/'strategies'),
         user_data_dir=folder/'unused-user-data', dry_run=True, runmode=RunMode.DRY_RUN,
-        stake_currency='USDT', stake_amount='unlimited', timeframe=public['timeframe'], trading_mode=TradingMode.FUTURES))
+        stake_currency='USDT', stake_amount='unlimited', timeframe=public['timeframe'], trading_mode=TradingMode.FUTURES,
+        **({'exchange':{'pair_whitelist':public['pairs']}} if 'paper_development_request' in public else {})))
     loaded_strategy_source(public, strategy, input_root=folder)
     _need(strategy.timeframe == public['timeframe'], 'loaded_timeframe')
     if 'paper_rule' in public:
         _need(sorted(strategy._pairs) == public['paper_rule']['registered_rule']['pairs'], 'loaded_rule_pairs')
-    else:
+    elif 'paper_development_request' not in public:
         _need({p:m['export_sha256'] for p,m in strategy.model_exports.items()} == public['model_export_sha256'], 'loaded_exports')
     core.exclusive(folder/'loaded.json', core.canonical(_loaded_fields(receipt, public)))
     return strategy
 
 
 def _loaded_fields(receipt, public):
+    if 'paper_development_request' in public:
+        source = {'paper_development_request':public['paper_development_request']}
+    elif 'paper_rule' in public:
+        source = {'paper_rule':public['paper_rule']}
+    else:
+        source = {'model_export_sha256':public['model_export_sha256']}
     return dict(state='RESOLVER_LOADED', run_id=receipt['run_id'], package_sha256=receipt['package_sha256'],
                     prepared_sha256=receipt['prepared_sha256'], public_config_sha256=receipt['public_config_sha256'],
                     expires_at=receipt['expires_at'], strategy_sha256=public['strategy_sha256'],
-                    engine=public['engine'], **({'paper_rule':public['paper_rule']} if 'paper_rule' in public
-                                              else {'model_export_sha256':public['model_export_sha256']}))
+                    engine=public['engine'], **source)
 
 
 def read_loaded(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256):
@@ -417,13 +467,18 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet, paper_commi
     folder, public = _check_stage(receipt)
     _need(core.digest(account_policy) == public.get('position_policy_sha256'), 'worker_position_policy')
     state = folder.parent/'state'
+    development = 'paper_development_request' in public
+    if development:
+        _need(account_policy['algorithm'] == 'VOL_STOP_SIGNAL_V1' and paper_commission is None,
+              'worker_development_policy_or_fee')
+        check_paper_opening(public, _paper_minimum_opening(public['entry_sizing'], simulation_wallet))
     if paper_commission is not None:
         from producer.nr_paper_fees import check_spec
         check_spec(paper_commission, public, folder.parent.parent)
     from executor.position_policy import RULE_PROBE
     if 'paper_rule' in public:
         _need(account_policy['algorithm'] == RULE_PROBE and paper_commission is not None, 'worker_rule_policy_or_fee')
-    else:
+    elif not development:
         _need(account_policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' and account_policy['horizon_minutes'] == 60
               and (paper_commission is not None or len(set(public['fee_rates'].values())) == 1), 'worker_policy_or_fee')
     _need(state.resolve() == state, 'worker_state_path')
@@ -435,7 +490,7 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet, paper_commi
                # The ordinary worker must reach its guarded process callback.
                # EntryGuard keeps entries closed until Root's observation.
                initial_state='running')
-    if paper_commission is None:
+    if paper_commission is None and not development:
         cfg['fee'] = float(public['fee_rates'][public['pairs'][0]])
     cfg['exchange']['enable_ws'] = False
     cfg['order_types']['emergency_exit'] = 'market'  # Official 2026.10 resolved default.
