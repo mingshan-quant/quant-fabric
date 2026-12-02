@@ -96,7 +96,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
             return H.native_prepare_forward_paper(self.root,signer=key)
         delivery = self.root/'outbox'/(package+'.queued')
         with ExitStack() as ctx:
-            ctx.enter_context(patch('forward_paper_prepare.prepare',return_value=prepared))
+            prepare_fn = ctx.enter_context(patch('forward_paper_prepare.prepare',return_value=prepared))
             ready = ctx.enter_context(patch.object(H,'_native_shadow_ready',return_value=None))
             import consume_feedback as feedback
             import generated_return_replay as replay
@@ -269,6 +269,45 @@ class GeneratedReturnPrepare(unittest.TestCase):
             negative_parent = H._registered_return_generation(self.root,selection_id,key,after)
             self.assertEqual(negative_parent,dict(parent,receipt_sha256=S.digest(raw)))
             self.assertEqual(S.load(selected_path),selected)
+
+            # Feed the actual coordinator a distinct same-rule successor. The
+            # model/paper input remains a fixture, but selection, signing,
+            # outbox and recovery use the existing real publisher path.
+            delivery.write_bytes(receipt_raw)
+            successor_ck='c'*64
+            successor_dir=self.root/('freeze/forward/return-'+successor_ck)
+            successor_deploy=successor_dir/'deployment.json'
+            S.atomic(successor_deploy,{'generated_return_replay_ref':replay_ref,
+                                       'registered_predecessor':active})
+            successor_kw=dict(kw,package_id='research-01-forward-'+successor_ck[:32],
+                outbox_metadata=dict(kw['outbox_metadata'],checkpoint_id=successor_ck,
+                    deployment_ref={'path':str(successor_deploy.relative_to(self.root)),
+                                    'sha256':S.file_hash(successor_deploy)}))
+            successor_body=dict(schema_version=1,publish_kwargs={k:v for k,v in successor_kw.items() if k!='files'})
+            S.atomic(successor_dir/'PREPARED.json',dict(successor_body,body_sha256=S.digest(successor_body)))
+            successor=dict(state='PREPARED_UNSIGNED',missing=[],publish_kwargs=successor_kw)
+            prepare_fn.return_value=successor
+            calls_before_successor=key.calls
+            S.atomic(self.root/'config/forward_prepare.json',dict(self.inputs,paper_engine='2026.11',candidate_fee_stage=True))
+            ready.side_effect=None;ready.return_value=None
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertEqual(prepare_fn.call_args.kwargs['_return_predecessor'],active)
+            successor_package=successor_kw['package_id']
+            successor_pending=self.root/'freeze/forward_signing'/(successor_package+'.json')
+            successor_digest=S.digest(S.load(successor_pending)['unsigned_manifest'])
+            ready.return_value=dict(run_id=paper_run_id(successor_digest,'2026.11'),public_config_sha256='d'*64)
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_QUEUED')
+            successor_delivery=self.root/'outbox'/(successor_package+'.queued')
+            self.assertEqual(S.load(selected_path)['checkpoint_id'],successor_ck)
+            self.assertEqual(key.calls,calls_before_successor+1)
+            S.atomic(successor_delivery,dict(S.load(successor_delivery),status='UNKNOWN',
+                                             native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            saved=successor_delivery.read_bytes()
+            successor['state']='PREPARED_SIGNED_RECOVERY'
+            ready.side_effect=AssertionError('unknown delivery must recover the signed original')
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_UNKNOWN')
+            self.assertEqual(successor_delivery.read_bytes(),saved)
+            self.assertEqual(key.calls,calls_before_successor+1)
 
     def test_active_predecessor_has_distinct_identity_and_keeps_the_old_expiry(self):
         from generated_return_package import checkpoint_id, _predecessor_fee_not_before
