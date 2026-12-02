@@ -37,6 +37,10 @@ R1314_TRAINER_OBSERVATION = {
     'observer': 'ed3603830730e4aa3151935f10e00650e783241abd1820d5dc77d46ffc01cefa',
 }
 HOLDOUT = 'FROZEN_HOLDOUT_MINIMUM_V1'
+DEVELOPMENT = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+EVALUATED_MINIMUM = (HOLDOUT, DEVELOPMENT)
+DEVELOPMENT_FREEZE = 'qf.live.development-freeze.v1'
+DEVELOPMENT_DIAGNOSTIC_MAX = 4_000_000
 PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
 RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
 HISTORICAL_FREEZE = 'qf.live.historical-holdout-freeze.v1'
@@ -45,6 +49,7 @@ _LEGACY_HOLDOUT_ENGINE = '2026.10'
 _COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
 _COST_BASES = {'commission': 'QUOTE_COMMISSION_PER_FILL', 'funding': 'SIGNED_SETTLEMENT',
                'slippage': 'DEBIT_OUTSIDE_REFERENCE_GROSS', 'unfilled': 'COST_ON_ALL_ELIGIBLE_UNFILLED'}
+_DEVELOPMENT_COST_BASES = dict(_COST_BASES, slippage='TO_MEASURE_LIVE', unfilled='TO_MEASURE_LIVE')
 _LOOKAHEAD_COLUMNS = ['filename', 'strategy', 'has_bias', 'total_signals',
                       'biased_entry_signals', 'biased_exit_signals', 'biased_indicators']
 
@@ -77,18 +82,20 @@ def _holdout_freeze(freeze_raw):
     freeze = strict_json(freeze_raw)
     fields = {'schema', 'candidate_sha256', 'cost_model_sha256', 'preregistered_at', 'start', 'end',
               'training_cutoff'}
-    _need(type(freeze) is dict and freeze.get('schema') in (_FORWARD_FREEZE, HISTORICAL_FREEZE),
+    _need(type(freeze) is dict and freeze.get('schema') in (_FORWARD_FREEZE, HISTORICAL_FREEZE, DEVELOPMENT_FREEZE),
           'live_holdout_freeze_binding')
-    historical = freeze['schema'] == HISTORICAL_FREEZE
-    if historical:
+    development = freeze['schema'] == DEVELOPMENT_FREEZE
+    archived = development or freeze['schema'] == HISTORICAL_FREEZE
+    if archived:
         fields.add('history_sha256')
-    if 'engine' in freeze:
+    if development or 'engine' in freeze:
         fields.add('engine')
     _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
           and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
-          and (not historical or _digest(freeze['history_sha256'])), 'live_holdout_freeze_binding')
+          and (not archived or _digest(freeze['history_sha256']))
+          and (not development or freeze['engine'] == '2026.11'), 'live_holdout_freeze_binding')
     start, end, registered = (utc(freeze[key]) for key in ('start', 'end', 'preregistered_at'))
-    _need(start < end and (end <= registered if historical else registered <= start),
+    _need(start < end and (end <= registered if archived else registered <= start),
           'live_holdout_window_binding')
     if freeze['training_cutoff'] != 'NOT_APPLICABLE':
         _need(utc(freeze['training_cutoff']) <= min(start, registered), 'live_holdout_model_freeze')
@@ -97,21 +104,26 @@ def _holdout_freeze(freeze_raw):
 
 def _holdout_model(freeze, model_raw):
     model = strict_json(model_raw)
+    development = freeze['schema'] == DEVELOPMENT_FREEZE
+    schema = 'qf.live.development-cost-model.v1' if development else 'qf.live.holdout-cost-model.v1'
+    coverage = _DEVELOPMENT_COST_BASES if development else _COST_BASES
     _need(sha256(model_raw) == freeze['cost_model_sha256'] and type(model) is dict
           and set(model) == {'schema', 'evaluator_sha256', 'commission_multiplier', 'coverage'}
-          and model['schema'] == 'qf.live.holdout-cost-model.v1'
+          and model['schema'] == schema
           and _digest(model['evaluator_sha256'])
           and type(model['commission_multiplier']) is int and model['commission_multiplier'] == 2
-          and model['coverage'] == _COST_BASES, 'live_holdout_cost_model_binding')
+          and model['coverage'] == coverage, 'live_holdout_cost_model_binding')
     return model
 
 
-def holdout_registration(freeze_raw, source, now, *, model_raw):
+def holdout_registration(freeze_raw, source, now, *, model_raw, kind=HOLDOUT):
     """Bind exact freeze bytes to the existing trusted publisher's clock."""
     freeze = _holdout_freeze(freeze_raw)
+    _need(kind in EVALUATED_MINIMUM and (kind == DEVELOPMENT) == (freeze['schema'] == DEVELOPMENT_FREEZE),
+          'live_minimum_evidence_scope')
     _holdout_model(freeze, model_raw)
     _need(utc(freeze['preregistered_at']) <= now
-          and (freeze['schema'] == HISTORICAL_FREEZE or now < utc(freeze['start'])),
+          and (freeze['schema'] in (HISTORICAL_FREEZE, DEVELOPMENT_FREEZE) or now < utc(freeze['start'])),
           'live_holdout_registration_window')
     _need(type(source) is str and re.fullmatch('[0-9a-f]{40}', source),
           'live_holdout_registration_source')
@@ -120,7 +132,7 @@ def holdout_registration(freeze_raw, source, now, *, model_raw):
                       'publisher_source_commit': source})
 
 
-def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw):
+def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw, kind=HOLDOUT):
     registration = strict_json(registration_raw)
     _need(type(registration) is dict and set(registration) == {
           'schema', 'freeze_sha256', 'observed_at', 'publisher_source_commit'},
@@ -128,7 +140,7 @@ def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw)
     observed = utc(registration['observed_at'])
     _need(observed <= now
           and holdout_registration(freeze_raw, registration['publisher_source_commit'], observed,
-                                   model_raw=model_raw) == registration_raw,
+                                   model_raw=model_raw, kind=kind) == registration_raw,
           'live_holdout_registration_binding')
     return observed
 
@@ -146,12 +158,15 @@ def _historical_exposure(freeze_raw, freeze, registration_raw, registered, evalu
     _need(registered < utc(proof['first_exposure_at']) <= evaluated, 'live_holdout_exposure_order')
 
 
-def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine):
+def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine, *, development_pairs=None):
     """Check the retained tool artifacts after independent custody and binding."""
-    diagnostics = strict_json(diagnostics_raw, limit=1_000_000)
+    development = development_pairs is not None
+    limit = DEVELOPMENT_DIAGNOSTIC_MAX if development else 1_000_000
+    diagnostics = strict_json(diagnostics_raw, limit=limit)
+    schema = 'qf.live.development-diagnostics.v1' if development else 'qf.live.holdout-diagnostics.v1'
     _need(type(diagnostics) is dict and set(diagnostics) == {
         'schema', 'freeze_sha256', 'strategy', 'engine', 'lookahead', 'recursive'}
-        and diagnostics['schema'] == 'qf.live.holdout-diagnostics.v1'
+        and diagnostics['schema'] == schema
         and diagnostics['freeze_sha256'] == sha256(freeze_raw)
         and diagnostics['strategy'] == strategy and diagnostics['engine'] == engine,
         'live_holdout_diagnostic_binding')
@@ -170,6 +185,20 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine):
               and row['biased_indicators'] == '', 'live_holdout_lookahead_not_passed')
     except csv.Error as exc:
         raise ContractError('live_holdout_lookahead_not_passed') from exc
+    if development:
+        _need(type(recursive) is dict and development_pairs
+              and set(recursive) == set(development_pairs), 'live_development_recursive_pairs')
+        for pair, result in recursive.items():
+            output = _recursive_output(result)
+            marker = f'Using pair {pair} only for recursive analysis. Replacing whitelist.'
+            reports = [line.rsplit(' - ', 1)[-1] for line in output.splitlines()
+                       if 'only for recursive analysis. Replacing whitelist.' in line]
+            _need(reports == [marker], 'live_development_recursive_pair_binding')
+    else:
+        _recursive_output(recursive)
+
+
+def _recursive_output(recursive):
     _need(type(recursive) is dict and set(recursive) == {'exit_code', 'stdout', 'stderr'}
           and type(recursive['exit_code']) is int and recursive['exit_code'] == 0
           and type(recursive['stdout']) is str and type(recursive['stderr']) is str,
@@ -179,35 +208,44 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine):
           and 'No lookahead bias on indicators found.' in output
           and 'Recursive Analysis' not in output and '=> found lookahead in indicator' not in output,
           'live_holdout_recursive_not_passed')
+    return output
 
 
 def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, model_raw,
-                              diagnostics_raw, files, now, *, strategy, exposure_raw=None):
+                              diagnostics_raw, files, now, *, strategy, exposure_raw=None, kind=HOLDOUT):
     freeze = _holdout_freeze(freeze_raw)
+    development = kind == DEVELOPMENT
     _need(freeze['candidate_sha256'] == holdout_candidate_sha256(files), 'live_holdout_freeze_binding')
     engine = freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)
     evidence = json.loads(files['evidence.json'])
     _need(evidence.get('freqtrade_version') == engine, 'live_holdout_engine_binding')
-    registered = verify_holdout_registration(freeze_raw, registration_raw, now, model_raw=model_raw)
+    registered = verify_holdout_registration(freeze_raw, registration_raw, now, model_raw=model_raw, kind=kind)
     model = _holdout_model(freeze, model_raw)
     evaluation = strict_json(evaluation_raw)
     native = strict_json(native_evaluation_raw, limit=1_000_000)
     historical = freeze['schema'] == HISTORICAL_FREEZE
     evaluation_fields = {'schema', 'freeze_sha256', 'evaluated_at', 'raw_evaluation_sha256',
                          'diagnostics_sha256', 'lookahead', 'recursive'}
+    schema = 'qf.live.development-evaluation.v1' if development else 'qf.live.holdout-evaluation.v2'
     _need(type(evaluation) is dict and set(evaluation) == (
           evaluation_fields | {'exposure_sha256'} if historical else evaluation_fields)
-          and evaluation['schema'] == 'qf.live.holdout-evaluation.v2'
+          and evaluation['schema'] == schema
           and evaluation['freeze_sha256'] == sha256(freeze_raw)
           and evaluation['raw_evaluation_sha256'] == sha256(native_evaluation_raw)
           and evaluation['diagnostics_sha256'] == sha256(diagnostics_raw)
           and evaluation['lookahead'] == evaluation['recursive'] == 'PASS', 'live_holdout_evaluation_binding')
     native_fields = {'schema', 'freeze_sha256', 'cost_model_sha256', 'evaluator_sha256',
-                     'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
+                     'gross_usdt', 'commission_usdt', 'funding_usdt'}
+    if not development:
+        native_fields.update(('slippage_usdt', 'unfilled_usdt'))
     if 'engine' in freeze:
         native_fields.add('engine')
-    _need(type(native) is dict and set(native) == (native_fields | {'history_sha256'} if historical else native_fields)
-          and native['schema'] == ('qf.live.holdout-cost-result.v2' if historical else 'qf.live.holdout-cost-result.v1')
+    if historical or development:
+        native_fields.add('history_sha256')
+    schema = ('qf.live.development-cost-result.v1' if development else
+              'qf.live.holdout-cost-result.v2' if historical else 'qf.live.holdout-cost-result.v1')
+    _need(type(native) is dict and set(native) == native_fields
+          and native['schema'] == schema
           and native['freeze_sha256'] == evaluation['freeze_sha256']
           and native['cost_model_sha256'] == freeze['cost_model_sha256']
           and native['evaluator_sha256'] == model['evaluator_sha256']
@@ -221,6 +259,9 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
         # The v1 declaration binds these bytes, but cannot attest their first read.
         raise ContractError('live_holdout_first_exposure_needs_independent_evidence')
     _need(exposure_raw is None, 'live_holdout_exposure_binding')
+    if development:
+        _need(registered <= evaluated and native['history_sha256'] == freeze['history_sha256'],
+              'live_development_evaluation_scope')
     # Known native frozen fits carry their training cutoff in the candidate.
     # Other strategies still require an independently frozen input assertion.
     try:
@@ -234,7 +275,9 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
             _need(training_cutoff == utc(freeze['training_cutoff']), 'live_holdout_model_freeze')
     except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
         raise ContractError('live_holdout_model_freeze') from exc
-    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine)
+    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine,
+                         development_pairs=strict_json(files['config_fragment.json'])['pairs']
+                         if development else None)
 
     def cost(name, *, signed=False):
         value = native[name]
@@ -245,10 +288,15 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
     with localcontext() as decimal:
         decimal.prec = 60
         net = (cost('gross_usdt', signed=True) - model['commission_multiplier'] * cost('commission_usdt')
-               + cost('funding_usdt', signed=True) - cost('slippage_usdt') - cost('unfilled_usdt'))
+               + cost('funding_usdt', signed=True))
+        if not development:
+            net -= cost('slippage_usdt') + cost('unfilled_usdt')
     _need(net > 0, 'live_holdout_net_not_positive')
     decision = {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
-                'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'), 'costs': _COSTS}
+                'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'),
+                'costs': _COSTS[:2] if development else _COSTS}
+    if development:
+        decision.update(economic_qualification='NOT_GRANTED', costs_to_measure=_COSTS[2:])
     return decision
 
 
@@ -443,15 +491,19 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
         _need(kind == PROBE and receipt['original_sha256'] == pins['plan_sha256']
               and sha256(files['strategy.py']) == pins['strategy_sha256'], 'live_rule_probe_plan_binding')
     decision = receipt['decision']
-    if kind == HOLDOUT:
-        _need(evidence.get('qualification') != PROBE
-              and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
+    if kind in EVALUATED_MINIMUM:
+        label = evidence.get('qualification')
+        scope_matches = (label == DEVELOPMENT and evidence.get('formal_qualification') == 'NOT_GRANTED'
+                         and record.get('freqtrade_version_required') == '2026.11'
+                         and record['account_gate_scope'].get('freqtrade_version_required') == '2026.11'
+                         if kind == DEVELOPMENT else label not in (PROBE, DEVELOPMENT))
+        _need(scope_matches and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
               'live_first_entry_holdout_unqualified')
         _need(holdout is not None, 'live_holdout_original_missing')
         originals, exposure_raw = holdout
         _need(sha256(originals[1]) == receipt['original_sha256'], 'live_holdout_original_missing')
         _need(decision == verified_holdout_decision(*originals, files, now, strategy=record['strategy_class'],
-                                                    exposure_raw=exposure_raw),
+                                                    exposure_raw=exposure_raw, kind=kind),
               'live_holdout_decision_changed')
     elif kind == PROBE:
         _need(type(decision) is dict and set(decision) == {'experiment_id'}
