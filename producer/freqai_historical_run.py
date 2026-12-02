@@ -129,6 +129,13 @@ def coarse_panel_inputs(origin):
     period = packet['period_hours']
     if type(period) is not int or period < 1:
         raise ValueError('historical_coarse_replay_clock')
+    selected = [row for row in receipt['output'].get('rows', []) if row.get('id') == question]
+    if (len(selected) != 1 or selected[0].get('status') != 'COMPLETE'
+            or (selected[0].get('expr'), selected[0].get('rebalance')) != (packet['expression'], period)):
+        raise ValueError('historical_coarse_question')
+    expected_periods = selected[0].get('periods')
+    if type(expected_periods) is not int or expected_periods < 1 or len(points) != expected_periods + 1:
+        raise ValueError('historical_coarse_incomplete_tape')
     settings = []
     for i, point in enumerate(points):
         at = point['decision_candle_open_ms']

@@ -361,7 +361,9 @@ class CoarseReplay(unittest.TestCase):
                          warmup_hours=5, capital=600, fee_bps=35, pool=self.pool)
         self.receipt = dict(block_id=self.block, status='DONE', qualification='NOT_GRANTED',
                             spec=self.spec, effective_ids=[self.question],
-                            output={'families': [{'best': dict(id=self.question, expr='rank(ret_1h)', rebalance=24)}]})
+                            output={'families': [{'best': dict(id=self.question, expr='rank(ret_1h)', rebalance=24)}],
+                                    'rows': [dict(id=self.question, expr='rank(ret_1h)', rebalance=24,
+                                                  status='COMPLETE', periods=1)]})
         self.origins = {f'{symbol[:-4]}_USDT_USDT-1h-{kind}.json': dict(bytes=1,sha256='3'*64)
                         for symbol in self.pool for kind in ('futures', 'mark', 'funding_rate')}
         self.points = [dict(decision_candle_open_ms=self.start-self.hour,executable_open_ms=self.start,
@@ -409,6 +411,28 @@ class CoarseReplay(unittest.TestCase):
         self.points[1]['executable_open_ms'] -= self.hour
         with self.assertRaisesRegex(ValueError,'historical_coarse_replay_clock'):
             N.coarse_panel_replay(self.plan())
+
+    def test_complete_receipt_rejects_rehashed_tape_cut_short(self):
+        self.spec['window'][1] = '2026-01-18T03:00:00Z'
+        self.packet['data_end_ms'] = self.start + 75*self.hour
+        self.receipt['output']['rows'][0]['periods'] = 3
+        self.points[:] = [
+            dict(executable_open_ms=self.start+i*24*self.hour,
+                 decision_candle_open_ms=self.start+(i*24-1)*self.hour,
+                 long=self.pool[:1] if i<3 else [], short=self.pool[1:] if i<3 else [])
+            for i in range(4)
+        ]
+        result = N.coarse_panel_inputs(self.plan()['coarse_replay'])
+        points = result['settings']['frozen_book']['points']
+        self.assertEqual(len(points), 4)
+        original = self.plan()['coarse_replay']['receipt']['sha256']
+        # Keep the coarse receipt pinned while resealing a shorter packet.
+        self.points[1]['long'] = self.points[1]['short'] = []
+        del self.points[2:]
+        origin = self.plan()['coarse_replay']
+        self.assertEqual(origin['receipt']['sha256'], original)
+        with self.assertRaisesRegex(ValueError, 'historical_coarse_incomplete_tape'):
+            N.coarse_panel_inputs(origin)
 
     def test_same_tape_does_not_silently_change_stake_or_any_funding_alias(self):
         plan = deepcopy(self.plan())
