@@ -343,7 +343,9 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
                     core.sync_directory(parent)
             if current != request:
                 core.atomic(pointer, request)
-    except (core.LockBusy, _Paused):
+    except core.LockBusy:
+        return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256, retry_cause="LOCK_BUSY")
+    except _Paused:
         return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256)
     return dict(state="FINE_COARSE_BOOK_DELIVERED", packet_sha256=packet_sha256,
                 receipt_sha256=receipt_sha256, members=len(members))

@@ -656,7 +656,9 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
      # its campaign lock and terminal check still gate any later book.
      return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
-     return dict(prior,last_wait=reply['state'],next_at=now+self.interval,
+     lock_busy=reply['state']=='WAIT_FINE_PUBLICATION_CONTROL' and reply.get('retry_cause')=='LOCK_BUSY'
+     retry_interval=min(self.interval,60) if lock_busy else self.interval
+     return dict(prior,last_wait=reply['state'],next_at=now+retry_interval,
                  observed_history_exits=list(history_exits),last_error=None)
     receipt=dict(question=question,block_id=exported['block_id'],**reply)
     atomic(marker,receipt)
