@@ -519,6 +519,104 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(market.call_count,2)
         self.assertEqual([x.args[0]for x in self.c.prepare.call_args_list],[ids[2],ids[0]])
         self.assertEqual(set(rejected),{ids[2],ids[1]})
+    def test_temporarily_untradable_package_is_rechecked_through_prepare(self):
+        from test_freqtrade_consumer import ConsumerTests, NOW
+        fixture = ConsumerTests('test_defaults_no_sidecar_and_no_strategy_import')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        digest, _, _ = fixture.intake.add()
+        other, _, _ = fixture.intake.add(params=canonical({'case': 'same-market'}))
+        consumer = fixture.consumer
+        rejected = {}
+        old_market = b'{"symbols":[{"symbol":"BNBUSDT","status":"PENDING_TRADING"}]}'
+        live_market = b'{"symbols":[{"symbol":"BNBUSDT","status":"TRADING"}]}'
+        with patch.object(self.T.urllib.request, 'urlopen') as request:
+            request.return_value.__enter__.return_value.read.return_value = old_market
+            self.assertIsNone(self.T._candidate(consumer, None, NOW, rejected))
+            self.assertEqual(rejected[digest], 'ContractError:native_rotation_market_not_trading')
+            self.assertEqual(rejected[other], rejected[digest])
+            self.assertEqual(request.call_count, 1)
+            self.assertFalse((consumer.directory / digest).exists())
+            # Keep the second candidate out of the second pass to check one identity.
+            with fixture.intake.connect() as c:
+                c.execute("UPDATE packages SET status='EXPIRED' WHERE digest=?", (other,))
+
+            # The real supervisor persists this map in the normal iteration receipt.
+            rejected = json.loads(canonical(rejected))
+            request.return_value.__enter__.return_value.read.return_value = live_market
+            selected = self.T._candidate(consumer, None, NOW, rejected)
+            self.assertIsNotNone(selected)
+            self.assertEqual(selected['package_sha256'], digest)
+            self.assertTrue((consumer.directory / digest / 'input/config.json').is_file())
+            self.assertNotIn(digest, rejected)
+            self.assertEqual(request.call_count, 2)
+
+            previous = request.call_count
+            rejected[digest] = 'ContractError:signature_invalid'
+            self.assertIsNone(self.T._candidate(consumer, None, NOW, rejected))
+            self.assertEqual(request.call_count, previous)
+
+    def test_market_reopen_does_not_replace_live_admission(self):
+        from executor.intake_v1 import unpack
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
+        from test_freqtrade_consumer import NOW
+        from test_live_execution import LivePreparation
+        from test_live_first_entry_v1 import install_holdout_receipt
+
+        fixture = LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        digest = fixture.add('2026.10', dynamic=True, evidence={'lookahead': 'PASS', 'recursive': 'PASS'})
+        profile = fixture.make_profile()
+        profile.write_bytes(canonical(dict(json.loads(profile.read_bytes()),
+                                           account_policy=dynamic_policy(), entry_sizing=MINIMUM_ENTRY_SIZING)))
+        with fixture.store.connect() as c:
+            archive, = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()
+        manifest, files = unpack(archive)
+        rejected = {digest: self.T.MARKET_NOT_TRADING}
+        with patch.object(self.T.urllib.request, 'urlopen') as request:
+            request.return_value.__enter__.return_value.read.return_value = (
+                b'{"symbols":[{"symbol":"BNBUSDT","status":"TRADING"}]}')
+            self.assertIsNone(self.T._candidate(fixture.c, profile, NOW, rejected, execution_mode='LIVE'))
+            self.assertEqual(rejected[digest], self.T.PENDING_LIVE_RECEIPT)
+            self.assertFalse((fixture.c.directory / digest).exists())
+            self.assertIsNone(self.T._candidate(fixture.c, profile, NOW, rejected, execution_mode='LIVE'))
+            self.assertEqual(request.call_count, 1)
+
+            install_holdout_receipt(fixture.c, digest, profile, files, NOW, manifest['expires_at'])
+            selected = self.T._candidate(fixture.c, profile, NOW, rejected, execution_mode='LIVE')
+            self.assertEqual(selected['package_sha256'], digest)
+            self.assertEqual(selected['mode'], 'LIVE')
+            self.assertIn('live_entry_admission', selected)
+            self.assertEqual(request.call_count, 2)
+
+    def test_equally_ranked_packages_use_utc_time_with_fractional_seconds(self):
+        import io
+        import zipfile
+        from producer.contract_v1 import identity_hash
+        from test_freqtrade_consumer import IntakeFixture
+
+        intake = IntakeFixture(self.root / 'intake.sqlite3')
+        self.c.intake = intake
+        ids = []
+        for fraction in ('', '.000001', '.5'):
+            digest, manifest, files = intake.add(params=canonical({'fraction': fraction}))
+            manifest['generated_at'] = '2026-11-04T00:00:00' + fraction + 'Z'
+            updated = identity_hash(manifest)
+            blob = io.BytesIO()
+            with zipfile.ZipFile(blob, 'w') as z:
+                for name, raw in files.items():
+                    z.writestr(name, raw)
+                z.writestr('manifest.json', canonical(manifest))
+            with intake.connect() as c:
+                c.execute('UPDATE packages SET digest=?,manifest=?,archive=? WHERE digest=?',
+                          (updated, canonical(manifest), blob.getvalue(), digest))
+            ids.append(updated)
+
+        for live in (False, True):
+            with self.subTest(live=live):
+                self.assertEqual(self.T.ranked_packages(self.c, live=live), ids[::-1])
+
     def test_unknown_prepared_state_is_not_formatted_cleared_or_executed(self):
         record={'package_sha256':'a'*64};base=self.root/record['package_sha256']
         (base/'state').mkdir(parents=True);(base/'state.ext4').write_bytes(b'inert-existing-image')
