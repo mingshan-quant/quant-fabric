@@ -521,6 +521,7 @@ def old_flat(p,*,allow_exposure=False):
 
 def venue_flat(p,*,allow_exposure=False):
     scope=p.get('newrec',p['oldrec'])['account_gate_scope'];reader=p['D']['BinanceReads'](scope['credentials_file'],credential_identity=scope['credentials_identity'])
+    conditional=None if allow_exposure else reader.require_no_conditional_orders()
     venue=reader.snapshot();permissions=reader.permissions()
     at=datetime.fromisoformat(venue['observed_at'].replace('Z','+00:00'))
     need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
@@ -540,8 +541,9 @@ def venue_flat(p,*,allow_exposure=False):
             need(previous!=p['_readonly_snapshot']['snapshot_sha256'],'VENUE_CURRENT_RECONCILIATION_UNKNOWN')
             raise RuntimeError('READONLY_LOCAL_CHANGED_RECHECK')
         need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
+    sources=venue['sources'] if conditional is None else [conditional,*venue['sources']]
     return {'observed_at':venue['observed_at'],'position_count':len(venue['positions']),'open_order_count':len(venue['open_orders']),
-            'source_sha256':sha(wire(venue['sources'])),'permissions':permissions}
+            'source_sha256':sha(wire(sources)),'permissions':permissions}
 
 
 def before_post_meta():

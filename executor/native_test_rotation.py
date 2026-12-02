@@ -529,6 +529,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         no_intents()
         reader = account.reader_factory(account.cfg['credentials_file'],
                                         credential_identity=account.cfg['credentials_identity'])
+        conditional = reader.require_no_conditional_orders()
         venue = reader.snapshot()  # Original GET-only client; absence is not a zero.
         need(venue['modes_ok'] is True and not venue['positions'] and not venue['open_orders'],
              'live_failed_start_venue_not_flat')
@@ -536,7 +537,8 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         current_attempt=unused()
         if current_attempt is None:return None
         need(current_attempt == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
-        venue_raw = N._json(dict(observed_at=venue['observed_at'], original_sources=reader.sources))
+        venue_raw = N._json(dict(observed_at=venue['observed_at'], original_sources=reader.sources,
+                                 conditional_orders_source=conditional))
         venue_path = base/'control/failed_uninitialized_venue.json'
         atomic(venue_path, venue_raw)
         event = dict(old=record['package_sha256'], next=following['package_sha256'],
@@ -810,23 +812,29 @@ def consider(supervisor, record, observed, *, now=None):
                 save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
                             'reason': reason, 'rejected': rejected})
                 return None
+            retry_seconds = 5
             try:
                 switch = _live_selection_switch(Controller(root=N.ROOT), following)
                 need(switch.get('run_id') == record['run_id'] and
                      switch.get('package_sha256') == record['package_sha256'],
                      'live_rotation_switch_predecessor_changed')
+                retry_seconds = 30
+                reader = account.reader_factory(account.cfg['credentials_file'],
+                                                credential_identity=account.cfg['credentials_identity'])
+                conditional = reader.require_no_conditional_orders()
             except (OSError, ValueError, KeyError) as error:
-                # A changing switch says nothing about the signed successor.
+                # A changing switch or venue observation says nothing about the signed successor.
                 waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                            'rejected': rejected, 'wait_detail': type(error).__name__ + ':' + str(error)[:120]}
                 if waiting != prior:
                     save(path, waiting)
-                supervisor._rotation_retry_at = now.timestamp() + 5
+                supervisor._rotation_retry_at = now.timestamp() + retry_seconds
                 return None
         event = {'old': record['package_sha256'], 'next': following['package_sha256'],
                  'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
                  'before': base64.b64encode(cfgraw).decode(),
                  'after': base64.b64encode(_json(nextcfg)).decode()}
+        if live:event['conditional_orders_source'] = conditional
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
         command(['/usr/bin/systemctl', 'stop', unit], timeout=stop_timeout)

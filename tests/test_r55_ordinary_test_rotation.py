@@ -770,7 +770,9 @@ class AutomaticTurnover(unittest.TestCase):
         switch.write_bytes(canonical(dict(schema_version=1,enabled=True,manage_existing=True,phase='ON',
             source_commit=scope['source_commit'],package_sha256=record['package_sha256'],run_id=record['run_id'])))
         with self.c.connect()as c:c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
-        root=NS(gate=NS(scope='fixture',tx=self.c.connect))
+        algo_source=dict(endpoint='/fapi/v1/openAlgoOrders',body_base64='W10=')
+        reader=NS(require_no_conditional_orders=Mock(return_value=algo_source))
+        root=NS(gate=NS(scope='fixture',tx=self.c.connect),cfg=scope,reader_factory=Mock(return_value=reader))
         def venue_update(snapshot,control,*args,**kwargs):
             self.assertEqual(control['reconciliation'],'WAIT_LIVE_ACCOUNT_SOURCE')
             control.update(reconciliation='PASS',new_entries_allowed=False)
@@ -789,10 +791,40 @@ class AutomaticTurnover(unittest.TestCase):
         supervisor,record,following,observed,before,command,feedback=values
         self.assertEqual(self.T.consider(supervisor,record,observed,now=self.now)[0],following)
         root.update.assert_called_once();sync.assert_called_once_with(self.c,following['package_sha256'])
-        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
+        event=json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(event['phase'],'SELECTED')
+        self.assertEqual(event['conditional_orders_source']['endpoint'],'/fapi/v1/openAlgoOrders')
+        root.reader_factory.return_value.require_no_conditional_orders.assert_called_once_with()
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+
+    def test_live_cutover_leaves_the_current_writer_running_with_unknown_conditional_orders(self):
+        from datetime import timedelta
+        from executor import freqtrade_supervisor as F
+        from executor.live_venue_v1 import ReadError
+
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        lookup=root.reader_factory.return_value.require_no_conditional_orders
+        gate=self.root/record['package_sha256']/'control/entry_gate.json'
+        gate.write_bytes(canonical(observed['control']))
+        for reason in ('live_venue_conditional_orders_present','live_read_conditional_orders_schema','live_read_http_429'):
+            with self.subTest(reason=reason), patch.object(F,'collect_native',return_value=observed['native_snapshot']):
+                supervisor._rotation_retry_at=0
+                lookup.reset_mock(side_effect=True)
+                lookup.side_effect=ReadError(reason)
+                self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+                path=self.T.transition_path(self.root)
+                waiting=json.loads(path.read_bytes())
+                self.assertEqual(waiting['phase'],'WAIT_PACKAGE')
+                self.assertIn(reason,waiting['wait_detail'])
+                self.assertNotIn(following['package_sha256'],waiting['rejected'])
+                self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now+timedelta(seconds=6)))
+                lookup.assert_called_once_with()
+                self.assertEqual(self.cfg.read_bytes(),before)
+                self.assertEqual(gate.read_bytes(),canonical(observed['control']))
+        command.assert_not_called();sync.assert_not_called();feedback.assert_not_called();root.update.assert_not_called()
 
     def test_live_cutover_requires_same_financial_authority_before_stop(self):
         from datetime import timedelta
