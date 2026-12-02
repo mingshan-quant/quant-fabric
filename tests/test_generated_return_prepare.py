@@ -425,6 +425,49 @@ class GeneratedReturnPrepare(unittest.TestCase):
             read(at)
         self.assertEqual(client.open.call_count,at_before)
 
+    def test_candidate_fee_is_isolated_and_bound_to_signed_status(self):
+        import base64
+        from generated_return_package import original_status_read, status_original
+
+        actor='research-01'
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        old_scope=dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='1'*40)
+        new_scope=dict(old_scope,reader_source_commit='2'*40)
+        pairs=['ETH/USDT:USDT']
+        body=S.canonical(dict(symbol='ETHUSDT',makerCommissionRate='0.0002',takerCommissionRate='0.0005'))
+        ref=dict(endpoint='/fapi/v1/commissionRate',received_at='2026-12-01T21:12:12Z',
+                 bytes=len(body),sha256=S.digest(body),body_base64=base64.b64encode(body).decode())
+        def packet(scope):
+            return S.canonical(dict(schema_version=1,producer_id=actor,valid_until='2026-12-01T21:22:12Z',
+                                    original_sources=[ref],**scope))
+        old,new=packet(old_scope),packet(new_scope)
+        def offer(raw):
+            return dict(state='AVAILABLE',bytes=len(raw),sha256=S.digest(raw),
+                        body_base64=base64.b64encode(raw).decode())
+        wire=S.canonical(dict(producer_id=actor,execution_commission=offer(old),
+                              execution_commission_candidate=offer(new)))
+        def signed_get(path,*,proof,**kwargs):
+            proof.update(path=path,request_sha256='a'*64,http_content_encoding='identity',
+                         http_wire_body_base64=base64.b64encode(wire).decode(),
+                         http_wire_sha256=S.digest(wire),http_wire_bytes=len(wire))
+            return wire
+        with patch.object(H,'native_signed_get',side_effect=signed_get), \
+             patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+            H._native_execution_commission_inputs(self.root,dict(execution_commission_read=old_scope),
+                signer=object(),opener_factory=None,rule_pairs=pairs)
+            old_state=(self.root/'state/native_execution_commission.json').read_bytes()
+            H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
+                signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
+        self.assertEqual((self.root/'state/native_execution_commission.json').read_bytes(),old_state)
+        self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(),old)
+        self.assertEqual((self.root/'state/candidate_execution_commission/CURRENT.json').read_bytes(),new)
+        reference=original_status_read(self.root,new,new_scope,pairs,candidate_fee_stage=True)
+        self.assertEqual(status_original(self.root,reference,new,actor)['producer_id'],actor)
+        with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+            status_original(self.root,reference,b'different',actor)
+        with self.assertRaisesRegex(ValueError,'authenticated_fee_original_missing'):
+            original_status_read(self.root,new,new_scope,pairs)
+
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64
         self.assert_rejected_before_signing('prepare_return_prereg_pin')

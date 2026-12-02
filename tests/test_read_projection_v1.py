@@ -350,6 +350,30 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
         self.assertFalse(self.consumer.exists())
 
+    def test_candidate_commission_is_separate_and_requires_signed_status(self):
+        import base64
+        source=self.root/'COMMISSION_CURRENT.json'
+        candidate=self.root/'COMMISSION_CANDIDATE.json'
+        old=self.commission_packet()
+        new=canonical(dict(json.loads(old),reader_source_commit='6'*40))
+        source.write_bytes(old)
+        candidate.write_bytes(new)
+        app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        self.assertEqual(asyncio.run(http(app))[0],401)
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200)
+        doc=json.loads(raw)
+        self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),old)
+        self.assertEqual(base64.b64decode(doc['execution_commission_candidate']['body_base64']),new)
+        candidate.write_bytes(b'broken')
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200)
+        doc=json.loads(raw)
+        self.assertEqual(doc['execution_commission_candidate'],{'state':'UNKNOWN'})
+        self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),old)
+
     def test_current_commission_cannot_displace_existing_status_at_either_byte_boundary(self):
         import base64,gzip,random
         from executor.read_projection_v1 import MAX_BYTES,MAX_GZIP_LOGICAL_BYTES,_status_response_bytes

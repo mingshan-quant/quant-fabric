@@ -453,12 +453,14 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None, candidate_fee_stage=False):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
     scope=inputs.pop('execution_commission_read',None)
     if scope is None:return inputs
+    if type(candidate_fee_stage) is not bool or (candidate_fee_stage and rule_pairs is None):
+        raise ValueError('native_current_commission_stage_scope')
     if 'execution_commission_path'in inputs:raise ValueError('native_current_commission_ambiguous')
     if (type(scope)is not dict or set(scope)!={'account_scope','reader_source_commit'}
             or type(scope['account_scope'])is not list or len(scope['account_scope'])!=3
@@ -469,7 +471,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     root=Path(root);template=inputs['commission_observations'] if rule_pairs is None else {'registered_rule_pairs':rule_pairs};at=S.now()
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     key=S.digest({'scope':scope,'producer_id':actor,'template':template})
-    state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
+    state_path=root/'state'/('native_execution_commission_candidate.json' if candidate_fee_stage
+                            else 'native_execution_commission.json');prior=S.load(state_path,{})
     retry_at = prior.get('next_attempt_epoch', 0)
     # Older readers charged these two projection errors to the transport backoff.
     # Accept the original deadline whenever the prior read time cannot be proved.
@@ -491,7 +494,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             return None
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
     # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
-    public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
+    public_path = root / 'state' / ('candidate_execution_commission' if candidate_fee_stage
+                                    else 'paper_execution_commission') / 'CURRENT.json'
 
     def public(raw, *, locked=False):
         try:
@@ -559,7 +563,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             opener_factory=opener_factory or opener,proof=proof)
         document=_native_json(response)
         if document.get('producer_id')!=actor:raise ValueError('native_current_commission_read_actor')
-        source=document.get('execution_commission',{})
+        source=document.get('execution_commission_candidate' if candidate_fee_stage else 'execution_commission',{})
         if source.get('state')!='AVAILABLE':raise ValueError('native_current_commission_unavailable')
         raw=base64.b64decode(source['body_base64'],validate=True)
         if len(raw)>MAX_RESPONSE or len(raw)!=source['bytes']or S.digest(raw)!=source['sha256']:
@@ -1002,6 +1006,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         import forward_paper_prepare as P
         inputs=S.load(path)
         generated_return = 'generated_return_selection' in inputs
+        candidate_fee_stage=inputs.pop('candidate_fee_stage',False)
+        if type(candidate_fee_stage) is not bool or (candidate_fee_stage and not generated_return):
+            raise ValueError('native_current_commission_stage_scope')
         if generated_return:
             if ('paper_shadow' in inputs or 'paper_shadow_rollover' in inputs
                     or inputs['generated_return_selection'] is None):
@@ -1219,7 +1226,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             def refresh_quote(pairs, *, policy_recheck=None):
                 try:
                     _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
-                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck)
+                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck,
+                        candidate_fee_stage=candidate_fee_stage)
                 except (ValueError,OSError,S.LockBusy) as exc:
                     if policy_recheck is not None:
                         raise
@@ -1231,7 +1239,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                                                                   signer, datetime.now(timezone.utc))
                 if return_predecessor is not None:
                     options['_return_predecessor'] = return_predecessor
-            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,**options)
+            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,
+                               _return_candidate_fee_stage=candidate_fee_stage,**options)
             if 'rule_inputs' in prepared:
                 report['rule_inputs']=prepared['rule_inputs']
             publish(prepared)

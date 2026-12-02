@@ -20,14 +20,16 @@ import supply_core as S
 from producer import forward_paper_eligibility as E, generated_return_probe as G
 
 
-def original_status_read(root, packet, scope, pairs):
+def original_status_read(root, packet, scope, pairs, *, candidate_fee_stage=False):
     """For new proposals only: bind the public quote to the resident's authenticated read."""
     from refresh_hub_status import MAX_RESPONSE, _decode_gzip, _native_json
     import base64
 
     actor = S.load(root/'handoff/HANDOFF.json')['producer_id']
     pin = S.digest(packet)
-    receipt = S.load(root/'state/native_execution_commission.json', {})
+    E._need(type(candidate_fee_stage) is bool, 'generated_return_fee_stage')
+    state = 'native_execution_commission_candidate.json' if candidate_fee_stage else 'native_execution_commission.json'
+    receipt = S.load(root/'state'/state, {})
     scope_key = S.digest(dict(scope=scope, producer_id=actor, template=dict(registered_rule_pairs=pairs)))
     source = root/'inbox/execution_commission'/(pin+'.json')
     E._need(receipt.get('scope_sha256')==scope_key and receipt.get('original_ref')==dict(bytes=len(packet),sha256=pin)
@@ -48,7 +50,7 @@ def original_status_read(root, packet, scope, pairs):
     raw = path.read_bytes()
     E._need(S.digest(raw)==wire_pin, 'generated_return_authenticated_fee_transport_changed')
     doc = _native_json(_decode_gzip(raw) if encoding=='gzip' else raw)
-    offer = doc.get('execution_commission') or {}
+    offer = doc.get('execution_commission_candidate' if candidate_fee_stage else 'execution_commission') or {}
     E._need(doc.get('producer_id')==actor and offer.get('state')=='AVAILABLE' and offer.get('sha256')==pin
             and offer.get('bytes')==len(packet) and offer.get('body_base64')==base64.b64encode(packet).decode(),
             'generated_return_authenticated_fee_transport_changed')
@@ -73,10 +75,11 @@ def status_original(root, reference, fee_bytes, producer):
     raw = path.read_bytes()
     E._need(len(raw)==reference['bytes'] and S.digest(raw)==pin, 'generated_return_authenticated_fee_transport_changed')
     doc = _native_json(_decode_gzip(raw) if encoding == 'gzip' else raw)
-    offer = doc.get('execution_commission', {})
-    E._need(doc.get('producer_id') == producer and offer.get('state') == 'AVAILABLE'
-            and offer.get('body_base64') == base64.b64encode(fee_bytes).decode()
-            and (offer.get('sha256'), offer.get('bytes')) == (S.digest(fee_bytes), len(fee_bytes)),
+    offers = [doc.get(name) or {} for name in ('execution_commission','execution_commission_candidate')]
+    E._need(doc.get('producer_id') == producer and any(
+            offer.get('state') == 'AVAILABLE' and offer.get('body_base64') == base64.b64encode(fee_bytes).decode()
+            and (offer.get('sha256'), offer.get('bytes')) == (S.digest(fee_bytes), len(fee_bytes))
+            for offer in offers),
             'generated_return_authenticated_fee_transport_changed')
     return doc
 
