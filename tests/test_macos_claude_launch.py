@@ -381,6 +381,7 @@ class ClaudeLaunch(unittest.TestCase):
             ('natural summary\n读回执：' + ack + '\nQF_FIELD_POST 40', True),
             (ack + '\r\nQF_FIELD_POST 40', True),
             (ack + '\n读回执：' + ack, False),
+            (ack + '\u3000\n读回执：' + ack, False),
             ('读回执：' + ack.replace('11', '12', 1), False),
             ('已经核对 ' + ack, False),
         )

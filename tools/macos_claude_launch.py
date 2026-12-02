@@ -611,7 +611,7 @@ def commit_read(path, previous, receipt, returncode, capture):
         value=json.loads(bytes(capture.get("stdout",b"")))
         if value.get("is_error") is not False:raise ValueError("claude_result_not_success")
         # The field seat has emitted this exact label before a valid receipt.
-        matches=re.findall(r"(?m)^(?:读回执：[ \t]*)?QF_COMMENT_READ (\{[^\r\n]*\})[ \t]*\r?$",value["result"])
+        matches=re.findall(r"(?m)^(?:读回执：[ \t]*)?QF_COMMENT_READ (\{[^\n]*\})\s*$",value["result"])
         if len(matches)!=1:raise ValueError("claude_read_receipt_missing")
         ack=json.loads(matches[0]);ids=ack["unresolved"]
         if (type(ack["read_through"])is not int or ack["read_through"]!=receipt["read_through"]
