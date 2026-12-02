@@ -1,5 +1,6 @@
 """Real SQLite/flock exclusion at hold; no systemd, venue or business keys."""
 from contextlib import ExitStack, closing
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 import multiprocessing
@@ -66,6 +67,7 @@ class CutoverRotationLocks(unittest.TestCase):
         self.p['old']._inspect.side_effect=lambda unit: (
             None if unit==o.PARENT else {'ActiveState':'active','MainPID':'23'})
         self.original_old_flat=o.old_flat
+        self.original_wait_gate_pause=o.wait_gate_pause
         for name in ('preimages_equal','old_flat','venue_flat','window','wait_gate_pause'):
             self.enterContext(patch.object(o,name))
         self.fence=self.enterContext(patch.object(o,'arm_start_fence'))
@@ -157,6 +159,57 @@ class CutoverRotationLocks(unittest.TestCase):
         self.assertIs(failure['old_parent_auto_restart'],False)
         with closing(sqlite3.connect(worker)) as c:
             self.assertEqual(c.execute('SELECT phase FROM account_native_requests').fetchall(),[('CREATE_ATTEMPTED',)])
+
+    def test_pause_requires_completed_closed_cycle_of_the_same_worker(self):
+        self.p['original_active_child']={'invocation':'1'*32,'main_pid':23,'process_start_ticks':65}
+        self.p['old'].limits.uid=os.geteuid()
+        path=self.p['oldbase']/'state/guardian_heartbeat.json'
+        path.parent.mkdir(parents=True)
+        now=datetime.now(timezone.utc)
+        closed=now-timedelta(seconds=2)
+        hb=dict(at=(now-timedelta(seconds=1)).isoformat(),run_id='live-test',process_start_ticks=65,
+                new_entries_allowed=False,reason='entry_control_closed',
+                analysis_cursor={'state':'CACHED_AFTER_PROCESS'})
+        variants=(
+            dict(hb,run_id='another-run'),
+            dict(hb,process_start_ticks=66),
+            dict(hb,reason='live_order_recovery_pending'),
+            dict(hb,analysis_cursor={'state':'PROCESS_FAILED'}),
+            dict(hb,at=closed.isoformat()),
+            dict(hb,at=(now+timedelta(seconds=1)).isoformat()),
+        )
+        for variant in variants:
+            with self.subTest(heartbeat=variant):
+                path.write_bytes(self.o.wire(variant))
+                with patch.object(self.o.time,'monotonic',side_effect=(0,1,31)),patch.object(self.o.time,'sleep'):
+                    with self.assertRaisesRegex(RuntimeError,'GUARD_PAUSE_UNCONFIRMED_INSPECT'):
+                        self.original_wait_gate_pause(self.p,closed)
+        path.write_bytes(self.o.wire(hb))
+        self.assertEqual(self.original_wait_gate_pause(self.p,closed),hb)
+
+    def test_active_shutdown_refuses_replaced_unit_even_after_closed_cycle(self):
+        original={'invocation':'1'*32,'main_pid':23,'process_start_ticks':65}
+        self.p['original_active_child']=original
+        self.p['newrec']={'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat()}
+        self.p['held']=self.p.copy()
+        self.p['held']['transition_fd']=123
+        self.p['held']['entry_closed_at']=(datetime.now(timezone.utc)-timedelta(seconds=3)).isoformat()
+        gate=self.p['oldbase']/'control/entry_gate.json'
+        gate.parent.mkdir(parents=True)
+        gate.write_bytes(self.o.wire({'run_id':'live-test','package_sha256':'a'*64,'new_entries_allowed':False}))
+        receipt=self.o.wire({'active_child':original})
+        (self.work/'BEFORE_POST_PARENT_HELD.json').write_bytes(receipt)
+        self.p['held']['before_post_hold_receipt']=receipt
+        replacement=dict(original,invocation='2'*32)
+        with patch.object(self.o,'active_child',side_effect=[original,replacement]):
+            with self.assertRaisesRegex(RuntimeError,'HELD_ACTIVE_CHILD_CHANGED'):
+                self.o.finish_after_post(self.p,123)
+        self.o.wait_gate_pause.assert_called()
+        self.assertEqual(self.o.wait_gate_pause.call_count,2)
+        self.stop.assert_not_called()
+        failure=json.loads((self.work/'FAILED_POST_INSPECT_ONLY.json').read_text())
+        self.assertIs(failure['old_child_stop_requested'],False)
+        self.assertIs(failure['commit_requested'],False)
 
     def test_parent_lock_error_marking_run_unverified_stops_before_held_or_post(self):
         def stopped_parent_failure(*args):

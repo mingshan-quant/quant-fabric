@@ -682,8 +682,12 @@ def hold_before_post(p):
                 need(gate.get('run_id')==p['m']['old_run_id']and gate.get('package_sha256')==p['m']['old_package_sha256']
                      and gate.get('new_entries_allowed')is False,'FAILED_OLD_ENTRY_GATE_CHANGED')
             else:
-                start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat()
-                p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
+                start=datetime.now(timezone.utc)
+                p['R']._gate_closed(p['oldbase'],p['oldrec'])
+                if p.get('original_active_child') is not None:
+                    start=datetime.now(timezone.utc)
+                p['entry_closed_at']=start.isoformat()
+                pause=wait_gate_pause(p,start)
                 child=p['old']._inspect('qf-native-'+p['m']['old_run_id']+'.service')
                 need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
                      'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
@@ -696,6 +700,9 @@ def hold_before_post(p):
             if p.get('original_child') is not None:
                 need(maintenance_child(p['old'],p['oldrec']) == p['original_child'], 'HELD_MAINTENANCE_CHILD_CHANGED')
                 child_identity['maintenance_child'] = p['original_child']
+            if p.get('original_active_child') is not None:
+                need(active_child(p['old'],p['oldrec'])==p['original_active_child'], 'HELD_ACTIVE_CHILD_CHANGED')
+                child_identity.update(active_child=p['original_active_child'], completed_closed_cycle_at=pause['at'])
             event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':not failed,'old_child_quiet':failed,
                 'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False, **child_identity})
             p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
@@ -715,7 +722,8 @@ def held_old_management(p):
     held=p.get('held')or p
     failed=predecessor_status(held['m'])=='UNVERIFIED'
     need(held.get('before_post')is True and (failed or 'entry_closed_at'in held),'HELD_BEFORE_POST_CONTEXT_REQUIRED')
-    need(read(held['work']/'BEFORE_POST_PARENT_HELD.json')==held['before_post_hold_receipt'],
+    raw=read(held['work']/'BEFORE_POST_PARENT_HELD.json')
+    need(raw==held['before_post_hold_receipt'],
          'BEFORE_POST_HOLD_ORIGINAL_CHANGED')
     parent=held['old']._inspect(PARENT)
     need(parent is None or parent.get('MainPID')in('0',0,None)and parent.get('ActiveState')not in('active','activating','deactivating'),
@@ -724,7 +732,7 @@ def held_old_management(p):
     if not failed:
         need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
     if held.get('previous_selection') is not None:
-        expected = json.loads(held['before_post_hold_receipt']).get('maintenance_child')
+        expected = json.loads(raw).get('maintenance_child')
         need(expected is not None and maintenance_child(held['old'],held['oldrec']) == expected,
              'HELD_MAINTENANCE_CHILD_CHANGED')
     gate=json.loads(read(held['oldbase']/'control/entry_gate.json',maximum=50_000))
@@ -733,6 +741,10 @@ def held_old_management(p):
     if not failed:
         closed=datetime.fromisoformat(held['entry_closed_at']);fresh=datetime.now(timezone.utc)-timedelta(seconds=20)
         wait_gate_pause(held,max(closed,fresh))
+        if held.get('original_active_child') is not None:
+            expected=json.loads(raw).get('active_child')
+            need(expected==held['original_active_child']==active_child(held['old'],held['oldrec']),
+                 'HELD_ACTIVE_CHILD_CHANGED')
     old_flat(held);venue_flat(held)
     return child
 
@@ -990,11 +1002,22 @@ def arm_start_fence(p):
 
 
 def wait_gate_pause(p,start):
+    active=p.get('original_active_child')
     deadline=time.monotonic()+30
     while time.monotonic()<deadline:
         try:
             hb=json.loads(read(p['oldbase']/'state/guardian_heartbeat.json',owner=p['old'].limits.uid))
-            if hb.get('new_entries_allowed')is False and datetime.fromisoformat(hb['at'].replace('Z','+00:00'))>start:return
+            at=datetime.fromisoformat(hb['at'].replace('Z','+00:00'))
+            if hb.get('new_entries_allowed')is False and start<at<=datetime.now(timezone.utc):
+                # In the bound LIVE bootstrap the same worker publishes this
+                # after process() and its synchronous daily step return.
+                # A stale, restarted or failed cycle cannot witness the drain.
+                cursor=hb.get('analysis_cursor')
+                if active is None or (hb.get('run_id')==p['m']['old_run_id']
+                        and hb.get('process_start_ticks')==active['process_start_ticks']
+                        and hb.get('reason')=='entry_control_closed'
+                        and isinstance(cursor,dict) and cursor.get('state') in ('CACHED_AFTER_PROCESS','CURSOR_UNAVAILABLE')):
+                    return hb
         except (OSError,ValueError,KeyError):pass  # Atomic producer replacement: bounded read retry only.
         except RuntimeError as error:
             if str(error)not in('FILE_CHANGED_INSPECT','PHYSICAL_FILE_REQUIRED'):raise
@@ -1107,7 +1130,11 @@ def finish_after_post(p,transition_fd):
         held_old_management(p)
         need(datetime.now(timezone.utc)<datetime.fromisoformat(p['newrec']['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')
         with p['D']['selection_lock'](HOME):
-            preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
+            preimages_equal(p,fenced=True)
+            if held.get('original_active_child') is not None:
+                held_old_management(p)
+            else:
+                old_flat(p);venue_flat(p)
             child_stop_requested=True
             command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
             p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
