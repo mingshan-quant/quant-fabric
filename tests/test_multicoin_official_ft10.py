@@ -43,6 +43,10 @@ from executor.freqtrade_supervisor import collect_native, risk_control
 from executor.native_prepare_profile import execution_run_id
 
 ETH, SOL, BNB = 'ETH/USDT:USDT', 'SOL/USDT:USDT', 'BNB/USDT:USDT'
+OFFICIAL_AMD64_IMAGES = {
+    '2026.10': 'freqtradeorg/freqtrade@sha256:956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e',
+    '2026.11': 'freqtradeorg/freqtrade@sha256:342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365',
+}
 
 
 class EntryStrategy(IStrategy):
@@ -630,7 +634,7 @@ class OfficialMultiCoin(unittest.TestCase):
         if 'max_open_trades' in sidecar['params']:
             self.assertEqual(bot.strategy.max_open_trades, float('inf'))
         self.assertEqual(bot.config['stake_amount'], 20)
-        self.assertEqual(receipt['engine_image'], hub_engine_for(self.engine_version)['image'])
+        self.assertEqual(receipt['engine_image'], OFFICIAL_AMD64_IMAGES[self.engine_version])
         self.assertEqual(receipt['package_sha256'], self.record['package_sha256'])
         self.assertEqual(receipt['run_id'], self.record['run_id'])
         for name in ('config_sha256', 'strategy_sha256', 'params_sha256'):
