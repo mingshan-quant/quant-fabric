@@ -276,7 +276,7 @@ def custody_lock(path):
         yield
 
 
-def custody_originals(switch,old,old_id,root):
+def custody_originals(switch,old,old_id,root,*,running_paper=None):
     directory=old/'runtime-state'
     files={name:physical_original(directory/name).read_bytes()
            for name in ('HOST_STATE.json','PIT_LAST_COLLECT.json')}
@@ -295,6 +295,9 @@ def custody_originals(switch,old,old_id,root):
                 row.get(k) for k in ('phase','request_sha256','container_id')):
             raise RuntimeError('REGISTERED_HISTORY_CHILD_UNRESOLVED')
         if slot in ('native_paper','native_paper_following') and (row.get('view') or row.get('container_id')):
+            if slot=='native_paper' and running_paper is not None:
+                running_paper(row)
+                continue
             terminal=row.get('terminal') or {};view=row['view']
             if (row['phase']!='FINISHED' or terminal.get('state')!='EXPIRED_FLAT'
                 or not all(terminal.get(k) and terminal[k]==view.get(k) for k in ('package_sha256','prepared_sha256'))):
@@ -305,21 +308,29 @@ def custody_originals(switch,old,old_id,root):
     return files
 
 
-def original_paper_terminals(switch,old,old_id,cfg,state):
-    """Use the running incumbent's pinned, read-only expiry proof before its stop."""
-    path=physical_original(old/'resident_host.py')
+def readonly_paper_monitor(switch,host,container,cfg,state):
+    path=physical_original(host/'resident_host.py')
     raw=path.read_bytes()
     if sha(raw)!=cfg['host_tool_sha256']:raise RuntimeError('REGISTERED_PIT_HOST_SOURCE_CHANGED')
     original={'__name__':'r187_read_original_paper','__file__':str(path)}
     exec(compile(raw,str(path),'exec'),original)
+    parent=switch['inspect'](container)
     def command(argv,*,timeout):
-        if argv[:4]!=['exec','--user','1000:1000',old_id]:
+        if (argv[:4]!=['exec','--user','1000:1000',container]
+                and argv!=['image','inspect',original['IMAGE'],'--format','{{json .Config}}']):
             raise RuntimeError('REGISTERED_PIT_PAPER_READER_SCOPE')
         return subprocess.CompletedProcess(argv,0,switch['call'](switch['DOCKER']+argv,timeout=timeout))
     def readonly(_):raise RuntimeError('REGISTERED_PIT_PAPER_READER_SCOPE')
-    monitor=original['paper_monitor'](cfg,switch['inspect'](old_id),command,switch['inspect'],state,readonly)
+    return original['paper_monitor'](cfg,parent,command,switch['inspect'],state,readonly)
+
+
+def original_paper_terminals(switch,old,old_id,cfg,state,*,skip_primary=False):
+    """Use the running incumbent's pinned, read-only expiry proof before its stop."""
+    monitor=readonly_paper_monitor(switch,old,old_id,cfg,state)
     results={}
     for slot in ('native_paper','native_paper_following'):
+        if slot=='native_paper' and skip_primary:
+            continue
         row=state.get(slot,{})
         if row.get('view') or row.get('container_id'):
             if monitor is None or monitor.expiry_proof(row['view'])!=row['terminal']:
@@ -328,7 +339,37 @@ def original_paper_terminals(switch,old,old_id,cfg,state):
     return results
 
 
-def transfer_registered_custody(switch,old,new,old_id,new_id,root,volume,terminals):
+def running_paper_handoff(switch,old,new,old_id,new_id,cfg,next_cfg,package):
+    """Bind one registered paper to its existing child and the new Host's exact contract."""
+    state=json.loads(physical_original(old/'runtime-state/HOST_STATE.json').read_bytes())
+    previous=readonly_paper_monitor(switch,old,old_id,cfg,state)
+    candidate=readonly_paper_monitor(switch,new,new_id,next_cfg,{})
+    if previous is None or candidate is None or previous.spec!=candidate.spec:
+        raise RuntimeError('REGISTERED_RUNNING_PAPER_POLICY_CHANGED')
+
+    def verify(row):
+        view=row.get('view') or {}
+        if (row.get('phase')!='RUNNING' or row.get('observation')!='EXACT_CUSTODY_RUNNING'
+            or row.get('config_sha')!=previous.config_sha or view.get('package_sha256')!=package
+            or view.get('paper_engine')!='2026.11' or not view.get('generated_return_replay_sha256')
+            or not re.fullmatch('[0-9a-f]{64}',row.get('container_id',''))):
+            raise RuntimeError('REGISTERED_RUNNING_PAPER_IDENTITY_CHANGED')
+        return (view,candidate.verify_running_child(view,row['container_id']))
+
+    row=state.get('native_paper',{})
+    expected=verify(row)
+    view,_=expected
+    raw=previous.checked(['exec','--user','1000:1000',old_id,'/usr/local/bin/python3.14','-I','-B','-c',
+                          previous.reader,'/qf/runtime',previous.forward,view['checkpoint_id']])
+    original=json.loads(raw)
+    if isinstance(original,dict) and 'risk_log_request' in original:
+        original=original.get('selected')
+    if original!=view:
+        raise RuntimeError('REGISTERED_RUNNING_PAPER_SELECTION_CHANGED')
+    return dict(verify=verify,original=expected,next_config_sha=candidate.config_sha)
+
+
+def transfer_registered_custody(switch,old,new,old_id,new_id,root,volume,terminals,*,active_paper=None):
     running=switch['call'](switch['DOCKER']+['ps','--no-trunc','--filter','volume='+volume,
                                          '--format','{{.ID}}']).decode().splitlines()
     if any(m.get('Name')==volume and m['RW'] for cid in running for m in switch['inspect'](cid)['Mounts']):
@@ -338,11 +379,20 @@ def transfer_registered_custody(switch,old,new,old_id,new_id,root,volume,termina
         or after['Status']!='created' or after['Pid']!=0):
         raise RuntimeError('REGISTERED_PIT_STOPPED_BOUNDARY_CHANGED')
     with custody_lock(old/'runtime-state/HOST.lock'):
-        files=custody_originals(switch,old,old_id,root);state=json.loads(files['HOST_STATE.json'])
+        verify_paper=active_paper['verify'] if active_paper is not None else None
+        files=custody_originals(switch,old,old_id,root,running_paper=verify_paper)
+        state=json.loads(files['HOST_STATE.json'])
         observed={k:(row['container_id'],row['view'],row['terminal'])
                   for k,row in state.items() if k in ('native_paper','native_paper_following')
+                  and not (active_paper is not None and k=='native_paper')
                   and (row.get('view') or row.get('container_id'))}
         if observed!=terminals:raise RuntimeError('REGISTERED_PIT_PAPER_ORIGINAL_CHANGED')
+        if active_paper is not None:
+            original=state.get('native_paper',{})
+            if verify_paper(original)!=active_paper['original']:
+                raise RuntimeError('REGISTERED_RUNNING_PAPER_CHANGED')
+            original['config_sha']=active_paper['next_config_sha']
+            files['HOST_STATE.json']=json.dumps(state,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
         stage=new/'.runtime-state-ft11';target=new/'runtime-state'
         if os.path.lexists(target):raise RuntimeError('REGISTERED_PIT_TARGET_ALREADY_EXISTS_INSPECT')
         stage.mkdir(mode=0o700)
@@ -373,12 +423,20 @@ def switch_observing_publisher(switch,refresh,ready,emit):
         raise RuntimeError('REGISTERED_PIT_DATA_VOLUME_CHANGED')
     with ExitStack() as pit_fence:
         pit_fence.enter_context(custody_lock(root/'.acquire.lock'))
-        files=custody_originals(switch,old,old_id,root)
-        terminals=original_paper_terminals(switch,old,old_id,cfg,json.loads(files['HOST_STATE.json']))
+        frame=json.loads(ready)
+        active_paper=None
+        if frame['entries_closed'] is False:
+            active_paper=running_paper_handoff(switch,old,new,old_id,new_id,cfg,next_cfg,
+                                               frame['original']['package_sha256'])
+        verify=active_paper['verify'] if active_paper is not None else None
+        files=custody_originals(switch,old,old_id,root,running_paper=verify)
+        terminals=original_paper_terminals(switch,old,old_id,cfg,json.loads(files['HOST_STATE.json']),
+                                          skip_primary=active_paper is not None)
         def stopped(line):
             emit(line)
             if json.loads(line)['phase']=='OLD_CORE_STOPPED':
-                pins=transfer_registered_custody(switch,old,new,old_id,new_id,root,volume[0],terminals)
+                pins=transfer_registered_custody(switch,old,new,old_id,new_id,root,volume[0],terminals,
+                                                 active_paper=active_paper)
                 emit(json.dumps({'phase':'REGISTERED_PIT_CUSTODY_TRANSFERRED','originals':pins}))
                 pit_fence.close()
         return switch['mini_switch'](refresh['preflight'],refresh=profile,

@@ -438,6 +438,13 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.mon.reconcile.call_args_list,[
             unittest.mock.call('native_paper',None),unittest.mock.call('native_paper_following',candidate)])
         self.assertIs(self.state['native_paper']['view'],original)
+        self.mon.image=paper.PAPER_FT11_IMAGE
+        self.mon.paper_trials='trial-fixture-volume'
+        for view, expected in ((original,'paper_execution_commission'),(candidate,'candidate_execution_commission')):
+            _, _, mounts, _, _ = self.mon.child_contract(view)
+            fee, = (mount for mount in mounts if mount['Target']=='/tariff')
+            self.assertEqual(fee['VolumeOptions']['Subpath'],'runtime/state/'+expected)
+            self.assertTrue(fee['ReadOnly'])
 
     def test_current_log_read_is_bound_to_the_original_paper_and_stable_docker_identity(self):
         import gzip

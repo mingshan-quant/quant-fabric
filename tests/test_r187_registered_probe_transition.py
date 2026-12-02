@@ -409,6 +409,40 @@ class RegisteredPITCustody(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DATA_WRITER_PRESENT'):self.transfer()
         self.assertFalse((self.new/'runtime-state').exists())
 
+    def test_running_paper_keeps_the_child_and_transfers_only_the_host_binding(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        view=dict(package_sha256='1'*64,prepared_sha256='2'*64,checkpoint_id='3'*64,
+                  generated_return_replay_sha256='4'*64,paper_engine='2026.11')
+        cid='5'*64
+        row=dict(phase='RUNNING',observation='EXACT_CUSTODY_RUNNING',
+                 container_id=cid,view=view,config_sha='6'*64)
+        self.row['native_paper']=row
+        self.save()
+        identity=(cid,'2026-12-02T00:00:00Z',123)
+        old_monitor=SimpleNamespace(spec={'code_sha256':'7'*64},config_sha='6'*64,
+            checked=Mock(return_value=json.dumps(view).encode()),reader='fixed-reader',forward='8'*64)
+        new_monitor=SimpleNamespace(spec=old_monitor.spec,config_sha='9'*64,
+            verify_running_child=Mock(return_value=identity))
+        with patch.object(self.mini,'readonly_paper_monitor',side_effect=[old_monitor,new_monitor]):
+            handoff=self.mini.running_paper_handoff(self.switch,self.old,self.new,'old','new',{}, {},view['package_sha256'])
+        self.assertEqual(old_monitor.checked.call_args.args[0][-1],view['checkpoint_id'])
+        def apply():
+            return self.mini.transfer_registered_custody(self.switch,self.old,self.new,'old','new',
+                self.pit,'data',{},active_paper=handoff)
+        new_monitor.verify_running_child.return_value=(cid,identity[1],456)
+        with self.assertRaisesRegex(RuntimeError,'RUNNING_PAPER_CHANGED'):
+            apply()
+        self.assertFalse((self.new/'runtime-state').exists())
+        new_monitor.verify_running_child.return_value=identity
+        apply()
+        target=self.new/'runtime-state'
+        copied=json.loads((target/'HOST_STATE.json').read_bytes())
+        self.assertEqual(copied,dict(self.row,native_paper=dict(row,config_sha=new_monitor.config_sha)))
+        self.assertEqual(json.loads((self.state/'HOST_STATE.json').read_bytes()),self.row)
+        self.assertEqual((target/'PIT_LAST_COLLECT.json').read_bytes(),(self.state/'PIT_LAST_COLLECT.json').read_bytes())
+
 
 class VerifiedObservingRecovery(unittest.TestCase):
     """Actual signed .11 ZIP, SQLite VERIFIED event and four HTTP originals."""

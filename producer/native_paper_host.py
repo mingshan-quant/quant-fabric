@@ -671,26 +671,7 @@ class Monitor:
         need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
-        name = 'qf-mini-nr-paper-'+package
-        d = self.spec
-        study, paper_volume, _ = self.paper_storage(view)
-        replay = view.get('generated_return_replay_sha256')
-        if replay is not None:
-            need(view.get('paper_engine') == '2026.11' and re.fullmatch(SHA,replay), 'paper_return_replay')
-        leaf = ('return-'+view['checkpoint_id']) if replay is not None else (view['origin_trial_record_id']+'-'+view['checkpoint_id'])
-        directory = 'runtime/freeze/forward/'+leaf
-        rows = self.static+[volume(self.data,'/input/request.json','runtime/freeze/forward_signing/'+view['package_id']+'.json'),
-            volume(self.data,'/input/prepared',directory),volume(self.data,'/tariff','runtime/state/paper_execution_commission'),
-            volume(paper_volume,study+'/'+package,'native_frozen_rounds/'+package,False)]
-        cmd = ['-B','-m','producer.nr_paper_custody','--request','/input/request.json','--prepared','/input/prepared/PREPARED.json',
-               '--paper-policy','/input/policy.json','--prepared-sha256',view['prepared_sha256'],
-               '--paper-policy-sha256',d['policy_sha256'],'--source-commit',d['source_commit']]
-        if replay is not None:
-            rows.append(volume(self.data,'/input/generated-return-replay.json',
-                               'runtime/freeze/forward/generated_return_inputs/'+replay+'.json'))
-            cmd += ['--generated-return-replay','/input/generated-return-replay.json']
-        labels = {'com.quant-fabric.paper.manifest':package,'com.quant-fabric.paper.selection':view['selection_id'],
-                  'com.quant-fabric.paper.code':d['code_sha256']}
+        name, paper_volume, rows, cmd, labels = self.child_contract(view)
         ids = self.checked(['ps','-a','--no-trunc','--filter','name=^/'+name+'$','--format','{{.ID}}']).decode().splitlines()
         need(len(ids)<=1 and all(re.fullmatch(SHA,cid) for cid in ids),'paper_named_container_unknown')
         cid = local.get('container_id')
@@ -770,6 +751,48 @@ class Monitor:
         if result.returncode:
             # Read the same Docker identity before allowing a bounded retry.
             self.save(slot, start_command_failed=True,observation='START_RETURNED_ERROR_AWAIT_INSPECT')
+
+    def child_contract(self, view):
+        package = view['package_sha256']
+        need(re.fullmatch(SHA, package), 'paper_original_view_changed')
+        study, paper_volume, _ = self.paper_storage(view)
+        replay = view.get('generated_return_replay_sha256')
+        if replay is not None:
+            need(view.get('paper_engine') == '2026.11' and re.fullmatch(SHA, replay), 'paper_return_replay')
+        checkpoint = view['checkpoint_id']
+        leaf = 'return-' + checkpoint if replay is not None else view['origin_trial_record_id'] + '-' + checkpoint
+        fee_cache = ('candidate_execution_commission' if view.get('active_handoff_predecessor')
+                     else 'paper_execution_commission')
+        rows = self.static + [
+            volume(self.data, '/input/request.json', 'runtime/freeze/forward_signing/' + view['package_id'] + '.json'),
+            volume(self.data, '/input/prepared', 'runtime/freeze/forward/' + leaf),
+            volume(self.data, '/tariff', 'runtime/state/' + fee_cache),
+            volume(paper_volume, study + '/' + package, 'native_frozen_rounds/' + package, False),
+        ]
+        cmd = ['-B', '-m', 'producer.nr_paper_custody', '--request', '/input/request.json',
+               '--prepared', '/input/prepared/PREPARED.json', '--paper-policy', '/input/policy.json',
+               '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', self.spec['policy_sha256'],
+               '--source-commit', self.spec['source_commit']]
+        if replay is not None:
+            rows.append(volume(self.data, '/input/generated-return-replay.json',
+                               'runtime/freeze/forward/generated_return_inputs/' + replay + '.json'))
+            cmd += ['--generated-return-replay', '/input/generated-return-replay.json']
+        labels = {'com.quant-fabric.paper.manifest': package,
+                  'com.quant-fabric.paper.selection': view['selection_id'],
+                  'com.quant-fabric.paper.code': self.spec['code_sha256']}
+        return 'qf-mini-nr-paper-' + package, paper_volume, rows, cmd, labels
+
+    def verify_running_child(self, view, cid):
+        """Read the running identity without creating, starting or saving a child."""
+        name, _, rows, cmd, labels = self.child_contract(view)
+        obj = self.inspect(cid)
+        self.verify(obj, cid, name, rows, cmd, labels)
+        status = obj['State']
+        need(status['Status'] == 'running' and status['Running'] is True
+             and type(status['Pid']) is int and status['Pid'] > 0
+             and not any(status.get(k) for k in ('Paused', 'Restarting', 'Dead')),
+             'paper_custody_child_not_running')
+        return cid, status['StartedAt'], status['Pid']
 
     def prepare_directory(self,package,paper_volume):
         mounts=self.static+[volume(paper_volume,'/output','native_frozen_rounds',False)]
