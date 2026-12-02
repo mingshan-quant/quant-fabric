@@ -251,6 +251,13 @@ class RegisteredRuleTransition(unittest.TestCase):
                     g['apply_prepared'].assert_not_called()
                     prep['new_runtime_sha256']=meta['new_runtime_sha256']
                     (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+                    g['apply_prepared'].side_effect=RuntimeError('live_read_http_429')
+                    with self.assertRaisesRegex(RuntimeError,'live_read_http_429'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                    self.assertFalse((work/'R187_CURRENT_RESUME_INTENT.json').exists())
+                    self.assertFalse(g.get('_CURRENT_RESUME_INTENT_WRITTEN',False))
+                    g['apply_prepared'].reset_mock()
+                    g['apply_prepared'].side_effect=apply
                     observed=self.hub.prepared_development_resume(g,original,readonly=False)
                     with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
                         self.hub.prepared_development_resume(g,original,readonly=False)

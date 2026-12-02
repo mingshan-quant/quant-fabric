@@ -1419,16 +1419,16 @@ def prepared_development_resume(g,original,*,readonly):
                     packet=packet,prepared_meta_sha256=pin,original_failure_sha256=failed_pin,
                     new_run=meta['run_id'],old_run=meta['old_run_id'])
 
-    # The original event helper uses O_EXCL. A concurrent caller cannot own
-    # the same attempt or write its failure record.
-    g['event'](WORK,'R187_CURRENT_RESUME_INTENT',dict(
-        packet=packet,prepared_meta_sha256=pin,original_failure_sha256=failed_pin,
-        old_run=meta['old_run_id'],new_run=meta['run_id']))
-    g['_CURRENT_RESUME_INTENT_WRITTEN']=True
-
     def same_observer():
         need(predecessor_identity(g,prepared)==identity,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
         g['window']()
+        # The operator calls this with the transition locks held, after the
+        # exchange read. A lock or account-read failure leaves no resume intent.
+        g['event'](WORK,'R187_CURRENT_RESUME_INTENT',dict(
+            packet=packet,prepared_meta_sha256=pin,original_failure_sha256=failed_pin,
+            old_run=meta['old_run_id'],new_run=meta['run_id']))
+        g['_CURRENT_RESUME_INTENT_WRITTEN']=True
+
     loaded=g['apply_prepared'](prepared,active=identity['child'],observe=same_observer)
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
