@@ -499,7 +499,7 @@ def run(path, binding):
     if sys.argv[1:2] != ["backtesting"]:
         raise ValueError("observation_backtesting_only")
     decoder = nullcontext()
-    if 'backtest_valuation_grid' in binding or 'generated_return_costs' in binding:
+    if set(binding).intersection(('backtest_valuation_grid', 'generated_return_costs', 'coarse_replay')):
         decoder = precise_sdk_json_candles()
     with decoder, observe_backtests(path, binding):
         code = main(sys.argv[1:])

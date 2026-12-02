@@ -90,6 +90,94 @@ def pinned_sources(source, pins):
     return paths
 
 
+
+def coarse_panel_replay(plan):
+    """Bind a development replay to its frozen position tape and coarse receipt."""
+    from producer.historical_panel_strategy import HOUR_MS, frozen_book_points
+
+    origin = plan['coarse_replay']
+    if (type(origin) is not dict or set(origin) != {'receipt', 'packet', 'fee_multiplier'}
+            or type(origin['fee_multiplier']) is not int or origin['fee_multiplier'] not in (1, 2)):
+        raise ValueError('historical_coarse_origin')
+    packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
+    receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    if (packet.get('scope') != 'NEW_CANDIDATE_DEVELOPMENT_SDK_REPLAY'
+            or packet.get('coarse_original_receipt') != origin['receipt']['sha256']
+            or receipt.get('status') != 'DONE' or receipt.get('qualification') != 'NOT_GRANTED'
+            or packet.get('coarse_original_block') != receipt.get('block_id')):
+        raise ValueError('historical_coarse_receipt')
+    source = receipt['spec']
+    question = packet['question_id']
+    winners = [row['best'] for row in receipt['output']['families']
+               if isinstance(row.get('best'), dict) and row['best'].get('id') == question]
+    if (len(winners) != 1 or question not in receipt['effective_ids']
+            or (winners[0]['expr'], winners[0]['rebalance']) != (packet['expression'], packet['period_hours'])
+            or source['pool'] != packet['pool'] or source['capital'] != packet['capital']):
+        raise ValueError('historical_coarse_question')
+    pool = source['pool']
+    if (type(pool) is not list or not pool or pool != sorted(set(pool))
+            or any(not re.fullmatch('[A-Z0-9]{1,24}USDT', symbol) for symbol in pool)):
+        raise ValueError('historical_coarse_pool')
+    pairs = [symbol[:-4] + '/USDT:USDT' for symbol in pool]
+    by_symbol = dict(zip(pool, pairs))
+    points = packet['rebalance_points']
+    start, end = (datetime.fromisoformat(stamp.replace('Z', '+00:00')) for stamp in source['window'])
+    start_ms, end_ms = int(start.timestamp()*1000), int(end.timestamp()*1000)
+    if (not points or packet['data_end_ms'] != end_ms
+            or packet['data_start_ms'] != start_ms - source['warmup_hours']*HOUR_MS
+            or points[0]['executable_open_ms'] != start_ms):
+        raise ValueError('historical_coarse_window')
+    period = packet['period_hours']
+    if type(period) is not int or period < 1:
+        raise ValueError('historical_coarse_replay_clock')
+    settings = []
+    for i, point in enumerate(points):
+        at = point['decision_candle_open_ms']
+        if (type(at) is not int or point['executable_open_ms'] != at + HOUR_MS
+                or at + HOUR_MS != start_ms + i*period*HOUR_MS or at + HOUR_MS > end_ms):
+            raise ValueError('historical_coarse_replay_clock')
+        if any(symbol not in by_symbol for side in ('long','short') for symbol in point[side]):
+            raise ValueError('historical_coarse_pool')
+        settings.append(dict(decision_candle_open_ms=at, **{
+            side: [by_symbol[symbol] for symbol in point[side]] for side in ('long','short')
+        }))
+    book = dict(question_id=question, block_id=receipt['block_id'],
+                receipt_sha256=origin['receipt']['sha256'], points=settings)
+    frozen_book_points(book, pairs)
+    maximum = max(len(point['long']) + len(point['short']) for point in settings)
+    capital = packet['capital']
+    fee = Decimal(str(source['fee_bps'])) / Decimal(10_000)
+    if (maximum != packet['maximum_open_symbols'] or type(capital) not in (int, float)
+            or not math.isfinite(capital) or capital <= 0 or not fee.is_finite()
+            or fee < 0 or fee != Decimal(str(packet['source_fee_per_side']))):
+        raise ValueError('historical_coarse_costs')
+    # This is the already tested minimum-aware SDK recipe. Preserve its
+    # 80% deployment fraction and recompute from the original portfolio size.
+    identity = plan['recipe_identity']
+    required = dict(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
+                    timerange=f'{settings[0]["decision_candle_open_ms"]//1000}-{end_ms//1000}',
+                    capital=capital, stake_amount=capital*.8/maximum,
+                    fee_per_side=float(fee*origin['fee_multiplier']), engine_version='2026.11',
+                    coarse_replay_sha256=_generated_digest(settings))
+    if (any(identity.get(k) != value for k, value in required.items())
+            or 'backtest_valuation_grid' in plan or plan.get('raw_funding_manifest') is not None
+            or plan.get('counts_as_new_hypothesis') is not False):
+        raise ValueError('historical_coarse_recipe')
+    data = packet['path_members']
+    expected = {pair.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
+                for pair in pairs for kind in ('futures','mark','funding_rate')}
+    if set(data) != expected:
+        raise ValueError('historical_coarse_original_data')
+    aliases = {name.replace('-1h-','-8h-'):pin for name,pin in data.items() if name.endswith('-funding_rate.json')}
+    if plan['data_files'] != {**data, **aliases}:
+        raise ValueError('historical_coarse_original_data')
+    # Extend the protected interval to prehistory and the terminal execution bar.
+    span = (datetime.fromtimestamp(packet['data_start_ms']/1000,timezone.utc)-timedelta(days=2),
+            end+timedelta(hours=1))
+    return dict(settings=dict(pairs=pairs,frozen_book=book),maximum=maximum,span=span,
+                packet_sha256=origin['packet']['sha256'],fee_multiplier=origin['fee_multiplier'])
+
+
 def recipe_key(spec):
     fields = {'backend', 'hypothesis', 'data_use', 'source_sha256', 'as_of', 'ready_at', 'inputs'}
     if 'parent_feedback' in spec:
@@ -117,6 +205,12 @@ def recipe_key(spec):
     if plan.get('schema') != expected_schema:
         raise ValueError('historical_plan_schema')
     identity = dict(plan['recipe_identity'])
+    if 'coarse_replay' in plan:
+        if spec['backend'] != 'NATIVE_RULE_BACKTEST':
+            raise ValueError('historical_coarse_backend')
+        coarse_panel_replay(plan)
+    elif 'coarse_replay_sha256' in identity:
+        raise ValueError('historical_coarse_origin')
     if 'volatility_stake_cap' in identity and (spec['backend'] != 'NATIVE_RULE_BACKTEST'
             or identity['strategy'] != 'QFHistoricalPanel' or identity['volatility_stake_cap'] is not True):
         raise ValueError('historical_panel_volatility_stake_cap')
@@ -674,8 +768,9 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
     identity = plan['recipe_identity']
     panel = not freqai and identity.get('strategy') == 'QFHistoricalPanel'
+    coarse = coarse_panel_replay(plan) if 'coarse_replay' in plan else None
     generated = not freqai and identity.get('strategy') == RETURN_STRATEGY
-    exact_panel = panel and (identity['timerange'] != '20250101-20260101'
+    exact_panel = panel and coarse is None and (identity['timerange'] != '20250101-20260101'
                              or plan.get('raw_funding_manifest') is not None)
     exact_freqai = freqai and identity['timerange'] != '20250101-20260101'
     exact_trend = (not (freqai or panel or generated) and identity['timerange'] != '20250101-20260101'
@@ -683,11 +778,13 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     exact_scope = 'panel' if exact_panel else 'freqai' if exact_freqai else 'trend' if exact_trend else None
     # New admission reads the current seal. A pre-existing Host stage keeps
     # its original source and request checks during reconciliation.
-    if generated and admit and (not host or write):
+    if (generated or coarse) and admit and (not host or write):
         from continuing_plan import research_reserved_overlap, research_reserved_windows
-        reserved = research_reserved_windows(root)
-        if research_reserved_overlap(reserved, [generated_input_span(plan)]) is not None:
-            raise ValueError('historical_generated_reserved_window')
+        span = coarse['span'] if coarse else generated_input_span(plan)
+        if research_reserved_overlap(research_reserved_windows(root), [span]) is not None:
+            raise ValueError('historical_coarse_reserved_window' if coarse else 'historical_generated_reserved_window')
+        if coarse and datetime.fromisoformat(spec['as_of'].replace('Z','+00:00')) < span[1]:
+            raise ValueError('historical_window_not_mature')
     return_config, return_costs = _generated_return(plan, experiment_id) if generated else (None,None)
     strategy_file = ('producer/freqai_historical_strategy.py' if freqai
         else 'producer/historical_panel_strategy.py' if panel
@@ -709,17 +806,17 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     if (panel and (type(pairs) is not list or len(pairs) < 2
             or pairs != sorted(set(pairs))
             or any(not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(p)) for p in pairs)
-            or type(identity.get('lookback_hours')) is not int
-            or identity['lookback_hours'] not in (168,720)
-            or type(identity.get('rebalance_hours')) is not int
-            or identity['rebalance_hours'] not in (24,168))):
+            or (coarse is None and (type(identity.get('lookback_hours')) is not int
+                or identity['lookback_hours'] not in (168,720)
+                or type(identity.get('rebalance_hours')) is not int
+                or identity['rebalance_hours'] not in (24,168))))):
         raise ValueError('historical_panel_recipe')
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else RETURN_STRATEGY if generated else 'QFHistoricalTrend')
-            or (not generated and not _frozen_history_window(plan, spec['backend']))
+            or (not generated and not coarse and not _frozen_history_window(plan, spec['backend']))
             or (not panel and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel or generated else ('4h','1d'))
-            or identity['capital'] != 2500 or identity['stake_amount'] <= 0
+            or (coarse is None and identity['capital'] != 2500) or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
             or (freqai and (identity['threshold_multiple'] not in (1, 2)
                 or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
@@ -748,12 +845,12 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
             span = generated_input_span(plan)
         if research_reserved_overlap(exact_reserved, [span]) is not None:
             raise ValueError(f'historical_{exact_scope}_reserved_window')
-    if not generated:
+    if not generated and not coarse:
         _validate_fee(plan, backend=spec['backend'])
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')
-    if set(plan['data_files']) != {p.replace('/','_').replace(':','_')+'-'+suffix+'.json.gz'
+    if not coarse and set(plan['data_files']) != {p.replace('/','_').replace(':','_')+'-'+suffix+'.json.gz'
             for p in pairs for suffix in (identity['timeframe']+'-futures','1h-mark','1h-funding_rate')}:
         raise ValueError('historical_data_set')
     for name, pin in plan['data_files'].items():
@@ -779,7 +876,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     if generated:
         # The rule's minimum warmup is checked by _generated_return.
         _trend_history_coverage(data, plan, spec['as_of'], required_warmup=plan['warmup_bars'])
-    elif not exact_scope and (identity['timerange'] != '20250101-20260101'
+    elif not exact_scope and not coarse and (identity['timerange'] != '20250101-20260101'
                               or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
@@ -838,18 +935,23 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         if cache_pins:
             config['freqai'] = identity['model_recipe']
             config['freqaimodel'] = 'QFCachedPredictionReader'
+        codec = 'json' if coarse else 'jsongz'
         config.update(strategy=identity['strategy'], timeframe=identity['timeframe'],
             strategy_path=str(sources[strategy_file].parent), datadir=str(data),
-            dataformat_ohlcv='jsongz', dry_run=True, dry_run_wallet=2500, available_capital=2500,
-            stake_amount=identity['stake_amount'], max_open_trades=len(pairs), fee=identity['fee_per_side'],
-            user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'))
+            dataformat_ohlcv=codec, dry_run=True, dry_run_wallet=identity['capital'], available_capital=identity['capital'],
+            stake_amount=identity['stake_amount'], max_open_trades=coarse['maximum'] if coarse else len(pairs),
+            fee=identity['fee_per_side'], user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'))
+        if coarse:
+            if config['trading_mode'] != 'futures' or config['margin_mode'] != 'isolated':
+                raise ValueError('historical_coarse_trading_mode')
+            config['tradable_balance_ratio'] = 1
         if freqai:
             config['qf_freqai_historical']=dict(horizon=60,cost_floor_rate='0.0014',
                 threshold_multiple=identity['threshold_multiple'],holding_mode=identity['holding_mode'])
             if 'residual_calibration' in identity:
                 config['qf_freqai_historical']['residual_calibration'] = identity['residual_calibration']
         elif panel:
-            config['qf_panel_history'] = panel_history_config(identity)
+            config['qf_panel_history'] = coarse['settings'] if coarse else panel_history_config(identity)
             if delisted_pairlists is not None:
                 config['pairlists'] = delisted_pairlists
         elif generated:
@@ -866,8 +968,12 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         strategy_sha256=plan['source_files'][strategy_file]['sha256'],
         execution_config_sha256=S.file_hash(stage/'config.json'),
         backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
-            **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
-        backtest_valuation_grid=plan['backtest_valuation_grid'])
+            **plan['source_files']['producer/backtest_observation.py'], codec='gzip'))
+    if coarse:
+        binding['coarse_replay'] = dict(packet_sha256=coarse['packet_sha256'],
+            fee_multiplier=coarse['fee_multiplier'], book=coarse['settings']['frozen_book'])
+    else:
+        binding['backtest_valuation_grid'] = plan['backtest_valuation_grid']
     if declared_engine == '2026.11':
         binding['backtest_observation']['engine'] = declared_engine
     if raw_funding is not None:
@@ -879,7 +985,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
             parent_result_record_id=plan['prediction_cache']['result_record_id'],
             model_recipe_sha256=F.digest(identity['model_recipe']),manifest_sha256=F.digest(plan['prediction_cache']))
     args = ['-m', 'freqtrade', 'backtesting', '--config', str(stage/'config.json'),
-        '--datadir', str(data), '--data-format-ohlcv', 'jsongz', '--userdir', str(userdir),
+        '--datadir', str(data), '--data-format-ohlcv', codec, '--userdir', str(userdir),
         '--strategy-path', str(sources[strategy_file].parent), '--strategy', identity['strategy'],
         '--timeframe', identity['timeframe'], '--timerange', identity['timerange'], '--cache', 'none',
         '--export', 'trades', '--backtest-directory', str(stage/'user_data/backtest_results')]
@@ -962,6 +1068,9 @@ def _output(context, runner):
     purpose = (dict(verification=verification, counts_as_new_hypothesis=False)
                if verification is not None else {})
     identity = context['plan']['recipe_identity']
+    if 'coarse_replay' in binding:
+        purpose['coarse_replay'] = binding['coarse_replay']
+        purpose['counts_as_new_hypothesis'] = False
     if 'generated_return_costs' in binding:
         purpose['generated_return_costs'] = binding['generated_return_costs']
         purpose['generation_trial_id'] = binding['experiment_id']

@@ -307,11 +307,11 @@ def exact_backtest_metrics(artifacts, invocation):
                 raise ValueError('metrics_observation_capital_binding')
             from producer.backtest_observation import read_observation, observation_name
             grid = frozen.get('backtest_valuation_grid')
-            options = {}
+            options = {'engine': frozen['backtest_observation'].get('engine', '2026.10')}
             if 'backtest_valuation_grid' in frozen:
                 if type(grid) is not dict or set(grid) != {'start','end','step_seconds'}:
                     raise ValueError('metrics_observation_grid_binding')
-                options = dict(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
+                options.update(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
             observed = directory/observation_name(frozen)
             matches = [a for a in artifacts if a['path'] == str(observed)]
             if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
