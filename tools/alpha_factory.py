@@ -697,8 +697,10 @@ def _null_books(S, valid, cutoffs):
 def _relabel(S, valid, kr, *, ordered=False):
     """Apply key ranks, or a shared draw's precomputed key order, to eligible scores."""
     order = kr if ordered else np.argsort(kr, -1, kind="stable")
-    ordered_valid = np.take_along_axis(valid[None], order, axis=-1)
     ordered_scores = np.take_along_axis(S[None], order, axis=-1)
+    if ordered_scores.dtype == np.float64 and valid.all():
+        return ordered_scores
+    ordered_valid = np.take_along_axis(valid[None], order, axis=-1)
     out = np.full(order.shape, np.nan)
     # Each draw retains the same eligible count in each row, including empty rows.
     out[:, valid] = ordered_scores[ordered_valid].reshape(order.shape[0], int(valid.sum()))
