@@ -247,13 +247,26 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
   ready=self.fine_finished(coarse,coarse.tick_fine({},1000),1001)
   deferred=coarse.tick_fine(ready,1002)
   self.assertEqual(deferred['state'],'FINE_CANDIDATE_DEFERRED')
-  self.assertTrue((work/'fine-books'/('2'*64+'-'+'b'*64)).is_dir())
+  self.assertTrue((work/'fine-books'/H.sha(('2'*64+'b'*64).encode())).is_dir())
   second=self.fine_finished(coarse,coarse.tick_fine(deferred,1003),1004)
   waiting=coarse.tick_fine(second,1005)
   self.assertEqual(waiting['question'],'3'*64)
   self.assertEqual(waiting['last_wait'],'WAIT_EXISTING_FINE_CAMPAIGN')
   self.assertIsNone(coarse.tick_fine(waiting,1006))
   self.assertFalse((work/'fine-books'/(('3'*64)+'.retry.json')).exists())
+
+ def test_fine_directory_fits_long_mac_archive_and_reuses_legacy_bytes(self):
+  work=self.fine_fixture()/'fine-books'
+  work.mkdir()
+  question,receipt='2'*64,'b'*64
+  legacy=work/(question+'-'+receipt)
+  legacy.mkdir()
+  self.assertEqual(H.CoarseBlocks.fine_directory(work,question,receipt),legacy)
+  with patch.object(Path,'lstat',side_effect=OSError(errno.ENAMETOOLONG,'long path')):
+   compact=H.CoarseBlocks.fine_directory(work,question,receipt)
+   self.assertEqual(compact,work/H.sha((question+receipt).encode()))
+   self.assertNotEqual(compact,H.CoarseBlocks.fine_directory(work,question,'c'*64))
+   self.assertLess(896+len(compact.name+'/futures/1000PEPE_USDT_USDT-8h-funding_rate.json'),1024)
 
  def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
   config=self.bundle/'COARSE.json'
