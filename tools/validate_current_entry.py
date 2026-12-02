@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Offline bounded reads, links and stale-state checks; no authority records."""
+"""Offline bounded reads, links and stale-state checks; no authority records.
+
+--strict also keeps volatile text (comment links, other issue/PR numbers, dates,
+model names, build state) out of the rule documents; the default run is unchanged."""
 import argparse
 import json,re,stat
 from pathlib import Path,PurePosixPath
@@ -18,8 +21,10 @@ def source_file(root,name,bound=65536):
     if (len(raw),s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)!=(a.st_size,a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns):raise ValueError('changed_while_reading')
     return raw
 
-def body_without_code(text):
-    return re.sub(r'(?ms)^(```|~~~)[^\n]*\n.*?^\1[^\n]*$', '', text)
+def body_without_code(text,keep_lines=False):
+    # keep_lines blanks fenced code but keeps its line count, so reports cite source lines.
+    return re.sub(r'(?ms)^(```|~~~)[^\n]*\n.*?^\1[^\n]*$',
+        lambda m:'\n'*m.group(0).count('\n') if keep_lines else '', text)
 
 def local_anchors(text):
     counts={};result=set()
@@ -34,8 +39,64 @@ CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md'
  'core/README.md','producer/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',
  'deploy/hermes/quant-fabric-self-operating/references/hermes-version-audit-file-only.md',
- 'docs/GPT_REVIEW.md','docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md',
+ 'docs/GPT_REVIEW.md','docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md','docs/GLOSSARY.md',
  'tools/cloud/README.md','tools/cloud/start.md')
+
+# Rule documents hold long-lived rules only. Current state lives in the queue #233 body;
+# dated quotes and old cases live in docs/HISTORY.md, which is deliberately not listed here.
+RULE_DOCS=('README.md','AGENTS.md','CLAUDE.md','SOP.md','PIPELINE.md','ROLES_SCOREBOARD.md',
+ 'docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md','docs/GPT_REVIEW.md','docs/overview.md',
+ 'docs/GLOSSARY.md')
+VOLATILE_CHECKS=(
+ # A link or REST path to one comment, review or review thread.
+ ('volatile_comment_link','评论链接',re.compile(
+  r'issuecomment-\d+|/issues/comments/\d+|discussion_r\d+|pullrequestreview-\d+')),
+ # Any issue/PR number except the queue itself.
+ ('volatile_issue_ref','#233以外的issue/PR编号',re.compile(
+  r'(?<![&A-Za-z0-9_])#(?!233(?!\d))\d{3,5}(?!\d)|/(?:issues|pull)/(?!233(?!\d))\d+')),
+ # 11/23, 12/02 18:00, 11-23 04:34, 2026-12-02, 2026.11, 2025 Q4, 12月, 12月3日.
+ # Bare clock times and "每月1日" are recurring schedules, not calendar dates.
+ ('volatile_date','日期、带日期的时刻或日历版本号',re.compile(
+  r'(?<![\d/.])(?:0[1-9]|1[0-2])/(?:0[1-9]|[12]\d|3[01])(?![\d/])(?:\s+\d{1,2}:\d{2})?'
+  r'|(?<![\d-])(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\s+\d{1,2}:\d{2}'
+  r'|(?<![\dA-Za-z])20[2-9]\d(?:年(?:\d{1,2}月(?:\d{1,2}[日号])?)?|\s?Q[1-4]|[-/.]\d{1,2}(?:[-/.]\d{1,2})?)'
+  r'|(?<![\d.])(?:1[0-2]|0?[1-9])月(?:\d{1,2}[日号]?)?(?!\d)')),
+ ('volatile_model_name','模型或档位名',re.compile(
+  r'(?<![A-Za-z])(?:Opus|Sonnet|Haiku|Fable|Astra|Ultra|xhigh)(?![A-Za-z])'
+  r'|(?<![A-Za-z])GPT-?\d+(?:\.\d+)?|档(?:high|medium|low|max)(?![A-Za-z])',re.I)),
+ ('volatile_build_state','建设状态词',re.compile(
+  r'待实现|待建(?!立)|未接(?![受续收到触])|尚未装|已合未装|当前无读者')),
+)
+VOLATILE_FIX='易变内容移到#233正文或docs/HISTORY.md；确需保留的，在VOLATILE_ALLOW按文件写原句与理由'
+# Deliberate exceptions: {rule document: {exact text as it appears in that file: reason}}.
+# The exact text must contain the whole reported match. An entry whose text has left the
+# file is reported, so the list cannot outlive what it excuses.
+VOLATILE_ALLOW={}
+
+def validate_volatile(root,allow=None):
+    """Strict rule-text check for RULE_DOCS only; reads nothing else and proves no adoption."""
+    root=Path(root).resolve();allow=VOLATILE_ALLOW if allow is None else allow
+    issues=[];counts={}
+    for name in sorted(set(allow)-set(RULE_DOCS)):
+        issues.append('volatile_allow_unused:'+name+' → 不是规则文档，删掉这条例外')
+    for name in RULE_DOCS:
+        try:plain=body_without_code(source_file(root,name).decode('utf-8'),keep_lines=True)
+        except(OSError,ValueError,UnicodeError)as exc:
+            issues.append('entry_read:'+name+':'+type(exc).__name__);continue
+        for kept,reason in allow.get(name,{}).items():
+            if not kept.strip() or not str(reason).strip():
+                issues.append('volatile_allow_reason:'+name+':'+kept+' → 例外须有原句和理由');continue
+            if kept not in plain:
+                issues.append('volatile_allow_unused:'+name+':'+kept+' → 原句已不在文件，删掉这条例外')
+            plain=plain.replace(kept,re.sub(r'[^\n]',' ',kept))
+        for number,line in enumerate(plain.split('\n'),1):
+            for code,label,pattern in VOLATILE_CHECKS:
+                for match in pattern.finditer(line):
+                    item=code+':'+name+':'+str(number)+':'+match.group(0)+' → '+label+'，移到#233正文或docs/HISTORY.md'
+                    if item in issues:continue
+                    issues.append(item);per=counts.setdefault(name,{});per[code]=per.get(code,0)+1
+    return {'schema':'qf.rule-docs-volatile.v1','ok':not issues,'issues':issues,'counts':counts,
+      'fix':VOLATILE_FIX,'scope':'offline_rule_text_only'}
 
 def retired_navigation_link(parts):
     """Keep old execution manuals out of current navigation; raw evidence is allowed."""
@@ -55,8 +116,10 @@ def retired_navigation_link(parts):
         ('d2f3c247dbced0cfd10532d7f83d0738b2d144c0','producer/INTERFACE.md')}
     return (ref,name) in retired or name.startswith('docs/archive/entry-pre-')
 
-def validate(root,check_record=True):
-    """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
+def validate(root,check_record=True,strict=False):
+    """Check bounded navigation only; check_record is an ignored caller compatibility argument.
+
+    strict adds validate_volatile's issues; without it the reads and the result are unchanged."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
     for name in CURRENT_DOCS:
         try:
@@ -102,12 +165,18 @@ def validate(root,check_record=True):
                 elif not(file.is_file() or file.is_dir()):raise ValueError('not_file_or_directory')
             except(OSError,ValueError,UnicodeError):issues.append('local_link_target:'+name+':'+target)
             links+=1
-    return {'schema':'qf.current-entry-navigation.v1','ok':not issues,'issues':issues,'files':pins,
+    result={'schema':'qf.current-entry-navigation.v1','ok':not issues,'issues':issues,'files':pins,
       'business_or_consumer_adoption':False,'online_link_readback_verified':False,
       'local_link_targets_checked':links,'external_links':external,'scope':'offline_navigation_only'}
+    if strict:
+        volatile=validate_volatile(root)
+        issues+=[x for x in volatile['issues'] if x not in issues]
+        result.update(ok=not issues,volatile_counts=volatile['counts'],fix=volatile['fix'])
+    return result
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
-    args=parser.parse_args();result=validate(args.root)
+    parser.add_argument('--strict',action='store_true',help='also reject volatile text in the rule documents')
+    args=parser.parse_args();result=validate(args.root,strict=args.strict)
     print(json.dumps(result,ensure_ascii=False,sort_keys=True));return int(not result['ok'])
 if __name__=='__main__':raise SystemExit(main())
