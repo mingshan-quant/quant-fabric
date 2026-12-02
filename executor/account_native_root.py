@@ -10,7 +10,7 @@ from executor.account_native_client import (read_fixed,atomic,h,cancel_entry_sid
     cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files,native_paper_engine,
     hub_engine_for, MINI_PAPER_PROFILE)
 from executor.freqtrade_supervisor import collect_native,risk_control
-from executor.position_policy import policy_for,is_dynamic
+from executor.position_policy import RULE_PROBE,policy_for,is_dynamic
 
 
 def need(ok,why):
@@ -271,6 +271,10 @@ class NativeAccountRoot:
         need(record==self.record and self.incident is None,'commission_original_writer_only')
         need(type(body.get('fee_rate'))is str,'commission_request_fee_rate_required')
         quote=body.get('commission_quote')
+        if (self.cfg.get('account_policy', {}).get('algorithm') == RULE_PROBE
+                and (body['client_order_id'].startswith('qf-dp-') or
+                     'daily_diagnostic' in body.get('position_plan', {}))):
+            self._check_registered_daily(record,body,now)
         check_quote(record,quote,body['pair'],body['signal_at'],now=now,fee_rate=body.get('fee_rate'))
         raw=self._commission_original()
         actual=quotes(raw,record['execution_commission_read'],at=stamp(self.clock())).get(body['pair'])
@@ -281,6 +285,23 @@ class NativeAccountRoot:
         # CURRENT/PREVIOUS and an unbacked sidecar are not durable recovery.
         self._retain_commission_original(connection,actual['source_sha256'],raw)
         check_quote(record,quote,body['pair'],body['signal_at'],now=self.clock(),fee_rate=body.get('fee_rate'))
+
+    def _check_registered_daily(self,record,body,now):
+        from executor.daily_native_bridge import read_protected,registered_daily_entry
+        config=read_protected(self.base/'input/daily_config.json',owner=self.owner)
+        command=read_protected(self.base/'control/daily_enable.json',owner=self.owner)
+        proof=registered_daily_entry(record,config,command,client_id=body['client_order_id'],
+                                     pair=body['pair'],slot=body['signal_at'],now=now)
+        need(body['intent_id']==body['client_order_id']
+             and body.get('position_plan',{}).get('daily_diagnostic')==proof
+             and body.get('order_plan',{}).get('ordertype')=='market','account_registered_daily_plan')
+        with closing(connect_ro(self.base/'state/entry_attempts.sqlite3',self.uid)) as local:
+            rows=local.execute("SELECT body FROM daily_probe_cycles WHERE json_extract(body,'$.entry_id')=? LIMIT 2",
+                               (body['client_order_id'],)).fetchall()
+        need(len(rows)==1,'account_registered_daily_cycle_required')
+        cycle=json.loads(rows[0][0])
+        need(cycle['status'] in ('PLANNED','RETRY','ENTRY_INTENT') and cycle['slot']==proof['slot']
+             and cycle['pair']==body['pair'],'account_registered_daily_cycle_binding')
 
     def _retain_commission_original(self,connection,source_sha256,raw):
         connection.execute('CREATE TABLE IF NOT EXISTS account_gate_commission_originals('
