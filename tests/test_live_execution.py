@@ -358,6 +358,27 @@ class Venue(unittest.TestCase):
         self.assertTrue(reconcile(native,venue)['reconciled'])
         venue['open_orders'][1]['symbol']='BTCUSDT'
         self.assertFalse(reconcile(native,venue)['reconciled'])
+    def test_conditional_index_is_explicit_and_requires_a_successful_empty_array(self):
+        from urllib.parse import urlsplit
+
+        response=Mock(status=200)
+        response.__enter__=Mock(return_value=response);response.__exit__=Mock(return_value=False)
+        transport=Mock();transport.open.return_value=response
+        with patch('executor.live_venue_v1.load_protected',return_value={'key':'TEST','secret':'TEST'}):
+            reader=BinanceReads('/not-read',opener=transport,clock=lambda:1)
+        for raw,reason in ((b'{"orders":[]}', 'schema'),(b'[{"algoId":42}]', 'present')):
+            with self.subTest(reason=reason),self.assertRaisesRegex(ReadError,reason):
+                response.read.return_value=raw
+                reader.require_no_conditional_orders()
+        response.read.return_value=b'[]'
+        proof=reader.require_no_conditional_orders()
+        req=transport.open.call_args.args[0]
+        self.assertEqual(req.get_method(),'GET')
+        self.assertEqual(urlsplit(req.full_url).path,'/fapi/v1/openAlgoOrders')
+        self.assertNotIn('symbol=',req.full_url)
+        self.assertEqual(proof,reader.sources[-1])
+        self.assertEqual(proof['body_base64'],'W10=')
+
     def test_private_reader_has_only_get_allowlist_and_no_redirect_or_secret_output(self):
         class Response:
             status=200
@@ -756,6 +777,7 @@ raise AssertionError('status must not reach dispatch without signature dependenc
                 def plan(self,*args):return{'plan_sha256':'b'*64}
             class Reads:
                 def __init__(self,*a,**k):pass
+                def require_no_conditional_orders(self):return {'endpoint':'/fapi/v1/openAlgoOrders'}
                 def snapshot(self):return{'modes_ok':True,'positions':[],'open_orders':[],'observed_at':NOW.isoformat()}
                 def permissions(self):return{'withdrawals_disabled':True,'ip_restricted':True,'futures_enabled':True,'reading_enabled':True}
             calls=[];reload_states=[];fail_reload=[False]

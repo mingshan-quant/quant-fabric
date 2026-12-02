@@ -331,6 +331,7 @@ class Controller:
             need(prior['phase']=='OFF','interrupted_transition_inspect')
             self.intake_ready(d['source_commit'])
             reader=self.reader_factory(d['credentials_file'],credential_identity=d['credentials_identity'])
+            reader.require_no_conditional_orders()
             venue=reader.snapshot();permissions=reader.permissions()
             need(0<=(self.clock()-datetime.fromisoformat(venue['observed_at'].replace('Z','+00:00'))).total_seconds()<=20,'exchange_observation_stale')
             need(all(permissions.values())and venue['modes_ok'],'exchange_permissions_or_modes')

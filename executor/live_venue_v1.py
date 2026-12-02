@@ -25,6 +25,7 @@ ALLOWED={
     '/fapi/v1/positionSide/dual':(FAPI,frozenset()),
     '/fapi/v1/multiAssetsMargin':(FAPI,frozenset()),
     '/fapi/v1/openOrders':(FAPI,frozenset()),
+    '/fapi/v1/openAlgoOrders':(FAPI,frozenset()),
     '/fapi/v1/symbolConfig':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/commissionRate':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/order':(FAPI,frozenset({'symbol','orderId','origClientOrderId'})),
@@ -135,6 +136,15 @@ class BinanceReads:
         sources=list(self.sources[start:])
         return {'symbol':symbol,'pair':name,'maker_rate':str(maker),'taker_rate':str(taker),
                 'observed_at':sources[-1]['received_at'],'sources':sources}
+
+    def require_no_conditional_orders(self):
+        """Read the account-wide index at a writer transition boundary."""
+        orders = self.read('/fapi/v1/openAlgoOrders')
+        if type(orders) is not list:
+            raise ReadError('live_read_conditional_orders_schema')
+        if orders:
+            raise ReadError('live_venue_conditional_orders_present')
+        return self.sources[-1]
 
     def snapshot(self):
         self.sources=[]

@@ -133,7 +133,8 @@ class FailedUninitializedSelection(unittest.TestCase):
         self.cfg.write_bytes(self.before_cfg)
         self.now = datetime(2026,11,17,tzinfo=timezone.utc)
         self.reader = NS(snapshot=Mock(return_value=dict(modes_ok=True, positions=[], open_orders=[],
-            observed_at=self.now.isoformat())), sources=[dict(endpoint='TEST_GET_ONLY', body_base64='W10=')])
+            observed_at=self.now.isoformat())), sources=[dict(endpoint='TEST_GET_ONLY', body_base64='W10=')],
+            require_no_conditional_orders=Mock(return_value={'endpoint':'/fapi/v1/openAlgoOrders'}))
         self.account = NS(enabled=Mock(return_value=True), cfg=dict(credentials_file='TEST_NOT_OPENED',
             credentials_identity={}), gate=NS(scope='same', tx=self.c.connect), reader_factory=Mock(return_value=self.reader))
         self.next_supervisor = NS(plan=Mock(return_value={'plan_sha256':'e'*64}))
@@ -353,6 +354,15 @@ class FailedUninitializedSelection(unittest.TestCase):
                 with self.assertRaises((ContractError,TypeError,KeyError)):self.call()
                 self.assert_retained();self.supervisor._rotation_retry_at=0
         self.sync.assert_not_called()
+
+    def test_unseen_conditional_order_preserves_the_failed_run_and_original_state(self):
+        from executor.live_venue_v1 import ReadError
+        self.reader.require_no_conditional_orders.side_effect=ReadError('live_venue_conditional_orders_present')
+        with self.assertRaisesRegex(ReadError,'conditional_orders_present'):
+            self.call()
+        self.reader.snapshot.assert_not_called()
+        self.sync.assert_not_called()
+        self.assert_retained()
 
     def test_even_terminal_intent_for_old_run_proves_it_was_not_unused(self):
         with self.c.connect() as c:
