@@ -526,6 +526,11 @@ def after(): return 'unchanged'
                               'pin': B.pin(B.SENDER.read_bytes())})
             if M.get('source_update') == 'service_sender_import_v1':
                 self.assertIs(M['sender_sdk_rebind'], True)
+        elif M.get('source_update') == 'child_executable_identity_v1':
+            self.assertEqual(M['git_inputs']['child_identity'], {
+                'path': B.CHILD_IDENTITY.relative_to(ROOT).as_posix(), 'pin': B.pin(B.CHILD_IDENTITY.read_bytes())})
+            self.assertEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
         elif M.get('source_update') in ('service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1'):
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])

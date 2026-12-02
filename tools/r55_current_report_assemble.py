@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'runtime/hub/report_build.json'
 ADDON = ROOT / 'tools/report_sources/r55_current_snapshot.Source.py'
 SENDER = ROOT / 'tools/report_sources/r82_service_sender.Source.py'
+CHILD_IDENTITY = ROOT / 'tools/report_sources/r55_child_executable_identity.Source.py'
 RETIREMENT_READER = ROOT / 'producer/macos_backup_v1.py'
 AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Source.py'
 ACCOUNT_READOUT = ROOT / 'tools/report_sources/r55_account_readout.Source.py'
@@ -292,6 +293,26 @@ def compose_service_sender_child_environment(source):
         b"        env.pop('__PYVENV_LAUNCHER__', None)\n"
     )
     result = source.replace(boundary + next_line, boundary + clean + next_line)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def compose_child_executable_identity(source, helper):
+    """Extend only the child exception projection and the receiving sidecar's finite schema."""
+    child = b'def _native_report_child(root, message_path, target, expected_binding=None, expected_closure=None):'
+    guard = (b"    _native_need(Path(sys.executable).resolve() == Path(binding['python']).resolve(),\n"
+             b"        'INTERPRETER', 'REPORT_EXECUTABLE_BINDING')\n")
+    project = (b"        failure = _native_failure(exc, 'CHILD_PRE_SEND_OR_CUSTODY')\n"
+               b"        failure['native_send_attempted'] = None\n")
+    record = b"    _native_need(type(failure) is dict and set(failure)=={'schema','stage','predicate','exception_class',"
+    for anchor in (child, guard, project, record):
+        need(source.count(anchor) == 1, 'EXACT_CHILD_EXECUTABLE_DIAGNOSTIC')
+    result = source.replace(child, helper.rstrip() + b'\n\n\n' + child)
+    result = result.replace(guard, b"    _report_require_executable(binding['python'], sys.executable)\n")
+    result = result.replace(project, b"        failure = _report_child_first_failure(exc)\n")
+    result = result.replace(record,
+        b"    _native_need(type(failure) is dict and _report_valid_executable_identity(failure)\n"
+        b"        and set(failure) - {'executable_identity'} == {'schema','stage','predicate','exception_class',")
     compile(result, 'operating_report.py', 'exec')
     return result
 
@@ -576,7 +597,7 @@ def compose_current_daily_summary(snapshot, source):
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
           account_source=None, current_summary=None, wallet_projection=None, wallet_sources=None,
-          development_registry_reader=None):
+          development_registry_reader=None, child_identity=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -584,6 +605,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'service_sender_import_v1', 'service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1',
+                    'child_executable_identity_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
                     'wallet_overview_v1', 'wallet_pair_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
@@ -663,6 +685,13 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
             if 'sender_sdk_rebind' in manifest:
                 need(manifest['sender_sdk_rebind'] is True, 'SENDER_SDK_REBIND_FLAG')
                 operating = compose_service_sender(operating, sender, sdk_only=True)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    elif update == 'child_executable_identity_v1':
+        ref = manifest['git_inputs']['child_identity']
+        need(ref.get('path') == CHILD_IDENTITY.relative_to(ROOT).as_posix() and child_identity is not None
+             and pin(child_identity) == ref['pin'], 'CHILD_EXECUTABLE_SOURCE_PIN')
+        operating = compose_child_executable_identity(operating, child_identity)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update in ('service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1'):
@@ -785,6 +814,8 @@ def main(argv=None):
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
                    automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
+                   child_identity=physical_read(CHILD_IDENTITY)
+                       if manifest.get('source_update') == 'child_executable_identity_v1' else None,
                    sender=physical_read(SENDER)
                        if manifest.get('source_update') in ('service_sender', 'service_sender_import_v1') else None,
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,

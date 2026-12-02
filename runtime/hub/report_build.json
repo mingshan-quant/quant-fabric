@@ -2,12 +2,12 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "9892626c359e313c8931c7f7ea21c54fded1f0e6c91a8dd6c631817d858f2aa5"
+    "sha256": "1c8e35ca85bd4cf603547cb63a43cdce459a97c29ca578ec73a9f3928eec3ece"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 120331,
-      "sha256": "fbecffefc06c5d64bd95273d75334f115443894185e801d05df720de0b4f7b41"
+      "bytes": 120418,
+      "sha256": "5582988e6167b87a0ad075824c460c4faf1ab2b4e68bdb7930e6a20fca71af4d"
     },
     "reporting_dimensions.py": {
       "bytes": 42225,
@@ -26,7 +26,7 @@
       "sha256": "a3abdb2cf59d3755ff93ace417acf3568b20aeefe5f4f03913b2858b9ef149ab"
     }
   },
-  "external_spec_id": "12c8878a39d28a0277826be0e0c85d5e2ee8b1acdb50254695e970e501f0de8b",
+  "external_spec_id": "0ecc96684a352f027403cc7036994743e990a522e996aabeb5ac9bd3c0612106",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -34,20 +34,27 @@
         "bytes": 53451,
         "sha256": "1237196dfb5484c6d684e1a7ec6bdae74777ab8bb9b9f7f2ccc8f67ffc5b0476"
       }
+    },
+    "child_identity": {
+      "path": "tools/report_sources/r55_child_executable_identity.Source.py",
+      "pin": {
+        "bytes": 2528,
+        "sha256": "25a08c080d2bc77520c1ed5a8b9b93d6b9942323afc266a5fc2356a7fe4e3a0a"
+      }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "86363f8db188695c33bd12d7a121f2bb4db72ddd4de901ec900dc70141431747"
+      "sha256": "e14ecca1e808f829a71937b8aac7d28ed6110ddb441b357cabe2bfc1761508e3"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "1c8e35ca85bd4cf603547cb63a43cdce459a97c29ca578ec73a9f3928eec3ece"
+      "sha256": "d7b8d6c9d7aa4ef3cb9a83f8904ca11b241b61f067365cca52cad406ad8274a6"
     },
     "operating_report": {
-      "bytes": 120418,
-      "sha256": "5582988e6167b87a0ad075824c460c4faf1ab2b4e68bdb7930e6a20fca71af4d"
+      "bytes": 122894,
+      "sha256": "19a4756f35578e627519ab0806b69356a2d9f065d2aa660c6bd9000ba0340e23"
     },
     "snapshot": {
       "bytes": 306259,
@@ -55,8 +62,8 @@
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "0ecc96684a352f027403cc7036994743e990a522e996aabeb5ac9bd3c0612106"
+      "sha256": "f3f8b403cb263876af6a8a7d41739c01fbed19f2852d5f6f2a480d3620aa954b"
     }
   },
-  "source_update": "service_sender_child_environment_v1"
+  "source_update": "child_executable_identity_v1"
 }
