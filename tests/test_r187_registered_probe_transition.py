@@ -122,12 +122,24 @@ class RegisteredRuleTransition(unittest.TestCase):
             lambda p:p['oldscope']['account_policy'].update(drawdown_fraction='0.1'),
             lambda p:p['profile'].update(account_id='other'),
             lambda p:p['m'].update(required_execution_commission_pairs=self.pairs[:-1]),
+            lambda p:p['m'].pop('receiver_source_commit'),
+            lambda p:p['m'].update(uninitialized_predecessor={}),
         ):
             with self.subTest(change=change):
                 case=copy.deepcopy(self.p0)
                 change(case)
+                release={'verify_release':Mock()}
                 with self.assertRaises((ValueError,RuntimeError)):
-                    self.hub.check_target({'verify_release':Mock()},case)
+                    self.hub.check_target(release,case)
+                release['verify_release'].assert_not_called()
+        for reason in ('live_probe_original_missing','live_probe_registration_window',
+                       'live_probe_authority_scope'):
+            with self.subTest(reason=reason):
+                self.consumer._probe_originals.side_effect=ValueError(reason)
+                self.g['verify_release'].reset_mock()
+                with self.assertRaisesRegex(ValueError,reason):
+                    self.hub.check_target(self.g,self.p0)
+                self.g['verify_release'].assert_not_called()
 
 
 class ObservingPublication(unittest.TestCase):
