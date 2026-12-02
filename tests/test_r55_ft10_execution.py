@@ -150,6 +150,17 @@ class FixedContracts(unittest.TestCase):
              consumer=NS(_authoritative=lambda row:row,prepare=lambda *a,**kw:candidate))
   with self.assertRaisesRegex(ContractError,'held_TEST_entry_source_ineligible'):
    account_native_root.NativeAccountRoot.select_equivalent_entry(account,candidate)
+ def test_held_11_does_not_accept_matching_nonofficial_engine_metadata(self):
+  from executor import account_native_root
+  engine=copy.deepcopy(A.OFFICIAL_FT11_ENGINE)
+  engine['image_id']='sha256:'+'0'*64
+  writer={**binding(engine),'params_mode':'OFFICIAL_SIDECAR'}
+  candidate={**writer,'run_id':P.execution_run_id('c'*64,'2026.11'),
+             'package_sha256':'c'*64,'expires_at':'2030-01-01T00:00:00Z'}
+  account=NS(record=writer,clock=lambda:NOW,incident=None,cfg={},
+             consumer=NS(_authoritative=lambda row:row,prepare=lambda *a,**kw:candidate))
+  with self.assertRaisesRegex(ContractError,'held_TEST_entry_source_ineligible'):
+   account_native_root.NativeAccountRoot.select_equivalent_entry(account,candidate)
  def test_unknown_actual_engine_rejected_before_hooks(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2027.1')}):
    with self.assertRaisesRegex(RuntimeError,'bound_version'):B.verify_engine_runtime({'freqtrade_version_required':'2027.1'})

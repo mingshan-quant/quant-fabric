@@ -34,7 +34,7 @@ from freqtrade.persistence import Trade, init_db
 from freqtrade.strategy import IStrategy
 from freqtrade.wallets import Wallets
 from executor import freqtrade_bootstrap as boot
-from executor.account_native_client import OFFICIAL_FT10_ENGINE, atomic, h
+from executor.account_native_client import OFFICIAL_FT10_ENGINE, atomic, h, hub_engine_for
 from executor.account_native_ordinary import OrdinaryAccount
 from executor.account_native_root import NativeAccountRoot
 from executor.daily_probe_ctl import minimum_order, stamp
@@ -67,8 +67,10 @@ class EntryStrategy(IStrategy):
 
 
 class OfficialMultiCoin(unittest.TestCase):
+    engine_version = '2026.10'
+
     def setUp(self):
-        self.assertEqual(freqtrade.__version__, '2026.10')
+        self.assertEqual(freqtrade.__version__, self.engine_version)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
@@ -86,7 +88,7 @@ class OfficialMultiCoin(unittest.TestCase):
         self.enterContext(patch('socket.socket.connect', side_effect=AssertionError('NETWORK_FORBIDDEN')))
         self.consumer = Consumer(None, self.root)
         digest = 'a'*64
-        engine = OFFICIAL_FT10_ENGINE
+        engine = hub_engine_for(self.engine_version)
         mounts = [(p, p) for p in ('/usr/local', '/usr/lib', '/freqtrade', '/usr/share')]
         mounts[2:2] = [('/usr/lib', '/lib'), ('/usr/lib/x86_64-linux-gnu', '/lib64')]
         profile = dict(schema_version=1, engine=engine, readonly_runtime_mounts=[
@@ -94,13 +96,13 @@ class OfficialMultiCoin(unittest.TestCase):
         profile['readonly_runtime_mounts'].append([str(Path(engine['rootfs']).parent/'official-site'), '/qf-official-site'])
         scope = dict(schema_version=1, environment='TEST', exchange='binance', account_id='OFFLINE_FT10',
             source_commit='b'*40, signal_ttl_seconds=120, legacy_run_ids=[], package_sha256=digest,
-            run_id=execution_run_id(digest, '2026.10'), max_order_notional='50', leverage='1',
+            run_id=execution_run_id(digest, self.engine_version), max_order_notional='50', leverage='1',
             target_order_notional='20', adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2', entry_mode='STRATEGY',
             live_enabled=False, execution_profile_sha256=h(profile))
         self.record = dict(run_id=scope['run_id'], package_sha256=digest, mode='DRYRUN',
             strategy_class='EntryStrategy', pairs=[ETH, SOL, BNB], leverage_max=1,
             expires_at=stamp(self.now+timedelta(hours=1)), account_execution_role='ORIGINAL_STRATEGY',
-            account_gate_scope=scope, account_gate_config_sha256=h(scope), freqtrade_version_required='2026.10',
+            account_gate_scope=scope, account_gate_config_sha256=h(scope), freqtrade_version_required=self.engine_version,
             native_profile_sha256='c'*64, native_account_adapter_status=scope['adapter_status'],
             execution_profile=profile, execution_profile_sha256=h(profile))
         with self.consumer.connect() as c:
@@ -188,7 +190,8 @@ class OfficialMultiCoin(unittest.TestCase):
                 self.state/Path(p).name, v)))
             boot.install_hooks(self.record, self.guard, ordinary=self.ordinary)
         else:
-            with self.assertRaisesRegex(RuntimeError, 'official_2026_10_native_TEST_runtime_required'):
+            label = self.engine_version.replace('.', '_')
+            with self.assertRaisesRegex(RuntimeError, f'official_{label}_native_TEST_runtime_required'):
                 boot.verify_engine_runtime(self.record)
         print(json.dumps(dict(phase='verified-hooks' if self.hooks else 'ARM-components-only',
             bot_init=False, official_version=freqtrade.__version__, allocated_capital=60)))
@@ -653,7 +656,7 @@ class OfficialMultiCoin(unittest.TestCase):
         fragment = dict(pairs=[ETH, SOL], timeframe='1m', trading_mode='futures',
             margin_mode='isolated', leverage_max=1)
         evidence = dict(data_interval='SYNTHETIC_TEST_ONLY', data_sha256='0'*64,
-            freqtrade_version='2026.10', fee_basis='MOCK_PUBLIC_METADATA', funding_basis='MOCK_PUBLIC_DATA',
+            freqtrade_version=self.engine_version, fee_basis='MOCK_PUBLIC_METADATA', funding_basis='MOCK_PUBLIC_DATA',
             trade_count='UNKNOWN', profit=0, max_drawdown=0, walk_forward='UNKNOWN', double_cost='UNKNOWN',
             lookahead='UNKNOWN', recursive='UNKNOWN', decision='TEST', generated_at=stamp(self.now))
         files = {'strategy.py': source, 'params.json': json.dumps(sidecar, sort_keys=True).encode(),

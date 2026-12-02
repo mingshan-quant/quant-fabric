@@ -126,14 +126,18 @@ class NativeAccountRoot:
         self.base=Path(consumer.directory)/record['package_sha256']
 
     def select_equivalent_entry(self, prepared, *, expected_previous=None):
-        """Root-only handoff of an equivalent TEST entry source on the legacy .10 writer."""
+        """Root-only handoff of an equivalent source on the same official TEST writer."""
         writer = self.consumer._authoritative(self.record)
         now = self.clock()
         candidate = self.consumer.prepare(prepared['package_sha256'], now=now, execution_mode='DRYRUN')
         source = self.consumer._authoritative(candidate)
+        version = writer.get('freqtrade_version_required')
+        engine = hub_engine_for(version) if version in ('2026.10', '2026.11') else None
         need(source == self.consumer._authoritative(prepared) and writer['mode'] == 'DRYRUN'
              and writer['run_id'] != source['run_id'] and self.incident is None
-             and writer.get('freqtrade_version_required') == '2026.10'
+             and engine is not None and source.get('freqtrade_version_required') == version
+             and writer.get('execution_profile', {}).get('engine') == engine
+             and source.get('execution_profile', {}).get('engine') == engine
              and writer.get('account_execution_role') == 'ORIGINAL_STRATEGY'
              and not writer.get('daily_execution_role') and writer.get('params_mode') == 'OFFICIAL_SIDECAR'
              and not is_dynamic(self.cfg)
