@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from executor.account_native_client import read_fixed,atomic
 from executor.intake_v1 import Intake
 from executor.freqtrade_consumer import Consumer
+from executor.live_first_entry_v1 import DEVELOPMENT, HOLDOUT
 from executor.freqtrade_supervisor import collect_native,_atomic
 from executor.freqtrade_native_supervisor import NativeSupervisor,NativeLimits
 from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
@@ -195,21 +196,24 @@ class Controller:
                  and (host.st_dev, host.st_ino) != (masked.st_dev, masked.st_ino), 'holdout_intake_custody_visible')
         need(self.run(command).stdout.decode().strip() == pid, 'holdout_intake_changed')
 
-    def holdout_receipt(self, source, digest, evaluation_sha256):
+    def holdout_receipt(self, source, digest, evaluation_sha256, *, kind=HOLDOUT):
         need(re.fullmatch('[0-9a-f]{40}', source) and all(re.fullmatch('[0-9a-f]{64}', item)
              for item in (digest, evaluation_sha256)), 'holdout_receipt_identity')
         with self._admission_publisher(source, 'holdout', set()) as (consumer, profile):
             self.holdout_custody_ready(consumer.live_entry_receipt_path(digest).parent)
-            pin = consumer.publish_live_holdout(digest, profile, now=self.clock(), evaluation_sha256=evaluation_sha256)
-        return {'state': 'CUSTODIED_HOLDOUT_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
+            pin = consumer.publish_live_holdout(digest, profile, now=self.clock(),
+                                               evaluation_sha256=evaluation_sha256, kind=kind)
+        state = 'CUSTODIED_DEVELOPMENT_RECEIPT_PUBLISHED' if kind == DEVELOPMENT else 'CUSTODIED_HOLDOUT_RECEIPT_PUBLISHED'
+        return {'state': state, 'package_sha256': digest, 'receipt_sha256': pin}
 
-    def register_holdout(self, source, freeze_sha256):
+    def register_holdout(self, source, freeze_sha256, *, kind=HOLDOUT):
         need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', freeze_sha256),
              'holdout_registration_identity')
         with self._admission_publisher(source, 'holdout', set()) as (consumer, _):
             self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
-            pin = consumer.register_live_holdout(freeze_sha256, source=source, clock=self.clock)
-        return {'state': 'CUSTODIED_HOLDOUT_REGISTERED', 'freeze_sha256': freeze_sha256, 'registration_sha256': pin}
+            pin = consumer.register_live_holdout(freeze_sha256, source=source, clock=self.clock, kind=kind)
+        state = 'CUSTODIED_DEVELOPMENT_REGISTERED' if kind == DEVELOPMENT else 'CUSTODIED_HOLDOUT_REGISTERED'
+        return {'state': state, 'freeze_sha256': freeze_sha256, 'registration_sha256': pin}
 
     def cost_probe(self, source, plan_sha256, *, digest=None):
         need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', plan_sha256)
@@ -430,20 +434,21 @@ def main():
     need(os.geteuid()==0,'root_required')
     args = sys.argv[1:]
     renewal = len(args) == 7 and args[0] == 'renewal-receipt'
-    holdout = len(args) == 4 and args[0] == 'holdout-receipt'
-    registration = len(args) == 3 and args[0] == 'holdout-register'
+    evaluated = len(args) == 4 and args[0] in ('holdout-receipt', 'development-receipt')
+    registration = len(args) == 3 and args[0] in ('holdout-register', 'development-register')
+    kind = DEVELOPMENT if (evaluated or registration) and args[0].startswith('development-') else HOLDOUT
     probe_register = len(args) == 3 and args[0] == 'probe-register'
     probe_receipt = len(args) == 4 and args[0] == 'probe-receipt'
-    need(args in (['on'], ['off'], ['status']) or renewal or holdout or registration or probe_register or probe_receipt,
+    need(args in (['on'], ['off'], ['status']) or renewal or evaluated or registration or probe_register or probe_receipt,
          'fixed_command_only')
     c=Controller()
     try:
         if renewal:
             result = renewal_command(c, args[1:], sys.stdin.buffer)
         elif registration:
-            result = c.register_holdout(*args[1:])
-        elif holdout:
-            result = c.holdout_receipt(*args[1:])
+            result = c.register_holdout(*args[1:], kind=kind)
+        elif evaluated:
+            result = c.holdout_receipt(*args[1:], kind=kind)
         elif probe_register:
             result = c.cost_probe(args[1], args[2])
         elif probe_receipt:

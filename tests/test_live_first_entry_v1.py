@@ -14,7 +14,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from executor.freqtrade_consumer import Consumer
 from executor.intake_v1 import Intake, unpack
-from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
+from executor.live_first_entry_v1 import (DEVELOPMENT, DEVELOPMENT_FREEZE, HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL,
+                                         R1314_TRAINER_OBSERVATION,
                                          holdout_candidate_sha256, is_forward_checkpoint,
                                          rolling_checkpoint_identity)
 from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate, atomic
@@ -205,6 +206,48 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until, 
     return receipt, body
 
 
+def install_development_originals(consumer, files, now, *, gross='1.00', recursive_pair='BNB/USDT:USDT'):
+    directory = consumer.directory / 'live_entry_receipts/originals'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def save(document):
+        raw = canonical(document)
+        pin = sha256(raw)
+        path = directory / (pin + '.json')
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        return pin
+
+    def stamp(days):
+        return (now - timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    evaluator = 'a' * 64
+    history = 'c' * 64
+    model = save(dict(schema='qf.live.development-cost-model.v1', evaluator_sha256=evaluator,
+                      commission_multiplier=2, coverage=dict(commission='QUOTE_COMMISSION_PER_FILL',
+                          funding='SIGNED_SETTLEMENT', slippage='TO_MEASURE_LIVE', unfilled='TO_MEASURE_LIVE')))
+    frozen = save(dict(schema=DEVELOPMENT_FREEZE, engine='2026.11',
+        candidate_sha256=holdout_candidate_sha256(files), cost_model_sha256=model,
+        preregistered_at=stamp(1), start=stamp(14), end=stamp(2), training_cutoff='NOT_APPLICABLE',
+        history_sha256=history))
+    native = save(dict(schema='qf.live.development-cost-result.v1', freeze_sha256=frozen,
+        cost_model_sha256=model, evaluator_sha256=evaluator, engine='2026.11', history_sha256=history,
+        gross_usdt=gross, commission_usdt='0.25', funding_usdt='-0.10'))
+    csv = ('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
+           'strategy.py,DiagnosticStrategy,False,14,0,0,\n')
+    recursive = dict(exit_code=0, stdout='', stderr=
+        'logger - INFO - Using pair BNB/USDT:USDT only for recursive analysis. Replacing whitelist.\n'
+        'No variance on indicator(s) found due to recursive formula.\n'
+        'No lookahead bias on indicators found.\n')
+    diagnostics = save(dict(schema='qf.live.development-diagnostics.v1', freeze_sha256=frozen,
+        strategy='DiagnosticStrategy', engine='2026.11', lookahead=dict(exit_code=0, csv=csv),
+        recursive={recursive_pair: recursive}))
+    evaluation = save(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=frozen,
+        evaluated_at=stamp(0), raw_evaluation_sha256=native, diagnostics_sha256=diagnostics,
+        lookahead='PASS', recursive='PASS'))
+    return frozen, evaluation
+
+
 def install_probe_originals(consumer, files, now, *, changes=None, registered_sampling=True):
     """Custody a synthetic cost-only experiment before its candidate is signed."""
     root = consumer.directory / 'live_entry_receipts' / 'originals'
@@ -276,7 +319,8 @@ class LiveFirstPreparation(unittest.TestCase):
         self.native_originals = {}
 
     def package(self, *, diagnostic=False, plan_changes=None, registered_sampling=True, qualified=True,
-                trained=None, threshold=1, fit=None, origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
+                trained=None, threshold=1, fit=None, origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None,
+                development=False):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -285,7 +329,9 @@ class LiveFirstPreparation(unittest.TestCase):
         source = package / 'signed'
         source.mkdir()
         evidence = json.loads(files['evidence.json'])
-        evidence['freqtrade_version'] = '2026.10'
+        evidence['freqtrade_version'] = '2026.11' if development else '2026.10'
+        if development:
+            evidence.update(qualification=DEVELOPMENT, formal_qualification='NOT_GRANTED')
         if qualified:
             evidence.update(lookahead='PASS', recursive='PASS')
         if trained is not None:
@@ -322,6 +368,64 @@ class LiveFirstPreparation(unittest.TestCase):
 
     def prepare(self, digest):
         return self.consumer.prepare(digest, now=self.now, native_profile=self.profile, execution_mode='LIVE')
+
+    def development_package(self):
+        from executor.account_native_client import OFFICIAL_FT11_ENGINE
+        from test_r55_ft10_execution import profile as execution_profile
+
+        settings = json.loads(self.profile.read_bytes())
+        settings['execution_profile'] = execution_profile(OFFICIAL_FT11_ENGINE)
+        self.profile.write_bytes(canonical(settings))
+        return self.package(development=True)
+
+    def test_development_minimum_requires_custody_and_reopens_exact_prepared_binding(self):
+        from contextlib import nullcontext
+        from executor.live_ctl import Controller
+
+        digest, files = self.development_package()
+        frozen, evaluation = install_development_originals(self.consumer, files, self.now)
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
+            self.prepare(digest)
+        controller = Controller(root=self.root, clock=lambda: self.now)
+        source = 'd' * 40
+        with (patch.object(controller, '_admission_publisher',
+                           side_effect=lambda *_: nullcontext((self.consumer, self.profile))),
+              patch.object(controller, 'holdout_custody_ready') as custody):
+            with self.assertRaisesRegex(ContractError, 'live_minimum_evidence_scope'):
+                controller.register_holdout(source, frozen)
+            result = controller.register_holdout(source, frozen, kind=DEVELOPMENT)
+            self.assertEqual(result['state'], 'CUSTODIED_DEVELOPMENT_REGISTERED')
+            with self.assertRaisesRegex(ContractError, 'live_minimum_evidence_scope'):
+                controller.holdout_receipt(source, digest, evaluation)
+            result = controller.holdout_receipt(source, digest, evaluation, kind=DEVELOPMENT)
+            self.assertEqual(result['state'], 'CUSTODIED_DEVELOPMENT_RECEIPT_PUBLISHED')
+            self.assertEqual(custody.call_count, 4)
+
+        run = self.prepare(digest)
+        admission = run['live_entry_admission']
+        self.assertEqual(admission['kind'], DEVELOPMENT)
+        self.assertEqual(admission['receipt_sha256'], result['receipt_sha256'])
+        self.assertEqual(run['account_gate_scope']['entry_sizing'], MINIMUM_ENTRY_SIZING)
+        self.assertEqual(self.consumer.check_live_selection(digest, now=self.now), sha256(canonical(admission)))
+        self.assertTrue(self.prepare(digest)['resumed'])
+        saved = json.loads(self.consumer.live_entry_receipt_path(digest).read_bytes())
+        self.assertEqual(saved['decision']['net_usdt'], '0.40')
+        self.assertEqual(saved['decision']['economic_qualification'], 'NOT_GRANTED')
+        self.assertEqual(saved['decision']['costs_to_measure'], ['SLIPPAGE', 'UNFILLED_OPPORTUNITIES'])
+
+    def test_development_minimum_rejects_nonpositive_and_missing_recursive_pair(self):
+        digest, files = self.development_package()
+        for arguments, error in (({'gross': '0.50'}, 'live_holdout_net_not_positive'),
+                                 ({'recursive_pair': 'ETH/USDT:USDT'}, 'live_development_recursive_pairs')):
+            with self.subTest(arguments=arguments):
+                freeze, evaluation = install_development_originals(self.consumer, files, self.now, **arguments)
+                self.consumer.register_live_holdout(freeze, clock=lambda: self.now, source='d' * 40, kind=DEVELOPMENT)
+                with self.assertRaisesRegex(ContractError, error):
+                    self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                                       evaluation_sha256=evaluation, kind=DEVELOPMENT)
+                self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+                with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
+                    self.prepare(digest)
 
     def test_signed_unknown_is_rejected_in_shared_preparation_and_rotation(self):
         digest, files = self.package(qualified=False)
