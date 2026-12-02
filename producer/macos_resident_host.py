@@ -377,7 +377,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
   spec=strict_json((self.bundle/'COARSE.json').read_bytes())
   fields={'start','end','pools','generators',*self.numeric,*self.integers}
-  need(type(spec)is dict and set(spec)-{'partial_quarters'}==fields
+  need(type(spec)is dict and set(spec)-{'partial_quarters','alpha_rebalances'}==fields
        and type(spec.get('partial_quarters',False))is bool
        and all(type(spec[k])is int and spec[k]>0 for k in self.integers)
        and all(type(spec[k])in (int,float) and math.isfinite(spec[k]) and spec[k]>0 for k in self.numeric),
@@ -405,6 +405,11 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         '--start',spec['start']+'T00:00:00Z','--end',spec['end']+'T00:00:00Z','--generators',*gen]
   for pool in pools:args+=['--pool',*pool]
   for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
+  if 'alpha_rebalances' in spec:
+   periods=spec['alpha_rebalances']
+   need(type(periods)is list and periods and all(type(n)is int and n>0 for n in periods)
+        and len(periods)==len(set(periods)),'coarse_alpha_rebalances')
+   args+=['--alpha-rebalances',*(str(n) for n in periods)]
   # Each child owns at most one block. Continuations return through the
   # original Host loop and recheck the research control before claiming.
   args+=['--max-blocks','1']

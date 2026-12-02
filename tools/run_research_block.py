@@ -342,8 +342,14 @@ def block_windows(start_ms, end_ms, partial_quarters=False):
 
 
 def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, min_n, draws, warmup=None,
-                     confirm=0, partial_quarters=False, require_exact_marks=False):
+                     confirm=0, partial_quarters=False, require_exact_marks=False, alpha_rebalances=None):
     """Deterministic block list: generators as given, newest window first, pools sorted."""
+    factory = FACTORY
+    if alpha_rebalances is not None:
+        periods = tuple(alpha_rebalances)
+        if not periods or any(type(period) is not int or period < 1 for period in periods) or len(set(periods)) != len(periods):
+            raise ValueError("block_alpha_rebalances")
+        factory = dict(FACTORY, rebalances=sorted(periods))
     windows, left_out = block_windows(start_ms, end_ms, partial_quarters)
     if not windows:
         raise ValueError("block_no_whole_quarter_in_range" if left_out else "block_window_empty_after_hour_floor")
@@ -360,7 +366,7 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
                             draws=dict(draws=int(draws), confirm=int(confirm or 0), seed=SEED, alpha=ALPHA,
                                        early_not="ONLY_WHEN_NO_DRAW_CAN_BE_UNKNOWN"),
                             execution_model=V.EXECUTION_MODEL,
-                            params=dict({} if xs else FACTORY, coordinates_sha256=_sha(cells)),
+                            params=dict({} if xs else factory, coordinates_sha256=_sha(cells)),
                             schemas=dict(runner=SCHEMA, tool=TOOL_SCHEMA["xs_grid" if xs else "alpha"]))
                 if require_exact_marks:
                     spec["funding_mark_source"] = EXACT_FUNDING_MARKS
@@ -575,8 +581,9 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
 
 def run_alpha(root, spec, reserved, *, exact_settlements=None):
     """Load and evaluate one template family or one pinned grammar page using the same factory."""
+    params = spec["params"]
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
-    if spec["generator"].startswith("grammar:") and _sha([a.expr for a in planned]) != spec["params"]["coordinates_sha256"]:
+    if spec["generator"].startswith("grammar:") and _sha([a.expr for a in planned]) != params["coordinates_sha256"]:
         raise ValueError("block_grammar_shard_coordinates_changed")
     ready, waiting = A.warmup_split(planned, warmup)
     extra_options = kline_extra_options(spec["generator"])
@@ -592,7 +599,7 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
         return dict(tool=dict(base, status=status, missing=missing), tool_status=status)
     out, fam, first = two_stage(spec, lambda draws, seed: A.factory(
         ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
-        rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
+        rebalances=tuple(params["rebalances"]), q=params["quantile"], rho_max=params["rho_max"],
         min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"], draws=draws, seed=seed, alpha=ALPHA,
         verified_settlement_marks=L.settlement_marks_verified(report), window=spec["window"], pool=report["kept"],
         extras=extra[0] if extra_options else None, attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
@@ -604,7 +611,7 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
                 incomplete_null=fam.get("incomplete_null"),
                 coordinates=out["counts"]["coordinates"], effective_ids=ids,
                 clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),
-                best=best and dict(expr=best["expr"], rebalance=best["rebalance"], quantile=FACTORY["quantile"],
+                best=best and dict(expr=best["expr"], rebalance=best["rebalance"], quantile=params["quantile"],
                                    question_id=best["id"], net_usdt=best["net_usdt"]))
 
 
@@ -1453,6 +1460,8 @@ def main(argv=None):
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
     p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
     p.add_argument("--generators", nargs="+", help="also accepts grammar:<family>:<page> or <first>..<last> (inclusive); default: " + " ".join(all_generators()))
+    p.add_argument("--alpha-rebalances", nargs="+", type=int,
+                   help="hourly rebalance periods for alpha and grammar blocks; default: 24 168")
     for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
                                 ("--draws", int, 199), ("--confirm-draws", int, 9999),
                                 ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
@@ -1493,7 +1502,8 @@ def main(argv=None):
         build = partial(enumerate_blocks, start_ms=P.clock(a.start), end_ms=P.clock(a.end), pools=pools,
                                   fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
                                   confirm=a.confirm_draws, warmup=a.warmup_hours,
-                                  partial_quarters=a.partial_quarters, require_exact_marks=exact is not None)
+                                  partial_quarters=a.partial_quarters, require_exact_marks=exact is not None,
+                                  alpha_rebalances=a.alpha_rebalances)
         blocks = build(explicit)
     except ValueError as e:                                  # a declared input the runner cannot enumerate
         raise SystemExit(str(e))
