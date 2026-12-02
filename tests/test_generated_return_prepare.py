@@ -96,7 +96,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
             return H.native_prepare_forward_paper(self.root,signer=key)
         delivery = self.root/'outbox'/(package+'.queued')
         with ExitStack() as ctx:
-            ctx.enter_context(patch('forward_paper_prepare.prepare',return_value=prepared))
+            prepare_fn = ctx.enter_context(patch('forward_paper_prepare.prepare',return_value=prepared))
             ready = ctx.enter_context(patch.object(H,'_native_shadow_ready',return_value=None))
             import consume_feedback as feedback
             import generated_return_replay as replay
@@ -197,12 +197,47 @@ class GeneratedReturnPrepare(unittest.TestCase):
             # typed receipt and the signed lifetime ends. A fresh fee alone is inert.
             after = datetime.fromisoformat(expiry) + timedelta(seconds=1)
             self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after))
+            with self.assertRaisesRegex(ValueError,'return_prepare_original_delivery_inspect'):
+                H._registered_return_generation(self.root,selection_id,key,
+                    after-timedelta(minutes=2),active_handoff=True)
             row = S.load(delivery)
             actor = 'research-01'
             reply = dict(status='VERIFIED', manifest_sha256=digest, receipt_id='package-'+digest,
                          reason='verified', checks={}, duplicate=False)
             H._native_package_receipt(self.root,delivery,row,S.canonical(reply),method='ORIGINAL_ARCHIVE_POST')
             self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after-timedelta(minutes=2)))
+            active = H._registered_return_generation(self.root,selection_id,key,after-timedelta(minutes=2),
+                                                      active_handoff=True)
+            self.assertEqual(active['manifest_sha256'],digest)
+            self.assertEqual(active['prepared_sha256'],selected['prepared_sha256'])
+            self.assertEqual(active['expires_at'],json.loads((self.root/'packages'/package/'manifest.json').read_bytes())['expires_at'])
+            self.assertEqual(active['handoff'],'ACTIVE_CONFIRMED_V1')
+            self.assertLess(datetime.fromisoformat(active['not_before']),datetime.fromisoformat(active['expires_at']))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after-timedelta(minutes=2),active_handoff=True))
+            receipt_path=self.root/S.load(delivery)['receipt_ref']
+            original_receipt=receipt_path.read_bytes()
+            receipt_path.write_bytes(original_receipt+b' ')
+            with self.assertRaisesRegex(ValueError,'return_prepare_predecessor_receipt'):
+                H._registered_return_generation(self.root,selection_id,key,
+                    after-timedelta(minutes=2),active_handoff=True)
+            receipt_path.write_bytes(original_receipt)
+            # A selected successor carrying that original predecessor must be
+            # recovered as-is, even when its delivery is still unknown.
+            saved_deploy=deploy.read_bytes(); saved_marker=(directory/'PREPARED.json').read_bytes()
+            S.atomic(deploy,dict(json.loads(saved_deploy),registered_predecessor=active))
+            altered=json.loads(saved_marker)
+            altered['publish_kwargs']['outbox_metadata']['deployment_ref']['sha256']=S.file_hash(deploy)
+            S.atomic(directory/'PREPARED.json',altered)
+            S.atomic(selected_path,dict(selected,prepared_sha256=S.file_hash(directory/'PREPARED.json')))
+            receipt_raw=delivery.read_bytes()
+            S.atomic(delivery,dict(S.load(delivery),status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after-timedelta(minutes=2),active_handoff=True))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after,active_handoff=True))
+            delivery.write_bytes(receipt_raw);deploy.write_bytes(saved_deploy)
+            (directory/'PREPARED.json').write_bytes(saved_marker);S.atomic(selected_path,selected)
             parent = H._registered_return_generation(self.root,selection_id,key,after)
             self.assertEqual((parent['manifest_sha256'], parent['prepared_sha256']), (digest, selected['prepared_sha256']))
             self.assertEqual(parent, H._registered_return_generation(self.root,selection_id,key,after))
@@ -237,6 +272,79 @@ class GeneratedReturnPrepare(unittest.TestCase):
             self.assertEqual(negative_parent,dict(parent,receipt_sha256=S.digest(raw)))
             self.assertEqual(S.load(selected_path),selected)
 
+            # Feed the actual coordinator a distinct same-rule successor. The
+            # model/paper input remains a fixture, but selection, signing,
+            # outbox and recovery use the existing real publisher path.
+            delivery.write_bytes(receipt_raw)
+            successor_ck='c'*64
+            successor_dir=self.root/('freeze/forward/return-'+successor_ck)
+            successor_deploy=successor_dir/'deployment.json'
+            S.atomic(successor_deploy,{'generated_return_replay_ref':replay_ref,
+                                       'registered_predecessor':active})
+            successor_kw=dict(kw,package_id='research-01-forward-'+successor_ck[:32],
+                outbox_metadata=dict(kw['outbox_metadata'],checkpoint_id=successor_ck,
+                    deployment_ref={'path':str(successor_deploy.relative_to(self.root)),
+                                    'sha256':S.file_hash(successor_deploy)}))
+            successor_body=dict(schema_version=1,publish_kwargs={k:v for k,v in successor_kw.items() if k!='files'})
+            S.atomic(successor_dir/'PREPARED.json',dict(successor_body,body_sha256=S.digest(successor_body)))
+            successor=dict(state='PREPARED_UNSIGNED',missing=[],publish_kwargs=successor_kw)
+            prepare_fn.return_value=successor
+            calls_before_successor=key.calls
+            S.atomic(self.root/'config/forward_prepare.json',dict(self.inputs,paper_engine='2026.11',candidate_fee_stage=True))
+            ready.side_effect=None;ready.return_value=None
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertEqual(prepare_fn.call_args.kwargs['_return_predecessor'],active)
+            successor_package=successor_kw['package_id']
+            successor_pending=self.root/'freeze/forward_signing'/(successor_package+'.json')
+            successor_digest=S.digest(S.load(successor_pending)['unsigned_manifest'])
+            ready.return_value=dict(run_id=paper_run_id(successor_digest,'2026.11'),public_config_sha256='d'*64)
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_QUEUED')
+            successor_delivery=self.root/'outbox'/(successor_package+'.queued')
+            self.assertEqual(S.load(selected_path)['checkpoint_id'],successor_ck)
+            self.assertEqual(key.calls,calls_before_successor+1)
+            S.atomic(successor_delivery,dict(S.load(successor_delivery),status='UNKNOWN',
+                                             native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            saved=successor_delivery.read_bytes()
+            successor['state']='PREPARED_SIGNED_RECOVERY'
+            ready.side_effect=AssertionError('unknown delivery must recover the signed original')
+            self.assertEqual(tick()['state'],'FORWARD_PACKAGE_UNKNOWN')
+            self.assertEqual(successor_delivery.read_bytes(),saved)
+            self.assertEqual(key.calls,calls_before_successor+1)
+            confirmed = dict(reply,manifest_sha256=successor_digest,receipt_id='package-'+successor_digest)
+            H._native_package_receipt(self.root,successor_delivery,S.load(successor_delivery),
+                                      S.canonical(confirmed),method='ORIGINAL_RECEIPT_GET')
+            config=self.root/'config/forward_prepare.json'
+            S.atomic(config,dict(S.load(config),execution_commission_read={
+                'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'2'*40}))
+            successor['rule_inputs']={'pairs':['ETH/USDT:USDT'],'sampling_window':{
+                'start':(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat(),'end':expiry}}
+            with patch.object(H,'_native_execution_commission_inputs') as refresh:
+                before=successor_delivery.read_bytes()
+                for _ in range(2):
+                    self.assertEqual(tick()['state'],'FORWARD_PACKAGE_VERIFIED')
+                    self.assertEqual(refresh.call_args.kwargs['adopted_package'],successor_digest)
+                    self.assertEqual(successor_delivery.read_bytes(),before)
+                self.assertEqual(refresh.call_count,2)
+            self.assertEqual(key.calls,calls_before_successor+1)
+
+    def test_active_predecessor_has_distinct_identity_and_keeps_the_old_expiry(self):
+        from generated_return_package import checkpoint_id, _predecessor_fee_not_before
+        old=dict(checkpoint_id='1'*64,prepared_sha256='2'*64,manifest_sha256='3'*64,
+                 receipt_sha256='4'*64,expires_at='2026-12-31T00:00:00Z')
+        active=dict(old,handoff='ACTIVE_CONFIRMED_V1',not_before='2026-12-01T00:00:00Z')
+        scope={'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'a'*40}
+        args=('2026.11','5'*64,'6'*64,scope,'7'*64)
+        self.assertNotEqual(checkpoint_id(*args,old),checkpoint_id(*args,active))
+        self.assertLess(_predecessor_fee_not_before(active),_predecessor_fee_not_before(old))
+        from generated_return_replay import _utc
+        self.assertLess(_utc('2026-11-30T23:59:59Z'),_predecessor_fee_not_before(active))
+        self.assertGreater(_utc('2026-12-02T00:00:00Z'),_predecessor_fee_not_before(active))
+        for changed in (dict(active,handoff='UNKNOWN'),dict(active,not_before=old['expires_at']),
+                        {k:v for k,v in active.items() if k!='not_before'}):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ValueError,'return_prepare_predecessor_identity'):
+                    checkpoint_id(*args,changed)
+
     def test_signed_expiry_uses_the_earliest_registered_deadline(self):
         from generated_return_package import _admission_end
         start, middle, last = ('2026-11-30T18:00:00Z','2026-11-30T18:10:00Z','2026-11-30T18:20:00Z')
@@ -255,6 +363,101 @@ class GeneratedReturnPrepare(unittest.TestCase):
 
     def test_signed_recovery_preserves_receipt_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('PREPARED_SIGNED_RECOVERY', [], 'FORWARD_PACKAGE_UNKNOWN')
+
+    def test_candidate_cycle_keeps_paper_fee_separate_and_failure_does_not_start_signing(self):
+        scope=dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='2'*40)
+        pairs=['ETH/USDT:USDT']
+        S.atomic(self.root/'config/forward_prepare.json',dict(self.inputs,paper_engine='2026.11',
+            candidate_fee_stage=True,execution_commission_read=scope))
+        original=dict(handoff='ACTIVE_CONFIRMED_V1')
+        result=dict(state='NEEDS_EVIDENCE',missing=['fixture_wait'],publish_kwargs=None,
+                    rule_inputs={'pairs':pairs})
+        with patch.object(H,'_registered_return_generation',return_value=original), \
+             patch('forward_paper_prepare.prepare',return_value=result), \
+             patch('generated_return_package.refresh_paper_fee_from_candidate',return_value='CURRENT_AUTHENTICATED') as paper, \
+             patch('pack_new.publish_frozen',side_effect=AssertionError('must not sign')):
+            out=H.native_prepare_forward_paper(self.root,signer=object())
+            self.assertEqual(out['state'],'NEEDS_EVIDENCE')
+            self.assertEqual(out['paper_current_fee_state'],'CURRENT_AUTHENTICATED')
+            paper.assert_called_once_with(self.root,scope,pairs,original)
+            paper.side_effect=ValueError('fixture_bad_paper_original')
+            out=H.native_prepare_forward_paper(self.root,signer=object())
+            self.assertEqual(out['state'],'NEEDS_EVIDENCE')
+            self.assertEqual(out['paper_current_fee_error'],'ValueError')
+
+    def test_candidate_cache_renews_from_current_only_for_the_observed_signed_successor(self):
+        import base64
+        from generated_return_package import original_status_read, status_original
+
+        actor, pair, digest, run = 'research-01', 'ETH/USDT:USDT', '3'*64, 'live-successor'
+        scope = dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='2'*40)
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        stamp, now = '2026-12-01T21:14:10Z', '2026-12-01T21:14:16Z'
+        body = S.canonical(dict(symbol='ETHUSDT',makerCommissionRate='0.0002',takerCommissionRate='0.0005'))
+        reference = dict(endpoint='/fapi/v1/commissionRate',received_at=stamp,bytes=len(body),
+                         sha256=S.digest(body),body_base64=base64.b64encode(body).decode())
+        quote = S.canonical(dict(schema_version=1,producer_id=actor,valid_until='2026-12-01T21:24:10Z',
+                                 original_sources=[reference],**scope))
+        current = dict(state='AVAILABLE',bytes=len(quote),sha256=S.digest(quote),
+                       body_base64=base64.b64encode(quote).decode())
+        selected = dict(mode='LIVE',status='RUNNING',package_sha256=digest,run_id=run)
+        account = dict(state='PASS',fresh=True,package_sha256=digest,run_id=run,
+                       scope=S.canonical(scope['account_scope']).decode())
+        observed = dict(package_sha256=digest,run_id=run,run_status='RUNNING',runtime_state='RUNNING_OBSERVED',
+                        reconcile_state='PASS',fresh=True,source_at=stamp,valid_until='2026-12-01T21:14:30Z',
+                        account_reconciliation=account)
+        status = dict(producer_id=actor,generated_at='2026-12-01T21:14:13Z',execution_commission=current,
+                      simulation=dict(prepared_runs=[selected],native_observations=[observed]))
+        state = self.root/'state/native_execution_commission_candidate.json'
+        candidate = self.root/'state/candidate_execution_commission/CURRENT.json'
+        incumbent = self.root/'state/paper_execution_commission/CURRENT.json'
+        S.atomic_bytes(incumbent,b'original incumbent cache',50000)
+
+        def get(path, *, proof, **_):
+            wire = S.canonical(status)
+            proof.update(path=path,request_sha256='a'*64,http_content_encoding='identity',
+                         http_wire_body_base64=base64.b64encode(wire).decode(),
+                         http_wire_sha256=S.digest(wire),http_wire_bytes=len(wire))
+            return wire
+
+        def refresh(adopted_package):
+            return H._native_execution_commission_inputs(self.root,dict(execution_commission_read=scope),
+                signer=object(),opener_factory=None,rule_pairs=[pair],candidate_fee_stage=True,
+                adopted_package=adopted_package)
+
+        with patch.object(H,'native_signed_get',side_effect=get), patch.object(S,'now',return_value=now):
+            for approved, observations in ((None,[observed]), ('9'*64,[observed]),
+                    (digest,[dict(observed,fresh=False)]), (digest,[observed,observed]),
+                    (digest,[dict(observed,account_reconciliation=dict(account,scope='other'))])):
+                status['simulation']['native_observations'] = observations
+                with self.assertRaisesRegex(ValueError,'native_current_commission_unavailable'):
+                    refresh(approved)
+                self.assertFalse(candidate.exists())
+                state.unlink()
+            status['simulation']['native_observations'] = [observed]
+            # Preserve the signed staging transport before the READY quote is
+            # retired. The promoted quote must differ from the frozen quote.
+            staged = S.canonical(dict(json.loads(quote), valid_until='2026-12-01T21:19:10Z'))
+            status['execution_commission_candidate'] = dict(state='AVAILABLE',bytes=len(staged),
+                sha256=S.digest(staged),body_base64=base64.b64encode(staged).decode())
+            refresh(None)
+            frozen = original_status_read(self.root,staged,scope,[pair],candidate_fee_stage=True)
+            del status['execution_commission_candidate']
+            renewal_at = '2026-12-01T21:19:11Z'
+            status['generated_at'] = renewal_at
+            observed.update(source_at=renewal_at,valid_until='2026-12-01T21:19:30Z')
+            with patch.object(S,'now',return_value=renewal_at):
+                refresh(digest)
+                refresh(digest)
+            self.assertEqual(S.load(state)['adopted_package'],digest)
+            self.assertEqual(candidate.read_bytes(),quote)
+            self.assertEqual(incumbent.read_bytes(),b'original incumbent cache')
+            with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+                original_status_read(self.root,quote,scope,[pair],candidate_fee_stage=True)
+            self.assertEqual(status_original(self.root,frozen,staged,actor)
+                             ['execution_commission_candidate']['sha256'],S.digest(staged))
+            with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+                status_original(self.root,frozen,S.canonical({'unrelated': True}),actor)
 
     def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')
@@ -424,6 +627,80 @@ class GeneratedReturnPrepare(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'native_current_commission_backoff'):
             read(at)
         self.assertEqual(client.open.call_count,at_before)
+
+    def test_candidate_fee_is_isolated_and_bound_to_signed_status(self):
+        import base64
+        from generated_return_package import original_status_read, status_original, refresh_paper_fee_from_candidate
+
+        actor='research-01'
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        old_scope=dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='1'*40)
+        new_scope=dict(old_scope,reader_source_commit='2'*40)
+        pairs=['ETH/USDT:USDT']
+        body=S.canonical(dict(symbol='ETHUSDT',makerCommissionRate='0.0002',takerCommissionRate='0.0005'))
+        ref=dict(endpoint='/fapi/v1/commissionRate',received_at='2026-12-01T21:12:12Z',
+                 bytes=len(body),sha256=S.digest(body),body_base64=base64.b64encode(body).decode())
+        def packet(scope):
+            return S.canonical(dict(schema_version=1,producer_id=actor,valid_until='2026-12-01T21:22:12Z',
+                                    original_sources=[ref],**scope))
+        old,new=packet(old_scope),packet(new_scope)
+        def offer(raw):
+            return dict(state='AVAILABLE',bytes=len(raw),sha256=S.digest(raw),
+                        body_base64=base64.b64encode(raw).decode())
+        wire=S.canonical(dict(producer_id=actor,execution_commission=offer(old),
+                              execution_commission_candidate=offer(new)))
+        def signed_get(path,*,proof,**kwargs):
+            proof.update(path=path,request_sha256='a'*64,http_content_encoding='identity',
+                         http_wire_body_base64=base64.b64encode(wire).decode(),
+                         http_wire_sha256=S.digest(wire),http_wire_bytes=len(wire))
+            return wire
+        with patch.object(H,'native_signed_get',side_effect=signed_get), \
+             patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+            H._native_execution_commission_inputs(self.root,dict(execution_commission_read=old_scope),
+                signer=object(),opener_factory=None,rule_pairs=pairs)
+            old_state=(self.root/'state/native_execution_commission.json').read_bytes()
+            H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
+                signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
+        self.assertEqual((self.root/'state/native_execution_commission.json').read_bytes(),old_state)
+        self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(),old)
+        self.assertEqual((self.root/'state/candidate_execution_commission/CURRENT.json').read_bytes(),new)
+        reference=original_status_read(self.root,new,new_scope,pairs,candidate_fee_stage=True)
+        self.assertEqual(status_original(self.root,reference,new,actor)['producer_id'],actor)
+        with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+            status_original(self.root,reference,b'different',actor)
+        with self.assertRaisesRegex(ValueError,'authenticated_fee_original_missing'):
+            original_status_read(self.root,new,new_scope,pairs)
+        leaf=self.root/('freeze/forward/return-'+'3'*64)
+        deployment=leaf/'deployment.json'
+        S.atomic(deployment,{'execution_commission_read':old_scope})
+        marker=leaf/'PREPARED.json'
+        S.atomic(marker,{'publish_kwargs':{'outbox_metadata':{'deployment_ref':{
+            'path':str(deployment.relative_to(self.root)),'sha256':S.file_hash(deployment)}}}})
+        predecessor=dict(checkpoint_id='3'*64,prepared_sha256=S.file_hash(marker),manifest_sha256='4'*64,
+            receipt_sha256='5'*64,expires_at='2026-12-02T00:00:00Z',
+            handoff='ACTIVE_CONFIRMED_V1',not_before='2026-12-01T20:00:00Z')
+        paper=self.root/'state/paper_execution_commission/CURRENT.json'
+        with patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+            self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),'RETAINED_CURRENT')
+            paper.unlink()
+            self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),'CURRENT_AUTHENTICATED')
+            self.assertEqual(paper.read_bytes(),old)
+        # The incumbent paper retains its original reader, even when Root starts
+        # serving the successor or receives a quote for an unrelated reader.
+        for normal in (new,packet(dict(new_scope,reader_source_commit='9'*40))):
+            wire=S.canonical(dict(producer_id=actor,execution_commission=offer(normal),
+                                  execution_commission_candidate=offer(new)))
+            (self.root/'state/native_execution_commission_candidate.json').unlink()
+            with patch.object(H,'native_signed_get',side_effect=signed_get), \
+                 patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+                H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
+                    signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
+                with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_scope'):
+                    refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
+                self.assertEqual(paper.read_bytes(),old)
+        marker.write_bytes(marker.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_predecessor'):
+            refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
 
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64

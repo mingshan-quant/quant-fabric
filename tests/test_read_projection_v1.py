@@ -350,6 +350,73 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
         self.assertFalse(self.consumer.exists())
 
+    def test_candidate_commission_is_separate_and_requires_signed_status(self):
+        import base64
+        source=self.root/'COMMISSION_CURRENT.json'
+        candidate=self.root/'COMMISSION_CANDIDATE.json'
+        old=self.commission_packet()
+        new=canonical(dict(json.loads(old),reader_source_commit='6'*40))
+        source.write_bytes(old)
+        candidate.write_bytes(new)
+        app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        self.assertEqual(asyncio.run(http(app))[0],401)
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200)
+        doc=json.loads(raw)
+        self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),old)
+        self.assertEqual(base64.b64decode(doc['execution_commission_candidate']['body_base64']),new)
+        candidate.write_bytes(b'broken')
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200)
+        doc=json.loads(raw)
+        self.assertEqual(doc['execution_commission_candidate'],{'state':'UNKNOWN'})
+        self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),old)
+
+    def test_candidate_fee_signed_hub_to_mini_preserves_current_cache(self):
+        from io import BytesIO
+        import refresh_hub_status as H
+        import supply_core as S
+        from generated_return_package import original_status_read, status_original
+
+        actor='research-01'
+        with sqlite3.connect(self.db) as db:
+            db.execute('INSERT INTO producers VALUES(?,?,?)',(actor,self.pub,'SYNTHETIC'))
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        source=self.root/'COMMISSION_CURRENT.json'
+        candidate=self.root/'COMMISSION_CANDIDATE.json'
+        old=self.commission_packet(producer=actor)
+        new=canonical(dict(json.loads(old),reader_source_commit='6'*40))
+        source.write_bytes(old)
+        candidate.write_bytes(new)
+        app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=actor,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        class Adapter:
+            def open(self,request,timeout):
+                envelope=request.get_header('X-qf-read-envelope').encode()
+                code,raw,_=asyncio.run(http(app,envelope=envelope))
+                if code!=200:raise ValueError('fixture_signed_status_rejected')
+                response=BytesIO(raw)
+                response.status=code
+                return response
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return NOW
+        scope=dict(account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='6'*40)
+        pairs=['ETH/USDT:USDT']
+        with patch.object(H,'datetime',Clock),patch.object(H.time,'sleep'), \
+             patch.object(S,'now',return_value=NOW.isoformat()):
+            H._native_execution_commission_inputs(self.root,dict(execution_commission_read=scope),
+                signer=self.key,opener_factory=lambda:Adapter(),rule_pairs=pairs,candidate_fee_stage=True)
+        proof=original_status_read(self.root,new,scope,pairs,candidate_fee_stage=True)
+        self.assertEqual(status_original(self.root,proof,new,actor)['producer_id'],actor)
+        self.assertEqual((self.root/'state/candidate_execution_commission/CURRENT.json').read_bytes(),new)
+        self.assertFalse((self.root/'state/paper_execution_commission/CURRENT.json').exists())
+        self.assertEqual(source.read_bytes(),old)
+
     def test_current_commission_cannot_displace_existing_status_at_either_byte_boundary(self):
         import base64,gzip,random
         from executor.read_projection_v1 import MAX_BYTES,MAX_GZIP_LOGICAL_BYTES,_status_response_bytes

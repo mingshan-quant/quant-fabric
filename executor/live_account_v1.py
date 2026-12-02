@@ -115,10 +115,16 @@ class CommissionProvider:
     active carrier. Current and previous cache bytes are bounded, while used
     originals remain in Mini's durable HTTP/frozen inputs and existing backup.
     """
-    def __init__(self,directory,policy,*,reader_factory=BinanceReads,clock=None,current_policy=None):
+    def __init__(self,directory,policy,*,reader_factory=BinanceReads,clock=None,current_policy=None,
+                 candidate=False):
+        if type(candidate) is not bool:raise ReadError('commission_source_candidate_flag')
         self.directory=Path(directory)/'live_sources';self.policy=commission_policy(policy)
         self.reader_factory=reader_factory;self.clock=clock or(lambda:datetime.now(timezone.utc))
         self.current_policy=current_policy;self.thread=None
+        self.current_name='COMMISSION_CANDIDATE.json' if candidate else 'COMMISSION_CURRENT.json'
+        self.previous_name='COMMISSION_CANDIDATE_PREVIOUS.json' if candidate else 'COMMISSION_PREVIOUS.json'
+        self.state_name='COMMISSION_CANDIDATE_STATE.json' if candidate else 'COMMISSION_STATE.json'
+        self.lock_name='COMMISSION_CANDIDATE.lock' if candidate else 'COMMISSION_CURRENT.lock'
 
     def _raw(self,name):
         path=self.directory/name
@@ -134,7 +140,7 @@ class CommissionProvider:
 
     def capture(self,record,*,stop=None):
         """GET/validate only: no cache, DB, gate, permit, signing or order write."""
-        cfg,context=self._context(record);before=self._raw('COMMISSION_CURRENT.json')
+        cfg,context=self._context(record);before=self._raw(self.current_name)
         reader=self.reader_factory(cfg['credentials_file'],credential_identity=cfg['credentials_identity'])
         sources=[];obtained=[];errors={}
         for name in self.policy['coverage']['pairs']:
@@ -165,21 +171,27 @@ class CommissionProvider:
     def publish(self,captured,*,stop=None):
         """Serialize only this cache; never take or upgrade a financial lock."""
         if stop is not None and stop.is_set():return 'STOPPED'
+        packet=captured['packet']
+        if (packet.get('producer_id')!=self.policy['producer_id']
+                or packet.get('account_scope')!=self.policy['account_scope']
+                or packet.get('reader_source_commit')!=self.policy['reader_source_commit']
+                or encoded(packet).encode()!=captured['raw']):
+            raise ReadError('commission_source_capture_binding')
         self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
-        fd=os.open(self.directory/'COMMISSION_CURRENT.lock',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
+        fd=os.open(self.directory/self.lock_name,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
         try:
             try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except BlockingIOError:return 'WAIT_CURRENT_SOURCE_WRITER'
             if self.current_policy is not None and commission_policy(self.current_policy())!=self.policy:
                 return 'WAIT_PROVIDER_CONFIGURATION_CHANGED'
-            before=self._raw('COMMISSION_CURRENT.json')
+            before=self._raw(self.current_name)
             if (hashlib.sha256(before).hexdigest()if before is not None else None)!=captured['before_sha256']:
                 return 'WAIT_CURRENT_SOURCE_CHANGED'
             if stop is not None and stop.is_set():return 'STOPPED'
-            if before is not None:atomic_bytes(self.directory/'COMMISSION_PREVIOUS.json',before,maximum=50_000)
-            atomic_bytes(self.directory/'COMMISSION_CURRENT.json',captured['raw'],maximum=50_000)
+            if before is not None:atomic_bytes(self.directory/self.previous_name,before,maximum=50_000)
+            atomic_bytes(self.directory/self.current_name,captured['raw'],maximum=50_000)
             prior={}
-            try:prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)
+            try:prior=read_fixed(self.directory/self.state_name,os.geteuid(),limit=50_000)
             except (OSError,ValueError):pass
             failures=min(prior.get('failures',0)+1,6)if captured['errors']else 0
             state={'state':'RECEIVED','context_sha256':captured['context_sha256'],
@@ -187,7 +199,7 @@ class CommissionProvider:
                 'valid_until':captured['packet']['valid_until'],'obtained_pairs':captured['obtained_pairs'],
                 'missing_pairs':sorted(captured['errors']),'failures':failures,
                 'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)if failures else 0))}
-            atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
+            atomic_bytes(self.directory/self.state_name,encoded(state).encode(),maximum=50_000)
             return 'RECEIVED'
         finally:os.close(fd)
 
@@ -197,12 +209,12 @@ class CommissionProvider:
             if stop.is_set():return
             try:
                 self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
-                prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)if (self.directory/'COMMISSION_STATE.json').exists()else{}
+                prior=read_fixed(self.directory/self.state_name,os.geteuid(),limit=50_000)if (self.directory/self.state_name).exists()else{}
                 failures=min(prior.get('failures',0)+1,6)
                 state={**prior,'state':'UNKNOWN_RETAIN_ORIGINAL',
                     'context_sha256':context,'failures':failures,'error':type(error).__name__,
                     'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)))}
-                atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
+                atomic_bytes(self.directory/self.state_name,encoded(state).encode(),maximum=50_000)
             except Exception:pass  # Optional failure reporting cannot touch the financial gate.
 
     def tick(self,record,stop):
@@ -217,11 +229,11 @@ class CommissionProvider:
         _,context=self._context(record)
         from producer.contract_v1 import utc
         now=self.clock();state={}
-        try:state=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)
+        try:state=read_fixed(self.directory/self.state_name,os.geteuid(),limit=50_000)
         except (OSError,ValueError):pass
         if state.get('context_sha256')==context:
             if state.get('next_attempt_at')and now<utc(state['next_attempt_at']):return 'BACKOFF'
-            raw=self._raw('COMMISSION_CURRENT.json')
+            raw=self._raw(self.current_name)
             if state.get('state')=='RECEIVED'and raw is not None and hashlib.sha256(raw).hexdigest()==state.get('sha256'):
                 due=utc(state['observed_at'])+timedelta(seconds=self.policy['max_age_seconds']/2)
                 if now<due and not state.get('missing_pairs'):return 'CURRENT'

@@ -453,12 +453,47 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None):
+def _observed_live_fee_successor(document, digest, scope, at):
+    """The current quote can serve a signed successor only after its own live readback."""
+    from generated_return_replay import _utc
+
+    simulation = document.get('simulation', {})
+    if type(simulation) is not dict:
+        return False
+    live = [row for row in simulation.get('prepared_runs', [])
+            if row.get('mode') == 'LIVE' and row.get('status') in ('STARTING', 'RUNNING', 'UNVERIFIED')]
+    if len(live) != 1 or live[0].get('package_sha256') != digest or live[0]['status'] != 'RUNNING':
+        return False
+    run_id = live[0].get('run_id')
+    observations = [row for row in simulation.get('native_observations', [])
+                    if row.get('package_sha256') == digest and row.get('run_id') == run_id]
+    if not run_id or len(observations) != 1:
+        return False
+    row = observations[0]
+    account = row.get('account_reconciliation') or {}
+    try:
+        return (row.get('run_status') == 'RUNNING' and row.get('runtime_state') == 'RUNNING_OBSERVED'
+                and row.get('reconcile_state') == 'PASS' and row.get('fresh') is True
+                and account.get('state') == 'PASS' and account.get('fresh') is True
+                and (account.get('run_id'), account.get('package_sha256')) == (run_id, digest)
+                and account.get('scope') == S.canonical(scope).decode()
+                and _utc(row['source_at']) <= _utc(document['generated_at']) <= _utc(at) < _utc(row['valid_until']))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None,
+                                        policy_recheck=None, candidate_fee_stage=False, adopted_package=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
     scope=inputs.pop('execution_commission_read',None)
     if scope is None:return inputs
+    if type(candidate_fee_stage) is not bool or (candidate_fee_stage and rule_pairs is None):
+        raise ValueError('native_current_commission_stage_scope')
+    if adopted_package is not None and (not candidate_fee_stage or policy_recheck is not None
+            or not isinstance(adopted_package,str) or not re.fullmatch('[0-9a-f]{64}',adopted_package)):
+        raise ValueError('native_current_commission_adopted_scope')
     if 'execution_commission_path'in inputs:raise ValueError('native_current_commission_ambiguous')
     if (type(scope)is not dict or set(scope)!={'account_scope','reader_source_commit'}
             or type(scope['account_scope'])is not list or len(scope['account_scope'])!=3
@@ -469,7 +504,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     root=Path(root);template=inputs['commission_observations'] if rule_pairs is None else {'registered_rule_pairs':rule_pairs};at=S.now()
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     key=S.digest({'scope':scope,'producer_id':actor,'template':template})
-    state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
+    state_path=root/'state'/('native_execution_commission_candidate.json' if candidate_fee_stage
+                            else 'native_execution_commission.json');prior=S.load(state_path,{})
     retry_at = prior.get('next_attempt_epoch', 0)
     # Older readers charged these two projection errors to the transport backoff.
     # Accept the original deadline whenever the prior read time cannot be proved.
@@ -491,7 +527,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             return None
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
     # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
-    public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
+    public_path = root / 'state' / ('candidate_execution_commission' if candidate_fee_stage
+                                    else 'paper_execution_commission') / 'CURRENT.json'
 
     def public(raw, *, locked=False):
         try:
@@ -528,7 +565,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             pending = {**prior, 'policy_recheck': {
                 'failures': failures, 'next_attempt_epoch': int(time.time() + min(3600, 60*2**min(failures-1, 6)))}}
             S.atomic(state_path, pending)
-    elif prior.get('scope_sha256')==key and prior.get('original_ref'):
+    elif (prior.get('scope_sha256')==key and prior.get('original_ref')
+          and prior.get('adopted_package') in (None, adopted_package)):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
@@ -559,12 +597,15 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             opener_factory=opener_factory or opener,proof=proof)
         document=_native_json(response)
         if document.get('producer_id')!=actor:raise ValueError('native_current_commission_read_actor')
-        source=document.get('execution_commission',{})
+        at=S.now()  # Includes source observations made while the GET was in flight.
+        adopted = (adopted_package if adopted_package
+                   and _observed_live_fee_successor(document,adopted_package,scope['account_scope'],at) else None)
+        field = 'execution_commission_candidate' if candidate_fee_stage and not adopted else 'execution_commission'
+        source=document.get(field,{})
         if source.get('state')!='AVAILABLE':raise ValueError('native_current_commission_unavailable')
         raw=base64.b64decode(source['body_base64'],validate=True)
         if len(raw)>MAX_RESPONSE or len(raw)!=source['bytes']or S.digest(raw)!=source['sha256']:
             raise ValueError('native_current_commission_read_original')
-        at=S.now()  # Includes source observations made while the GET was in flight.
         try:
             costs=projected(raw)
         except ValueError as error:
@@ -603,7 +644,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
                 S.atomic(state_path, updated)
             else:
                 S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
-                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport})
+                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport,
+                    **({'adopted_package':adopted} if adopted else {})})
                 public(raw,locked=True)
         return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
                 dict(inputs,execution_commission_path=str(path),commission_observations=costs))
@@ -861,16 +903,20 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
     return selected, None
 
 
-def _registered_return_generation(root, prereg, signer, now):
+def _registered_return_generation(root, prereg, signer, now, *, active_handoff=False):
     """Resolve the current original, or a single successor to its proven, expired delivery."""
     from continuing_plan import _safe
     import pack_new
 
+    if type(active_handoff) is not bool:
+        raise ValueError('return_prepare_active_handoff_scope')
     if not isinstance(prereg,str) or not re.fullmatch('[0-9a-f]{64}',prereg):
         raise ValueError('return_prepare_root_selection_identity')
     path = _safe(root,'state/native_paper_selections/'+prereg+'.json')
     selected = S.load(path)
     if selected is None:
+        if active_handoff:
+            raise ValueError('return_prepare_active_predecessor_missing')
         return None
     ck = selected['checkpoint_id']
     if (selected['selection_id'] != prereg or not re.fullmatch('[0-9a-f]{64}',ck)
@@ -893,20 +939,33 @@ def _registered_return_generation(root, prereg, signer, now):
         raise ValueError('return_prepare_predecessor_deployment')
     deployed = S.load(deployment)
     current = deployed.get('registered_predecessor')
-    if now < datetime.fromisoformat(deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00')):
+    if active_handoff and isinstance(current,dict) and current.get('handoff') == 'ACTIVE_CONFIRMED_V1':
+        # Once the successor selection exists, its original predecessor remains
+        # its checkpoint until ordinary expiry and receipt recovery allow a
+        # renewal. A persistent staging flag must not request another early hop.
+        if now < datetime.fromisoformat(kw['not_after'].replace('Z','+00:00')):
+            return current
+        active_handoff = False
+    if (not active_handoff and now < datetime.fromisoformat(
+            deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00'))):
         return current
 
     row = S.load(_safe(root,'outbox/'+package+'.queued'), {})
     state = row.get('native_package_state')
     absent = state == 'EXPIRED_ABSENT_NO_RESIGN'
     if not absent and not (state == 'CONFIRMED' and row.get('status') in {'VERIFIED','DRYRUN','LIVE'}):
+        if active_handoff:
+            raise ValueError('return_prepare_original_delivery_inspect')
         return current
     digest = row['manifest_sha256']
     if (row['package_id'] != package or row['checkpoint_id'] != ck or row['deployment_ref'] != ref
             or row['not_after'] != kw['not_after'] or row['kind'] != 'NATIVE_FORWARD_PAPER_TEST_PACKAGE'):
         raise ValueError('return_prepare_predecessor_outbox')
     raw_manifest = _safe(root,'packages/'+package+'/manifest.json').read_bytes()
-    if now < datetime.fromisoformat(json.loads(raw_manifest)['expires_at'].replace('Z','+00:00')):
+    unexpired = now < datetime.fromisoformat(json.loads(raw_manifest)['expires_at'].replace('Z','+00:00'))
+    if unexpired and (not active_handoff or absent):
+        if active_handoff:
+            raise ValueError('return_prepare_original_delivery_inspect')
         return current
     archive = pack_new._archive_identity(root,row)
     import zipfile
@@ -916,7 +975,7 @@ def _registered_return_generation(root, prereg, signer, now):
     if (raw != raw_manifest
             or manifest['strategy_class'] != 'QFFrozenReturnCostProbe' or manifest['producer_id'] != kw['producer_id']
             or manifest['package_version'] != kw['package_version']
-            or now < datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))):
+            or datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')) > now):
         raise ValueError('return_prepare_predecessor_manifest')
     if absent:
         pin = row['native_negative_read_sha256']
@@ -945,8 +1004,11 @@ def _registered_return_generation(root, prereg, signer, now):
     elif (proof != row['receipt'] or proof['manifest_sha256'] != digest
             or proof['receipt_id'] != 'package-'+digest or proof['status'] != row['status']):
         raise ValueError('return_prepare_predecessor_receipt')
-    return dict(checkpoint_id=ck, prepared_sha256=selected['prepared_sha256'], manifest_sha256=digest,
-                receipt_sha256=pin, expires_at=manifest['expires_at'])
+    result = dict(checkpoint_id=ck, prepared_sha256=selected['prepared_sha256'], manifest_sha256=digest,
+                  receipt_sha256=pin, expires_at=manifest['expires_at'])
+    if unexpired:
+        result.update(handoff='ACTIVE_CONFIRMED_V1',not_before=manifest['generated_at'])
+    return result
 
 
 def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed, predecessor=None):
@@ -1002,6 +1064,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         import forward_paper_prepare as P
         inputs=S.load(path)
         generated_return = 'generated_return_selection' in inputs
+        candidate_fee_stage=inputs.pop('candidate_fee_stage',False)
+        if type(candidate_fee_stage) is not bool or (candidate_fee_stage and not generated_return):
+            raise ValueError('native_current_commission_stage_scope')
         if generated_return:
             if ('paper_shadow' in inputs or 'paper_shadow_rollover' in inputs
                     or inputs['generated_return_selection'] is None):
@@ -1216,10 +1281,11 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             return report
 
         if generated_return:
-            def refresh_quote(pairs, *, policy_recheck=None):
+            def refresh_quote(pairs, *, policy_recheck=None, adopted_package=None):
                 try:
                     _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
-                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck)
+                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck,
+                        candidate_fee_stage=candidate_fee_stage,adopted_package=adopted_package)
                 except (ValueError,OSError,S.LockBusy) as exc:
                     if policy_recheck is not None:
                         raise
@@ -1228,22 +1294,39 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             options = {}
             if signer is not None and paper_engine == '2026.11':
                 return_predecessor = _registered_return_generation(root, inputs['generated_return_selection']['prereg_sha256'],
-                                                                  signer, datetime.now(timezone.utc))
+                                                                  signer, datetime.now(timezone.utc),
+                                                                  active_handoff=candidate_fee_stage)
                 if return_predecessor is not None:
                     options['_return_predecessor'] = return_predecessor
-            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,**options)
+            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,
+                               _return_candidate_fee_stage=candidate_fee_stage,**options)
             if 'rule_inputs' in prepared:
                 report['rule_inputs']=prepared['rule_inputs']
-            publish(prepared)
+            delivery=publish(prepared)
             # Only a verified registration can refresh paper fees after an original delivery decision.
             paper = prepared.get('rule_inputs')
+            if (candidate_fee_stage and signer is not None and paper is not None
+                    and isinstance(return_predecessor,dict)
+                    and return_predecessor.get('handoff')=='ACTIVE_CONFIRMED_V1'):
+                try:
+                    from generated_return_package import refresh_paper_fee_from_candidate
+                    report['paper_current_fee_state']=refresh_paper_fee_from_candidate(
+                        root,inputs['execution_commission_read'],paper['pairs'],return_predecessor)
+                except (ValueError,OSError,KeyError,TypeError,S.LockBusy) as error:
+                    report['paper_current_fee_error']=type(error).__name__
             if signer is not None and paper is not None and (
                     prepared['state'] in ('PREPARED_SIGNED_RECOVERY', 'EXPIRED_UNSIGNED')
                     or prepared['missing'] == ['return_prepare_original_delivery_inspect']):
                 try:
                     window = paper['sampling_window']
                     if P.E._time(window['start']) <= P.E._time(S.now()) < P.E._time(window['end']):
-                        refresh_quote(paper['pairs'])
+                        adopted=None
+                        if (candidate_fee_stage and prepared['state']=='PREPARED_SIGNED_RECOVERY'
+                                and delivery and delivery.get('native_package_state')=='CONFIRMED'
+                                and delivery.get('status') in ('VERIFIED','LIVE')
+                                and (return_predecessor or {}).get('handoff')=='ACTIVE_CONFIRMED_V1'):
+                            adopted=delivery['manifest_sha256']
+                        refresh_quote(paper['pairs'],adopted_package=adopted)
                 except Exception as error:
                     report['commission_refresh_error'] = type(error).__name__
             return report

@@ -909,6 +909,12 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             if not _fits({**result,'execution_commission':quote},use_gzip):
                 quote={'state':'WAIT_STATUS_RESPONSE_CAPACITY'}
             if _fits({**result,'execution_commission':quote},use_gzip):result['execution_commission']=quote
+            if path is not None:
+                candidate=path.with_name('COMMISSION_CANDIDATE.json')
+                if candidate.is_file():
+                    staged=_execution_commission_view(candidate,result['producer_id'],projection.clock())
+                    if _fits({**result,'execution_commission_candidate':staged},use_gzip):
+                        result['execution_commission_candidate']=staged
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
         if use_gzip:

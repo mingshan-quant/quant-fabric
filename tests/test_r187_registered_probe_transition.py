@@ -112,6 +112,35 @@ class RegisteredRuleTransition(unittest.TestCase):
             self.consumer.prepare.return_value=dict(rec,live_entry_admission=dict(rec['live_entry_admission'],kind='HOLDOUT'))
             with self.assertRaisesRegex(RuntimeError,'RECEIPT_CHANGED'):perform()
 
+    def test_same_registered_policy_requires_same_account_plan_and_original(self):
+        self.p0['oldscope']['account_policy']=copy.deepcopy(self.policy)
+        self.p0['m']['old_policy_hash']=digest(self.policy)
+        self.assertEqual(self.hub.check_target(self.g,self.p0)['target_policy'],self.policy)
+        for change in (
+            lambda p:p['oldscope']['account_policy']['rule_probe'].update(plan_sha256='7'*64),
+            lambda p:p['oldscope']['account_policy']['rule_probe'].update(strategy_sha256='8'*64),
+            lambda p:p['oldscope']['account_policy'].update(drawdown_fraction='0.1'),
+            lambda p:p['profile'].update(account_id='other'),
+            lambda p:p['m'].update(required_execution_commission_pairs=self.pairs[:-1]),
+            lambda p:p['m'].pop('receiver_source_commit'),
+            lambda p:p['m'].update(uninitialized_predecessor={}),
+        ):
+            with self.subTest(change=change):
+                case=copy.deepcopy(self.p0)
+                change(case)
+                release={'verify_release':Mock()}
+                with self.assertRaises((ValueError,RuntimeError)):
+                    self.hub.check_target(release,case)
+                release['verify_release'].assert_not_called()
+        for reason in ('live_probe_original_missing','live_probe_registration_window',
+                       'live_probe_authority_scope'):
+            with self.subTest(reason=reason):
+                self.consumer._probe_originals.side_effect=ValueError(reason)
+                self.g['verify_release'].reset_mock()
+                with self.assertRaisesRegex(ValueError,reason):
+                    self.hub.check_target(self.g,self.p0)
+                self.g['verify_release'].assert_not_called()
+
 
 class ObservingPublication(unittest.TestCase):
     def setUp(self):
@@ -169,6 +198,36 @@ class ObservingPublication(unittest.TestCase):
         self.hub.read_publication=receive;self.hub.exact_receipt=exact
         self.hub.api_adopt=Mock();self.hub.finish_exact_publication=finish
 
+    def test_active_predecessor_requires_fresh_exact_worker_and_open_gate(self):
+        from datetime import timedelta
+        from types import SimpleNamespace
+        hub=load('R187_OWNER_HUB_COORDINATE')
+        identity=dict(invocation='a'*32,main_pid=42,process_start_ticks=123)
+        record={'expires_at':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()}
+        status=dict(phase='ON',actual_loaded_live=True,run_id='live-old',
+                    reconciliation='PASS',new_entries_allowed=True,live_maintenance_sha256=None)
+        p=dict(previous_selection=None,old=SimpleNamespace(maintenance=None),oldrec=record,
+               original_active_child=identity,m=dict(old_run_id='live-old',old_package_sha256='1'*64))
+        def command(args):
+            if args[0]=='/usr/local/sbin/qf-live':
+                return json.dumps(status).encode()
+            return ('ActiveState=active\nMainPID=51\nInvocationID='+'b'*32+'\n').encode()
+        g=dict(preimages_equal=Mock(),active_child=Mock(return_value=identity),command=command,
+               PARENT='fixture.service',old_flat=Mock(),venue_flat=Mock(),window=Mock())
+        result=hub.observing_predecessor(g,p)
+        self.assertEqual(result['child'],identity)
+        for field,value in (('new_entries_allowed',False),('reconciliation','UNKNOWN'),
+                            ('run_id','live-other'),('actual_loaded_live',False)):
+            with self.subTest(field=field):
+                previous=status[field]
+                status[field]=value
+                with self.assertRaisesRegex(RuntimeError,'ORIGINAL_MANAGEMENT_OBSERVATION_REQUIRED'):
+                    hub.observing_predecessor(g,p)
+                status[field]=previous
+        g['active_child'].return_value=dict(identity,main_pid=99)
+        with self.assertRaisesRegex(RuntimeError,'ACTIVE_CHILD_CHANGED_BEFORE_PUBLICATION'):
+            hub.observing_predecessor(g,p)
+
     def execute(self):
         from contextlib import redirect_stdout
         from io import StringIO
@@ -190,6 +249,62 @@ class ObservingPublication(unittest.TestCase):
                        {'rule_plan_sha256':'7'*64},{'receiver_source_commit':'f'*40}):
             with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
                 self.mini.registered_observing_frame(dict(ready,**change),refresh,check)
+
+    def test_active_observer_stages_fee_without_locking_current_and_rechecks_before_hold(self):
+        import fcntl
+        from contextlib import contextmanager
+        self.p0['original_active_child']={'invocation':'7'*32,'main_pid':24,'process_start_ticks':77}
+        self.original['child']=dict(self.p0['original_active_child'])
+        self.lock.touch(mode=0o600)
+        staged_lock=self.cache/'COMMISSION_CANDIDATE.lock'
+        staged_lock.touch(mode=0o600)
+        staged=self.cache/'COMMISSION_CANDIDATE.json'
+        self.carrier.write_bytes(b'original active quote')
+        @contextmanager
+        def locks(path):
+            path.touch(exist_ok=True)
+            with path.open('rb') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                yield fd
+        def publish(p,*,publish,refresh,candidate=False):
+            if candidate:
+                self.assertEqual(self.carrier.read_bytes(),b'original active quote')
+                staged.write_bytes(b'new actual fixture quote')
+                p['_candidate_fee_capture']={'raw':b'new actual fixture quote'}
+                self.trace.append('candidate fee')
+                return dict(self.fee,cache_published=True)
+            self.assertIn('hold',self.trace)
+            self.carrier.write_bytes(b'new active quote')
+            self.trace.append('runtime fee')
+            return dict(sha256=sha256(b'new active quote'),cache_published=True)
+        def receive(*a,**kw):
+            self.trace.append('read')
+            with self.lock.open('rb') as fd:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with staged_lock.open('rb') as fd:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            self.assertEqual(self.carrier.read_bytes(),b'original active quote')
+            return self.packet
+        self.g['existing_lock']=locks
+        self.g['current_execution_commission']=publish
+        self.hub.read_publication=receive
+        self.assertEqual(self.execute(),self.packet)
+        self.assertEqual(self.trace,['observe','candidate fee','read','receipt','observe','hold','runtime fee','finish'])
+        ready=json.loads(self.stream.getvalue())
+        self.assertIs(ready['entries_closed'],False)
+        check={'hub':{'meta_sha256':'d'*64,'observing_predecessor':self.original,
+                 'public':{'source_commit':'a'*40,'api_loaded_source_required_later':'b'*40,
+                           'old_run':'live-old','old_package_sha256':'1'*64}}}
+        refresh={'registered_rule':{'policy':{'rule_probe':{'plan_sha256':'c'*64}}},'candidate_fee_stage':True}
+        self.mini.registered_observing_frame(ready,refresh,check)
+        for invalid in (False,None,'true'):
+            with self.subTest(candidate_fee_stage=invalid):
+                with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
+                    self.mini.registered_observing_frame(ready,dict(refresh,candidate_fee_stage=invalid),check)
+        check['hub']['observing_predecessor']=dict(self.original,parent_pid=99)
+        with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
+            self.mini.registered_observing_frame(ready,refresh,check)
 
     def test_verified_receipt_survives_elapsed_fee_deadline_during_hold(self):
         from datetime import timedelta
@@ -294,6 +409,40 @@ class RegisteredPITCustody(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DATA_WRITER_PRESENT'):self.transfer()
         self.assertFalse((self.new/'runtime-state').exists())
 
+    def test_running_paper_keeps_the_child_and_transfers_only_the_host_binding(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        view=dict(package_sha256='1'*64,prepared_sha256='2'*64,checkpoint_id='3'*64,
+                  generated_return_replay_sha256='4'*64,paper_engine='2026.11')
+        cid='5'*64
+        row=dict(phase='RUNNING',observation='EXACT_CUSTODY_RUNNING',
+                 container_id=cid,view=view,config_sha='6'*64)
+        self.row['native_paper']=row
+        self.save()
+        identity=(cid,'2026-12-02T00:00:00Z',123)
+        old_monitor=SimpleNamespace(spec={'code_sha256':'7'*64},config_sha='6'*64,
+            checked=Mock(return_value=json.dumps(view).encode()),reader='fixed-reader',forward='8'*64)
+        new_monitor=SimpleNamespace(spec=old_monitor.spec,config_sha='9'*64,
+            verify_running_child=Mock(return_value=identity))
+        with patch.object(self.mini,'readonly_paper_monitor',side_effect=[old_monitor,new_monitor]):
+            handoff=self.mini.running_paper_handoff(self.switch,self.old,self.new,'old','new',{}, {},view['package_sha256'])
+        self.assertEqual(old_monitor.checked.call_args.args[0][-1],view['checkpoint_id'])
+        def apply():
+            return self.mini.transfer_registered_custody(self.switch,self.old,self.new,'old','new',
+                self.pit,'data',{},active_paper=handoff)
+        new_monitor.verify_running_child.return_value=(cid,identity[1],456)
+        with self.assertRaisesRegex(RuntimeError,'RUNNING_PAPER_CHANGED'):
+            apply()
+        self.assertFalse((self.new/'runtime-state').exists())
+        new_monitor.verify_running_child.return_value=identity
+        apply()
+        target=self.new/'runtime-state'
+        copied=json.loads((target/'HOST_STATE.json').read_bytes())
+        self.assertEqual(copied,dict(self.row,native_paper=dict(row,config_sha=new_monitor.config_sha)))
+        self.assertEqual(json.loads((self.state/'HOST_STATE.json').read_bytes()),self.row)
+        self.assertEqual((target/'PIT_LAST_COLLECT.json').read_bytes(),(self.state/'PIT_LAST_COLLECT.json').read_bytes())
+
 
 class VerifiedObservingRecovery(unittest.TestCase):
     """Actual signed .11 ZIP, SQLite VERIFIED event and four HTTP originals."""
@@ -376,6 +525,19 @@ class VerifiedObservingRecovery(unittest.TestCase):
         inputs=json.loads(fixture.unsigned);del inputs['files']
         inputs['generated_at']=(self.opened+timedelta(minutes=1)).isoformat(timespec='seconds').replace('+00:00','Z')
         key=Ed25519PrivateKey.generate()
+        old_inputs=dict(inputs, generated_at=(self.opened-timedelta(minutes=1)).isoformat(timespec='seconds').replace('+00:00','Z'))
+        old_archive=build(payload,old_inputs,key)
+        old_manifest,_=intake_v1.unpack(old_archive)
+        old_digest=contract_v1.identity_hash(old_manifest)
+        self.original['package_sha256']=old_digest
+        self.ready['original']=self.original
+        self.ready_path.write_bytes(canonical(self.ready))
+        self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+        meta['old_package_sha256']=old_digest
+        evidence['active_handoff_predecessor']=dict(checkpoint_id='1'*64,prepared_sha256='2'*64,
+            manifest_sha256=old_digest,receipt_sha256='3'*64,expires_at=old_manifest['expires_at'],
+            handoff='ACTIVE_CONFIRMED_V1',not_before=old_manifest['generated_at'])
+        (payload/'evidence.json').write_bytes(canonical(evidence))
         archive=build(payload,inputs,key)
         manifest,_=intake_v1.unpack(archive)
         directory=self.work/'14_ledgers/research_intake_v1'
@@ -383,6 +545,8 @@ class VerifiedObservingRecovery(unittest.TestCase):
         store=intake_v1.Intake(directory)
         store.register('research-01',key.public_key().public_bytes_raw().hex(),manifest,
                        trusted_receipt_sha256='f'*64,receiver='Main')
+        with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=self.opened-timedelta(seconds=10)))):
+            self.assertEqual(store.package(old_archive)['status'],'VERIFIED')
         with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=self.received))):
             accepted=store.package(archive)
         self.assertEqual(accepted['status'],'VERIFIED')
@@ -403,6 +567,7 @@ class VerifiedObservingRecovery(unittest.TestCase):
         self.old_current=self.current.read_bytes()
         def prepare(g):
             return dict(m=meta,consumer=self.consumer,before_post_meta_sha256='3'*64,
+                        oldrec={'expires_at':old_manifest['expires_at']},
                         D={name:getattr(mod,name) for mod,names in ((intake_v1,['unpack','validate_contents']),
                            (contract_v1,['verify','validate_manifest','identity_hash'])) for name in names},
                         _current_fee_capture=fees.provider.capture(fees.record),_current_fee_provider=fees.provider)
@@ -441,6 +606,58 @@ class VerifiedObservingRecovery(unittest.TestCase):
         self.assertNotEqual(self.current.read_bytes(),self.raw)
         for path,raw in self.original_files.items():
             self.assertEqual(path.read_bytes(),raw)
+
+    def test_active_original_receipt_resume_preserves_live_quote_until_hold(self):
+        import base64
+        from contextlib import nullcontext, redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        identity=dict(invocation='7'*32,main_pid=24,process_start_ticks=77)
+        self.original['child']=identity
+        self.ready.update(entries_closed=False,original=self.original)
+        self.ready_path.write_bytes(canonical(self.ready))
+        self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+        retained=self.work/'R187_ACTIVE_CANDIDATE_FEE_ORIGINAL.json'
+        retained.write_bytes(canonical(dict(sha256=sha256(self.raw),
+                                             body_base64=base64.b64encode(self.raw).decode())))
+        prepare=self.hub.prepare_checked
+        def active_prepare(g):
+            return dict(prepare(g),original_active_child=identity)
+        self.hub.prepare_checked=active_prepare
+        def hold(p0):
+            self.assertEqual(self.current.read_bytes(),self.old_current)
+            return nullcontext()
+        self.g['hold_before_post']=Mock(side_effect=hold)
+        def publish(p0,*,publish,refresh):
+            self.assertTrue(publish and refresh)
+            capture=self.fees.provider.capture(self.fees.record)
+            self.assertEqual(self.fees.provider.publish(capture),'RECEIVED')
+            return dict(sha256=sha256(capture['raw']),cache_published=True)
+        self.g['current_execution_commission']=publish
+        retained_original=retained.read_bytes()
+        retained.write_bytes(canonical(dict(sha256=sha256(self.raw),
+                                             body_base64=base64.b64encode(b'wrong').decode())))
+        with self.assertRaisesRegex(RuntimeError,'FEE_CARRIER_CHANGED'):
+            self.hub.resume_precheck(self.g)
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+        self.g['hold_before_post'].assert_not_called()
+        retained.write_bytes(retained_original)
+        with sqlite3.connect(self.db) as con:
+            con.execute('UPDATE packages SET status=? WHERE digest=?',('REJECTED',self.original['package_sha256']))
+        with self.assertRaisesRegex(RuntimeError,'ACTIVE_PREDECESSOR_IDENTITY_CHANGED'):
+            self.hub.resume_precheck(self.g)
+        self.g['hold_before_post'].assert_not_called()
+        with sqlite3.connect(self.db) as con:
+            con.execute('UPDATE packages SET status=? WHERE digest=?',('VERIFIED',self.original['package_sha256']))
+        check=self.hub.resume_precheck(self.g)
+        self.assertEqual(check['packet'],self.packet)
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+        with redirect_stdout(StringIO()),patch.object(self.hub.sys,'stdin',Mock()):
+            self.assertEqual(self.hub.resume(self.g),{'state':'tested'})
+        self.g['hold_before_post'].assert_called_once()
+        self.assertNotEqual(self.current.read_bytes(),self.old_current)
+        self.assertEqual(retained.read_bytes(),canonical(dict(sha256=sha256(self.raw),
+                         body_base64=base64.b64encode(self.raw).decode())))
 
     def test_wrong_receipt_window_duplicate_event_and_missing_carrier_do_not_hold(self):
         from datetime import timedelta

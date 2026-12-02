@@ -63,6 +63,7 @@ class RegisteredPaper(unittest.TestCase):
         paper = (Path(__file__).parent/'source_fixtures/registered_return_paper_source.py').read_bytes()
         self.assertEqual(sha(paper),G._REVIEWED_PAPER_SHA)
         execution = dict(dry_run=True, timeframe='1h',stoploss=-.99,startup_candle_count=settings['lookback_hours']+2,
+            unfilledtimeout={'entry':10,'exit':10,'exit_timeout_count':0,'unit':'minutes'},
             force_entry_enable=False,exchange=dict(name='binance',pair_whitelist=self.pairs,pair_blacklist=[],skip_pair_validation=False,enable_ws=False))
         freeze = dict(schema='generated_return_forward/v2',frozen_at=stamp(clock-timedelta(hours=3)),forward_start=start,
             observation_end=stamp(clock+timedelta(days=9)),parent_plans=members,strategy_sha256=sha(paper),settings=settings,
@@ -146,6 +147,73 @@ class RegisteredPaper(unittest.TestCase):
         return P.stage(self.prepared,P.core.file_hash(self.prepared),self.unsigned,self.digest,pairs=self.pairs,
                        state_root=self.state,run_id=self.run,account_policy=self.account,entry_sizing='VENUE_MINIMUM',
                        simulation_wallet='500',paper_engine='2026.11',generated_return_replay=self.replay)
+
+    def test_host_reads_active_predecessor_from_pinned_deployment(self):
+        original=H.selection_view(self.root,self.config_pin)
+        self.assertNotIn('active_handoff_predecessor',original)
+        predecessor=dict(handoff='ACTIVE_CONFIRMED_V1',checkpoint_id='1'*64,
+            prepared_sha256='2'*64,manifest_sha256='3'*64,receipt_sha256='4'*64,
+            expires_at=original['expires_at'],not_before='2026-12-01T22:52:05Z')
+        marker=json.loads(self.prepared.read_bytes())
+        meta=marker['publish_kwargs']['outbox_metadata']
+        deployment=self.root/meta['deployment_ref']['path']
+        raw=P.core.canonical(dict(json.loads(deployment.read_bytes()),registered_predecessor=predecessor))
+        deployment.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError,'paper_return_deployment'):
+            H.selection_view(self.root,self.config_pin)
+        meta['deployment_ref'].update(bytes=len(raw),sha256=P.core.digest(raw))
+        marker['body_sha256']=P.core.digest({k:v for k,v in marker.items() if k!='body_sha256'})
+        self.prepared.write_bytes(P.core.canonical(marker))
+        selection=self.root/'state/native_paper_selections'/(original['selection_id']+'.json')
+        saved=json.loads(selection.read_bytes())
+        saved['prepared_sha256']=P.core.file_hash(self.prepared)
+        selection.write_bytes(P.core.canonical(saved))
+        view=H.selection_view(self.root,self.config_pin)
+        self.assertEqual(view['active_handoff_predecessor'],predecessor)
+        self.assertEqual(view['package_sha256'],original['package_sha256'])
+
+    def test_active_successor_actual_prepare_selects_only_candidate_quote_and_preserves_predecessor(self):
+        """Real registration, renderer and quote reader; no risk authorization or signing."""
+        import forward_paper_prepare as prepare
+        import supply_core as S
+        from tests.test_current_commission_provider import CurrentCommission
+        saved=json.loads(self.replay.read_bytes())
+        registration=saved['registration'].encode();row=json.loads(registration)
+        registration_path=self.root/'registered.json';registration_path.write_bytes(registration)
+        paper=self.root/'paper-originals'
+        for name,value in saved['originals'].items():
+            target=paper/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(value.encode())
+        ledger=self.root/'records/qfthin_research.jsonl'
+        S.append_once(ledger,row,'record_id',row['record_id'])
+        S.atomic(self.root/'handoff/HANDOFF.json',{'producer_id':'research-01'})
+        fees=CurrentCommission();fees.setUp();self.addCleanup(fees.doCleanups)
+        fees.now=datetime.now(timezone.utc)-timedelta(seconds=2)
+        fees.provider.policy['coverage']['pairs']=self.pairs
+        capture=fees.provider.capture(fees.record)
+        scope={k:fees.provider.policy[k] for k in ('account_scope','reader_source_commit')}
+        candidate=self.root/'state/candidate_execution_commission/CURRENT.json'
+        candidate.parent.mkdir(parents=True);candidate.write_bytes(capture['raw'])
+        predecessor=dict(checkpoint_id='1'*64,prepared_sha256='2'*64,manifest_sha256='3'*64,
+            receipt_sha256='4'*64,expires_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat(),
+            handoff='ACTIVE_CONFIRMED_V1',not_before=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat())
+        choice=dict(family='GENERATED_PAST_RETURN_1H',prereg_path=str(registration_path),
+                    prereg_sha256=S.digest(registration),paper_root=str(paper))
+        probe=dict(purpose='OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC',experiment_id=row['experiment_id'],
+                   origin_trial_record_id=row['record_id'],source='SYNTHETIC-OWNER')
+        args=dict(ledger_path=str(ledger),execution_probe=probe,strategy_class=G.STRATEGY_CLASS,
+                  package_version='test',commission_scope=scope,paper_engine='2026.11',predecessor=predecessor)
+        legacy=prepare.prepare_generated_return_inputs(self.root,choice,**args)
+        self.assertEqual(legacy['missing'],['generated_return_current_commission_original_missing'])
+        result=prepare.prepare_generated_return_inputs(self.root,choice,**args,candidate_fee_stage=True)
+        self.assertEqual(result['state'],'REPLAY_INPUTS_FROZEN')
+        self.assertEqual(result['rule_inputs']['registered_predecessor'],predecessor)
+        self.assertEqual(result['rule_inputs']['execution_fee_quote']['sha256'],S.digest(capture['raw']))
+        wrong_scope=dict(scope,reader_source_commit='f'*40)
+        with self.assertRaisesRegex(ValueError,'generated_return_current_commission_reader_source'):
+            prepare.prepare_generated_return_inputs(self.root,choice,**dict(args,commission_scope=wrong_scope),
+                                                     candidate_fee_stage=True)
+        self.assertFalse((self.root/'packages').exists())
+        self.assertFalse((self.root/'outbox').exists())
 
     def test_coordinator_verifies_signed_engine_registration_and_exact_receipt_selector(self):
         import copy, runpy

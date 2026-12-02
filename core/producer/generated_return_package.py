@@ -20,14 +20,16 @@ import supply_core as S
 from producer import forward_paper_eligibility as E, generated_return_probe as G
 
 
-def original_status_read(root, packet, scope, pairs):
+def original_status_read(root, packet, scope, pairs, *, candidate_fee_stage=False):
     """For new proposals only: bind the public quote to the resident's authenticated read."""
     from refresh_hub_status import MAX_RESPONSE, _decode_gzip, _native_json
     import base64
 
     actor = S.load(root/'handoff/HANDOFF.json')['producer_id']
     pin = S.digest(packet)
-    receipt = S.load(root/'state/native_execution_commission.json', {})
+    E._need(type(candidate_fee_stage) is bool, 'generated_return_fee_stage')
+    state = 'native_execution_commission_candidate.json' if candidate_fee_stage else 'native_execution_commission.json'
+    receipt = S.load(root/'state'/state, {})
     scope_key = S.digest(dict(scope=scope, producer_id=actor, template=dict(registered_rule_pairs=pairs)))
     source = root/'inbox/execution_commission'/(pin+'.json')
     E._need(receipt.get('scope_sha256')==scope_key and receipt.get('original_ref')==dict(bytes=len(packet),sha256=pin)
@@ -48,7 +50,7 @@ def original_status_read(root, packet, scope, pairs):
     raw = path.read_bytes()
     E._need(S.digest(raw)==wire_pin, 'generated_return_authenticated_fee_transport_changed')
     doc = _native_json(_decode_gzip(raw) if encoding=='gzip' else raw)
-    offer = doc.get('execution_commission') or {}
+    offer = doc.get('execution_commission_candidate' if candidate_fee_stage else 'execution_commission') or {}
     E._need(doc.get('producer_id')==actor and offer.get('state')=='AVAILABLE' and offer.get('sha256')==pin
             and offer.get('bytes')==len(packet) and offer.get('body_base64')==base64.b64encode(packet).decode(),
             'generated_return_authenticated_fee_transport_changed')
@@ -73,12 +75,62 @@ def status_original(root, reference, fee_bytes, producer):
     raw = path.read_bytes()
     E._need(len(raw)==reference['bytes'] and S.digest(raw)==pin, 'generated_return_authenticated_fee_transport_changed')
     doc = _native_json(_decode_gzip(raw) if encoding == 'gzip' else raw)
-    offer = doc.get('execution_commission', {})
-    E._need(doc.get('producer_id') == producer and offer.get('state') == 'AVAILABLE'
-            and offer.get('body_base64') == base64.b64encode(fee_bytes).decode()
-            and (offer.get('sha256'), offer.get('bytes')) == (S.digest(fee_bytes), len(fee_bytes)),
+    offers = [doc.get(name) or {} for name in ('execution_commission','execution_commission_candidate')]
+    E._need(doc.get('producer_id') == producer and any(
+            offer.get('state') == 'AVAILABLE' and offer.get('body_base64') == base64.b64encode(fee_bytes).decode()
+            and (offer.get('sha256'), offer.get('bytes')) == (S.digest(fee_bytes), len(fee_bytes))
+            for offer in offers),
             'generated_return_authenticated_fee_transport_changed')
     return doc
+
+
+def refresh_paper_fee_from_candidate(root, scope, pairs, predecessor):
+    """Keep the existing paper tariff current from the same authenticated status read."""
+    import base64
+    root=Path(root)
+    _predecessor_fee_not_before(predecessor)
+    E._need(predecessor.get('handoff')=='ACTIVE_CONFIRMED_V1','return_prepare_paper_fee_predecessor')
+    leaf='freeze/forward/return-'+predecessor['checkpoint_id']+'/'
+    marker=C._safe(root,leaf+'PREPARED.json')
+    E._need(S.file_hash(marker)==predecessor['prepared_sha256'],'return_prepare_paper_fee_predecessor')
+    metadata=S.load(marker)['publish_kwargs']['outbox_metadata']
+    ref=metadata['deployment_ref']
+    E._need(ref['path']==leaf+'deployment.json' and S.file_hash(C._safe(root,ref['path']))==ref['sha256'],
+            'return_prepare_paper_fee_predecessor')
+    prior=S.load(C._safe(root,ref['path']))['execution_commission_read']
+    old_scope={k:prior[k] for k in ('account_scope','reader_source_commit')}
+    E._need(old_scope['account_scope']==scope['account_scope'],'return_prepare_paper_fee_scope')
+    candidate=root/'state/candidate_execution_commission/CURRENT.json'
+    E._need(candidate.is_file() and 0<candidate.stat().st_size<=50000,'return_prepare_paper_fee_candidate')
+    candidate_raw=candidate.read_bytes()
+    reference=original_status_read(root,candidate_raw,scope,pairs,candidate_fee_stage=True)
+    actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
+    doc=status_original(root,reference,candidate_raw,actor)
+    offer=doc.get('execution_commission') or {}
+    E._need(type(offer)is dict and offer.get('state')=='AVAILABLE','return_prepare_paper_fee_unavailable')
+    raw=base64.b64decode(offer['body_base64'],validate=True)
+    E._need(len(raw)==offer['bytes']<=50000 and S.digest(raw)==offer['sha256'],
+            'return_prepare_paper_fee_original')
+    quote=json.loads(raw)
+    reader=quote.get('reader_source_commit')
+    E._need(reader==old_scope['reader_source_commit'],'return_prepare_paper_fee_scope')
+    current_scope=dict(account_scope=scope['account_scope'],reader_source_commit=reader)
+    parsed,gaps=R.checked_quote(raw,current_scope,actor,pairs,R._utc(S.now()))
+    E._need(not gaps,'return_prepare_paper_fee_unavailable')
+    destination=root/'state/paper_execution_commission/CURRENT.json'
+    with S.lock(root/'state/.core-pack.lock',wait=False):
+        if destination.is_file():
+            existing=destination.read_bytes()
+            try:
+                previous=json.loads(existing)
+                if (previous.get('reader_source_commit')==reader
+                        and R._utc(previous['valid_until'])>=R._utc(parsed['valid_until'])
+                        and not R.checked_quote(existing,current_scope,actor,pairs,R._utc(S.now()))[1]):
+                    return 'RETAINED_CURRENT'
+            except (ValueError,KeyError,TypeError):
+                pass
+        S.atomic_bytes(destination,raw,50000)
+    return 'CURRENT_AUTHENTICATED'
 
 
 def _check_owner(db, owner):
@@ -265,6 +317,22 @@ def _admission_end(sampling, fee, policy, *, per_entry_fees=False):
     return min(deadlines, key=R._utc)
 
 
+def _predecessor_fee_not_before(predecessor):
+    """Active handoff retains the original expiry; it never changes old package bytes."""
+    fields={'checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256','expires_at'}
+    E._need(type(predecessor) is dict and set(predecessor) in (fields,fields|{'handoff','not_before'})
+            and all(isinstance(predecessor[k],str) and re.fullmatch('[0-9a-f]{64}',predecessor[k])
+                    for k in ('checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256')),
+            'return_prepare_predecessor_identity')
+    expiry=R._utc(predecessor['expires_at'])
+    if 'handoff' not in predecessor:
+        return expiry
+    E._need(predecessor['handoff']=='ACTIVE_CONFIRMED_V1', 'return_prepare_predecessor_identity')
+    start=R._utc(predecessor['not_before'])
+    E._need(start<expiry,'return_prepare_predecessor_identity')
+    return start
+
+
 def verify_financial_evidence(root, deployment, validation, original, *, at):
     """Recompute the registered paper risk scope; an empty snapshot alone cannot establish window risk."""
     row, originals, _ = R.originals_for(root,deployment['generated_return_replay_ref'])
@@ -291,7 +359,7 @@ def verify_financial_evidence(root, deployment, validation, original, *, at):
     if predecessor is not None:
         E._need(runtime_policy.get('mode') == 'ROOT_REGISTERED_PROBE_V1'
                 and deployment['freqtrade_version'] == '2026.11'
-                and all(R._utc(source['received_at']) >= R._utc(predecessor['expires_at'])
+                and all(R._utc(source['received_at']) >= _predecessor_fee_not_before(predecessor)
                         for source in fee_document['original_sources']), 'return_prepare_successor_quote_not_new')
     risk_raw = original(deployment['risk_policy_ref'])
     status = status_original(root, deployment['policy_status_ref'], original(ref), deployment['producer_id'])
@@ -337,12 +405,7 @@ def checkpoint_id(version, registration_sha, rendered_sha, commission_scope, ris
         commission_scope = {k:commission_scope[k] for k in ('account_scope','reader_source_commit','plan_sha256')}
     identity = [G.STRATEGY_CLASS, version, registration_sha, rendered_sha, commission_scope, risk_sha]
     if predecessor is not None:
-        E._need(type(predecessor) is dict and set(predecessor) == {
-            'checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256','expires_at'}
-            and all(isinstance(predecessor[k],str) and re.fullmatch('[0-9a-f]{64}',predecessor[k])
-                    for k in ('checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256')),
-            'return_prepare_predecessor_identity')
-        R._utc(predecessor['expires_at'])
+        _predecessor_fee_not_before(predecessor)
         identity.append(predecessor)
     return S.digest(identity)
 
@@ -528,7 +591,7 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                 trial=row['result'];fee=inputs['execution_fee_quote']
                 if predecessor is not None:
                     document_fee = json.loads(original(dict(path=fee['source_ref'],sha256=fee['sha256'])))
-                    E._need(all(R._utc(source['received_at']) >= R._utc(predecessor['expires_at'])
+                    E._need(all(R._utc(source['received_at']) >= _predecessor_fee_not_before(predecessor)
                                 for source in document_fee['original_sources']), 'return_prepare_successor_quote_not_new')
                 status_ref = inputs['policy_status_ref']
                 status = status_original(root, status_ref, original(dict(path=fee['source_ref'],sha256=fee['sha256'])), producer)
@@ -585,7 +648,9 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                     paper_drawdown_policy_sha256=deployment['risk_policy_ref']['sha256'],
                     execution_probe=probe,comparison_checks=checks,forward_refs=dict(refs,source_refs=payload),
                     execution_fee_basis=fee['sha256'],execution_commission_read=bound_fee_policy,
-                    generated_return_replay_ref=inputs['generated_return_replay_ref']))
+                    generated_return_replay_ref=inputs['generated_return_replay_ref'],
+                    **({'active_handoff_predecessor':predecessor}
+                       if predecessor is not None and predecessor.get('handoff') == 'ACTIVE_CONFIRMED_V1' else {})))
                 refs['source_refs']=dict(payload,**{'evidence.json':staged('evidence.json',files['evidence.json'])})
                 kwargs=dict(package_id=package,producer_id=producer,package_version=version,strategy_class=G.STRATEGY_CLASS,
                     not_after=end,outbox_metadata=dict(identity,kind='NATIVE_FORWARD_PAPER_TEST_PACKAGE',

@@ -258,10 +258,11 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
 
 def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_probe,
                                     strategy_class, package_version, commission_scope=None, risk_settings=None, refresh_quote=None,
-                                    paper_engine=E.LEGACY_CAPTURE_ENGINE, predecessor=None):
+                                    paper_engine=E.LEGACY_CAPTURE_ENGINE, predecessor=None, candidate_fee_stage=False):
     """Prepare the registered hourly rule from its own single paper and sampling scope."""
     from producer import generated_return_probe as rule
 
+    E._need(type(candidate_fee_stage) is bool, 'prepare_return_candidate_fee_stage')
     E._need(strategy_class == rule.STRATEGY_CLASS and type(selection) is dict
             and set(selection) == {'family', 'paper_root', 'prereg_path', 'prereg_sha256'}
             and selection['family'] == 'GENERATED_PAST_RETURN_1H', 'prepare_return_selection')
@@ -324,7 +325,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
     if commission_scope is None:
         missing.append('generated_return_current_commission_scope_missing')
     else:
-        path = root/'state/paper_execution_commission/CURRENT.json'
+        path = root/'state'/('candidate_execution_commission' if candidate_fee_stage
+                            else 'paper_execution_commission')/'CURRENT.json'
         if not path.is_file():
             missing.append('generated_return_current_commission_original_missing')
         else:
@@ -336,7 +338,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
                 pin = S.digest(packet)
                 if risk_settings:
                     from generated_return_package import original_status_read
-                    inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
+                    inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
+                                                                      candidate_fee_stage=candidate_fee_stage)
                 fee_ref = replay._DIR+pin+'.fee'
                 S.exclusive(root/fee_ref,packet)
                 inputs['execution_fee_quote'] = dict(sha256=pin,source_ref=fee_ref,valid_until=doc['valid_until'],
@@ -352,7 +355,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
             # The package lock has been released. Re-read only the original status for
             # this unchanged quote, after every other risk and identity input proved usable.
             refresh_quote(trial['pairs'], policy_recheck=(pin, inputs['policy_status_ref']['sha256'], stale.validate))
-            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
+            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
+                                                              candidate_fee_stage=candidate_fee_stage)
         return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
     return dict(state='NEEDS_EVIDENCE' if missing else 'REPLAY_INPUTS_FROZEN',
                 packages=0, publish_kwargs=None, missing=missing, rule_inputs=inputs)
@@ -362,7 +366,8 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
             execution_probe=None, execution_commission_path=None, runtime_commission=False,
             successor_after=None, paper_engine=E.LEGACY_CAPTURE_ENGINE,
-            execution_commission_read=None, _return_fee_refresh=None, _return_predecessor=None):
+            execution_commission_read=None, _return_fee_refresh=None, _return_predecessor=None,
+            _return_candidate_fee_stage=False):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -388,7 +393,9 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
                 ledger_path=eligibility_inputs['ledger_path'], execution_probe=execution_probe,
                 strategy_class=strategy_class, package_version=package_version, commission_scope=execution_commission_read,
                 risk_settings=eligibility_inputs if 'risk_path' in eligibility_inputs else None,refresh_quote=_return_fee_refresh,
-                paper_engine=paper_engine, predecessor=_return_predecessor)
+                paper_engine=paper_engine, predecessor=_return_predecessor,
+                candidate_fee_stage=_return_candidate_fee_stage)
+        E._need(_return_candidate_fee_stage is False, 'prepare_return_candidate_fee_stage')
         E._need(execution_commission_read is None, 'prepare_unresolved_commission_reader')
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
