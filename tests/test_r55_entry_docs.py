@@ -132,8 +132,9 @@ class RuleDocsVolatile(unittest.TestCase):
         self.root=Path(self.tmp.name)
         for name in dict.fromkeys(E.CURRENT_DOCS+E.RULE_DOCS):
             dst=self.root/name;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(STABLE)
-        # The repository's own deliberate exceptions must be present, or they report as unused.
-        for name,kept in E.VOLATILE_ALLOW.items():(self.root/name).write_text(STABLE+'\n'.join(kept)+'\n')
+        # In-process checks run against an empty exception list unless a test passes its own.
+        self.real_allow=dict(E.VOLATILE_ALLOW)
+        p=patch.object(E,'VOLATILE_ALLOW',{});p.start();self.addCleanup(p.stop)
     def put(self,text,name='SOP.md'):(self.root/name).write_text(STABLE+text+'\n')
     def issues(self,allow=None):return E.validate_volatile(self.root,allow={} if allow is None else allow)['issues']
     def test_stable_wording_and_default_run_stay_clean(self):
@@ -202,6 +203,8 @@ class RuleDocsVolatile(unittest.TestCase):
         self.assertTrue(self.issues({'docs/HISTORY.md':{'11/23':'历史'}})[0].startswith('volatile_allow_unused:docs/HISTORY.md'))
     def test_strict_is_opt_in_on_the_command_line(self):
         self.put('12/03 00:22 现场见#949。',name='PIPELINE.md')
+        # The script itself loads the repository's real exceptions, so their sentences must exist here.
+        for name,kept in self.real_allow.items():(self.root/name).write_text(STABLE+'\n'.join(kept)+'\n')
         base=[sys.executable,'-I','-B',str(ROOT/'tools/validate_current_entry.py'),'--root',str(self.root)]
         p=subprocess.run(base,capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr+p.stdout);self.assertEqual(json.loads(p.stdout)['issues'],[])
