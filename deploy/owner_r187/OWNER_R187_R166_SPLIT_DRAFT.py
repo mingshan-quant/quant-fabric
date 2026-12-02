@@ -626,7 +626,7 @@ def prepare_before_post(*,allow_exposure=False):
         need(status.get('new_entries_allowed') is False and status.get('live_maintenance_sha256') == old.maintenance,
              'OLD_MAINTENANCE_STATUS_CHANGED')
         original_child = maintenance_child(old, oldrec)
-    elif m.get('expected_probe_plan_sha256') and predecessor_status(m)!='UNVERIFIED':
+    elif (m.get('expected_probe_plan_sha256') or 'development_sample' in m) and predecessor_status(m)!='UNVERIFIED':
         original_active_child = active_child(old, oldrec)
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')

@@ -440,7 +440,7 @@ class ExactHelperIntegration(unittest.TestCase):
                       archive_sha256=sha256(raw_archive), expires_at=manifest['expires_at'])
         return pairs, packet
 
-    def prepare_via_coordinator(self, packet, declared, *, running):
+    def prepare_via_coordinator(self, packet, declared, *, running, development=None):
         import builtins
 
         coordinator = load('R187_OWNER_HUB_COORDINATE', SOURCE/'deploy/owner_r187')
@@ -456,6 +456,8 @@ class ExactHelperIntegration(unittest.TestCase):
             commission_source=self.fee)
         if declared is not None:
             m['required_execution_commission_pairs'] = declared
+        if development is not None:
+            m['development_sample'] = dict(packet=packet, evaluation_sha256=development)
         if running:
             with self.consumer.connect() as c:
                 c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
@@ -494,6 +496,56 @@ class ExactHelperIntegration(unittest.TestCase):
                              ('RUNNING',self.oldraw))
         with self.assertRaisesRegex(AssertionError,'UNKNOWN_PREPARATION_INSPECT'):
             self.prepare_via_coordinator(packet, pairs, running=True)
+
+    def test_development_exact_preparation_custodies_admission_without_holding_old_writer(self):
+        from executor.account_native_client import OFFICIAL_FT11_ENGINE
+        from executor.live_ctl import Controller
+        from executor.live_first_entry_v1 import DEVELOPMENT
+        from executor.position_policy import dynamic_policy
+        from tests.test_live_first_entry_v1 import install_development_originals
+
+        # Two signed pairs exercise the real protected receipt/prepare readers.
+        profile = self.release / 'live-profile.json'
+        profile.write_bytes(canonical(dict(self.profile, account_policy=dynamic_policy(),
+            execution_profile=execution_profile(OFFICIAL_FT11_ENGINE))))
+        C.Consumer(self.intake, self.home / '14_ledgers/research_consumer_v1')
+        manifest, files = unpack(self.archive)
+        pairs = json.loads(files['config_fragment.json'])['pairs']
+        files['strategy.py'] = b'class DiagnosticStrategy: pass\n'
+        evidence = json.loads(files['evidence.json'])
+        evidence.update(freqtrade_version='2026.11', qualification=DEVELOPMENT,
+                        formal_qualification='NOT_GRANTED')
+        files['evidence.json'] = json.dumps(evidence, allow_nan=False).encode()
+        manifest, archive = self.signed_archive(dict(manifest, strategy_class='DiagnosticStrategy',
+                                                    package_version='development-exact'), files)
+        digest = identity_hash(manifest)
+        result_packet = dict(digest=digest, receipt_id='package-'+digest,
+                             archive_sha256=sha256(archive), expires_at=manifest['expires_at'])
+        with self.intake.connect() as conn:
+            conn.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
+                         (digest, 'VERIFIED', canonical(manifest), archive, result_packet['receipt_id']))
+        original = self.cfgpath.read_bytes()
+        original_time = datetime.now(timezone.utc)
+        freeze, evaluation = install_development_originals(self.consumer, files, original_time, recursive_pairs=pairs)
+        self.consumer.register_live_holdout(freeze, source=self.commit,
+            clock=lambda:original_time.replace(microsecond=0), kind=DEVELOPMENT)
+        with patch.object(Controller,'holdout_custody_ready',side_effect=RuntimeError('no masked custody')):
+            with self.assertRaisesRegex(RuntimeError, 'no masked custody'):
+                self.prepare_via_coordinator(result_packet,None,running=True,development=evaluation)
+        self.assert_no_new_exact_preparation(result_packet, original)
+        self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+        with patch.object(Controller,'holdout_custody_ready') as custody:
+            result = self.prepare_via_coordinator(result_packet,None,running=True,development=evaluation)
+        custody.assert_called_once_with(self.consumer.directory/'live_entry_receipts')
+        self.assertEqual(result['record']['live_entry_admission']['kind'], DEVELOPMENT)
+        self.assertEqual(result['development_receipt_sha256'],result['record']['live_entry_admission']['receipt_sha256'])
+        self.assertEqual(result['record']['pairs'],pairs)
+        self.assertEqual(self.cfgpath.read_bytes(),original)
+        with self.consumer.connect() as conn:
+            self.assertEqual(conn.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                             ('RUNNING', self.oldraw))
+            self.assertEqual(conn.execute('SELECT status FROM runs WHERE digest=?',(digest,)).fetchone(),
+                             ('PREPARED',))
 
     def test_running_exact_prepare_mismatched_or_undeclared_pairs_writes_nothing(self):
         original_config = self.cfgpath.read_bytes()

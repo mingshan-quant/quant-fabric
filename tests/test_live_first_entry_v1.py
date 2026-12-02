@@ -206,7 +206,8 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until, 
     return receipt, body
 
 
-def install_development_originals(consumer, files, now, *, gross='1.00', recursive_pair='BNB/USDT:USDT'):
+def install_development_originals(consumer, files, now, *, gross='1.00', recursive_pair='BNB/USDT:USDT',
+                                  recursive_pairs=None):
     directory = consumer.directory / 'live_entry_receipts/originals'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
 
@@ -235,13 +236,17 @@ def install_development_originals(consumer, files, now, *, gross='1.00', recursi
         gross_usdt=gross, commission_usdt='0.25', funding_usdt='-0.10'))
     csv = ('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
            'strategy.py,DiagnosticStrategy,False,14,0,0,\n')
-    recursive = dict(exit_code=0, stdout='', stderr=
-        'logger - INFO - Using pair BNB/USDT:USDT only for recursive analysis. Replacing whitelist.\n'
-        'No variance on indicator(s) found due to recursive formula.\n'
-        'No lookahead bias on indicators found.\n')
+    def diagnostics_pair(pair):
+        return dict(exit_code=0, stdout='', stderr=
+            f'logger - INFO - Using pair {pair} only for recursive analysis. Replacing whitelist.\n'
+            'No variance on indicator(s) found due to recursive formula.\n'
+            'No lookahead bias on indicators found.\n')
+
+    recursive = ({pair: diagnostics_pair(pair) for pair in recursive_pairs} if recursive_pairs is not None
+                 else {recursive_pair: diagnostics_pair('BNB/USDT:USDT')})
     diagnostics = save(dict(schema='qf.live.development-diagnostics.v1', freeze_sha256=frozen,
         strategy='DiagnosticStrategy', engine='2026.11', lookahead=dict(exit_code=0, csv=csv),
-        recursive={recursive_pair: recursive}))
+        recursive=recursive))
     evaluation = save(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=frozen,
         evaluated_at=stamp(0), raw_evaluation_sha256=native, diagnostics_sha256=diagnostics,
         lookahead='PASS', recursive='PASS'))

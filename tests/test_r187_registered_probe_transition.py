@@ -79,6 +79,78 @@ class RegisteredRuleTransition(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,reason):self.hub.check_target(self.g,self.p0)
                 self.g['verify_release'].assert_not_called()
 
+    def test_development_policy_preserves_account_threshold_ttl_and_minimum_size(self):
+        self.p0['m'].pop('expected_probe_plan_sha256')
+        self.p0['m'].pop('required_execution_commission_pairs')
+        self.p0['m']['development_sample'] = {'packet': {}, 'evaluation_sha256': self.pin}
+        policy = dynamic_policy(self.old_policy['drawdown_fraction'])
+        self.target.update(account_policy=policy, daily_diagnostic=False)
+        self.g['verify_release'].return_value = self.p0['manifest'],copy.deepcopy(self.target)
+        self.assertEqual(self.hub.check_target(self.g,self.p0)['target_policy'],policy)
+        for field, value in (('daily_diagnostic',True), ('signal_ttl_seconds',120),
+                             ('entry_sizing','OTHER'), ('credentials_identity',{'dev':2})):
+            with self.subTest(field=field):
+                candidate=copy.deepcopy(self.p0)
+                candidate['profile'][field]=value
+                with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_TARGET_ACCOUNT_POLICY_CHANGED'):
+                    self.hub.check_target(self.g,candidate)
+
+    def test_development_failure_before_preparation_never_holds_incumbent(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        packet=dict(digest='a'*64, receipt_id='package-'+'a'*64, archive_sha256='f'*64,
+                    expires_at=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
+        p0={'m':{'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
+        g={'hold_before_post':Mock()}
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
+                patch.object(self.hub,'exact_receipt') as receipt, \
+                patch.object(self.hub,'prepare_exact',side_effect=ValueError('original mismatch')), \
+                patch.object(self.hub,'freeze_current_predecessor') as freeze:
+            with self.assertRaisesRegex(ValueError,'original mismatch'):
+                self.hub.adopt_received_development(g,p0)
+        receipt.assert_called_once_with(g,p0,packet,record=False)
+        freeze.assert_not_called()
+        g['hold_before_post'].assert_not_called()
+
+    def test_development_full_candidate_precedes_original_hold_and_expired_receipt_does_not_hold(self):
+        from contextlib import contextmanager
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        start=datetime.now(timezone.utc)
+        packet=dict(digest='a'*64, receipt_id='package-'+'a'*64, archive_sha256='f'*64,
+                    expires_at=(start+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
+        calls=[]
+        consumer=Mock()
+        p0={'m':{'old_package_sha256':'b'*64,'development_sample':{'packet':packet,'evaluation_sha256':self.pin}},
+            'consumer':consumer,'transition_fd':23}
+        @contextmanager
+        def hold(context):
+            self.assertIs(context,p0)
+            self.assertTrue(context['post_possible'])
+            calls.append('hold')
+            yield
+        g=dict(hold_before_post=hold,prepare=lambda *,held: {'old':held},
+               finish_after_post=lambda plan,fd:(calls.append('finish') or {'run_id':'new'}))
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'same'}), \
+                patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
+                patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare') or {})), \
+                patch.object(self.hub,'freeze_current_predecessor',side_effect=lambda *args:calls.append('freeze')), \
+                patch.object(self.hub,'api_adopt',side_effect=lambda *args:calls.append('api')), \
+                patch.object(self.hub,'bind_dynamic_meta',side_effect=lambda *args:calls.append('bind')):
+            consumer.check_live_selection.side_effect=ValueError('receipt cannot cover stop budget')
+            with self.assertRaisesRegex(ValueError,'receipt cannot cover stop budget'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertEqual(calls,['receipt','prepare'])
+            self.assertGreaterEqual(consumer.check_live_selection.call_args.kwargs['now'],start+timedelta(seconds=270))
+            self.assertEqual(consumer.check_live_selection.call_args.kwargs['predecessor'],'b'*64)
+            calls.clear()
+            consumer.check_live_selection.side_effect=lambda *args,**kwargs:calls.append('still ready')
+            result=self.hub.adopt_received_development(g,p0)
+        self.assertEqual(calls,['receipt','prepare','still ready','freeze','receipt','hold','api','bind','finish'])
+        self.assertEqual(result['loaded'],{'run_id':'new'})
+
     def test_exact_prepare_rechecks_old_selection_then_consumes_original_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp).resolve()

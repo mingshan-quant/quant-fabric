@@ -46,7 +46,7 @@ def prepare_registered_probe(consumer,digest,profile,*,original_pin,signed_files
 def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None,
                              commission_source=None, expected_renewal_original_sha256=None,
                              required_execution_commission_pairs=None, expected_archive_sha256=None,
-                             expected_probe_plan_sha256=None):
+                             expected_probe_plan_sha256=None, development_evaluation_sha256=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
     if target is None:
         assert predecessor is None and current is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
@@ -119,7 +119,12 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
         assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
     required = required_execution_commission_pairs
-    if required is not None:
+    if development_evaluation_sha256 is not None:
+        assert (type(development_evaluation_sha256) is str and re.fullmatch('[0-9a-f]{64}',development_evaluation_sha256)
+                and target is not None and current is not None and existing is None
+                and expected_archive_sha256 is not None and required is None
+                and expected_probe_plan_sha256 is None and expected_renewal_original_sha256 is None), 'EXACT_DEVELOPMENT_RECIPE_REQUIRED'
+    elif required is not None:
         assert target is not None and commission_source is not None and type(required) is list \
             and all(type(pair) is str for pair in required) \
             and len(required) >= (1 if predecessor is not None else 2) \
@@ -130,7 +135,37 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         assert signed_pairs == ['ETH/USDT:USDT', 'SOL/USDT:USDT'], 'EXACT_PREPARE_PAIRS_CHANGED'
     renewal_receipt_sha256 = None
     probe_receipt_sha256 = None
-    if expected_probe_plan_sha256 is not None:
+    development_receipt_sha256 = None
+    if development_evaluation_sha256 is not None:
+        from executor.live_ctl import Controller
+        from executor.live_first_entry_v1 import DEVELOPMENT
+        from executor.live_selection_v1 import selection_lock
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy, policy_for
+
+        destination = json.loads(profile.read_bytes())
+        original_scope = json.loads(old[3])['account_gate_scope']
+        policy = policy_for(original_scope)
+        new_policy = dynamic_policy(policy['drawdown_fraction'])
+        new_policy['signal_ttl_seconds'] = policy['signal_ttl_seconds']
+        assert (destination.get('environment') == 'LIVE' and destination.get('entry_sizing') == MINIMUM_ENTRY_SIZING
+                and destination.get('daily_diagnostic') is False and policy_for(destination) == new_policy
+                and all(destination[key] == original_scope[key] for key in
+                    ('environment','exchange','account_id','credentials_file','credentials_identity','live_switch_file'))), 'EXACT_DEVELOPMENT_ACCOUNT_POLICY'
+        home = Path('/opt/quant-fabric')
+        with selection_lock(home):
+            Controller(root=home).holdout_custody_ready(consumer.directory/'live_entry_receipts')
+            with consumer.connect() as conn:
+                checked = conn.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?',(old[0],)).fetchone()
+            assert checked == old and cfgpath.read_bytes() == before, 'EXACT_DEVELOPMENT_PREDECESSOR_CHANGED'
+            assert hashlib.sha256(profile.read_bytes()).hexdigest() == PINS['profile'], 'EXACT_DEVELOPMENT_PROFILE_CHANGED'
+            now = datetime.datetime.now(datetime.timezone.utc)
+            development_receipt_sha256 = consumer.publish_live_holdout(PINS['package'], profile, now=now,
+                evaluation_sha256=development_evaluation_sha256, kind=DEVELOPMENT)
+            record = consumer.prepare(PINS['package'], now=now, native_profile=profile, execution_mode='LIVE')
+            admission = record['live_entry_admission']
+            assert (admission['kind'] == DEVELOPMENT and admission['original_sha256'] == development_evaluation_sha256
+                    and admission['receipt_sha256'] == development_receipt_sha256), 'EXACT_DEVELOPMENT_RECEIPT_CHANGED'
+    elif expected_probe_plan_sha256 is not None:
         # This pin is bound by the fixed predecessor plan, never supplied by the archive.
         from executor.live_selection_v1 import selection_lock
         if (not isinstance(expected_probe_plan_sha256,str) or not re.fullmatch('[0-9a-f]{64}',expected_probe_plan_sha256)
@@ -190,6 +225,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         result['probe_receipt_sha256']=probe_receipt_sha256
     if renewal_receipt_sha256 is not None:
         result['renewal_receipt_sha256'] = renewal_receipt_sha256
+    if development_receipt_sha256 is not None:
+        result['development_receipt_sha256'] = development_receipt_sha256
     p = work / 'PREPARATION_RESULT.json'
     T.atomic(p, _json(result), mode=384)
     return result
