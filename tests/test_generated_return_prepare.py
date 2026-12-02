@@ -234,6 +234,8 @@ class GeneratedReturnPrepare(unittest.TestCase):
             S.atomic(delivery,dict(S.load(delivery),status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP'))
             self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
                 after-timedelta(minutes=2),active_handoff=True))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after,active_handoff=True))
             delivery.write_bytes(receipt_raw);deploy.write_bytes(saved_deploy)
             (directory/'PREPARED.json').write_bytes(saved_marker);S.atomic(selected_path,selected)
             parent = H._registered_return_generation(self.root,selection_id,key,after)
@@ -307,6 +309,22 @@ class GeneratedReturnPrepare(unittest.TestCase):
             ready.side_effect=AssertionError('unknown delivery must recover the signed original')
             self.assertEqual(tick()['state'],'FORWARD_PACKAGE_UNKNOWN')
             self.assertEqual(successor_delivery.read_bytes(),saved)
+            self.assertEqual(key.calls,calls_before_successor+1)
+            confirmed = dict(reply,manifest_sha256=successor_digest,receipt_id='package-'+successor_digest)
+            H._native_package_receipt(self.root,successor_delivery,S.load(successor_delivery),
+                                      S.canonical(confirmed),method='ORIGINAL_RECEIPT_GET')
+            config=self.root/'config/forward_prepare.json'
+            S.atomic(config,dict(S.load(config),execution_commission_read={
+                'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'2'*40}))
+            successor['rule_inputs']={'pairs':['ETH/USDT:USDT'],'sampling_window':{
+                'start':(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat(),'end':expiry}}
+            with patch.object(H,'_native_execution_commission_inputs') as refresh:
+                before=successor_delivery.read_bytes()
+                for _ in range(2):
+                    self.assertEqual(tick()['state'],'FORWARD_PACKAGE_VERIFIED')
+                    self.assertEqual(refresh.call_args.kwargs['adopted_package'],successor_digest)
+                    self.assertEqual(successor_delivery.read_bytes(),before)
+                self.assertEqual(refresh.call_count,2)
             self.assertEqual(key.calls,calls_before_successor+1)
 
     def test_active_predecessor_has_distinct_identity_and_keeps_the_old_expiry(self):

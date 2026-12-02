@@ -939,12 +939,13 @@ def _registered_return_generation(root, prereg, signer, now, *, active_handoff=F
         raise ValueError('return_prepare_predecessor_deployment')
     deployed = S.load(deployment)
     current = deployed.get('registered_predecessor')
-    if (active_handoff and isinstance(current,dict) and current.get('handoff') == 'ACTIVE_CONFIRMED_V1'
-            and now < datetime.fromisoformat(kw['not_after'].replace('Z','+00:00'))):
+    if active_handoff and isinstance(current,dict) and current.get('handoff') == 'ACTIVE_CONFIRMED_V1':
         # Once the successor selection exists, its original predecessor remains
-        # its checkpoint. Re-enter the original signing/receipt recovery path;
-        # a still-enabled staging flag cannot create an endless successor chain.
-        return current
+        # its checkpoint until ordinary expiry and receipt recovery allow a
+        # renewal. A persistent staging flag must not request another early hop.
+        if now < datetime.fromisoformat(kw['not_after'].replace('Z','+00:00')):
+            return current
+        active_handoff = False
     if (not active_handoff and now < datetime.fromisoformat(
             deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00'))):
         return current
