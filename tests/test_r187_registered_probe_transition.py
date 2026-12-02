@@ -180,6 +180,7 @@ class RegisteredRuleTransition(unittest.TestCase):
         self.assertEqual(result['loaded'],{'run_id':'new'})
 
     def test_prepared_development_resume_reuses_originals_and_rejects_unknown_stage(self):
+        from datetime import timedelta
         from unittest.mock import patch
 
         packet={'digest':'a'*64,'receipt_id':'package-'+'a'*64,'archive_sha256':'b'*64,
