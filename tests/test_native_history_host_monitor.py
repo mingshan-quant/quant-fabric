@@ -360,6 +360,21 @@ class HostCustody(unittest.TestCase):
         self.assertTrue(state['ReadOnly'])
         self.assertEqual(sum(not r.get('ReadOnly',False) for r in mounts),1)
 
+    def test_create_preserves_parent_volume_nocopy_for_every_child_mount(self):
+        request, parent, _ = fixture()
+        for mount in parent['HostConfig']['Mounts']:
+            mount['VolumeOptions']['NoCopy'] = True
+        parent['HostConfig']['Mounts'].append(
+            dict(Type='volume', Source=H.FREQAI_DEPS_VOLUME, Target=H.FREQAI_DEPS_TARGET,
+                 ReadOnly=True, VolumeOptions={'NoCopy': True}))
+        args = H.create_arguments(parent, request, IMAGE)
+        mounts = [args[i + 1].split(',') for i, arg in enumerate(args) if arg == '--mount']
+        self.assertEqual(len(mounts), 7)
+        self.assertTrue(all('volume-nocopy' in options for options in mounts))
+        self.assertEqual(sum('readonly' not in options for options in mounts), 1)
+        writable = next(options for options in mounts if 'readonly' not in options)
+        self.assertIn('volume-subpath=runtime/records/registered_rule/native_history', writable)
+
     def test_pointer_path_and_environment_duplicates_are_rejected(self):
         request, parent, contract = fixture()
         request['request']['path'] = '/root/.ssh/authorized_keys'

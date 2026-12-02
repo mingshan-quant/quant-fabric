@@ -164,12 +164,15 @@ def create_arguments(parent, request, image, cache=None, *, host_limits=None):
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=268435456',
         '--entrypoint', '/usr/local/bin/python3.14']
     for row in child_mounts(parent, request, cache):
-        subpath = row.get('VolumeOptions', {}).get('Subpath', '')
+        options = row.get('VolumeOptions', {})
+        subpath = options.get('Subpath', '')
         need(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,150}', row['Source'])
              and type(subpath) is str and not subpath.startswith('/')
              and '..' not in Path(subpath).parts and ',' not in subpath,
              'history_named_mount_argument')
         value = 'type=volume,src='+row['Source']+',dst='+row['Target']
+        if options.get('NoCopy') is True:
+            value += ',volume-nocopy'
         if subpath:
             value += ',volume-subpath='+subpath
         if row.get('ReadOnly', False):
