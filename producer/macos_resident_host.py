@@ -629,6 +629,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   previous_exits=prior.get('observed_history_exits',history_exits)
   completed_since_wait=(prior.get('state')=='FINE_BOOK_READY'
      and prior.get('last_wait')=='WAIT_EXISTING_FINE_CAMPAIGN'
+     and not prior.get('last_error')
      and any(identity not in previous_exits for identity in history_exits))
   if now<prior.get('next_at',0) and not completed_since_wait:return None
   if not self.permitted():return None
@@ -656,7 +657,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
      return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
      return dict(prior,last_wait=reply['state'],next_at=now+self.interval,
-                 observed_history_exits=list(history_exits))
+                 observed_history_exits=list(history_exits),last_error=None)
     receipt=dict(question=question,block_id=exported['block_id'],**reply)
     atomic(marker,receipt)
    if directory.exists():shutil.rmtree(directory)
