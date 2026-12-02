@@ -1954,6 +1954,12 @@ class Backups(unittest.TestCase):
   self.assertEqual(verified["history"][0]["run_id"],outcome["run_id"])
 
  def test_guest_restore_then_transfer_resumes_same_archive_after_interruption(self):
+  self.exercise_guest_transfer_late_source_check("WAIT_DEPENDENCY")
+
+ def test_guest_transfer_keeps_verified_stage_when_a_second_data_writer_appears(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER")
+
+ def exercise_guest_transfer_late_source_check(self,source_conflict):
   source,runtime,_,cursor,plist,_,_,fake=self.paired()
   directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
   archive=stage/"archive.tar.gz"
@@ -1971,9 +1977,13 @@ class Backups(unittest.TestCase):
    if argv[3:5]==["start","--attach"]:
     attempts.append(argv[-1])
     if len(attempts)==1:raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
-   if argv[3]=="inspect" and transfer_finished and fail_last_inspect:
-    fail_last_inspect=False
-    return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
+   if transfer_finished and fail_last_inspect:
+    if source_conflict=="WAIT_DEPENDENCY" and argv[3]=="inspect":
+     fail_last_inspect=False
+     return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
+    if source_conflict=="OTHER_DATA_WRITER" and argv[3:5]==["ps","--no-trunc"]:
+     fail_last_inspect=False
+     fake.shared["e"*64]=[dict(Name="data-vol",Destination="/qf/runtime/state",RW=True)]
    if argv[3:7]==["volume","inspect","--format","{{.Name}}"]:
     if volume_unavailable:return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
     if code in fake.volumes:return subprocess.CompletedProcess(argv,0,code.encode()+b"\n",b"")
@@ -2033,8 +2043,11 @@ class Backups(unittest.TestCase):
    with B.snapshot_boundary(runtime,timeout=0):pass
    fail_last_inspect=True
    waiting=B.once(plist,directory,runner,guest_stage=True)
-   self.assertEqual((waiting['state'],waiting['blocked_by'],waiting['received_bytes']),
-                    ('TRANSFER_PENDING','WAIT_DEPENDENCY',archive.stat().st_size))
+   self.assertEqual((waiting['state'],waiting.get('reason'),waiting.get('blocked_by'),waiting['received_bytes']),
+                    ('TRANSFER_PENDING',None,source_conflict,archive.stat().st_size))
+   fake.shared.clear()
+   self.assertEqual(B.decode((directory/"RUN_STATE.json").read_bytes())["run_id"],run)
+   self.assertEqual((directory/(run+".partial")).read_bytes(),archive.read_bytes())
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
    original_rename=os.rename
    def fail_before_final(source,target):

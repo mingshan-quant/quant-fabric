@@ -2301,8 +2301,10 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    unknown=(isinstance(error,Refusal)and error.unknown)or state.get("state")=="GUEST_TRANSFERRING"
    code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
    if state.get("state")=="GUEST_TRANSFERRING":
+    # A competing writer blocks promotion. Keep the already restored archive
+    # and checkpoint so the next attempt can recheck the original identities.
     transient=code in {"DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE","WAIT_DEPENDENCY","SOURCE_UNVERIFIED",
-     "DATA_WRITER_LIST_UNKNOWN","DATA_WRITER_MOUNTS_UNKNOWN","PAPER_VOLUME_MISSING",
+     "DATA_WRITER_LIST_UNKNOWN","DATA_WRITER_MOUNTS_UNKNOWN","OTHER_DATA_WRITER","PAPER_VOLUME_MISSING",
      "UNSIGNED_JOURNAL_VOLUME_MISSING","RESTORE_VOLUME_INSPECT","DATA_VOLUME_UNAVAILABLE"}
     if transient or isinstance(error,OSError) and error.errno in {errno.EIO,errno.EINTR,errno.ENOSPC,errno.EAGAIN,errno.ETIMEDOUT}:
      return transfer_pending(code if transient else type(error).__name__)
