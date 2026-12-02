@@ -1209,12 +1209,21 @@ class OperationalContext(unittest.TestCase):
                  'attempt_start':attempt,'finished_utc':'2020-01-01T00:01:00Z',
                  'receipt_sha256':write(receipt_path,receipt_raw)}
             write(journal,b'x'*L.OP_LIMIT+b'\n'+json.dumps(row).encode()+b'\n{"status":"DONE"')
-            with patch.object(Path,'home',return_value=home),patch.object(L.subprocess,'check_output',
+            with patch.object(Path,'home',return_value=home),patch.object(L,'OP_MAX_AGE_SECONDS',10**10), \
+                 patch.object(L.subprocess,'check_output',
                      side_effect=lambda args,**_: '123 0 '+label if args[0]=='/bin/launchctl' else ' '.join(argv)):
                 seen=L.coarse_host_context()
                 self.assertEqual(seen['status'],'READ')
                 self.assertEqual(seen['latest']['coarse_net_new_count'],1)
                 self.assertTrue(seen['latest']['started_after_host'])
+                write(state,json.dumps({**live,'at_epoch':1577836861}).encode())
+                historical=L.coarse_host_context()
+                self.assertEqual(historical['status'],'UNKNOWN')
+                self.assertFalse(historical['latest_prior']['started_after_host'])
+                self.assertNotIn('latest',historical)
+                write(state,json.dumps(live).encode())
+                with patch.object(L,'OP_MAX_AGE_SECONDS',1):
+                    self.assertEqual(L.coarse_host_context()['status'],'STALE')
                 write(receipt_path,receipt_raw+b' ')
                 invalid=L.coarse_host_context()
                 self.assertEqual(invalid['error'],'coarse_host_receipt_binding')
