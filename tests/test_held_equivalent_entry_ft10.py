@@ -548,6 +548,12 @@ os._exit(47)
     def lose_SOL_return(self):
         f=self.f
         self.assertFalse(f.enter(sdk.SOL));f.poll()
+        if f.hooks:
+            # Preserve the real hooks and fail only at the SDK's dry order call.
+            with patch.object(f.exchange, 'create_dry_run_order',
+                              side_effect=TimeoutError('isolated_lost_return')), self.assertRaises(TimeoutError):
+                f.enter(sdk.SOL)
+            return
         def lost(*args,**kwargs):
             # before_create has already committed; mark that original request unknown.
             f.ordinary.unknown(f.guard.context.get()['client_id'])
