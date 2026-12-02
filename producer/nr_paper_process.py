@@ -498,6 +498,94 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet, paper_commi
     return cfg
 
 
+def _checked_worker_config(bot, receipt, scope, commission):
+    from executor.position_policy import policy_for
+
+    expected = config_for_worker(receipt, account_policy=policy_for(scope),
+                                 simulation_wallet=scope['simulation_wallet'], paper_commission=commission)
+    for key in ('db_url','timeframe','trading_mode','margin_mode','stake_currency','stake_amount','dry_run_wallet',
+                'tradable_balance_ratio','amount_reserve_percent','liquidation_buffer','position_adjustment_enable'):
+        _need(bot.config.get(key) == expected[key], 'worker_config_' + key)
+    _need('available_capital' not in bot.config and bot.config['max_open_trades'] in (-1, float('inf'))
+          and Path(bot.config['user_data_dir']) == Path(expected['user_data_dir']), 'worker_capital_or_data')
+    _need(bot.config['order_types'] == expected['order_types'], 'worker_order_types')
+    return expected
+
+
+def _development_plan(bot, binding, receipt, folder, public, pair, rate, side):
+    from datetime import timedelta
+    from executor.account_native_client import check_entry_control, native_paper_engine, read_fixed
+    from executor.freqtrade_bootstrap import process_start_ticks
+    from executor.freqtrade_supervisor import collect_native
+    from executor.position_policy import native_plan, policy_for
+    from freqtrade.exchange import timeframe_to_seconds
+    from freqtrade.persistence import Trade
+
+    scope = binding['account_gate_scope']
+    policy = policy_for(scope)
+    check_paper_opening(public, scope)
+    _need(binding == read_fixed(folder/'binding.json', 0, limit=32000)
+          and binding['paper_stage_sha256'] == core.digest(receipt)
+          and binding['paper_development_request'] == public['paper_development_request'] == receipt['prepared_sha256']
+          and binding['mode'] == 'DRYRUN' and scope['environment'] == 'TEST'
+          and scope['live_enabled'] is False and scope['legacy_run_ids'] == []
+          and native_paper_engine(binding)['freqtrade_version'] == public['engine']
+          and policy['algorithm'] == 'VOL_STOP_SIGNAL_V1'
+          and not any(binding.get(key) for key in ('paper_commission','execution_commission_read'))
+          and bot.config.get('fee') is None and getattr(bot, '_qf_paper_fees', None) is None
+          and bot.strategy.timeframe == bot.config['timeframe'] == public['timeframe']
+          and core.digest(policy) == public['position_policy_sha256'], 'development_plan_binding')
+    expected = _checked_worker_config(bot, receipt, scope, None)
+    control = read_fixed(folder.parent/'control/entry_gate.json', 0, limit=50000)
+    clock = datetime.now(timezone.utc)
+    check_entry_control(binding, control, now=clock)
+    account = control['account_gate']
+    _need(control['paper_process'] == dict(pid=os.getpid(), start_ticks=process_start_ticks())
+          and control['reconciliation'] == 'PASS' and control['new_entries_allowed'] is True
+          and account['scope'] == core.canonical([scope[k] for k in ('environment','exchange','account_id')]).decode()
+          and account['scope_run_ids'] == [binding['run_id']] and account['live_enabled'] is False
+          and account['drawdown_halt'] is False and 0 <= (clock - _time(account['observed_at'])).total_seconds() <= 20,
+          'development_account_observation')
+    state = folder.parent/'state'
+    session = Trade.session()
+    _need(Trade.use_db and not (session.new or session.dirty or session.deleted), 'development_committed_book')
+    snapshot = collect_native(state, binding)
+    _need(snapshot['snapshot_sha256'] == control['snapshot_sha256'], 'development_book_changed')
+    _need(not any(o['status'] == 'open' and o['signal_at'] == 'UNKNOWN' for o in snapshot['events']),
+          'development_unknown_order')
+    _need(not any(t['is_open'] and t['pair'] == pair for t in snapshot['trades']), 'development_pair_owned')
+    opportunities, flags, close_times = {}, {}, set()
+    for symbol in public['pairs']:
+        frame, _ = bot.dataprovider.get_analyzed_dataframe(symbol, public['timeframe'])
+        _need(frame is not None and len(frame) >= 3, 'development_peer_missing')
+        row = frame.iloc[-1]
+        closed = row['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(public['timeframe']))
+        close_times.add(closed)
+        direction = [int(row.get('enter_long') == 1), int(row.get('enter_short') == 1)]
+        _need(direction != [1,1], 'development_peer_ambiguous')
+        if symbol == pair:
+            _need(direction == ([1,0] if side == 'long' else [0,1]) and row.get('exit_'+side) != 1,
+                  'development_selected_signal')
+        flags[symbol] = direction
+        tail = frame['close'].tail(max(2, bot.strategy.startup_candle_count)+1)
+        opportunities[symbol] = dict(candle_closed_at=closed.isoformat(), close_sha256=core.digest(tail.astype(str).tolist()))
+    _need(len(close_times) == 1 and 0 <= (clock - next(iter(close_times))).total_seconds() < policy['signal_ttl_seconds'],
+          'development_signal_window')
+    with session.no_autoflush:
+        bot.wallets.update(require_update=True)
+        spendable = str(bot.wallets.get_available_stake_amount())
+        order, position = native_plan(bot, binding, control, pair, rate, side, bot.strategy.order_types['entry'])
+    check_entry_control(binding, control, now=datetime.now(timezone.utc))
+    portfolio = dict(control=control, sdk_available_stake=spendable, native_snapshot_sha256=snapshot['snapshot_sha256'])
+    plan = dict(state='PLANNED', run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                prepared_sha256=receipt['prepared_sha256'], public_config_sha256=receipt['public_config_sha256'],
+                worker_config_sha256=core.digest(expected), account_source_sha256=account['source_sha256'],
+                pair=pair, side=side, opportunities=opportunities, opportunity_flags=flags, order_plan=order,
+                position_plan=position, portfolio_before_entry=portfolio)
+    core.exclusive(state/'paper_entry_plans'/(core.digest(plan)+'.json'), core.canonical(plan))
+    return order, position
+
+
 def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     """Persist the native plan and its prior wallet from the same registered paper worker."""
     from executor.freqtrade_bootstrap import loaded_strategy_source
@@ -509,6 +597,11 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
           and bot.config['dry_run'] is True and bot.config['exchange']['pair_whitelist'] == public['pairs']
           and bot.config['exchange']['name'] == 'binance' and bot.wallets._config is bot.config,
           'registered_paper_worker')
+    loaded_strategy_source(public, bot.strategy, input_root=folder)
+    _need(not any(bot.config['exchange'].get(field) for field in
+                  ('key', 'secret', 'password', 'uid', 'apiKey', 'privateKey', 'walletAddress')), 'keyless_worker')
+    if 'paper_development_request' in public:
+        return _development_plan(bot, binding, stage_receipt, folder, public, pair, rate, side)
     fees = getattr(bot, '_qf_paper_fees', None)
     dynamic_fees = binding.get('paper_commission') is not None
     if dynamic_fees:
@@ -522,9 +615,6 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     else:
         _need(public['execution_commission_read'] is None and fees is None, 'current_commission_bridge_required')
         fee_sha, expected_rate = public['execution_commission_sha256'], Decimal(public['fee_rates'][pair])
-    loaded_strategy_source(public, bot.strategy, input_root=folder)
-    _need(not any(bot.config['exchange'].get(field) for field in
-                  ('key', 'secret', 'password', 'uid', 'apiKey', 'privateKey', 'walletAddress')), 'keyless_worker')
     registered = 'paper_rule' in public
     if registered:
         from executor.current_commission import REGISTERED_RULE_FEES
@@ -583,15 +673,7 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
                policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' and policy['horizon_minutes'] == 60),
           'plan_binding')
     account = flat_wallet_before_entry(bot.wallets, registry=folder.parent.parent/'consumer.sqlite3', binding=binding)
-    expected = config_for_worker(stage_receipt, account_policy=policy,
-                                 simulation_wallet=binding['account_gate_scope']['simulation_wallet'],
-                                 paper_commission=binding.get('paper_commission'))
-    for key in ('db_url','timeframe','trading_mode','margin_mode','stake_currency','stake_amount','dry_run_wallet',
-                'tradable_balance_ratio','amount_reserve_percent','liquidation_buffer','position_adjustment_enable'):
-        _need(bot.config.get(key) == expected[key], 'worker_config_' + key)
-    _need('available_capital' not in bot.config and bot.config['max_open_trades'] in (-1, float('inf'))
-          and Path(bot.config['user_data_dir']) == Path(expected['user_data_dir']), 'worker_capital_or_data')
-    _need(bot.config['order_types'] == expected['order_types'], 'worker_order_types')
+    expected = _checked_worker_config(bot, stage_receipt, binding['account_gate_scope'], binding.get('paper_commission'))
     try:
         with fees.use(pair, roles) if dynamic_fees else nullcontext():
             order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side,

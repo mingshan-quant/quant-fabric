@@ -113,6 +113,8 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
                            account_gate_config_sha256=h(scope), daily_support_sha256={},
                            paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
+            if 'paper_development_request' in public:
+                binding['paper_development_request'] = public['paper_development_request']
             if paper_commission is not None:
                 binding['paper_commission'] = dict(paper_commission)
             if 'paper_rule' in public:

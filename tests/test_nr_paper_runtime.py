@@ -614,6 +614,22 @@ class NativePaperRuntime(unittest.TestCase):
             scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
 
 
+class PortfolioPendingEntryCash(unittest.TestCase):
+    def test_only_unfilled_cash_counts_for_an_observed_original_limit(self):
+        from executor.account_native_root import _pending_paper_entry_cash
+        from producer.contract_v1 import ContractError
+
+        intent = dict(leverage='2', order_plan=dict(amount='10', price='5', fee_rate='0.001', ordertype='limit'))
+        row = dict(amount=10.0, filled=0.0, price=5.0)
+        for filled, expected in ((0.0,'25.05'), (4.0,'15.03'), (10.0,'0')):
+            with self.subTest(filled=filled):
+                self.assertEqual(_pending_paper_entry_cash(dict(row, filled=filled), intent), Decimal(expected))
+        for changed in (dict(price=5.1), dict(filled=11.0), dict(amount=9.0)):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ContractError, 'paper_pending_entry_bound_to_original_limit'):
+                    _pending_paper_entry_cash(dict(row, **changed), intent)
+
+
 class PaperTerminalSelection(unittest.TestCase):
     def test_original_zero_fill_cancel_is_not_a_closed_round(self):
         from executor.freqtrade_supervisor import collect_native

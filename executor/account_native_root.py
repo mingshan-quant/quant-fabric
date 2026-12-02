@@ -31,6 +31,17 @@ def native_time(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+def _pending_paper_entry_cash(order, intent):
+    plan=intent['order_plan']
+    amount, filled=number(str(order['amount'])), number(str(order['filled']))
+    price, leverage, fee=number(plan['price']), number(intent['leverage']), number(plan['fee_rate'])
+    need(plan['ordertype']=='limit' and amount==number(plan['amount']) and 0<=filled<=amount
+         and number(str(order['price']))==price and price>0 and leverage>=1 and 0<=fee<1,
+         'paper_pending_entry_bound_to_original_limit')
+    remaining=(amount-filled)*price
+    return remaining/leverage+remaining*fee
+
+
 # The two pre-account records have no scope field. Their original bytes and
 # foreign ownership were read from the existing Hub account reference. Keep
 # those records immutable; an unknown or changed record remains fail-closed.
@@ -414,19 +425,37 @@ class NativeAccountRoot:
                              'retained_risk_basis':prior,'equity':str(eq),
                              'filled_positions_sha256':snap.get('filled_positions_sha256')})
         quote_evidence={p:{k:str(v) if isinstance(v,Decimal) else v for k,v in q.items()} for p,q in quotes.items()}
-        source=digest({'scope':self.gate.scope,'runs':evidence,'quotes':quote_evidence})
+        source_inputs={'scope':self.gate.scope,'runs':evidence,'quotes':quote_evidence}
+        reflected, pending = set(), {}
+        if self.gate.dynamic:
+            portfolio='paper_development_request' in self.record
+            if portfolio:
+                need(self.record['mode']=='DRYRUN' and self.record['execution_profile']['scope']==MINI_PAPER_PROFILE,
+                     'paper_portfolio_root_scope')
+            for item in bundle.values():
+                orders={(o['ft_pair'],str(o['order_id'])):o for o in item['snapshot']['orders']}
+                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid))as local:
+                    for cid,raw,oid in local.execute('SELECT client_id,body,order_id FROM account_native_requests WHERE order_id IS NOT NULL'):
+                        intent=json.loads(raw)
+                        order=orders.get((intent['pair'],str(oid)))
+                        if order is not None:
+                            if portfolio and order['ft_is_open']:
+                                # Equity already charges filled legs. Deduct only the unfilled
+                                # cash before treating this original request as reflected.
+                                need(cid not in pending,'paper_pending_entry_identity')
+                                pending[cid]=str(_pending_paper_entry_cash(order,intent))
+                            reflected.add(cid)
+            if portfolio:
+                source_inputs['pending_entry_cash']=pending
+        source=digest(source_inputs)
         observation={'environment':'TEST','exchange':self.cfg['exchange'],'account_id':self.cfg['account_id'],
             'source_kind':'SIMULATOR_ALL_RUNS','source_sha256':source,'observed_at':stamp(now),
             'equity':str(equity),'position_margin':str(margin),'pair_notionals':{p:str(v) for p,v in notionals.items()},
             'unknown_orders':unknown,'reconciled':True,'execution_version':self.cfg['source_commit']}
         if self.gate.dynamic:
-            reflected=[]
-            for item in bundle.values():
-                ids={(o['ft_pair'],str(o['order_id'])) for o in item['snapshot']['orders']}
-                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid))as local:
-                    for cid,raw,oid in local.execute('SELECT client_id,body,order_id FROM account_native_requests WHERE order_id IS NOT NULL'):
-                        if (json.loads(raw)['pair'],str(oid))in ids:reflected.append(cid)
-            observation.update(available_balance=str(max(Decimal(0),equity-margin)),reflected_client_order_ids=sorted(set(reflected)))
+            pending_cash=sum((number(cash) for cash in pending.values()),Decimal(0))
+            observation.update(available_balance=str(max(Decimal(0),equity-margin-pending_cash)),
+                               reflected_client_order_ids=sorted(reflected))
         basis={'source_sha256':source,'risk_day':day,'day_start_equity':str(day_base),'peak_equity':str(max(peak,equity)),
                'day_halt':halt,'drawdown_halt':dd_halt}
         self.gate.initialize_observed_basis(observation,basis)
