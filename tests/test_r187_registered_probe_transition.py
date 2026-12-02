@@ -113,6 +113,45 @@ class RegisteredRuleTransition(unittest.TestCase):
         freeze.assert_not_called()
         g['apply_prepared'].assert_not_called()
 
+    def test_exact_staged_development_reuses_preparation_without_calling_helper(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as work:
+            self.hub.WORK = Path(work)
+            fixed = self.hub.FIXED
+            packet = dict(digest='a'*64, receipt_id='package-'+'a'*64,
+                          archive_sha256='f'*64, expires_at='2099-01-01T00:00:00Z')
+            record = dict(run_id='live-'+'b'*32, package_sha256=packet['digest'],
+                          receipt_id=packet['receipt_id'], expires_at=packet['expires_at'],
+                          native_profile_sha256=fixed['profile_sha256'],
+                          live_entry_admission=dict(kind='FROZEN_DEVELOPMENT_MINIMUM_V1',
+                              original_sha256=self.pin, receipt_sha256='1'*64))
+            result = dict(state='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED', work=work,
+                          source_commit=fixed['source_commit'], profile_sha256=fixed['profile_sha256'],
+                          package_sha256=packet['digest'], run_id=record['run_id'],
+                          receipt_id=packet['receipt_id'], archive_sha256=packet['archive_sha256'],
+                          development_receipt_sha256='1'*64, record=record)
+            original = self.hub.WORK/'PREPARATION_RESULT.json'
+            raw = canonical(result)
+            original.write_bytes(raw)
+            sample = dict(packet=packet, evaluation_sha256=self.pin, preparation_sha256=sha256(raw))
+            p0 = {'m':{'development_sample':sample}}
+            g = {'read':lambda path, **kw: path.read_bytes()}
+            with patch.object(self.hub,'helper_source') as helper:
+                self.assertEqual(self.hub.prepare_exact(g,packet,p0=p0),result)
+                original.write_bytes(raw+b'\n')
+                with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_PREPARATION_ORIGINAL_CHANGED'):
+                    self.hub.prepare_exact(g,packet,p0=p0)
+                for field in ('kind','original_sha256','receipt_sha256'):
+                    edited = copy.deepcopy(result)
+                    edited['record']['live_entry_admission'][field] = '2'*64
+                    altered = canonical(edited)
+                    original.write_bytes(altered)
+                    sample['preparation_sha256'] = sha256(altered)
+                    with self.subTest(field=field),self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_PREPARATION_BINDING_CHANGED'):
+                        self.hub.prepare_exact(g,packet,p0=p0)
+                helper.assert_not_called()
+
     def test_development_full_candidate_precedes_original_apply_and_bad_inputs_do_not_apply(self):
         from datetime import timedelta
         from unittest.mock import patch
