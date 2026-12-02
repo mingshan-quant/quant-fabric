@@ -1367,8 +1367,16 @@ def prepared_development_resume(g,original,*,readonly):
     """Resume a verifiably prepared development cutover that never held the old writer."""
     need(original['work']==str(WORK),'PREPARED_DEVELOPMENT_WORK_CHANGED')
     for name in ('ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS','QUIET_COMMIT_INTENT.json',
-                 'SQL_COMMITTED.json','SELECTION_COMMITTED.json','FAILED_INSPECT_ONLY.json','APPLIED.json'):
+                 'SQL_COMMITTED.json','SELECTION_COMMITTED.json','FAILED_INSPECT_ONLY.json','APPLIED.json',
+                 'R187_CURRENT_RESUME_INTENT.json','R187_CURRENT_RESUME_FAILED_INSPECT_ONLY.json'):
         need(not os.path.lexists(WORK/name),'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY')
+    failed_raw=g['read'](WORK/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json',maximum=8192)
+    failed=json.loads(failed_raw)
+    failed_pin=sha(failed_raw)
+    need(failed.get('error_code')=='ReadError' and 'operator_restore_evidence' in failed
+         and failed['operator_restore_evidence'] is None,'PREPARED_DEVELOPMENT_ORIGINAL_FAILURE_CHANGED')
+    need(readonly or globals().get('_EXPECTED_PREPARED_FAILURE_SHA256')==failed_pin,
+         'PREPARED_DEVELOPMENT_FAILURE_PIN_CHANGED')
     packet=original['development_sample']['packet']
     publication_current(packet)
     meta_raw=g['read'](WORK/g['META_NAME'],maximum=100000)
@@ -1406,7 +1414,15 @@ def prepared_development_resume(g,original,*,readonly):
     g['window']()
     if readonly:
         return dict(state='PREPARED_DEVELOPMENT_UNHELD_RESUME_READONLY',financial_write=False,
-                    packet=packet,prepared_meta_sha256=pin,new_run=meta['run_id'],old_run=meta['old_run_id'])
+                    packet=packet,prepared_meta_sha256=pin,original_failure_sha256=failed_pin,
+                    new_run=meta['run_id'],old_run=meta['old_run_id'])
+
+    # The original event helper uses O_EXCL. A concurrent caller cannot own
+    # the same attempt or write its failure record.
+    g['event'](WORK,'R187_CURRENT_RESUME_INTENT',dict(
+        packet=packet,prepared_meta_sha256=pin,original_failure_sha256=failed_pin,
+        old_run=meta['old_run_id'],new_run=meta['run_id']))
+    g['_CURRENT_RESUME_INTENT_WRITTEN']=True
 
     def same_observer():
         need(predecessor_identity(g,prepared)==identity,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')

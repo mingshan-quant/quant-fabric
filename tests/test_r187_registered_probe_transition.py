@@ -200,6 +200,8 @@ class RegisteredRuleTransition(unittest.TestCase):
             (work/'dynamic.json').write_bytes(encoded)
             (work/'R187_EXACT_PUBLICATION_RECEIVED.json').write_text(json.dumps(packet))
             (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+            prior_failure=json.dumps(dict(error_code='ReadError',operator_restore_evidence=None)).encode()
+            (work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').write_bytes(prior_failure)
             consumer=Mock()
             consumer.check_live_selection.return_value='admission'
             prepared=dict(m=meta,newrec={'live_entry_admission':{'kind':'FROZEN_DEVELOPMENT_MINIMUM_V1',
@@ -210,12 +212,16 @@ class RegisteredRuleTransition(unittest.TestCase):
                 self.assertEqual(active,'old-child')
                 observe()
                 return {'run_id':'new-run'}
+            def event(path,name,value):
+                with (path/(name+'.json')).open('x') as f:
+                    json.dump(value,f)
             g=dict(META_NAME='dynamic.json',read=lambda path,**kw:path.read_bytes(),prepare=Mock(return_value=prepared),
-                   active_child=Mock(return_value='old-child'),window=Mock(),
+                   active_child=Mock(return_value='old-child'),window=Mock(),event=event,
                    apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
             with patch.object(self.hub,'WORK',work), \
                     patch.object(self.hub,'predecessor_identity',return_value={'child':'old-child'}), \
                     patch.object(self.hub,'prepare_exact') as prepare_new, \
+                    patch.object(self.hub,'_EXPECTED_PREPARED_FAILURE_SHA256',self.hub.sha(prior_failure),create=True), \
                     patch.object(self.hub,'exact_receipt') as exact:
                 view=self.hub.prepared_development_resume(g,original,readonly=True)
                 self.assertEqual(view['prepared_meta_sha256'],self.hub.sha(encoded))
@@ -239,7 +245,11 @@ class RegisteredRuleTransition(unittest.TestCase):
                     prep['new_runtime_sha256']=meta['new_runtime_sha256']
                     (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
                     observed=self.hub.prepared_development_resume(g,original,readonly=False)
+                    with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
                 self.assertEqual(observed['loaded'],{'run_id':'new-run'})
+                self.assertTrue(g['_CURRENT_RESUME_INTENT_WRITTEN'])
+                self.assertEqual((work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').read_bytes(),prior_failure)
                 g['apply_prepared'].assert_called_once()
                 prepare_new.assert_not_called()
                 self.assertTrue(all(c.kwargs=={'record':False} for c in exact.call_args_list))
