@@ -93,6 +93,28 @@ class CutoverRotationLocks(unittest.TestCase):
         self.assertEqual(len(self.stop.call_args_list),2)
         self.assertEqual(json.loads((self.work/'FAILED_INSPECT_ONLY.json').read_text())['commit_intent_sent'],False)
 
+    def test_development_expiry_before_commit_after_child_stop_restores_original(self):
+        original={'invocation':'fixture','main_pid':23,'process_start_ticks':46}
+        self.p.update(previous_selection=None,selection={'live_entry_admission_sha256':'proof'})
+        self.p['m'].update(work=str(self.work),package_sha256='b'*64)
+        selector=Mock(side_effect=['proof','proof',RuntimeError('FIRST_ENTRY_TOO_LATE_TO_START')])
+        self.p['consumer'].check_live_selection=selector
+        checked=datetime.now(timezone.utc)
+        with patch.object(self.o,'active_child',return_value=original), \
+                patch.object(self.o,'restore_old_before_commit') as restore, \
+                patch.object(self.o,'commit_selection') as commit:
+            with self.assertRaisesRegex(RuntimeError,'FIRST_ENTRY_TOO_LATE_TO_START'):
+                self.o.apply_prepared(self.p,active=original)
+        self.assertGreaterEqual(selector.call_args.kwargs['now'],
+                                checked+timedelta(seconds=120+150+2*45))
+        restore.assert_called_once_with(self.p)
+        commit.assert_not_called()
+        self.assertEqual([entry.args[0] for entry in self.stop.call_args_list],[
+            ['/usr/bin/systemctl','stop',self.o.PARENT],
+            ['/usr/bin/systemctl','stop','qf-native-live-test.service'],
+            ['/usr/bin/systemctl','start',self.o.PARENT]])
+        self.assertEqual(json.loads((self.work/'FAILED_INSPECT_ONLY.json').read_text())['commit_intent_sent'],False)
+
     def start(self,kind):
         parent,child=multiprocessing.get_context('spawn').Pipe()
         process=multiprocessing.get_context('spawn').Process(

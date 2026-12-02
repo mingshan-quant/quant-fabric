@@ -124,9 +124,10 @@ class RegisteredRuleTransition(unittest.TestCase):
         consumer=Mock()
         p0={'m':{'old_package_sha256':'b'*64,'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
         prepared=dict(consumer=consumer,selection={'live_entry_admission_sha256':'proof'})
-        def apply(plan,*,active):
+        def apply(plan,*,active,observe):
             self.assertIs(plan,prepared)
             self.assertEqual(active,'original')
+            observe()
             calls.append('apply')
             return {'run_id':'new'}
         g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply))

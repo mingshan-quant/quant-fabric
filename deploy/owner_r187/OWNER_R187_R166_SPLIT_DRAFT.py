@@ -1025,7 +1025,7 @@ def wait_gate_pause(p,start):
     raise RuntimeError('GUARD_PAUSE_UNCONFIRMED_INSPECT')
 
 
-def commit_selection(p,old_db,old_signals,venue):
+def commit_selection(p,old_db,old_signals,venue,*,admission_through=None):
     """Durable intent precedes SQL; CONFIG is the final fixed configuration.
     Caller already armed the persistent service-start fence and owns both
     original selection/single-bot locks. No window check can split this protocol.
@@ -1036,7 +1036,10 @@ def commit_selection(p,old_db,old_signals,venue):
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
-        need(p['consumer'].check_live_selection(m['package_sha256'],predecessor=m['old_package_sha256'],connection=c)
+        if admission_through is not None:
+            admission_through=max(admission_through,datetime.now(timezone.utc))
+        need(p['consumer'].check_live_selection(m['package_sha256'],now=admission_through,
+             predecessor=m['old_package_sha256'],connection=c)
              ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
@@ -1161,7 +1164,11 @@ def finish_after_post(p,transition_fd):
         raise
 
 
-def apply_prepared(p, *, active=None):
+# Parent start (120), loaded readback (150), and two daemon reloads (45 each).
+DEVELOPMENT_STARTUP_RESERVE_SECONDS=120+150+2*45
+
+
+def apply_prepared(p, *, active=None, observe=None):
     m=p['m'];work=p['work']
     need(not os.path.lexists(work/'ADOPTION_INTENT.json'),'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
@@ -1175,6 +1182,7 @@ def apply_prepared(p, *, active=None):
                 need(p['consumer'].check_live_selection(m['package_sha256'],now=through,
                      predecessor=m['old_package_sha256'])==p['selection']['live_entry_admission_sha256'],
                      'LIVE_ENTRY_ADMISSION_CHANGED')
+                return through
         try:
             with ExitStack() as rotation:
                 rotation.enter_context(p['D']['selection_lock'](HOME))
@@ -1185,10 +1193,12 @@ def apply_prepared(p, *, active=None):
                 # The admitted finite protocol must finish across a clock edge.
                 window()
                 if active is not None:
+                    if observe is not None:
+                        observe()
                     need(check_child(p['old'],p['oldrec'])==active,'ACTIVE_CHILD_CHANGED_BEFORE_HOLD')
                 # Early runway check covers the original stop and drain budgets.
                 # Recheck at the irreversible boundaries after slow observations.
-                candidate_current(120+30+120)
+                candidate_current(120+30+120+DEVELOPMENT_STARTUP_RESERVE_SECONDS)
                 event(work,'ADOPTION_INTENT',p['public'])
                 fence_touched=True;arm_start_fence(p)
                 stop_sent=True;command(['/usr/bin/systemctl','stop',PARENT],120);stopped=True
@@ -1196,7 +1206,7 @@ def apply_prepared(p, *, active=None):
                 old_flat(p)
                 if active is not None:
                     need(check_child(p['old'],p['oldrec'])==active,'HELD_ACTIVE_CHILD_CHANGED')
-                candidate_current(120)
+                candidate_current(120+DEVELOPMENT_STARTUP_RESERVE_SECONDS)
                 command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
                 p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
                 old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
@@ -1204,10 +1214,10 @@ def apply_prepared(p, *, active=None):
                 if active is None:
                     rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
                 preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
-                candidate_current()
+                admission_through=candidate_current(DEVELOPMENT_STARTUP_RESERVE_SECONDS)
                 # Any attempted selection intent is inspect-only on failure,
                 # even if its rename or SQL outcome did not return.
-                commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue)
+                commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue,admission_through=admission_through)
                 release_start_fence(p)
             fcntl.flock(transition_fd,fcntl.LOCK_UN)
             command(['/usr/bin/systemctl','start',PARENT],120)
@@ -1222,7 +1232,12 @@ def apply_prepared(p, *, active=None):
             resumed=None
             if fence_touched and not commit_intent_sent and (not stop_sent or stopped):
                 try:
-                    restore_old_before_commit(p);fcntl.flock(transition_fd,fcntl.LOCK_UN)
+                    with ExitStack() as recovery:
+                        if active is not None:
+                            recovery.enter_context(p['D']['selection_lock'](HOME))
+                            recovery.enter_context(existing_lock(ROOT/'single_bot.lock'))
+                        restore_old_before_commit(p)
+                    fcntl.flock(transition_fd,fcntl.LOCK_UN)
                     if stopped:
                         command(['/usr/bin/systemctl','start',PARENT],120)
                         resumed='ORIGINAL_PARENT_START_RETURNED; ACTUAL_MANAGEMENT_REQUIRES_INSPECTION'

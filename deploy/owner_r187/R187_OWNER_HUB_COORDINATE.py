@@ -9,7 +9,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = 'c327aecec9a89ce3104b5d73ec2e9b8b6888383899334dd8a232c6d7b800ddd2'
+OPERATOR_SHA256 = '5a0880031074f0f54e2e58e90c00fb63d555c22e8576e3aae9ec8ce7898b6562'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.
@@ -1365,14 +1365,17 @@ def adopt_received_development(g,p0):
     result=prepare_exact(g,packet,p0=p0)
     bind_dynamic_meta(g,p0,packet,result)
     prepared=g['prepare']()
-    need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+    def same_observer():
+        need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+    same_observer()
     through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120)
     need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
          predecessor=p0['m']['old_package_sha256'])==prepared['selection']['live_entry_admission_sha256'],
          'LIVE_ENTRY_ADMISSION_CHANGED')
     freeze_current_predecessor(g,p0)
     exact_receipt(g,p0,packet)
-    loaded=g['apply_prepared'](prepared,active=original['child'])
+    g['_DEVELOPMENT_EXACT_SWITCH']=True
+    loaded=g['apply_prepared'](prepared,active=original['child'],observe=same_observer)
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 
@@ -1415,7 +1418,13 @@ def main():
         # The original hold/finish functions retain their fence and original events.
         if (g is not None and sys.argv[1:]==['--adopt']
                 and (CURRENT_PREDECESSOR_PLAN_SHA256 is None or g.get('_CURRENT_ADOPT_META_WRITTEN')is True)):
-            try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
+            failure={'error_code':code}
+            if g.get('_DEVELOPMENT_EXACT_SWITCH'):
+                receipt=WORK/'FAILED_INSPECT_ONLY.json'
+                failure['operator_restore_evidence']=receipt.name if os.path.lexists(receipt) else None
+            else:
+                failure['old_parent_auto_restart']=False
+            try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',failure)
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume'] and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
             if g.get('_CURRENT_RESUME_INTENT_WRITTEN')is True:
