@@ -694,14 +694,15 @@ def _null_books(S, valid, cutoffs):
     return longs & mask[..., None], shorts & mask[..., None], mask, k
 
 
-def _relabel(S, valid, kr):
-    """run(keys=...) relabelling for D draws: eligible scores permuted by each draw's key order."""
-    big = np.iinfo(kr.dtype).max
-    ordk = np.argsort(np.where(valid, kr, big), -1, kind="stable")       # idx[argsort(keys[r, idx])]
-    ordc = np.broadcast_to(np.argsort(~valid, -1, kind="stable"), kr.shape)   # idx ascending
-    out = np.empty(kr.shape)
-    np.put_along_axis(out, ordc, np.take_along_axis(np.broadcast_to(S, kr.shape), ordk, -1), -1)
-    return np.where(valid, out, np.nan)
+def _relabel(S, valid, kr, *, ordered=False):
+    """Apply key ranks, or a shared draw's precomputed key order, to eligible scores."""
+    order = kr if ordered else np.argsort(kr, -1, kind="stable")
+    ordered_valid = np.take_along_axis(valid[None], order, axis=-1)
+    ordered_scores = np.take_along_axis(S[None], order, axis=-1)
+    out = np.full(order.shape, np.nan)
+    # Each draw retains the same eligible count in each row, including empty rows.
+    out[:, valid] = ordered_scores[ordered_valid].reshape(order.shape[0], int(valid.sum()))
+    return out
 
 
 def _account(g, nunk, nlegs, booked_idx, P, capital, nliq=None, g_high=None):
@@ -876,10 +877,10 @@ class Book:
     def null_cutoffs(self, S):
         return _null_book_cutoffs(S, self.ok & np.isfinite(S), self.q, self.min_n)
 
-    def run(self, S, kr=None, *, null_cutoffs=None):
-        """S: (P, N) scores at self.rows; kr: (D, P, N) key ranks for D relabelled draws, or None."""
+    def run(self, S, kr=None, *, null_cutoffs=None, ordered=False):
+        """Score rows at self.rows; optional draw keys are ranks, or column orders when ordered."""
         valid = self.ok & np.isfinite(S)
-        Z = S[None] if kr is None else _relabel(S, valid, kr)
+        Z = S[None] if kr is None else _relabel(S, valid, kr, ordered=ordered)
         if null_cutoffs is None:
             longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
         else:
@@ -969,17 +970,17 @@ class Diversity:
 
 
 class _Keys:
-    """vec_panel_screen null keys (rng.random(opn.shape) per draw, one seed), kept as per-row ranks."""
+    """vec_panel_screen null keys (rng.random(opn.shape) per draw, one seed), kept as per-row column orders."""
 
     def __init__(self, shape, rows, seed):
-        self.shape, self.rows, self.rng, self.kr = shape, rows, np.random.default_rng(seed), []
+        self.shape, self.rows, self.rng, self.orders = shape, rows, np.random.default_rng(seed), []
         self.dtype = np.int16 if shape[1] < np.iinfo(np.int16).max else np.int32
 
     def get(self, b0, b1):
-        while len(self.kr) < b1:
+        while len(self.orders) < b1:
             k = self.rng.random(self.shape)[self.rows]
-            self.kr.append(np.argsort(np.argsort(k, 1), 1).astype(self.dtype))
-        return np.stack(self.kr[b0:b1])
+            self.orders.append(np.argsort(k, 1).astype(self.dtype))
+        return np.stack(self.orders[b0:b1])
 
 
 def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
@@ -996,12 +997,12 @@ def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
     h, pairs, b0, step = 0, [], 0, 4
     while b0 < draws:
         b1 = min(draws, b0 + step)
-        kr = keys.get(b0, b1)
+        orders = keys.get(b0, b1)
         fam_max = np.full(b1 - b0, -np.inf)
         fam_high = np.full(b1 - b0, -np.inf)
         fam_unknown = np.zeros(b1 - b0, bool)
         for c, cutoffs in planned:
-            res = c["book"].run(c["S"], kr[:, c["pos"]], null_cutoffs=cutoffs)
+            res = c["book"].run(c["S"], orders[:, c["pos"]], null_cutoffs=cutoffs, ordered=True)
             done = ~res["incomplete"] & (res["periods"] > 0)
             fam_unknown |= res["incomplete"]
             fam_max = np.where(done, np.maximum(fam_max, np.where(done, res["net"], -np.inf)), fam_max)
