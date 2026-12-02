@@ -5,6 +5,7 @@ import copy
 import importlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -160,6 +161,78 @@ def closure_fixture():
             ('spec',spec_raw), ('entry',entry), ('active',active))},
     }
     return captured, shim, manifest, expected
+
+
+class ChildExecutableEvidence(unittest.TestCase):
+    def setUp(self):
+        class NativeFailure(ValueError):
+            def __init__(self, stage, predicate):
+                self.stage = stage
+                self.predicate = predicate
+
+        def project(exc, stage):
+            return {'stage': getattr(exc, 'stage', stage), 'predicate': getattr(exc, 'predicate', 'UNMAPPED')}
+
+        self.ns = {'Path': Path, 'ReportNativeFailure': NativeFailure, '_native_failure': project}
+        exec(compile(B.CHILD_IDENTITY.read_bytes(), str(B.CHILD_IDENTITY), 'exec'), self.ns)
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.target = self.directory/'pinned'
+        self.target.touch()
+
+    def test_rejected_names_distinguish_file_identities_without_changing_admission(self):
+        hardlink, symlink = self.directory/'alias', self.directory/'link'
+        os.link(self.target, hardlink)
+        symlink.symlink_to(self.target)
+        different, missing = self.directory/'foreign', self.directory/'missing'
+        different.touch()
+        original_stat = os.stat
+
+        def stat(path, *args, **kwargs):
+            return original_stat(self.target if str(path) == '/proc/self/exe' else path, *args, **kwargs)
+
+        guard = self.ns['_report_require_executable']
+        project = self.ns['_report_child_first_failure']
+        with patch('os.stat', side_effect=stat):
+            for reported, expected in ((hardlink, 'SAME_FILE'), (different, 'DIFFERENT_FILE'),
+                                       (missing, 'MISSING'), ('', 'UNSET')):
+                with self.subTest(expected=expected):
+                    with self.assertRaises(self.ns['ReportNativeFailure']) as caught:
+                        guard(str(self.target), str(reported))
+                    self.assertEqual(caught.exception.predicate, 'REPORT_EXECUTABLE_BINDING')
+                    failure = project(caught.exception)
+                    self.assertEqual(failure['executable_identity'],
+                                     {'configured': 'PRESENT', 'reported': expected, 'kernel': 'SAME_FILE'})
+                    self.assertTrue(self.ns['_report_valid_executable_identity'](failure))
+                    self.assertNotIn(str(self.directory), json.dumps(failure))
+            with patch.dict(self.ns, _report_executable_identity=lambda *_: self.fail('unexpected diagnostic read')):
+                for admitted in (self.target, symlink):
+                    self.assertIsNone(guard(str(self.target), str(admitted)))
+                self.assertNotIn('executable_identity', project(ValueError('other error')))
+
+    def test_unavailable_operands_are_distinct_and_untrusted_diagnostics_are_bounded(self):
+        original_stat = os.stat
+
+        def stat(path, *args, **kwargs):
+            if str(path) == '/proc/self/exe':
+                raise PermissionError
+            return original_stat(path, *args, **kwargs)
+        with patch('os.stat', side_effect=stat):
+            with self.assertRaises(self.ns['ReportNativeFailure']) as caught:
+                self.ns['_report_require_executable'](str(self.directory/'vanished'), str(self.target))
+            failure = self.ns['_report_child_first_failure'](caught.exception)
+        valid = self.ns['_report_valid_executable_identity']
+        evidence = failure['executable_identity']
+        self.assertEqual(evidence, {'configured': 'MISSING', 'reported': 'PRESENT', 'kernel': 'UNAVAILABLE'})
+        self.assertTrue(valid(failure))
+        self.assertTrue(valid({'stage': 'INTERPRETER', 'predicate': 'REPORT_EXECUTABLE_BINDING'}))
+        for invalid in (None, dict(evidence, kernel='SAME_FILE'), dict(evidence, unexpected='sensitive'),
+                        dict(evidence, reported='/unexpected/raw/path'), dict(evidence, configured=False)):
+            self.assertFalse(valid(dict(failure, executable_identity=invalid)))
+        for field, value in [('stage', 'SDK_IMPORT'), ('predicate', 'REPORT_ROOT_BINDING'),
+                             ('native_send_attempted', True)]:
+            self.assertFalse(valid(dict(failure, **{field: value})))
 
 
 class SenderImportCompatibility(unittest.TestCase):
