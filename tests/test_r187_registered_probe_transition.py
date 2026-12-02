@@ -217,6 +217,7 @@ class RegisteredRuleTransition(unittest.TestCase):
                     json.dump(value,f)
             g=dict(META_NAME='dynamic.json',read=lambda path,**kw:path.read_bytes(),prepare=Mock(return_value=prepared),
                    active_child=Mock(return_value='old-child'),window=Mock(),event=event,
+                   before_post_meta=lambda:(original,'original-pin'),
                    apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
             with patch.object(self.hub,'WORK',work), \
                     patch.object(self.hub,'predecessor_identity',return_value={'child':'old-child'}), \
@@ -227,6 +228,12 @@ class RegisteredRuleTransition(unittest.TestCase):
                 self.assertEqual(view['prepared_meta_sha256'],self.hub.sha(encoded))
                 self.assertFalse(view['financial_write'])
                 g['apply_prepared'].assert_not_called()
+                observing=work/self.hub.OBSERVING_READY
+                observing.touch()
+                for entry in (self.hub.resume_precheck,self.hub.resume):
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_OBSERVING_BRANCH_CONFLICT'):
+                        entry(g)
+                observing.unlink()
                 staged=work/'ADOPTION_INTENT.json'
                 staged.touch()
                 with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):

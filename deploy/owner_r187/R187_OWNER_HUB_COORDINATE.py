@@ -822,6 +822,9 @@ def resume_precheck(g):
 def resume(g):
     """Owner-only continuation after the inspected publication timeout."""
     if os.path.lexists(WORK/'APPLIED.json'):return resume_precheck(g)
+    m,_=g['before_post_meta']()
+    if 'development_sample' in m:
+        return prepared_development_resume(g,m,readonly=False)
     if globals().get('_EXPECTED_OBSERVING_READY_SHA256') is not None:
         need(CURRENT_PREDECESSOR_PLAN_SHA256 is not None and os.path.lexists(WORK/OBSERVING_READY)
              and os.path.lexists(WORK/OBSERVING_FAILURE) and not os.path.lexists(WORK/'ADOPTION_INTENT.json'),
@@ -830,9 +833,6 @@ def resume(g):
         if os.path.lexists(WORK/OBSERVING_FAILURE) and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
             return resume_observing_receipt(g)
         return resume_precheck(g)
-    m,_=g['before_post_meta']()
-    if 'development_sample' in m:
-        return prepared_development_resume(g,m,readonly=False)
     if m.get('uninitialized_predecessor')is not None:
         recovered=failed_selected_hold_exists()
         p0=None if recovered else prepare_checked(g)
@@ -1366,6 +1366,8 @@ def publish_with_observing_parent(g,p0):
 def prepared_development_resume(g,original,*,readonly):
     """Resume a verifiably prepared development cutover that never held the old writer."""
     need(original['work']==str(WORK),'PREPARED_DEVELOPMENT_WORK_CHANGED')
+    need(globals().get('_EXPECTED_OBSERVING_READY_SHA256') is None
+         and not os.path.lexists(WORK/OBSERVING_READY),'PREPARED_DEVELOPMENT_OBSERVING_BRANCH_CONFLICT')
     for name in ('ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS','QUIET_COMMIT_INTENT.json',
                  'SQL_COMMITTED.json','SELECTION_COMMITTED.json','FAILED_INSPECT_ONLY.json','APPLIED.json',
                  'R187_CURRENT_RESUME_INTENT.json','R187_CURRENT_RESUME_FAILED_INSPECT_ONLY.json'):
