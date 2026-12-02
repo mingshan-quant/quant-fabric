@@ -626,7 +626,7 @@ def prepare_before_post(*,allow_exposure=False):
         need(status.get('new_entries_allowed') is False and status.get('live_maintenance_sha256') == old.maintenance,
              'OLD_MAINTENANCE_STATUS_CHANGED')
         original_child = maintenance_child(old, oldrec)
-    elif m.get('expected_probe_plan_sha256') and predecessor_status(m)!='UNVERIFIED':
+    elif (m.get('expected_probe_plan_sha256') or 'development_sample' in m) and predecessor_status(m)!='UNVERIFIED':
         original_active_child = active_child(old, oldrec)
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
@@ -1025,18 +1025,20 @@ def wait_gate_pause(p,start):
     raise RuntimeError('GUARD_PAUSE_UNCONFIRMED_INSPECT')
 
 
-def commit_selection(p,old_db,old_signals,venue):
+def commit_selection(p,old_db,old_signals,venue,*,development_intent=None):
     """Durable intent precedes SQL; CONFIG is the final fixed configuration.
     Caller already armed the persistent service-start fence and owns both
     original selection/single-bot locks. No window check can split this protocol.
     """
     m=p['m'];preimages_equal(p,fenced=True)
     intent=dict(p['selection'],phase='SELECTION_COMMIT_INTENT')
-    publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
+    if development_intent is None:
+        publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
-        need(p['consumer'].check_live_selection(m['package_sha256'],predecessor=m['old_package_sha256'],connection=c)
+        need(p['consumer'].check_live_selection(m['package_sha256'],
+             predecessor=m['old_package_sha256'],connection=c)
              ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
@@ -1050,6 +1052,14 @@ def commit_selection(p,old_db,old_signals,venue):
             (m['old_package_sha256'],m['old_run_id'],predecessor_status(m),p['oldrow'][3])).rowcount==1,'OLD_STATUS_CAS_FAILED')
         need(all_facts(c,m,after=True)==facts,'UNAUTHORIZED_CONSUMER_FACT_CHANGE')
         need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
+        if development_intent is not None:
+            from executor.execution_environment import entry_deadline
+            through=datetime.now(timezone.utc)+timedelta(seconds=DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+            # Until the original SELECTION intent, this transaction can roll
+            # back and the original writer can be restored against its preimages.
+            need(through<entry_deadline(p['newrec']),'DEVELOPMENT_STARTUP_WINDOW_EXHAUSTED')
+            development_intent()
+            publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
     event(p['work'],'SQL_COMMITTED',{'scope_body_sha256':sha(blob(body)),
         'only_two_authorized_cells_changed':m['new_policy_hash']!=m['old_policy_hash'],
         'authorized_changed_cells':2 if m['new_policy_hash']!=m['old_policy_hash']else 1})
@@ -1161,30 +1171,66 @@ def finish_after_post(p,transition_fd):
         raise
 
 
-def main():
-    need(not sys.argv[1:],'NO_ARGUMENTS_FIXED_OPERATOR_ONLY');m=meta();work=Path(m['work'])
+# Parent start (120), loaded readback (150), and two daemon reloads (45 each).
+DEVELOPMENT_STARTUP_RESERVE_SECONDS=120+150+2*45
+
+
+def apply_prepared(p, *, active=None, observe=None):
+    m=p['m'];work=p['work']
     need(not os.path.lexists(work/'ADOPTION_INTENT.json'),'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
-        p=prepare();stop_sent=False;stopped=False;commit_intent_sent=False;fence_touched=False
+        stop_sent=False;stopped=False;commit_intent_sent=False;fence_touched=False
+        check_child=maintenance_child if p['previous_selection'] is not None else active_child
+        if active is not None and p['previous_selection'] is None:
+            p['original_active_child']=active
+        def candidate_current(reserve=0):
+            if active is not None:
+                through=datetime.now(timezone.utc)+timedelta(seconds=reserve)
+                need(p['consumer'].check_live_selection(m['package_sha256'],now=through,
+                     predecessor=m['old_package_sha256'])==p['selection']['live_entry_admission_sha256'],
+                     'LIVE_ENTRY_ADMISSION_CHANGED')
+                return through
         try:
-            with p['D']['selection_lock'](HOME):
+            with ExitStack() as rotation:
+                rotation.enter_context(p['D']['selection_lock'](HOME))
+                if active is not None:
+                    rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
                 preimages_equal(p);old_flat(p);venue_flat(p)
                 # Admission window is checked ONCE, before any cutover mutation.
                 # The admitted finite protocol must finish across a clock edge.
-                window();event(work,'ADOPTION_INTENT',p['public'])
+                window()
+                if active is not None:
+                    if observe is not None:
+                        observe()
+                    need(check_child(p['old'],p['oldrec'])==active,'ACTIVE_CHILD_CHANGED_BEFORE_HOLD')
+                # Early runway check covers the original stop and drain budgets.
+                # Recheck at the irreversible boundaries after slow observations.
+                candidate_current(120+30+120+DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+                event(work,'ADOPTION_INTENT',p['public'])
                 fence_touched=True;arm_start_fence(p)
                 stop_sent=True;command(['/usr/bin/systemctl','stop',PARENT],120);stopped=True
                 start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat();p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
-                old_flat(p);command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
+                old_flat(p)
+                if active is not None:
+                    need(check_child(p['old'],p['oldrec'])==active,'HELD_ACTIVE_CHILD_CHANGED')
+                candidate_current(120+DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+                command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
                 p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
                 old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
                 old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)
-                with existing_lock(ROOT/'single_bot.lock'):
-                    preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
-                    # Any attempted selection intent is inspect-only on failure,
-                    # even if its rename or SQL outcome did not return.
-                    commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue)
-                    release_start_fence(p)
+                if active is None:
+                    rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
+                preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
+                def mark_intent():
+                    nonlocal commit_intent_sent
+                    commit_intent_sent=True
+                if active is None:
+                    mark_intent()
+                    commit_selection(p,old_db,old_signals,venue)
+                else:
+                    candidate_current(DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+                    commit_selection(p,old_db,old_signals,venue,development_intent=mark_intent)
+                release_start_fence(p)
             fcntl.flock(transition_fd,fcntl.LOCK_UN)
             command(['/usr/bin/systemctl','start',PARENT],120)
             deadline=time.monotonic()+150;answer=None
@@ -1193,12 +1239,17 @@ def main():
                 except (RuntimeError,OSError,ValueError,KeyError,sqlite3.Error,subprocess.TimeoutExpired):time.sleep(2)
             need(answer is not None,'UNKNOWN_NEW_LOAD_INSPECT_NO_REPEAT')
             event(work,'APPLIED',dict(state='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM',business_after=answer,direct_order_commands=0))
-            print(json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','run_id':m['run_id'],'policy_hash':m['new_policy_hash']}))
+            return answer
         except BaseException as error:
             resumed=None
             if fence_touched and not commit_intent_sent and (not stop_sent or stopped):
                 try:
-                    restore_old_before_commit(p);fcntl.flock(transition_fd,fcntl.LOCK_UN)
+                    with ExitStack() as recovery:
+                        if active is not None:
+                            recovery.enter_context(p['D']['selection_lock'](HOME))
+                            recovery.enter_context(existing_lock(ROOT/'single_bot.lock'))
+                        restore_old_before_commit(p)
+                    fcntl.flock(transition_fd,fcntl.LOCK_UN)
                     if stopped:
                         command(['/usr/bin/systemctl','start',PARENT],120)
                         resumed='ORIGINAL_PARENT_START_RETURNED; ACTUAL_MANAGEMENT_REQUIRES_INSPECTION'
@@ -1209,6 +1260,14 @@ def main():
                 'parent_stop_sent':stop_sent,'parent_stop_returned':stopped,'commit_intent_sent':commit_intent_sent,
                 'start_fence_marker_present':os.path.lexists(work/'CUTOVER_IN_PROGRESS'),'old_parent_resume':resumed})
             raise
+
+
+def main():
+    need(not sys.argv[1:],'NO_ARGUMENTS_FIXED_OPERATOR_ONLY')
+    p=prepare()
+    apply_prepared(p)
+    m=p['m']
+    print(json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','run_id':m['run_id'],'policy_hash':m['new_policy_hash']}))
 
 
 if __name__=='__main__':raise SystemExit('R187_DRAFT_NOT_RUNNABLE: Main must bind fixed before/post META and concrete API/Host steps; no adoption attempted.')

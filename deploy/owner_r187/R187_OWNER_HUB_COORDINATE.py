@@ -9,14 +9,14 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = 'cb18429c37965660e64b564313d10eb39afbf4ae67da208348296411b40ef7d1'
+OPERATOR_SHA256 = '7fa8ec37be78267677b87ab662398b123c6ea4cd103f3c6501f2253577d43240'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.
 PUBLICATION_RECOVERY_RESERVE_SECONDS=30
 CURRENT_PREDECESSOR_PLAN_SHA256=None
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': '9d863b7bc64a244a7599849b0495048a423d725e8ce92884c5360367fbca40b9'}
+HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': '7c44b9cc04fb57d6c6a08a1ee2e95d398a6bb5a34924785356c8e72987dee273'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -49,7 +49,7 @@ def current_predecessor_plan(g):
         'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
         'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
     pair_key = 'required_execution_commission_pairs'
-    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256','expected_probe_plan_sha256'}
+    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256','expected_probe_plan_sha256','development_sample'}
          and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1','CURRENT_PREDECESSOR_PLAN_CONTRACT')
     if 'standby_manifest_sha256'in plan:
         pin=plan['standby_manifest_sha256']
@@ -68,6 +68,12 @@ def current_predecessor_plan(g):
         pin=plan['expected_probe_plan_sha256']
         need(type(pin) is str and re.fullmatch('[0-9a-f]{64}',pin) and pair_key in plan,
              'CURRENT_PLAN_REGISTERED_PROBE_REQUIRED')
+    if 'development_sample' in plan:
+        sample=plan['development_sample']
+        need(type(sample) is dict and set(sample)=={'packet','evaluation_sha256'}
+             and type(sample['evaluation_sha256']) is str and re.fullmatch('[0-9a-f]{64}',sample['evaluation_sha256'])
+             and 'expected_probe_plan_sha256' not in plan and pair_key not in plan,'CURRENT_PLAN_DEVELOPMENT_SAMPLE')
+        validate_publication_fields(sample['packet'])
     for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
         need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
     return plan
@@ -229,6 +235,20 @@ def check_target(g,p0):
     need(p0['profile']['source_commit']==fixed['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
     if 'expected_probe_plan_sha256' in p0['m']:
         check_probe_transition(p0,old,policy,p0['m']['expected_probe_plan_sha256'])
+    elif 'development_sample' in p0['m']:
+        from executor.native_prepare_profile import validate_execution_profile
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
+        profile=p0['profile']
+        original_scope=p0['oldscope']
+        expected=dynamic_policy(old['drawdown_fraction'])
+        expected['signal_ttl_seconds']=old['signal_ttl_seconds']
+        need('receiver_source_commit' in p0['m'] and p0['m'].get('uninitialized_predecessor') is None
+             and policy==expected and profile.get('entry_sizing')==MINIMUM_ENTRY_SIZING
+             and profile.get('daily_diagnostic') is False
+             and all(profile[key]==original_scope[key] for key in
+                     ('environment','exchange','account_id','credentials_file','credentials_identity','live_switch_file')),
+             'DEVELOPMENT_TARGET_ACCOUNT_POLICY_CHANGED')
+        validate_execution_profile(profile['execution_profile'],version='2026.11')
     else:
         expected=old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy']
         need(policy==expected,'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
@@ -744,6 +764,11 @@ def resume_precheck(g):
             raise RuntimeError('ORIGINAL_OBSERVING_APPLIED_CHANGED')
         return result
     m,_=g['before_post_meta']()
+    if 'development_sample' in m:
+        return {'state':'DEVELOPMENT_HANDOFF_INSPECT_ORIGINAL_NO_REPLAY',
+                'old_run':m['old_run_id'],'packet':m['development_sample']['packet'],
+                'current_status':json.loads(g['command'](['/usr/local/sbin/qf-live','status'])),
+                'financial_write':False}
     if os.path.lexists(WORK/OBSERVING_READY) and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
         if os.path.lexists(WORK/OBSERVING_FAILURE) and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
             with g['existing_lock'](g['CFGDIR']/'live_transition.lock'):
@@ -804,6 +829,8 @@ def resume(g):
             return resume_observing_receipt(g)
         return resume_precheck(g)
     m,_=g['before_post_meta']()
+    if 'development_sample' in m:
+        return resume_precheck(g)
     if m.get('uninitialized_predecessor')is not None:
         recovered=failed_selected_hold_exists()
         p0=None if recovered else prepare_checked(g)
@@ -880,7 +907,12 @@ def precheck(g,*,allow_flat_wait=False):
         'public':p0['public'],'target_policy':p0['target_policy'],
         'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
-    if p0['m'].get('expected_probe_plan_sha256') and state=='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':
+    if 'development_sample' in p0['m']:
+        packet=p0['m']['development_sample']['packet']
+        publication_current(packet)
+        exact_receipt(g,p0,packet,record=False)
+        result['development_received']=dict(digest=packet['digest'],expires_at=packet['expires_at'])
+    if (p0['m'].get('expected_probe_plan_sha256') or 'development_sample' in p0['m']) and state=='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':
         result['observing_predecessor']=observing_predecessor(g,p0)
     if allow_flat_wait:result.update(wait_counts=p0['wait_counts'],observed_at=p0['venue']['observed_at'])
     return result
@@ -966,12 +998,20 @@ def read_publication(fd,timeout=INPUT_TIMEOUT_SECONDS):
         need(len(raw)<=4096,'PUBLICATION_INPUT_BOUND')
     line,tail=bytes(raw).split(b'\n',1);need(not tail.strip(),'ONE_PUBLICATION_JSON_ONLY')
     value=json.loads(line)
+    publication_current(value)
+    return value
+
+
+def validate_publication_fields(value):
     need(type(value)is dict and set(value)=={'digest','receipt_id','archive_sha256','expires_at'},'FIXED_PUBLICATION_FIELDS_ONLY')
     for key in('digest','archive_sha256'):need(type(value[key])is str and re.fullmatch('[0-9a-f]{64}',value[key]),'PUBLICATION_HASH_REQUIRED')
     need(value['receipt_id']=='package-'+value['digest'],'PUBLICATION_RECEIPT_BINDING')
     need(type(value['expires_at'])is str and value['expires_at'].endswith('Z'),'PUBLICATION_UTC_REQUIRED')
+
+
+def publication_current(value):
+    validate_publication_fields(value)
     need(datetime.now(timezone.utc)<datetime.fromisoformat(value['expires_at'].replace('Z','+00:00')),'PUBLICATION_EXPIRED')
-    return value
 
 
 def exact_receipt(g,p0,packet,*,record=True):
@@ -1110,6 +1150,10 @@ def prepare_exact(g,packet,*,p0=None):
         extra['required_execution_commission_pairs']=p0['m']['required_execution_commission_pairs']
     if p0 is not None and 'expected_probe_plan_sha256'in p0['m']:
         extra['expected_probe_plan_sha256']=p0['m']['expected_probe_plan_sha256']
+    if p0 is not None and 'development_sample' in p0['m']:
+        sample=p0['m']['development_sample']
+        need(packet==sample['packet'],'EXACT_DEVELOPMENT_PUBLICATION_CHANGED')
+        extra['development_evaluation_sha256']=sample['evaluation_sha256']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')
@@ -1312,11 +1356,36 @@ def publish_with_observing_parent(g,p0):
         return finish_exact_publication(g,p0,packet)
 
 
+def adopt_received_development(g,p0):
+    # Complete the exact operator's read-only preparation with the old writer up.
+    packet=p0['m']['development_sample']['packet']
+    original=observing_predecessor(g,p0)
+    publication_current(packet)
+    exact_receipt(g,p0,packet,record=False)
+    result=prepare_exact(g,packet,p0=p0)
+    bind_dynamic_meta(g,p0,packet,result)
+    prepared=g['prepare']()
+    def same_observer():
+        need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+    same_observer()
+    through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120+g['DEVELOPMENT_STARTUP_RESERVE_SECONDS'])
+    need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
+         predecessor=p0['m']['old_package_sha256'])==prepared['selection']['live_entry_admission_sha256'],
+         'LIVE_ENTRY_ADMISSION_CHANGED')
+    freeze_current_predecessor(g,p0)
+    exact_receipt(g,p0,packet)
+    g['_DEVELOPMENT_EXACT_SWITCH']=True
+    loaded=g['apply_prepared'](prepared,active=original['child'],observe=same_observer)
+    return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
+
+
 def adopt(g):
     p0=prepare_checked(g)
     need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
     current=CURRENT_PREDECESSOR_PLAN_SHA256 is not None
     if current:
+        if 'development_sample' in p0['m']:
+            return adopt_received_development(g,p0)
         need(p0['m']['commission_source']['max_age_seconds']>2*PUBLICATION_RECOVERY_RESERVE_SECONDS,
              'CURRENT_FEE_MAX_AGE_TOO_SHORT_BEFORE_HOLD')
         freeze_current_predecessor(g,p0)
@@ -1349,7 +1418,13 @@ def main():
         # The original hold/finish functions retain their fence and original events.
         if (g is not None and sys.argv[1:]==['--adopt']
                 and (CURRENT_PREDECESSOR_PLAN_SHA256 is None or g.get('_CURRENT_ADOPT_META_WRITTEN')is True)):
-            try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
+            failure={'error_code':code}
+            if g.get('_DEVELOPMENT_EXACT_SWITCH'):
+                receipt=WORK/'FAILED_INSPECT_ONLY.json'
+                failure['operator_restore_evidence']=receipt.name if os.path.lexists(receipt) else None
+            else:
+                failure['old_parent_auto_restart']=False
+            try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',failure)
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume'] and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
             if g.get('_CURRENT_RESUME_INTENT_WRITTEN')is True:
