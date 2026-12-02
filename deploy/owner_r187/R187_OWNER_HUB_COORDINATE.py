@@ -190,14 +190,18 @@ def check_probe_transition(p0,old,policy,pin):
     profile=p0['profile']
     prior=p0['oldscope']
     m=p0['m']
+    previous=p0['D']['validate_policy'](old)
+    same_registered=(previous['algorithm']==RULE_PROBE and previous==policy)
+    forecast_transition=(previous['algorithm']=='FORECAST_HORIZON_EXPOSURE_V1'
+                         and all(policy[k]==old[k] for k in old
+                                 if k not in ('algorithm','horizon_minutes','prediction_column')))
     need('receiver_source_commit' in m and m.get('uninitialized_predecessor') is None
-         and p0['D']['validate_policy'](old)['algorithm']=='FORECAST_HORIZON_EXPOSURE_V1'
+         and (same_registered or forecast_transition)
          and policy['algorithm']==RULE_PROBE and policy['rule_probe']['plan_sha256']==pin
          and prior.get('entry_sizing')==profile.get('entry_sizing')==MINIMUM_ENTRY_SIZING
          and profile.get('environment')==prior.get('environment')=='LIVE'
          and all(profile.get(k)==prior[k] for k in ('exchange','account_id','credentials_identity',
-                 'credentials_file','live_switch_file'))
-         and all(policy[k]==old[k] for k in old if k not in ('algorithm','horizon_minutes','prediction_column')),
+                 'credentials_file','live_switch_file')),
          'REGISTERED_PROBE_POLICY_TRANSITION_CHANGED')
     validate_execution_profile(profile['execution_profile'],version='2026.11')
     # This existing reader checks the Root registration, independent authority, paper,

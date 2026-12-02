@@ -112,6 +112,23 @@ class RegisteredRuleTransition(unittest.TestCase):
             self.consumer.prepare.return_value=dict(rec,live_entry_admission=dict(rec['live_entry_admission'],kind='HOLDOUT'))
             with self.assertRaisesRegex(RuntimeError,'RECEIPT_CHANGED'):perform()
 
+    def test_same_registered_policy_requires_same_account_plan_and_original(self):
+        self.p0['oldscope']['account_policy']=copy.deepcopy(self.policy)
+        self.p0['m']['old_policy_hash']=digest(self.policy)
+        self.assertEqual(self.hub.check_target(self.g,self.p0)['target_policy'],self.policy)
+        for change in (
+            lambda p:p['oldscope']['account_policy']['rule_probe'].update(plan_sha256='7'*64),
+            lambda p:p['oldscope']['account_policy']['rule_probe'].update(strategy_sha256='8'*64),
+            lambda p:p['oldscope']['account_policy'].update(drawdown_fraction='0.1'),
+            lambda p:p['profile'].update(account_id='other'),
+            lambda p:p['m'].update(required_execution_commission_pairs=self.pairs[:-1]),
+        ):
+            with self.subTest(change=change):
+                case=copy.deepcopy(self.p0)
+                change(case)
+                with self.assertRaises((ValueError,RuntimeError)):
+                    self.hub.check_target({'verify_release':Mock()},case)
+
 
 class ObservingPublication(unittest.TestCase):
     def setUp(self):
