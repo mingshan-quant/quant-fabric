@@ -14,9 +14,9 @@
     },
     {
       "path": "docs/research_evidence/20261203_gpt_six_item_review/README.md",
-      "bytes": 15910,
-      "sha256": "344f4c3e9a637a0687270643c384e78daf8ea7f7cc244f6adc5447449164fda9",
-      "git_blob_sha": "8a3c18f91385107cb348cf13a0ed6e305b242113"
+      "bytes": 16057,
+      "sha256": "a612df108b3d2e5db5851ae34df06d3e409406024c51ef787d6645ba8f3c376f",
+      "git_blob_sha": "379740954e2e4251559dffb66c62bf094c424322"
     },
     {
       "path": "docs/research_evidence/20261203_gpt_six_item_review/capacity/README.md",
@@ -77,6 +77,18 @@
       "bytes": 1081,
       "sha256": "3e2ee8799a852356dc6fe1b19c178b2e5f9035a567b3c12545d0cd0aaf75f6d8",
       "git_blob_sha": "1626418edcf0f89d9ad36e86098d647de38fbc2d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/continuation/README.md",
+      "bytes": 2296,
+      "sha256": "319ef557851b32cdab250f9df41a21e3aae232ca45af9a3f93ab79b59e10caa0",
+      "git_blob_sha": "729e0e1ce31e2f84a190a6f42e25868973da6a54"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_six_item_review/continuation/main_2259_2262.json",
+      "bytes": 5590,
+      "sha256": "1d05f600e1440a2ebadfe590497c23bfecf6e6098ff72ab49ff1bc8dbbd227e9",
+      "git_blob_sha": "d1e53751e5dbabc2d622fc4ece3c9cd2c1e97eb7"
     },
     {
       "path": "docs/research_evidence/20261203_gpt_six_item_review/hygiene/README.md",
@@ -174,5 +186,6 @@
       "sha256": "970cdb176b0eeb27d129cf960b0b98dc0bab5355aa055302fe393bf9e132630e",
       "git_blob_sha": "7ecd3f668b7aa4f8b1c1114ae1d1d7a2ce9e99b7"
     }
-  ]
+  ],
+  "continuation": "Exact Main comment body fields through original report at 04:15 JST; no direct machine access."
 }

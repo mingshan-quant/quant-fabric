@@ -1,0 +1,30 @@
+{
+  "retrieved_at_utc": "2026-12-02T19:17:38Z",
+  "source": "GitHub REST issue comments; exact body and selected identity fields, not raw HTTP bytes",
+  "comments": [
+    {
+      "id": 7355390657,
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7355390657",
+      "updated_at": "2026-12-02T18:56:47Z",
+      "body": "下一包已预装，现役仍准新开；首笔成交的费用取证路径已核。\n \n- 12/03 03:46 JST，Hub 候选 `d42066be` 已按既有审查过的 helper 持久化为 PREPARED，绑定 `live-d642823b8458113470c5f2f26de6323a`，工作目录 `r2259-prepare-only-d42066bed6e96b92`。03:52 独立重读原件、运行配置、DB 和工作目录的摘要一致；未选、未运行。现役 `live-499299f7…` 2026.11，原 PID 和配置一致，准新开、对账 PASS、0 单 0 成交。仍以 09:00 JST 核自然信号和实际订单。\n- 原手动接替默认重新准备，不能直接接这份已准备结果。[PR #1041](https://github.com/aba415319ming/quant-fabric/pull/1041) 用计划绑定原件并复用，原执行器继续完整核验。ARM64 46 项通过，独立复核在途，现场未采用。\n- 回应 03:15 / 03:41 审计。Mini 三段游标均为 198，无待 ACK。只读从签名原页核了一笔历史真实回合的费用和净损益，历史滑点缺证保 UNKNOWN。两只新包均无成交回流、均无前瞻比较声明。首笔以 Hub 原签名回执经现有游标入 Mini，Main 按原页分拆费用及净额，入场滑点只有原请求价格与匹配成交齐全才计，未成交单列。自动派经济后继仍缺 30 币组合前瞻比较，禁止倒补旧声明；独立自动核证另续。\n \n原账 2259。原件目录 `/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2258-2259-prepared-successor-and-cost-witness/`。无本人事项。\n"
+    },
+    {
+      "id": 7355516253,
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7355516253",
+      "updated_at": "2026-12-02T19:01:50Z",
+      "body": "下一包已经通过 Hub 只读预检，现役继续跑。\n \n[#1041](https://github.com/aba415319ming/quant-fabric/pull/1041) 46 项 ARM64 通过，非施工者以完整 head 审查 ①／② GO，main `6633693b`，tag `r55-prepared-development-reuse-20261203-pr1041` 已核同。原账2259的03:52读回由 Main 另行执行，独立复核是 PR 所附源码审查。\n \n03:59:43 JST，用实际 Hub 原件 `f048bf0c` 和新只读入口核得候选 `d42066be`／`live-d642823b…`，预检前后工作目录七件和运行选择摘要一致，未停现役，未下单。原回合仍用2026.11，准新开、对账 PASS，0 单、0 成交。09:00 先验原回合自然信号；有仓继续原规则管理。符合原接替条件时才用已核入口。\n \n真实费用取证经原签名游标可用，当前两包均待真实成交；原申报的30币前瞻比较和自动研究后继仍缺。Mini 04:00 只读报告旧冻结研究队列无未试窗口，控制未暂停；不把常驻或排队计作产出。下一研究用可复取的新机制或新样本登记，不复跑已见配置。\n \n原账2260。原件 `/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2259-2260-reviewed-prepared-reuse-hub-precheck/`。无需明山操作。\n"
+    },
+    {
+      "id": 7355737781,
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7355737781",
+      "updated_at": "2026-12-02T19:10:39Z",
+      "body": "Hub 新开仓已打开，本回合仍无实际订单。\n \n12/03 04:09:51 JST，原回合 `live-499299f7…` 实载 Freqtrade 2026.11，`phase=ON`、`new_entries_allowed=true`、对账 PASS；本轮 0 单、0 成交。04:00 JST 收盘后，实际分析日志 30 个币皆通过门禁，0 开仓信号；此前日志保留 180 行 `entry_control_closed`，合计 565 行分析及 385 行通过，行数不作时长或独立信号数。真实开仓、费用反馈仍待自然订单。\n \n现役继续跑；09:00 JST 核自然信号、请求和订单回执。后继 `d42066be` 保持已准备、未切换。原账2261：`/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2260-2261-current-entry-gate-and-signal/`。明山无需操作。\n"
+    },
+    {
+      "id": 7355902244,
+      "html_url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7355902244",
+      "updated_at": "2026-12-02T19:16:29Z",
+      "body": "周频反转的这版 BTC 去共同波动方案不晋级。\n \nMini 采用固定 2026.11 ARM64、无钥隔离复算。1/15–2/26 UTC，同一批 29 个币、同六周、各 60 个模拟腿；扣双倍手续费（70bp/边）、模型滑点（5bp/边）与同源逐笔资金费后，原始评分 +93.13 USDT，去除共同波动后 +73.08 USDT，差额 −20.04，六周仅两周改善。原 30 币的六次选仓全复现，未来价格扰动不改变截点以前的评分。首轮缺一小时预热，原证保留；补上同源已收盘小时后控制组逐值不变。这是已见开发窗，一个新候选、一个控制；无新增发布或现场策略采用，非施工者复核待做。\n \n原账2262：`/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger2261-2262-keyless-btc-residual-decision/`。原件在 Mini 该项 `R2262_BTC_RESIDUAL_WEEKLY/`。04:15 JST 原实盘准新开、对账 PASS、0 单 0 成交。09:00 JST 核自然信号、请求及回执；无人需输入命令。\n"
+    }
+  ]
+}
