@@ -100,6 +100,31 @@ class Panel(unittest.TestCase):
         self.assertEqual(strategy.custom_stake_amount(PAIRS[0], self.dates[745], 100, 100,
                                                       10, 100, 1, None, "long"), 100)
 
+    def test_receipt_bound_book_keeps_position_direction_and_closes_on_original_clock(self):
+        setting = config()
+        points = [
+            dict(decision_candle_open_ms=int(self.dates[idx].timestamp() * 1000), long=longs, short=shorts)
+            for idx, longs, shorts in ((2, PAIRS[:2], PAIRS[2:]), (4, PAIRS[1:2], PAIRS[:1]), (6, [], []))
+        ]
+        book = dict(question_id='1'*64,block_id='2'*64,receipt_sha256='3'*64,points=points)
+        setting['qf_panel_history'] = dict(pairs=PAIRS.copy(),frozen_book=book)
+        strategy = self.strategy(setting)
+        frame = self.signals(strategy, PAIRS[0], 8)
+        self.assertEqual(frame.index[frame['enter_long'].eq(1)].tolist(), [2])
+        self.assertEqual(frame.index[frame['enter_short'].eq(1)].tolist(), [4])
+        self.assertEqual(frame.index[frame['exit_long'].eq(1)].tolist(), [4, 6])
+        self.assertEqual(frame.index[frame['exit_short'].eq(1)].tolist(), [2, 6])
+        self.assertEqual(strategy.custom_stake_amount(PAIRS[0],self.dates[2],100,3,4,10,1,None,'long'),4)
+        self.assertEqual(strategy.custom_stake_amount(PAIRS[0],self.dates[2],100,3,4,3,1,None,'long'),0)
+        for key,value in (('long', [PAIRS[2]]), ('decision_candle_open_ms', points[1]['decision_candle_open_ms']+1)):
+            invalid = deepcopy(setting)
+            invalid['qf_panel_history']['frozen_book']['points'][0][key] = value
+            with self.assertRaisesRegex(ValueError,'historical_panel_frozen_book_point'):
+                self.strategy(invalid)
+        points[-1]['short'] = [PAIRS[0]]
+        with self.assertRaisesRegex(ValueError,'historical_panel_frozen_book_terminal'):
+            self.strategy(setting)
+
     def test_sdk_entry_and_wallet_do_not_fall_back_to_full_stake(self):
         setting = dict(config(), stake_currency="USDT", stake_amount=100, dry_run_wallet=1000,
                        tradable_balance_ratio=1.0, amend_last_stake_amount=False,
