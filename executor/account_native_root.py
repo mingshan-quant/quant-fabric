@@ -616,6 +616,10 @@ class NativeAccountRoot:
                 order_id=self.scoped_order_id(oid,body['pair']),pair=body['pair'],
                 observed_at=obs['observed_at'],unfilled_notional=str(unfilled)))
             if not t['is_open'] and not any(o['ft_is_open'] for o in orders):
+                if 'paper_development_request' in item['record']:
+                    from producer.nr_paper_portfolio import settled_round_source
+
+                    source=settled_round_source(t,orders,local,native)
                 self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',source_sha256=source,
                     scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=self.scoped_order_id(oid,body['pair']),
                     run_id=body['run_id'],package_sha256=body['package_sha256'],observed_at=stamp(self.clock()),
@@ -717,6 +721,18 @@ class NativeAccountRoot:
             permit['commission_quote']=body['commission_quote']
         protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
         if local['phase']=='REQUESTED' and native is None:
+            if 'paper_development_request' in self.record:
+                from producer.nr_paper_portfolio import original_planning_gate
+
+                try:
+                    plan_control=original_planning_gate(self.base/'control',self.record,body,now=now)
+                except (OSError,KeyError,ValueError,TypeError,ArithmeticError):
+                    plan_control=None
+                if plan_control is None:
+                    permit.update(reason='PAPER_PORTFOLIO_ORIGINAL_CONTROL_UNAVAILABLE')
+                    atomic(self.base/'control/account_permit.json',permit,mode=0o444)
+                    return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
+                permit['paper_portfolio_control']=plan_control
             if (current_control['new_entries_allowed'] and
                     (not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
                     (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])

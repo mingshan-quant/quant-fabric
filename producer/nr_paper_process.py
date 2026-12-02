@@ -575,7 +575,9 @@ def _development_plan(bot, binding, receipt, folder, public, pair, rate, side):
         bot.wallets.update(require_update=True)
         spendable = str(bot.wallets.get_available_stake_amount())
         order, position = native_plan(bot, binding, control, pair, rate, side, bot.strategy.order_types['entry'])
-    check_entry_control(binding, control, now=datetime.now(timezone.utc))
+    finished = datetime.now(timezone.utc)
+    check_entry_control(binding, control, now=finished)
+    position.update(paper_portfolio_control_sha256=core.digest(control), paper_planned_at=finished.isoformat())
     portfolio = dict(control=control, sdk_available_stake=spendable, native_snapshot_sha256=snapshot['snapshot_sha256'])
     plan = dict(state='PLANNED', run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                 prepared_sha256=receipt['prepared_sha256'], public_config_sha256=receipt['public_config_sha256'],

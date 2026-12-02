@@ -124,6 +124,43 @@ def _paper_peer_refusals(state, plan, body, entry_at, accepted_wallet):
     return None
 
 
+def _verify_portfolio_plan(record, public, plan, body, permit):
+    from producer.nr_paper_portfolio import check_planning_gate
+
+    before = plan['portfolio_before_entry']
+    control = permit['paper_portfolio_control']
+    position = body['position_plan']
+    _need(record['paper_development_request'] == public['paper_development_request'] == plan['prepared_sha256']
+          and before['control'] == control
+          and before['native_snapshot_sha256'] == control['snapshot_sha256']
+          and plan['account_source_sha256'] == position['source_sha256']
+          and body['order_plan'] == plan['order_plan'] and position == plan['position_plan']
+          and _time(position['paper_planned_at']) <= _time(permit['observed_at']),
+          'portfolio_original_control')
+    check_planning_gate(record, body, control)
+    sdk_balance = Decimal(before['sdk_available_stake'])
+    flags = plan['opportunity_flags']
+    peers = plan['opportunities']
+    _need(sdk_balance.is_finite() and sdk_balance >= 0
+          and Decimal(position['available_before']) == min(sdk_balance, Decimal(control['account_gate']['available_balance']))
+          and set(peers) == set(flags) == set(record['pairs'])
+          and all(_time(p['candle_closed_at']) == _time(body['signal_at'])
+                  and feedback.HEX.fullmatch(p['close_sha256']) for p in peers.values())
+          and all(f in ([0,0],[0,1],[1,0]) for f in flags.values())
+          and flags[body['pair']] == ([1,0] if plan['side'] == 'long' else [0,1]),
+          'portfolio_original_opportunities')
+
+
+def _portfolio_settlement_source(snapshot, event, local):
+    from producer.nr_paper_portfolio import settled_round_source
+
+    trade, = [t for t in snapshot['trades'] if t['id'] == event['trade_id']]
+    orders = [o for o in snapshot['orders'] if o['ft_trade_id'] == trade['id']]
+    _need(trade['pair'] == event['pair'] and trade['is_open'] == 0 and not any(o['ft_is_open'] for o in orders),
+          'portfolio_target_not_settled')
+    return settled_round_source(trade, orders, local, ('ORDINARY_BOUND', local['order_id']))
+
+
 def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
                       include_originals=False, engine_version='2026.10'):
     """Require a trusted paper state root and externally selected original digests.
@@ -158,12 +195,14 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
     _need(cfg['dry_run'] is True and cfg['db_url'] == 'sqlite:///'+str(native), 'worker_database')
     wallet_sha = plan['account_source_sha256']
     _need(wallet_sha == plan['position_plan']['source_sha256'] and re.fullmatch('[0-9a-f]{64}', wallet_sha), 'wallet_pin')
-    wallet_raw = _raw(state/'paper_wallet_before_entry'/(wallet_sha+'.json'))
-    wallet = json.loads(wallet_raw)
-    _need(wallet_sha == wallet.pop('source_sha256') == core.digest(wallet)
-          and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
-          and wallet['observed_at'] == plan['position_plan']['observed_at']
-          and wallet['package_sha256'] == package_sha256 and wallet['run_id'] == run_id, 'wallet_binding')
+    development = 'paper_development_request' in public
+    if not development:
+        wallet_raw = _raw(state/'paper_wallet_before_entry'/(wallet_sha+'.json'))
+        wallet = json.loads(wallet_raw)
+        _need(wallet_sha == wallet.pop('source_sha256') == core.digest(wallet)
+              and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
+              and wallet['observed_at'] == plan['position_plan']['observed_at']
+              and wallet['package_sha256'] == package_sha256 and wallet['run_id'] == run_id, 'wallet_binding')
     with closing(sqlite3.connect(registry.as_uri()+'?mode=ro', uri=True, timeout=.5)) as db:
         for name, path in (('native', native), ('worker', worker)):
             db.execute('ATTACH DATABASE ? AS '+name, (path.as_uri()+'?mode=ro',))
@@ -194,31 +233,35 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         _need(observation['source_sha256'] == gate_control['source_sha256']
               and observation['observed_at'] == gate_control['observed_at'] and observation['reconciled'] is True
               and observation['unknown_orders'] == 0, 'account_reconciliation')
-        _need(core.digest(record) == wallet['run_record_sha256'] and record['mode'] == 'DRYRUN'
+        _need(development == ('paper_development_request' in record) and record['mode'] == 'DRYRUN'
               and scope.get('entry_mode') == 'STRATEGY' and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
               and record['run_id'] == run_id and record['package_sha256'] == package_sha256
               and record['paper_stage_sha256'] == h(staged)
-              and scope['live_enabled'] is False and account[:2] == ['TEST','binance'] and account == wallet['account_scope']
+              and scope['live_enabled'] is False and account[:2] == ['TEST','binance']
               and record['strategy_sha256'] == public['strategy_sha256'] and record['pairs'] == public['pairs']
               and public['engine'] == engine['freqtrade_version']
               and staged['registered_image'] == engine['image']
-              and core.digest(scope['account_policy']) == wallet['account_policy_sha256'] == public['position_policy_sha256']
+              and core.digest(scope['account_policy']) == public['position_policy_sha256']
               and not db.execute("""SELECT 1 FROM runs WHERE run_id!=? AND
                   json_extract(record,'$.account_gate_scope.environment')='TEST' AND
                   json_extract(record,'$.account_gate_scope.exchange')='binance' AND
                   json_extract(record,'$.account_gate_scope.account_id')=? LIMIT 1""", (run_id,account[2])).fetchone(),
               'account_binding')
-        _need(not db.execute("""SELECT 1 FROM account_gate_intents WHERE scope=?
-                AND coalesce(state,'') NOT IN ('SETTLED','REJECTED','EXPIRED','NO_CREATE') LIMIT 1""", (scope_key,)).fetchone()
-              and not db.execute("""SELECT 1 FROM worker.account_native_requests r WHERE NOT (
-                  (coalesce(r.phase,'')='ABORTED_BEFORE_CREATE' AND r.order_id IS NULL) OR
-                  (coalesce(r.phase,'')='ORDER_RETURNED' AND EXISTS (SELECT 1 FROM account_gate_intents i
-                   WHERE i.scope=? AND i.client_order_id=r.client_id AND i.state='SETTLED' AND i.order_id=r.order_id))
-                  ) LIMIT 1""", (scope_key,)).fetchone(), 'unsettled_request')
+        if not development:
+            _need(core.digest(record) == wallet['run_record_sha256'] and account == wallet['account_scope']
+                  and wallet['account_policy_sha256'] == public['position_policy_sha256'], 'account_wallet_binding')
+            _need(not db.execute("""SELECT 1 FROM account_gate_intents WHERE scope=?
+                    AND coalesce(state,'') NOT IN ('SETTLED','REJECTED','EXPIRED','NO_CREATE') LIMIT 1""", (scope_key,)).fetchone()
+                  and not db.execute("""SELECT 1 FROM worker.account_native_requests r WHERE NOT (
+                      (coalesce(r.phase,'')='ABORTED_BEFORE_CREATE' AND r.order_id IS NULL) OR
+                      (coalesce(r.phase,'')='ORDER_RETURNED' AND EXISTS (SELECT 1 FROM account_gate_intents i
+                       WHERE i.scope=? AND i.client_order_id=r.client_id AND i.state='SETTLED' AND i.order_id=r.order_id))
+                      ) LIMIT 1""", (scope_key,)).fetchone(), 'unsettled_request')
         snapshot = collect_native(state, record)
-        _need(not any(t['is_open'] != 0 for t in snapshot['trades'])
-              and all(o['ft_is_open'] == 0 and o['status'] in ('closed','canceled','expired','rejected')
-                      for o in snapshot['orders']), 'open_or_unknown_order')
+        if not development:
+            _need(not any(t['is_open'] != 0 for t in snapshot['trades'])
+                  and all(o['ft_is_open'] == 0 and o['status'] in ('closed','canceled','expired','rejected')
+                          for o in snapshot['orders']), 'open_or_unknown_order')
         _, events = feedback.rounds(record, snapshot, control)
         snapshot = feedback.retain_entry_request_originals(state, record, snapshot)
         selected = []
@@ -241,6 +284,8 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
               and permit['intent_sha256'] == h(body)
               and all(permit[k] == body[k] for k in ('run_id', 'package_sha256', 'execution_version', 'intent_id'))
               and _time(body['signal_at']) <= _time(permit['observed_at']) <= consumed < deadline, 'permit_identity')
+        if development:
+            _verify_portfolio_plan(record, public, plan, body, permit)
         rounds = [e for e in events if e['pair'] == plan['pair'] and e['entry_order_ids'] == [original['order_id']]]
         _need(len(rounds) == 1 and len(rounds[0]['exit_order_ids']) == 1, 'closed_round')
         event = rounds[0]
@@ -261,8 +306,10 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
                 returned = _time(bound)
                 _need(signal_at <= order_at < deadline and order_at <= returned and consumed <= returned
                       and consumed < order_at + timedelta(milliseconds=1), 'permit_order_chronology')
-                _need(signal_at == feedback.utc(body['signal_at'])
-                      == _time(json.loads(plan['opportunities'][event['pair']])['candle_closed_at'])
+                opportunity = plan['opportunities'][event['pair']]
+                if not development:
+                    opportunity = json.loads(opportunity)
+                _need(signal_at == feedback.utc(body['signal_at']) == _time(opportunity['candle_closed_at'])
                       and entry['order_type'] == plan['order_plan']['ordertype']
                       and Decimal(str(entry['amount'])) == Decimal(plan['order_plan']['amount']),
                       'entry_signal')
@@ -273,8 +320,9 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         intent, settlement = map(json.loads, settled[0])
         # Root.reconcile binds a STRATEGY settlement to this exact closed database view.
         local = dict(body=body, phase='ORDER_RETURNED', order_id=original['order_id'])
-        settled_source = gate_digest(dict(snapshot_sha256=snapshot['snapshot_sha256'], local=local,
-                                          native=('ORDINARY_BOUND', original['order_id'])))
+        settled_source = (_portfolio_settlement_source(snapshot, event, local) if development else
+                          gate_digest(dict(snapshot_sha256=snapshot['snapshot_sha256'], local=local,
+                                           native=('ORDINARY_BOUND', original['order_id']))))
         _need(all(intent.get(k) == v for k,v in body.items()) and intent['scope'] == scope_key
               and settlement['source'] == 'ORIGINAL_NATIVE_ORDER_RECONCILIATION'
               and settlement['scope'] == scope_key and settlement['order_id'] == original['order_id']
@@ -304,15 +352,17 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
                 permit_sha256=permit_sha, permit_consumed_at=consumed_at, entry_order_at=feedback.stamp(order_at),
                 control_file_sha256=control_sha256, **payload)
     if originals is not None:
-        originals.update(staged=staged_raw.decode('utf-8'), wallet=wallet_raw.decode('utf-8'),
+        originals.update(staged=staged_raw.decode('utf-8'),
                          permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1],
                          worker_db_inode=list(before[2][:2]))
-        try:
-            refusals = _paper_peer_refusals(state, plan, body, order_at, wallet)
-        except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
-            refusals = dict(state='INCOMPLETE', reason=str(error)[:120])
-        if refusals is not None:
-            originals['peer_refusals'] = core.canonical(refusals).decode()
+        if not development:
+            originals['wallet'] = wallet_raw.decode('utf-8')
+            try:
+                refusals = _paper_peer_refusals(state, plan, body, order_at, wallet)
+            except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+                refusals = dict(state='INCOMPLETE', reason=str(error)[:120])
+            if refusals is not None:
+                originals['peer_refusals'] = core.canonical(refusals).decode()
         if record.get('paper_commission') is not None:
             try:
                 fees = _paper_fee_originals(root,record,execution,plan_sha256,event['pair'])
@@ -363,10 +413,8 @@ def _archive_read(path, run_id, package_sha256, plan_sha256, *,
     for name, pin in (('plan',plan_sha256), ('public_config',result['public_config_sha256']),
                       ('control',result['control_file_sha256']), ('permit',result['permit_sha256'])):
         _need(core.digest(originals[name].encode('utf-8')) == pin, 'archive_original')
-    plan, wallet, staged, permit, intent = (json.loads(originals[k]) for k in ('plan','wallet','staged','permit','intent'))
-    _need(wallet.pop('source_sha256') == core.digest(wallet) == plan['account_source_sha256']
-          and wallet['run_record_sha256'] == result['original_record_sha256']
-          and h(staged) == source['record']['paper_stage_sha256']
+    plan, staged, permit, intent = (json.loads(originals[k]) for k in ('plan','staged','permit','intent'))
+    _need(h(staged) == source['record']['paper_stage_sha256']
           and core.digest(json.loads(originals['control'])) == core.digest(source['control'])
           and core.digest(json.loads(originals['settlement'])) == core.digest(result['settlement']), 'archive_original')
     _need(core.digest(feedback.round_execution(result, source_raw)) == core.digest(result['round_execution'])
@@ -377,6 +425,15 @@ def _archive_read(path, run_id, package_sha256, plan_sha256, *,
           and permit['scope'] == intent['scope'] == encoded(result['account_scope'])
           and all(intent.get(k) == v for k,v in body.items())
           and body['position_plan'] == plan['position_plan'] and body['order_plan'] == plan['order_plan'], 'archive_intent')
+    if 'paper_development_request' in source['record']:
+        _verify_portfolio_plan(source['record'], json.loads(originals['public_config']), plan, body, permit)
+        local = dict(body=body, phase='ORDER_RETURNED', order_id=request['order_id'])
+        _need(result['settlement']['source_sha256'] == _portfolio_settlement_source(
+            source['snapshot'], result['event'], local), 'archive_portfolio_settlement')
+    else:
+        wallet = json.loads(originals['wallet'])
+        _need(wallet.pop('source_sha256') == core.digest(wallet) == plan['account_source_sha256']
+              and wallet['run_record_sha256'] == result['original_record_sha256'], 'archive_original')
     locator = dict(run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
                    source_sha256=source_digest, archive_sha256=actual)
     if engine_version != '2026.10':
