@@ -14,7 +14,7 @@ flowchart TB
     s3["③假说登记与去重"]
     s4["④粗筛<br/>宿主原生，只排名"]
     s5["⑤细筛：官方Freqtrade回测<br/>两档费用、前视与递归检查"]
-    s6["⑥最小额实盘取数<br/>开发验证通过即可<br/>不计经济资格"]
+    s6["⑥最小额取数资格<br/>开发验证通过即可<br/>真实成交在Hub，不计经济资格"]
     s7["⑦未见数据确认<br/>与经济资格"]
     s8["⑧入包选择与签包<br/>逐个成员判断"]
     ledger[("试验账<br/>全部尝试、失败与亏损<br/>只增不改")]
@@ -38,7 +38,7 @@ flowchart TB
   ledger -->|"去重，已淘汰的不重走"| s3
   subgraph R["谁做什么"]
     owner["明山<br/>定目标与授权"]
-    main["Main（Mini上的Codex）<br/>唯一施工、合入、现场采用"]
+    main["Main（Mini上的Codex）<br/>唯一现场施工、集成、采用"]
     gpt["GPT（云端）<br/>审查与研究"]
     audit["Claude·独立审计（云端）<br/>反方审计、写域内修复"]
     local["Mini上的Claude命令行<br/>代码审查、现场核证"]
