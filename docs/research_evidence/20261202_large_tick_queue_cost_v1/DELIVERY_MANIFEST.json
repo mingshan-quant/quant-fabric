@@ -1,0 +1,495 @@
+{
+  "schema": "public_research_evidence_delivery/v2",
+  "candidate": "LARGE_TICK_QUEUE_COST_V1",
+  "research_baseline": "f95c7c9070a2bc4f42f91b2775f2e844a043fb14",
+  "repository_directory": "docs/research_evidence/20261202_large_tick_queue_cost_v1/",
+  "transport": "UTF8_JSON_GZ_B64_TXT_76_COLS_DETERMINISTIC_GZIP_MTIME0_ORIGINAL_JSON_BYTES",
+  "not_a_trading_component": true,
+  "account_actual_fee": "UNKNOWN",
+  "actual_fills": 0,
+  "profit_proven": false,
+  "original_raw_json_count": 9,
+  "original_raw_json_total_bytes": 2383721,
+  "gzip_total_bytes": 107891,
+  "encoded_raw_total_bytes": 145767,
+  "payload_files": 45,
+  "payload_total_bytes": 265190,
+  "total_size_definition": "total_delivery_bytes includes all 45 payload files, this manifest, and the supplied verification receipt. Initial raw originals are preserved in encoded form; 21 future tool responses are included as full JSON.",
+  "sources": {
+    "binance_public_market_data": "https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures",
+    "paper": "https://arxiv.org/abs/2502.18625",
+    "paper_web_ref": "turn459416230view0",
+    "queue_tutorial": "https://hftbacktest.readthedocs.io/en/latest/tutorials/Probability%20Queue%20Models.html",
+    "queue_tutorial_web_ref": "turn144491699view2",
+    "fee_example": "https://www.binance.com/en/support/faq/detail/360033544231",
+    "fee_example_web_ref": "turn144491699view3",
+    "tradfi_notice": "https://www.binance.com/en-IN/support/announcement/detail/bdd7d1dc164844eeabcda225b709a9d1",
+    "tradfi_notice_web_ref": "turn237545472search3"
+  },
+  "public_raw_inputs": [
+    {
+      "original_filename": "coinm_btc_book_ticker_raw.json",
+      "original_bytes": 734,
+      "original_sha256": "07f3614d9fa68e32629ecaef783e15e6aa328322d328dc4dc1fd85e092f168a4",
+      "encoded_path": "raw/coinm_btc_book_ticker_raw.json.gz.b64.txt",
+      "gzip_bytes": 249,
+      "gzip_sha256": "954eae4e1e01afcb3c79d7b82a153776881ed9250bb47925f02c0b4379ec4e4c",
+      "encoded_bytes": 337,
+      "encoded_sha256": "930d1285888a156988c3cdeb8b85f8d3a09a35360af852e25e6902a53506892e",
+      "tool": "mcp__codex_apps__binance_get_futures_coin_symbol_order_book_ticker",
+      "arguments": {
+        "pair": "BTCUSD"
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "coinm_btc_syncread_raw.json",
+      "original_bytes": 735,
+      "original_sha256": "8b41862c31330290a6f3529e18ab4338a98e478b798d29d7bbef6fb8fa23ba79",
+      "encoded_path": "raw/coinm_btc_syncread_raw.json.gz.b64.txt",
+      "gzip_bytes": 250,
+      "gzip_sha256": "62728bd4e78fc79674b8903934fdb99b37b54def229ab3a4ed59414126b7651c",
+      "encoded_bytes": 341,
+      "encoded_sha256": "0bbc69ff8d69b6c9bf9601f0732b0ca0cdb3689ac71b42e379435eab712025bf",
+      "tool": "mcp__codex_apps__binance_get_futures_coin_symbol_order_book_ticker",
+      "arguments": {
+        "pair": "BTCUSD"
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "coinm_exchange_info_raw.json",
+      "original_bytes": 57602,
+      "original_sha256": "3810612163cb5176fb0c5890bfc4198f914baa84ff82cb2dc364c2da8d5b79c3",
+      "encoded_path": "raw/coinm_exchange_info_raw.json.gz.b64.txt",
+      "gzip_bytes": 2691,
+      "gzip_sha256": "c7369763fe34f4e11a8f860928bca38c7756162cb090e2f13872a4a685e0235f",
+      "encoded_bytes": 3636,
+      "encoded_sha256": "4f137cb24dc93fb8991907dbdfa6a1db89bff7d403c24bd76e87e948e81c193c",
+      "tool": "mcp__codex_apps__binance_get_futures_coin_exchange_information",
+      "arguments": {},
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "spot_btc_syncread_raw.json",
+      "original_bytes": 170,
+      "original_sha256": "a73e4ee41a88dbe52b6217a7ddb47f610a239ec6398a7589fa1c9a03cb8fa31b",
+      "encoded_path": "raw/spot_btc_syncread_raw.json.gz.b64.txt",
+      "gzip_bytes": 119,
+      "gzip_sha256": "66c7aab1b6a643c4548bef2a310a45295c03672c432f462b1fdca0fe6e0ad041",
+      "encoded_bytes": 163,
+      "encoded_sha256": "e01ceeb164aa145086d1913e9acdcbf14d2bf96ba32a63edd3d055eac836f251",
+      "tool": "mcp__codex_apps__binance_get_spot_symbol_order_book_ticker",
+      "arguments": {
+        "symbol": "BTCUSDT"
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "tlm_aggtrades_raw.json",
+      "original_bytes": 185638,
+      "original_sha256": "05ed1f44c6f048fe8c3620b2708e52d1e0ff6c833a182c53567d2b951b426a03",
+      "encoded_path": "raw/tlm_aggtrades_raw.json.gz.b64.txt",
+      "gzip_bytes": 21210,
+      "gzip_sha256": "8fea8407f21e153693733d4b845d1fd342ef18d03b6efb072b2b1b6abdd253b7",
+      "encoded_bytes": 28653,
+      "encoded_sha256": "7c7c2b1e89f40b148e4b83b11e5b24952c1a2ba75c4985aa222d11912035e04e",
+      "tool": "mcp__codex_apps__binance_get_futures_usds_compressed_aggregate_trades_list",
+      "arguments": {
+        "symbol": "TLMUSDT",
+        "limit": 1000
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "tlm_depth_raw.json",
+      "original_bytes": 2031,
+      "original_sha256": "8c2a6921f50ee0b880274a6b9136158da84d5b20bab345aa1b75f2d9aafbf113",
+      "encoded_path": "raw/tlm_depth_raw.json.gz.b64.txt",
+      "gzip_bytes": 431,
+      "gzip_sha256": "78aa863d50fce70d1a0d28e5985fde7029c7874358a32d441c2bccc8dd90f76e",
+      "encoded_bytes": 584,
+      "encoded_sha256": "07c7f05f87fc6c8e760467b79b83142461fce82f4ec3a62a54081eca1f5ff152",
+      "tool": "mcp__codex_apps__binance_get_futures_usds_order_book",
+      "arguments": {
+        "symbol": "TLMUSDT",
+        "limit": 20
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "tlm_followup_raw.json",
+      "original_bytes": 216,
+      "original_sha256": "60ef95e7f3ce8daa632e6c3fe67b4555dd2b78052bed0e9bffc1ac8365d24bb9",
+      "encoded_path": "raw/tlm_followup_raw.json.gz.b64.txt",
+      "gzip_bytes": 160,
+      "gzip_sha256": "38636d945da6a68e799d234cc30a5b9de4825738439ccb92e51bc02af42982ba",
+      "encoded_bytes": 219,
+      "encoded_sha256": "762cbc4a0462731b0df1a8dcb90b8a3fb2a747abcc0df10def216ab07290df75",
+      "tool": "mcp__codex_apps__binance_get_futures_usds_symbol_order_book_ticker",
+      "arguments": {
+        "symbol": "TLMUSDT"
+      },
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "usdsm_book_ticker_raw.json",
+      "original_bytes": 177809,
+      "original_sha256": "16f16fe410c77574133c769a81dd5b74b88391085a2287d87b7f8f62ef69004d",
+      "encoded_path": "raw/usdsm_book_ticker_raw.json.gz.b64.txt",
+      "gzip_bytes": 24631,
+      "gzip_sha256": "de8b347ad8d2fc393f6907735afe0e22f36c0fd491c3b07d753a61b73a73c84e",
+      "encoded_bytes": 33277,
+      "encoded_sha256": "4780dce2aa92f38940ba63e0a7554703191326423cb2dc3a181244f3af4efdd9",
+      "tool": "mcp__codex_apps__binance_get_futures_usds_symbol_order_book_ticker",
+      "arguments": {},
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    },
+    {
+      "original_filename": "usdsm_exchange_info_raw.json",
+      "original_bytes": 1958786,
+      "original_sha256": "7e2c81845760336eee07a97b6b9cf245cef04ac105c2ca29de55f6975989f47b",
+      "encoded_path": "raw/usdsm_exchange_info_raw.json.gz.b64.txt",
+      "gzip_bytes": 58150,
+      "gzip_sha256": "46be7558c94fc99b1443829bd248e682534fb8e94717bf112cff4dc94e82f10a",
+      "encoded_bytes": 78557,
+      "encoded_sha256": "a3b72c96f09261e37b107faabfbc7d140302811479498abd0d48ac946d59ed26",
+      "tool": "mcp__codex_apps__binance_get_futures_usds_exchange_information",
+      "arguments": {},
+      "retrieval_date_utc": "2026-12-02",
+      "local_receipt_time": "NOT_RECORDED",
+      "source_original_retained": true
+    }
+  ],
+  "files": [
+    {
+      "path": "FOCUSED_RESULT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/FOCUSED_RESULT.json",
+      "bytes": 3769,
+      "sha256": "169243a06d8b1ec8bdbb008ddcc1c081af27d09951b8bf0073c030e75c5bf834"
+    },
+    {
+      "path": "FREEZE.md",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/FREEZE.md",
+      "bytes": 2109,
+      "sha256": "fcb308b2d926a3f53f1a29d4bc90ec023e979d66caf0cdf6cca6f630315d8eda"
+    },
+    {
+      "path": "PUBLIC_FEASIBILITY_RESULT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/PUBLIC_FEASIBILITY_RESULT.json",
+      "bytes": 6102,
+      "sha256": "064faecedd96c871a833ac05a10e2f4eb02c2b03021e34d96eec4f0cfdd2e1d7"
+    },
+    {
+      "path": "README.md",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/README.md",
+      "bytes": 3996,
+      "sha256": "30df2060f8144b74cd05635d0335d2fc145efbfa00dad2e9abb754a2e9f0e79c"
+    },
+    {
+      "path": "RECEIPT_DRAFT.md",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/RECEIPT_DRAFT.md",
+      "bytes": 1255,
+      "sha256": "2147287a7e1ade5ed91fd7212feb5b9bccccfa701c00badc34f16f707620cd09"
+    },
+    {
+      "path": "TRADFI_NOTICE.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/TRADFI_NOTICE.json",
+      "bytes": 1562,
+      "sha256": "65421adab272e8c96e6f1ebb202be1e41b8986bbb1bf08f334074ea16126b6ef"
+    },
+    {
+      "path": "TREE_CHECK.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/TREE_CHECK.json",
+      "bytes": 954,
+      "sha256": "e0c9b110711d2b006fb3fb69ded3f730199d906ccdc5e7bb07079eff9fc4d8e3"
+    },
+    {
+      "path": "future5_20261202T101433Z/CAPTURE_INDEX.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/CAPTURE_INDEX.json",
+      "bytes": 1840,
+      "sha256": "8ab56fc4082751f784a4c55a4ebe4868a828563e0cd83e83cc1b86cb66ee2c2f"
+    },
+    {
+      "path": "future5_20261202T101433Z/EXPERIMENT_MANIFEST.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/EXPERIMENT_MANIFEST.json",
+      "bytes": 4906,
+      "sha256": "12cca6c48558c8351a923eb883ea76566de41f50fbb55fe5d45c557012f688c1"
+    },
+    {
+      "path": "future5_20261202T101433Z/PROTOCOL.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/PROTOCOL.json",
+      "bytes": 2912,
+      "sha256": "00b34a22253f5bb5b42015b75488fb73e762da880e07f24f06885fb74fa1fc10"
+    },
+    {
+      "path": "future5_20261202T101433Z/README.md",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/README.md",
+      "bytes": 2498,
+      "sha256": "cb0cf63a2b878802f63d9a60bc83a14a2314f6427edb47167ba6e7334ab12d52"
+    },
+    {
+      "path": "future5_20261202T101433Z/RESULT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/RESULT.json",
+      "bytes": 23167,
+      "sha256": "504bdbcec99c7d298a9e2b687484b626c21861da1f1e20583ddb32ba2da5be06"
+    },
+    {
+      "path": "future5_20261202T101433Z/analyze.py",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/analyze.py",
+      "bytes": 8749,
+      "sha256": "ac03227f6739b80bb1af1e38c3dfa7ca90dd851078855c8e6b4904f5d7bcb8d2"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_bookticker_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_bookticker_ATUSDT.json",
+      "bytes": 1141,
+      "sha256": "2917374274da58352648d29f24c1d418e7c2ed7b7ec1ae33248876db9e7540f0"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_bookticker_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_bookticker_GOATUSDT.json",
+      "bytes": 1151,
+      "sha256": "a3edc7f35f59fd35827359331d650bedec08b4be0862be26b05d8d657da18bc3"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_bookticker_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_bookticker_SPELLUSDT.json",
+      "bytes": 1170,
+      "sha256": "4f0167b31d54fc914a6d6d6ffddf64f74d2bcc49eeb1300f9870eefd9dadc801"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_depth20_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_depth20_ATUSDT.json",
+      "bytes": 4485,
+      "sha256": "27b6ba412d56ea4ec7da80420fb29acb9116655a6dafa9d79466ccfc983a431b"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_depth20_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_depth20_GOATUSDT.json",
+      "bytes": 4501,
+      "sha256": "c6e4b2867a34b48a9d86b863208cd8dff8aa89f9a4f5d5b65575f100a6240d39"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot0_depth20_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot0_depth20_SPELLUSDT.json",
+      "bytes": 4710,
+      "sha256": "4af5cf4e2297fd0ae68626aeb330207fbb299b3e19e5288c5e571f2526bcdf62"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot1_bookticker_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot1_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "9ca1036c27132096bebc53c002bae6b82147278894d18f51b30cda3f86db53a1"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot1_bookticker_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot1_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "c7c340fe2cc822b7ec83b04b315fbfdf38a2fc743e17033ab8436f66f7a46516"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot1_bookticker_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot1_bookticker_SPELLUSDT.json",
+      "bytes": 1170,
+      "sha256": "62a4c9479abd18eb880e52d48164c0172d35156ca716eb0e006d4f2d5b3ef936"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot2_bookticker_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot2_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "ccd16f988fb57b4d6fc87b9d8e0a5507e7378620a71003d56376324f2054352f"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot2_bookticker_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot2_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "cea67977b95c2e986bb4f7fb66dc676cc4e88cbe155c8825f444058a863fde6a"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot2_bookticker_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot2_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "46cfddeee376c2ff8e441f0b067bd85114701d30d73dfaea184b75b840842281"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot3_bookticker_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot3_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "0bd22a53b2890b5031bc8e0f64105d2320af1d55c030b593791ef76d7ca9ec23"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot3_bookticker_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot3_bookticker_GOATUSDT.json",
+      "bytes": 1151,
+      "sha256": "4bf3e3f829c1eb977cd3d8f422d5f0cd6d15f969ef146d6bfc26d58f96c49ca6"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot3_bookticker_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot3_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "7d2c4682e5008b03475e71550af2a436ee702fb3992bc2f190bff3eca83a09fc"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_bookticker_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_bookticker_ATUSDT.json",
+      "bytes": 1139,
+      "sha256": "8841aac909230d54514d502fa6358eb4e0c414b04d150df722d6858accc1227f"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_bookticker_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "e748fa6cf78497e4e9390f85134d26f3be255fe4a8d7a658941bb3c5aa5b9b42"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_bookticker_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "f3ee9dba9357c09ab91b61606e09dcf28009801463e339c3a5536871e311f2d2"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_depth20_ATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_depth20_ATUSDT.json",
+      "bytes": 4481,
+      "sha256": "75802d15bd9e8e4e79064ba8bb6ab1777d4ce10541f2733b18fc1a0de3aec0fc"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_depth20_GOATUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_depth20_GOATUSDT.json",
+      "bytes": 4503,
+      "sha256": "aac6315b0770961fcb7dc6c4625bec7ca07f72bbe45b397d0affe904596e70ec"
+    },
+    {
+      "path": "future5_20261202T101433Z/raw/slot4_depth20_SPELLUSDT.json",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/future5_20261202T101433Z/raw/slot4_depth20_SPELLUSDT.json",
+      "bytes": 4708,
+      "sha256": "32eeed08e7e797fd326b5f6bfcdc4a69351610f835fd12e4327c8f1821c079e6"
+    },
+    {
+      "path": "raw/coinm_btc_book_ticker_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/coinm_btc_book_ticker_raw.json.gz.b64.txt",
+      "bytes": 337,
+      "sha256": "930d1285888a156988c3cdeb8b85f8d3a09a35360af852e25e6902a53506892e"
+    },
+    {
+      "path": "raw/coinm_btc_syncread_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/coinm_btc_syncread_raw.json.gz.b64.txt",
+      "bytes": 341,
+      "sha256": "0bbc69ff8d69b6c9bf9601f0732b0ca0cdb3689ac71b42e379435eab712025bf"
+    },
+    {
+      "path": "raw/coinm_exchange_info_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/coinm_exchange_info_raw.json.gz.b64.txt",
+      "bytes": 3636,
+      "sha256": "4f137cb24dc93fb8991907dbdfa6a1db89bff7d403c24bd76e87e948e81c193c"
+    },
+    {
+      "path": "raw/spot_btc_syncread_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/spot_btc_syncread_raw.json.gz.b64.txt",
+      "bytes": 163,
+      "sha256": "e01ceeb164aa145086d1913e9acdcbf14d2bf96ba32a63edd3d055eac836f251"
+    },
+    {
+      "path": "raw/tlm_aggtrades_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/tlm_aggtrades_raw.json.gz.b64.txt",
+      "bytes": 28653,
+      "sha256": "7c7c2b1e89f40b148e4b83b11e5b24952c1a2ba75c4985aa222d11912035e04e"
+    },
+    {
+      "path": "raw/tlm_depth_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/tlm_depth_raw.json.gz.b64.txt",
+      "bytes": 584,
+      "sha256": "07c7f05f87fc6c8e760467b79b83142461fce82f4ec3a62a54081eca1f5ff152"
+    },
+    {
+      "path": "raw/tlm_followup_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/tlm_followup_raw.json.gz.b64.txt",
+      "bytes": 219,
+      "sha256": "762cbc4a0462731b0df1a8dcb90b8a3fb2a747abcc0df10def216ab07290df75"
+    },
+    {
+      "path": "raw/usdsm_book_ticker_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/usdsm_book_ticker_raw.json.gz.b64.txt",
+      "bytes": 33277,
+      "sha256": "4780dce2aa92f38940ba63e0a7554703191326423cb2dc3a181244f3af4efdd9"
+    },
+    {
+      "path": "raw/usdsm_exchange_info_raw.json.gz.b64.txt",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/raw/usdsm_exchange_info_raw.json.gz.b64.txt",
+      "bytes": 78557,
+      "sha256": "a3b72c96f09261e37b107faabfbc7d140302811479498abd0d48ac946d59ed26"
+    },
+    {
+      "path": "replay.py",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/replay.py",
+      "bytes": 4236,
+      "sha256": "fe3ae4842425423c6f7b7c4b45c7f556e812dd0ea8a7eca7f59ff572f69e6efd"
+    },
+    {
+      "path": "run_public_feasibility.py",
+      "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/run_public_feasibility.py",
+      "bytes": 6666,
+      "sha256": "09fe9ced618c77347a81eec83eb1d1b875b47b7e1a2f6b0bbadcc2f8d8c1e27d"
+    }
+  ],
+  "verification_receipt": {
+    "path": "REPLAY_CHECK.json",
+    "repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/REPLAY_CHECK.json",
+    "bytes": 4490,
+    "sha256": "5105b6c56bd7e1900391f7d430bca6af26cd129737f8c56d15af30d9eb5cd84d"
+  },
+  "manifest_path": "DELIVERY_MANIFEST.json",
+  "manifest_repository_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/DELIVERY_MANIFEST.json",
+  "complete_package_file_count": 47,
+  "manifest_bytes": 24244,
+  "total_delivery_bytes": 293924,
+  "previous_packaging_manifest_sha256": "2bf867cf9bda868e263d7e5888b0c0d59545191612a3cbaf9b52e2fe94bc0b40",
+  "appended_experiments": [
+    {
+      "directory": "future5_20261202T101433Z",
+      "analyzer_path": "future5_20261202T101433Z/analyze.py",
+      "manifest_path": "future5_20261202T101433Z/EXPERIMENT_MANIFEST.json",
+      "protocol_sha256": "00b34a22253f5bb5b42015b75488fb73e762da880e07f24f06885fb74fa1fc10",
+      "result_sha256": "504bdbcec99c7d298a9e2b687484b626c21861da1f1e20583ddb32ba2da5be06",
+      "public_requests": 21,
+      "scope": "FINITE_SAMPLES_ONLY_NOT_LIVENESS_ECONOMIC_OR_LIVE_ENTRY_GATE"
+    }
+  ],
+  "initial_analysis_and_results_unchanged": {
+    "run_public_feasibility.py": "09fe9ced618c77347a81eec83eb1d1b875b47b7e1a2f6b0bbadcc2f8d8c1e27d",
+    "PUBLIC_FEASIBILITY_RESULT.json": "064faecedd96c871a833ac05a10e2f4eb02c2b03021e34d96eec4f0cfdd2e1d7",
+    "FOCUSED_RESULT.json": "169243a06d8b1ec8bdbb008ddcc1c081af27d09951b8bf0073c030e75c5bf834",
+    "FREEZE.md": "fcb308b2d926a3f53f1a29d4bc90ec023e979d66caf0cdf6cca6f630315d8eda"
+  },
+  "repository_file_policy": {
+    "source": "governance/git-file-policy.json",
+    "ref": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+    "allowed_extensions_used": [
+      ".py",
+      ".json",
+      ".md",
+      ".txt"
+    ],
+    "max_file_bytes": 262144,
+    "max_changed_files": 80,
+    "max_changed_bytes": 2097152
+  },
+  "delivery_frozen_at_utc": "2026-12-02T10:22:24.342829+00:00"
+}

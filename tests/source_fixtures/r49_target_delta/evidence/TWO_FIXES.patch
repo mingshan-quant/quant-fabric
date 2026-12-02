@@ -1,0 +1,35 @@
+--- revision0/target_delta_prototype.py
++++ revision1/target_delta_prototype.py
+@@ -146,12 +146,12 @@
+             remaining += rest
+     if risk_exit:
+         wanted = Decimal(0)
++    elif risk_epoch_seen < risk_epoch:
++        # Neither a new revision nor alpha expiry cancels an existing risk stop.
++        wanted = Decimal(0)
+     elif not target_valid:
+         # Expiry stops execution of the old alpha target; native risk still runs.
+         wanted = holding
+-    elif risk_epoch_seen < risk_epoch:
+-        # A new target revision alone cannot revive a decision stopped by risk.
+-        wanted = Decimal(0)
+     stage_target = Decimal(0) if holding * wanted < 0 else wanted
+     desired = stage_target - holding
+     out.update(effective_target=str(wanted),stage_target=str(stage_target),
+@@ -178,8 +178,16 @@
+         return dict(out, action='NEW_RISK_BLOCKED')
+     lots = [row for row in filters if row['filterType'] in ('LOT_SIZE','MARKET_LOT_SIZE')]
+     ceiling = min(dec(row['maxQty']) for row in lots)
++    for row in filters:
++        if row['filterType'] == 'NOTIONAL' and 'maxNotional' in row:
++            maximum = dec(row['maxNotional'])
++            if maximum <= 0:
++                raise ValueError('notional_maximum')
++            ceiling = min(ceiling, maximum / price)
+     if abs(quantity) > ceiling:
+         quantity = (ceiling / step).to_integral_value(rounding=ROUND_DOWN) * step * (1 if quantity > 0 else -1)
++    if quantity == 0:
++        return dict(out, action='DUST', residual=str(desired))
+     if not reducing and abs(quantity) < dec(minimum_entry):
+         return dict(out, action='BELOW_ENTRY_MINIMUM', residual=str(desired))
+     if any(abs(quantity) < dec(row['minQty']) for row in lots):

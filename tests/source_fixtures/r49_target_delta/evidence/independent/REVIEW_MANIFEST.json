@@ -1,0 +1,14 @@
+{
+  "candidate_sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+  "verdict": "GO_OFFLINE_PLANNER_ONLY",
+  "artifacts_sha256": {
+    "INDEPENDENT_FREEZE.md": "9a7e73672d77efa37ea41007ed98ef8c0831d4147ddb28cbf2e89d817643ece6",
+    "independent_probe.py": "ba9fff3b7fd2afc48dc3021ac5d9c629d4621aea2d69279ee9b0ee1771371acc",
+    "INDEPENDENT_RESULT.json": "af9826ffd65f04fd3dd38f8e5800bb47926cad9cac37af0230386ddbd894cea0",
+    "REVIEW_FINDINGS.md": "eea287e8b111e93a6158b8694a6e0ff68610816cc9a40e147b14391fb320eac5",
+    "RECHECK_FREEZE.md": "e460fed93db6636393f061dc7036c4f6fc846912605fbf141ae94e14fd293def",
+    "recheck_two_fixes.py": "d0d97cd55ada96b741fa080ac7bb3bc0dca48889cd36b9b9f0ecaf67f85f6af5",
+    "RECHECK_RESULT.json": "82b1243e97f65b6d0c16c7f59bc84622cf3123b46ef9adc07bfead8e816b48b1",
+    "FINAL_REVIEW.md": "2b2e569b163a08d872e27645b944189a9a6e278ce4c53099fc1d42af8e66b111"
+  }
+}

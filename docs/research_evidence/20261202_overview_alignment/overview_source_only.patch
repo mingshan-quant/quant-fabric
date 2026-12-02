@@ -1,0 +1,17 @@
+--- a/docs/overview.md
++++ b/docs/overview.md
+@@ -9,10 +9,10 @@
+     direction TB
+     data["①数据：全市场点时K线<br/>资金费、标记价"] --> gen["②出题：机制×市场×周期<br/>×参数，去重登记"]
+     gen --> coarse["③粗筛：整块批量<br/>便宜的先验"]
+-    coarse --> fine["④细测：完整回放<br/>防偷看未来、留出窗"]
+-    fine --> frozen["⑤冻结候选<br/>留出双费净正<br/>前视、递归通过"]
+-    frozen --> sign["⑦签名策略包<br/>首次即最小额实盘"]
+-    frozen -.-> paper["⑥同包模拟盘<br/>与实盘并行，只管加码"]
++    coarse --> fine["④开发窗回放<br/>前视、递归检查"]
++    fine --> frozen["⑤冻结候选<br/>开发窗双费及资金费后净正<br/>前视、递归通过"]
++    frozen --> sign["⑦签名策略包<br/>最小额实盘取数<br/>不加码、不计经济资格"]
++    frozen -.-> paper["⑥留出确认、同包模拟盘<br/>与最小额取数并行<br/>经济晋级、加码另验"]
+     paper -.-> fwd["前向对照<br/>挑战者与在役同窗比较"]
+     ledger[("Mini原账<br/>全部尝试、失败与重开条件")]
+     coarse --> ledger

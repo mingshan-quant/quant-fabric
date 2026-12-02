@@ -1,0 +1,37 @@
+{
+  "schema": "public_market_response_capture/v1",
+  "experiment_id": "future5_20261202T101433Z",
+  "slot": 0,
+  "planned_slot_utc": "2026-12-02T10:14:38.121Z",
+  "request_started_ms": 1796206486609,
+  "request_started_utc": "2026-12-02T10:14:46.609Z",
+  "received_ms": 1796206486775,
+  "tool": "mcp__codex_apps__binance_get_futures_usds_symbol_order_book_ticker",
+  "arguments": {
+    "symbol": "ATUSDT"
+  },
+  "kind": "bookticker",
+  "symbol": "ATUSDT",
+  "raw_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"result\":{\"symbol\":\"ATUSDT\",\"bidPrice\":\"0.0546000\",\"bidQty\":\"20441\",\"askPrice\":\"0.0547000\",\"askQty\":\"9368\",\"time\":1796206486595,\"lastUpdateId\":12305940964396}}"
+      }
+    ],
+    "structuredContent": {
+      "result": {
+        "symbol": "ATUSDT",
+        "bidPrice": "0.0546000",
+        "bidQty": "20441",
+        "askPrice": "0.0547000",
+        "askQty": "9368",
+        "time": 1796206486595,
+        "lastUpdateId": 12305940964396
+      }
+    },
+    "isError": false
+  },
+  "received_utc": "2026-12-02T10:14:46.775Z",
+  "path": "raw/slot0_bookticker_ATUSDT.json"
+}

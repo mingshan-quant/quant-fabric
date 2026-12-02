@@ -1,0 +1,60 @@
+{
+  "schema": "large_tick_queue_future_five_slot_protocol/v1",
+  "experiment_id": "future5_20261202T101433Z",
+  "parent_hypothesis": "LARGE_TICK_QUEUE_COST_V1",
+  "state": "FROZEN_BEFORE_FIRST_FUTURE_MARKET_REQUEST",
+  "frozen_at_utc": "2026-12-02T10:14:33.121Z",
+  "clock_reference_observed_utc": "2026-12-02T10:13:37Z",
+  "symbols": [
+    "ATUSDT",
+    "SPELLUSDT",
+    "GOATUSDT"
+  ],
+  "planned_first_slot_ms": 1796206478121,
+  "planned_first_slot_utc": "2026-12-02T10:14:38.121Z",
+  "slot_count": 5,
+  "planned_interval_seconds": 30,
+  "planned_market_request_budget": 21,
+  "schedule": "3 bookTicker requests concurrently each slot; 3 depth limit20 concurrently at slots 0 and 4; all 6 concurrent within first and final slot",
+  "retry_policy": "NO_AUTOMATIC_RETRY_ALL_FAILURES_PRESERVED",
+  "maximum_single_wait_seconds": 30,
+  "freshness_max_ms": 5000,
+  "freshness_clock": "local tool response received UTC milliseconds minus exchange quote.time; negative age is CLOCK_UNKNOWN, not clamped",
+  "quote_validity": "symbol exact, finite positive bid/ask/quantities, ask>bid; missing or crossed data is UNKNOWN not zero",
+  "spread_bps": "(ask-bid)/((ask+bid)/2)*10000",
+  "thresholds_bps": [
+    8,
+    14
+  ],
+  "threshold_meaning": "2bps maker and 5bps taker, doubled commission sensitivity only; actual account fees UNKNOWN; 14bps is NOT a profitable-spread threshold",
+  "top_notional_usdt": "min(bid*bidQty,ask*askQty)",
+  "top_notional_comparison_usdt": 100,
+  "falsifiers": [
+    "Any fresh valid slot with spread<=8bps refutes only the per-symbol assertion that ALL five sampled fresh spreads exceed8bps.",
+    "Any fresh valid slot with min top notional<100USDT refutes only ALL-sampled top100 adequacy.",
+    "Any quote age>5000ms refutes the slot's 5-second-freshness property; a missing quote or clock skew is a data gap, not an economic failure.",
+    "Timestamp regression, reused update ID with earlier timestamp, or incorrect symbol is retained as data-quality evidence.",
+    "Only ALL5 valid fresh samples above8bps and at least100USDT on both top levels supports the strictly finite sampled-persistence property; no inference between slots."
+  ],
+  "measurements": [
+    "per-slot request/receipt/exchange timestamps",
+    "actual adjacent slot start intervals",
+    "spread at each sample",
+    "fresh quote sample counts",
+    "top notional changes",
+    "first/final displayed20-level depth"
+  ],
+  "claims_excluded": [
+    "maker fills",
+    "queue position",
+    "continuous time persistence",
+    "profit",
+    "economic qualification",
+    "initial live qualification",
+    "30 minute collection completion",
+    "L2 completion"
+  ],
+  "execution_boundary": "READ_ONLY_PUBLIC_DATA_NO_KEYS_NO_TRADES_NO_PAID_DATA_NO_BACKGROUND_SCHEDULE",
+  "prior_results_policy": "APPEND_ONLY_SEPARATE_EXPERIMENT_DO_NOT_MODIFY_INITIAL_RESULTS_OR_FAILURES",
+  "full_raw_response_retention": true
+}

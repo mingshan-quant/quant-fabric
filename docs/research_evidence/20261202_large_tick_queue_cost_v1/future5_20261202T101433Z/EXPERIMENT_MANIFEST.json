@@ -1,0 +1,145 @@
+{
+  "schema": "future_five_quote_evidence_manifest/v1",
+  "experiment_id": "future5_20261202T101433Z",
+  "frozen_protocol_sha256": "00b34a22253f5bb5b42015b75488fb73e762da880e07f24f06885fb74fa1fc10",
+  "complete_raw_response_count": 21,
+  "market_requests": 21,
+  "economic_or_liveness_gate": false,
+  "hundred_usdt_is_live_gate": false,
+  "official_time_semantics_source": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+  "official_time_semantics_ref": "turn435947029view0",
+  "replay_command": "python analyze.py --check",
+  "files": [
+    {
+      "path": "CAPTURE_INDEX.json",
+      "bytes": 1840,
+      "sha256": "8ab56fc4082751f784a4c55a4ebe4868a828563e0cd83e83cc1b86cb66ee2c2f"
+    },
+    {
+      "path": "PROTOCOL.json",
+      "bytes": 2912,
+      "sha256": "00b34a22253f5bb5b42015b75488fb73e762da880e07f24f06885fb74fa1fc10"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2498,
+      "sha256": "cb0cf63a2b878802f63d9a60bc83a14a2314f6427edb47167ba6e7334ab12d52"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 23167,
+      "sha256": "504bdbcec99c7d298a9e2b687484b626c21861da1f1e20583ddb32ba2da5be06"
+    },
+    {
+      "path": "analyze.py",
+      "bytes": 8749,
+      "sha256": "ac03227f6739b80bb1af1e38c3dfa7ca90dd851078855c8e6b4904f5d7bcb8d2"
+    },
+    {
+      "path": "raw/slot0_bookticker_ATUSDT.json",
+      "bytes": 1141,
+      "sha256": "2917374274da58352648d29f24c1d418e7c2ed7b7ec1ae33248876db9e7540f0"
+    },
+    {
+      "path": "raw/slot0_bookticker_GOATUSDT.json",
+      "bytes": 1151,
+      "sha256": "a3edc7f35f59fd35827359331d650bedec08b4be0862be26b05d8d657da18bc3"
+    },
+    {
+      "path": "raw/slot0_bookticker_SPELLUSDT.json",
+      "bytes": 1170,
+      "sha256": "4f0167b31d54fc914a6d6d6ffddf64f74d2bcc49eeb1300f9870eefd9dadc801"
+    },
+    {
+      "path": "raw/slot0_depth20_ATUSDT.json",
+      "bytes": 4485,
+      "sha256": "27b6ba412d56ea4ec7da80420fb29acb9116655a6dafa9d79466ccfc983a431b"
+    },
+    {
+      "path": "raw/slot0_depth20_GOATUSDT.json",
+      "bytes": 4501,
+      "sha256": "c6e4b2867a34b48a9d86b863208cd8dff8aa89f9a4f5d5b65575f100a6240d39"
+    },
+    {
+      "path": "raw/slot0_depth20_SPELLUSDT.json",
+      "bytes": 4710,
+      "sha256": "4af5cf4e2297fd0ae68626aeb330207fbb299b3e19e5288c5e571f2526bcdf62"
+    },
+    {
+      "path": "raw/slot1_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "9ca1036c27132096bebc53c002bae6b82147278894d18f51b30cda3f86db53a1"
+    },
+    {
+      "path": "raw/slot1_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "c7c340fe2cc822b7ec83b04b315fbfdf38a2fc743e17033ab8436f66f7a46516"
+    },
+    {
+      "path": "raw/slot1_bookticker_SPELLUSDT.json",
+      "bytes": 1170,
+      "sha256": "62a4c9479abd18eb880e52d48164c0172d35156ca716eb0e006d4f2d5b3ef936"
+    },
+    {
+      "path": "raw/slot2_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "ccd16f988fb57b4d6fc87b9d8e0a5507e7378620a71003d56376324f2054352f"
+    },
+    {
+      "path": "raw/slot2_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "cea67977b95c2e986bb4f7fb66dc676cc4e88cbe155c8825f444058a863fde6a"
+    },
+    {
+      "path": "raw/slot2_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "46cfddeee376c2ff8e441f0b067bd85114701d30d73dfaea184b75b840842281"
+    },
+    {
+      "path": "raw/slot3_bookticker_ATUSDT.json",
+      "bytes": 1143,
+      "sha256": "0bd22a53b2890b5031bc8e0f64105d2320af1d55c030b593791ef76d7ca9ec23"
+    },
+    {
+      "path": "raw/slot3_bookticker_GOATUSDT.json",
+      "bytes": 1151,
+      "sha256": "4bf3e3f829c1eb977cd3d8f422d5f0cd6d15f969ef146d6bfc26d58f96c49ca6"
+    },
+    {
+      "path": "raw/slot3_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "7d2c4682e5008b03475e71550af2a436ee702fb3992bc2f190bff3eca83a09fc"
+    },
+    {
+      "path": "raw/slot4_bookticker_ATUSDT.json",
+      "bytes": 1139,
+      "sha256": "8841aac909230d54514d502fa6358eb4e0c414b04d150df722d6858accc1227f"
+    },
+    {
+      "path": "raw/slot4_bookticker_GOATUSDT.json",
+      "bytes": 1153,
+      "sha256": "e748fa6cf78497e4e9390f85134d26f3be255fe4a8d7a658941bb3c5aa5b9b42"
+    },
+    {
+      "path": "raw/slot4_bookticker_SPELLUSDT.json",
+      "bytes": 1168,
+      "sha256": "f3ee9dba9357c09ab91b61606e09dcf28009801463e339c3a5536871e311f2d2"
+    },
+    {
+      "path": "raw/slot4_depth20_ATUSDT.json",
+      "bytes": 4481,
+      "sha256": "75802d15bd9e8e4e79064ba8bb6ab1777d4ce10541f2733b18fc1a0de3aec0fc"
+    },
+    {
+      "path": "raw/slot4_depth20_GOATUSDT.json",
+      "bytes": 4503,
+      "sha256": "aac6315b0770961fcb7dc6c4625bec7ca07f72bbe45b397d0affe904596e70ec"
+    },
+    {
+      "path": "raw/slot4_depth20_SPELLUSDT.json",
+      "bytes": 4708,
+      "sha256": "32eeed08e7e797fd326b5f6bfcdc4a69351610f835fd12e4327c8f1821c079e6"
+    }
+  ],
+  "payload_bytes": 83868
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "public_market_response_capture/v1",
+  "experiment_id": "future5_20261202T101433Z",
+  "slot": 4,
+  "planned_slot_utc": "2026-12-02T10:16:38.121Z",
+  "request_started_ms": 1796206598122,
+  "request_started_utc": "2026-12-02T10:16:38.122Z",
+  "received_ms": 1796206598424,
+  "tool": "mcp__codex_apps__binance_get_futures_usds_symbol_order_book_ticker",
+  "arguments": {
+    "symbol": "GOATUSDT"
+  },
+  "kind": "bookticker",
+  "symbol": "GOATUSDT",
+  "raw_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"result\":{\"symbol\":\"GOATUSDT\",\"bidPrice\":\"0.0116800\",\"bidQty\":\"65496\",\"askPrice\":\"0.0116900\",\"askQty\":\"10821\",\"time\":1796206597683,\"lastUpdateId\":12305953902911}}"
+      }
+    ],
+    "structuredContent": {
+      "result": {
+        "symbol": "GOATUSDT",
+        "bidPrice": "0.0116800",
+        "bidQty": "65496",
+        "askPrice": "0.0116900",
+        "askQty": "10821",
+        "time": 1796206597683,
+        "lastUpdateId": 12305953902911
+      }
+    },
+    "isError": false
+  },
+  "received_utc": "2026-12-02T10:16:38.424Z",
+  "path": "raw/slot4_bookticker_GOATUSDT.json"
+}

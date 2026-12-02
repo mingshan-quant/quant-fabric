@@ -1,0 +1,109 @@
+{
+  "schema": "large_tick_queue_feasibility/v1",
+  "hypothesis": "LARGE_TICK_QUEUE_COST_V1",
+  "state": "UNREGISTERED_PUBLIC_FEASIBILITY_ONLY",
+  "registration_required": "MAIN_ORIGINAL_GENERATOR_CHECK_TOTAL_FAILURE_LEDGER_AND_REOPEN_CONDITIONS_FIRST",
+  "research_baseline": "f95c7c9070a2bc4f42f91b2775f2e844a043fb14",
+  "quote_time_utc": "2026-12-02T09:45:58.706000+00:00",
+  "counts": {
+    "all_returned_quotes": 819,
+    "valid_trading_usdt_by_contract_type": {
+      "TRADIFI_PERPETUAL": 247,
+      "PERPETUAL": 522
+    },
+    "unmatched_exchangeinfo": [],
+    "perpetual_spread_over_8bps_before_freshness": 110,
+    "fresh_top100_perpetuals": 187,
+    "fresh_top100_above_doubled_maker_maker_fees": 63,
+    "fresh_top100_above_doubled_maker_taker_fees": 7
+  },
+  "fee_scenario": {
+    "account_actual_fee": "UNKNOWN",
+    "maker_bps": 2.0,
+    "taker_bps": 5.0,
+    "commission_multiplier": 2,
+    "maker_maker_roundtrip_floor_bps": 8.0,
+    "maker_taker_roundtrip_floor_bps": 14.0,
+    "exclusions": [
+      "ADVERSE_SELECTION",
+      "SLIPPAGE",
+      "FUNDING",
+      "UNFILLED",
+      "INVENTORY_RISK"
+    ]
+  },
+  "fresh_wide_examples": [
+    {
+      "symbol": "ATUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 18.399264029438076,
+      "quote_age_relative_to_latest_ms": 214,
+      "min_top_notional_usdt": 760.24
+    },
+    {
+      "symbol": "SPELLUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 17.25625539258023,
+      "quote_age_relative_to_latest_ms": 2793,
+      "min_top_notional_usdt": 548.3722895999999
+    },
+    {
+      "symbol": "GOATUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 17.123287671233665,
+      "quote_age_relative_to_latest_ms": 451,
+      "min_top_notional_usdt": 334.59057
+    },
+    {
+      "symbol": "HUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.738393515107532,
+      "quote_age_relative_to_latest_ms": 459,
+      "min_top_notional_usdt": 288.94166
+    },
+    {
+      "symbol": "ARKMUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.27551748750735,
+      "quote_age_relative_to_latest_ms": 1365,
+      "min_top_notional_usdt": 1224.65
+    },
+    {
+      "symbol": "APEUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.154281670205645,
+      "quote_age_relative_to_latest_ms": 566,
+      "min_top_notional_usdt": 1971.4343999999999
+    },
+    {
+      "symbol": "DOSUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.074595355383936,
+      "quote_age_relative_to_latest_ms": 38,
+      "min_top_notional_usdt": 1621.9332
+    }
+  ],
+  "tlm_first_snapshot": {
+    "exchange_time_ms": 1796204751853,
+    "exchange_time_utc": "2026-12-02T09:45:51.853000+00:00",
+    "spread_bps": 21.64502164502217,
+    "quote_age_relative_to_latest_ms": 6853,
+    "passes_5000ms_age_filter": false
+  },
+  "tlm_later_probe": {
+    "depth_exchange_time": "2026-12-02T09:46:43.055000+00:00",
+    "spread_bps": 10.81665765278529,
+    "minimum_5usdt_buy_quantity": "5412",
+    "displayed_bid_ahead_divided_by_min_order": 89.56892091648189,
+    "aggtrade_rows": 1000,
+    "trade_duration_seconds": 8956.473,
+    "trade_notional_usdt": 151341.368373,
+    "aggtrade_json_bytes_per_observed_day_linear_estimate": 1790785.6362655256,
+    "l2_update_volume": "UNKNOWN_REQUIRES_L2_SAMPLE",
+    "fill_probability": "UNKNOWN_NO_CONTINUOUS_DEPTH_OR_ACTUAL_ORDER_RECEIPTS"
+  },
+  "real_fills_observed": 0,
+  "profit_proven": false,
+  "economic_or_live_qualification": false,
+  "mandatory_interpretation": "14bps is a doubled maker+taker fee comparison only, not a profitable spread threshold. A maker buy at bid followed by a taker sale at the same bid earns zero gross price PnL. Displayed quantity is not the actual queue position of an order."
+}

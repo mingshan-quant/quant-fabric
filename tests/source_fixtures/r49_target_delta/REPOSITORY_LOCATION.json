@@ -1,0 +1,73 @@
+{
+  "observed_at_utc": "2026-12-02T10:10:15Z",
+  "repository": "aba415319ming/quant-fabric",
+  "head": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+  "recursive_tree_truncated": false,
+  "suggested_directory": "tests/source_fixtures/r49_target_delta/",
+  "suggested_prefix_present": false,
+  "existing_fixture_directories": [
+    "tests/source_fixtures/r41",
+    "tests/source_fixtures/r44_stopped098",
+    "tests/source_fixtures/r44_stopped098/executor",
+    "tests/source_fixtures/r44_stopped098/producer"
+  ],
+  "policy_path": "governance/git-file-policy.json",
+  "policy_blob": "7288d7c1ea1f55e0d256650d3b42f57e865bc389",
+  "policy": {
+    "schema": "qf.git-file-policy.v1",
+    "state": "ACTIVE",
+    "source": "Git SOP S11/S28/S29 and current Owner authorization",
+    "consumer": "repository-budget/changed-files",
+    "allowed_roots": [
+      ".github",
+      "runtime",
+      "tools",
+      "tests",
+      "docs",
+      "fixtures",
+      "schemas",
+      "deploy",
+      "governance",
+      "producer",
+      "executor",
+      "core",
+      "adapters"
+    ],
+    "allowed_root_files": [
+      "SOP.md",
+      "README.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "ROLES_SCOREBOARD.md",
+      "PIPELINE.md",
+      ".gitignore",
+      ".env.example"
+    ],
+    "extensions": [
+      ".py",
+      ".ps1",
+      ".sh",
+      ".js",
+      ".mjs",
+      ".ts",
+      ".json",
+      ".md",
+      ".yml",
+      ".yaml",
+      ".toml",
+      ".lock",
+      ".service",
+      ".txt",
+      ".diff",
+      ".patch"
+    ],
+    "max_file_bytes": 262144,
+    "max_changed_files": 80,
+    "max_changed_bytes": 2097152,
+    "max_root_navigation": 12,
+    "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
+    "semantic_source_state_consumer": "Review follows ROLES; the local budget check does not prove business adoption.",
+    "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits."
+  },
+  "scope": "Read-only Git location observation; not a live deployment or Main ownership claim"
+}

@@ -1,0 +1,20 @@
+{
+  "status": "PROPOSED_NOT_APPLIED",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1647,
+      "sha256": "b0063ffc2738f358ca3808c312221f2e806f08abde2f18b32799c705e924d9f3"
+    },
+    {
+      "path": "original.json",
+      "bytes": 1397,
+      "sha256": "fe6379a94aa232ab28f131cb5a1d3ee22852029d299bfee34e50fab3e0672ea2"
+    },
+    {
+      "path": "proposed.md",
+      "bytes": 721,
+      "sha256": "798f8dde61ad7281a49e2cad263f9dd335ee95260fc90a568ff9f41b2e81e08c"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "future5_capture_index/v1",
+  "experiment_id": "future5_20261202T101433Z",
+  "slots": [
+    {
+      "slot": 0,
+      "target_ms": 1796206478121,
+      "started_ms": 1796206486609,
+      "completed_ms": 1796206492497,
+      "requests": 6
+    },
+    {
+      "slot": 1,
+      "target_ms": 1796206508121,
+      "started_ms": 1796206508122,
+      "completed_ms": 1796206510994,
+      "requests": 3
+    },
+    {
+      "slot": 2,
+      "target_ms": 1796206538121,
+      "started_ms": 1796206538123,
+      "completed_ms": 1796206540934,
+      "requests": 3
+    },
+    {
+      "slot": 3,
+      "target_ms": 1796206568121,
+      "started_ms": 1796206568122,
+      "completed_ms": 1796206570895,
+      "requests": 3
+    },
+    {
+      "slot": 4,
+      "target_ms": 1796206598121,
+      "started_ms": 1796206598122,
+      "completed_ms": 1796206603430,
+      "requests": 6
+    }
+  ],
+  "market_requests": 21,
+  "raw_files": [
+    "raw/slot0_bookticker_ATUSDT.json",
+    "raw/slot0_bookticker_SPELLUSDT.json",
+    "raw/slot0_bookticker_GOATUSDT.json",
+    "raw/slot0_depth20_ATUSDT.json",
+    "raw/slot0_depth20_SPELLUSDT.json",
+    "raw/slot0_depth20_GOATUSDT.json",
+    "raw/slot1_bookticker_ATUSDT.json",
+    "raw/slot1_bookticker_SPELLUSDT.json",
+    "raw/slot1_bookticker_GOATUSDT.json",
+    "raw/slot2_bookticker_ATUSDT.json",
+    "raw/slot2_bookticker_SPELLUSDT.json",
+    "raw/slot2_bookticker_GOATUSDT.json",
+    "raw/slot3_bookticker_ATUSDT.json",
+    "raw/slot3_bookticker_SPELLUSDT.json",
+    "raw/slot3_bookticker_GOATUSDT.json",
+    "raw/slot4_bookticker_ATUSDT.json",
+    "raw/slot4_bookticker_SPELLUSDT.json",
+    "raw/slot4_bookticker_GOATUSDT.json",
+    "raw/slot4_depth20_ATUSDT.json",
+    "raw/slot4_depth20_SPELLUSDT.json",
+    "raw/slot4_depth20_GOATUSDT.json"
+  ],
+  "completed_at_utc": "2026-12-02T10:16:43.430Z"
+}

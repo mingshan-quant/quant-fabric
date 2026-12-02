@@ -1,0 +1,166 @@
+{
+  "candidate_sha256": "e1ad804e52204e385b381f37af117c782a25e4b99e9afc942555553c61f84eca",
+  "source_ref": "f95c7c9070a2bc4f42f91b2775f2e844a043fb14",
+  "author_validation": true,
+  "independent_review": "PENDING",
+  "scope": "Two independent findings only; no venue calls",
+  "cases": [
+    {
+      "case": "stopped_epoch_survives_target_expiry",
+      "passed": false,
+      "observed": {
+        "fresh": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "-2",
+          "reduce_only": true,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "-2",
+          "action": "REDUCE",
+          "intent_id": "qf-t-4510163964293dab8d6c4652",
+          "residual": "0"
+        },
+        "expired": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "0",
+          "reduce_only": false,
+          "effective_target": "2",
+          "stage_target": "2",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "0",
+          "action": "NOOP",
+          "residual": "0"
+        }
+      },
+      "expected": "Both REDUCE -2 regardless of alpha expiry"
+    },
+    {
+      "case": "expired_stopped_epoch_preserves_original_exit",
+      "passed": false,
+      "observed": {
+        "fresh": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "0",
+          "reduce_only": false,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "-2",
+          "residual_after_orders": "0",
+          "action": "WAIT_ORIGINAL_ORDERS"
+        },
+        "expired": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "0",
+          "reduce_only": false,
+          "effective_target": "2",
+          "stage_target": "2",
+          "outstanding_remaining": "-2",
+          "residual_after_orders": "2",
+          "action": "CANCEL_THEN_RECONCILE",
+          "cancel_ids": [
+            "close-old"
+          ]
+        }
+      },
+      "expected": "Both WAIT; do not cancel close-old"
+    },
+    {
+      "case": "maximum_notional_caps_original_long_counterexample",
+      "passed": false,
+      "observed": {
+        "minimum_entry": "0.1",
+        "plan": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "0",
+          "order_quantity": "5",
+          "reduce_only": false,
+          "effective_target": "5",
+          "stage_target": "5",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "5",
+          "action": "OPEN_OR_ADD",
+          "intent_id": "qf-t-c8c296eee613cb954fd381ef",
+          "residual": "0"
+        }
+      },
+      "expected": "Quantity 1 at price 100; notional <= 100"
+    },
+    {
+      "case": "maximum_notional_caps_short_quantity_by_absolute_value",
+      "passed": false,
+      "observed": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "-5",
+        "holding": "0",
+        "order_quantity": "-5",
+        "reduce_only": false,
+        "effective_target": "-5",
+        "stage_target": "-5",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "-5",
+        "action": "OPEN_OR_ADD",
+        "intent_id": "qf-t-c8c296eee613cb954fd381ef",
+        "residual": "0"
+      },
+      "expected": "Quantity -1 at price 100; absolute notional <= 100"
+    },
+    {
+      "case": "reduction_notional_cap_rounds_toward_zero_to_common_step",
+      "passed": false,
+      "observed": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "0",
+        "holding": "2",
+        "order_quantity": "-2",
+        "reduce_only": true,
+        "effective_target": "0",
+        "stage_target": "0",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "-2",
+        "action": "REDUCE",
+        "intent_id": "qf-t-4510163964293dab8d6c4652",
+        "residual": "0"
+      },
+      "expected": "reduceOnly -0.9, not -1.0, under max notional 95"
+    },
+    {
+      "case": "maximum_below_minimum_never_enlarges_order",
+      "passed": false,
+      "observed": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "5",
+        "holding": "0",
+        "order_quantity": "5",
+        "reduce_only": false,
+        "effective_target": "5",
+        "stage_target": "5",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "5",
+        "action": "OPEN_OR_ADD",
+        "intent_id": "qf-t-c8c296eee613cb954fd381ef",
+        "residual": "0"
+      },
+      "expected": "No order when allowed notional cannot fit one minimum step"
+    }
+  ],
+  "cases_passed": 0,
+  "cases_total": 6
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "official_announced_rule_change/v1",
+  "status": "ANNOUNCED_NOT_OBSERVED_EFFECTIVE_IN_THIS_PACKAGE",
+  "title": "Important Updates on Funding Rate Calculation of TradFi Perpetual Contracts During Off-Hours Trading Period (2026-12-03)",
+  "source_url": "https://www.binance.com/en-IN/support/announcement/detail/bdd7d1dc164844eeabcda225b709a9d1",
+  "web_reference": "turn237545472search3",
+  "published_at_as_displayed": "2026-12-01 13:31",
+  "retrieved_on_utc": "2026-12-02",
+  "effective_start_utc": "2026-12-03T03:30:00Z",
+  "announced_adjustment_duration_hours_approx": 1.5,
+  "scope": [
+    "TradFi perpetual contracts",
+    "Underlying off-hours/closures",
+    "Price index on Orderbook EWMA mode"
+  ],
+  "old_offhours_premium": "(max(0, impact_bid-price_index)-max(0, price_index-impact_ask))/price_index",
+  "new_offhours_premium": "0.5 * old_offhours_premium for each data point before average premium calculation",
+  "regular_hours_change": "NONE_ANNOUNCED",
+  "prospective_data_requirements": [
+    "contract type",
+    "trading schedule/underlying closure",
+    "index mode",
+    "premium index",
+    "funding-rate inputs and actual settlement",
+    "book/trades and receipt clocks"
+  ],
+  "post_change_data_in_package": false,
+  "profit_claim": false,
+  "execution_authorization_changed": false,
+  "upstream_retrieval_response_sha256": "2ded457d5db20c5e0113086eaf058c3de0c174ee65ffd6faf80008743e17f3b1",
+  "source_notes": "This metadata paraphrases the official notice; it is not a fill, return series, or observed deployment proof."
+}

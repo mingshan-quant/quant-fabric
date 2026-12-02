@@ -1,0 +1,174 @@
+{
+  "state": "PUBLIC_ACTUAL_DATA_FEASIBILITY_ONLY_NO_PROFIT_RESULT",
+  "baseline": "f95c7c9070a2bc4f42f91b2775f2e844a043fb14",
+  "newest_quote_utc": "2026-12-02T09:45:58.706000+00:00",
+  "counts": {
+    "all_returned_quotes": 819,
+    "valid_trading_usdt_by_contract_type": {
+      "TRADIFI_PERPETUAL": 247,
+      "PERPETUAL": 522
+    },
+    "unmatched_exchangeinfo": [],
+    "perpetual_spread_over_8bps_before_freshness": 110,
+    "fresh_top100_perpetuals": 187,
+    "fresh_top100_above_doubled_maker_maker_fees": 63,
+    "fresh_top100_above_doubled_maker_taker_fees": 7
+  },
+  "fee_scenario": {
+    "account_actual_fee": "UNKNOWN",
+    "maker_bps": 2.0,
+    "taker_bps": 5.0,
+    "commission_multiplier": 2,
+    "maker_maker_roundtrip_floor_bps": 8.0,
+    "maker_taker_roundtrip_floor_bps": 14.0,
+    "exclusions": [
+      "ADVERSE_SELECTION",
+      "SLIPPAGE",
+      "FUNDING",
+      "UNFILLED",
+      "INVENTORY_RISK"
+    ]
+  },
+  "fresh_wide_examples": [
+    {
+      "symbol": "ATUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 18.399264029438076,
+      "quote_age_relative_to_latest_ms": 214,
+      "min_top_notional_usdt": 760.24
+    },
+    {
+      "symbol": "SPELLUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 17.25625539258023,
+      "quote_age_relative_to_latest_ms": 2793,
+      "min_top_notional_usdt": 548.3722895999999
+    },
+    {
+      "symbol": "GOATUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 17.123287671233665,
+      "quote_age_relative_to_latest_ms": 451,
+      "min_top_notional_usdt": 334.59057
+    },
+    {
+      "symbol": "HUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.738393515107532,
+      "quote_age_relative_to_latest_ms": 459,
+      "min_top_notional_usdt": 288.94166
+    },
+    {
+      "symbol": "ARKMUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.27551748750735,
+      "quote_age_relative_to_latest_ms": 1365,
+      "min_top_notional_usdt": 1224.65
+    },
+    {
+      "symbol": "APEUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.154281670205645,
+      "quote_age_relative_to_latest_ms": 566,
+      "min_top_notional_usdt": 1971.4343999999999
+    },
+    {
+      "symbol": "DOSUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 14.074595355383936,
+      "quote_age_relative_to_latest_ms": 38,
+      "min_top_notional_usdt": 1621.9332
+    }
+  ],
+  "major_coin_quotes": [
+    {
+      "symbol": "DOGEUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 1.6936235074936274,
+      "quote_age_relative_to_latest_ms": 527,
+      "min_top_notional_usdt": 17548.28208
+    },
+    {
+      "symbol": "SOLUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 1.3834128795746166,
+      "quote_age_relative_to_latest_ms": 201,
+      "min_top_notional_usdt": 6895.0202
+    },
+    {
+      "symbol": "BNBUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 0.17716831876309216,
+      "quote_age_relative_to_latest_ms": 3,
+      "min_top_notional_usdt": 4018.7416
+    },
+    {
+      "symbol": "ETHUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 0.05996803703620514,
+      "quote_age_relative_to_latest_ms": 13,
+      "min_top_notional_usdt": 3757.0126800000003
+    },
+    {
+      "symbol": "BTCUSDT",
+      "contract_type": "PERPETUAL",
+      "spread_bps": 0.016756046209580405,
+      "quote_age_relative_to_latest_ms": 230,
+      "min_top_notional_usdt": 99665.433
+    }
+  ],
+  "tlm_probe": {
+    "depth_exchange_time": "2026-12-02T09:46:43.055000+00:00",
+    "spread_bps": 10.81665765278529,
+    "minimum_5usdt_buy_quantity": "5412",
+    "displayed_bid_ahead_divided_by_min_order": 89.56892091648189,
+    "aggtrade_rows": 1000,
+    "trade_duration_seconds": 8956.473,
+    "trade_notional_usdt": 151341.368373,
+    "aggtrade_json_bytes_per_observed_day_linear_estimate": 1790785.6362655256,
+    "l2_update_volume": "UNKNOWN_REQUIRES_L2_SAMPLE",
+    "fill_probability": "UNKNOWN_NO_CONTINUOUS_DEPTH_OR_ACTUAL_ORDER_RECEIPTS"
+  },
+  "dated_contract_probe": [
+    {
+      "symbol": "BTCUSD_261225",
+      "days_to_delivery": 22.925390740740742,
+      "gross_bid_vs_spot_ask_bps": 14.262321237565878,
+      "residual_after_60bps_scenario_bps": -45.73767876243412,
+      "simple_annualized_residual_before_finance": -0.07281992676626914,
+      "contract_size_usd": 100,
+      "bid_contracts_at_top": "96",
+      "spot_exchange_timestamp_available": false,
+      "state": "NON_ATOMIC_PRICE_DIAGNOSTIC_NOT_ARBITRAGE_PROOF"
+    },
+    {
+      "symbol": "BTCUSD_270326",
+      "days_to_delivery": 113.925403125,
+      "gross_bid_vs_spot_ask_bps": 137.26416902767545,
+      "residual_after_60bps_scenario_bps": 77.26416902767546,
+      "simple_annualized_residual_before_finance": 0.024754287385894684,
+      "contract_size_usd": 100,
+      "bid_contracts_at_top": "25",
+      "spot_exchange_timestamp_available": false,
+      "state": "NON_ATOMIC_PRICE_DIAGNOSTIC_NOT_ARBITRAGE_PROOF"
+    }
+  ],
+  "limitations": [
+    "ASYNCHRONOUS_QUOTES",
+    "SNAPSHOT_NOT_PERSISTENCE",
+    "POSTHOC_EXPLORATORY_CAPACITY_FILTER",
+    "NOT_FULL_RESEARCH_LEDGER_DUPLICATE_CHECK",
+    "NO_LIVE_QUALIFICATION"
+  ],
+  "input_sha256": {
+    "coinm_btc_book_ticker_raw.json": "07f3614d9fa68e32629ecaef783e15e6aa328322d328dc4dc1fd85e092f168a4",
+    "coinm_btc_syncread_raw.json": "8b41862c31330290a6f3529e18ab4338a98e478b798d29d7bbef6fb8fa23ba79",
+    "coinm_exchange_info_raw.json": "3810612163cb5176fb0c5890bfc4198f914baa84ff82cb2dc364c2da8d5b79c3",
+    "spot_btc_syncread_raw.json": "a73e4ee41a88dbe52b6217a7ddb47f610a239ec6398a7589fa1c9a03cb8fa31b",
+    "tlm_aggtrades_raw.json": "05ed1f44c6f048fe8c3620b2708e52d1e0ff6c833a182c53567d2b951b426a03",
+    "tlm_depth_raw.json": "8c2a6921f50ee0b880274a6b9136158da84d5b20bab345aa1b75f2d9aafbf113",
+    "tlm_followup_raw.json": "60ef95e7f3ce8daa632e6c3fe67b4555dd2b78052bed0e9bffc1ac8365d24bb9",
+    "usdsm_book_ticker_raw.json": "16f16fe410c77574133c769a81dd5b74b88391085a2287d87b7f8f62ef69004d",
+    "usdsm_exchange_info_raw.json": "7e2c81845760336eee07a97b6b9cf245cef04ac105c2ca29de55f6975989f47b"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "prepared_at_utc": "2026-12-02T10:12:12.787383+00:00",
+  "candidate_sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+  "verdict": "GO_OFFLINE_PLANNER_ONLY",
+  "candidate_bytes_preserved": true,
+  "engineering_source_ref": "f95c7c9070a2bc4f42f91b2775f2e844a043fb14",
+  "location_observation": "REPOSITORY_LOCATION.json",
+  "entrypoint": "run_regression.py",
+  "portable_expected_cases": 46,
+  "historical_expected_cases": 6,
+  "historical_expected_exit_code": 1,
+  "files_excluding_this_manifest": [
+    {
+      "path": "PORTABILITY_CHECK.json",
+      "bytes": 797,
+      "sha256": "4e02c97f2309ac16528933e04cc9b3e21750a0b9136b42a1f690260f753b3870",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "PORTABLE_RESULT.json",
+      "bytes": 12491,
+      "sha256": "b3bd74e82915996a7bf136aa33b0bd58b8c56093d5255013a02199a21aaa5608",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7443,
+      "sha256": "639e1ce684c2b122630af9f5f93ea6c77b78fe6e1ad715355b92160efcb27781",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "REPOSITORY_LOCATION.json",
+      "bytes": 2119,
+      "sha256": "12c8bee746cab5ae13c05384972f2955c1eb6e3759d8751ed66b03b8af57a40e",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "SOURCE_READBACK.md",
+      "bytes": 3784,
+      "sha256": "18175d2f48640b8b0f80e552ec1ac09ec0d34c785f3c21ca25ce58d8c4e7ce4b",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "evidence/TWO_FIXES.patch",
+      "bytes": 1739,
+      "sha256": "74547b0aec86800baa37ab9cc172c4b5e24da186c342921f3881d252d3ab4219",
+      "revision_scope": "revision0_to_revision1_diff"
+    },
+    {
+      "path": "evidence/independent/FINAL_REVIEW.md",
+      "bytes": 4303,
+      "sha256": "2b2e569b163a08d872e27645b944189a9a6e278ce4c53099fc1d42af8e66b111",
+      "revision_scope": "revision1_independent_recheck"
+    },
+    {
+      "path": "evidence/independent/INDEPENDENT_FREEZE.md",
+      "bytes": 2709,
+      "sha256": "9a7e73672d77efa37ea41007ed98ef8c0831d4147ddb28cbf2e89d817643ece6",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "evidence/independent/INDEPENDENT_RESULT.json",
+      "bytes": 9295,
+      "sha256": "af9826ffd65f04fd3dd38f8e5800bb47926cad9cac37af0230386ddbd894cea0",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "evidence/independent/RECHECK_FREEZE.md",
+      "bytes": 749,
+      "sha256": "e460fed93db6636393f061dc7036c4f6fc846912605fbf141ae94e14fd293def",
+      "revision_scope": "revision1_independent_recheck"
+    },
+    {
+      "path": "evidence/independent/RECHECK_RESULT.json",
+      "bytes": 6292,
+      "sha256": "82b1243e97f65b6d0c16c7f59bc84622cf3123b46ef9adc07bfead8e816b48b1",
+      "revision_scope": "revision1_independent_recheck"
+    },
+    {
+      "path": "evidence/independent/REVIEW_FINDINGS.md",
+      "bytes": 4132,
+      "sha256": "eea287e8b111e93a6158b8694a6e0ff68610816cc9a40e147b14391fb320eac5",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "evidence/independent/REVIEW_MANIFEST.json",
+      "bytes": 922,
+      "sha256": "eb019e14573a2501087be8e9a17d54395fd3d9f68a4f92267a93637c49751701",
+      "revision_scope": "revision0_and_revision1_provenance"
+    },
+    {
+      "path": "evidence/independent/independent_probe.py",
+      "bytes": 7840,
+      "sha256": "ba9fff3b7fd2afc48dc3021ac5d9c629d4621aea2d69279ee9b0ee1771371acc",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "evidence/independent/recheck_two_fixes.py",
+      "bytes": 3725,
+      "sha256": "d0d97cd55ada96b741fa080ac7bb3bc0dca48889cd36b9b9f0ecaf67f85f6af5",
+      "revision_scope": "revision1_independent_recheck"
+    },
+    {
+      "path": "evidence/revision0/AUTHOR_TWO_FINDINGS_FAILURE.json",
+      "bytes": 5013,
+      "sha256": "d579d4fc45b56b9fad9b2503ed27e7e9beef814ef729a56d863d3096dd2dbe65",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "evidence/revision0/target_delta_prototype.py",
+      "bytes": 10185,
+      "sha256": "e1ad804e52204e385b381f37af117c782a25e4b99e9afc942555553c61f84eca",
+      "revision_scope": "revision0_historical_failed"
+    },
+    {
+      "path": "run_regression.py",
+      "bytes": 14705,
+      "sha256": "9f5d90be41cd1fe48addd4613070448c2609acb6c27f0822c97a22dc96abb43b",
+      "revision_scope": "portable_packaging_not_part_of_independent_code_GO"
+    },
+    {
+      "path": "target_delta_prototype.py",
+      "bytes": 10544,
+      "sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+      "revision_scope": "revision1_reviewed_offline"
+    }
+  ],
+  "files_including_manifest": 20,
+  "bytes_excluding_manifest": 108787,
+  "no_sqlite_or_bytecode": true,
+  "github_writes": 0,
+  "production_writes": 0,
+  "venue_calls": 0,
+  "review_original_hashes_all_match": true
+}

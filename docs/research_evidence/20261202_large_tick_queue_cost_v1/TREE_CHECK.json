@@ -1,0 +1,26 @@
+{
+  "schema": "research_evidence_path_check/v1",
+  "repository": "aba415319ming/quant-fabric",
+  "checked_branch": "main",
+  "checked_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+  "branch_tree_sha": "d6f38db420767468eca29142922064953f6c65e2",
+  "queried_tree_ref_sha": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+  "tree_was_truncated": false,
+  "proposed_path": "docs/research_evidence/20261202_large_tick_queue_cost_v1/",
+  "conflicting_paths": [],
+  "existing_docs": [
+    "docs/CLAUDE_AUDIT.md",
+    "docs/CLAUDE_FIELD_CHECK.md",
+    "docs/ENGINEERING_CORE.md",
+    "docs/GPT_REVIEW.md",
+    "docs/HISTORY.md",
+    "docs/REBUILD.md",
+    "docs/overview.md",
+    "docs/overview.svg"
+  ],
+  "source_urls": [
+    "https://api.github.com/repos/aba415319ming/quant-fabric/branches/main",
+    "https://api.github.com/repos/aba415319ming/quant-fabric/git/trees/main?recursive=1"
+  ],
+  "decision": "PATH_UNUSED_AT_CHECK_NO_NEW_ACTIVE_ENTRYPOINT"
+}

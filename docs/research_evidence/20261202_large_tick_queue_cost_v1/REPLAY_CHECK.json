@@ -1,0 +1,144 @@
+{
+  "status": "PASS",
+  "scope": "BYTE_IDENTICAL_PUBLIC_INPUTS_AND_ORIGINAL_RESULT_REPLAY_ONLY",
+  "raw_inputs_verified": 9,
+  "package_files_verified": 45,
+  "reproduced_counts": {
+    "all_returned_quotes": 819,
+    "valid_trading_usdt_by_contract_type": {
+      "TRADIFI_PERPETUAL": 247,
+      "PERPETUAL": 522
+    },
+    "unmatched_exchangeinfo": [],
+    "perpetual_spread_over_8bps_before_freshness": 110,
+    "fresh_top100_perpetuals": 187,
+    "fresh_top100_above_doubled_maker_maker_fees": 63,
+    "fresh_top100_above_doubled_maker_taker_fees": 7
+  },
+  "account_actual_fee": "UNKNOWN",
+  "real_fills_observed": 0,
+  "profit_proven": false,
+  "economic_or_live_qualification": false,
+  "background_work_started": false,
+  "appended_experiment_replays": [
+    {
+      "status": "PASS",
+      "experiment_id": "future5_20261202T101433Z",
+      "market_requests": 21,
+      "valid_quotes": 15,
+      "valid_depths": 6,
+      "adjacent_intervals_seconds": [
+        21.513,
+        30.001,
+        29.999,
+        30.0
+      ],
+      "summaries": [
+        {
+          "symbol": "ATUSDT",
+          "valid_quote_slots": 5,
+          "fresh_quote_slots": 5,
+          "raw_sample_spread_min_bps": 18.298261665141066,
+          "raw_sample_spread_max_bps": 18.53568118628284,
+          "fresh_sample_spread_over_8bps": 5,
+          "fresh_sample_spread_over_14bps": 5,
+          "fresh_sample_top100_count": 4,
+          "all_valid_sample_top100_count": 4,
+          "stale_event_slots": [],
+          "fresh_slots_top_notional_below100": [
+            4
+          ],
+          "fresh_slots_spread_not_over8": [],
+          "exchange_timestamp_regression_slots": [],
+          "min_top_notional_series_usdt": [
+            512.4295999999999,
+            707.5833,
+            583.956,
+            589.6121,
+            6.252400000000001
+          ],
+          "event_age_series_ms": [
+            180,
+            147,
+            290,
+            139,
+            77
+          ],
+          "first_to_last_min_top_notional_change_pct": -98.77985190551053,
+          "finite_sampled_conjunction": "REFUTED_FOR_THESE_FIVE_SAMPLES_ONLY"
+        },
+        {
+          "symbol": "SPELLUSDT",
+          "valid_quote_slots": 5,
+          "fresh_quote_slots": 2,
+          "raw_sample_spread_min_bps": 17.28608470181429,
+          "raw_sample_spread_max_bps": 17.28608470181429,
+          "fresh_sample_spread_over_8bps": 2,
+          "fresh_sample_spread_over_14bps": 2,
+          "fresh_sample_top100_count": 2,
+          "all_valid_sample_top100_count": 5,
+          "stale_event_slots": [
+            0,
+            1,
+            4
+          ],
+          "fresh_slots_top_notional_below100": [],
+          "fresh_slots_spread_not_over8": [],
+          "exchange_timestamp_regression_slots": [],
+          "min_top_notional_series_usdt": [
+            646.8096284000001,
+            646.8096284000001,
+            336.7949202,
+            255.197724,
+            552.149454
+          ],
+          "event_age_series_ms": [
+            11909,
+            6373,
+            1913,
+            2758,
+            7370
+          ],
+          "first_to_last_min_top_notional_change_pct": -14.63493588278193,
+          "finite_sampled_conjunction": "REFUTED_FOR_THESE_FIVE_SAMPLES_ONLY"
+        },
+        {
+          "symbol": "GOATUSDT",
+          "valid_quote_slots": 5,
+          "fresh_quote_slots": 5,
+          "raw_sample_spread_min_bps": 8.557980316646407,
+          "raw_sample_spread_max_bps": 8.557980316646407,
+          "fresh_sample_spread_over_8bps": 5,
+          "fresh_sample_spread_over_14bps": 0,
+          "fresh_sample_top100_count": 3,
+          "all_valid_sample_top100_count": 3,
+          "stale_event_slots": [],
+          "fresh_slots_top_notional_below100": [
+            0,
+            3
+          ],
+          "fresh_slots_spread_not_over8": [],
+          "exchange_timestamp_regression_slots": [],
+          "min_top_notional_series_usdt": [
+            71.61294000000001,
+            172.83665000000002,
+            244.28593,
+            48.72392,
+            126.49749000000001
+          ],
+          "event_age_series_ms": [
+            1010,
+            547,
+            2916,
+            298,
+            741
+          ],
+          "first_to_last_min_top_notional_change_pct": 76.64054848188051,
+          "finite_sampled_conjunction": "REFUTED_FOR_THESE_FIVE_SAMPLES_ONLY"
+        }
+      ],
+      "real_fill_count": 0,
+      "profit_proven": false
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "relocated_package": true,
+  "unrelated_working_directory": true,
+  "fresh_exit_code": 0,
+  "fresh": {
+    "candidate_sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+    "historical_candidate": false,
+    "cases_passed": 46,
+    "cases_total": 46,
+    "grid_invariants_checked": 1681,
+    "venue_calls": 0,
+    "production_source_required": false
+  },
+  "historical_expected_exit_code": 1,
+  "historical": {
+    "candidate_sha256": "e1ad804e52204e385b381f37af117c782a25e4b99e9afc942555553c61f84eca",
+    "historical_candidate": true,
+    "cases_passed": 0,
+    "cases_total": 6,
+    "grid_invariants_checked": 0,
+    "venue_calls": 0,
+    "production_source_required": false
+  },
+  "no_sqlite_or_bytecode_in_package": true,
+  "production_source_required": false
+}

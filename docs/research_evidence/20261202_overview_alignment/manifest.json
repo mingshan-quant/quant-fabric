@@ -1,0 +1,119 @@
+{
+  "schema": "qf.overview-portable-delivery.v1",
+  "repository": "aba415319ming/quant-fabric",
+  "base_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+  "file_count_including_manifest": 7,
+  "manifest_self": {
+    "path": "manifest.json",
+    "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/manifest.json",
+    "hash": "NOT_SELF_REFERENCED"
+  },
+  "delivery_files": [
+    {
+      "path": "README.md",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/README.md",
+      "role": "portable delivery instructions",
+      "bytes": 2548,
+      "sha256": "756b4ca208fe29d252a6ac6e292fcdd6d24f484a1cf83b8010886244d61406a9",
+      "git_blob_sha": "5113d83916892ef76fe7d229bd4b6bb78fe42312"
+    },
+    {
+      "path": "overview_source_only.patch",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/overview_source_only.patch",
+      "role": "source-only unified diff; SVG generation remains pending",
+      "bytes": 1181,
+      "sha256": "763a560586ee2446294f884919847162163084c3b4c1afe0e7158f0e84d2c78c",
+      "git_blob_sha": "cf6c6893d156b57837ab965b0f96efd253169dbb"
+    },
+    {
+      "path": "candidate/docs/overview.md",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/candidate/docs/overview.md",
+      "role": "candidate repository docs/overview.md",
+      "bytes": 2138,
+      "sha256": "22fed5a7eb22b1e4c2a2d9d128c24dced827492ce9c377459f044e051a53085b",
+      "git_blob_sha": "dbfac530605320723ba47c7283dc8ee44df20200"
+    },
+    {
+      "path": "candidate.mmd.txt",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/candidate.mmd.txt",
+      "role": "plaintext Mermaid input extracted from candidate Markdown",
+      "bytes": 1693,
+      "sha256": "7b23761ffa172427b8cccdcfde30134a70d7c596acc1d73505d50bd5acb7970b",
+      "git_blob_sha": "d4eca455c0ab3135226dc8dd657ef3c75dc7db86"
+    },
+    {
+      "path": "mermaid-config.json",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/mermaid-config.json",
+      "role": "documented htmlLabels:false rendering configuration",
+      "bytes": 96,
+      "sha256": "24ad80786b81fb2cf8f4cea163446631ee62c47990d381ee437c6eae9d67b145",
+      "git_blob_sha": "8d1f8ad33c12d5546ed66ab4cafda7be57a12f20"
+    },
+    {
+      "path": "render_diagnostic_excerpt.txt",
+      "local_path": "/workspace/scratch/bba193edfd51/r49/overview_delivery/render_diagnostic_excerpt.txt",
+      "role": "verbatim excerpts from prior tool output; not a full raw log",
+      "bytes": 1264,
+      "sha256": "4df6a8e1ed730117ce09e8026e49bad6d723cb8a388b7311a455b13745dd5cf9",
+      "git_blob_sha": "8592fd2e8a8d5d1eae02216b360ab18fae825879"
+    }
+  ],
+  "baseline_repository_sources": [
+    {
+      "repository_path": "docs/overview.md",
+      "base_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+      "git_blob_sha": "977468684c85fd520e6b8d6bb8279a66e36c3c5a",
+      "bytes": 2059,
+      "sha256": "ed75fcf6a396a1f0ffc2244916523f4a7f6d96896d7fb7f72805fefa34cd44b9",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/f5ea133e315e1f3dcc78576be612edadaaa6599f/docs/overview.md",
+      "bundled": false
+    },
+    {
+      "repository_path": "docs/overview.svg",
+      "base_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+      "git_blob_sha": "f9b3dc9fd2133202d09c4629fa3a7ce170de2485",
+      "bytes": 44018,
+      "sha256": "6dc0d8d54fbb6b7e8a6cfafcf5f97fd1e05666e82d200cb909b8f1f78e13dcbe",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/f5ea133e315e1f3dcc78576be612edadaaa6599f/docs/overview.svg",
+      "bundled": false
+    },
+    {
+      "repository_path": "SOP.md",
+      "base_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+      "git_blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+      "bytes": 20300,
+      "sha256": "76862caf4c3e744730cabf1733ae08735de6a1d8417e5ba40d01d8b987479413",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/f5ea133e315e1f3dcc78576be612edadaaa6599f/SOP.md",
+      "bundled": false
+    },
+    {
+      "repository_path": "README.md",
+      "base_commit": "f5ea133e315e1f3dcc78576be612edadaaa6599f",
+      "git_blob_sha": "07fee3301ce4b5d9ef64e62716f6bf95eeff56d9",
+      "bytes": 3913,
+      "sha256": "4ae49609afbe1ad07fcb2a998c3f240cdb7e4be6aff1c9683680df53c2b8bf8b",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/f5ea133e315e1f3dcc78576be612edadaaa6599f/README.md",
+      "bundled": false
+    }
+  ],
+  "source_patch_ready": true,
+  "svg_patch_ready": false,
+  "render_status": "BLOCKED_MISSING_CLI_AND_BROWSER_BINARY",
+  "render": {
+    "working_directory": "delivery root",
+    "command": "mmdc -i candidate.mmd.txt -o candidate/docs/overview.svg -c mermaid-config.json",
+    "input": "candidate.mmd.txt",
+    "configuration": "mermaid-config.json",
+    "expected_output": "candidate/docs/overview.svg",
+    "expected_output_in_current_delivery": false,
+    "command_validated_in_this_environment": false,
+    "diagnostic_excerpt": "render_diagnostic_excerpt.txt",
+    "full_original_log_file": null
+  },
+  "repository_targets": {
+    "candidate/docs/overview.md": "docs/overview.md",
+    "candidate/docs/overview.svg": "docs/overview.svg (pending render)"
+  },
+  "same_nodes_edges_and_edge_labels": true,
+  "historical_dates_or_sources_changed": false
+}

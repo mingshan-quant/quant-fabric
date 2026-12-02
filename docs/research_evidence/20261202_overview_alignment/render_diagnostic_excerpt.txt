@@ -1,0 +1,20 @@
+# 前次工具回执摘录：没有重新执行
+
+来源：本轮之前的 functions.exec / exec_command 回执。
+原命令：node build/render_mermaid.mjs
+原工作目录：/workspace/scratch/bba193edfd51/r49/overview_patch
+命令退出码：1；浏览器包装脚本子进程退出码：127。
+
+前次标准错误中的原文：
+[pid=16][err] /usr/bin/chromium: 9: [: 5225701376: unexpected operator
+[pid=16][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+- [pid=16] <process did exit: exitCode=127, signal=null>
+
+随后仅查询已配置的Playwright路径，回执原文：
+{"browser":"chromium","path":"/home/agent/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome","exists":false}
+{"browser":"firefox","path":"/home/agent/.cache/ms-playwright/firefox-1538/firefox/firefox","exists":false}
+{"browser":"webkit","path":"/home/agent/.cache/ms-playwright/webkit-2336/pw_run.sh","exists":false}
+{"PLAYWRIGHT_BROWSERS_PATH":null,"PUPPETEER_EXECUTABLE_PATH":null}
+
+mmdc核查范围：PATH、主runtime node_modules、npm离线缓存；未发现mmdc或@mermaid-js/mermaid-cli。
+原工具完整stdout/stderr没有另存为文件；本件是从既有回执保留的相关摘录，不冒完整原始日志，也不是新执行结果。

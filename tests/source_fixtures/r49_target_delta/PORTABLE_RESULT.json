@@ -1,0 +1,536 @@
+{
+  "candidate_sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+  "scope": "portable author replay; independent verdict is preserved evidence",
+  "historical_candidate": false,
+  "cases_passed": 46,
+  "cases_total": 46,
+  "grid_invariants_checked": 1681,
+  "venue_calls": 0,
+  "production_source_required": false,
+  "cases": [
+    {
+      "case": "net_equal_opposite_rules",
+      "pass": true,
+      "expected": {
+        "BTC/USDT:USDT": "0.000"
+      },
+      "actual": {
+        "BTC/USDT:USDT": "0.000"
+      }
+    },
+    {
+      "case": "net_target_is_holdings_not_order_delta",
+      "pass": true,
+      "expected": "0.004",
+      "actual": "0.004"
+    },
+    {
+      "case": "retire_removes_only_own_contribution",
+      "pass": true,
+      "expected": {
+        "BTC/USDT:USDT": "0.004"
+      },
+      "actual": {
+        "BTC/USDT:USDT": "0.004"
+      }
+    },
+    {
+      "case": "last_rule_retired_keeps_explicit_zero",
+      "pass": true,
+      "expected": {
+        "BTC/USDT:USDT": "0"
+      },
+      "actual": {
+        "BTC/USDT:USDT": "0"
+      }
+    },
+    {
+      "case": "active_wait_zero_not_retirement",
+      "pass": true,
+      "expected": {
+        "BTC/USDT:USDT": "0"
+      },
+      "actual": {
+        "BTC/USDT:USDT": "0"
+      }
+    },
+    {
+      "case": "retired_coin_actual_position_reduces",
+      "pass": true,
+      "expected": [
+        "REDUCE",
+        "-0.004",
+        true
+      ],
+      "actual": [
+        "REDUCE",
+        "-0.004",
+        true
+      ]
+    },
+    {
+      "case": "do_not_minimum_round_each_rule_before_net",
+      "pass": true,
+      "expected": [
+        "DUST",
+        "0"
+      ],
+      "actual": [
+        "DUST",
+        "0"
+      ]
+    },
+    {
+      "case": "net_below_step_no_order",
+      "pass": true,
+      "expected": [
+        "DUST",
+        "0"
+      ],
+      "actual": [
+        "DUST",
+        "0"
+      ]
+    },
+    {
+      "case": "net_below_notional_no_round_up",
+      "pass": true,
+      "expected": [
+        "BELOW_ENTRY_MINIMUM",
+        "0"
+      ],
+      "actual": [
+        "BELOW_ENTRY_MINIMUM",
+        "0"
+      ]
+    },
+    {
+      "case": "aggregate_subminimum_rules_can_make_valid_net",
+      "pass": true,
+      "expected": [
+        "OPEN_OR_ADD",
+        "0.002"
+      ],
+      "actual": [
+        "OPEN_OR_ADD",
+        "0.002"
+      ]
+    },
+    {
+      "case": "partial_fill_uses_unfilled_not_original_quantity",
+      "pass": true,
+      "expected": [
+        "WAIT_ORIGINAL_ORDERS",
+        "0.003",
+        "0.000",
+        "0"
+      ],
+      "actual": [
+        "WAIT_ORIGINAL_ORDERS",
+        "0.003",
+        "0.000",
+        "0"
+      ]
+    },
+    {
+      "case": "remaining_order_smaller_than_target_wait_existing_slot",
+      "pass": true,
+      "expected": [
+        "WAIT_ORIGINAL_ORDERS",
+        "0.003"
+      ],
+      "actual": [
+        "WAIT_ORIGINAL_ORDERS",
+        "0.003"
+      ]
+    },
+    {
+      "case": "short_partial_fill_uses_signed_remaining",
+      "pass": true,
+      "expected": [
+        "WAIT_ORIGINAL_ORDERS",
+        "-0.003",
+        "0.000"
+      ],
+      "actual": [
+        "WAIT_ORIGINAL_ORDERS",
+        "-0.003",
+        "0.000"
+      ]
+    },
+    {
+      "case": "opposite_live_orders_do_not_vanish_by_net_zero",
+      "pass": true,
+      "expected": "CANCEL_THEN_RECONCILE",
+      "actual": "CANCEL_THEN_RECONCILE"
+    },
+    {
+      "case": "retirement_cancels_old_increase_before_zero_exit",
+      "pass": true,
+      "expected": [
+        "CANCEL_THEN_RECONCILE",
+        [
+          "o1"
+        ],
+        "0"
+      ],
+      "actual": [
+        "CANCEL_THEN_RECONCILE",
+        [
+          "o1"
+        ],
+        "0"
+      ]
+    },
+    {
+      "case": "cancel_request_is_not_terminal",
+      "pass": true,
+      "expected": "CANCEL_THEN_RECONCILE",
+      "actual": "CANCEL_THEN_RECONCILE"
+    },
+    {
+      "case": "unknown_order_never_new_client_id",
+      "pass": true,
+      "expected": "RECONCILE",
+      "actual": "RECONCILE"
+    },
+    {
+      "case": "dispatch_crash_before_order_seen_never_resubmit",
+      "pass": true,
+      "expected": "RECONCILE",
+      "actual": "RECONCILE"
+    },
+    {
+      "case": "unreconciled_native_venue_blocks_plan",
+      "pass": true,
+      "expected": "RECONCILE",
+      "actual": "RECONCILE"
+    },
+    {
+      "case": "cross_zero_first_reduce_only",
+      "pass": true,
+      "expected": [
+        "REDUCE",
+        "-0.006",
+        true,
+        "0"
+      ],
+      "actual": [
+        "REDUCE",
+        "-0.006",
+        true,
+        "0"
+      ]
+    },
+    {
+      "case": "cross_zero_after_flat_readback_opens_latest",
+      "pass": true,
+      "expected": [
+        "OPEN_OR_ADD",
+        "-0.004",
+        false
+      ],
+      "actual": [
+        "OPEN_OR_ADD",
+        "-0.004",
+        false
+      ]
+    },
+    {
+      "case": "stop_exit_overrides_same_direction_target",
+      "pass": true,
+      "expected": [
+        "REDUCE",
+        "-0.006"
+      ],
+      "actual": [
+        "REDUCE",
+        "-0.006"
+      ]
+    },
+    {
+      "case": "stop_old_risk_epoch_cannot_reopen_even_new_revision",
+      "pass": true,
+      "expected": "NOOP",
+      "actual": "NOOP"
+    },
+    {
+      "case": "stop_new_evaluated_epoch_still_needs_existing_risk_allow",
+      "pass": true,
+      "expected": "NEW_RISK_BLOCKED",
+      "actual": "NEW_RISK_BLOCKED"
+    },
+    {
+      "case": "entry_halt_does_not_block_reduction",
+      "pass": true,
+      "expected": [
+        "REDUCE",
+        "-0.004"
+      ],
+      "actual": [
+        "REDUCE",
+        "-0.004"
+      ]
+    },
+    {
+      "case": "entry_halt_cancels_unfilled_increase",
+      "pass": true,
+      "expected": [
+        "CANCEL_THEN_RECONCILE",
+        [
+          "o1"
+        ]
+      ],
+      "actual": [
+        "CANCEL_THEN_RECONCILE",
+        [
+          "o1"
+        ]
+      ]
+    },
+    {
+      "case": "expired_target_no_late_entry",
+      "pass": true,
+      "expected": "NOOP",
+      "actual": "NOOP"
+    },
+    {
+      "case": "protective_untriggered_is_not_assumed_fill",
+      "pass": true,
+      "expected": "NOOP",
+      "actual": "NOOP"
+    },
+    {
+      "case": "short_reduce_buy_never_reverse",
+      "pass": true,
+      "expected": [
+        "REDUCE",
+        "0.004",
+        true
+      ],
+      "actual": [
+        "REDUCE",
+        "0.004",
+        true
+      ]
+    },
+    {
+      "case": "native_partial_exit_conversion_uses_trade_basis",
+      "pass": true,
+      "expected": "-25.0",
+      "actual": "-25.0"
+    },
+    {
+      "case": "native_short_add_positive_stake",
+      "pass": true,
+      "expected": "10.0",
+      "actual": "10.0"
+    },
+    {
+      "case": "target_first_accept",
+      "pass": true,
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED"
+    },
+    {
+      "case": "target_exact_duplicate",
+      "pass": true,
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "case": "target_same_revision_different_content",
+      "pass": true,
+      "expected": "CONFLICT",
+      "actual": "CONFLICT"
+    },
+    {
+      "case": "target_late_revision",
+      "pass": true,
+      "expected": "STALE",
+      "actual": "STALE"
+    },
+    {
+      "case": "intent_first_reserve",
+      "pass": true,
+      "expected": "RESERVED",
+      "actual": "RESERVED"
+    },
+    {
+      "case": "restart_preserves_target_watermark",
+      "pass": true,
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "case": "restart_duplicate_plan_no_second_dispatch",
+      "pass": true,
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "case": "expired_high_revision_records_no_entry",
+      "pass": true,
+      "expected": "EXPIRED",
+      "actual": "EXPIRED"
+    },
+    {
+      "case": "older_still_time_valid_target_not_revived",
+      "pass": true,
+      "expected": "STALE",
+      "actual": "STALE"
+    },
+    {
+      "case": "stopped_epoch_survives_target_expiry",
+      "expected": "Both REDUCE -2 regardless of alpha expiry",
+      "actual": {
+        "fresh": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "-2",
+          "reduce_only": true,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "-2",
+          "action": "REDUCE",
+          "intent_id": "qf-t-4510163964293dab8d6c4652",
+          "residual": "0"
+        },
+        "expired": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "-2",
+          "reduce_only": true,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "-2",
+          "action": "REDUCE",
+          "intent_id": "qf-t-4510163964293dab8d6c4652",
+          "residual": "0"
+        }
+      },
+      "pass": true
+    },
+    {
+      "case": "expired_stopped_epoch_preserves_original_exit",
+      "expected": "Both WAIT; do not cancel close-old",
+      "actual": {
+        "fresh": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "0",
+          "reduce_only": false,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "-2",
+          "residual_after_orders": "0",
+          "action": "WAIT_ORIGINAL_ORDERS"
+        },
+        "expired": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "2",
+          "order_quantity": "0",
+          "reduce_only": false,
+          "effective_target": "0",
+          "stage_target": "0",
+          "outstanding_remaining": "-2",
+          "residual_after_orders": "0",
+          "action": "WAIT_ORIGINAL_ORDERS"
+        }
+      },
+      "pass": true
+    },
+    {
+      "case": "maximum_notional_caps_original_long_counterexample",
+      "expected": "Quantity 1 at price 100; notional <= 100",
+      "actual": {
+        "minimum_entry": "0.1",
+        "plan": {
+          "pair": "BTC/USDT:USDT",
+          "revision": 3,
+          "raw_target": "5",
+          "holding": "0",
+          "order_quantity": "1",
+          "reduce_only": false,
+          "effective_target": "5",
+          "stage_target": "5",
+          "outstanding_remaining": "0",
+          "residual_after_orders": "5",
+          "action": "OPEN_OR_ADD",
+          "intent_id": "qf-t-c8c296eee613cb954fd381ef",
+          "residual": "4"
+        }
+      },
+      "pass": true
+    },
+    {
+      "case": "maximum_notional_caps_short_quantity_by_absolute_value",
+      "expected": "Quantity -1 at price 100; absolute notional <= 100",
+      "actual": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "-5",
+        "holding": "0",
+        "order_quantity": "-1",
+        "reduce_only": false,
+        "effective_target": "-5",
+        "stage_target": "-5",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "-5",
+        "action": "OPEN_OR_ADD",
+        "intent_id": "qf-t-c8c296eee613cb954fd381ef",
+        "residual": "-4"
+      },
+      "pass": true
+    },
+    {
+      "case": "reduction_notional_cap_rounds_toward_zero_to_common_step",
+      "expected": "reduceOnly -0.9, not -1.0, under max notional 95",
+      "actual": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "0",
+        "holding": "2",
+        "order_quantity": "-0.9",
+        "reduce_only": true,
+        "effective_target": "0",
+        "stage_target": "0",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "-2",
+        "action": "REDUCE",
+        "intent_id": "qf-t-4510163964293dab8d6c4652",
+        "residual": "-1.1"
+      },
+      "pass": true
+    },
+    {
+      "case": "maximum_below_minimum_never_enlarges_order",
+      "expected": "No order when allowed notional cannot fit one minimum step",
+      "actual": {
+        "pair": "BTC/USDT:USDT",
+        "revision": 3,
+        "raw_target": "5",
+        "holding": "0",
+        "order_quantity": "0",
+        "reduce_only": false,
+        "effective_target": "5",
+        "stage_target": "5",
+        "outstanding_remaining": "0",
+        "residual_after_orders": "5",
+        "action": "DUST",
+        "residual": "5"
+      },
+      "pass": true
+    }
+  ]
+}
