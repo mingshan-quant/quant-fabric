@@ -9,14 +9,14 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = 'dcf7dc2724f7f579fc975f06faa25061ac843214081d7a32e057eedda72e1398'
+OPERATOR_SHA256 = 'c327aecec9a89ce3104b5d73ec2e9b8b6888383899334dd8a232c6d7b800ddd2'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.
 PUBLICATION_RECOVERY_RESERVE_SECONDS=30
 CURRENT_PREDECESSOR_PLAN_SHA256=None
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': '1b17f9b8a2e8d35c574293a2363689adfe668174e7d0af1d4c1566e9e49dc4bf'}
+HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': '7c44b9cc04fb57d6c6a08a1ee2e95d398a6bb5a34924785356c8e72987dee273'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -1357,25 +1357,22 @@ def publish_with_observing_parent(g,p0):
 
 
 def adopt_received_development(g,p0):
-    # All receipt, admission and preparation checks run while the old Parent
-    # still observes. The original flat checks run again inside hold_before_post.
+    # Complete the exact operator's read-only preparation with the old writer up.
     packet=p0['m']['development_sample']['packet']
     original=observing_predecessor(g,p0)
     publication_current(packet)
     exact_receipt(g,p0,packet,record=False)
     result=prepare_exact(g,packet,p0=p0)
+    bind_dynamic_meta(g,p0,packet,result)
+    prepared=g['prepare']()
     need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
-    # Keep the receipt valid through the existing Parent stop, cycle drain and
-    # Child stop budgets. Otherwise an expiring candidate can strand a good run.
     through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120)
-    p0['consumer'].check_live_selection(packet['digest'],now=through,predecessor=p0['m']['old_package_sha256'])
+    need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
+         predecessor=p0['m']['old_package_sha256'])==prepared['selection']['live_entry_admission_sha256'],
+         'LIVE_ENTRY_ADMISSION_CHANGED')
     freeze_current_predecessor(g,p0)
     exact_receipt(g,p0,packet)
-    p0['post_possible']=True  # The one original receipt already exists.
-    with g['hold_before_post'](p0):
-        api_adopt(g,p0)
-        bind_dynamic_meta(g,p0,packet,result)
-        loaded=g['finish_after_post'](g['prepare'](held=p0),p0['transition_fd'])
+    loaded=g['apply_prepared'](prepared,active=original['child'])
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 

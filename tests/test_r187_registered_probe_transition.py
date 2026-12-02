@@ -102,7 +102,7 @@ class RegisteredRuleTransition(unittest.TestCase):
         packet=dict(digest='a'*64, receipt_id='package-'+'a'*64, archive_sha256='f'*64,
                     expires_at=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
         p0={'m':{'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
-        g={'hold_before_post':Mock()}
+        g={'apply_prepared':Mock()}
         with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
                 patch.object(self.hub,'exact_receipt') as receipt, \
                 patch.object(self.hub,'prepare_exact',side_effect=ValueError('original mismatch')), \
@@ -111,10 +111,9 @@ class RegisteredRuleTransition(unittest.TestCase):
                 self.hub.adopt_received_development(g,p0)
         receipt.assert_called_once_with(g,p0,packet,record=False)
         freeze.assert_not_called()
-        g['hold_before_post'].assert_not_called()
+        g['apply_prepared'].assert_not_called()
 
-    def test_development_full_candidate_precedes_original_hold_and_expired_receipt_does_not_hold(self):
-        from contextlib import contextmanager
+    def test_development_full_candidate_precedes_original_apply_and_bad_inputs_do_not_apply(self):
         from datetime import timedelta
         from unittest.mock import patch
 
@@ -123,32 +122,37 @@ class RegisteredRuleTransition(unittest.TestCase):
                     expires_at=(start+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
         calls=[]
         consumer=Mock()
-        p0={'m':{'old_package_sha256':'b'*64,'development_sample':{'packet':packet,'evaluation_sha256':self.pin}},
-            'consumer':consumer,'transition_fd':23}
-        @contextmanager
-        def hold(context):
-            self.assertIs(context,p0)
-            self.assertTrue(context['post_possible'])
-            calls.append('hold')
-            yield
-        g=dict(hold_before_post=hold,prepare=lambda *,held: {'old':held},
-               finish_after_post=lambda plan,fd:(calls.append('finish') or {'run_id':'new'}))
-        with patch.object(self.hub,'observing_predecessor',return_value={'child':'same'}), \
+        p0={'m':{'old_package_sha256':'b'*64,'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
+        prepared=dict(consumer=consumer,selection={'live_entry_admission_sha256':'proof'})
+        def apply(plan,*,active):
+            self.assertIs(plan,prepared)
+            self.assertEqual(active,'original')
+            calls.append('apply')
+            return {'run_id':'new'}
+        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply))
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
                 patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
-                patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare') or {})), \
+                patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare exact') or {})), \
                 patch.object(self.hub,'freeze_current_predecessor',side_effect=lambda *args:calls.append('freeze')), \
-                patch.object(self.hub,'api_adopt',side_effect=lambda *args:calls.append('api')), \
                 patch.object(self.hub,'bind_dynamic_meta',side_effect=lambda *args:calls.append('bind')):
+            g['prepare'].side_effect=ValueError('prepared config changed')
+            with self.assertRaisesRegex(ValueError,'prepared config changed'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertEqual(calls,['receipt','prepare exact','bind'])
+            g['apply_prepared'].assert_not_called()
+            calls.clear()
+            g['prepare'].side_effect=lambda:(calls.append('check actual plan') or prepared)
             consumer.check_live_selection.side_effect=ValueError('receipt cannot cover stop budget')
             with self.assertRaisesRegex(ValueError,'receipt cannot cover stop budget'):
                 self.hub.adopt_received_development(g,p0)
-            self.assertEqual(calls,['receipt','prepare'])
+            self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan'])
             self.assertGreaterEqual(consumer.check_live_selection.call_args.kwargs['now'],start+timedelta(seconds=270))
             self.assertEqual(consumer.check_live_selection.call_args.kwargs['predecessor'],'b'*64)
+            g['apply_prepared'].assert_not_called()
             calls.clear()
-            consumer.check_live_selection.side_effect=lambda *args,**kwargs:calls.append('still ready')
+            consumer.check_live_selection.side_effect=lambda *args,**kwargs:(calls.append('still ready') or 'proof')
             result=self.hub.adopt_received_development(g,p0)
-        self.assertEqual(calls,['receipt','prepare','still ready','freeze','receipt','hold','api','bind','finish'])
+        self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan','still ready','freeze','receipt','apply'])
         self.assertEqual(result['loaded'],{'run_id':'new'})
 
     def test_exact_prepare_rechecks_old_selection_then_consumes_original_receipt(self):

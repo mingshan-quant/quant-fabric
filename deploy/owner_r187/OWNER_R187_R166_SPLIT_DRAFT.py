@@ -1161,30 +1161,54 @@ def finish_after_post(p,transition_fd):
         raise
 
 
-def main():
-    need(not sys.argv[1:],'NO_ARGUMENTS_FIXED_OPERATOR_ONLY');m=meta();work=Path(m['work'])
+def apply_prepared(p, *, active=None):
+    m=p['m'];work=p['work']
     need(not os.path.lexists(work/'ADOPTION_INTENT.json'),'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
-        p=prepare();stop_sent=False;stopped=False;commit_intent_sent=False;fence_touched=False
+        stop_sent=False;stopped=False;commit_intent_sent=False;fence_touched=False
+        check_child=maintenance_child if p['previous_selection'] is not None else active_child
+        if active is not None and p['previous_selection'] is None:
+            p['original_active_child']=active
+        def candidate_current(reserve=0):
+            if active is not None:
+                through=datetime.now(timezone.utc)+timedelta(seconds=reserve)
+                need(p['consumer'].check_live_selection(m['package_sha256'],now=through,
+                     predecessor=m['old_package_sha256'])==p['selection']['live_entry_admission_sha256'],
+                     'LIVE_ENTRY_ADMISSION_CHANGED')
         try:
-            with p['D']['selection_lock'](HOME):
+            with ExitStack() as rotation:
+                rotation.enter_context(p['D']['selection_lock'](HOME))
+                if active is not None:
+                    rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
                 preimages_equal(p);old_flat(p);venue_flat(p)
                 # Admission window is checked ONCE, before any cutover mutation.
                 # The admitted finite protocol must finish across a clock edge.
-                window();event(work,'ADOPTION_INTENT',p['public'])
+                window()
+                if active is not None:
+                    need(check_child(p['old'],p['oldrec'])==active,'ACTIVE_CHILD_CHANGED_BEFORE_HOLD')
+                # Early runway check covers the original stop and drain budgets.
+                # Recheck at the irreversible boundaries after slow observations.
+                candidate_current(120+30+120)
+                event(work,'ADOPTION_INTENT',p['public'])
                 fence_touched=True;arm_start_fence(p)
                 stop_sent=True;command(['/usr/bin/systemctl','stop',PARENT],120);stopped=True
                 start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat();p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
-                old_flat(p);command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
+                old_flat(p)
+                if active is not None:
+                    need(check_child(p['old'],p['oldrec'])==active,'HELD_ACTIVE_CHILD_CHANGED')
+                candidate_current(120)
+                command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
                 p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
                 old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
                 old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)
-                with existing_lock(ROOT/'single_bot.lock'):
-                    preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
-                    # Any attempted selection intent is inspect-only on failure,
-                    # even if its rename or SQL outcome did not return.
-                    commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue)
-                    release_start_fence(p)
+                if active is None:
+                    rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
+                preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
+                candidate_current()
+                # Any attempted selection intent is inspect-only on failure,
+                # even if its rename or SQL outcome did not return.
+                commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue)
+                release_start_fence(p)
             fcntl.flock(transition_fd,fcntl.LOCK_UN)
             command(['/usr/bin/systemctl','start',PARENT],120)
             deadline=time.monotonic()+150;answer=None
@@ -1193,7 +1217,7 @@ def main():
                 except (RuntimeError,OSError,ValueError,KeyError,sqlite3.Error,subprocess.TimeoutExpired):time.sleep(2)
             need(answer is not None,'UNKNOWN_NEW_LOAD_INSPECT_NO_REPEAT')
             event(work,'APPLIED',dict(state='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM',business_after=answer,direct_order_commands=0))
-            print(json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','run_id':m['run_id'],'policy_hash':m['new_policy_hash']}))
+            return answer
         except BaseException as error:
             resumed=None
             if fence_touched and not commit_intent_sent and (not stop_sent or stopped):
@@ -1209,6 +1233,14 @@ def main():
                 'parent_stop_sent':stop_sent,'parent_stop_returned':stopped,'commit_intent_sent':commit_intent_sent,
                 'start_fence_marker_present':os.path.lexists(work/'CUTOVER_IN_PROGRESS'),'old_parent_resume':resumed})
             raise
+
+
+def main():
+    need(not sys.argv[1:],'NO_ARGUMENTS_FIXED_OPERATOR_ONLY')
+    p=prepare()
+    apply_prepared(p)
+    m=p['m']
+    print(json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','run_id':m['run_id'],'policy_hash':m['new_policy_hash']}))
 
 
 if __name__=='__main__':raise SystemExit('R187_DRAFT_NOT_RUNNABLE: Main must bind fixed before/post META and concrete API/Host steps; no adoption attempted.')

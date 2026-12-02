@@ -124,6 +124,9 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
                 and target is not None and current is not None and existing is None
                 and expected_archive_sha256 is not None and required is None
                 and expected_probe_plan_sha256 is None and expected_renewal_original_sha256 is None), 'EXACT_DEVELOPMENT_RECIPE_REQUIRED'
+        assert len(set(signed_pairs)) == len(signed_pairs) >= 2, 'MULTICOIN_SUCCESSOR_REQUIRED'
+        assert commission_source is not None and set(signed_pairs) <= set(commission_source['coverage']['pairs']), \
+            'EXACT_DEVELOPMENT_COMMISSION_SCOPE'
     elif required is not None:
         assert target is not None and commission_source is not None and type(required) is list \
             and all(type(pair) is str for pair in required) \

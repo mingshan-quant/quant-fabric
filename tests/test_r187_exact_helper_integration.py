@@ -529,6 +529,25 @@ class ExactHelperIntegration(unittest.TestCase):
         freeze, evaluation = install_development_originals(self.consumer, files, original_time, recursive_pairs=pairs)
         self.consumer.register_live_holdout(freeze, source=self.commit,
             clock=lambda:original_time.replace(microsecond=0), kind=DEVELOPMENT)
+        fragment = json.loads(files['config_fragment.json'])
+        one_pair_files = dict(files)
+        one_pair_files['config_fragment.json'] = canonical(dict(fragment,pairs=pairs[:1]))
+        one_manifest, one_archive = self.signed_archive(dict(manifest,package_version='development-one'),one_pair_files)
+        one_digest = identity_hash(one_manifest)
+        one_packet = dict(digest=one_digest,receipt_id='package-'+one_digest,
+                          archive_sha256=sha256(one_archive),expires_at=one_manifest['expires_at'])
+        with self.intake.connect() as conn:
+            conn.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
+                         (one_digest,'VERIFIED',canonical(one_manifest),one_archive,one_packet['receipt_id']))
+        with self.assertRaisesRegex(AssertionError,'MULTICOIN_SUCCESSOR_REQUIRED'):
+            self.prepare_via_coordinator(one_packet,None,running=True,development=evaluation)
+        self.assert_no_new_exact_preparation(one_packet,original)
+        saved_coverage = self.fee['coverage']['pairs']
+        self.fee['coverage']['pairs'] = pairs[:1]
+        with self.assertRaisesRegex(AssertionError, 'EXACT_DEVELOPMENT_COMMISSION_SCOPE'):
+            self.prepare_via_coordinator(result_packet,None,running=True,development=evaluation)
+        self.assert_no_new_exact_preparation(result_packet, original)
+        self.fee['coverage']['pairs'] = sorted(set(saved_coverage) | set(pairs))
         with patch.object(Controller,'holdout_custody_ready',side_effect=RuntimeError('no masked custody')):
             with self.assertRaisesRegex(RuntimeError, 'no masked custody'):
                 self.prepare_via_coordinator(result_packet,None,running=True,development=evaluation)
