@@ -964,6 +964,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
         if daily is not None:
             daily.attach_bot(bot)
+            from executor.position_policy import RULE_PROBE
+            if (binding['mode'] == 'LIVE'
+                    and binding.get('account_gate_scope', {}).get('account_policy', {}).get('algorithm') == RULE_PROBE):
+                confirm = bot.strategy.confirm_trade_entry
+                bot.strategy.confirm_trade_entry = lambda **kwargs: daily.confirm_registered_entry(confirm, **kwargs)
             receipt['daily_config_sha256'] = daily.journal.config_sha256
             receipt['daily_support_sha256'] = binding['daily_support_sha256']
             if daily.account is not None:

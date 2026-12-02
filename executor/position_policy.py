@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
 RULE_PROBE = 'REGISTERED_RETURN_RULE_MINIMUM_V1'
+DAILY_PROBE_EXPOSURE = 'PROTECTED_DAILY_VENUE_MINIMUM'
 
 
 LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin': '500',
@@ -374,7 +375,7 @@ def _rule_probe_signal(frame, rule, decision):
                 through_candle=dates[-delay-1].isoformat(), decision_at=decision.isoformat())
 
 
-def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None):
+def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None, daily_diagnostic=None):
     """Read-only planning against the same native wallet, markets and strategy.
 
     The native Binance liquidation estimator uses cached leverage tiers. Re-evaluate
@@ -394,6 +395,14 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     # strategy attribute alone must never migrate an existing account policy.
     horizon = policy.get('horizon_minutes') if policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' else None
     rule_probe = policy['algorithm'] == RULE_PROBE
+    scheduled = daily_diagnostic is not None
+    if scheduled and (not rule_probe or not minimum_only or ordertype != 'market' or side != 'long'
+                      or not isinstance(daily_diagnostic, dict)
+                      or set(daily_diagnostic) != {'command_id','config_sha256','slot'}
+                      or binding['mode'] != 'LIVE'
+                      or binding.get('daily_execution_role') != 'OWNER_DAILY_DIAGNOSTIC'
+                      or daily_diagnostic['config_sha256'] != binding.get('daily_config_sha256')):
+        raise ValueError('unbound_registered_daily_entry')
     if rule_probe:
         rule_now = datetime.now(timezone.utc)
         decision, rule = _rule_probe_close(bot.strategy, binding, policy, pair, side, rule_now)
@@ -403,6 +412,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                   else binding.get('execution_commission_read'))
         if fee_rate is None or (tariff or {}).get('mode') != REGISTERED_RULE_FEES:
             raise ValueError('dynamic_rule_commission_quote_required')
+        if scheduled and daily_diagnostic['slot'] != decision.isoformat().replace('+00:00', 'Z'):
+            raise ValueError('unbound_registered_daily_entry')
     selected_frame, cutoff = None, None
     if horizon is not None:
         import pandas as pd
@@ -414,7 +425,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
     weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
     peer_input = None
-    for name in binding['pairs']:
+    for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
         if rule_probe:
@@ -524,7 +535,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
         if name == pair:
             selected_vol = vol
-    if selected_vol is None:
+    if selected_vol is None and not scheduled:
         raise ValueError('dynamic_causal_signal_inputs_missing')
     rate = decimal(rate)
     market = bot.exchange.markets[pair]
@@ -542,12 +553,22 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                      if minimum_only else None)
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(available)))
     notional_first = horizon is not None or rule_probe
-    plan = allocation(equity=account['equity'], available=available,
-        unreflected_reservations=account['unreflected_reservations'], weights=weights,
-        pair=pair, volatility=selected_vol, stop_distance=stop,
-        exchange_max_leverage=maximum, fee_rate=fee, notional_first=notional_first,
-        minimum_only=minimum_only)
-    if notional_first:
+    if scheduled:
+        available = min(decimal(account['equity']), available)
+        if (available - decimal(account['unreflected_reservations']) <= 0
+                or maximum < 1 or not 0 <= fee < 1):
+            raise ValueError('dynamic_allocation_inputs')
+        # Only the venue minimum is requested. No signal strength is fabricated
+        # and borrowing never enlarges this diagnostic exposure.
+        plan = dict(leverage='1', margin='0', algorithm=policy['algorithm'], fee_rate=str(fee),
+                    exposure_basis=DAILY_PROBE_EXPOSURE, daily_diagnostic=daily_diagnostic)
+    else:
+        plan = allocation(equity=account['equity'], available=available,
+            unreflected_reservations=account['unreflected_reservations'], weights=weights,
+            pair=pair, volatility=selected_vol, stop_distance=stop,
+            exchange_max_leverage=maximum, fee_rate=fee, notional_first=notional_first,
+            minimum_only=minimum_only)
+    if notional_first and not scheduled:
         plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
                     allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
         if peer_input is not None:
@@ -559,7 +580,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     while True:
         attempt={'leverage':str(leverage)}
         try:
-            if notional_first:
+            if scheduled:
+                target = None  # Only the native and exchange quantity floors set exposure.
+            elif notional_first:
                 target = decimal(plan['target_notional'])
                 margin = target / leverage
                 if not minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
@@ -569,7 +592,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                 margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
                 target = margin * leverage
             minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
-            quantity = target / rate
+            quantity = None if scheduled else target / rate
             if minimum_only:
                 if minimum is None:
                     raise ValueError('dynamic_minimum_entry_engine_floor_missing')
@@ -579,6 +602,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             if minimum_only and quantity != amount:
                 raise ValueError('dynamic_minimum_entry_engine_precision_changed')
             notional = amount * rate
+            if scheduled:
+                target = notional
             margin = notional / leverage
             if minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
                     or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):

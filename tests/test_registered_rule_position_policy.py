@@ -4,14 +4,25 @@ from hashlib import sha256
 from decimal import Decimal
 from types import SimpleNamespace
 import json
+import os
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import time
 import unittest
-from unittest.mock import patch
+from contextvars import ContextVar
+from contextlib import closing
+from unittest.mock import Mock, patch
 
 import pandas as pd
 
 from executor import position_policy as P
 from executor.freqtrade_consumer import _policy_strategy
-from executor.current_commission import digest, REGISTERED_RULE_FEES
+from executor.current_commission import base_quote, digest, REGISTERED_RULE_FEES
+from executor.account_native_root import NativeAccountRoot
+from executor.daily_native_bridge import DailyNativeRuntime, NativeWriter, registered_daily_entry
+from executor.daily_native_ctl import command
+from executor.daily_probe_ctl import Blocked, WINDOW, business_day, encoded
 from executor.live_first_entry_v1 import PROBE, protected_first_entry, _registered_return_rule
 from producer.contract_v1 import ContractError
 from test_dynamic_position_policy import native_fixture, PAIR as FIXTURE_PAIR
@@ -82,6 +93,137 @@ class RegisteredRulePlanning(unittest.TestCase):
             source_sha256='b'*64,pair=pair,observed_at=at,decided_at=at,valid_until=self.fees['plan_valid_until'],
             fee_rate='.002'))
         return frame
+
+    def daily_case(self, directory):
+        slot = self.hour.isoformat().replace('+00:00', 'Z')
+        window = dict(WINDOW, first_date_jst='2026-12-01', last_date_jst='2026-12-02',
+                      slot_jst='10:00', slot_utc='01:00', valid_from=slot,
+                      valid_until='2026-12-03T01:00:00Z')
+        config = dict(schema_version=1, mode='LIVE', pair=PAIR, direction='long', slot_jst='10:00',
+                      capital_usdt='ACCOUNT', leverage='DYNAMIC', account_policy=self.policy,
+                      entry_window_s=120, max_hold_s=120, account_id='isolated', writer_id='writer',
+                      native_run_id='live-daily-fixture', window=window, default_enabled=False)
+        control = command(config,True,self.hour-timedelta(minutes=3))
+        self.binding.update(run_id=config['native_run_id'], daily_execution_role='OWNER_DAILY_DIAGNOSTIC',
+                            daily_config_sha256=control['config_sha256'])
+        for folder in ('input','control','state'):
+            (directory/folder).mkdir()
+        (directory/'input/daily_config.json').write_text(encoded(config))
+        (directory/'control/daily_enable.json').write_text(encoded(control))
+        db=directory/'state/entry_attempts.sqlite3'
+        with closing(sqlite3.connect(db)) as c,c:
+            c.execute("CREATE TABLE daily_probe_cycles(body TEXT)")
+        client='qf-dp-'+sha256(('LIVE:isolated:'+business_day(self.hour)+':1').encode()).hexdigest()[:24]
+        return config,control,slot,client,db
+
+    def test_diagnostic_reaches_bound_venue_minimum_and_fee_without_a_strategy_signal(self):
+        with TemporaryDirectory() as directory:
+            config,change,slot,client,db=self.daily_case(Path(directory))
+            quote=json.loads(self.mark(self.frame,PAIR).iloc[-1]['qf_commission_quote_json'])
+            self.control['commission_quotes']={PAIR:base_quote(quote)}
+            self.bot.exchange.markets[PAIR]['info']['filters'].append(
+                {'filterType':'MARKET_LOT_SIZE','minQty':'.001','maxQty':'10','stepSize':'.001'})
+            self.bot.exchange.fetch_funding_rate=Mock(return_value=dict(symbol=PAIR,
+                timestamp=int(time.time()*1000),info={'markPrice':'100'}))
+            account=SimpleNamespace(row=Mock(return_value=None),predispatch=Mock(return_value=False))
+            runtime=SimpleNamespace(binding=self.binding,config=config,clock=lambda:self.now,
+                command=lambda:change,authorize_entry=Mock(),read_entry_gate=lambda:self.control,
+                account=account,guard=SimpleNamespace(db=db))
+            writer=NativeWriter(runtime,self.bot,collect=None,quotes=None,trade_get=None,commit=None,exit_check=None)
+            writer.entry_client_id=client
+            self.bot.dataprovider.get_analyzed_dataframe.reset_mock()
+            with patch.object(P,'datetime',wraps=datetime) as clock:
+                clock.now.return_value=self.now
+                result=writer._minimum(PAIR,Decimal('100'),Decimal('100'))
+            self.assertEqual(Decimal(result['amount']),Decimal('.05'))
+            self.assertEqual(result['position_plan']['daily_diagnostic']['slot'],slot)
+            self.assertEqual(base_quote(result['commission_quote']),base_quote(quote))
+            self.bot.dataprovider.get_analyzed_dataframe.assert_not_called()
+            cycle=dict(entry_id=client,slot=slot,status='PLANNED',pair=PAIR)
+            with closing(sqlite3.connect(db)) as c,c:
+                c.execute("INSERT INTO daily_probe_cycles VALUES(?)",(encoded(cycle),))
+                self.assertFalse(writer.prepare_account(c,cycle,result,dict(ask='100',pair=PAIR)))
+            supplied=account.predispatch.call_args.kwargs
+            self.assertEqual(supplied['commission_quote'],result['commission_quote'])
+            self.assertEqual(Decimal(supplied['fee_rate']),Decimal('.002'))
+            account.predispatch.side_effect=ValueError('commission_quote_expired')
+            with closing(sqlite3.connect(db)) as c:
+                with self.assertRaisesRegex(Blocked,'commission_quote_expired'):
+                    writer.prepare_account(c,cycle,result,dict(ask='100',pair=PAIR))
+            root=SimpleNamespace(base=Path(directory),owner=os.getuid(),uid=os.getuid())
+            body=dict(client_order_id=client,intent_id=client,signal_at=slot,pair=PAIR,
+                      leverage='1',position_plan=supplied['position_plan'],order_plan=supplied['order_plan'])
+            NativeAccountRoot._check_registered_daily(root,self.binding,body,self.now)
+            for change in (dict(leverage='5',side='short'),dict(exposure_basis='OTHER')):
+                with self.assertRaisesRegex(ValueError,'account_registered_daily_plan'):
+                    wrong=dict(body,position_plan=dict(body['position_plan'],**change))
+                    NativeAccountRoot._check_registered_daily(root,self.binding,wrong,self.now)
+            with self.assertRaisesRegex(ValueError,'unbound_registered_daily_entry'):
+                NativeAccountRoot._check_registered_daily(root,self.binding,dict(body,pair='BNB/USDT:USDT'),self.now)
+            with closing(sqlite3.connect(db)) as c,c:
+                c.execute('DELETE FROM daily_probe_cycles')
+            with self.assertRaisesRegex(ValueError,'account_registered_daily_cycle_required'):
+                NativeAccountRoot._check_registered_daily(root,self.binding,body,self.now)
+            self.bot.exchange.create_order.assert_not_called()
+            self.frame.iloc[-2:, self.frame.columns.get_loc('close')]=100.
+            self.frame.loc[673,['closed_return','enter_long']]=[0.,0]
+            with self.assertRaisesRegex(ValueError,'dynamic_rule_signal_absent'):
+                self.plan()
+
+    def test_daily_rejects_disabled_expired_or_wrong_identity_and_preserves_ordinary_callback(self):
+        with TemporaryDirectory() as directory:
+            config,active,slot,client,_=self.daily_case(Path(directory))
+            proof=registered_daily_entry(self.binding,config,active,client_id=client,pair=PAIR,slot=slot,now=self.now)
+            for value,identity,now in ((command(config,False,self.hour),client,self.now),
+                (active,client,self.hour+timedelta(seconds=61)),(active,'qf-dp-other',self.now)):
+                with self.assertRaisesRegex(ValueError,'unbound_registered_daily_entry'):
+                    registered_daily_entry(self.binding,config,value,client_id=identity,pair=PAIR,slot=slot,now=now)
+            journal=SimpleNamespace(context=ContextVar('daily_test_request',default=None),
+                                    lookup=Mock(return_value={'state':'DISPATCHED'}))
+            worker=SimpleNamespace(journal=journal,guard=SimpleNamespace(context=ContextVar('entry_test',default=None)),
+                authorize_entry=Mock(),clock=lambda:self.now,binding=self.binding,config=config,command=lambda:active,
+                writer=SimpleNamespace(_cycle=Mock(return_value=dict(status='ENTRY_INTENT',slot=slot,pair=PAIR))))
+            original=Mock(return_value=False)
+            args=dict(pair=PAIR,side='long',order_type='market',entry_tag=client,amount=5./100.,rate=100.)
+            self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**args))
+            original.assert_called_once_with(**args)
+            journal.context.set(client)
+            worker.guard.context.set(dict(kind='ENTRY',daily_request_id=client,client_id=client,signal_at=slot,
+                position_plan=dict(amount='.05',leverage='1',daily_diagnostic=proof),
+                order_plan=dict(amount='.05',notional='5',ordertype='market')))
+            self.assertTrue(DailyNativeRuntime.confirm_registered_entry(worker,original,**args))
+            self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**dict(args,amount=.06)))
+            self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**dict(args,rate=101.)))
+            from freqtrade.enums import TradingMode
+            from freqtrade.freqtradebot import FreqtradeBot
+            from freqtrade.wallets import Wallets
+            rate=99.1
+            stake=float(Decimal('.05')*Decimal(str(rate)))
+            wallet=SimpleNamespace(get_available_stake_amount=Mock(return_value=100.),_local_log=Mock())
+            wallet.validate_stake_amount=lambda **kw: Wallets.validate_stake_amount(wallet,**kw)
+            sdk=SimpleNamespace(strategy=SimpleNamespace(order_time_in_force={'entry':'GTC'},stoploss=-.99,
+                custom_entry_price=lambda **kw:kw['proposed_rate'],
+                custom_stake_amount=lambda **kw:P.frozen_stake(worker.guard.context,kw['proposed_stake'])),
+                exchange=SimpleNamespace(create_order=Mock(side_effect=RuntimeError('isolated_wire_boundary')),
+                    get_max_leverage=lambda *_:10.,get_min_pair_stake_amount=lambda *_:4.9,
+                    get_max_pair_stake_amount=lambda *_:100.),
+                wallets=wallet,trading_mode=TradingMode.FUTURES,get_valid_price=lambda custom,requested:custom)
+            sdk.get_valid_enter_price_and_stake=lambda *a:FreqtradeBot.get_valid_enter_price_and_stake(sdk,*a)
+            worker.guard.context.get()['position_plan']['margin']='5'
+            sdk.strategy.confirm_trade_entry=lambda **kw:DailyNativeRuntime.confirm_registered_entry(worker,original,**kw)
+            with self.assertRaisesRegex(RuntimeError,'isolated_wire_boundary'):
+                FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0)
+            self.assertEqual(sdk.exchange.create_order.call_args.kwargs['amount'],stake/rate)
+            sdk.exchange.create_order.reset_mock()
+            wallet.get_available_stake_amount.return_value=4.
+            self.assertFalse(FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0))
+            sdk.exchange.create_order.assert_not_called()
+            wallet.get_available_stake_amount.return_value=100.
+            worker.writer._cycle.side_effect=sqlite3.OperationalError
+            self.assertFalse(DailyNativeRuntime.confirm_registered_entry(worker,original,**args))
+            self.assertFalse(FreqtradeBot.execute_entry(sdk,PAIR,stake,rate,ordertype='market',enter_tag=client,leverage_=1.0))
+            sdk.exchange.create_order.assert_not_called()
+            original.assert_called_once_with(**args)
 
     @staticmethod
     def render(identity, settings):

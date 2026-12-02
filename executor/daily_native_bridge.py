@@ -4,7 +4,7 @@ The bootstrap owns worker.lock. TEST and LIVE orders use that bot, EntryGuard,
 account permit, exchange and ORM. LIVE can share the existing strategy worker.
 """
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_CEILING
 import fcntl
 import functools
@@ -12,7 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from executor.position_policy import is_dynamic,native_plan
+from executor.position_policy import RULE_PROBE,is_dynamic,native_plan
 import re
 import sqlite3
 import stat
@@ -20,7 +20,7 @@ import threading
 
 from executor.daily_probe_ctl import (
     Blocked, Controller, Incompatible, PAIRS, WINDOW, dec, encoded, minimum_order,
-    next_slot, stamp, utc, validate_config,
+    JST, business_day, next_slot, stamp, utc, validate_config,
 )
 from executor.daily_native_intents import DailyNativeIntents, install_association
 
@@ -71,6 +71,32 @@ def validate_command(value, config, now):
     if value['enabled']:
         need(utc(expected) < utc(config['window']['valid_until']), 'daily_command_window_expired')
     return value
+
+
+def registered_daily_entry(binding, config, command, *, client_id, pair, slot, now):
+    """Bind the existing S23 protected command to its current priced entry."""
+    validate_config(config)
+    validate_command(command, config, now)
+    now, slot = utc(now), utc(slot)
+    rolled = now.astimezone(JST)
+    hour, minute = map(int, config['slot_jst'].split(':'))
+    current_slot = rolled.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    window = config['window']
+    cycle = f"{config['mode']}:{config['account_id']}:{business_day(slot)}:1"
+    expected_client = 'qf-dp-' + hashlib.sha256(cycle.encode()).hexdigest()[:24]
+    scope = binding['account_gate_scope']
+    need(binding['mode'] == config['mode'] == 'LIVE'
+         and binding['daily_execution_role'] == 'OWNER_DAILY_DIAGNOSTIC'
+         and binding['run_id'] == config['native_run_id'] and scope['account_id'] == config['account_id']
+         and scope['account_policy']['algorithm'] == RULE_PROBE
+         and config['account_policy'] == scope['account_policy']
+         and pair in binding['pairs'] and config['pair'] in ('AUTO', pair)
+         and command['config_sha256'] == binding['daily_config_sha256']
+         and command['enabled'] and slot == current_slot and client_id == expected_client
+         and utc(window['valid_from']) <= utc(command['next_slot']) <= slot <= now < utc(window['valid_until'])
+         and now < slot + timedelta(seconds=min(window['entry_window_s'], scope['signal_ttl_seconds'])),
+         'unbound_registered_daily_entry')
+    return {'command_id':command['command_id'], 'config_sha256':command['config_sha256'], 'slot':stamp(slot)}
 
 
 class WorkerLease:
@@ -139,12 +165,24 @@ class NativeWriter:
                     or 'fee_rate' in prior and fee > dec(prior['fee_rate'])):
                 return False
         else:
+            signed = request.get('commission_quote')
+            if signed is not None:
+                if fee > dec(signed['fee_rate']):
+                    raise Blocked('native_daily_fee_above_protected_quote')
+                fee = dec(signed['fee_rate'])
             plan = dict(amount=request['amount'], price=str(rate), notional=request['notional'],
                         fee_rate=str(fee), ordertype='market')
-        return account.predispatch(connection, client_id=run['entry_id'], slot=run['slot'],
-            pair=snapshot['pair'], notional=plan['notional'] if plan else request['notional'],
-            fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan,
-            position_plan=request.get('position_plan'))
+        quote = prior.get('commission_quote') if prior else request.get('commission_quote')
+        try:
+            return account.predispatch(connection, client_id=run['entry_id'], slot=run['slot'],
+                pair=snapshot['pair'], notional=plan['notional'] if plan else request['notional'],
+                fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan,
+                position_plan=request.get('position_plan'),
+                **({'commission_quote': quote} if quote is not None else {}))
+        except ValueError as error:
+            if quote is not None and str(error) == 'commission_quote_expired':
+                raise Blocked('commission_quote_expired') from error
+            raise
 
     def abort_account(self, connection, run, reason):
         if self.runtime.account is not None:
@@ -308,9 +346,35 @@ class NativeWriter:
                     # row; it must not turn into an incompatible/aborted cycle.
                     return dict(amount=order['amount'],notional=str(current),
                         margin=str(current/dec(body['leverage'])),leverage=body['leverage'],position_plan=position)
-            order,position=native_plan(self.bot,self.runtime.binding,self.runtime.read_entry_gate(),pair,rate,'long','market')
-            return dict(amount=order['amount'],notional=order['notional'],margin=position['margin'],
+            control = self.runtime.read_entry_gate()
+            binding = self.runtime.binding
+            extra = {}
+            scope = binding['account_gate_scope']
+            if binding['mode'] == 'LIVE' and scope['account_policy']['algorithm'] == RULE_PROBE:
+                from executor.current_commission import check_quote
+                self.runtime.authorize_entry()
+                now = utc(self.runtime.clock())
+                hour, minute = map(int, self.runtime.config['slot_jst'].split(':'))
+                slot = now.astimezone(JST).replace(hour=hour, minute=minute, second=0, microsecond=0)
+                proof = registered_daily_entry(binding,self.runtime.config,self.runtime.command(),
+                    client_id=self.entry_client_id,pair=pair,slot=slot,now=now)
+                quote = dict(control.get('commission_quotes', {}).get(pair) or {}, decided_at=stamp(now))
+                try:
+                    check_quote(binding, quote, pair, proof['slot'], now=now)
+                except ValueError as error:
+                    raise Blocked(str(error)) from error
+                extra = dict(fee_rate=quote['fee_rate'], daily_diagnostic=proof)
+            try:
+                order,position=native_plan(self.bot,binding,control,pair,rate,'long','market',**extra)
+            except ValueError as error:
+                if extra and str(error) in ('dynamic_native_minimum_or_available_balance',
+                    'dynamic_native_target_exceeds_tier','dynamic_liquidation_not_outside_stop'):
+                    raise Incompatible(str(error)) from error
+                raise
+            result = dict(amount=order['amount'],notional=order['notional'],margin=position['margin'],
                 leverage=position['leverage'],position_plan=position)
+            if extra: result['commission_quote'] = quote
+            return result
         market = self.bot.exchange.markets.get(pair)
         need(type(market) is dict and type(market.get('active')) is bool
              and type(market.get('linear')) is bool, 'native_market_metadata_unknown')
@@ -496,6 +560,38 @@ class DailyNativeRuntime:
         need(cmd['enabled'] is True and cmd['command_id'] == self.command_id
              and self.entry_block_reason is None
              and self.guard.allow(now=utc(self.clock()))[0], 'native_daily_entry_disabled_or_guard_closed')
+
+    def confirm_registered_entry(self, original, **kwargs):
+        request = self.journal.context.get()
+        if request is None:
+            return original(**kwargs)
+        context = self.guard.context.get()
+        if (type(context) is not dict or context.get('daily_request_id') != request
+                or context.get('client_id') != request or context.get('kind') != 'ENTRY'):
+            return False
+        try:
+            self.authorize_entry()
+            now = self.clock()
+            proof=registered_daily_entry(self.binding,self.config,self.command(),client_id=request,
+                                         pair=kwargs['pair'],slot=context['signal_at'],now=now)
+            plan=context['position_plan']
+            order=context['order_plan']
+            rate=dec(kwargs['rate'])
+            amount=dec(order['amount'])
+            leverage=dec(plan['leverage'])
+            native_quantity=(float(amount*rate/leverage)/float(rate))*float(leverage)
+            cycle=self.writer._cycle(request)
+            intent=self.journal.lookup(request)
+            return (intent is not None and intent['state']=='DISPATCHED'
+                    and plan.get('daily_diagnostic')==proof and cycle['status']=='ENTRY_INTENT'
+                    and cycle['slot']==proof['slot'] and kwargs['entry_tag']==request
+                    and cycle['pair']==kwargs['pair'] and kwargs['side']=='long'
+                    and kwargs['order_type']==order['ordertype']=='market'
+                    and amount==dec(plan['amount']) and 0<amount*rate<=dec(order['notional'])
+                    and kwargs['amount']==native_quantity)
+        except Exception:
+            # The upstream SDK defaults to allowing entry when a callback raises.
+            return False
 
     def ordinary_entry_allowed(self):
         with closing(sqlite3.connect(self.guard.db)) as c:
