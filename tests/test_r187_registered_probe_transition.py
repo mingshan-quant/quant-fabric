@@ -270,6 +270,7 @@ class ObservingPublication(unittest.TestCase):
             if candidate:
                 self.assertEqual(self.carrier.read_bytes(),b'original active quote')
                 staged.write_bytes(b'new actual fixture quote')
+                p['_candidate_fee_capture']={'raw':b'new actual fixture quote'}
                 self.trace.append('candidate fee')
                 return dict(self.fee,cache_published=True)
             self.assertIn('hold',self.trace)
@@ -551,6 +552,51 @@ class VerifiedObservingRecovery(unittest.TestCase):
         self.assertNotEqual(self.current.read_bytes(),self.raw)
         for path,raw in self.original_files.items():
             self.assertEqual(path.read_bytes(),raw)
+
+    def test_active_original_receipt_resume_preserves_live_quote_until_hold(self):
+        import base64
+        from contextlib import nullcontext, redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        identity=dict(invocation='7'*32,main_pid=24,process_start_ticks=77)
+        self.original['child']=identity
+        self.ready.update(entries_closed=False,original=self.original)
+        self.ready_path.write_bytes(canonical(self.ready))
+        self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+        retained=self.work/'R187_ACTIVE_CANDIDATE_FEE_ORIGINAL.json'
+        retained.write_bytes(canonical(dict(sha256=sha256(self.raw),
+                                             body_base64=base64.b64encode(self.raw).decode())))
+        prepare=self.hub.prepare_checked
+        def active_prepare(g):
+            return dict(prepare(g),original_active_child=identity)
+        self.hub.prepare_checked=active_prepare
+        def hold(p0):
+            self.assertEqual(self.current.read_bytes(),self.old_current)
+            return nullcontext()
+        self.g['hold_before_post']=Mock(side_effect=hold)
+        def publish(p0,*,publish,refresh):
+            self.assertTrue(publish and refresh)
+            capture=self.fees.provider.capture(self.fees.record)
+            self.assertEqual(self.fees.provider.publish(capture),'RECEIVED')
+            return dict(sha256=sha256(capture['raw']),cache_published=True)
+        self.g['current_execution_commission']=publish
+        retained_original=retained.read_bytes()
+        retained.write_bytes(canonical(dict(sha256=sha256(self.raw),
+                                             body_base64=base64.b64encode(b'wrong').decode())))
+        with self.assertRaisesRegex(RuntimeError,'FEE_CARRIER_CHANGED'):
+            self.hub.resume_precheck(self.g)
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+        self.g['hold_before_post'].assert_not_called()
+        retained.write_bytes(retained_original)
+        check=self.hub.resume_precheck(self.g)
+        self.assertEqual(check['packet'],self.packet)
+        self.assertEqual(self.current.read_bytes(),self.old_current)
+        with redirect_stdout(StringIO()),patch.object(self.hub.sys,'stdin',Mock()):
+            self.assertEqual(self.hub.resume(self.g),{'state':'tested'})
+        self.g['hold_before_post'].assert_called_once()
+        self.assertNotEqual(self.current.read_bytes(),self.old_current)
+        self.assertEqual(retained.read_bytes(),canonical(dict(sha256=sha256(self.raw),
+                         body_base64=base64.b64encode(self.raw).decode())))
 
     def test_wrong_receipt_window_duplicate_event_and_missing_carrier_do_not_hold(self):
         from datetime import timedelta

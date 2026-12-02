@@ -631,7 +631,9 @@ def observing_recovery(g):
          'ORIGINAL_OBSERVING_TRANSPORT_FAILURE_REQUIRED')
     p0=prepare_checked(g)
     m=p0['m']
-    need(ready['state']=='HUB_OBSERVING_READY_FOR_REGISTERED_MINI' and ready['entries_closed'] is True
+    active=ready.get('entries_closed') is False
+    need(ready['state']=='HUB_OBSERVING_READY_FOR_REGISTERED_MINI' and type(ready.get('entries_closed')) is bool
+         and active == (p0.get('original_active_child') is not None)
          and ready['parent_stopped'] is False and ready['start_fence_armed'] is False
          and ready['source_commit']==m['source_commit'] and ready['receiver_source_commit']==receiver_source(p0)
          and ready['meta_sha256']==p0['before_post_meta_sha256'] and ready['rule_plan_sha256']==m['expected_probe_plan_sha256']
@@ -644,12 +646,18 @@ def observing_recovery(g):
          'CURRENT_HELD_FEE_ORIGINAL_CHANGED')
     # Durable bytes retained from the original protected carrier, recoverable
     # even after CURRENT and PREVIOUS rotate. The name alone grants no provenance.
-    historical=g['read'](WORK/'R187_REGISTERED_ORIGINAL_FEE_CARRIER.json',maximum=50000)
+    if active:
+        retained=json.loads(g['read'](WORK/'R187_ACTIVE_CANDIDATE_FEE_ORIGINAL.json',maximum=100000))
+        historical=base64.b64decode(retained['body_base64'],validate=True)
+        need(retained['sha256']==fee['sha256'],'ORIGINAL_OBSERVING_FEE_CARRIER_CHANGED')
+    else:
+        historical=g['read'](WORK/'R187_REGISTERED_ORIGINAL_FEE_CARRIER.json',maximum=50000)
     need(sha(historical)==fee['sha256'],'ORIGINAL_OBSERVING_FEE_CARRIER_CHANGED')
     packet=unique_observing_receipt(g,opened,until)
     fresh=p0['_current_fee_capture']['raw']
     p0.update(publication_ready_at=opened,publication_until=ready['publication_until'],prehold_publication=True,
-              post_possible=True,original_fee_publication=fee,recovery_commission=(until,fresh,{fee['sha256']:historical}))
+              post_possible=True,original_fee_publication=fee,active_prehold_candidate=active,
+              recovery_commission=(until,fresh,{fee['sha256']:historical}))
     exact_receipt(g,p0,packet,record=False)
     answer=dict(state='ORIGINAL_OBSERVING_VERIFIED_RECEIPT_READONLY',before_post_meta_sha256=ready['meta_sha256'],
                 current_predecessor_plan_sha256=CURRENT_PREDECESSOR_PLAN_SHA256,old_run=m['old_run_id'],
@@ -676,8 +684,11 @@ def resume_observing_receipt(g):
             g['_CURRENT_RESUME_INTENT_WRITTEN']=True
             need(datetime.now(timezone.utc)<coordinator_utc(captured['packet']['valid_until']),
                  'CURRENT_RESUME_FEE_EXPIRED_INSPECT')
-            need(p0['_current_fee_provider'].publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
-            with g['existing_lock'](g['ROOT']/'live_sources/COMMISSION_CURRENT.lock'):
+            active=p0.get('active_prehold_candidate') is True
+            if not active:
+                need(p0['_current_fee_provider'].publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
+            lock='COMMISSION_CANDIDATE.lock' if active else 'COMMISSION_CURRENT.lock'
+            with g['existing_lock'](g['ROOT']/'live_sources'/lock):
                 require_handoff_fee_carrier(g,p0)
                 exact_receipt(g,p0,packet)
                 need(observing_predecessor(g,p0)==check['ready']['original'],'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
@@ -685,13 +696,23 @@ def resume_observing_receipt(g):
                 held.enter_context(g['hold_before_post'](p0))
                 api_adopt(g,p0)
                 require_handoff_fee_carrier(g,p0)
+                if active:
+                    current=g['current_execution_commission'](p0,publish=True,refresh=True)
+                    actual=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+                    need(sha(actual)==current['sha256'] and current['cache_published'] is True,
+                         'CANDIDATE_RUNTIME_FEE_PUBLICATION_CHANGED_INSPECT')
                 print(json.dumps(dict(state='ORIGINAL_VERIFIED_RECEIPT_HELD',packet=packet,
                       original_ready_sha256=check['original_ready_sha256']),sort_keys=True),flush=True)
         return finish_exact_publication(g,p0,packet)
 
 
 def require_handoff_fee_carrier(g,p0):
-    if 'recovery_commission' in p0 and p0.get('prehold_publication'):
+    if p0.get('active_prehold_candidate') and 'recovery_commission' in p0:
+        retained=json.loads(g['read'](WORK/'R187_ACTIVE_CANDIDATE_FEE_ORIGINAL.json',maximum=100000))
+        raw=base64.b64decode(retained['body_base64'],validate=True)
+        need(retained['sha256']==p0['original_fee_publication']['sha256']==sha(raw),
+             'ORIGINAL_OBSERVING_FEE_CARRIER_CHANGED')
+    elif 'recovery_commission' in p0 and p0.get('prehold_publication'):
         current=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
         need(current==p0['recovery_commission'][1],'CURRENT_RESUME_FEE_CARRIER_CHANGED_INSPECT')
     else:
@@ -1227,6 +1248,11 @@ def publish_with_observing_parent(g,p0):
                 p0['original_fee_publication']=fee
                 p0['active_prehold_candidate']=active
                 require_original_fee_current(g,p0)
+                if active:
+                    raw=p0['_candidate_fee_capture']['raw']
+                    need(sha(raw)==fee['sha256'],'ORIGINAL_OBSERVING_FEE_CARRIER_CHANGED')
+                    g['event'](WORK,'R187_ACTIVE_CANDIDATE_FEE_ORIGINAL',
+                               dict(sha256=fee['sha256'],body_base64=base64.b64encode(raw).decode()))
                 now=datetime.now(timezone.utc)
                 expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
                 reserve=timedelta(seconds=PUBLICATION_RECOVERY_RESERVE_SECONDS)
