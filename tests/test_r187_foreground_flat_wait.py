@@ -73,14 +73,11 @@ class LocalAndVenueExposure(unittest.TestCase):
         snapshot=self.p['D']['collect_native'](self.p['oldbase']/'state',self.p['oldrec'])
         now=datetime.now(timezone.utc);venue=dict(observed_at=now.isoformat(),modes_ok=True,
             positions=[{'SYNTHETIC':1}],quantities={'ETH/USDT:USDT':'0.01'},open_orders=[],sources={})
-        reader=NS(snapshot=lambda:venue,permissions=lambda:{'read':True,'trade':True},
-                  require_no_conditional_orders=Mock(return_value={'endpoint':'/fapi/v1/openAlgoOrders'}))
+        reader=NS(snapshot=lambda:venue,permissions=lambda:{'read':True,'trade':True})
         self.p['oldrec']['account_gate_scope']=dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})
         p=dict(self.p,D=dict(self.p['D'],BinanceReads=lambda *a,**kw:reader),_readonly_snapshot=snapshot)
         self.assertEqual(self.o.venue_flat(p,allow_exposure=True)['position_count'],1)
-        reader.require_no_conditional_orders.assert_not_called()
         with self.assertRaisesRegex(RuntimeError,'VENUE_EXPOSURE'):self.o.venue_flat(p)
-        reader.require_no_conditional_orders.assert_called_once_with()
         reader.permissions=lambda:{'read':True,'trade':False}
         with self.assertRaisesRegex(RuntimeError,'PERMISSIONS'):self.o.venue_flat(p,allow_exposure=True)
         reader.permissions=lambda:{'read':True,'trade':True};venue['modes_ok']=False

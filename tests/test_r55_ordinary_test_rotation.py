@@ -807,6 +807,7 @@ class AutomaticTurnover(unittest.TestCase):
         values,root,sync=self.live_rotation_fixture()
         supervisor,record,following,observed,before,command,feedback=values
         lookup=root.reader_factory.return_value.require_no_conditional_orders
+        record['expires_at']=(self.now-timedelta(seconds=1)).isoformat()
         gate=self.root/record['package_sha256']/'control/entry_gate.json'
         gate.write_bytes(canonical(observed['control']))
         for reason in ('live_venue_conditional_orders_present','live_read_conditional_orders_schema','live_read_http_429'):
@@ -814,16 +815,50 @@ class AutomaticTurnover(unittest.TestCase):
                 supervisor._rotation_retry_at=0
                 lookup.reset_mock(side_effect=True)
                 lookup.side_effect=ReadError(reason)
-                self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+                with self.assertLogs('executor.native_test_rotation',level='WARNING') as logged:
+                    self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
                 path=self.T.transition_path(self.root)
                 waiting=json.loads(path.read_bytes())
-                self.assertEqual(waiting['phase'],'WAIT_PACKAGE')
-                self.assertIn(reason,waiting['wait_detail'])
-                self.assertNotIn(following['package_sha256'],waiting['rejected'])
+                self.assertEqual(waiting, {'old':record['package_sha256'], 'phase':'WAIT_PACKAGE',
+                                           'reason':'EXPIRED_PACKAGE_FLAT', 'rejected':{}})
+                self.assertIn(reason,logged.output[0])
                 self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now+timedelta(seconds=6)))
                 lookup.assert_called_once_with()
                 self.assertEqual(self.cfg.read_bytes(),before)
                 self.assertEqual(gate.read_bytes(),canonical(observed['control']))
+        command.assert_not_called();sync.assert_not_called();feedback.assert_not_called();root.update.assert_not_called()
+
+    def test_live_cutover_checks_remaining_admission_budget_after_the_conditional_query(self):
+        from datetime import datetime, timedelta
+
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        observed_at=self.now+timedelta(seconds=25)
+        expires_at=self.now+timedelta(seconds=160)
+        stamp=self.now
+
+        class FixtureClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return stamp.astimezone(tz) if tz else stamp.replace(tzinfo=None)
+
+        def read_conditional():
+            nonlocal stamp
+            stamp=observed_at
+            return {'endpoint':'/fapi/v1/openAlgoOrders','body_base64':'W10='}
+
+        def check_admission(_digest, *, now, predecessor):
+            self.assertEqual(predecessor,record['package_sha256'])
+            if now>=expires_at:
+                raise ContractError('candidate_admission_expired')
+
+        self.c.check_live_selection.side_effect=check_admission
+        root.reader_factory.return_value.require_no_conditional_orders.side_effect=read_conditional
+        with patch.object(self.T,'datetime',FixtureClock):
+            self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        self.c.check_live_selection.assert_called_once_with(following['package_sha256'],
+            now=observed_at+timedelta(seconds=150),predecessor=record['package_sha256'])
+        self.assertEqual(self.cfg.read_bytes(),before)
         command.assert_not_called();sync.assert_not_called();feedback.assert_not_called();root.update.assert_not_called()
 
     def test_live_cutover_requires_same_financial_authority_before_stop(self):
