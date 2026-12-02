@@ -453,7 +453,37 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None, candidate_fee_stage=False):
+def _observed_live_fee_successor(document, digest, scope, at):
+    """The current quote can serve a signed successor only after its own live readback."""
+    from generated_return_replay import _utc
+
+    simulation = document.get('simulation', {})
+    if type(simulation) is not dict:
+        return False
+    live = [row for row in simulation.get('prepared_runs', [])
+            if row.get('mode') == 'LIVE' and row.get('status') in ('STARTING', 'RUNNING', 'UNVERIFIED')]
+    if len(live) != 1 or live[0].get('package_sha256') != digest or live[0]['status'] != 'RUNNING':
+        return False
+    run_id = live[0].get('run_id')
+    observations = [row for row in simulation.get('native_observations', [])
+                    if row.get('package_sha256') == digest and row.get('run_id') == run_id]
+    if not run_id or len(observations) != 1:
+        return False
+    row = observations[0]
+    account = row.get('account_reconciliation') or {}
+    try:
+        return (row.get('run_status') == 'RUNNING' and row.get('runtime_state') == 'RUNNING_OBSERVED'
+                and row.get('reconcile_state') == 'PASS' and row.get('fresh') is True
+                and account.get('state') == 'PASS' and account.get('fresh') is True
+                and (account.get('run_id'), account.get('package_sha256')) == (run_id, digest)
+                and account.get('scope') == S.canonical(scope).decode()
+                and _utc(row['source_at']) <= _utc(document['generated_at']) <= _utc(at) < _utc(row['valid_until']))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None,
+                                        policy_recheck=None, candidate_fee_stage=False, adopted_package=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
@@ -461,6 +491,9 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     if scope is None:return inputs
     if type(candidate_fee_stage) is not bool or (candidate_fee_stage and rule_pairs is None):
         raise ValueError('native_current_commission_stage_scope')
+    if adopted_package is not None and (not candidate_fee_stage or policy_recheck is not None
+            or not isinstance(adopted_package,str) or not re.fullmatch('[0-9a-f]{64}',adopted_package)):
+        raise ValueError('native_current_commission_adopted_scope')
     if 'execution_commission_path'in inputs:raise ValueError('native_current_commission_ambiguous')
     if (type(scope)is not dict or set(scope)!={'account_scope','reader_source_commit'}
             or type(scope['account_scope'])is not list or len(scope['account_scope'])!=3
@@ -532,7 +565,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             pending = {**prior, 'policy_recheck': {
                 'failures': failures, 'next_attempt_epoch': int(time.time() + min(3600, 60*2**min(failures-1, 6)))}}
             S.atomic(state_path, pending)
-    elif prior.get('scope_sha256')==key and prior.get('original_ref'):
+    elif (prior.get('scope_sha256')==key and prior.get('original_ref')
+          and prior.get('adopted_package') in (None, adopted_package)):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
@@ -563,12 +597,15 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             opener_factory=opener_factory or opener,proof=proof)
         document=_native_json(response)
         if document.get('producer_id')!=actor:raise ValueError('native_current_commission_read_actor')
-        source=document.get('execution_commission_candidate' if candidate_fee_stage else 'execution_commission',{})
+        at=S.now()  # Includes source observations made while the GET was in flight.
+        adopted = (adopted_package if adopted_package
+                   and _observed_live_fee_successor(document,adopted_package,scope['account_scope'],at) else None)
+        field = 'execution_commission_candidate' if candidate_fee_stage and not adopted else 'execution_commission'
+        source=document.get(field,{})
         if source.get('state')!='AVAILABLE':raise ValueError('native_current_commission_unavailable')
         raw=base64.b64decode(source['body_base64'],validate=True)
         if len(raw)>MAX_RESPONSE or len(raw)!=source['bytes']or S.digest(raw)!=source['sha256']:
             raise ValueError('native_current_commission_read_original')
-        at=S.now()  # Includes source observations made while the GET was in flight.
         try:
             costs=projected(raw)
         except ValueError as error:
@@ -607,7 +644,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
                 S.atomic(state_path, updated)
             else:
                 S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
-                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport})
+                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport,
+                    **({'adopted_package':adopted} if adopted else {})})
                 public(raw,locked=True)
         return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
                 dict(inputs,execution_commission_path=str(path),commission_observations=costs))
@@ -1242,11 +1280,11 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             return report
 
         if generated_return:
-            def refresh_quote(pairs, *, policy_recheck=None):
+            def refresh_quote(pairs, *, policy_recheck=None, adopted_package=None):
                 try:
                     _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
                         diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck,
-                        candidate_fee_stage=candidate_fee_stage)
+                        candidate_fee_stage=candidate_fee_stage,adopted_package=adopted_package)
                 except (ValueError,OSError,S.LockBusy) as exc:
                     if policy_recheck is not None:
                         raise
@@ -1263,7 +1301,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                                _return_candidate_fee_stage=candidate_fee_stage,**options)
             if 'rule_inputs' in prepared:
                 report['rule_inputs']=prepared['rule_inputs']
-            publish(prepared)
+            delivery=publish(prepared)
             # Only a verified registration can refresh paper fees after an original delivery decision.
             paper = prepared.get('rule_inputs')
             if (candidate_fee_stage and signer is not None and paper is not None
@@ -1281,7 +1319,13 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 try:
                     window = paper['sampling_window']
                     if P.E._time(window['start']) <= P.E._time(S.now()) < P.E._time(window['end']):
-                        refresh_quote(paper['pairs'])
+                        adopted=None
+                        if (candidate_fee_stage and prepared['state']=='PREPARED_SIGNED_RECOVERY'
+                                and delivery and delivery.get('native_package_state')=='CONFIRMED'
+                                and delivery.get('status') in ('VERIFIED','LIVE')
+                                and (return_predecessor or {}).get('handoff')=='ACTIVE_CONFIRMED_V1'):
+                            adopted=delivery['manifest_sha256']
+                        refresh_quote(paper['pairs'],adopted_package=adopted)
                 except Exception as error:
                     report['commission_refresh_error'] = type(error).__name__
             return report

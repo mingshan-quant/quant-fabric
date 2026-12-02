@@ -113,8 +113,7 @@ def refresh_paper_fee_from_candidate(root, scope, pairs, predecessor):
             'return_prepare_paper_fee_original')
     quote=json.loads(raw)
     reader=quote.get('reader_source_commit')
-    allowed={old_scope['reader_source_commit'],scope['reader_source_commit']}
-    E._need(reader in allowed,'return_prepare_paper_fee_scope')
+    E._need(reader==old_scope['reader_source_commit'],'return_prepare_paper_fee_scope')
     current_scope=dict(account_scope=scope['account_scope'],reader_source_commit=reader)
     parsed,gaps=R.checked_quote(raw,current_scope,actor,pairs,R._utc(S.now()))
     E._need(not gaps,'return_prepare_paper_fee_unavailable')

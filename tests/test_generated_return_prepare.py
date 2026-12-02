@@ -367,6 +367,63 @@ class GeneratedReturnPrepare(unittest.TestCase):
             self.assertEqual(out['state'],'NEEDS_EVIDENCE')
             self.assertEqual(out['paper_current_fee_error'],'ValueError')
 
+    def test_candidate_cache_renews_from_current_only_for_the_observed_signed_successor(self):
+        import base64
+
+        actor, pair, digest, run = 'research-01', 'ETH/USDT:USDT', '3'*64, 'live-successor'
+        scope = dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='2'*40)
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
+        stamp, now = '2026-12-01T21:14:10Z', '2026-12-01T21:14:16Z'
+        body = S.canonical(dict(symbol='ETHUSDT',makerCommissionRate='0.0002',takerCommissionRate='0.0005'))
+        reference = dict(endpoint='/fapi/v1/commissionRate',received_at=stamp,bytes=len(body),
+                         sha256=S.digest(body),body_base64=base64.b64encode(body).decode())
+        quote = S.canonical(dict(schema_version=1,producer_id=actor,valid_until='2026-12-01T21:24:10Z',
+                                 original_sources=[reference],**scope))
+        current = dict(state='AVAILABLE',bytes=len(quote),sha256=S.digest(quote),
+                       body_base64=base64.b64encode(quote).decode())
+        selected = dict(mode='LIVE',status='RUNNING',package_sha256=digest,run_id=run)
+        account = dict(state='PASS',fresh=True,package_sha256=digest,run_id=run,
+                       scope=S.canonical(scope['account_scope']).decode())
+        observed = dict(package_sha256=digest,run_id=run,run_status='RUNNING',runtime_state='RUNNING_OBSERVED',
+                        reconcile_state='PASS',fresh=True,source_at=stamp,valid_until='2026-12-01T21:14:30Z',
+                        account_reconciliation=account)
+        status = dict(producer_id=actor,generated_at='2026-12-01T21:14:13Z',execution_commission=current,
+                      simulation=dict(prepared_runs=[selected],native_observations=[observed]))
+        state = self.root/'state/native_execution_commission_candidate.json'
+        candidate = self.root/'state/candidate_execution_commission/CURRENT.json'
+        incumbent = self.root/'state/paper_execution_commission/CURRENT.json'
+        S.atomic_bytes(incumbent,b'original incumbent cache',50000)
+
+        def get(path, *, proof, **_):
+            wire = S.canonical(status)
+            proof.update(path=path,request_sha256='a'*64,http_content_encoding='identity',
+                         http_wire_body_base64=base64.b64encode(wire).decode(),
+                         http_wire_sha256=S.digest(wire),http_wire_bytes=len(wire))
+            return wire
+
+        def refresh(adopted_package):
+            return H._native_execution_commission_inputs(self.root,dict(execution_commission_read=scope),
+                signer=object(),opener_factory=None,rule_pairs=[pair],candidate_fee_stage=True,
+                adopted_package=adopted_package)
+
+        with patch.object(H,'native_signed_get',side_effect=get), patch.object(S,'now',return_value=now):
+            for approved, observations in ((None,[observed]), ('9'*64,[observed]),
+                    (digest,[dict(observed,fresh=False)]), (digest,[observed,observed]),
+                    (digest,[dict(observed,account_reconciliation=dict(account,scope='other'))])):
+                status['simulation']['native_observations'] = observations
+                with self.assertRaisesRegex(ValueError,'native_current_commission_unavailable'):
+                    refresh(approved)
+                self.assertFalse(candidate.exists())
+                state.unlink()
+            status['simulation']['native_observations'] = [observed]
+            refresh(digest)
+            self.assertEqual(S.load(state)['adopted_package'],digest)
+            self.assertEqual(candidate.read_bytes(),quote)
+            self.assertEqual(incumbent.read_bytes(),b'original incumbent cache')
+            from generated_return_package import original_status_read
+            with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+                original_status_read(self.root,quote,scope,[pair],candidate_fee_stage=True)
+
     def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')
 
@@ -593,9 +650,9 @@ class GeneratedReturnPrepare(unittest.TestCase):
             paper.unlink()
             self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),'CURRENT_AUTHENTICATED')
             self.assertEqual(paper.read_bytes(),old)
-        # Once Root serves the target's actual current fee, the paper follows it;
-        # a foreign reader or a changed predecessor must never replace it.
-        for normal,expected in ((new,'CURRENT_AUTHENTICATED'),(packet(dict(new_scope,reader_source_commit='9'*40)),None)):
+        # The incumbent paper retains its original reader, even when Root starts
+        # serving the successor or receives a quote for an unrelated reader.
+        for normal in (new,packet(dict(new_scope,reader_source_commit='9'*40))):
             wire=S.canonical(dict(producer_id=actor,execution_commission=offer(normal),
                                   execution_commission_candidate=offer(new)))
             (self.root/'state/native_execution_commission_candidate.json').unlink()
@@ -603,12 +660,9 @@ class GeneratedReturnPrepare(unittest.TestCase):
                  patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
                 H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
                     signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
-                if expected:
-                    self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),expected)
-                else:
-                    with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_scope'):
-                        refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
-                self.assertEqual(paper.read_bytes(),new)
+                with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_scope'):
+                    refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
+                self.assertEqual(paper.read_bytes(),old)
         marker.write_bytes(marker.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_predecessor'):
             refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
