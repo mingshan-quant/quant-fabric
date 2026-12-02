@@ -30,13 +30,22 @@ from producer.package_v1 import build
 from tests import test_multicoin_official_ft10 as sdk
 
 
-@unittest.skipUnless(platform.machine() in ('arm64','aarch64'), 'Uses the explicit ARM ordinary SDK bridge fixture.')
+@unittest.skipUnless(platform.machine() in ('arm64','aarch64','x86_64','amd64'),
+                     'Requires the ARM ordinary SDK bridge or the bound official amd64 SDK.')
 class HeldEntry(unittest.TestCase):
     def setUp(self):
         f=self.f=sdk.OfficialMultiCoin('test_eth_open_then_sol_and_no_duplicate_stack_or_overspend')
         self.assertIn(sdk.freqtrade.__version__, ('2026.10', '2026.11'))
         f.engine_version = sdk.freqtrade.__version__
         f.setUp()
+        self.addCleanup(f.doCleanups)
+        if platform.machine() in ('x86_64', 'amd64'):
+            self.assertTrue(f.hooks, 'amd64 must use the native account hooks')
+            self.assertEqual(f.record['execution_profile']['engine']['image'],
+                             sdk.OFFICIAL_AMD64_IMAGES[f.engine_version])
+            for cls, name, original in f.official_hooks:
+                if name in ('execute_entry', 'execute_trade_exit', 'create_order'):
+                    self.assertIsNot(getattr(cls, name), original)
         f.now = f.now.replace(hour=1, minute=0, second=0)
         f.signal_at = f.now
         class Clock(datetime):
@@ -48,7 +57,6 @@ class HeldEntry(unittest.TestCase):
         f.bot._exit_reason_cache={}
         self.enterContext(patch.object(PairLocks,'timeframe',f.bot.strategy.timeframe))
         f.bot.protections=ProtectionManager(f.bot.config,f.bot.strategy.protections)
-        self.addCleanup(f.doCleanups)
         source=('from freqtrade.strategy import IStrategy\n\n'+inspect.getsource(sdk.EntryStrategy)).encode()
         sidecar=dict(strategy_name='EntryStrategy',params=dict(roi={'0':.10},stoploss={'stoploss':-.035}),
                      ft_stratparam_v=1,export_time=sdk.stamp(f.now))
@@ -107,6 +115,8 @@ class HeldEntry(unittest.TestCase):
         init_db('sqlite:///'+str(f.state/'trades.dryrun.sqlite'))
         f.ordinary=OrdinaryAccount(f.record,f.guard,f.lock,control_owner=os.getuid(),clock=lambda:f.now)
         f.peer=NativeAccountRoot(f.consumer,f.record,worker_uid=os.getuid(),clock=lambda:f.now)
+        if f.hooks:
+            f.rebind_official_hooks()
 
     def journal(self,pair):
         f=self.f
@@ -236,6 +246,7 @@ os._exit(47)
 
     def test_partial_B_order_is_bound_before_return_and_A_keeps_its_exit(self):
         f=self.f;choice=self.select()
+        self.use_resting_limit()
         self.assertFalse(f.enter(sdk.SOL))
         with sqlite3.connect(f.guard.db) as c:
             before=c.execute("SELECT body,phase FROM account_native_requests "
@@ -246,11 +257,7 @@ os._exit(47)
         local,root=self.journal(sdk.SOL)
         self.assertEqual((root['state'],root['body']['run_id'],root['body']['entry_source']),
                          ('SUBMITTING',f.record['run_id'],choice))
-        # A stays the sole writer; B never has an engine slot or a native trading DB.
-        with f.consumer.connect() as c:
-            with self.assertRaisesRegex(ContractError,'single_bot_slot_occupied'):
-                ordinary_slot(f.consumer,f.consumer._authoritative(self.b),c)
-        self.assertFalse((f.consumer.directory/self.b['package_sha256']/'state/trades.dryrun.sqlite').exists())
+        self.assert_A_is_sole_writer()
         fill=.04
         order_id=self.fill_open_SOL_order(fill)
         f.poll();self.reopen();f.exchange._dry_run_open_orders.clear()
@@ -272,6 +279,7 @@ os._exit(47)
         self.assertTrue(f.bot.execute_trade_exit(old,rate,roi))
         self.assertFalse(Trade.session.get(Trade,old_id).is_open)
         self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.SOL])
+        self.assert_A_is_sole_writer()
         self.assertFalse(f.enter(sdk.SOL))
         print(json.dumps(dict(TEST_entry_handoff='partial_then_old_exit', writer_A=f.record['run_id'],
             writer_expires=f.record['expires_at'],observed=f.last['observed_at'],
@@ -405,11 +413,21 @@ os._exit(47)
         self.assertEqual([(json.loads(old),json.loads(new)) for old,new in rows],[(b,winner)])
         self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
 
-    def fill_open_SOL_order(self,fill):
+    def assert_A_is_sole_writer(self):
+        f=self.f
+        with f.consumer.connect() as c:
+            with self.assertRaisesRegex(ContractError,'single_bot_slot_occupied'):
+                ordinary_slot(f.consumer,f.consumer._authoritative(self.b),c)
+        self.assertFalse((f.consumer.directory/self.b['package_sha256']/'state/trades.dryrun.sqlite').exists())
+
+    def use_resting_limit(self):
         f=self.f
         f.bot.strategy.order_types={**f.bot.strategy.order_types,'entry':'limit'}
         f.exchange.fetch_l2_order_book=lambda pair,limit:{'bids':[[f.rates[pair]*.99,1000.]],
                                                         'asks':[[f.rates[pair]*1.05,1000.]]}
+
+    def fill_open_SOL_order(self,fill):
+        f=self.f
         self.assertTrue(f.enter(sdk.SOL))
         item=next(t for t in Trade.get_open_trades() if t.pair==sdk.SOL)
         order_id=item.orders[0].order_id
@@ -437,6 +455,7 @@ os._exit(47)
 
     def test_expired_writer_partial_B_blocks_C(self):
         f=self.f;self.advance_writer_past_expiry();b=self.select()
+        self.use_resting_limit()
         self.assertFalse(f.enter(sdk.SOL));f.poll()
         order_id=self.fill_open_SOL_order(.04);f.poll()
         self.assertTrue(f.exchange.fetch_dry_run_order(order_id)['remaining']>0)
@@ -527,10 +546,13 @@ os._exit(47)
         self.reopen()
         local,root=self.journal(sdk.SOL)
         self.assertEqual((local[1],local[2],root['body']['entry_source']),('UNKNOWN',None,choice))
-        fees_before=Trade.get_open_trades()[0].orders[0].order_id
-        self.assertFalse(f.enter(sdk.SOL))
+        with patch.object(f.exchange, 'create_dry_run_order',
+                          wraps=f.exchange.create_dry_run_order) as submission:
+            self.assertFalse(f.enter(sdk.SOL))
+        submission.assert_not_called()
         self.assertEqual(self.journal(sdk.SOL)[0],local)
-        self.assertEqual(Trade.get_open_trades()[0].orders[0].order_id,fees_before)
+        self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.ETH])
+        self.assert_A_is_sole_writer()
         print(json.dumps(dict(TEST_entry_handoff='unknown',logical_entry=root['body']['entry_source']['run_id'],
             writer_expires=f.record['expires_at'],observed=f.last['observed_at'],
             writer=f.record['run_id'], local_phase=local[1],root_state=root['state'],
@@ -540,6 +562,12 @@ os._exit(47)
     def lose_SOL_return(self):
         f=self.f
         self.assertFalse(f.enter(sdk.SOL));f.poll()
+        if f.hooks:
+            # Preserve the real hooks and fail only at the SDK's dry order call.
+            with patch.object(f.exchange, 'create_dry_run_order',
+                              side_effect=TimeoutError('isolated_lost_return')), self.assertRaises(TimeoutError):
+                f.enter(sdk.SOL)
+            return
         def lost(*args,**kwargs):
             # before_create has already committed; mark that original request unknown.
             f.ordinary.unknown(f.guard.context.get()['client_id'])

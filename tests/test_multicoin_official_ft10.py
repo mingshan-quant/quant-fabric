@@ -34,7 +34,7 @@ from freqtrade.persistence import Trade, init_db
 from freqtrade.strategy import IStrategy
 from freqtrade.wallets import Wallets
 from executor import freqtrade_bootstrap as boot
-from executor.account_native_client import OFFICIAL_FT10_ENGINE, atomic, h, hub_engine_for
+from executor.account_native_client import atomic, h, hub_engine_for
 from executor.account_native_ordinary import OrdinaryAccount
 from executor.account_native_root import NativeAccountRoot
 from executor.daily_probe_ctl import minimum_order, stamp
@@ -43,6 +43,10 @@ from executor.freqtrade_supervisor import collect_native, risk_control
 from executor.native_prepare_profile import execution_run_id
 
 ETH, SOL, BNB = 'ETH/USDT:USDT', 'SOL/USDT:USDT', 'BNB/USDT:USDT'
+OFFICIAL_AMD64_IMAGES = {
+    '2026.10': 'freqtradeorg/freqtrade@sha256:956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e',
+    '2026.11': 'freqtradeorg/freqtrade@sha256:342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365',
+}
 
 
 class EntryStrategy(IStrategy):
@@ -238,6 +242,11 @@ class OfficialMultiCoin(unittest.TestCase):
         self.last = view
         account = self.peer.update(snap, view, self.quotes)
         atomic(self.control/'entry_gate.json', {**view, 'account_gate': account}, mode=0o444)
+
+    def rebind_official_hooks(self):
+        for cls, name, original in self.official_hooks:
+            setattr(cls, name, original)
+        boot.install_hooks(self.record, self.guard, ordinary=self.ordinary)
 
     def enter(self, pair):
         if self.hooks:
@@ -625,7 +634,7 @@ class OfficialMultiCoin(unittest.TestCase):
         if 'max_open_trades' in sidecar['params']:
             self.assertEqual(bot.strategy.max_open_trades, float('inf'))
         self.assertEqual(bot.config['stake_amount'], 20)
-        self.assertEqual(receipt['engine_image'], OFFICIAL_FT10_ENGINE['image'])
+        self.assertEqual(receipt['engine_image'], OFFICIAL_AMD64_IMAGES[self.engine_version])
         self.assertEqual(receipt['package_sha256'], self.record['package_sha256'])
         self.assertEqual(receipt['run_id'], self.record['run_id'])
         for name in ('config_sha256', 'strategy_sha256', 'params_sha256'):
@@ -738,8 +747,6 @@ class OfficialMultiCoin(unittest.TestCase):
             else:
                 self.addCleanup(dest.unlink, missing_ok=True)
                 shutil.copy2(path, dest)
-        for cls, name, original in self.official_hooks:
-            setattr(cls, name, original)  # Rebind once to the real prepared package, not stacked hooks.
         self.consumer, self.record, self.state = consumer, record, state
         self.control = state.parent/'control'
         self.control.mkdir()
@@ -750,7 +757,7 @@ class OfficialMultiCoin(unittest.TestCase):
             control_owner=os.getuid(), clock=lambda: self.now)
         self.peer = NativeAccountRoot(consumer, record, worker_uid=os.getuid(), clock=lambda: self.now)
         self.allocated_capital = 500  # Exact config_for budget; distinct from the 60-USDT entry test.
-        boot.install_hooks(record, self.guard, ordinary=self.ordinary)
+        self.rebind_official_hooks()
         self.run_verified_init(Path('/input/config.json'), Path('/input/strategies/strategy.py'),
             Path('/input/strategies/strategy.json'), sidecar, loader_options=dict(
                 strategy=record['strategy_class'], strategy_path='/input/strategies',
