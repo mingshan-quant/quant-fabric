@@ -179,6 +179,95 @@ class RegisteredRuleTransition(unittest.TestCase):
         self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan','still ready','freeze','receipt','apply'])
         self.assertEqual(result['loaded'],{'run_id':'new'})
 
+    def test_prepared_development_resume_reuses_originals_and_rejects_unknown_stage(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        packet={'digest':'a'*64,'receipt_id':'package-'+'a'*64,'archive_sha256':'b'*64,
+                'expires_at':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat().replace('+00:00','Z')}
+        immutable=('old_run_id','old_package_sha256','old_record_sha256','old_release',
+                   'old_manifest_sha256','old_policy_hash','account_scope','source_commit','receiver_source_commit',
+                   'release','standby','manifest_sha256','profile_sha256','standby_profile_sha256','commission_source')
+        fields={k:'frozen '+k for k in immutable}
+        with tempfile.TemporaryDirectory() as directory:
+            work=Path(directory)
+            original=dict(fields,work=directory,development_sample={'packet':packet,'evaluation_sha256':self.pin})
+            meta=dict(fields,package_sha256=packet['digest'],receipt_id=packet['receipt_id'],
+                      archive_sha256=packet['archive_sha256'],run_id='new-run',record_sha256='c'*64,
+                      new_prepared_at='prepared',new_runtime_sha256='d'*64,new_state_image={'inode':7})
+            encoded=json.dumps(meta).encode()
+            prep=dict(meta,state='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED')
+            (work/'dynamic.json').write_bytes(encoded)
+            (work/'R187_EXACT_PUBLICATION_RECEIVED.json').write_text(json.dumps(packet))
+            (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+            prior_failure=json.dumps(dict(error_code='ReadError',operator_restore_evidence=None)).encode()
+            (work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').write_bytes(prior_failure)
+            consumer=Mock()
+            consumer.check_live_selection.return_value='admission'
+            prepared=dict(m=meta,newrec={'live_entry_admission':{'kind':'FROZEN_DEVELOPMENT_MINIMUM_V1',
+                         'original_sha256':self.pin}},consumer=consumer,old=object(),oldrec={},
+                         selection={'live_entry_admission_sha256':'admission'})
+            def apply(plan,*,active,observe):
+                self.assertIs(plan,prepared)
+                self.assertEqual(active,'old-child')
+                observe()
+                return {'run_id':'new-run'}
+            def event(path,name,value):
+                with (path/(name+'.json')).open('x') as f:
+                    json.dump(value,f)
+            g=dict(META_NAME='dynamic.json',read=lambda path,**kw:path.read_bytes(),prepare=Mock(return_value=prepared),
+                   active_child=Mock(return_value='old-child'),window=Mock(),event=event,
+                   before_post_meta=lambda:(original,'original-pin'),
+                   apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
+            with patch.object(self.hub,'WORK',work), \
+                    patch.object(self.hub,'predecessor_identity',return_value={'child':'old-child'}), \
+                    patch.object(self.hub,'prepare_exact') as prepare_new, \
+                    patch.object(self.hub,'_EXPECTED_PREPARED_FAILURE_SHA256',self.hub.sha(prior_failure),create=True), \
+                    patch.object(self.hub,'exact_receipt') as exact:
+                view=self.hub.prepared_development_resume(g,original,readonly=True)
+                self.assertEqual(view['prepared_meta_sha256'],self.hub.sha(encoded))
+                self.assertFalse(view['financial_write'])
+                g['apply_prepared'].assert_not_called()
+                observing=work/self.hub.OBSERVING_READY
+                observing.touch()
+                for entry in (self.hub.resume_precheck,self.hub.resume):
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_OBSERVING_BRANCH_CONFLICT'):
+                        entry(g)
+                observing.unlink()
+                staged=work/'ADOPTION_INTENT.json'
+                staged.touch()
+                with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
+                    self.hub.prepared_development_resume(g,original,readonly=False)
+                staged.unlink()
+                with patch.object(self.hub,'_EXPECTED_PREPARED_META_SHA256','0'*64,create=True):
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_META_CHANGED'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                g['apply_prepared'].assert_not_called()
+                with patch.object(self.hub,'_EXPECTED_PREPARED_META_SHA256',view['prepared_meta_sha256'],create=True):
+                    prep['new_runtime_sha256']='e'*64
+                    (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_ORIGINAL_RECEIPT_CHANGED'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                    g['apply_prepared'].assert_not_called()
+                    prep['new_runtime_sha256']=meta['new_runtime_sha256']
+                    (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+                    g['apply_prepared'].side_effect=RuntimeError('live_read_http_429')
+                    with self.assertRaisesRegex(RuntimeError,'live_read_http_429'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                    self.assertFalse((work/'R187_CURRENT_RESUME_INTENT.json').exists())
+                    self.assertFalse(g.get('_CURRENT_RESUME_INTENT_WRITTEN',False))
+                    g['apply_prepared'].reset_mock()
+                    g['apply_prepared'].side_effect=apply
+                    observed=self.hub.prepared_development_resume(g,original,readonly=False)
+                    with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                self.assertEqual(observed['loaded'],{'run_id':'new-run'})
+                self.assertTrue(g['_CURRENT_RESUME_INTENT_WRITTEN'])
+                self.assertEqual((work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').read_bytes(),prior_failure)
+                g['apply_prepared'].assert_called_once()
+                prepare_new.assert_not_called()
+                self.assertTrue(all(c.kwargs=={'record':False} for c in exact.call_args_list))
+
     def test_exact_prepare_rechecks_old_selection_then_consumes_original_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp).resolve()
