@@ -115,6 +115,31 @@ class HostPaper(unittest.TestCase):
                          ('qf-trials',paper.PAPER_TRIALS+'/'+self.view['package_sha256']))
         self.assertTrue(all(m['Name']!='qf-paper' for m in self.engine.last_object['Mounts']))
 
+    def test_development_custody_mounts_immutable_graph_and_only_its_own_book(self):
+        pin = '9'*64
+        self.engine.image = paper.PAPER_FT11_IMAGE
+        self.engine.view = dict(self.view, paper_engine='2026.11', development=True, checkpoint_id=pin,
+            prepared_sha256=pin, selection_id=pin, package_id='research-01-dev-'+pin)
+        self.parent['HostConfig']['Mounts'].append(paper.volume('qf-trials','/paper-trials'))
+        self.mon = paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,image=self.engine.image,
+            call=self.engine.call,inspect=self.engine.inspect,state=self.state,
+            persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+        self.tick()
+        self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+        obj = self.engine.last_object
+        rows = {m['Target']:m for m in obj['HostConfig']['Mounts']}
+        original = rows['/input/freeze/development']
+        self.assertTrue(original['ReadOnly'])
+        self.assertEqual(original['VolumeOptions']['Subpath'],'runtime/freeze/development')
+        self.assertNotIn('/tariff',rows)
+        self.assertIn('--development',obj['Config']['Cmd'])
+        self.assertIn('/input/freeze/development/'+pin+'.json',obj['Config']['Cmd'])
+        self.assertEqual([m['Destination'] for m in obj['Mounts'] if m['RW']],
+                         [paper.PAPER_TRIALS+'/'+self.view['package_sha256']])
+        with self.assertRaisesRegex(ValueError,'paper_development_view_changed'):
+            self.mon.child_contract(dict(self.engine.view,prepared_sha256='3'*64))
+
     def test_generated_return_mounts_only_the_pinned_replay_and_package(self):
         pin = '1'*64
         self.engine.image = paper.PAPER_FT11_IMAGE

@@ -56,6 +56,33 @@ def selection_view(root, config_sha, active_checkpoint=None):
     engine = config.get('paper_engine','2026.10')
     if engine not in ('2026.10','2026.11'):
         raise ValueError('paper_selection_engine')
+    if 'development_paper_shadow' in config:
+        pin = config.get('development_sample_sha256')
+        if (set(config) != {'development_paper_shadow','development_sample_sha256','paper_engine'}
+                or config['development_paper_shadow'] is not True or engine != '2026.11'
+                or active_checkpoint is not None or type(pin) is not str or not re.fullmatch('[a-f0-9]{64}',pin)):
+            raise ValueError('paper_development_selection')
+        name = 'research-01-dev-'+pin
+        try:
+            request = json.loads(read(root/'freeze/forward_signing'/(name+'.json'),40000))
+        except FileNotFoundError:
+            return None
+        prepared = read(root/'freeze/development'/(pin+'.json'),50000)
+        original = json.loads(prepared)
+        unsigned = request['unsigned_manifest']
+        if (digest(prepared) != pin or original['schema'] != 'qf.native.development-package.v1'
+                or set(request) != {'unsigned_manifest','shadow_arm'}
+                or set(unsigned) != {'schema_version','producer_id','package_version','strategy_class',
+                                     'test','generated_at','expires_at','files'}
+                or unsigned['test'] is not True or unsigned['schema_version'] != 1
+                or unsigned['producer_id'] != 'research-01' or unsigned['package_version'] != 'development-'+pin
+                or unsigned['strategy_class'] != original['strategy_class']
+                or {k:v['sha256'] for k,v in unsigned['files'].items()} != original['files']):
+            raise ValueError('paper_development_unsigned_identity')
+        raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+        return dict(selection_id=pin, package_id=name, checkpoint_id=pin, prepared_sha256=pin,
+                    origin_trial_record_id=original['freeze_sha256'], package_sha256=digest(raw),
+                    expires_at=unsigned['expires_at'], paper_engine=engine, development=True)
     generated = config.get('generated_return_selection')
     selected = config.get('paper_shadow')
     if generated is not None:
@@ -760,23 +787,36 @@ class Monitor:
         if replay is not None:
             need(view.get('paper_engine') == '2026.11' and re.fullmatch(SHA, replay), 'paper_return_replay')
         checkpoint = view['checkpoint_id']
-        leaf = 'return-' + checkpoint if replay is not None else view['origin_trial_record_id'] + '-' + checkpoint
-        fee_cache = ('candidate_execution_commission' if view.get('active_handoff_predecessor')
-                     else 'paper_execution_commission')
+        development = view.get('development') is True
+        if development:
+            need(view.get('paper_engine') == '2026.11' and replay is None and re.fullmatch(SHA,checkpoint)
+                 and view['selection_id'] == view['prepared_sha256'] == checkpoint
+                 and view['package_id'] == 'research-01-dev-'+checkpoint,
+                 'paper_development_view_changed')
+            prepared = '/input/freeze/development/'+checkpoint+'.json'
+            specific = [volume(self.data, '/input/freeze/development', 'runtime/freeze/development')]
+        else:
+            leaf = 'return-' + checkpoint if replay is not None else view['origin_trial_record_id'] + '-' + checkpoint
+            fee_cache = ('candidate_execution_commission' if view.get('active_handoff_predecessor')
+                         else 'paper_execution_commission')
+            prepared = '/input/prepared/PREPARED.json'
+            specific = [volume(self.data, '/input/prepared', 'runtime/freeze/forward/'+leaf),
+                        volume(self.data, '/tariff', 'runtime/state/'+fee_cache)]
         rows = self.static + [
             volume(self.data, '/input/request.json', 'runtime/freeze/forward_signing/' + view['package_id'] + '.json'),
-            volume(self.data, '/input/prepared', 'runtime/freeze/forward/' + leaf),
-            volume(self.data, '/tariff', 'runtime/state/' + fee_cache),
+            *specific,
             volume(paper_volume, study + '/' + package, 'native_frozen_rounds/' + package, False),
         ]
         cmd = ['-B', '-m', 'producer.nr_paper_custody', '--request', '/input/request.json',
-               '--prepared', '/input/prepared/PREPARED.json', '--paper-policy', '/input/policy.json',
+               '--prepared', prepared, '--paper-policy', '/input/policy.json',
                '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', self.spec['policy_sha256'],
                '--source-commit', self.spec['source_commit']]
         if replay is not None:
             rows.append(volume(self.data, '/input/generated-return-replay.json',
                                'runtime/freeze/forward/generated_return_inputs/' + replay + '.json'))
             cmd += ['--generated-return-replay', '/input/generated-return-replay.json']
+        if development:
+            cmd += ['--development']
         labels = {'com.quant-fabric.paper.manifest': package,
                   'com.quant-fabric.paper.selection': view['selection_id'],
                   'com.quant-fabric.paper.code': self.spec['code_sha256']}

@@ -109,6 +109,26 @@ class DevelopmentSample(unittest.TestCase):
         self.assertEqual(supply.load(queue)['native_confirmation'], 'SIGNED_RECEIPT_GET')
         self.assertEqual(transport._native_package_rows(self.root), [])
 
+    def test_prospective_flag_cannot_be_added_to_a_signed_old_package(self):
+        pin = self.request()
+        original = package.publish_development_sample(self.root,pin,signer=self.signer)
+        queue, row, archive, _ = transport._native_package_rows(self.root)[0]
+        previous = archive.read_bytes(), queue.read_bytes()
+        with self.assertRaisesRegex(ValueError,'existing_package_has_no_prospective_paper_arm'):
+            package.publish_development_sample(self.root,pin,signer=self.signer,prospective=True)
+        self.assertEqual((archive.read_bytes(),queue.read_bytes()),previous)
+        self.assertEqual(original['state'],'DEVELOPMENT_PACKAGE_QUEUED')
+        self.assertNotIn('development_paper_arm_sha256',row)
+
+    def test_unsigned_prospective_request_cannot_be_signed_with_flag_off(self):
+        pin = self.request()
+        with patch.object(transport,'_native_shadow_ready',return_value=None):
+            waited = package.publish_development_sample(self.root,pin,signer=self.signer,prospective=True)
+        self.assertEqual(waited['state'],'DEVELOPMENT_PACKAGE_WAIT_SHADOW')
+        with self.assertRaisesRegex(ValueError,'frozen_shadow_signing_context'):
+            package.publish_development_sample(self.root,pin,signer=self.signer)
+        self.assertFalse((self.root/'outbox').exists())
+
     def test_nonpositive_and_changed_inputs_do_not_sign(self):
         pin = self.request(gross='1.90', net='0.00')
         with self.assertRaisesRegex(ValueError, 'development_package_cost_net'):

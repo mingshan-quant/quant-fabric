@@ -724,7 +724,38 @@ def _development_inputs(root, request_sha256):
     return request, files, evaluated, cutoff
 
 
-def publish_development_sample(root, request_sha256, *, signer):
+def _development_shadow_original(arm, pin, unsigned, digest, pairs):
+    """Check the archived Root witness for the exact unsigned development scope."""
+    from executor.account_native_client import MINI_TEST_FT11_ENGINE, paper_run_id
+
+    fields={'run_id','public_config_sha256','ready_original','control_original','public_original'}
+    if type(arm) is not dict or set(arm) != fields or len(S.canonical(arm)) > 24000:
+        raise ValueError('development_paper_original_shape')
+    ready, control, public = (json.loads(arm[k],object_pairs_hook=_unique_pairs)
+                              for k in ('ready_original','control_original','public_original'))
+    run = paper_run_id(digest,'2026.11')
+    expected = dict(schema_version=1,state='RUNNING_KEYLESS_TEST',run_id=run, package_sha256=digest,
+        prepared_sha256=pin,public_config_sha256=S.digest(arm['public_original'].encode()),
+        control_sha256=S.digest(arm['control_original'].encode()),observed_at=control['observed_at'],
+        valid_until=control['valid_until'],engine='2026.11',engine_image=MINI_TEST_FT11_ENGINE['image'],
+        dry_run=True,exchange_credentials_present=False)
+    parse=lambda value:datetime.fromisoformat(value.replace('Z','+00:00'))
+    observed, until=map(parse,(ready['observed_at'],ready['valid_until']))
+    account=control['account_gate']
+    if (ready != expected or arm['run_id'] != run or arm['public_config_sha256'] != expected['public_config_sha256']
+            or (control['run_id'],control['package_sha256'],control['reconciliation']) != (run,digest,'PASS')
+            or control['new_entries_allowed'] is not True or account['live_enabled'] is not False
+            or json.loads(account['scope']) != ['TEST','binance',run.upper()] or account['scope_run_ids'] != [run]
+            or not parse(unsigned['generated_at']) <= observed < min(until,parse(unsigned['expires_at']))
+            or (until-observed).total_seconds() > 15
+            or public['dry_run'] is not True or public['package_sha256'] != digest or public['engine'] != '2026.11'
+            or public['paper_development_request'] != pin or public['pairs'] != pairs
+            or public['strategy_sha256'] != unsigned['files']['strategy.py']['sha256']):
+        raise ValueError('development_paper_original_binding')
+    return S.digest(arm)
+
+
+def publish_development_sample(root, request_sha256, *, signer, prospective=False):
     """The existing resident publishes one immutable TEST envelope with its RAM key."""
     if signer is None:
         return {'state': 'WAIT_DEVELOPMENT_SIGNER'}
@@ -737,11 +768,41 @@ def publish_development_sample(root, request_sha256, *, signer):
     recover_only = now >= cutoff
     if recover_only and not (root / 'packages' / package_id).exists():
         return {'state': 'DEVELOPMENT_REQUEST_EXPIRED', 'package_id': package_id}
+    shadow_path = root/'freeze/forward_signing'/(package_id+'.json')
+    pairs = json.loads(files['config_fragment.json'])['pairs']
+    selected = {}
+    metadata = {'kind': DEVELOPMENT_SAMPLE_KIND, 'development_request_sha256': request_sha256}
+    has_shadow = prospective or os.path.lexists(shadow_path)
+
+    def provider(unsigned_raw, digest):
+        from refresh_hub_status import _native_shadow_ready
+
+        arm = _native_shadow_ready(unsigned_raw,digest,request_sha256,paper_engine='2026.11',development=True)
+        if arm is not None:
+            _development_shadow_original(arm,request_sha256,json.loads(unsigned_raw),digest,pairs)
+            selected.update(raw=unsigned_raw,digest=digest,arm=arm)
+        return arm
+
+    def before_sign(_when):
+        from refresh_hub_status import _native_shadow_ready
+
+        arm=_native_shadow_ready(selected['raw'],selected['digest'],request_sha256,paper_engine='2026.11',development=True)
+        if arm is None:
+            raise ValueError('development_paper_current_control_unavailable')
+        _development_shadow_original(arm,request_sha256,json.loads(selected['raw']),selected['digest'],pairs)
+        if any(arm[key] != selected['arm'][key] for key in ('run_id','public_config_sha256')):
+            raise ValueError('development_paper_arm_changed')
+
+    def before_outbox(_directory, manifest, digest, *, shadow_arm=None):
+        pin = _development_shadow_original(shadow_arm,request_sha256,manifest,digest,pairs)
+        metadata['development_paper_arm_sha256'] = pin
+
     row = publish_frozen(root, package_id, producer_id='research-01',
         package_version='development-' + request_sha256, strategy_class=request['strategy_class'],
         files=files, signer=signer, not_after=request['not_after'], recover_only=recover_only,
-        report_expired_recovery=True,
-        outbox_metadata={'kind': DEVELOPMENT_SAMPLE_KIND, 'development_request_sha256': request_sha256})
+        report_expired_recovery=True, outbox_metadata=lambda:metadata,
+        shadow_provider=provider if prospective else None, require_prospective=prospective,
+        before_sign=before_sign if prospective else None, before_outbox=before_outbox if has_shadow else None)
     return {'state': 'DEVELOPMENT_PACKAGE_' + row['status'], 'package_id': package_id}
 
 
@@ -778,6 +839,13 @@ def development_sample_outbox(root, path, row):
                 or not C.verify_hex(key, manifest.get('signature'), C.canonical_bytes(unsigned))
                 or any(zipped.read(name) != raw for name,raw in files.items())):
             raise ValueError('development_archive_evidence_binding')
+        paper_pin = row.get('development_paper_arm_sha256')
+        shadow_path = Path(root)/'freeze/forward_signing'/(package_id+'.json')
+        if paper_pin is not None or os.path.lexists(shadow_path):
+            record = _shadow_signing_record(shadow_path)
+            if (record['unsigned_manifest'] != unsigned or paper_pin != _development_shadow_original(
+                    record['shadow_arm'],pin,unsigned,row['manifest_sha256'],json.loads(files['config_fragment.json'])['pairs'])):
+                raise ValueError('development_paper_outbox_binding')
     return path, row, archive, manifest
 
 

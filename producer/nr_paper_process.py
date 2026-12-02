@@ -282,6 +282,10 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
         _need(not state_root.is_relative_to(PAPER_SHARED_STATE), 'experiment_state_root')
         _need(type(manifest_sha256) is str and re.fullmatch('[0-9a-f]{64}', manifest_sha256)
               and run_id == paper_run_id(manifest_sha256, paper_engine), 'experiment_run_id')
+    if development:
+        request, files, evaluated = development_inputs(prepared, prepared_sha256)
+        if pairs is None:
+            pairs = json.loads(files['config_fragment.json'])['pairs']
     _need(type(pairs) in (list, tuple)
           and (len(pairs) > 1 if development else len(pairs) == (4 if registered else 2))
           and len(set(pairs)) == len(pairs)
@@ -289,7 +293,6 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
           'development_pairs' if development else 'return_pairs' if registered else 'two_pairs')
     pairs = list(pairs)
     if development:
-        request, files, evaluated = development_inputs(prepared, prepared_sha256)
         kw = dict(producer_id='research-01', package_version='development-'+prepared_sha256,
                   strategy_class=request['strategy_class'], not_after=request['not_after'])
     else:
