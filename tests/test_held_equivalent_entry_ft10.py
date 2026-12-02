@@ -30,7 +30,8 @@ from producer.package_v1 import build
 from tests import test_multicoin_official_ft10 as sdk
 
 
-@unittest.skipUnless(platform.machine() in ('arm64','aarch64'), 'Uses the explicit ARM ordinary SDK bridge fixture.')
+@unittest.skipUnless(platform.machine() in ('arm64','aarch64','x86_64','amd64'),
+                     'Requires the ARM ordinary SDK bridge or the bound official amd64 SDK.')
 class HeldEntry(unittest.TestCase):
     def setUp(self):
         f=self.f=sdk.OfficialMultiCoin('test_eth_open_then_sol_and_no_duplicate_stack_or_overspend')
@@ -107,6 +108,8 @@ class HeldEntry(unittest.TestCase):
         init_db('sqlite:///'+str(f.state/'trades.dryrun.sqlite'))
         f.ordinary=OrdinaryAccount(f.record,f.guard,f.lock,control_owner=os.getuid(),clock=lambda:f.now)
         f.peer=NativeAccountRoot(f.consumer,f.record,worker_uid=os.getuid(),clock=lambda:f.now)
+        if f.hooks:
+            f.rebind_official_hooks()
 
     def journal(self,pair):
         f=self.f
@@ -236,6 +239,7 @@ os._exit(47)
 
     def test_partial_B_order_is_bound_before_return_and_A_keeps_its_exit(self):
         f=self.f;choice=self.select()
+        self.use_resting_limit()
         self.assertFalse(f.enter(sdk.SOL))
         with sqlite3.connect(f.guard.db) as c:
             before=c.execute("SELECT body,phase FROM account_native_requests "
@@ -405,11 +409,14 @@ os._exit(47)
         self.assertEqual([(json.loads(old),json.loads(new)) for old,new in rows],[(b,winner)])
         self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
 
-    def fill_open_SOL_order(self,fill):
+    def use_resting_limit(self):
         f=self.f
         f.bot.strategy.order_types={**f.bot.strategy.order_types,'entry':'limit'}
         f.exchange.fetch_l2_order_book=lambda pair,limit:{'bids':[[f.rates[pair]*.99,1000.]],
                                                         'asks':[[f.rates[pair]*1.05,1000.]]}
+
+    def fill_open_SOL_order(self,fill):
+        f=self.f
         self.assertTrue(f.enter(sdk.SOL))
         item=next(t for t in Trade.get_open_trades() if t.pair==sdk.SOL)
         order_id=item.orders[0].order_id
@@ -437,6 +444,7 @@ os._exit(47)
 
     def test_expired_writer_partial_B_blocks_C(self):
         f=self.f;self.advance_writer_past_expiry();b=self.select()
+        self.use_resting_limit()
         self.assertFalse(f.enter(sdk.SOL));f.poll()
         order_id=self.fill_open_SOL_order(.04);f.poll()
         self.assertTrue(f.exchange.fetch_dry_run_order(order_id)['remaining']>0)
