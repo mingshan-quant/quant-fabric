@@ -1403,12 +1403,14 @@ def prepared_development_resume(g,original,*,readonly):
          'LIVE_ENTRY_ADMISSION_CHANGED')
     prepared['original_active_child']=g['active_child'](prepared['old'],prepared['oldrec'])
     identity=predecessor_identity(g,prepared)
+    g['window']()
     if readonly:
         return dict(state='PREPARED_DEVELOPMENT_UNHELD_RESUME_READONLY',financial_write=False,
                     packet=packet,prepared_meta_sha256=pin,new_run=meta['run_id'],old_run=meta['old_run_id'])
 
     def same_observer():
         need(predecessor_identity(g,prepared)==identity,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+        g['window']()
     loaded=g['apply_prepared'](prepared,active=identity['child'],observe=same_observer)
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
