@@ -979,6 +979,9 @@ def exact_receipt(g,p0,packet,*,record=True):
     recovery=p0.get('recovery_commission')
     with g['sql'](g['HOME']/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
         rows=c.execute('SELECT receipt,status,manifest,archive FROM packages WHERE digest=?',(packet['digest'],)).fetchall()
+        old_rows=(c.execute('SELECT receipt,status,manifest FROM packages WHERE digest=?',
+                            (p0['m']['old_package_sha256'],)).fetchall()
+                  if p0.get('active_prehold_candidate') else None)
         if timed or recovery is not None:
             stamps=c.execute('SELECT at FROM events WHERE receipt=? AND status=? ORDER BY id LIMIT 2',
                              (packet['receipt_id'],'VERIFIED')).fetchall()
@@ -998,6 +1001,22 @@ def exact_receipt(g,p0,packet,*,record=True):
         evidence=json.loads(files['evidence.json'])
         need(signed==manifest and (fee is None or evidence.get('execution_fee_basis')==fee['sha256']),
              'ORIGINAL_PUBLICATION_FEE_CHANGED_INSPECT')
+        if p0.get('active_prehold_candidate'):
+            predecessor=evidence.get('active_handoff_predecessor')
+            need(type(predecessor) is dict and len(old_rows)==1,'ACTIVE_PREDECESSOR_ORIGINAL_MISSING')
+            old_receipt,old_status,old_raw=old_rows[0]
+            old_manifest=json.loads(g['blob'](old_raw))
+            need(set(predecessor)=={'checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256',
+                                    'expires_at','handoff','not_before'}
+                 and all(type(predecessor.get(k)) is str and re.fullmatch('[0-9a-f]{64}',predecessor[k])
+                         for k in ('checkpoint_id','prepared_sha256','manifest_sha256','receipt_sha256'))
+                 and old_status=='VERIFIED' and old_receipt=='package-'+p0['m']['old_package_sha256']
+                 and p0['D']['identity_hash'](old_manifest)==p0['m']['old_package_sha256']
+                 and predecessor.get('handoff')=='ACTIVE_CONFIRMED_V1'
+                 and predecessor.get('manifest_sha256')==p0['m']['old_package_sha256']
+                 and predecessor.get('expires_at')==old_manifest['expires_at']==p0['oldrec']['expires_at']
+                 and predecessor.get('not_before')==old_manifest['generated_at'],
+                 'ACTIVE_PREDECESSOR_IDENTITY_CHANGED')
     proof={}
     if recovery is not None:
         from executor.current_commission import quotes,read_policy

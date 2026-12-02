@@ -197,12 +197,45 @@ class GeneratedReturnPrepare(unittest.TestCase):
             # typed receipt and the signed lifetime ends. A fresh fee alone is inert.
             after = datetime.fromisoformat(expiry) + timedelta(seconds=1)
             self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after))
+            with self.assertRaisesRegex(ValueError,'return_prepare_original_delivery_inspect'):
+                H._registered_return_generation(self.root,selection_id,key,
+                    after-timedelta(minutes=2),active_handoff=True)
             row = S.load(delivery)
             actor = 'research-01'
             reply = dict(status='VERIFIED', manifest_sha256=digest, receipt_id='package-'+digest,
                          reason='verified', checks={}, duplicate=False)
             H._native_package_receipt(self.root,delivery,row,S.canonical(reply),method='ORIGINAL_ARCHIVE_POST')
             self.assertIsNone(H._registered_return_generation(self.root,selection_id,key,after-timedelta(minutes=2)))
+            active = H._registered_return_generation(self.root,selection_id,key,after-timedelta(minutes=2),
+                                                      active_handoff=True)
+            self.assertEqual(active['manifest_sha256'],digest)
+            self.assertEqual(active['prepared_sha256'],selected['prepared_sha256'])
+            self.assertEqual(active['expires_at'],json.loads((self.root/'packages'/package/'manifest.json').read_bytes())['expires_at'])
+            self.assertEqual(active['handoff'],'ACTIVE_CONFIRMED_V1')
+            self.assertLess(datetime.fromisoformat(active['not_before']),datetime.fromisoformat(active['expires_at']))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after-timedelta(minutes=2),active_handoff=True))
+            receipt_path=self.root/S.load(delivery)['receipt_ref']
+            original_receipt=receipt_path.read_bytes()
+            receipt_path.write_bytes(original_receipt+b' ')
+            with self.assertRaisesRegex(ValueError,'return_prepare_predecessor_receipt'):
+                H._registered_return_generation(self.root,selection_id,key,
+                    after-timedelta(minutes=2),active_handoff=True)
+            receipt_path.write_bytes(original_receipt)
+            # A selected successor carrying that original predecessor must be
+            # recovered as-is, even when its delivery is still unknown.
+            saved_deploy=deploy.read_bytes(); saved_marker=(directory/'PREPARED.json').read_bytes()
+            S.atomic(deploy,dict(json.loads(saved_deploy),registered_predecessor=active))
+            altered=json.loads(saved_marker)
+            altered['publish_kwargs']['outbox_metadata']['deployment_ref']['sha256']=S.file_hash(deploy)
+            S.atomic(directory/'PREPARED.json',altered)
+            S.atomic(selected_path,dict(selected,prepared_sha256=S.file_hash(directory/'PREPARED.json')))
+            receipt_raw=delivery.read_bytes()
+            S.atomic(delivery,dict(S.load(delivery),status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP'))
+            self.assertEqual(active,H._registered_return_generation(self.root,selection_id,key,
+                after-timedelta(minutes=2),active_handoff=True))
+            delivery.write_bytes(receipt_raw);deploy.write_bytes(saved_deploy)
+            (directory/'PREPARED.json').write_bytes(saved_marker);S.atomic(selected_path,selected)
             parent = H._registered_return_generation(self.root,selection_id,key,after)
             self.assertEqual((parent['manifest_sha256'], parent['prepared_sha256']), (digest, selected['prepared_sha256']))
             self.assertEqual(parent, H._registered_return_generation(self.root,selection_id,key,after))
@@ -236,6 +269,24 @@ class GeneratedReturnPrepare(unittest.TestCase):
             negative_parent = H._registered_return_generation(self.root,selection_id,key,after)
             self.assertEqual(negative_parent,dict(parent,receipt_sha256=S.digest(raw)))
             self.assertEqual(S.load(selected_path),selected)
+
+    def test_active_predecessor_has_distinct_identity_and_keeps_the_old_expiry(self):
+        from generated_return_package import checkpoint_id, _predecessor_fee_not_before
+        old=dict(checkpoint_id='1'*64,prepared_sha256='2'*64,manifest_sha256='3'*64,
+                 receipt_sha256='4'*64,expires_at='2026-12-31T00:00:00Z')
+        active=dict(old,handoff='ACTIVE_CONFIRMED_V1',not_before='2026-12-01T00:00:00Z')
+        scope={'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'a'*40}
+        args=('2026.11','5'*64,'6'*64,scope,'7'*64)
+        self.assertNotEqual(checkpoint_id(*args,old),checkpoint_id(*args,active))
+        self.assertLess(_predecessor_fee_not_before(active),_predecessor_fee_not_before(old))
+        from generated_return_replay import _utc
+        self.assertLess(_utc('2026-11-30T23:59:59Z'),_predecessor_fee_not_before(active))
+        self.assertGreater(_utc('2026-12-02T00:00:00Z'),_predecessor_fee_not_before(active))
+        for changed in (dict(active,handoff='UNKNOWN'),dict(active,not_before=old['expires_at']),
+                        {k:v for k,v in active.items() if k!='not_before'}):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ValueError,'return_prepare_predecessor_identity'):
+                    checkpoint_id(*args,changed)
 
     def test_signed_expiry_uses_the_earliest_registered_deadline(self):
         from generated_return_package import _admission_end

@@ -491,6 +491,19 @@ class VerifiedObservingRecovery(unittest.TestCase):
         inputs=json.loads(fixture.unsigned);del inputs['files']
         inputs['generated_at']=(self.opened+timedelta(minutes=1)).isoformat(timespec='seconds').replace('+00:00','Z')
         key=Ed25519PrivateKey.generate()
+        old_inputs=dict(inputs, generated_at=(self.opened-timedelta(minutes=1)).isoformat(timespec='seconds').replace('+00:00','Z'))
+        old_archive=build(payload,old_inputs,key)
+        old_manifest,_=intake_v1.unpack(old_archive)
+        old_digest=contract_v1.identity_hash(old_manifest)
+        self.original['package_sha256']=old_digest
+        self.ready['original']=self.original
+        self.ready_path.write_bytes(canonical(self.ready))
+        self.hub._EXPECTED_OBSERVING_READY_SHA256=sha256(self.ready_path.read_bytes())
+        meta['old_package_sha256']=old_digest
+        evidence['active_handoff_predecessor']=dict(checkpoint_id='1'*64,prepared_sha256='2'*64,
+            manifest_sha256=old_digest,receipt_sha256='3'*64,expires_at=old_manifest['expires_at'],
+            handoff='ACTIVE_CONFIRMED_V1',not_before=old_manifest['generated_at'])
+        (payload/'evidence.json').write_bytes(canonical(evidence))
         archive=build(payload,inputs,key)
         manifest,_=intake_v1.unpack(archive)
         directory=self.work/'14_ledgers/research_intake_v1'
@@ -498,6 +511,8 @@ class VerifiedObservingRecovery(unittest.TestCase):
         store=intake_v1.Intake(directory)
         store.register('research-01',key.public_key().public_bytes_raw().hex(),manifest,
                        trusted_receipt_sha256='f'*64,receiver='Main')
+        with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=self.opened-timedelta(seconds=10)))):
+            self.assertEqual(store.package(old_archive)['status'],'VERIFIED')
         with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=self.received))):
             accepted=store.package(archive)
         self.assertEqual(accepted['status'],'VERIFIED')
@@ -518,6 +533,7 @@ class VerifiedObservingRecovery(unittest.TestCase):
         self.old_current=self.current.read_bytes()
         def prepare(g):
             return dict(m=meta,consumer=self.consumer,before_post_meta_sha256='3'*64,
+                        oldrec={'expires_at':old_manifest['expires_at']},
                         D={name:getattr(mod,name) for mod,names in ((intake_v1,['unpack','validate_contents']),
                            (contract_v1,['verify','validate_manifest','identity_hash'])) for name in names},
                         _current_fee_capture=fees.provider.capture(fees.record),_current_fee_provider=fees.provider)
@@ -592,6 +608,13 @@ class VerifiedObservingRecovery(unittest.TestCase):
         self.assertEqual(self.current.read_bytes(),self.old_current)
         self.g['hold_before_post'].assert_not_called()
         retained.write_bytes(retained_original)
+        with sqlite3.connect(self.db) as con:
+            con.execute('UPDATE packages SET status=? WHERE digest=?',('REJECTED',self.original['package_sha256']))
+        with self.assertRaisesRegex(RuntimeError,'ACTIVE_PREDECESSOR_IDENTITY_CHANGED'):
+            self.hub.resume_precheck(self.g)
+        self.g['hold_before_post'].assert_not_called()
+        with sqlite3.connect(self.db) as con:
+            con.execute('UPDATE packages SET status=? WHERE digest=?',('VERIFIED',self.original['package_sha256']))
         check=self.hub.resume_precheck(self.g)
         self.assertEqual(check['packet'],self.packet)
         self.assertEqual(self.current.read_bytes(),self.old_current)

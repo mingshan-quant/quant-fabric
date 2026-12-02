@@ -865,16 +865,20 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
     return selected, None
 
 
-def _registered_return_generation(root, prereg, signer, now):
+def _registered_return_generation(root, prereg, signer, now, *, active_handoff=False):
     """Resolve the current original, or a single successor to its proven, expired delivery."""
     from continuing_plan import _safe
     import pack_new
 
+    if type(active_handoff) is not bool:
+        raise ValueError('return_prepare_active_handoff_scope')
     if not isinstance(prereg,str) or not re.fullmatch('[0-9a-f]{64}',prereg):
         raise ValueError('return_prepare_root_selection_identity')
     path = _safe(root,'state/native_paper_selections/'+prereg+'.json')
     selected = S.load(path)
     if selected is None:
+        if active_handoff:
+            raise ValueError('return_prepare_active_predecessor_missing')
         return None
     ck = selected['checkpoint_id']
     if (selected['selection_id'] != prereg or not re.fullmatch('[0-9a-f]{64}',ck)
@@ -897,20 +901,32 @@ def _registered_return_generation(root, prereg, signer, now):
         raise ValueError('return_prepare_predecessor_deployment')
     deployed = S.load(deployment)
     current = deployed.get('registered_predecessor')
-    if now < datetime.fromisoformat(deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00')):
+    if (active_handoff and isinstance(current,dict) and current.get('handoff') == 'ACTIVE_CONFIRMED_V1'
+            and now < datetime.fromisoformat(kw['not_after'].replace('Z','+00:00'))):
+        # Once the successor selection exists, its original predecessor remains
+        # its checkpoint. Re-enter the original signing/receipt recovery path;
+        # a still-enabled staging flag cannot create an endless successor chain.
+        return current
+    if (not active_handoff and now < datetime.fromisoformat(
+            deployed.get('signing_fee_valid_until',kw['not_after']).replace('Z','+00:00'))):
         return current
 
     row = S.load(_safe(root,'outbox/'+package+'.queued'), {})
     state = row.get('native_package_state')
     absent = state == 'EXPIRED_ABSENT_NO_RESIGN'
     if not absent and not (state == 'CONFIRMED' and row.get('status') in {'VERIFIED','DRYRUN','LIVE'}):
+        if active_handoff:
+            raise ValueError('return_prepare_original_delivery_inspect')
         return current
     digest = row['manifest_sha256']
     if (row['package_id'] != package or row['checkpoint_id'] != ck or row['deployment_ref'] != ref
             or row['not_after'] != kw['not_after'] or row['kind'] != 'NATIVE_FORWARD_PAPER_TEST_PACKAGE'):
         raise ValueError('return_prepare_predecessor_outbox')
     raw_manifest = _safe(root,'packages/'+package+'/manifest.json').read_bytes()
-    if now < datetime.fromisoformat(json.loads(raw_manifest)['expires_at'].replace('Z','+00:00')):
+    unexpired = now < datetime.fromisoformat(json.loads(raw_manifest)['expires_at'].replace('Z','+00:00'))
+    if unexpired and (not active_handoff or absent):
+        if active_handoff:
+            raise ValueError('return_prepare_original_delivery_inspect')
         return current
     archive = pack_new._archive_identity(root,row)
     import zipfile
@@ -920,7 +936,7 @@ def _registered_return_generation(root, prereg, signer, now):
     if (raw != raw_manifest
             or manifest['strategy_class'] != 'QFFrozenReturnCostProbe' or manifest['producer_id'] != kw['producer_id']
             or manifest['package_version'] != kw['package_version']
-            or now < datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))):
+            or datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')) > now):
         raise ValueError('return_prepare_predecessor_manifest')
     if absent:
         pin = row['native_negative_read_sha256']
@@ -949,8 +965,11 @@ def _registered_return_generation(root, prereg, signer, now):
     elif (proof != row['receipt'] or proof['manifest_sha256'] != digest
             or proof['receipt_id'] != 'package-'+digest or proof['status'] != row['status']):
         raise ValueError('return_prepare_predecessor_receipt')
-    return dict(checkpoint_id=ck, prepared_sha256=selected['prepared_sha256'], manifest_sha256=digest,
-                receipt_sha256=pin, expires_at=manifest['expires_at'])
+    result = dict(checkpoint_id=ck, prepared_sha256=selected['prepared_sha256'], manifest_sha256=digest,
+                  receipt_sha256=pin, expires_at=manifest['expires_at'])
+    if unexpired:
+        result.update(handoff='ACTIVE_CONFIRMED_V1',not_before=manifest['generated_at'])
+    return result
 
 
 def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed, predecessor=None):
@@ -1236,7 +1255,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             options = {}
             if signer is not None and paper_engine == '2026.11':
                 return_predecessor = _registered_return_generation(root, inputs['generated_return_selection']['prereg_sha256'],
-                                                                  signer, datetime.now(timezone.utc))
+                                                                  signer, datetime.now(timezone.utc),
+                                                                  active_handoff=candidate_fee_stage)
                 if return_predecessor is not None:
                     options['_return_predecessor'] = return_predecessor
             prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None,
