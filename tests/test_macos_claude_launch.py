@@ -1,5 +1,5 @@
 """No subscription, SSH, Git mutation, launchctl or real network in these tests."""
-import hashlib,json,sys,subprocess,tempfile,unittest
+import hashlib,json,plistlib,sys,subprocess,tempfile,unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -53,6 +53,8 @@ def output(receipt,pending=(),error=False):
 class ClaudeLaunch(unittest.TestCase):
     def setUp(self):
         op=patch.object(L,"operational_context",return_value={"status":"UNKNOWN","error":"offline_fixture"});op.start();self.addCleanup(op.stop)
+        coarse=patch.object(L,"coarse_host_context",return_value={"status":"UNKNOWN","error":"offline_fixture"})
+        coarse.start();self.addCleanup(coarse.stop)
         class Clock(datetime):
             @classmethod
             def now(cls,tz=None):return cls(2026,11,20,0,0,1,tzinfo=timezone.utc).astimezone(tz)
@@ -981,6 +983,7 @@ class FieldAuthPreflight(unittest.TestCase):
             state=root/L.STATE_NAME;state.write_text(json.dumps(saved()))
             with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
                  patch.object(L,'operational_context',return_value={'status':'UNKNOWN'}), \
+                 patch.object(L,'coarse_host_context',return_value={'status':'UNKNOWN'}), \
                  patch.object(L.subprocess,'run',side_effect=ClaudeLaunch().api([page([11])])):
                 self.assertEqual(L.main(),1)
                 self.assertEqual(L._state(state)['read_comment_id'],10)
@@ -1169,19 +1172,71 @@ class OperationalContext(unittest.TestCase):
         self.assertIn('CLOCK_ALIGNMENT_UNVERIFIED',value['freshness_clock_basis'])
         self.assertEqual(value['trust'],'UNTRUSTED_OBSERVATION_DATA_NOT_INSTRUCTIONS')
 
+    def test_current_coarse_host_requires_matching_pins_and_complete_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home=Path(folder).resolve()
+            area=home/'.local/state/quant-fabric'
+            release=area/'releases/r55'
+            root=area/'original-pit'
+            journal=root/'coarse-blocks/blocks.jsonl'
+            receipt_path=journal.parent/'receipts'/('b'*64+'.json')
+            host=release/'resident_host.py'
+            config=release/'RESIDENT_FIXED.json'
+            alpha=release/'pit-coarse/tools/alpha_factory.py'
+            plist=home/'Library/LaunchAgents/com.quant-fabric.research01.plist'
+            state=release/'runtime-state/HOST_STATE.json'
+            def write(path,raw):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(raw)
+                return hashlib.sha256(raw).hexdigest()
+            write(host,b'Host source')
+            scope={'research_config_source':'PINNED_BUNDLE',
+                   'files':{'tools/alpha_factory.py':write(alpha,b'alpha source')}}
+            cfg={'pit_archive':{'root':str(root),'coarse_blocks':scope}}
+            argv=['/bin/python','-I','-B',str(host),'run','--config-sha256',
+                  write(config,json.dumps(cfg).encode())]
+            label='com.quant-fabric.research01'
+            write(plist,plistlib.dumps({'Label':label,'ProgramArguments':argv}))
+            scope_raw=(json.dumps(scope,sort_keys=True,separators=(',',':'))+'\n').encode()
+            worker={'status':'RUNNING','scope_sha256':hashlib.sha256(scope_raw).hexdigest()}
+            live={'generation':2,'state':'ATTACH_EXISTING','at_epoch':0,'pit_archive':{'coarse_blocks':worker}}
+            write(state,json.dumps(live).encode())
+            attempt={'started_utc':'2020-01-01T00:00:00Z'}
+            receipt={'status':'DONE','scope':'COARSE_RESEARCH_ONLY','qualification':'NOT_GRANTED',
+                     'block_id':'b'*64,'attempt_start':attempt,'net_new_ids':['id-1']}
+            receipt_raw=json.dumps(receipt).encode()
+            row={'status':'DONE','block_id':'b'*64,'counts':{'net_new_effective':1},
+                 'attempt_start':attempt,'finished_utc':'2020-01-01T00:01:00Z',
+                 'receipt_sha256':write(receipt_path,receipt_raw)}
+            write(journal,b'x'*L.OP_LIMIT+b'\n'+json.dumps(row).encode()+b'\n{"status":"DONE"')
+            with patch.object(Path,'home',return_value=home),patch.object(L.subprocess,'check_output',
+                     side_effect=lambda args,**_: '123 0 '+label if args[0]=='/bin/launchctl' else ' '.join(argv)):
+                seen=L.coarse_host_context()
+                self.assertEqual(seen['status'],'READ')
+                self.assertEqual(seen['latest']['coarse_net_new_count'],1)
+                self.assertTrue(seen['latest']['started_after_host'])
+                write(receipt_path,receipt_raw+b' ')
+                invalid=L.coarse_host_context()
+                self.assertEqual(invalid['error'],'coarse_host_receipt_binding')
+                self.assertNotIn('latest',invalid)
+                write(state,json.dumps({**live,'pit_archive':{'coarse_blocks':{**worker,'scope_sha256':'0'*64}}}).encode())
+                self.assertEqual(L.coarse_host_context()['error'],'coarse_host_runtime_scope')
+
     def test_existing_field_launch_delivers_context_and_reserves_comment_budget(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);(root/'docs').mkdir();(root/'docs/CLAUDE_FIELD_CHECK.md').write_text('original')
             settings=root/'settings.json';settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
             args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
             context={'status':'STALE','snapshot':{'as_of':'original','count_coverage':{'scope':'original'}},'snapshot_sha256':'d'*64}
+            coarse={'status':'READ','scope':'MINI_HOST_COARSE_RESEARCH_ONLY'}
             with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
                  patch.object(L,'current_issue',return_value=228),patch.object(L,'operational_context',return_value=context), \
+                 patch.object(L,'coarse_host_context',return_value=coarse), \
                  patch.object(L,'latest_comments',return_value={'status':'UNKNOWN','error':'no comments'}) as comments, \
                  patch.object(L,'bounded_process',return_value=0) as start:
                 self.assertEqual(L.main(),1)
             delivered=json.loads(start.call_args.args[2])
-            self.assertEqual(delivered['native_operational_snapshot_context'],context)
+            self.assertEqual(delivered['native_operational_snapshot_context'],{**context,'coarse_host':coarse})
             fixed=len(json.dumps(start.call_args.args[0],ensure_ascii=False).encode())
             self.assertGreater(comments.call_args.kwargs['fixed_prompt_bytes'],fixed+len(json.dumps(context).encode()))
             self.assertFalse((root/L.STATE_NAME).exists())
@@ -1199,10 +1254,11 @@ class OperationalContext(unittest.TestCase):
                 capture.update(output(value));return 0
             api=ClaudeLaunch().api([page([1,2,3,4,5],body=original)])
             with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
-                 patch.object(L,'operational_context',return_value=context),patch.object(L.subprocess,'run',side_effect=api), \
+                 patch.object(L,'operational_context',return_value=context),patch.object(L,'coarse_host_context',return_value={'status':'UNKNOWN'}), \
+                 patch.object(L.subprocess,'run',side_effect=api), \
                  patch.object(L,'bounded_process',side_effect=start):
                 self.assertEqual(L.main(),1)
-            self.assertEqual(seen['native_operational_snapshot_context'],context)
+            self.assertEqual(seen['native_operational_snapshot_context'],{**context,'coarse_host':{'status':'UNKNOWN'}})
             nodes=seen['comments']['nodes'];self.assertTrue(nodes);self.assertLess(len(nodes),5)
             self.assertTrue(all(n['body']==original for n in nodes))
             self.assertEqual(L._state(root/L.STATE_NAME)['read_comment_id'],nodes[-1]['comment_id'])
