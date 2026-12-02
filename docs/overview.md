@@ -4,16 +4,16 @@
 
 ```mermaid
 flowchart TB
-  ext["⓪向外找：论文、开源代码<br/>公开数据、市场结构、新假说"] -->|"新机制、新数据进出题"| gen
+  ext["⓪向外找：论文、开源代码<br/>公开数据、市场结构<br/>新假说"] -->|"新机制、新数据进出题"| gen
   subgraph M["Mac mini 研究机（无钥研究＋签发）"]
     direction TB
     data["①数据：全市场点时K线<br/>资金费、标记价"] --> gen["②出题：机制×市场×周期<br/>×参数，去重登记"]
     gen --> coarse["③粗筛：整块批量<br/>便宜的先验"]
     coarse --> fine["④细测：完整回放<br/>防偷看未来、留出窗"]
-    fine --> frozen["⑤冻结候选"]
-    frozen --> paper["⑥同包模拟盘"]
-    paper --> sign["⑦签名策略包"]
-    frozen -.-> fwd["前向对照<br/>挑战者与在役同窗比较"]
+    fine --> frozen["⑤冻结候选<br/>留出双费净正<br/>前视、递归通过"]
+    frozen --> sign["⑦签名策略包<br/>首次即最小额实盘"]
+    frozen -.-> paper["⑥同包模拟盘<br/>与实盘并行，只管加码"]
+    paper -.-> fwd["前向对照<br/>挑战者与在役同窗比较"]
     ledger[("Mini原账<br/>全部尝试、失败与重开条件")]
     coarse --> ledger
     fine --> ledger
@@ -21,7 +21,7 @@ flowchart TB
     ledger -->|"去重、存活率、实测成本<br/>按结果调资源"| gen
     ledger -.->|"淘汰的不重走<br/>条件变了再开"| gen
   end
-  sign -->|"签名 HTTPS"| hub["⑧Hub中枢：只做执行<br/>验签、规则下单、风控、对账"]
+  sign -->|"签名 HTTPS"| hub["⑧Hub中枢：只做执行<br/>验签、规则下单<br/>风控、对账"]
   hub -->|"⑨成交、费用、资金费"| fb["反馈消费"]
   fb --> ledger
   fwd -.->|"跑赢才替换在役"| sign
