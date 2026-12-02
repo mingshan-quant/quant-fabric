@@ -127,11 +127,17 @@ class RegisteredRuleTransition(unittest.TestCase):
         def apply(plan,*,active,observe):
             self.assertIs(plan,prepared)
             self.assertEqual(active,'original')
+            initial_observer.assert_called_once_with(g,p0)
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+                writer_check.return_value={'child':'different'}
+                observe()
+            writer_check.return_value={'child':'original'}
             observe()
             calls.append('apply')
             return {'run_id':'new'}
-        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
-        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
+        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply),window=Mock(),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}) as initial_observer, \
+                patch.object(self.hub,'predecessor_identity',return_value={'child':'original'}) as writer_check, \
                 patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
                 patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare exact') or {})), \
                 patch.object(self.hub,'freeze_current_predecessor',side_effect=lambda *args:calls.append('freeze')), \
@@ -143,6 +149,22 @@ class RegisteredRuleTransition(unittest.TestCase):
             g['apply_prepared'].assert_not_called()
             calls.clear()
             g['prepare'].side_effect=lambda:(calls.append('check actual plan') or prepared)
+            writer_check.return_value={'child':'changed'}
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertNotIn('freeze',calls)
+            self.assertEqual(calls.count('receipt'),1)
+            g['apply_prepared'].assert_not_called()
+            calls.clear()
+            writer_check.return_value={'child':'original'}
+            g['window'].side_effect=RuntimeError('CUTOVER_WINDOW_CLOSED')
+            with self.assertRaisesRegex(RuntimeError,'CUTOVER_WINDOW_CLOSED'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertNotIn('freeze',calls)
+            self.assertEqual(calls.count('receipt'),1)
+            g['apply_prepared'].assert_not_called()
+            g['window'].side_effect=None
+            calls.clear()
             consumer.check_live_selection.side_effect=ValueError('receipt cannot cover stop budget')
             with self.assertRaisesRegex(ValueError,'receipt cannot cover stop budget'):
                 self.hub.adopt_received_development(g,p0)
@@ -152,6 +174,7 @@ class RegisteredRuleTransition(unittest.TestCase):
             g['apply_prepared'].assert_not_called()
             calls.clear()
             consumer.check_live_selection.side_effect=lambda *args,**kwargs:(calls.append('still ready') or 'proof')
+            initial_observer.reset_mock()
             result=self.hub.adopt_received_development(g,p0)
         self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan','still ready','freeze','receipt','apply'])
         self.assertEqual(result['loaded'],{'run_id':'new'})
@@ -293,6 +316,12 @@ class ObservingPublication(unittest.TestCase):
                PARENT='fixture.service',old_flat=Mock(),venue_flat=Mock(),window=Mock())
         result=hub.observing_predecessor(g,p)
         self.assertEqual(result['child'],identity)
+        g['venue_flat'].assert_called_once_with(p)
+        g['venue_flat'].reset_mock()
+        g['old_flat'].reset_mock()
+        self.assertEqual(hub.predecessor_identity(g,p),result)
+        g['venue_flat'].assert_not_called()
+        g['old_flat'].assert_not_called()
         for field,value in (('new_entries_allowed',False),('reconciliation','UNKNOWN'),
                             ('run_id','live-other'),('actual_loaded_live',False)):
             with self.subTest(field=field):
