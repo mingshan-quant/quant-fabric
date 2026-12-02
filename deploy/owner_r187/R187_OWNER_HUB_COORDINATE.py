@@ -1374,6 +1374,7 @@ def adopt_received_development(g,p0):
         # prepare() and apply_prepared() each check current local and venue exposure.
         # Comparing the observer here must not send a second account snapshot.
         need(predecessor_identity(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+        g['window']()
     same_observer()
     through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120+g['DEVELOPMENT_STARTUP_RESERVE_SECONDS'])
     need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
