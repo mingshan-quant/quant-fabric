@@ -20,7 +20,8 @@ import stat
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
-from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL,
+from executor.live_first_entry_v1 import (DEVELOPMENT, DEVELOPMENT_DIAGNOSTIC_MAX, EVALUATED_MINIMUM,
+                                          HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL,
                                           R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
                                           holdout_registration, is_forward_checkpoint, probe_plan, protected_first_entry,
                                           rolling_checkpoint_identity, verified_holdout_decision,
@@ -526,7 +527,7 @@ class Consumer:
         except FileNotFoundError as error:
             raise ContractError('live_holdout_cost_model_missing') from error
 
-    def _holdout_originals(self, path, owner, evaluation_pin):
+    def _holdout_originals(self, path, owner, evaluation_pin, *, kind=HOLDOUT):
         from executor.native_prepare_profile import protected
 
         root = path.parent / 'originals'
@@ -541,7 +542,8 @@ class Consumer:
         except FileNotFoundError as error:
             raise ContractError('live_holdout_original_missing') from error
         try:
-            diagnostics = self._holdout_original(root, owner, description.get('diagnostics_sha256'), 1_000_000)
+            limit = DEVELOPMENT_DIAGNOSTIC_MAX if kind == DEVELOPMENT else 1_000_000
+            diagnostics = self._holdout_original(root, owner, description.get('diagnostics_sha256'), limit)
         except FileNotFoundError as error:
             raise ContractError('live_holdout_diagnostic_original_missing') from error
         try:
@@ -560,7 +562,7 @@ class Consumer:
                 raise ContractError('live_holdout_exposure_missing') from error
         return (freeze, evaluation, native, registration, model, diagnostics), exposure
 
-    def register_live_holdout(self, freeze_pin, *, clock, source):
+    def register_live_holdout(self, freeze_pin, *, clock, source, kind=HOLDOUT):
         """Seal an exact freeze before its forward window or historical exposure."""
         from executor.engineering_source_v1 import publish_nonce
         from executor.native_prepare_profile import protected
@@ -576,13 +578,13 @@ class Consumer:
         try:
             raw = protected(path, owner=owner, maximum=8192)
         except FileNotFoundError:
-            registration = holdout_registration(freeze, source, now, model_raw=model)
+            registration = holdout_registration(freeze, source, now, model_raw=model, kind=kind)
             try:
                 publish_nonce(path, registration)
             except FileExistsError:
                 pass
             raw = protected(path, owner=owner, maximum=8192)
-        verify_holdout_registration(freeze, raw, now, model_raw=model)
+        verify_holdout_registration(freeze, raw, now, model_raw=model, kind=kind)
         return sha256(raw)
 
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
@@ -602,8 +604,8 @@ class Consumer:
         probe = None
         signed_at = None
         kind = document.get('kind') if isinstance(document, dict) else None
-        if kind == HOLDOUT:
-            holdout = self._holdout_originals(path, owner, document.get('original_sha256'))
+        if kind in EVALUATED_MINIMUM:
+            holdout = self._holdout_originals(path, owner, document.get('original_sha256'), kind=kind)
         elif kind == PROBE:
             probe = self._probe_originals(document.get('original_sha256'), now)
             self._bind_return_probe_drawdown(record, files, probe)
@@ -775,9 +777,11 @@ class Consumer:
         inputs = self._live_renewal_inputs(digest, native_profile, now)
         return self._live_renewal_receipt(digest, *inputs, now)
 
-    def publish_live_holdout(self, digest, native_profile, *, now, evaluation_sha256):
+    def publish_live_holdout(self, digest, native_profile, *, now, evaluation_sha256, kind=HOLDOUT):
         """Publish from the separately custodied evaluation under the selection lock."""
-        return self._publish_live_first(digest, native_profile, now, HOLDOUT, evaluation_sha256)
+        if kind not in EVALUATED_MINIMUM:
+            raise ContractError('live_minimum_evidence_scope')
+        return self._publish_live_first(digest, native_profile, now, kind, evaluation_sha256)
 
     def publish_live_probe(self, digest, native_profile, *, now, plan_sha256):
         """Publish only the prospective sampling plan matching these signed inputs."""
@@ -813,15 +817,15 @@ class Consumer:
                 valid_until = plan['end']
             inputs = dict(probe=probe, signed_at=self._probe_package_time(manifest))
         else:
-            originals, exposure = self._holdout_originals(target, owner, original_pin)
+            originals, exposure = self._holdout_originals(target, owner, original_pin, kind=kind)
             decision = verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'],
-                                                 exposure_raw=exposure)
+                                                 exposure_raw=exposure, kind=kind)
             inputs = dict(holdout=(originals, exposure))
         raw = canonical(dict(schema_version=1, kind=kind, package_sha256=digest,
             profile_sha256=record['native_profile_sha256'], evidence_sha256=sha256(files['evidence.json']),
             original_sha256=original_pin, valid_until=valid_until, decision=decision))
         proof = protected_first_entry(raw, record, files, now, **inputs)
-        error_prefix = 'live_holdout' if kind == HOLDOUT else 'live_probe'
+        error_prefix = {HOLDOUT: 'live_holdout', DEVELOPMENT: 'live_development', PROBE: 'live_probe'}[kind]
         if existing is not None and json.loads(existing[0]).get('live_entry_admission') != proof:
             raise ContractError(error_prefix + '_receipt_existing_run')
         try:
@@ -894,7 +898,7 @@ class Consumer:
         from executor.native_prepare_profile import protected
 
         proof = record.get('live_entry_admission')
-        if not isinstance(proof, dict) or proof.get('kind') not in (HOLDOUT, PROBE, RENEWAL):
+        if not isinstance(proof, dict) or proof.get('kind') not in (*EVALUATED_MINIMUM, PROBE, RENEWAL):
             raise ContractError('live_prepared_admission_missing')
         binding = self.directory / record['package_sha256'] / 'input/binding.json'
         if protected(binding, owner=self.db.stat().st_uid, maximum=50000) != canonical(record):

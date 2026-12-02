@@ -79,6 +79,195 @@ class RegisteredRuleTransition(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,reason):self.hub.check_target(self.g,self.p0)
                 self.g['verify_release'].assert_not_called()
 
+    def test_development_policy_preserves_account_threshold_ttl_and_minimum_size(self):
+        self.p0['m'].pop('expected_probe_plan_sha256')
+        self.p0['m'].pop('required_execution_commission_pairs')
+        self.p0['m']['development_sample'] = {'packet': {}, 'evaluation_sha256': self.pin}
+        policy = dynamic_policy(self.old_policy['drawdown_fraction'])
+        self.target.update(account_policy=policy, daily_diagnostic=False)
+        self.g['verify_release'].return_value = self.p0['manifest'],copy.deepcopy(self.target)
+        self.assertEqual(self.hub.check_target(self.g,self.p0)['target_policy'],policy)
+        for field, value in (('daily_diagnostic',True), ('signal_ttl_seconds',120),
+                             ('entry_sizing','OTHER'), ('credentials_identity',{'dev':2})):
+            with self.subTest(field=field):
+                candidate=copy.deepcopy(self.p0)
+                candidate['profile'][field]=value
+                with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_TARGET_ACCOUNT_POLICY_CHANGED'):
+                    self.hub.check_target(self.g,candidate)
+
+    def test_development_failure_before_preparation_never_holds_incumbent(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        packet=dict(digest='a'*64, receipt_id='package-'+'a'*64, archive_sha256='f'*64,
+                    expires_at=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
+        p0={'m':{'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
+        g={'apply_prepared':Mock()}
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
+                patch.object(self.hub,'exact_receipt') as receipt, \
+                patch.object(self.hub,'prepare_exact',side_effect=ValueError('original mismatch')), \
+                patch.object(self.hub,'freeze_current_predecessor') as freeze:
+            with self.assertRaisesRegex(ValueError,'original mismatch'):
+                self.hub.adopt_received_development(g,p0)
+        receipt.assert_called_once_with(g,p0,packet,record=False)
+        freeze.assert_not_called()
+        g['apply_prepared'].assert_not_called()
+
+    def test_development_full_candidate_precedes_original_apply_and_bad_inputs_do_not_apply(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        start=datetime.now(timezone.utc)
+        packet=dict(digest='a'*64, receipt_id='package-'+'a'*64, archive_sha256='f'*64,
+                    expires_at=(start+timedelta(hours=1)).isoformat().replace('+00:00','Z'))
+        calls=[]
+        consumer=Mock()
+        p0={'m':{'old_package_sha256':'b'*64,'development_sample':{'packet':packet,'evaluation_sha256':self.pin}}}
+        prepared=dict(consumer=consumer,selection={'live_entry_admission_sha256':'proof'})
+        def apply(plan,*,active,observe):
+            self.assertIs(plan,prepared)
+            self.assertEqual(active,'original')
+            initial_observer.assert_called_once_with(g,p0)
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+                writer_check.return_value={'child':'different'}
+                observe()
+            writer_check.return_value={'child':'original'}
+            observe()
+            calls.append('apply')
+            return {'run_id':'new'}
+        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply),window=Mock(),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}) as initial_observer, \
+                patch.object(self.hub,'predecessor_identity',return_value={'child':'original'}) as writer_check, \
+                patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
+                patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare exact') or {})), \
+                patch.object(self.hub,'freeze_current_predecessor',side_effect=lambda *args:calls.append('freeze')), \
+                patch.object(self.hub,'bind_dynamic_meta',side_effect=lambda *args:calls.append('bind')):
+            g['prepare'].side_effect=ValueError('prepared config changed')
+            with self.assertRaisesRegex(ValueError,'prepared config changed'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertEqual(calls,['receipt','prepare exact','bind'])
+            g['apply_prepared'].assert_not_called()
+            calls.clear()
+            g['prepare'].side_effect=lambda:(calls.append('check actual plan') or prepared)
+            writer_check.return_value={'child':'changed'}
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertNotIn('freeze',calls)
+            self.assertEqual(calls.count('receipt'),1)
+            g['apply_prepared'].assert_not_called()
+            calls.clear()
+            writer_check.return_value={'child':'original'}
+            g['window'].side_effect=RuntimeError('CUTOVER_WINDOW_CLOSED')
+            with self.assertRaisesRegex(RuntimeError,'CUTOVER_WINDOW_CLOSED'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertNotIn('freeze',calls)
+            self.assertEqual(calls.count('receipt'),1)
+            g['apply_prepared'].assert_not_called()
+            g['window'].side_effect=None
+            calls.clear()
+            consumer.check_live_selection.side_effect=ValueError('receipt cannot cover stop budget')
+            with self.assertRaisesRegex(ValueError,'receipt cannot cover stop budget'):
+                self.hub.adopt_received_development(g,p0)
+            self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan'])
+            self.assertGreaterEqual(consumer.check_live_selection.call_args.kwargs['now'],start+timedelta(seconds=270))
+            self.assertEqual(consumer.check_live_selection.call_args.kwargs['predecessor'],'b'*64)
+            g['apply_prepared'].assert_not_called()
+            calls.clear()
+            consumer.check_live_selection.side_effect=lambda *args,**kwargs:(calls.append('still ready') or 'proof')
+            initial_observer.reset_mock()
+            result=self.hub.adopt_received_development(g,p0)
+        self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan','still ready','freeze','receipt','apply'])
+        self.assertEqual(result['loaded'],{'run_id':'new'})
+
+    def test_prepared_development_resume_reuses_originals_and_rejects_unknown_stage(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        packet={'digest':'a'*64,'receipt_id':'package-'+'a'*64,'archive_sha256':'b'*64,
+                'expires_at':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat().replace('+00:00','Z')}
+        immutable=('old_run_id','old_package_sha256','old_record_sha256','old_release',
+                   'old_manifest_sha256','old_policy_hash','account_scope','source_commit','receiver_source_commit',
+                   'release','standby','manifest_sha256','profile_sha256','standby_profile_sha256','commission_source')
+        fields={k:'frozen '+k for k in immutable}
+        with tempfile.TemporaryDirectory() as directory:
+            work=Path(directory)
+            original=dict(fields,work=directory,development_sample={'packet':packet,'evaluation_sha256':self.pin})
+            meta=dict(fields,package_sha256=packet['digest'],receipt_id=packet['receipt_id'],
+                      archive_sha256=packet['archive_sha256'],run_id='new-run',record_sha256='c'*64,
+                      new_prepared_at='prepared',new_runtime_sha256='d'*64,new_state_image={'inode':7})
+            encoded=json.dumps(meta).encode()
+            prep=dict(meta,state='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED')
+            (work/'dynamic.json').write_bytes(encoded)
+            (work/'R187_EXACT_PUBLICATION_RECEIVED.json').write_text(json.dumps(packet))
+            (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+            prior_failure=json.dumps(dict(error_code='ReadError',operator_restore_evidence=None)).encode()
+            (work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').write_bytes(prior_failure)
+            consumer=Mock()
+            consumer.check_live_selection.return_value='admission'
+            prepared=dict(m=meta,newrec={'live_entry_admission':{'kind':'FROZEN_DEVELOPMENT_MINIMUM_V1',
+                         'original_sha256':self.pin}},consumer=consumer,old=object(),oldrec={},
+                         selection={'live_entry_admission_sha256':'admission'})
+            def apply(plan,*,active,observe):
+                self.assertIs(plan,prepared)
+                self.assertEqual(active,'old-child')
+                observe()
+                return {'run_id':'new-run'}
+            def event(path,name,value):
+                with (path/(name+'.json')).open('x') as f:
+                    json.dump(value,f)
+            g=dict(META_NAME='dynamic.json',read=lambda path,**kw:path.read_bytes(),prepare=Mock(return_value=prepared),
+                   active_child=Mock(return_value='old-child'),window=Mock(),event=event,
+                   before_post_meta=lambda:(original,'original-pin'),
+                   apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
+            with patch.object(self.hub,'WORK',work), \
+                    patch.object(self.hub,'predecessor_identity',return_value={'child':'old-child'}), \
+                    patch.object(self.hub,'prepare_exact') as prepare_new, \
+                    patch.object(self.hub,'_EXPECTED_PREPARED_FAILURE_SHA256',self.hub.sha(prior_failure),create=True), \
+                    patch.object(self.hub,'exact_receipt') as exact:
+                view=self.hub.prepared_development_resume(g,original,readonly=True)
+                self.assertEqual(view['prepared_meta_sha256'],self.hub.sha(encoded))
+                self.assertFalse(view['financial_write'])
+                g['apply_prepared'].assert_not_called()
+                observing=work/self.hub.OBSERVING_READY
+                observing.touch()
+                for entry in (self.hub.resume_precheck,self.hub.resume):
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_OBSERVING_BRANCH_CONFLICT'):
+                        entry(g)
+                observing.unlink()
+                staged=work/'ADOPTION_INTENT.json'
+                staged.touch()
+                with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
+                    self.hub.prepared_development_resume(g,original,readonly=False)
+                staged.unlink()
+                with patch.object(self.hub,'_EXPECTED_PREPARED_META_SHA256','0'*64,create=True):
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_META_CHANGED'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                g['apply_prepared'].assert_not_called()
+                with patch.object(self.hub,'_EXPECTED_PREPARED_META_SHA256',view['prepared_meta_sha256'],create=True):
+                    prep['new_runtime_sha256']='e'*64
+                    (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+                    with self.assertRaisesRegex(RuntimeError,'PREPARED_DEVELOPMENT_ORIGINAL_RECEIPT_CHANGED'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                    g['apply_prepared'].assert_not_called()
+                    prep['new_runtime_sha256']=meta['new_runtime_sha256']
+                    (work/'PREPARATION_RESULT.json').write_text(json.dumps(prep))
+                    g['apply_prepared'].side_effect=RuntimeError('live_read_http_429')
+                    with self.assertRaisesRegex(RuntimeError,'live_read_http_429'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                    self.assertFalse((work/'R187_CURRENT_RESUME_INTENT.json').exists())
+                    self.assertFalse(g.get('_CURRENT_RESUME_INTENT_WRITTEN',False))
+                    g['apply_prepared'].reset_mock()
+                    g['apply_prepared'].side_effect=apply
+                    observed=self.hub.prepared_development_resume(g,original,readonly=False)
+                    with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY'):
+                        self.hub.prepared_development_resume(g,original,readonly=False)
+                self.assertEqual(observed['loaded'],{'run_id':'new-run'})
+                self.assertTrue(g['_CURRENT_RESUME_INTENT_WRITTEN'])
+                self.assertEqual((work/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json').read_bytes(),prior_failure)
+                g['apply_prepared'].assert_called_once()
+                prepare_new.assert_not_called()
+                self.assertTrue(all(c.kwargs=={'record':False} for c in exact.call_args_list))
+
     def test_exact_prepare_rechecks_old_selection_then_consumes_original_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp).resolve()
@@ -216,6 +405,12 @@ class ObservingPublication(unittest.TestCase):
                PARENT='fixture.service',old_flat=Mock(),venue_flat=Mock(),window=Mock())
         result=hub.observing_predecessor(g,p)
         self.assertEqual(result['child'],identity)
+        g['venue_flat'].assert_called_once_with(p)
+        g['venue_flat'].reset_mock()
+        g['old_flat'].reset_mock()
+        self.assertEqual(hub.predecessor_identity(g,p),result)
+        g['venue_flat'].assert_not_called()
+        g['old_flat'].assert_not_called()
         for field,value in (('new_entries_allowed',False),('reconciliation','UNKNOWN'),
                             ('run_id','live-other'),('actual_loaded_live',False)):
             with self.subTest(field=field):

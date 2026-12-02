@@ -91,6 +91,34 @@ class Runner(unittest.TestCase):
         return mock.patch.object(R, "run_block", run_block)
 
     # (a) ------------------------------------------------------------------------------------------
+    def test_alpha_rebalances_keep_legacy_identity_and_execute_frozen_periods(self):
+        self.collect()
+
+        def blocks(periods=None):
+            return R.enumerate_blocks(("xs_grid", "alpha:reversal"), P.clock(START), P.clock(END),
+                                      [P2], **KW, partial_quarters=True, alpha_rebalances=periods)
+
+        legacy = blocks()
+        self.assertEqual(blocks([168, 24]), legacy)
+        short = blocks([4, 1])
+        self.assertEqual([b for b in short if b["spec"]["generator"] == "xs_grid"],
+                         [b for b in legacy if b["spec"]["generator"] == "xs_grid"])
+        old_alpha, new_alpha = [next(b for b in sample if b["spec"]["generator"] == "alpha:reversal")
+                                for sample in (legacy, short)]
+        self.assertNotEqual(new_alpha["block_id"], old_alpha["block_id"])
+        self.assertNotEqual(R.family_test_id(new_alpha["spec"]), R.family_test_id(old_alpha["spec"]))
+        for invalid in ([], [0], [True], [1, 1]):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "block_alpha_rebalances"):
+                blocks(invalid)
+        with mock.patch.object(R, "FACTORY", dict(R.FACTORY, rebalances=[3, 6])):
+            for block, expected in ((old_alpha, [24, 168]), (new_alpha, [1, 4])):
+                result = R.run_alpha(self.root, block["spec"], self.reserved)
+                self.assertEqual(result["tool"]["rebalances"], expected)
+                self.assertEqual({row["rebalance"] for row in result["tool"]["rows"]}, set(expected))
+
+        self.call("--alpha-rebalances", "4", "1", "--max-blocks", "1", generators=("alpha:reversal",))
+        self.assertEqual(self.lines()[0]["spec"]["params"]["rebalances"], [1, 4])
+
     def test_enumeration_is_deterministic_and_identity_ignores_pool_order_and_second_offsets(self):
         gens = R.all_generators()
         s, e = P.clock("2024-10-15T00:00:00Z"), P.clock("2025-04-01T00:00:00Z")

@@ -7,6 +7,7 @@ from contextlib import closing,nullcontext
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 import fcntl
 import base64
@@ -24,6 +25,8 @@ from executor.live_first_entry_v1 import LiveEntryReceiptPending
 
 
 PENDING_LIVE_RECEIPT = 'AWAITING_PROTECTED_LIVE_ENTRY_RECEIPT'
+MARKET_NOT_TRADING = 'ContractError:native_rotation_market_not_trading'
+MARKET_RECHECK_SECONDS = 300
 
 
 def need(value, reason):
@@ -124,7 +127,7 @@ def ranked_packages(consumer,*,live=False):
             try:
                 manifest,files=unpack(archive);evidence=json.loads(files['evidence.json'])
                 key=rank_evidence(evidence)if live else()
-                choices.append((key,manifest['generated_at'],digest))
+                choices.append((key,utc(manifest['generated_at']),digest))
             except(ContractError,ValueError,KeyError,TypeError):continue
     return[digest for _,_,digest in sorted(choices,reverse=True)]
 
@@ -135,15 +138,23 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
     live = execution_mode == 'LIVE'
     candidates=ranked_packages(consumer,live=live)
     active = set(candidates)
+    market_info = cache(_market_info)
     for digest in list(rejected):
         if digest not in active:del rejected[digest]
     for digest in candidates:
         if digest in rejected:
-            if (not live or rejected[digest] != PENDING_LIVE_RECEIPT
-                    or not os.path.lexists(consumer.live_entry_receipt_path(digest))):
+            reason = rejected[digest]
+            if type(reason) is dict:
+                retry_at = reason.get('retry_at')
+                if (reason.get('reason') != MARKET_NOT_TRADING or type(retry_at) is not int
+                        or now.timestamp() < retry_at):
+                    continue
+            elif (reason != MARKET_NOT_TRADING
+                    and (not live or reason != PENDING_LIVE_RECEIPT
+                         or not os.path.lexists(consumer.live_entry_receipt_path(digest)))):
                 continue
-            # The separately published receipt may arrive after signed intake.
-            # Presence only allows rechecking it through Consumer.prepare.
+            # Market availability and receipt presence allow rechecking only.
+            # The candidate still goes through the original preparation and admission.
             del rejected[digest]
         with consumer.connect() as c:
             old = c.execute('SELECT status,record FROM runs WHERE digest=?', (digest,)).fetchone()
@@ -162,7 +173,7 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
             pairs = json.loads(files['config_fragment.json'])['pairs']
             if len(pairs) < minimum_pairs:
                 continue
-            _market_possible({'pairs': pairs})
+            _market_possible(pairs, market_info)
             chosen_profile = profile
             pin = profile_sha256
             if old and previous_profile is not None:
@@ -182,7 +193,9 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
         except LiveEntryReceiptPending:
             rejected[digest] = PENDING_LIVE_RECEIPT
         except (ContractError, ValueError, KeyError, TypeError) as error:
-            rejected[digest] = type(error).__name__ + ':' + str(error)[:120]
+            reason = type(error).__name__ + ':' + str(error)[:120]
+            rejected[digest] = (dict(reason=reason, retry_at=int(now.timestamp()) + MARKET_RECHECK_SECONDS)
+                                if reason == MARKET_NOT_TRADING else reason)
     return None
 
 
@@ -195,16 +208,30 @@ def _live_profiles(root, runtime_release):
     return selected, configured if selected != configured else None, pin
 
 
-def _market_possible(record):
-    """Market eligibility only; the order planner checks actual funds/filters."""
+def _market_info():
     url = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
     with urllib.request.urlopen(url, timeout=5) as response:
         raw = response.read(8_000_001)
-    need(len(raw) <= 8_000_000, 'public_metadata_size')
-    info = json.loads(raw)
-    for pair in record['pairs']:
+    # A bad shared observation defers the pass rather than rejecting its packages.
+    if len(raw) > 8_000_000:
+        raise OSError('native_rotation_public_metadata_size')
+    try:
+        symbols = json.loads(raw)['symbols']
+    except (ValueError, KeyError, TypeError) as error:
+        raise OSError('native_rotation_public_metadata_shape') from error
+    if (type(symbols) is not list or not symbols
+            or any(type(row) is not dict or type(row.get('symbol')) is not str
+                   or type(row.get('status')) is not str for row in symbols)):
+        raise OSError('native_rotation_public_metadata_shape')
+    return symbols
+
+
+def _market_possible(pairs, market_info):
+    """Market eligibility only; the order planner checks actual funds/filters."""
+    symbols = market_info()
+    for pair in pairs:
         symbol = pair.split('/')[0] + pair.split('/')[1].split(':')[0]
-        markets = [s for s in info['symbols'] if s['symbol'] == symbol]
+        markets = [s for s in symbols if s['symbol'] == symbol]
         need(len(markets) == 1 and markets[0]['status'] == 'TRADING', 'market_not_trading')
 
 

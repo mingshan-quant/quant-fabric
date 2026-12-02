@@ -1,0 +1,142 @@
+"""Resident packaging and original receipt recovery with an isolated TEST key."""
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core/producer'))
+import pack_new as package
+import refresh_hub_status as transport
+import supply_core as supply
+
+
+class DevelopmentSample(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        self.originals = self.root / 'freeze/development'
+        self.originals.mkdir(parents=True)
+        self.signer = Ed25519PrivateKey.generate()
+        supply.atomic(self.root / 'handoff/HANDOFF.json', dict(
+            producer_id='research-01', public_key=self.signer.public_key().public_bytes_raw().hex()))
+        self.now = datetime.now(timezone.utc).replace(microsecond=0)
+
+    def put(self, value, suffix='json'):
+        raw = value if isinstance(value, bytes) else supply.canonical(value)
+        pin = supply.digest(raw)
+        (self.originals / f'{pin}.{suffix}').write_bytes(raw)
+        return pin
+
+    def request(self, *, gross='4.00', net='2.10', cutoff=45):
+        stamp = lambda minutes: package.C.rfc3339_z(self.now + timedelta(minutes=minutes))
+        history = 'a' * 64
+        files = {'strategy.py': b'class QFDevelopment:\n    pass\n', 'params.json': b'{}',
+                 'config_fragment.json': b'{"pairs":["BTC/USDT:USDT","ETH/USDT:USDT"],"timeframe":"1h"}'}
+        strategy_pins = {name: self.put(raw, 'blob') for name, raw in files.items()}
+        model = self.put(dict(schema='qf.live.development-cost-model.v1', commission_multiplier=2,
+                              evaluator_sha256='e' * 64))
+        freeze = self.put(dict(schema='qf.live.development-freeze.v1', engine='2026.11',
+            candidate_sha256=supply.digest(package.C.canonical_bytes(strategy_pins)),
+            end=stamp(-61), history_sha256=history, cost_model_sha256=model))
+        registration = self.put(dict(schema='qf.live.holdout-registration.v1',
+            freeze_sha256=freeze, observed_at=stamp(-60)))
+        costs = self.put(dict(schema='qf.live.development-cost-result.v1', engine='2026.11',
+            history_sha256=history, freeze_sha256=freeze, cost_model_sha256=model,
+            evaluator_sha256='e' * 64, gross_usdt=gross, commission_usdt='1.00', funding_usdt='0.10'))
+        evaluation = self.put(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=freeze,
+            evaluated_at=stamp(-59), raw_evaluation_sha256=costs, lookahead='PASS', recursive='PASS'))
+        evidence = self.put(dict(decision='TEST', freqtrade_version='2026.11',
+            qualification=package.DEVELOPMENT_QUALIFICATION, formal_qualification='NOT_GRANTED',
+            data_sha256=history, lookahead='PASS', recursive='PASS', profit=net), 'blob')
+        return self.put(dict(schema='qf.native.development-package.v1', strategy_class='QFDevelopment',
+            not_after=stamp(cutoff), files=dict(strategy_pins, **{'evidence.json':evidence}),
+            freeze_sha256=freeze, registration_sha256=registration, evaluation_sha256=evaluation))
+
+    def test_forward_work_uses_original_signer_and_reuses_identical_archive(self):
+        pin = self.request()
+        path = self.root / 'config/forward_prepare.json'
+        # Retain the original paper configuration independently of the added request.
+        supply.atomic(path, dict(development_sample_sha256=pin, paper_engine='2026.11',
+                                 generated_return_selection=None))
+        paused = transport.native_prepare_forward_paper(self.root)
+        self.assertEqual(paused['development_sample']['state'], 'WAIT_DEVELOPMENT_SIGNER')
+        self.assertFalse((self.root/'outbox').exists())
+        first = transport.native_prepare_forward_paper(self.root, signer=self.signer)
+        package_id = 'research-01-dev-' + pin
+        self.assertEqual(first['development_sample'], dict(state='DEVELOPMENT_PACKAGE_QUEUED', package_id=package_id))
+        self.assertEqual(first['missing'], ['native_return_mixed_selection'])
+        queue, row, archive, manifest = transport._native_package_rows(self.root)[0]
+        original = archive.read_bytes()
+        saved = queue.read_bytes()
+        self.assertEqual(transport.native_prepare_forward_paper(self.root, signer=self.signer), first)
+        self.assertEqual((archive.read_bytes(), queue.read_bytes()), (original, saved))
+        self.assertTrue(manifest['test'])
+        self.assertEqual(row['manifest_sha256'], supply.digest(package.C.canonical_bytes(
+            {key:value for key,value in manifest.items() if key != 'signature'})))
+
+    def test_unknown_post_uses_original_signed_receipt_lookup(self):
+        pin = self.request()
+        package.publish_development_sample(self.root, pin, signer=self.signer)
+        queue, row, archive, _ = transport._native_package_rows(self.root)[0]
+        sent = []
+
+        class FailedPost:
+            def open(self, request, *, timeout):
+                sent.append(request.data)
+                raise TimeoutError('simulated lost reply')
+
+        own_state = transport.native_upload_h9_package(self.root, opener_factory=FailedPost)
+        self.assertEqual(own_state['state'], 'PACKAGE_UNKNOWN_HOLD')
+        self.assertEqual(transport.native_upload_h9_package(self.root, opener_factory=FailedPost)['state'],
+                         'NO_DUE_H9_PACKAGE')
+        self.assertEqual(sent, [archive.read_bytes()])
+        prior = supply.load(queue)
+        self.assertEqual(prior['attempts'], 1)
+        supply.atomic(queue, dict(prior, next_attempt_epoch=0))
+        digest = row['manifest_sha256']
+        body = json.dumps(dict(receipt_id='package-'+digest, manifest_sha256=digest,
+            status='VERIFIED', reason='', checks={}, duplicate=True)).encode()
+        with patch.object(transport, 'native_signed_get', return_value=body) as lookup:
+            reconciled = transport.native_reconcile_packages(self.root, signer=self.signer, opener_factory=FailedPost)
+        self.assertTrue(reconciled['complete'])
+        self.assertEqual(lookup.call_args.args[0], '/api/research/package_receipt/research-01/'+digest)
+        self.assertEqual(supply.load(queue)['native_confirmation'], 'SIGNED_RECEIPT_GET')
+        self.assertEqual(transport._native_package_rows(self.root), [])
+
+    def test_nonpositive_and_changed_inputs_do_not_sign(self):
+        pin = self.request(gross='1.90', net='0.00')
+        with self.assertRaisesRegex(ValueError, 'development_package_cost_net'):
+            package.publish_development_sample(self.root, pin, signer=self.signer)
+        valid = self.request()
+        plan = supply.load(self.originals / (valid + '.json'))
+        path = self.originals / (plan['files']['strategy.py'] + '.blob')
+        path.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'development_original_changed'):
+            package.publish_development_sample(self.root, valid, signer=self.signer)
+        self.assertFalse((self.root/'outbox').exists())
+
+    def test_missing_development_original_keeps_queue_row_for_inspection(self):
+        pin = self.request()
+        package.publish_development_sample(self.root, pin, signer=self.signer)
+        queue, row, archive, _ = transport._native_package_rows(self.root)[0]
+        plan = supply.load(self.originals / (pin + '.json'))
+        (self.originals / (plan['registration_sha256'] + '.json')).unlink()
+        with patch.object(transport, 'native_signed_get') as lookup:
+            result = transport.native_reconcile_packages(self.root, signer=self.signer, opener_factory=None)
+        self.assertTrue(result['complete'])
+        self.assertEqual(result['development_inspect'], [{'package': queue.name, 'error': 'ValueError'}])
+        lookup.assert_not_called()
+        self.assertEqual(supply.load(queue), row)
+        self.assertTrue(archive.is_file())
+
+    def test_expired_request_cannot_create_a_new_signature(self):
+        pin = self.request(cutoff=-1)
+        self.assertEqual(package.publish_development_sample(self.root, pin, signer=self.signer),
+            dict(state='DEVELOPMENT_REQUEST_EXPIRED', package_id='research-01-dev-'+pin))
+        self.assertFalse((self.root/'packages').exists())
