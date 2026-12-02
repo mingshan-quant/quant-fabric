@@ -1,35 +1,52 @@
 # 系统总图（图源）
 
-首页 [README](../README.md) 显示的是由下面图源生成的 [overview.svg](overview.svg)，手机 App 也能看。改图只改本文件，再用 `mmdc -i <图源> -o docs/overview.svg`（`htmlLabels:false`）重出 SVG，两者同一 PR 提交。图只画规则链路，不代表各段已经接线；现在卡在哪看 [#233](https://github.com/aba415319ming/quant-fabric/issues/233) 顶部。
+首页 [README](../README.md) 显示的 [overview.svg](overview.svg) 由下面的图源生成。改图只改本文件：把代码块存成 `.mmd` 文件，用 `mmdc -i <该文件> -o docs/overview.svg -c <配置>` 重出，配置写 `{"htmlLabels": false}`；图源与 SVG 同一 PR 提交。
+
+图画的是规则规定的链路，不表示每一段都已接通；现在卡在哪一段看 [#233](https://github.com/aba415319ming/quant-fabric/issues/233)。圈号对应[流水线](../PIPELINE.md#生产链)的段号；各席职责以[职责](../ROLES_SCOREBOARD.md)为准。
 
 ```mermaid
 flowchart TB
-  ext["⓪向外找：论文、开源代码<br/>公开数据、市场结构<br/>新假说"] -->|"新机制、新数据进出题"| gen
-  subgraph M["Mac mini 研究机（无钥研究＋签发）"]
-    direction TB
-    data["①数据：全市场点时K线<br/>资金费、标记价"] --> gen["②出题：机制×市场×周期<br/>×参数，去重登记"]
-    gen --> coarse["③粗筛：整块批量<br/>便宜的先验"]
-    coarse --> fine["④细测：完整回放<br/>防偷看未来、留出窗"]
-    fine --> frozen["⑤冻结候选<br/>留出双费净正<br/>前视、递归通过"]
-    frozen --> sign["⑦签名策略包<br/>首次即最小额实盘"]
-    frozen -.-> paper["⑥同包模拟盘<br/>与实盘并行，只管加码"]
-    paper -.-> fwd["前向对照<br/>挑战者与在役同窗比较"]
-    ledger[("Mini原账<br/>全部尝试、失败与重开条件")]
-    coarse --> ledger
-    fine --> ledger
-    fwd --> ledger
-    ledger -->|"去重、存活率、实测成本<br/>按结果调资源"| gen
-    ledger -.->|"淘汰的不重走<br/>条件变了再开"| gen
+  %% ①写在最前，排版才从①往下排
+  s1["①找机制与数据<br/>论文、交易所数据<br/>别人被迫交易之处"]
+  subgraph M["Mini：研究与签包"]
+    s1
+    s2["②点时数据整理"]
+    s3["③假说登记与去重"]
+    s4["④粗筛<br/>宿主原生，只排名"]
+    s5["⑤细筛：官方Freqtrade回测<br/>两档费用、前视与递归检查"]
+    s6["⑥最小额实盘取数<br/>开发验证通过即可<br/>不计经济资格"]
+    s7["⑦未见数据确认<br/>与经济资格"]
+    s8["⑧入包选择与签包<br/>逐个成员判断"]
+    ledger[("试验账<br/>全部尝试、失败与亏损<br/>只增不改")]
+    s11["⑪保留、调整、退役<br/>逐个成员判断"]
   end
-  sign -->|"签名 HTTPS"| hub["⑧Hub中枢：只做执行<br/>验签、规则下单<br/>风控、对账"]
-  hub -->|"⑨成交、费用、资金费"| fb["反馈消费"]
-  fb --> ledger
-  fwd -.->|"跑赢才替换在役"| sign
+  subgraph H["Hub：实盘执行，唯一下单者"]
+    s9["⑨验签、规则下单、对账"]
+    s10["⑩成交、手续费<br/>资金费、滑点回流"]
+  end
+  s1 --> s2 --> s3 --> s4 --> s5
+  s5 --> s6 --> s8
+  s5 --> s7 --> s8
+  s4 --> ledger
+  s5 --> ledger
+  s8 -->|"签名策略包"| s9
+  s9 --> s10
+  s10 -->|"按成员归因"| s11
+  s11 -->|"下一版包"| s8
+  s11 -->|"⑫回到研究"| s1
+  s11 --> ledger
+  ledger -->|"去重，已淘汰的不重走"| s3
   subgraph R["谁做什么"]
-    direction LR
-    owner["明山：目标与授权"]
-    main["Main（Codex）<br/>施工、合入、装机采用"]
-    rev["GPT＋云端Claude<br/>向外探索、原型、原件互审"]
-    local["本机Claude<br/>代码审查、现场核证"]
+    owner["明山<br/>定目标与授权"]
+    main["Main（Mini上的Codex）<br/>唯一施工、合入、现场采用"]
+    gpt["GPT（云端）<br/>审查与研究"]
+    audit["Claude·独立审计（云端）<br/>反方审计、写域内修复"]
+    local["Mini上的Claude命令行<br/>代码审查、现场核证"]
+    hermes["Hermes（Hub上）<br/>只读诊断与日报"]
+    owner ~~~ main ~~~ local
+    gpt ~~~ audit ~~~ hermes
   end
+  %% 两条不显示的连线，只为把分工框排到闭环下方
+  ledger ~~~ owner
+  ledger ~~~ gpt
 ```
