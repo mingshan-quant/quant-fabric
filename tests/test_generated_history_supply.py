@@ -1,9 +1,11 @@
 from hashlib import sha256
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -11,6 +13,46 @@ from unittest.mock import patch
 
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
+
+
+class FinePublicationControl(unittest.TestCase):
+    def test_contention_and_pause_keep_the_same_book_pending(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            state = root / 'state'
+            state.mkdir()
+            (root / 'freeze').mkdir()
+            originals = {'PACKET.json': b'{}', 'RECEIPT.json': b'{"receipt":1}'}
+            payload = BytesIO()
+            with tarfile.open(fileobj=payload, mode='w:') as archive:
+                for name, data in originals.items():
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, BytesIO(data))
+            packet, receipt = (sha256(data).hexdigest() for data in originals.values())
+
+            def receive():
+                return supply.receive_coarse_panel(root, BytesIO(payload.getvalue()), packet, receipt)
+
+            with patch.dict(os.environ, QF_LOCAL_RESEARCH_ONLY='1'), patch.object(
+                    history, '_host_mode', return_value=True), patch.object(
+                    history, 'coarse_panel_inputs', return_value={'data_files': {}}):
+                for name in ('.core-research.lock', '.core-snapshot-gate.lock'):
+                    with supply.core.lock(state / name):
+                        self.assertEqual(receive(), dict(state='WAIT_FINE_PUBLICATION_CONTROL', packet_sha256=packet,
+                                                         retry_cause='LOCK_BUSY'))
+                control = state / 'research_control.json'
+                control.write_text('{"schema_version":1,"pause_new":true,"pause_upload":false}')
+                self.assertEqual(receive(), dict(state='WAIT_FINE_PUBLICATION_CONTROL', packet_sha256=packet))
+                self.assertFalse((root / supply.REQUEST).exists())
+                self.assertFalse((root / 'freeze/coarse-books' / packet).exists())
+                control.write_text('{"schema_version":1,"pause_new":false,"pause_upload":false}')
+                delivered = receive()
+                self.assertEqual(delivered, dict(state='FINE_COARSE_BOOK_DELIVERED',
+                    packet_sha256=packet, receipt_sha256=receipt, members=2))
+                self.assertEqual(receive(), delivered)
+                self.assertEqual(list((root / 'freeze/coarse-books').iterdir()),
+                                 [root / 'freeze/coarse-books' / packet])
 
 
 class ArchiveEvaluatorBinding(unittest.TestCase):

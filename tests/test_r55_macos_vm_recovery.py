@@ -305,6 +305,31 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
   self.assertEqual(H.PublicPIT.settled_exit_hints(pit,120),('1'*64,))
   self.assertEqual(H.PublicPIT.settled_exit_hints(pit,121),('1'*64,'2'*64))
 
+ def test_fine_only_retries_proven_lock_contention_before_the_normal_interval(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[
+    {'question_id':'2'*64,'receipt_sha256':'b'*64,'expr':'y','p':.02},
+  ]})
+  coarse=self.monitor()
+  replies=iter((dict(state='WAIT_FINE_PUBLICATION_CONTROL',retry_cause='LOCK_BUSY'),
+                dict(state='WAIT_FINE_PUBLICATION_CONTROL'),
+                dict(state='FINE_COARSE_BOOK_DELIVERED')))
+  sent=[]
+  def publish(folder,exported):
+   sent.append(exported['packet_sha256'])
+   return dict(next(replies),packet_sha256=exported['packet_sha256'],receipt_sha256='b'*64)
+  coarse.fine_publish=publish
+  ready=self.fine_finished(coarse,coarse.tick_fine({},1000),1001)
+  busy=coarse.tick_fine(ready,1002)
+  self.assertEqual(busy['next_at'],1062)
+  self.assertIsNone(coarse.tick_fine(busy,1061,('1'*64,)))
+  paused=coarse.tick_fine(busy,1062)
+  self.assertEqual(paused['next_at'],1062+coarse.interval)
+  self.assertIsNone(coarse.tick_fine(paused,1063,('2'*64,)))
+  done=coarse.tick_fine(paused,paused['next_at'])
+  self.assertEqual(done['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(sent,['4'*64]*3)
+
  def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
   config=self.bundle/'COARSE.json'
   spec=json.loads(config.read_bytes())
