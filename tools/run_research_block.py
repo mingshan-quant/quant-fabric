@@ -109,6 +109,7 @@ import re
 import stat
 import statistics
 import sys
+import tempfile
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -674,14 +675,14 @@ def write_handoff(state):
     return out
 
 
-def current_handoff(state):
+def current_handoff(state, *, raw=None):
     """Fine screening receives the same verified bytes and their bound receipts."""
     state = Path(state)
     try:
         snapshot = json.loads((state / "handoff.json").read_bytes())
     except FileNotFoundError as error:
         raise ValueError("block_handoff_missing") from error
-    if snapshot != handoff_of(state):
+    if snapshot != handoff_of(state, raw=raw):
         raise ValueError("block_handoff_stale")
     for row in snapshot["current"]:
         receipt = json.loads(bound_receipt_bytes(state, row))
@@ -1281,9 +1282,170 @@ def verify(state):
                 rolling_24h=window, problems=problems)
 
 
+def export_fine_book(root, state, runtime, question, destination, exact):
+    """Freeze one currently eligible coarse book and its original public inputs."""
+    import numpy as np
+    from continuing_plan import research_reserved_windows
+
+    if not re.fullmatch('[a-f0-9]{64}', question):
+        raise ValueError('fine_question_identity')
+    state, destination = Path(state).resolve(), Path(destination).absolute()
+    if not destination.parent.is_dir() or destination.parent.resolve() != destination.parent:
+        raise ValueError('fine_destination_parent')
+    # Recompute membership from one verified prefix without blocking the
+    # running coarse writer. A stale atomic handoff or changed receipt fails.
+    journal = state/'blocks.jsonl'
+    raw = read_log_bytes(journal)
+    handoff = current_handoff(state, raw=raw)
+    candidates = [row for row in handoff['current'] if row['question_id'] == question]
+    if len(candidates) != 1:
+        raise ValueError('fine_question_outside_current_handoff')
+    candidate = candidates[0]
+    block_id = candidate['block_id']
+    rows = family_results(decode_log(raw,journal))
+    row, = [row for row in rows.values() if row['block_id'] == block_id]
+    receipt_bytes = bound_receipt_bytes(state, row)
+    receipt = json.loads(receipt_bytes)
+    spec = row['spec']
+    if (row['status'] != 'DONE' or row['receipt_sha256'] != candidate['receipt_sha256']
+            or receipt['spec'] != spec or candidate.get('expr') is None
+            or spec.get('funding_mark_source') != EXACT_FUNDING_MARKS):
+        raise ValueError('fine_exact_alpha_receipt_required')
+    selected, = [entry for entry in receipt['output']['rows'] if entry['id'] == question]
+    if (selected['expr'] != candidate['expr'] or selected['rebalance'] != candidate['rebalance']
+            or selected['status'] != 'COMPLETE' or selected['quantile'] != candidate['quantile']):
+        raise ValueError('fine_coarse_coordinate_changed')
+    reserved = research_reserved_windows(runtime)
+    exact_pin = P.digest(exact)
+
+    def check_original_inputs():
+        index = dict(manifest_index(root), exact_settlement_index_sha256=exact_pin)
+        fingerprint, reason, _ = inputs_of(index, spec, reserved)
+        if reason or fingerprint != row['input_fingerprint']:
+            raise ValueError('fine_coarse_input_changed')
+
+    check_original_inputs()
+    start, end = (P.clock(value) for value in spec['window'])
+    warm, period, pool = spec['warmup_hours'], selected['rebalance'], spec['pool']
+    lo = start - warm*HOUR
+    ms, opn, close, qvol, funding, known, report, *extra = L.load(
+        root, start=B._iso(lo), end=spec['window'][1], symbols=pool,
+        reserved=reserved, exact_settlements=exact, **kline_extra_options(spec['generator']))
+    loaded = A._clean({key:value for key,value in report.items() if key != 'uncovered'})
+    loaded['uncovered_count'] = len(report['uncovered'])
+    load_pin = _sha(loaded)
+    if (report['kept'] != pool or not L.settlement_marks_verified(report)
+            or load_pin != receipt['output']['attempt']['load_sha256']):
+        raise ValueError('fine_coarse_loaded_panel_changed')
+    expression = selected['expr']
+    extras = extra[0] if extra else {}
+    signal = A.Panel(ms, opn, close, qvol, funding, cost_known=known, extras=extras).eval(expression)
+    available = V.eligible(opn, qvol)
+    prior_activity = V.eligible(np.ones_like(opn), qvol)
+
+    def before_open(values, index):
+        prior = values[:index+1].copy()
+        prior[index] = np.nan
+        return prior
+
+    positions = []
+    for index in range(warm, len(ms)-period, period):
+        at = int(ms[index])
+        past_funding = [tuple(values[stamps<at] for values in (stamps,rates,marks))
+                        for stamps,rates,marks in funding]
+        past_known = known[:index+1].copy()
+        past_known[index] = False
+        prior = A.Panel(ms[:index+1], *(before_open(values,index) for values in (opn,close,qvol)),
+                        past_funding, cost_known=past_known,
+                        extras={key:before_open(values,index) for key,values in extras.items()}).eval(expression)[-1]
+        original = V.book(signal[index], available[index], selected['quantile'], spec['min_n'])
+        before = V.book(prior, prior_activity[index], selected['quantile'], spec['min_n'])
+        if (not np.array_equal(prior,signal[index],equal_nan=True) or original is None or before is None
+                or any(not np.array_equal(a,b) for a,b in zip(before,original))):
+            raise ValueError('fine_closed_bar_proof_failed')
+        positions.append(dict(executable_open_ms=at,decision_candle_open_ms=at-HOUR,
+                              long=[pool[j] for j in before[0]],short=[pool[j] for j in before[1]]))
+    if not positions or len(positions) != selected['periods']:
+        raise ValueError('fine_coarse_period_count_changed')
+    maximum = max(len(p['long'])+len(p['short']) for p in positions)
+    flat = positions[-1]['executable_open_ms']+period*HOUR
+    positions.append(dict(executable_open_ms=flat,decision_candle_open_ms=flat-HOUR,long=[],short=[]))
+
+    # Keep this finite export outside the acquisition tree. The READY bundle is
+    # published once, so an interrupted export cannot leave a partial task.
+    manifest = P.load_manifest(root)
+    with tempfile.TemporaryDirectory(prefix='.fine-',dir=destination.parent) as temporary:
+        stage = Path(temporary)/'book'
+        futures = stage/'futures'
+        futures.mkdir(parents=True)
+        members = {}
+
+        def write_file(path, raw):
+            with path.open('xb') as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        def write(name, value):
+            raw = P.canonical(value)+b'\n'
+            write_file(futures/name, raw)
+            members[name] = dict(bytes=len(raw),sha256=P.digest(raw))
+        for column, (symbol, (stamps,rates,_)) in enumerate(zip(pool,funding)):
+            symbol_path = symbol[:-4]+'_USDT_USDT'
+            if not re.fullmatch('[A-Z0-9]{1,24}USDT',symbol) or len(stamps)==0:
+                raise ValueError('fine_native_symbol_or_funding')
+            for kind,suffix in (('klines','futures'),('markPriceKlines','mark')):
+                candles = {}
+                for candle in P._native_archive_window(manifest,symbol,kind,end,start=lo):
+                    at = int(candle[0])
+                    value = [at,*map(float,candle[1:6])]
+                    if at in candles and candles[at] != value:
+                        raise ValueError('fine_candle_conflict')
+                    candles[at] = value
+                values = [candles[int(at)] for at in ms]
+                if kind=='klines' and (not np.array_equal([a[1] for a in values],opn[:,column])
+                                       or not np.array_equal([a[4] for a in values],close[:,column])):
+                    raise ValueError('fine_exported_price_changed')
+                write(symbol_path+'-1h-'+suffix+'.json',values)
+            rates = [[int(at),*[float(rate)]*4,0.] for at,rate in zip(stamps,rates)]
+            for codec in ('1h','8h'):
+                write(symbol_path+'-'+codec+'-funding_rate.json',rates)
+        packet = dict(scope='NEW_CANDIDATE_DEVELOPMENT_SDK_REPLAY',
+                      input_source=row['input_fingerprint'], original_completed_at=row['finished_utc'],
+                      question_id=question, expression=expression, coarse_original_block=block_id,
+                      coarse_original_receipt=row['receipt_sha256'], original_p=row['p'], pool=pool,
+                      cold_load_sha256=load_pin, exact_funding_index_sha256=exact_pin, period_hours=period,
+                      capital=spec['capital'], source_fee_per_side=spec['fee_bps']/10000,
+                      path_members={name:pin for name,pin in members.items() if '-8h-' not in name},
+                      rebalance_points=positions,data_start_ms=lo,data_end_ms=end,maximum_open_symbols=maximum)
+        check_original_inputs()
+        write_file(stage/'PACKET.json', P.canonical(packet)+b'\n')
+        write_file(stage/'RECEIPT.json', receipt_bytes)
+        P.sync_directory(futures)
+        P.sync_directory(stage)
+        if os.path.lexists(destination):
+            if destination.is_symlink() or not destination.is_dir():
+                raise ValueError('fine_destination_conflict')
+            for name in ('PACKET.json','RECEIPT.json'):
+                existing = destination/name
+                if existing.is_symlink() or existing.read_bytes() != (stage/name).read_bytes():
+                    raise ValueError('fine_destination_conflict')
+            for name,pin in members.items():
+                existing = destination/'futures'/name
+                if existing.resolve()!=existing or P.digest(existing.read_bytes()) != pin['sha256']:
+                    raise ValueError('fine_destination_conflict')
+        else:
+            stage.rename(destination)
+            P.sync_directory(destination.parent)
+    return dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
+                boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
+                receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--state", required=True, help="state directory, created if missing")
+    p.add_argument("--fine-export", help="export one currently eligible coarse question by ID")
+    p.add_argument("--fine-destination", help="new isolated directory for the original SDK book")
     p.add_argument("--verify", action="store_true", help="check receipts and rolling 24h new IDs / first BY listings; exit 1 on any mismatch")
     for name in ("--root", "--runtime", "--start", "--end"):
         p.add_argument(name)
@@ -1310,6 +1472,13 @@ def main(argv=None):
         out = verify(state)
         print(json.dumps(out))
         return int(out["status"] != "VERIFIED")
+    if a.fine_export or a.fine_destination:
+        if not (a.fine_export and a.fine_destination and a.root and a.runtime and a.exact_settlements):
+            p.error("fine export requires question, destination, root, runtime and exact settlements")
+        result = export_fine_book(a.root,state,a.runtime,a.fine_export,a.fine_destination,
+                                  Path(a.exact_settlements).read_bytes())
+        print(json.dumps(result))
+        return 0
     pools = a.pool + (json.loads(Path(a.pools_file).read_text()) if a.pools_file else [])
     if not (a.root and a.runtime and a.start and a.end and pools):
         p.error("--root, --runtime, --start, --end and --pool/--pools-file are required unless --verify")

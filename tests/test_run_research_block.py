@@ -1141,6 +1141,15 @@ class Runner(unittest.TestCase):
         self.assertEqual(actual, published)
         self.assertEqual(opened, [handoff, log])
 
+        prefix = R.read_log_bytes(log)
+        opened.clear()
+        with mock.patch.object(Path, "open", open_replacement):
+            self.assertEqual(R.current_handoff(self.state, raw=prefix), published)
+        self.assertEqual(opened, [handoff])
+        R.P.atomic(handoff, dict(published, current=[]))
+        with self.assertRaisesRegex(ValueError, "block_handoff_stale"):
+            R.current_handoff(self.state, raw=prefix)
+
     def test_tampered_done_receipt_can_neither_be_handed_on_nor_recredited(self):
         self.collect()
         with self.stub({"xs_grid": 0.04}):
