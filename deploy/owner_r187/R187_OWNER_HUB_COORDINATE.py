@@ -1264,8 +1264,8 @@ def finish_exact_publication(g,p0,packet):
     return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 
-def observing_predecessor(g,p0):
-    """Read the selected original run and both original services."""
+def predecessor_identity(g,p0):
+    """Verify the selected run and its services without a second account read."""
     m=p0['m'];now=datetime.now(timezone.utc)
     active=(p0['previous_selection'] is None and p0['old'].maintenance is None
             and datetime.fromisoformat(p0['oldrec']['expires_at'].replace('Z','+00:00'))>now)
@@ -1288,9 +1288,14 @@ def observing_predecessor(g,p0):
     need(fields['ActiveState']=='active' and int(fields['MainPID'])>0
          and re.fullmatch('[0-9a-f]{32}',fields['InvocationID']) and fields['InvocationID']!='0'*32,
          'ORIGINAL_OBSERVING_PARENT_REQUIRED')
-    g['old_flat'](p0);g['venue_flat'](p0);g['window']()
     return {'parent_invocation':fields['InvocationID'],'parent_pid':int(fields['MainPID']),
             'child':child,'run_id':m['old_run_id'],'package_sha256':m['old_package_sha256']}
+
+
+def observing_predecessor(g,p0):
+    identity=predecessor_identity(g,p0)
+    g['old_flat'](p0);g['venue_flat'](p0);g['window']()
+    return identity
 
 
 def publish_with_observing_parent(g,p0):
@@ -1366,7 +1371,9 @@ def adopt_received_development(g,p0):
     bind_dynamic_meta(g,p0,packet,result)
     prepared=g['prepare']()
     def same_observer():
-        need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+        # prepare() and apply_prepared() each check current local and venue exposure.
+        # Comparing the observer here must not send a second account snapshot.
+        need(predecessor_identity(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
     same_observer()
     through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120+g['DEVELOPMENT_STARTUP_RESERVE_SECONDS'])
     need(prepared['consumer'].check_live_selection(packet['digest'],now=through,

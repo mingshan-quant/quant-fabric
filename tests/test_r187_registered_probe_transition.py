@@ -127,11 +127,17 @@ class RegisteredRuleTransition(unittest.TestCase):
         def apply(plan,*,active,observe):
             self.assertIs(plan,prepared)
             self.assertEqual(active,'original')
+            self.assertEqual(initial_observer.call_count,3)
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+                writer_check.return_value={'child':'different'}
+                observe()
+            writer_check.return_value={'child':'original'}
             observe()
             calls.append('apply')
             return {'run_id':'new'}
         g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
-        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
+        with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}) as initial_observer, \
+                patch.object(self.hub,'predecessor_identity',return_value={'child':'original'}) as writer_check, \
                 patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
                 patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare exact') or {})), \
                 patch.object(self.hub,'freeze_current_predecessor',side_effect=lambda *args:calls.append('freeze')), \
@@ -293,6 +299,12 @@ class ObservingPublication(unittest.TestCase):
                PARENT='fixture.service',old_flat=Mock(),venue_flat=Mock(),window=Mock())
         result=hub.observing_predecessor(g,p)
         self.assertEqual(result['child'],identity)
+        g['venue_flat'].assert_called_once_with(p)
+        g['venue_flat'].reset_mock()
+        g['old_flat'].reset_mock()
+        self.assertEqual(hub.predecessor_identity(g,p),result)
+        g['venue_flat'].assert_not_called()
+        g['old_flat'].assert_not_called()
         for field,value in (('new_entries_allowed',False),('reconciliation','UNKNOWN'),
                             ('run_id','live-other'),('actual_loaded_live',False)):
             with self.subTest(field=field):
