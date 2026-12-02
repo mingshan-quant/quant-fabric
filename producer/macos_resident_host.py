@@ -554,6 +554,30 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    try:os.write(release.fileno(),b'1')
    except BrokenPipeError:pass
 
+ @staticmethod
+ def fine_handoff(handoff):
+  if not handoff.is_file():return []
+  with handoff.open('rb')as stream:raw=stream.read(1_000_001)
+  need(0<len(raw)<=1_000_000,'fine_host_handoff_bound')
+  return strict_json(raw)['current']
+
+ @staticmethod
+ def fine_failure(work,question,receipt):
+  marker=work/(question+'.retry.json')
+  if not marker.exists():return {}
+  need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,
+       'fine_host_retry_marker')
+  prior=strict_json(marker.read_bytes())
+  return prior if prior.get('receipt_sha256')==receipt else {}
+
+ def defer_fine(self,work,question,receipt,reason,now):
+  old=self.fine_failure(work,question,receipt)
+  failures=min(old.get('failures',0)+1,4)
+  evidence=dict(question=question,receipt_sha256=receipt,reason=reason,failures=failures,
+                retry_at=now+self.interval*2**failures)
+  atomic(work/(question+'.retry.json'),evidence)
+  return dict(state='FINE_CANDIDATE_DEFERRED',**evidence)
+
  def tick_fine(self,prior,now):
   """Use the same frozen evaluator; publish only a complete, current public book."""
   if not self.fine_enabled:return None
@@ -562,26 +586,37 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   need(work.resolve()==work,'fine_host_output_boundary')
   if self.fine_child is not None:
    code=self.fine_child.poll()
-   if code is None:return None
+   if code is None:
+    if not self.fine_cancelled and time.monotonic()>=self.fine_deadline:
+     self.fine_child.terminate()
+     self.fine_cancelled=True
+    return None
    self.fine_child=None
    try:
     self.fine_output.seek(0);raw=self.fine_output.read(8193)
     self.fine_errors.seek(0);error=self.fine_errors.read(2048)
    finally:
     self.fine_output.close();self.fine_errors.close()
-   if code!=0:
-    return dict(state='FINE_EXPORT_FAILED',question=self.fine_question,
-                reason=error.decode(errors='replace').splitlines()[-1:] or [str(code)],
-                next_at=now+self.interval)
-   exported=strict_json(raw)
-   need(0<len(raw)<=8192 and exported.get('state')=='FINE_BOOK_EXPORTED'
-        and exported['question']==self.fine_question,'fine_host_export_identity')
+   if code!=0 or self.fine_cancelled:
+    reason=error.decode(errors='replace').strip().splitlines()
+    return self.defer_fine(work,self.fine_question,self.fine_receipt,
+                           'fine_export_budget' if self.fine_cancelled else (reason or [str(code)])[-1][:160],now)
+   try:
+    exported=strict_json(raw)
+    need(0<len(raw)<=8192 and exported.get('state')=='FINE_BOOK_EXPORTED'
+         and exported['question']==self.fine_question and exported['receipt_sha256']==self.fine_receipt,
+         'fine_host_export_identity')
+   except (ValueError,KeyError,TypeError) as error:
+    return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now)
    return dict(state='FINE_BOOK_READY',question=self.fine_question,exported=exported)
   if now<prior.get('next_at',0) or not self.permitted():return None
   if prior.get('state')=='FINE_BOOK_READY':
    question=prior['question']
-   need(re.fullmatch('[a-f0-9]{64}',question),'fine_host_question')
    exported=prior['exported']
+   receipt_sha=exported['receipt_sha256']
+   need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt_sha)),
+        'fine_host_question_or_receipt')
+   directory=work/(question+'-'+receipt_sha)
    marker=work/(question+'.json')
    if marker.exists():
     need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,'fine_host_marker')
@@ -589,38 +624,44 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     need(receipt['question']==question and receipt['packet_sha256']==exported['packet_sha256']
          and receipt['state']=='FINE_COARSE_BOOK_DELIVERED','fine_host_marker_identity')
    else:
-    reply=self.fine_publish(work/question,exported)
+    if not any(row.get('question_id')==question and row.get('receipt_sha256')==receipt_sha
+               for row in self.fine_handoff(self.state_root/'handoff.json')):
+     return self.defer_fine(work,question,receipt_sha,'fine_host_candidate_left_handoff',now)
+    try:reply=self.fine_publish(directory,exported)
+    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+     # The receiver may already hold this request. Retain the same bytes;
+     # its campaign lock and terminal check still gate any later book.
+     return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
      return dict(prior,last_wait=reply['state'],next_at=now+self.interval)
     receipt=dict(question=question,block_id=exported['block_id'],**reply)
     atomic(marker,receipt)
-   if (work/question).exists():shutil.rmtree(work/question)
+   if directory.exists():shutil.rmtree(directory)
    return receipt
   if self.child is not None:return None
-  handoff=self.state_root/'handoff.json'
-  if not handoff.is_file():return None
-  with handoff.open('rb')as stream:raw=stream.read(1_000_001)
-  need(0<len(raw)<=1_000_000,'fine_host_handoff_bound')
-  snapshot=strict_json(raw)
   questions=[]
-  for row in snapshot['current']:
-   question=row.get('question_id')
-   need(type(question)is str and re.fullmatch('[a-f0-9]{64}',question),'fine_host_question')
-   if row.get('expr') and not (work/(question+'.json')).exists():
-    questions.append((row['p'],question))
+  for row in self.fine_handoff(self.state_root/'handoff.json'):
+   question,receipt=row.get('question_id'),row.get('receipt_sha256')
+   need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt)),
+        'fine_host_question_or_receipt')
+   deferred=self.fine_failure(work,question,receipt)
+   if row.get('expr') and now>=deferred.get('retry_at',0) and not (work/(question+'.json')).exists():
+    questions.append((row['p'],question,receipt))
   if not questions:return None
-  _,question=min(questions)
-  args,_=self.arguments()
+  _,question,receipt=min(questions)
+  args,budget=self.arguments()
   need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
   work.mkdir(exist_ok=True)
-  args+=['--fine-export',question,'--fine-destination',str(work/question)]
+  args+=['--fine-export',question,'--fine-destination',str(work/(question+'-'+receipt))]
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
    if active is None or sha(active)!=config_pin:return dict(state='WAIT_RESEARCH_CONFIGURATION',next_at=now+self.interval)
   with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb')as manifest:
    need(stat.S_ISREG(os.fstat(manifest.fileno()).st_mode),'fine_host_manifest')
-   self.fine_question=question
+   self.fine_question,self.fine_receipt=question,receipt
+   self.fine_cancelled=False
+   self.fine_deadline=time.monotonic()+budget
    self.fine_output=tempfile.TemporaryFile()
    self.fine_errors=tempfile.TemporaryFile()
    try:
@@ -1044,7 +1085,9 @@ class PublicPIT:
     self.next_weekly_check=min(deadlines,default=math.inf)
     if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
   if self.coarse is not None:
-   try:coarse=None if self.coarse.fine_child is not None else self.coarse.tick(prior.get('coarse_blocks',{}),now)
+   try:
+    exporting=self.coarse.fine_child is not None and not self.coarse.fine_cancelled
+    coarse=None if exporting else self.coarse.tick(prior.get('coarse_blocks',{}),now)
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
     coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
