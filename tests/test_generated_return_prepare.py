@@ -387,6 +387,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
 
     def test_candidate_cache_renews_from_current_only_for_the_observed_signed_successor(self):
         import base64
+        from generated_return_package import original_status_read, status_original
 
         actor, pair, digest, run = 'research-01', 'ETH/USDT:USDT', '3'*64, 'live-successor'
         scope = dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='2'*40)
@@ -434,13 +435,29 @@ class GeneratedReturnPrepare(unittest.TestCase):
                 self.assertFalse(candidate.exists())
                 state.unlink()
             status['simulation']['native_observations'] = [observed]
-            refresh(digest)
+            # Preserve the signed staging transport before the READY quote is
+            # retired. The promoted quote must differ from the frozen quote.
+            staged = S.canonical(dict(json.loads(quote), valid_until='2026-12-01T21:19:10Z'))
+            status['execution_commission_candidate'] = dict(state='AVAILABLE',bytes=len(staged),
+                sha256=S.digest(staged),body_base64=base64.b64encode(staged).decode())
+            refresh(None)
+            frozen = original_status_read(self.root,staged,scope,[pair],candidate_fee_stage=True)
+            del status['execution_commission_candidate']
+            renewal_at = '2026-12-01T21:19:11Z'
+            status['generated_at'] = renewal_at
+            observed.update(source_at=renewal_at,valid_until='2026-12-01T21:19:30Z')
+            with patch.object(S,'now',return_value=renewal_at):
+                refresh(digest)
+                refresh(digest)
             self.assertEqual(S.load(state)['adopted_package'],digest)
             self.assertEqual(candidate.read_bytes(),quote)
             self.assertEqual(incumbent.read_bytes(),b'original incumbent cache')
-            from generated_return_package import original_status_read
             with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
                 original_status_read(self.root,quote,scope,[pair],candidate_fee_stage=True)
+            self.assertEqual(status_original(self.root,frozen,staged,actor)
+                             ['execution_commission_candidate']['sha256'],S.digest(staged))
+            with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+                status_original(self.root,frozen,S.canonical({'unrelated': True}),actor)
 
     def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')

@@ -1,5 +1,5 @@
 """Real SQLite/flock exclusion at hold; no systemd, venue or business keys."""
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import importlib.util
 import json
 import multiprocessing
@@ -65,6 +65,7 @@ class CutoverRotationLocks(unittest.TestCase):
             'api_adoption_requested':False}
         self.p['old']._inspect.side_effect=lambda unit: (
             None if unit==o.PARENT else {'ActiveState':'active','MainPID':'23'})
+        self.original_old_flat=o.old_flat
         for name in ('preimages_equal','old_flat','venue_flat','window','wait_gate_pause'):
             self.enterContext(patch.object(o,name))
         self.fence=self.enterContext(patch.object(o,'arm_start_fence'))
@@ -124,6 +125,38 @@ class CutoverRotationLocks(unittest.TestCase):
         self.assertIs(failure['old_parent_auto_restart'],False)
         self.assertFalse((self.work/'BEFORE_POST_PARENT_HELD.json').exists())
         self.stop.assert_called_once();self.fence.assert_called_once()
+
+    def test_late_entry_intent_keeps_old_child_and_never_allows_post(self):
+        state=self.p['oldbase']/'state'
+        state.mkdir(parents=True)
+        worker=state/'entry_attempts.sqlite3'
+        with closing(sqlite3.connect(worker)) as c, c:
+            c.execute('CREATE TABLE account_native_requests(phase TEXT)')
+            c.execute('CREATE TABLE live_wire_v1(state TEXT)')
+        self.p['old'].limits.uid=os.geteuid()
+        self.p['D']['collect_native']=Mock(return_value={
+            'trades': [], 'orders': [], 'snapshot_sha256': 'b'*64,
+        })
+        self.o.old_flat.side_effect=self.original_old_flat
+
+        # The first snapshots are flat. A dispatch that was already in flight
+        # leaves an unresolved attempt while the child acknowledges the gate.
+        def acknowledge_pause(*args):
+            self.p['R']._gate_closed.assert_called_once()
+            with closing(sqlite3.connect(worker)) as c, c:
+                c.execute("INSERT INTO account_native_requests VALUES ('CREATE_ATTEMPTED')")
+        self.o.wait_gate_pause.side_effect=acknowledge_pause
+        with self.assertRaisesRegex(RuntimeError,'WORKER_PENDING_DEFER'):
+            with self.o.hold_before_post(self.p):
+                self.fail('POST entered with an unresolved original order')
+        self.stop.assert_called_once_with(['/usr/bin/systemctl','stop',self.o.PARENT],120)
+        self.assertEqual(self.o.old_flat.call_count,2)
+        self.assertFalse((self.work/'BEFORE_POST_PARENT_HELD.json').exists())
+        failure=json.loads((self.work/'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json').read_text())
+        self.assertIs(failure['possible_post'],False)
+        self.assertIs(failure['old_parent_auto_restart'],False)
+        with closing(sqlite3.connect(worker)) as c:
+            self.assertEqual(c.execute('SELECT phase FROM account_native_requests').fetchall(),[('CREATE_ATTEMPTED',)])
 
     def test_parent_lock_error_marking_run_unverified_stops_before_held_or_post(self):
         def stopped_parent_failure(*args):
