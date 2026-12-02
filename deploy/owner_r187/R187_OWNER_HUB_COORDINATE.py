@@ -70,9 +70,13 @@ def current_predecessor_plan(g):
              'CURRENT_PLAN_REGISTERED_PROBE_REQUIRED')
     if 'development_sample' in plan:
         sample=plan['development_sample']
-        need(type(sample) is dict and set(sample)=={'packet','evaluation_sha256'}
+        fields={'packet','evaluation_sha256'}
+        need(type(sample) is dict and fields <= set(sample) <= fields | {'preparation_sha256'}
              and type(sample['evaluation_sha256']) is str and re.fullmatch('[0-9a-f]{64}',sample['evaluation_sha256'])
              and 'expected_probe_plan_sha256' not in plan and pair_key not in plan,'CURRENT_PLAN_DEVELOPMENT_SAMPLE')
+        if 'preparation_sha256' in sample:
+            pin=sample['preparation_sha256']
+            need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'CURRENT_PLAN_DEVELOPMENT_PREPARATION_PIN')
         validate_publication_fields(sample['packet'])
     for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
         need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
@@ -910,10 +914,13 @@ def precheck(g,*,allow_flat_wait=False):
         'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
     if 'development_sample' in p0['m']:
-        packet=p0['m']['development_sample']['packet']
+        sample=p0['m']['development_sample'];packet=sample['packet']
         publication_current(packet)
         exact_receipt(g,p0,packet,record=False)
         result['development_received']=dict(digest=packet['digest'],expires_at=packet['expires_at'])
+        if 'preparation_sha256' in sample:
+            prepared=read_prepared_development(g,sample,target(p0))
+            result['development_prepared']=dict(run_id=prepared['run_id'],record_sha256=prepared['record_sha256'])
     if (p0['m'].get('expected_probe_plan_sha256') or 'development_sample' in p0['m']) and state=='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':
         result['observing_predecessor']=observing_predecessor(g,p0)
     if allow_flat_wait:result.update(wait_counts=p0['wait_counts'],observed_at=p0['venue']['observed_at'])
@@ -1134,10 +1141,29 @@ def exact_receipt(g,p0,packet,*,record=True):
     return manifest
 
 
+def read_prepared_development(g,sample,fixed):
+    """Read the exact earlier prepare result. The operator still revalidates the live plan."""
+    raw=g['read'](WORK/'PREPARATION_RESULT.json',maximum=100000)
+    need(sha(raw)==sample['preparation_sha256'],'DEVELOPMENT_PREPARATION_ORIGINAL_CHANGED')
+    result=json.loads(raw)
+    packet=sample['packet']
+    record=result['record'];admission=record.get('live_entry_admission',{})
+    need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'
+         and result['work']==str(WORK) and result['source_commit']==fixed['source_commit']
+         and result['profile_sha256']==record['native_profile_sha256']==fixed['profile_sha256']
+         and result['package_sha256']==record['package_sha256']==packet['digest']
+         and result['run_id']==record['run_id']
+         and result['receipt_id']==record['receipt_id']==packet['receipt_id']
+         and result['archive_sha256']==packet['archive_sha256'] and record['expires_at']==packet['expires_at']
+         and admission.get('kind')=='FROZEN_DEVELOPMENT_MINIMUM_V1'
+         and admission.get('original_sha256')==sample['evaluation_sha256']
+         and re.fullmatch('[0-9a-f]{64}',result.get('development_receipt_sha256','')) is not None
+         and admission.get('receipt_sha256')==result['development_receipt_sha256'],
+         'DEVELOPMENT_PREPARATION_BINDING_CHANGED')
+    return result
+
+
 def prepare_exact(g,packet,*,p0=None):
-    path,raw=helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
-    namespace={'__name__':'r187_exact_prepare_helper','__file__':str(path)}
-    exec(compile(raw,str(path),'exec'),namespace)
     fixed=target(p0)if p0 is not None else FIXED
     extra={}
     if p0 is not None and (p0['m'].get('uninitialized_predecessor')is not None or 'receiver_source_commit'in p0['m']):
@@ -1155,7 +1181,12 @@ def prepare_exact(g,packet,*,p0=None):
     if p0 is not None and 'development_sample' in p0['m']:
         sample=p0['m']['development_sample']
         need(packet==sample['packet'],'EXACT_DEVELOPMENT_PUBLICATION_CHANGED')
+        if 'preparation_sha256' in sample:
+            return read_prepared_development(g,sample,fixed)
         extra['development_evaluation_sha256']=sample['evaluation_sha256']
+    path,raw=helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
+    namespace={'__name__':'r187_exact_prepare_helper','__file__':str(path)}
+    exec(compile(raw,str(path),'exec'),namespace)
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')
