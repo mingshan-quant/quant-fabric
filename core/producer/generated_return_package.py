@@ -84,6 +84,56 @@ def status_original(root, reference, fee_bytes, producer):
     return doc
 
 
+def refresh_paper_fee_from_candidate(root, scope, pairs, predecessor):
+    """Keep the existing paper tariff current from the same authenticated status read."""
+    import base64
+    root=Path(root)
+    _predecessor_fee_not_before(predecessor)
+    E._need(predecessor.get('handoff')=='ACTIVE_CONFIRMED_V1','return_prepare_paper_fee_predecessor')
+    leaf='freeze/forward/return-'+predecessor['checkpoint_id']+'/'
+    marker=C._safe(root,leaf+'PREPARED.json')
+    E._need(S.file_hash(marker)==predecessor['prepared_sha256'],'return_prepare_paper_fee_predecessor')
+    metadata=S.load(marker)['publish_kwargs']['outbox_metadata']
+    ref=metadata['deployment_ref']
+    E._need(ref['path']==leaf+'deployment.json' and S.file_hash(C._safe(root,ref['path']))==ref['sha256'],
+            'return_prepare_paper_fee_predecessor')
+    prior=S.load(C._safe(root,ref['path']))['execution_commission_read']
+    old_scope={k:prior[k] for k in ('account_scope','reader_source_commit')}
+    E._need(old_scope['account_scope']==scope['account_scope'],'return_prepare_paper_fee_scope')
+    candidate=root/'state/candidate_execution_commission/CURRENT.json'
+    E._need(candidate.is_file() and 0<candidate.stat().st_size<=50000,'return_prepare_paper_fee_candidate')
+    candidate_raw=candidate.read_bytes()
+    reference=original_status_read(root,candidate_raw,scope,pairs,candidate_fee_stage=True)
+    actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
+    doc=status_original(root,reference,candidate_raw,actor)
+    offer=doc.get('execution_commission') or {}
+    E._need(type(offer)is dict and offer.get('state')=='AVAILABLE','return_prepare_paper_fee_unavailable')
+    raw=base64.b64decode(offer['body_base64'],validate=True)
+    E._need(len(raw)==offer['bytes']<=50000 and S.digest(raw)==offer['sha256'],
+            'return_prepare_paper_fee_original')
+    quote=json.loads(raw)
+    reader=quote.get('reader_source_commit')
+    allowed={old_scope['reader_source_commit'],scope['reader_source_commit']}
+    E._need(reader in allowed,'return_prepare_paper_fee_scope')
+    current_scope=dict(account_scope=scope['account_scope'],reader_source_commit=reader)
+    parsed,gaps=R.checked_quote(raw,current_scope,actor,pairs,R._utc(S.now()))
+    E._need(not gaps,'return_prepare_paper_fee_unavailable')
+    destination=root/'state/paper_execution_commission/CURRENT.json'
+    with S.lock(root/'state/.core-pack.lock',wait=False):
+        if destination.is_file():
+            existing=destination.read_bytes()
+            try:
+                previous=json.loads(existing)
+                if (previous.get('reader_source_commit')==reader
+                        and R._utc(previous['valid_until'])>=R._utc(parsed['valid_until'])
+                        and not R.checked_quote(existing,current_scope,actor,pairs,R._utc(S.now()))[1]):
+                    return 'RETAINED_CURRENT'
+            except (ValueError,KeyError,TypeError):
+                pass
+        S.atomic_bytes(destination,raw,50000)
+    return 'CURRENT_AUTHENTICATED'
+
+
 def _check_owner(db, owner):
     db.execute('PRAGMA trusted_schema=OFF')
     db.execute('PRAGMA query_only=ON')

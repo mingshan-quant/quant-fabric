@@ -1266,6 +1266,15 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             publish(prepared)
             # Only a verified registration can refresh paper fees after an original delivery decision.
             paper = prepared.get('rule_inputs')
+            if (candidate_fee_stage and signer is not None and paper is not None
+                    and isinstance(return_predecessor,dict)
+                    and return_predecessor.get('handoff')=='ACTIVE_CONFIRMED_V1'):
+                try:
+                    from generated_return_package import refresh_paper_fee_from_candidate
+                    report['paper_current_fee_state']=refresh_paper_fee_from_candidate(
+                        root,inputs['execution_commission_read'],paper['pairs'],return_predecessor)
+                except (ValueError,OSError,KeyError,TypeError,S.LockBusy) as error:
+                    report['paper_current_fee_error']=type(error).__name__
             if signer is not None and paper is not None and (
                     prepared['state'] in ('PREPARED_SIGNED_RECOVERY', 'EXPIRED_UNSIGNED')
                     or prepared['missing'] == ['return_prepare_original_delivery_inspect']):

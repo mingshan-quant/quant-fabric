@@ -346,6 +346,27 @@ class GeneratedReturnPrepare(unittest.TestCase):
     def test_signed_recovery_preserves_receipt_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('PREPARED_SIGNED_RECOVERY', [], 'FORWARD_PACKAGE_UNKNOWN')
 
+    def test_candidate_cycle_keeps_paper_fee_separate_and_failure_does_not_start_signing(self):
+        scope=dict(account_scope=['LIVE','binance','fixture'],reader_source_commit='2'*40)
+        pairs=['ETH/USDT:USDT']
+        S.atomic(self.root/'config/forward_prepare.json',dict(self.inputs,paper_engine='2026.11',
+            candidate_fee_stage=True,execution_commission_read=scope))
+        original=dict(handoff='ACTIVE_CONFIRMED_V1')
+        result=dict(state='NEEDS_EVIDENCE',missing=['fixture_wait'],publish_kwargs=None,
+                    rule_inputs={'pairs':pairs})
+        with patch.object(H,'_registered_return_generation',return_value=original), \
+             patch('forward_paper_prepare.prepare',return_value=result), \
+             patch('generated_return_package.refresh_paper_fee_from_candidate',return_value='CURRENT_AUTHENTICATED') as paper, \
+             patch('pack_new.publish_frozen',side_effect=AssertionError('must not sign')):
+            out=H.native_prepare_forward_paper(self.root,signer=object())
+            self.assertEqual(out['state'],'NEEDS_EVIDENCE')
+            self.assertEqual(out['paper_current_fee_state'],'CURRENT_AUTHENTICATED')
+            paper.assert_called_once_with(self.root,scope,pairs,original)
+            paper.side_effect=ValueError('fixture_bad_paper_original')
+            out=H.native_prepare_forward_paper(self.root,signer=object())
+            self.assertEqual(out['state'],'NEEDS_EVIDENCE')
+            self.assertEqual(out['paper_current_fee_error'],'ValueError')
+
     def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
         self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')
 
@@ -517,7 +538,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
 
     def test_candidate_fee_is_isolated_and_bound_to_signed_status(self):
         import base64
-        from generated_return_package import original_status_read, status_original
+        from generated_return_package import original_status_read, status_original, refresh_paper_fee_from_candidate
 
         actor='research-01'
         S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id=actor))
@@ -557,6 +578,40 @@ class GeneratedReturnPrepare(unittest.TestCase):
             status_original(self.root,reference,b'different',actor)
         with self.assertRaisesRegex(ValueError,'authenticated_fee_original_missing'):
             original_status_read(self.root,new,new_scope,pairs)
+        leaf=self.root/('freeze/forward/return-'+'3'*64)
+        deployment=leaf/'deployment.json'
+        S.atomic(deployment,{'execution_commission_read':old_scope})
+        marker=leaf/'PREPARED.json'
+        S.atomic(marker,{'publish_kwargs':{'outbox_metadata':{'deployment_ref':{
+            'path':str(deployment.relative_to(self.root)),'sha256':S.file_hash(deployment)}}}})
+        predecessor=dict(checkpoint_id='3'*64,prepared_sha256=S.file_hash(marker),manifest_sha256='4'*64,
+            receipt_sha256='5'*64,expires_at='2026-12-02T00:00:00Z',
+            handoff='ACTIVE_CONFIRMED_V1',not_before='2026-12-01T20:00:00Z')
+        paper=self.root/'state/paper_execution_commission/CURRENT.json'
+        with patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+            self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),'RETAINED_CURRENT')
+            paper.unlink()
+            self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),'CURRENT_AUTHENTICATED')
+            self.assertEqual(paper.read_bytes(),old)
+        # Once Root serves the target's actual current fee, the paper follows it;
+        # a foreign reader or a changed predecessor must never replace it.
+        for normal,expected in ((new,'CURRENT_AUTHENTICATED'),(packet(dict(new_scope,reader_source_commit='9'*40)),None)):
+            wire=S.canonical(dict(producer_id=actor,execution_commission=offer(normal),
+                                  execution_commission_candidate=offer(new)))
+            (self.root/'state/native_execution_commission_candidate.json').unlink()
+            with patch.object(H,'native_signed_get',side_effect=signed_get), \
+                 patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+                H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
+                    signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
+                if expected:
+                    self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),expected)
+                else:
+                    with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_scope'):
+                        refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
+                self.assertEqual(paper.read_bytes(),new)
+        marker.write_bytes(marker.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_predecessor'):
+            refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
 
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64
