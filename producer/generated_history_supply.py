@@ -225,6 +225,21 @@ def _register(root, trial, spec):
 
 
 
+def _coarse_panel_recipes(coarse):
+    from producer import runtime_context_v1
+
+    image = runtime_context_v1.configured_engine()[1]
+    base = dict(coarse["recipe"], engine_manifest_digest=image["manifest_digest"],
+        public_metadata_sha256=os.environ["QF_PUBLIC_METADATA_SHA256"],
+        data_sha256={name: pin["sha256"] for name, pin in coarse["data_files"].items()})
+    recipes = {}
+    for multiplier in (1, 2):
+        identity = dict(base, fee_per_side=float(Decimal(str(base["fee_per_side"])) * multiplier))
+        name = "coarse-panel-" + research.digest(dict(backend="NATIVE_RULE_BACKTEST", recipe=identity))
+        recipes[name] = (multiplier, identity)
+    return recipes
+
+
 def _coarse_panel_settled(root, originals):
     """Allow another book only after the original fee pair is terminal."""
     origin = dict(originals, fee_multiplier=1)
@@ -251,9 +266,13 @@ def _coarse_panel_settled(root, originals):
             raise ValueError("coarse_panel_previous_duplicate")
         by_fee[factor] = row["experiment_id"]
     expected = {1, 2} if prior["recipe"]["fee_per_side"] else {2}
-    if set(by_fee) != expected:
-        return False
-    rows, _ = research._offline_records(root, list(by_fee.values()), selection_only=True)
+    names = set(by_fee.values()) if set(by_fee) == expected else set(_coarse_panel_recipes(prior))
+    try:
+        rows, _ = research._offline_records(root, names, selection_only=True)
+    except ValueError as error:
+        if str(error) == "offline_experiment_not_registered":
+            return False
+        raise
     return all(row["latest"]["result"]["state"] in ("DECIDED", "FAILED") for row in rows.values())
 
 
@@ -352,7 +371,6 @@ def _coarse_panel_refill(root, originals):
         raise ValueError("coarse_panel_original_clock")
     if _reserved_window_wait(root, paths.research_reserved_windows(root), [coarse["span"]], packet_id):
         return COARSE_WAIT
-    image = runtime_context_v1.configured_engine()[1]
     cache = root / "public-cache"
     freeze = root / "freeze/public_egress.json"
     ledger_pin, freeze_pin = os.environ["QF_PUBLIC_CACHE_LEDGER_SHA256"], os.environ["QF_PUBLIC_FREEZE_SHA256"]
@@ -382,21 +400,14 @@ def _coarse_panel_refill(root, originals):
             source_pins[name] = dict(bytes=len(raw), sha256=sha256(raw).hexdigest())
 
     data_files = coarse["data_files"]
-    identity = dict(coarse["recipe"], engine_manifest_digest=image["manifest_digest"],
-                    public_metadata_sha256=public.sha256,
-                    data_sha256={name: pin["sha256"] for name, pin in data_files.items()})
     base = dict(schema="QF_NATIVE_RULE_HISTORY_V1", counts_as_new_hypothesis=False,
                 datadir=str(data), data_files=data_files, base_config=config, source_files=source_pins,
                 public_cache_dir=str(cache), public_freeze=str(freeze),
                 public_ledger_sha256=ledger_pin, public_freeze_sha256=freeze_pin)
     backend = "NATIVE_RULE_BACKTEST"
-    plans = {}
-    for fee_multiplier in (1, 2):
-        plan = dict(base, recipe_identity=dict(identity,
-            fee_per_side=float(Decimal(str(identity["fee_per_side"])) * fee_multiplier)),
-            coarse_replay=dict(origin, fee_multiplier=fee_multiplier))
-        recipe = research.digest(dict(backend=backend, recipe=plan["recipe_identity"]))
-        plans["coarse-panel-" + recipe] = plan
+    plans = {name: dict(base, recipe_identity=identity,
+                       coarse_replay=dict(origin, fee_multiplier=multiplier))
+             for name, (multiplier, identity) in _coarse_panel_recipes(coarse).items()}
 
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
