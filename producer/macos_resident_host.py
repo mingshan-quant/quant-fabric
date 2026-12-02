@@ -110,10 +110,16 @@ def configuration_probe(c):
   and dependency['filename']=='qfthin_bt.json'and dependency['bytes']==1097
   and dependency['sha256']=='4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7','fixed_public_config_dependency')
  expected={dependency['filename']:{k:dependency[k]for k in('bytes','sha256')}}
+ paper_sha=None
  for key,filename in(('research_configuration','node_research.json'),('forward_prepare','forward_prepare.json')):
   declared=c.get(key)
   if declared is not None:
-   need(type(declared)is dict and set(declared)=={'filename','bytes','sha256'}
+   fields={'filename','bytes','sha256'}
+   if key=='forward_prepare' and type(declared)is dict and 'paper_sha256' in declared:
+    fields.add('paper_sha256')
+    paper_sha=declared['paper_sha256']
+    need(type(paper_sha)is str and re.fullmatch('[0-9a-f]{64}',paper_sha),'fixed_paper_forward_projection')
+   need(type(declared)is dict and set(declared)==fields
     and declared['filename']==filename and type(declared['bytes'])is int
     and 0<declared['bytes']<=32768 and type(declared['sha256'])is str and re.fullmatch('[0-9a-f]{64}',declared['sha256']),'fixed_'+key)
    expected[filename]={k:declared[k]for k in('bytes','sha256')}
@@ -135,6 +141,18 @@ def configuration_probe(c):
          "\n forward=json.loads((d/'forward_prepare.json').read_bytes())"
          "\n node_runtime_v1.native_signer_profile(runtime,forward=forward)\n")
   probe=probe.replace(marker,paper+marker[1:],1)
+ if paper_sha is not None:
+  # The signing request must be the only difference in the paper input.
+  before,finish=probe.rsplit("print('FIXED_PUBLIC_CONFIG_VERIFIED'",1)
+  projection=(
+      "\nif ok:"
+      "\n import re"
+      "\n forward=json.loads((d/'forward_prepare.json').read_bytes())"
+      "\n request=forward.pop('development_sample_sha256',None)"
+      "\n original=(json.dumps(forward,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)+'\\n').encode()"
+      "\n ok=isinstance(request,str) and re.fullmatch('[0-9a-f]{64}',request) is not None"
+      " and hashlib.sha256(original).hexdigest()=="+repr(paper_sha))
+  probe=before.rstrip(';')+projection+"\nprint('FIXED_PUBLIC_CONFIG_VERIFIED'"+finish
  return dependency,probe
 
 def history_monitor(c,parent,call,inspect,state,persist):
@@ -171,8 +189,9 @@ def paper_monitor(c,parent,call,inspect,state,persist):
  import types
  module=types.ModuleType('_qf_fixed_native_paper_host');module.__file__=str(path)
  exec(compile(raw,str(path),'exec'),module.__dict__)
+ forward=c['forward_prepare']
  return module.Monitor(config={k:v for k,v in policy.items() if k!='module'},
-     forward_sha=c['forward_prepare']['sha256'],parent=parent,image=IMAGE,call=call,
+     forward_sha=forward.get('paper_sha256',forward['sha256']),parent=parent,image=IMAGE,call=call,
      inspect=inspect,state=state,persist=persist,module_bytes=raw)
 
 def pit_control_allows_read(result):

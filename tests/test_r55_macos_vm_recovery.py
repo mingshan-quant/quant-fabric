@@ -1085,6 +1085,35 @@ class Recovery(unittest.TestCase):
    with self.subTest(key=key,value=value),self.assertRaisesRegex(ValueError,'fixed_forward_prepare'):
     H.configuration_probe(dict(c,forward_prepare=dict(c['forward_prepare'],**{key:value})))
 
+ def test_development_signing_preserves_only_the_verified_paper_projection(self):
+  root,c,_=self.fixture();folder=root/'config';folder.mkdir()
+  basis=json.dumps({'stake_amount':200,'dry_run':True}).encode()
+  (folder/'qfthin_bt.json').write_bytes(basis)
+  paper={'enabled':True,'selection':{'id':'original'}}
+  pin=H.sha(H.wire(paper))
+  for forward,expected in (
+       (dict(paper,development_sample_sha256='a'*64),0),
+       (dict(paper,development_sample_sha256='b'*64),0),
+       (dict(paper,enabled=False,development_sample_sha256='a'*64),1),
+       (dict(paper,development_sample_sha256='invalid'),1),
+       (paper,1)):
+   raw=H.wire(forward)
+   (folder/'forward_prepare.json').write_bytes(raw)
+   cfg=dict(c,forward_prepare={'filename':'forward_prepare.json','bytes':len(raw),
+                              'sha256':H.sha(raw),'paper_sha256':pin})
+   _,probe=H.configuration_probe(cfg)
+   legacy={k:c['config_dependency'][k] for k in ('bytes','sha256')}
+   probe=probe.replace(repr(legacy),repr({'bytes':len(basis),'sha256':H.sha(basis)}),1)
+   probe=probe.replace("Path('/qf/config')","Path("+repr(str(folder))+")",1)
+   with self.subTest(forward=forward):
+    actual=subprocess.run([sys.executable,'-I','-B','-c',probe],capture_output=True,text=True)
+    self.assertEqual(actual.returncode,expected,actual.stderr)
+  module=b'def Monitor(**kwargs):\n    return kwargs["forward_sha"]\n'
+  (root/'native_paper_host.py').write_bytes(module)
+  cfg['native_paper']={'module':{'filename':'native_paper_host.py','bytes':len(module),'sha256':H.sha(module)}}
+  with patch.object(H,'HERE',root):
+   self.assertEqual(H.paper_monitor(cfg,None,None,None,{},None),pin)
+
  def test_real_probe_exact_set_forward_bytes_hash_and_symlink_refusal(self):
   root,c,_=self.fixture();folder=root/'config';folder.mkdir()
   basis=json.dumps({'stake_amount':200,'dry_run':True}).encode();forward=b'{"enabled":true}\n';research=b'{}\n'
