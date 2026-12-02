@@ -1,7 +1,7 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
-import argparse,errno,fcntl,hashlib,io,json,math,os,re,signal,stat,subprocess,sys,tarfile,tempfile,time
+import argparse,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -348,9 +348,12 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     runpy.run_path(program,run_name='__main__')
 """
 
- def __init__(self,policy,root,call,permitted,interval,record_started):
-  need(type(policy)is dict and set(policy) in ({'research_volume','files'},{'research_config_source','files'}),
-       'coarse_host_policy')
+ def __init__(self,policy,root,call,permitted,interval,record_started,publish=None):
+  need(type(policy)is dict and set(policy)-{'fine_panel'} in ({'research_volume','files'},{'research_config_source','files'})
+       and type(policy.get('fine_panel',False)) is bool,'coarse_host_policy')
+  self.fine_enabled=policy.get('fine_panel',False)
+  self.fine_publish=publish
+  self.fine_child=None
   self.volume=policy.get('research_volume')
   if 'research_volume' in policy:
    need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
@@ -551,13 +554,95 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    try:os.write(release.fileno(),b'1')
    except BrokenPipeError:pass
 
+ def tick_fine(self,prior,now):
+  """Use the same frozen evaluator; publish only a complete, current public book."""
+  if not self.fine_enabled:return None
+  if self.fine_publish is None:return dict(state='WAIT_FINE_RESIDENT')
+  work=self.state_root/'fine-books'
+  need(work.resolve()==work,'fine_host_output_boundary')
+  if self.fine_child is not None:
+   code=self.fine_child.poll()
+   if code is None:return None
+   self.fine_child=None
+   try:
+    self.fine_output.seek(0);raw=self.fine_output.read(8193)
+    self.fine_errors.seek(0);error=self.fine_errors.read(2048)
+   finally:
+    self.fine_output.close();self.fine_errors.close()
+   if code!=0:
+    return dict(state='FINE_EXPORT_FAILED',question=self.fine_question,
+                reason=error.decode(errors='replace').splitlines()[-1:] or [str(code)],
+                next_at=now+self.interval)
+   exported=strict_json(raw)
+   need(0<len(raw)<=8192 and exported.get('state')=='FINE_BOOK_EXPORTED'
+        and exported['question']==self.fine_question,'fine_host_export_identity')
+   return dict(state='FINE_BOOK_READY',question=self.fine_question,exported=exported)
+  if now<prior.get('next_at',0) or not self.permitted():return None
+  if prior.get('state')=='FINE_BOOK_READY':
+   question=prior['question']
+   need(re.fullmatch('[a-f0-9]{64}',question),'fine_host_question')
+   exported=prior['exported']
+   marker=work/(question+'.json')
+   if marker.exists():
+    need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,'fine_host_marker')
+    receipt=strict_json(marker.read_bytes())
+    need(receipt['question']==question and receipt['packet_sha256']==exported['packet_sha256']
+         and receipt['state']=='FINE_COARSE_BOOK_DELIVERED','fine_host_marker_identity')
+   else:
+    reply=self.fine_publish(work/question,exported)
+    if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
+     return dict(prior,last_wait=reply['state'],next_at=now+self.interval)
+    receipt=dict(question=question,block_id=exported['block_id'],**reply)
+    atomic(marker,receipt)
+   if (work/question).exists():shutil.rmtree(work/question)
+   return receipt
+  if self.child is not None:return None
+  handoff=self.state_root/'handoff.json'
+  if not handoff.is_file():return None
+  with handoff.open('rb')as stream:raw=stream.read(1_000_001)
+  need(0<len(raw)<=1_000_000,'fine_host_handoff_bound')
+  snapshot=strict_json(raw)
+  questions=[]
+  for row in snapshot['current']:
+   question=row.get('question_id')
+   need(type(question)is str and re.fullmatch('[a-f0-9]{64}',question),'fine_host_question')
+   if row.get('expr') and not (work/(question+'.json')).exists():
+    questions.append((row['p'],question))
+  if not questions:return None
+  _,question=min(questions)
+  args,_=self.arguments()
+  need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
+  work.mkdir(exist_ok=True)
+  args+=['--fine-export',question,'--fine-destination',str(work/question)]
+  config_pin=self.pins['config/node_research.json']
+  if self.volume is not None:
+   active=active_research_config(self.call,self.volume)
+   if active is None or sha(active)!=config_pin:return dict(state='WAIT_RESEARCH_CONFIGURATION',next_at=now+self.interval)
+  with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb')as manifest:
+   need(stat.S_ISREG(os.fstat(manifest.fileno()).st_mode),'fine_host_manifest')
+   self.fine_question=question
+   self.fine_output=tempfile.TemporaryFile()
+   self.fine_errors=tempfile.TemporaryFile()
+   try:
+    self.fine_child=subprocess.Popen([sys.executable,'-I','-B','-c',self.evaluate,
+      'qf-fine-'+question,str(manifest.fileno()),config_pin if self.volume is None else '-',*args],
+      cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.fine_output,stderr=self.fine_errors,
+      pass_fds=(manifest.fileno(),),env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
+   except OSError:
+    self.fine_output.close();self.fine_errors.close()
+    raise
+   with self.fine_child.stdin as release:
+    try:os.write(release.fileno(),b'1')
+    except BrokenPipeError:pass
+  return dict(state='FINE_EXPORT_RUNNING',question=question)
+
 
 BOOK_QUOTE_LEAD_SECONDS=3
 
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
- def __init__(self,policy,state,persist,permitted,call=None):
+ def __init__(self,policy,state,persist,permitted,call=None,fine_publish=None):
   need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256','weekly_quote_schedule'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
@@ -658,7 +743,7 @@ class PublicPIT:
     self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
   if 'coarse_blocks' in policy:
    try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'],
-                                lambda started:self.save(coarse_blocks=started))
+                                lambda started:self.save(coarse_blocks=started),publish=fine_publish)
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
 
@@ -959,11 +1044,16 @@ class PublicPIT:
     self.next_weekly_check=min(deadlines,default=math.inf)
     if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
   if self.coarse is not None:
-   try:coarse=self.coarse.tick(prior.get('coarse_blocks',{}),now)
+   try:coarse=None if self.coarse.fine_child is not None else self.coarse.tick(prior.get('coarse_blocks',{}),now)
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
     coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
    if coarse is not None:self.save(coarse_blocks=coarse)
+   prior=self.state.get('pit_archive',{})
+   try:fine=self.coarse.tick_fine(prior.get('fine_delivery',{}),now)
+   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+    fine=dict(prior.get('fine_delivery',{}),last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
+   if fine is not None:self.save(fine_delivery=fine)
    prior=self.state.get('pit_archive',{})
   if self.child is not None:
    code=self.child.poll()
@@ -1132,7 +1222,8 @@ def run(pin):
     try:r=call(['cp',cid+':/qf/runtime/state/research_control.json','-'],timeout=5)
     except subprocess.TimeoutExpired:return False
     return pit_control_allows_read(r)
-   try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted,call=call)
+   try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted,call=call,
+      fine_publish=history.publish_coarse_panel if history is not None else None)
    except (ValueError,KeyError,TypeError,OSError) as error:
     state['pit_archive_observation']='PIT_FIXED_POLICY_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
   (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))

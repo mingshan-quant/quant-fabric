@@ -8,10 +8,12 @@ from heapq import nsmallest
 from itertools import chain
 from pathlib import Path
 import gzip
+from io import BytesIO
 import json
 import math
 import os
 import re
+import tarfile
 from tempfile import TemporaryDirectory
 import threading
 import time
@@ -221,6 +223,111 @@ def _register(root, trial, spec):
                 raise
             return None
 
+
+
+def _coarse_panel_settled(root, originals):
+    """Allow another book only after the original fee pair is terminal."""
+    origin = dict(originals, fee_multiplier=1)
+    prior = history.coarse_panel_inputs(origin)
+    bundle = Path(originals["packet"]["path"]).parent
+    journal = root / "records/qfthin_research.jsonl"
+    if not journal.is_file():
+        return False
+    by_fee = {}
+    for row in core.journal_rows(journal):
+        body = row.get("result", {})
+        if body.get("kind") != research.OFFLINE_BATCH_KIND or body.get("state") != "READY":
+            continue
+        spec = body["spec"]
+        pin = spec.get("inputs", {}).get("plan")
+        if not isinstance(pin, dict) or Path(pin["path"]).parent != bundle:
+            continue
+        plan = _read(root, pin)
+        source = plan["coarse_replay"]
+        if any(source[key] != pin for key, pin in originals.items()):
+            raise ValueError("coarse_panel_previous_source")
+        factor = source["fee_multiplier"]
+        if factor in by_fee:
+            raise ValueError("coarse_panel_previous_duplicate")
+        by_fee[factor] = row["experiment_id"]
+    expected = {1, 2} if prior["recipe"]["fee_per_side"] else {2}
+    if set(by_fee) != expected:
+        return False
+    rows, _ = research._offline_records(root, list(by_fee.values()), selection_only=True)
+    return all(row["latest"]["result"]["state"] in ("DECIDED", "FAILED") for row in rows.values())
+
+
+def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
+    """Publish public replay inputs to the existing frozen campaign pointer."""
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1" or not history._host_mode():
+        raise ValueError("coarse_panel_resident_required")
+    pin_values = {"PACKET.json": packet_sha256, "RECEIPT.json": receipt_sha256}
+    if any(not re.fullmatch("[a-f0-9]{64}", value) for value in pin_values.values()):
+        raise ValueError("coarse_panel_delivery_identity")
+    limit = 64 * 1024 * 1024
+    raw = stream.read(limit + 1)
+    if not 0 < len(raw) <= limit:
+        raise ValueError("coarse_panel_delivery_bound")
+    members = {}
+    with tarfile.open(fileobj=BytesIO(raw), mode="r:") as archive:
+        for member in archive:
+            name = member.name
+            if (not member.isfile() or not 0 < member.size <= limit or name in members
+                    or len(members) >= 512 or name not in pin_values and not re.fullmatch(
+                        r"futures/[A-Z0-9]{1,24}_USDT_USDT-(?:1h|8h)-(?:futures|mark|funding_rate)\.json", name)):
+                raise ValueError("coarse_panel_delivery_members")
+            data = archive.extractfile(member).read()
+            if len(data) != member.size:
+                raise ValueError("coarse_panel_delivery_member_length")
+            members[name] = data
+    if (not set(pin_values) <= members.keys()
+            or any(sha256(members[name]).hexdigest() != pin for name, pin in pin_values.items())):
+        raise ValueError("coarse_panel_delivery_input_changed")
+    root = Path(root).resolve()
+    parent = paths._safe(root, "freeze/coarse-books")
+    bundle = parent / packet_sha256
+    originals = {key: dict(path=str(bundle / name), bytes=len(members[name]), sha256=pin_values[name])
+                 for key, name in (("packet", "PACKET.json"), ("receipt", "RECEIPT.json"))}
+    request = dict(coarse_panel=originals)
+    try:
+        with core.lock(root / "state/.core-research.lock", wait=False), core.snapshot_writes(root, wait=False):
+            _require_unpaused(root)
+            pointer = paths._safe(root, REQUEST)
+            if pointer.exists():
+                current = json.loads(history._regular(pointer, core.MAX_STATE))
+                if current != request and (type(current) is not dict or set(current) != {"coarse_panel"}
+                        or not _coarse_panel_settled(root, current["coarse_panel"])):
+                    return dict(state="WAIT_EXISTING_FINE_CAMPAIGN", packet_sha256=packet_sha256)
+            else:
+                current = None
+            parent.mkdir(exist_ok=True)
+            with TemporaryDirectory(prefix=".incoming-book-", dir=parent) as location:
+                partial = Path(location) / "book"
+                for name, value in members.items():
+                    core.exclusive(partial / name, value, single_link=True)
+                checks = {key: dict(pin, path=str(partial / Path(pin["path"]).name))
+                          for key, pin in originals.items()}
+                coarse = history.coarse_panel_inputs(dict(checks, fee_multiplier=1))
+                expected = {"futures/" + name: pin for name, pin in coarse["data_files"].items()}
+                if set(members) != set(expected) | set(pin_values):
+                    raise ValueError("coarse_panel_delivery_data_set")
+                for name, pin in expected.items():
+                    value = members[name]
+                    if len(value) != pin["bytes"] or sha256(value).hexdigest() != pin["sha256"]:
+                        raise ValueError("coarse_panel_delivery_data_pin")
+                if bundle.exists():
+                    for name, value in members.items():
+                        if history._regular(paths._safe(root, bundle / name), len(value)) != value:
+                            raise ValueError("coarse_panel_delivery_original_changed")
+                else:
+                    core._rename_noreplace(partial, bundle)
+                    core.sync_directory(parent)
+            if current != request:
+                core.atomic(pointer, request)
+    except (core.LockBusy, _Paused):
+        return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256)
+    return dict(state="FINE_COARSE_BOOK_DELIVERED", packet_sha256=packet_sha256,
+                receipt_sha256=receipt_sha256, members=len(members))
 
 
 def _coarse_panel_refill(root, originals):
