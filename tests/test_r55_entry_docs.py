@@ -132,6 +132,8 @@ class RuleDocsVolatile(unittest.TestCase):
         self.root=Path(self.tmp.name)
         for name in dict.fromkeys(E.CURRENT_DOCS+E.RULE_DOCS):
             dst=self.root/name;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(STABLE)
+        # The repository's own deliberate exceptions must be present, or they report as unused.
+        for name,kept in E.VOLATILE_ALLOW.items():(self.root/name).write_text(STABLE+'\n'.join(kept)+'\n')
     def put(self,text,name='SOP.md'):(self.root/name).write_text(STABLE+text+'\n')
     def issues(self,allow=None):return E.validate_volatile(self.root,allow={} if allow is None else allow)['issues']
     def test_stable_wording_and_default_run_stay_clean(self):

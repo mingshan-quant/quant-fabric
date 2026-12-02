@@ -5,7 +5,7 @@
 |谁在调用|席位|手册|
 |---|---|---|
 |Main以`claude -p`交审代码|代码审查Claude：只读Main交付的冻结Git与原证|[职责·代码审查](ROLES_SCOREBOARD.md#代码审查claude)|
-|Main以`claude -p`交核现场|现场核证：只读核Mini与Hub原件|[现场核证](docs/CLAUDE_FIELD_CHECK.md)|
+|Main以`claude -p`交核现场，或按现场核证自己的日程运行|现场核证：只读核Mini与Hub原件|[现场核证](docs/CLAUDE_FIELD_CHECK.md)|
 |明山对话（云端或Remote Control）、云端定时任务|Claude·独立审计|[职责·独立审计](ROLES_SCOREBOARD.md#claude独立审计)；定时轮另按[定时审计](docs/CLAUDE_AUDIT.md)|
 
 共同规则读[总则](SOP.md#总则)，协作回路读[AGENTS](AGENTS.md)。Claude不接派工，不代写队列。

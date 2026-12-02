@@ -1,7 +1,7 @@
 {
   "schema": "qf.git-file-policy.v1",
   "state": "ACTIVE",
-  "source": "Git SOP S11/S28/S29 and current Owner authorization",
+  "source": "Git SOP S11/S28 and current Owner authorization",
   "consumer": "repository-budget/changed-files",
   "allowed_roots": [
     ".github",

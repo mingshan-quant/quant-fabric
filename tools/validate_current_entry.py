@@ -71,7 +71,12 @@ VOLATILE_FIX='易变内容移到#233正文或docs/HISTORY.md；确需保留的�
 # Deliberate exceptions: {rule document: {exact text as it appears in that file: reason}}.
 # The exact text must contain the whole reported match. An entry whose text has left the
 # file is reported, so the list cannot outlive what it excuses.
-VOLATILE_ALLOW={}
+VOLATILE_ALLOW={
+ 'ROLES_SCOREBOARD.md':{
+  '①②④用Opus档high，③用Sonnet档medium，不用max':
+   'Main每次调用代码审查都要照这句选档，替代规则也以它为触发条件；只此一处',
+ },
+}
 
 def validate_volatile(root,allow=None):
     """Strict rule-text check for RULE_DOCS only; reads nothing else and proves no adoption."""
