@@ -372,6 +372,35 @@ class ClaudeLaunch(unittest.TestCase):
             state=L._state(path);self.assertEqual(state['pending_review_after'],5)
             self.assertTrue(state['pending_first']);self.assertEqual(state['read_comment_id'],11)
 
+    def test_field_read_receipt_after_observed_chinese_label_still_requires_one_current_ack(self):
+        previous = saved()
+        with patch.object(L.subprocess, 'run', side_effect=self.api([page([11])])):
+            receipt = L.latest_comments(previous)
+        ack = 'QF_COMMENT_READ {"read_through":11,"unresolved":[11]}'
+        cases = (
+            ('natural summary\n读回执：' + ack + '\nQF_FIELD_POST 40', True),
+            (ack + '\r\nQF_FIELD_POST 40', True),
+            (ack + '\n读回执：' + ack, False),
+            ('读回执：' + ack.replace('11', '12', 1), False),
+            ('已经核对 ' + ack, False),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'state.json'
+            for result, admitted in cases:
+                with self.subTest(result=result):
+                    original = json.dumps(previous).encode()
+                    path.write_bytes(original)
+                    capture = {'stdout': json.dumps({'is_error': False, 'result': result}).encode()}
+                    if admitted:
+                        self.assertTrue(L.commit_read(path, previous, receipt, 0, capture))
+                        current = L._state(path)
+                        self.assertEqual(current['read_comment_id'], 11)
+                        self.assertEqual(list(current['pending']), ['11'])
+                    else:
+                        with self.assertRaises(ValueError):
+                            L.commit_read(path, previous, receipt, 0, capture)
+                        self.assertEqual(path.read_bytes(), original)
+
     def test_pending_last_id_is_not_the_explicit_batch_ack_cursor(self):
         prior=saved(7023012110,pending={'6757118083':L._fingerprint(dict(node(6757118083),issue_number=228))})
         with patch.object(L.subprocess,'run',side_effect=self.api([page([])],{6757118083:rest(6757118083)})):
