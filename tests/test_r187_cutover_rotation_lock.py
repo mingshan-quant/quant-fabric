@@ -75,6 +75,21 @@ class CutoverRotationLocks(unittest.TestCase):
             (work/(name+'.json')).write_text(json.dumps(value))))
         self.stop=self.enterContext(patch.object(o,'command',return_value=b''))
 
+    def test_development_changed_observer_refuses_before_hold(self):
+        child={'invocation':'fixture','main_pid':23,'process_start_ticks':46}
+        self.p.update(previous_selection=None,selection={'live_entry_admission_sha256':'proof'})
+        self.p['m'].update(work=str(self.work),package_sha256='b'*64)
+        self.p['consumer'].check_live_selection=Mock(return_value='proof')
+        failed=Mock(side_effect=RuntimeError('ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'))
+        with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
+            self.o.apply_prepared(self.p,active=child,observe=failed)
+        self.o.venue_flat.assert_called_once_with(self.p)
+        failed.assert_called_once_with()
+        self.fence.assert_not_called()
+        self.stop.assert_not_called()
+        self.event.assert_not_called()
+        self.assertFalse((self.work/'ADOPTION_INTENT.json').exists())
+
     def test_development_expiry_after_parent_stop_restores_precommit_parent(self):
         original={'invocation':'fixture','main_pid':23,'process_start_ticks':46}
         self.p.update(previous_selection=None,selection={'live_entry_admission_sha256':'proof'})

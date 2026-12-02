@@ -127,7 +127,7 @@ class RegisteredRuleTransition(unittest.TestCase):
         def apply(plan,*,active,observe):
             self.assertIs(plan,prepared)
             self.assertEqual(active,'original')
-            self.assertEqual(initial_observer.call_count,5)
+            initial_observer.assert_called_once_with(g,p0)
             with self.assertRaisesRegex(RuntimeError,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT'):
                 writer_check.return_value={'child':'different'}
                 observe()
@@ -174,6 +174,7 @@ class RegisteredRuleTransition(unittest.TestCase):
             g['apply_prepared'].assert_not_called()
             calls.clear()
             consumer.check_live_selection.side_effect=lambda *args,**kwargs:(calls.append('still ready') or 'proof')
+            initial_observer.reset_mock()
             result=self.hub.adopt_received_development(g,p0)
         self.assertEqual(calls,['receipt','prepare exact','bind','check actual plan','still ready','freeze','receipt','apply'])
         self.assertEqual(result['loaded'],{'run_id':'new'})
