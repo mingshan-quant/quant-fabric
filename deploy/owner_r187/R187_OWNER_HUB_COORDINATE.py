@@ -765,6 +765,8 @@ def resume_precheck(g):
         return result
     m,_=g['before_post_meta']()
     if 'development_sample' in m:
+        if os.path.lexists(WORK/'PREPARATION_RESULT.json') and not os.path.lexists(WORK/'ADOPTION_INTENT.json'):
+            return prepared_development_resume(g,m,readonly=True)
         return {'state':'DEVELOPMENT_HANDOFF_INSPECT_ORIGINAL_NO_REPLAY',
                 'old_run':m['old_run_id'],'packet':m['development_sample']['packet'],
                 'current_status':json.loads(g['command'](['/usr/local/sbin/qf-live','status'])),
@@ -830,7 +832,7 @@ def resume(g):
         return resume_precheck(g)
     m,_=g['before_post_meta']()
     if 'development_sample' in m:
-        return resume_precheck(g)
+        return prepared_development_resume(g,m,readonly=False)
     if m.get('uninitialized_predecessor')is not None:
         recovered=failed_selected_hold_exists()
         p0=None if recovered else prepare_checked(g)
@@ -1359,6 +1361,56 @@ def publish_with_observing_parent(g,p0):
                     need(sha(actual)==current['sha256'] and current['cache_published'] is True,
                          'CANDIDATE_RUNTIME_FEE_PUBLICATION_CHANGED_INSPECT')
         return finish_exact_publication(g,p0,packet)
+
+
+def prepared_development_resume(g,original,*,readonly):
+    """Resume a verifiably prepared development cutover that never held the old writer."""
+    need(original['work']==str(WORK),'PREPARED_DEVELOPMENT_WORK_CHANGED')
+    for name in ('ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS','QUIET_COMMIT_INTENT.json',
+                 'SQL_COMMITTED.json','SELECTION_COMMITTED.json','FAILED_INSPECT_ONLY.json','APPLIED.json'):
+        need(not os.path.lexists(WORK/name),'DEVELOPMENT_LATER_STAGE_INSPECT_NO_REPLAY')
+    packet=original['development_sample']['packet']
+    publication_current(packet)
+    meta_raw=g['read'](WORK/g['META_NAME'],maximum=100000)
+    pin=sha(meta_raw)
+    need(readonly or globals().get('_EXPECTED_PREPARED_META_SHA256')==pin,
+         'PREPARED_DEVELOPMENT_META_CHANGED')
+    g['_PINNED_META_SHA256']=pin
+    prepared=g['prepare']()
+    meta=prepared['m']
+    immutable=('old_run_id','old_package_sha256','old_record_sha256','old_release',
+               'old_manifest_sha256','old_policy_hash','account_scope','source_commit','receiver_source_commit',
+               'release','standby','manifest_sha256','profile_sha256','standby_profile_sha256','commission_source')
+    need(all(meta[key]==original[key] for key in immutable)
+         and (meta['package_sha256'],meta['receipt_id'],meta['archive_sha256'])
+             ==(packet['digest'],packet['receipt_id'],packet['archive_sha256']),
+         'PREPARED_DEVELOPMENT_RECIPE_CHANGED')
+    receipt=json.loads(g['read'](WORK/'R187_EXACT_PUBLICATION_RECEIVED.json',maximum=100000))
+    result=json.loads(g['read'](WORK/'PREPARATION_RESULT.json',maximum=100000))
+    need(all(receipt[key]==packet[key] for key in packet)
+         and result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'
+         and all(result[key]==meta[key] for key in ('package_sha256','run_id','record_sha256',
+             'new_prepared_at','new_runtime_sha256','new_state_image')),
+         'PREPARED_DEVELOPMENT_ORIGINAL_RECEIPT_CHANGED')
+    proof=prepared['newrec']['live_entry_admission']
+    need(proof['kind']=='FROZEN_DEVELOPMENT_MINIMUM_V1'
+         and proof['original_sha256']==original['development_sample']['evaluation_sha256'],
+         'PREPARED_DEVELOPMENT_EVIDENCE_CHANGED')
+    exact_receipt(g,prepared,packet,record=False)
+    through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120+g['DEVELOPMENT_STARTUP_RESERVE_SECONDS'])
+    need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
+         predecessor=meta['old_package_sha256'])==prepared['selection']['live_entry_admission_sha256'],
+         'LIVE_ENTRY_ADMISSION_CHANGED')
+    prepared['original_active_child']=g['active_child'](prepared['old'],prepared['oldrec'])
+    identity=predecessor_identity(g,prepared)
+    if readonly:
+        return dict(state='PREPARED_DEVELOPMENT_UNHELD_RESUME_READONLY',financial_write=False,
+                    packet=packet,prepared_meta_sha256=pin,new_run=meta['run_id'],old_run=meta['old_run_id'])
+
+    def same_observer():
+        need(predecessor_identity(g,prepared)==identity,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
+    loaded=g['apply_prepared'](prepared,active=identity['child'],observe=same_observer)
+    return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 
 def adopt_received_development(g,p0):
