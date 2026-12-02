@@ -91,11 +91,10 @@ def pinned_sources(source, pins):
 
 
 
-def coarse_panel_replay(plan):
-    """Bind a development replay to its frozen position tape and coarse receipt."""
+def coarse_panel_inputs(origin):
+    """Derive the native replay contract from the frozen coarse originals."""
     from producer.historical_panel_strategy import HOUR_MS, frozen_book_points
 
-    origin = plan['coarse_replay']
     if (type(origin) is not dict or set(origin) != {'receipt', 'packet', 'fee_multiplier'}
             or type(origin['fee_multiplier']) is not int or origin['fee_multiplier'] not in (1, 2)):
         raise ValueError('historical_coarse_origin')
@@ -153,29 +152,37 @@ def coarse_panel_replay(plan):
         raise ValueError('historical_coarse_costs')
     # This is the already tested minimum-aware SDK recipe. Preserve its
     # 80% deployment fraction and recompute from the original portfolio size.
-    identity = plan['recipe_identity']
-    required = dict(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
+    identity = dict(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
                     timerange=f'{settings[0]["decision_candle_open_ms"]//1000}-{end_ms//1000}',
                     capital=capital, stake_amount=capital*.8/maximum,
                     fee_per_side=float(fee*origin['fee_multiplier']), engine_version='2026.11',
                     coarse_replay_sha256=_generated_digest(settings))
-    if (any(identity.get(k) != value for k, value in required.items())
-            or 'backtest_valuation_grid' in plan or plan.get('raw_funding_manifest') is not None
-            or plan.get('counts_as_new_hypothesis') is not False):
-        raise ValueError('historical_coarse_recipe')
     data = packet['path_members']
     expected = {pair.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
                 for pair in pairs for kind in ('futures','mark','funding_rate')}
     if set(data) != expected:
         raise ValueError('historical_coarse_original_data')
     aliases = {name.replace('-1h-','-8h-'):pin for name,pin in data.items() if name.endswith('-funding_rate.json')}
-    if plan['data_files'] != {**data, **aliases}:
-        raise ValueError('historical_coarse_original_data')
     # Extend the protected interval to prehistory and the terminal execution bar.
     span = (datetime.fromtimestamp(packet['data_start_ms']/1000,timezone.utc)-timedelta(days=2),
             end+timedelta(hours=1))
-    return dict(settings=dict(pairs=pairs,frozen_book=book),maximum=maximum,span=span,
-                packet_sha256=origin['packet']['sha256'],fee_multiplier=origin['fee_multiplier'])
+    return dict(settings=dict(pairs=pairs,frozen_book=book), maximum=maximum, span=span,
+                packet_sha256=origin['packet']['sha256'], fee_multiplier=origin['fee_multiplier'],
+                recipe=identity, data_files={**data, **aliases},
+                original_completed_at=packet.get('original_completed_at'))
+
+
+def coarse_panel_replay(plan):
+    """Check that the executable plan preserves the original position tape."""
+    coarse = coarse_panel_inputs(plan['coarse_replay'])
+    identity = plan['recipe_identity']
+    if (any(identity.get(k) != value for k, value in coarse['recipe'].items())
+            or 'backtest_valuation_grid' in plan or plan.get('raw_funding_manifest') is not None
+            or plan.get('counts_as_new_hypothesis') is not False):
+        raise ValueError('historical_coarse_recipe')
+    if plan['data_files'] != coarse['data_files']:
+        raise ValueError('historical_coarse_original_data')
+    return coarse
 
 
 def recipe_key(spec):
