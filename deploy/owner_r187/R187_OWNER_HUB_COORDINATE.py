@@ -9,7 +9,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = '49d56f2c967b89af33bfd6457da47f036bc8136868a417764cd471b78804c884'
+OPERATOR_SHA256 = 'cb18429c37965660e64b564313d10eb39afbf4ae67da208348296411b40ef7d1'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.
@@ -1180,18 +1180,22 @@ def finish_exact_publication(g,p0,packet):
 
 
 def observing_predecessor(g,p0):
-    """Read the selected, expired maintenance run and both original services."""
+    """Read the selected original run and both original services."""
     m=p0['m'];now=datetime.now(timezone.utc)
-    need(p0['previous_selection'] is not None and p0['old'].maintenance
-         and datetime.fromisoformat(p0['oldrec']['expires_at'].replace('Z','+00:00'))<=now,
+    active=(p0['previous_selection'] is None and p0['old'].maintenance is None
+            and datetime.fromisoformat(p0['oldrec']['expires_at'].replace('Z','+00:00'))>now)
+    need(active or (p0['previous_selection'] is not None and p0['old'].maintenance
+         and datetime.fromisoformat(p0['oldrec']['expires_at'].replace('Z','+00:00'))<=now),
          'EXPIRED_MANAGEMENT_ONLY_PREDECESSOR_REQUIRED')
     g['preimages_equal'](p0)
-    child=g['maintenance_child'](p0['old'],p0['oldrec'])
-    need(child==p0['original_child'],'MAINTENANCE_CHILD_CHANGED_BEFORE_PUBLICATION')
+    child=(g['active_child'](p0['old'],p0['oldrec']) if active
+           else g['maintenance_child'](p0['old'],p0['oldrec']))
+    need(child==p0['original_active_child' if active else 'original_child'],
+         'ACTIVE_CHILD_CHANGED_BEFORE_PUBLICATION' if active else 'MAINTENANCE_CHILD_CHANGED_BEFORE_PUBLICATION')
     status=json.loads(g['command'](['/usr/local/sbin/qf-live','status']))
     need(status.get('phase')=='ON' and status.get('actual_loaded_live') is True
          and status.get('run_id')==m['old_run_id'] and status.get('reconciliation')=='PASS'
-         and status.get('new_entries_allowed') is False
+         and status.get('new_entries_allowed') is active
          and status.get('live_maintenance_sha256')==p0['old'].maintenance,
          'ORIGINAL_MANAGEMENT_OBSERVATION_REQUIRED')
     parent=g['command'](['/usr/bin/systemctl','show',g['PARENT'],'--property=ActiveState,MainPID,InvocationID']).decode()

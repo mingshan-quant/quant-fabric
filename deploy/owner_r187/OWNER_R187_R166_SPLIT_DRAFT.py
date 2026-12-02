@@ -433,6 +433,21 @@ def maintenance_child(old, record):
                 generation=old.maintenance, reserved_at=old._maintenance_reservation(record, plan))
 
 
+def active_child(old, record):
+    """Bind the running original unit and worker before an early handoff."""
+    unit='qf-native-'+record['run_id']+'.service'
+    plan=old.plan(record)
+    row=old._inspect(unit)
+    old._verify_unit(row,plan)
+    loaded=json.loads(read(old.consumer.directory/record['package_sha256']/'state/loaded_runtime.json',
+                           maximum=100000,owner=old.limits.uid))
+    old.check_loaded_process(record,loaded)
+    invocation=command(['/usr/bin/systemctl','show',unit,'--property=InvocationID','--value']).decode().strip()
+    need(re.fullmatch('[0-9a-f]{32}',invocation) and invocation!='0'*32,'OLD_CHILD_INVOCATION_UNKNOWN')
+    return dict(invocation=invocation,main_pid=int(row['MainPID']),
+                process_start_ticks=loaded['process_start_ticks'])
+
+
 def check_prior_selection(raw, digest, previous):
     if raw is None:
         return
@@ -606,10 +621,13 @@ def prepare_before_post(*,allow_exposure=False):
              and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
              and loaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
     original_child = None
+    original_active_child = None
     if previous_selection is not None:
         need(status.get('new_entries_allowed') is False and status.get('live_maintenance_sha256') == old.maintenance,
              'OLD_MAINTENANCE_STATUS_CHANGED')
         original_child = maintenance_child(old, oldrec)
+    elif m.get('expected_probe_plan_sha256') and predecessor_status(m)!='UNVERIFIED':
+        original_active_child = active_child(old, oldrec)
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     p=locals();p.update(before_post=True,before_post_meta_sha256=meta_pin,post_possible=False,api_adoption_requested=False)
@@ -648,6 +666,9 @@ def hold_before_post(p):
         rotation.enter_context(p['D']['selection_lock'](HOME))
         rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
         preimages_equal(p);old_flat(p);venue_flat(p);window()
+        if p.get('original_active_child') is not None:
+            need(active_child(p['old'],p['oldrec'])==p['original_active_child'],
+                 'ACTIVE_CHILD_CHANGED_BEFORE_HOLD')
         try:
             event(p['work'],'ADOPTION_INTENT',p['public']);arm_start_fence(p)
             command(['/usr/bin/systemctl','stop',PARENT],120)

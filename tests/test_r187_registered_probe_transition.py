@@ -198,6 +198,36 @@ class ObservingPublication(unittest.TestCase):
         self.hub.read_publication=receive;self.hub.exact_receipt=exact
         self.hub.api_adopt=Mock();self.hub.finish_exact_publication=finish
 
+    def test_active_predecessor_requires_fresh_exact_worker_and_open_gate(self):
+        from datetime import timedelta
+        from types import SimpleNamespace
+        hub=load('R187_OWNER_HUB_COORDINATE')
+        identity=dict(invocation='a'*32,main_pid=42,process_start_ticks=123)
+        record={'expires_at':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()}
+        status=dict(phase='ON',actual_loaded_live=True,run_id='live-old',
+                    reconciliation='PASS',new_entries_allowed=True,live_maintenance_sha256=None)
+        p=dict(previous_selection=None,old=SimpleNamespace(maintenance=None),oldrec=record,
+               original_active_child=identity,m=dict(old_run_id='live-old',old_package_sha256='1'*64))
+        def command(args):
+            if args[0]=='/usr/local/sbin/qf-live':
+                return json.dumps(status).encode()
+            return ('ActiveState=active\nMainPID=51\nInvocationID='+'b'*32+'\n').encode()
+        g=dict(preimages_equal=Mock(),active_child=Mock(return_value=identity),command=command,
+               PARENT='fixture.service',old_flat=Mock(),venue_flat=Mock(),window=Mock())
+        result=hub.observing_predecessor(g,p)
+        self.assertEqual(result['child'],identity)
+        for field,value in (('new_entries_allowed',False),('reconciliation','UNKNOWN'),
+                            ('run_id','live-other'),('actual_loaded_live',False)):
+            with self.subTest(field=field):
+                previous=status[field]
+                status[field]=value
+                with self.assertRaisesRegex(RuntimeError,'ORIGINAL_MANAGEMENT_OBSERVATION_REQUIRED'):
+                    hub.observing_predecessor(g,p)
+                status[field]=previous
+        g['active_child'].return_value=dict(identity,main_pid=99)
+        with self.assertRaisesRegex(RuntimeError,'ACTIVE_CHILD_CHANGED_BEFORE_PUBLICATION'):
+            hub.observing_predecessor(g,p)
+
     def execute(self):
         from contextlib import redirect_stdout
         from io import StringIO
