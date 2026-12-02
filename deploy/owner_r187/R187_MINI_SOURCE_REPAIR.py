@@ -411,7 +411,8 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
         'import json\nfrom pathlib import Path\np=json.loads((Path("/qf/config")/'
         +repr(cfg['forward_prepare']['filename'])+').read_bytes())\n'
         +fixed_probe_source(registered_refresh_inputs)+'\n'
-        'out={"scope":p.get("execution_commission_read"),"paper_shadow":p.get("paper_shadow")}\n'
+        'out={"scope":p.get("execution_commission_read"),"paper_shadow":p.get("paper_shadow"),'
+        '"candidate_fee_stage":p.get("candidate_fee_stage",False)}\n'
         'if "generated_return_selection" in p:\n'
         ' if not '+repr(bool(signed_ft11 and registered_volume))+':raise ValueError("HEALTHY_REFRESH_REGISTERED_FT11_REQUIRED")\n'
         ' out["registered_rule"]=registered_refresh_inputs(p,json.loads(Path("/qf/paper-policy/policy.json").read_bytes()),'
@@ -426,6 +427,8 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     b['need'](len(lines)==2 and lines[0]==b'FIXED_PUBLIC_CONFIG_VERIFIED',
         'HEALTHY_REFRESH_PUBLIC_CONFIG_CHANGED')
     public=json.loads(lines[1]);scope=public['scope']
+    b['need'](type(public['candidate_fee_stage']) is bool,
+        'HEALTHY_REFRESH_CANDIDATE_FEE_STAGE_INVALID')
     b['need'](type(scope)is dict and set(scope)=={'account_scope','reader_source_commit'}
         and type(scope['account_scope'])is list and len(scope['account_scope'])==3
         and scope['account_scope'][:2]==['LIVE','binance']
@@ -436,7 +439,8 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     declaration=json.loads(policy)
     entry=resident_entry_precheck(b,cfg,actual,policy)
     details = {'producer_id': declaration['producer_id'], 'commission_read': scope, 'pairs': public['pairs'],
-        'source_assets': assets, 'resident_entry': entry}
+        'source_assets': assets, 'resident_entry': entry,
+        'candidate_fee_stage': public['candidate_fee_stage']}
     if 'registered_rule' in public:
         details['registered_rule'] = public['registered_rule']
         details['paper_forward_config_sha256'] = cfg['forward_prepare']['sha256']

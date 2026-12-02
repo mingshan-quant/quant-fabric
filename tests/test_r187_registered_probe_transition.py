@@ -296,8 +296,12 @@ class ObservingPublication(unittest.TestCase):
         check={'hub':{'meta_sha256':'d'*64,'observing_predecessor':self.original,
                  'public':{'source_commit':'a'*40,'api_loaded_source_required_later':'b'*40,
                            'old_run':'live-old','old_package_sha256':'1'*64}}}
-        refresh={'registered_rule':{'policy':{'rule_probe':{'plan_sha256':'c'*64}}}}
+        refresh={'registered_rule':{'policy':{'rule_probe':{'plan_sha256':'c'*64}}},'candidate_fee_stage':True}
         self.mini.registered_observing_frame(ready,refresh,check)
+        for invalid in (False,None,'true'):
+            with self.subTest(candidate_fee_stage=invalid):
+                with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
+                    self.mini.registered_observing_frame(ready,dict(refresh,candidate_fee_stage=invalid),check)
         check['hub']['observing_predecessor']=dict(self.original,parent_pid=99)
         with self.assertRaisesRegex(RuntimeError,'FRAME_CHANGED'):
             self.mini.registered_observing_frame(ready,refresh,check)

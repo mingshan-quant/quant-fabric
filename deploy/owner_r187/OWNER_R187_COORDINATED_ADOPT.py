@@ -398,6 +398,7 @@ def registered_observing_frame(hold,refresh,check):
     if (not isinstance(original,dict) or hold.get('state')!='HUB_OBSERVING_READY_FOR_REGISTERED_MINI'
         or hold.get('parent_stopped') is not False or hold.get('start_fence_armed') is not False
         or hold.get('entries_closed') not in (True,False) or type(hold.get('entries_closed')) is not bool
+        or (active and refresh.get('candidate_fee_stage') is not True)
         or (active and (not active_child or original!=hub.get('observing_predecessor')))
         or hold.get('meta_sha256')!=hub['meta_sha256']
         or hold.get('source_commit')!=public['source_commit']

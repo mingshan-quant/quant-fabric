@@ -266,6 +266,18 @@ class HealthyRefreshBindings(unittest.TestCase):
             result=source.healthy_refresh_precheck(b,{'new_container_id':'new', 'new_config_sha256':'b'*64})
             self.assertEqual(result['commission_read'],scope)
             self.assertEqual(result['pairs'],['ETH/USDT:USDT','SOL/USDT:USDT'])
+            self.assertIs(result['candidate_fee_stage'],False)
+            # The flag comes from the exact Host-pinned config, not from the
+            # coordinator's claimed candidate or a mutable outer dictionary.
+            staged=json.dumps(dict(json.loads(forward),candidate_fee_stage=True)).encode()
+            (config/'forward_prepare.json').write_bytes(staged)
+            cfg['forward_prepare'].update(bytes=len(staged),sha256=self.m.sha(staged))
+            (folder/'RESIDENT_FIXED.json').write_text(json.dumps(cfg))
+            dep,probe=existing.H.configuration_probe(cfg)
+            pin={k:dep[k]for k in('bytes','sha256')}
+            probe=probe.replace(repr(pin),repr({'bytes':len(basis),'sha256':self.m.sha(basis)}),1)
+            result=source.healthy_refresh_precheck(b,{'new_container_id':'new','new_config_sha256':'b'*64})
+            self.assertIs(result['candidate_fee_stage'],True)
             entry.reset_mock();(config/'forward_prepare.json').write_bytes(b'changed')
             with self.assertRaisesRegex(RuntimeError,'ORIGINAL_HOST_PROBE_REJECTED:REJECTED'):
                 source.healthy_refresh_precheck(b,{'new_container_id':'new','new_config_sha256':'b'*64})
