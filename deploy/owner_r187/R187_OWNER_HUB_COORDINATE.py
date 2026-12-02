@@ -9,7 +9,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = '6624baa30e357bc8dfb1a185174dda43acb414b56f1ed4e9096d8f187173851e'
+OPERATOR_SHA256 = '49d56f2c967b89af33bfd6457da47f036bc8136868a417764cd471b78804c884'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.

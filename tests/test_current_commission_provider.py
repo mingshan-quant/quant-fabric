@@ -108,6 +108,38 @@ class CurrentCommission(unittest.TestCase):
         self.assertEqual(self.provider.publish(third),'WAIT_PROVIDER_CONFIGURATION_CHANGED')
         self.assertEqual((self.root/'live_sources/COMMISSION_CURRENT.json').read_bytes(),first['raw'])
 
+    def test_candidate_has_separate_carrier_lock_and_compare_and_swap(self):
+        import fcntl
+        old=self.provider.capture(self.record)
+        self.assertEqual(self.provider.publish(old),'RECEIVED')
+        policy=dict(self.policy,reader_source_commit='f'*40)
+        candidate=CommissionProvider(self.root,policy,reader_factory=self.provider.reader_factory,
+                                     clock=self.provider.clock,candidate=True)
+        first=candidate.capture(self.record)
+        stale=candidate.capture(self.record)
+        source=self.root/'live_sources/COMMISSION_CURRENT.json'
+        state=self.root/'live_sources/COMMISSION_STATE.json'
+        before_state=state.read_bytes()
+        with self.assertRaisesRegex(ReadError,'commission_source_capture_binding'):
+            candidate.publish(old)
+        altered=copy.deepcopy(first)
+        altered['raw']=old['raw']
+        with self.assertRaisesRegex(ReadError,'commission_source_capture_binding'):
+            candidate.publish(altered)
+        with (self.root/'live_sources/COMMISSION_CURRENT.lock').open('rb') as lock:
+            fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+            self.assertEqual(candidate.publish(first),'RECEIVED')
+        self.assertEqual(source.read_bytes(),old['raw'])
+        self.assertEqual(state.read_bytes(),before_state)
+        self.assertEqual((self.root/'live_sources/COMMISSION_CANDIDATE.json').read_bytes(),first['raw'])
+        self.assertEqual(candidate.publish(stale),'WAIT_CURRENT_SOURCE_CHANGED')
+        self.now+=timedelta(seconds=1)
+        refreshed=self.provider.capture(self.record)
+        self.assertEqual(self.provider.publish(refreshed),'RECEIVED')
+        self.assertEqual((self.root/'live_sources/COMMISSION_CANDIDATE.json').read_bytes(),first['raw'])
+        with self.assertRaisesRegex(ReadError,'commission_source_candidate_flag'):
+            CommissionProvider(self.root,policy,candidate='true')
+
     def test_invalid_scope_or_missing_explicit_age_never_loads_credentials(self):
         bad=copy.deepcopy(self.policy);bad.pop('max_age_seconds')
         with self.assertRaisesRegex(ReadError,'commission_source_policy'):commission_policy(bad)

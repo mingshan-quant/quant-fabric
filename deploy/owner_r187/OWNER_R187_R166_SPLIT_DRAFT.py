@@ -217,19 +217,22 @@ def fee_read_code(value):
     return 'UNCLASSIFIED'
 
 
-def current_execution_commission(p, *, publish=False, refresh=False):
+def current_execution_commission(p, *, publish=False, refresh=False, candidate=False):
     """Use the verified release's reader before any new Child/trade DB exists.
 
     Precheck captures only. Only the existing Owner continuation publishes;
     no signed package, gate, permit or financial record is changed here.
     """
+    need(type(candidate) is bool, 'CURRENT_FEE_CANDIDATE_FLAG')
     if 'commission_source' not in p['m']:return None
     policy=p['D']['commission_source']
-    provider=p.get('_current_fee_provider')
+    provider_key='_candidate_fee_provider' if candidate else '_current_fee_provider'
+    capture_key='_candidate_fee_capture' if candidate else '_current_fee_capture'
+    provider=p.get(provider_key)
     if provider is None:
-        provider=p['D']['CommissionProvider'](p['consumer'].directory,policy)
-        p['_current_fee_provider']=provider
-    captured=p.get('_current_fee_capture')
+        provider=p['D']['CommissionProvider'](p['consumer'].directory,policy,**({'candidate':True} if candidate else {}))
+        p[provider_key]=provider
+    captured=p.get(capture_key)
     required=set(p['m'].get('required_execution_commission_pairs') or ())
     registered=bool(p['m'].get('expected_probe_plan_sha256') and required)
     # bind_current_predecessor supplies this verified in-memory preview. Freeze
@@ -256,7 +259,7 @@ def current_execution_commission(p, *, publish=False, refresh=False):
         # Complete fresh capture through the same bound reader. Never merge two
         # packets or inherit the first read's clock / cache compare-and-swap pin.
         captured=provider.capture(p['oldrec'])
-    p['_current_fee_capture']=captured
+    p[capture_key]=captured
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',

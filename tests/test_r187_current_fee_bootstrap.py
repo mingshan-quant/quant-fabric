@@ -125,6 +125,25 @@ class OriginalFeeBootstrap(unittest.TestCase):
         self.assertFalse((self.f.root/'live_sources').exists())
         self.assertFalse(list(self.f.root.rglob('*.sqlite*')))
 
+    def test_staged_candidate_capture_does_not_reuse_or_replace_active_carrier(self):
+        from executor.live_account_v1 import CommissionProvider
+        old=self.f.provider.capture(self.f.record)
+        self.assertEqual(self.f.provider.publish(old),'RECEIVED')
+        candidate_policy=dict(self.f.policy,reader_source_commit='f'*40)
+        self.p['m']['commission_source']=candidate_policy
+        self.p['D']['commission_source']=candidate_policy
+        self.p['D']['CommissionProvider']=lambda directory,policy,**kw:CommissionProvider(
+            directory,policy,reader_factory=self.f.provider.reader_factory,clock=self.f.provider.clock,**kw)
+        result=self.o.current_execution_commission(self.p,publish=True,candidate=True)
+        self.assertTrue(result['cache_published'])
+        self.assertEqual(result['reader_source_commit'],'f'*40)
+        self.assertEqual((self.f.root/'live_sources/COMMISSION_CURRENT.json').read_bytes(),old['raw'])
+        candidate=(self.f.root/'live_sources/COMMISSION_CANDIDATE.json').read_bytes()
+        self.assertEqual(hashlib.sha256(candidate).hexdigest(),result['sha256'])
+        self.assertEqual(json.loads(candidate)['reader_source_commit'],'f'*40)
+        self.assertIn('_candidate_fee_capture',self.p)
+        self.assertNotIn('_current_fee_capture',self.p)
+
     def test_existing_owner_publish_reuses_same_raw_time_without_requery(self):
         before=self.o.current_execution_commission(self.p)
         self.f.now+=timedelta(seconds=30)
