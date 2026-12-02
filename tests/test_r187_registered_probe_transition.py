@@ -130,7 +130,7 @@ class RegisteredRuleTransition(unittest.TestCase):
             observe()
             calls.append('apply')
             return {'run_id':'new'}
-        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply))
+        g=dict(prepare=Mock(),apply_prepared=Mock(side_effect=apply),DEVELOPMENT_STARTUP_RESERVE_SECONDS=360)
         with patch.object(self.hub,'observing_predecessor',return_value={'child':'original'}), \
                 patch.object(self.hub,'exact_receipt',side_effect=lambda *args,**kwargs:calls.append('receipt')), \
                 patch.object(self.hub,'prepare_exact',side_effect=lambda *args,**kwargs:(calls.append('prepare exact') or {})), \

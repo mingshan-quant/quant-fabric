@@ -9,7 +9,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = '5a0880031074f0f54e2e58e90c00fb63d555c22e8576e3aae9ec8ce7898b6562'
+OPERATOR_SHA256 = '7fa8ec37be78267677b87ab662398b123c6ea4cd103f3c6501f2253577d43240'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 # Leave time to resolve the original receipt before its signing quote expires.
@@ -1368,7 +1368,7 @@ def adopt_received_development(g,p0):
     def same_observer():
         need(observing_predecessor(g,p0)==original,'ORIGINAL_OBSERVATION_WRITER_CHANGED_INSPECT')
     same_observer()
-    through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120)
+    through=datetime.now(timezone.utc)+timedelta(seconds=120+30+120+g['DEVELOPMENT_STARTUP_RESERVE_SECONDS'])
     need(prepared['consumer'].check_live_selection(packet['digest'],now=through,
          predecessor=p0['m']['old_package_sha256'])==prepared['selection']['live_entry_admission_sha256'],
          'LIVE_ENTRY_ADMISSION_CHANGED')

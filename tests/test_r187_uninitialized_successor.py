@@ -300,6 +300,29 @@ class FailedSelectionCommit(unittest.TestCase):
 
     def commit(self):self.o.commit_selection(self.p,self.absent,self.absent,{'state':'READONLY_VENUE_PROOF'})
 
+    def test_development_late_after_sql_checks_rolls_back_before_selection_intent(self):
+        from datetime import datetime, timedelta
+        from executor.execution_environment import entry_deadline
+
+        before=self.state()
+        previous_selection=self.o.SELECTION.read_bytes()
+        with self.consumer.connect() as c:
+            raw=c.execute('SELECT record FROM runs WHERE digest=?',
+                          (self.m['package_sha256'],)).fetchone()[0]
+        self.p['newrec']=json.loads(raw)
+        intent=Mock()
+        late=entry_deadline(self.p['newrec'])-timedelta(seconds=1)
+        with patch.object(self.o,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=late
+            with self.assertRaisesRegex(RuntimeError,'DEVELOPMENT_STARTUP_WINDOW_EXHAUSTED'):
+                self.o.commit_selection(self.p,self.absent,self.absent,{'state':'READONLY_FIXTURE'},
+                                        development_intent=intent)
+        intent.assert_not_called()
+        self.assertEqual(self.state(),before)
+        self.assertEqual(self.o.SELECTION.read_bytes(),previous_selection)
+        self.assertEqual((self.work/'CUTOVER_IN_PROGRESS').read_bytes(),b'original start fence')
+        self.assertNotIn('SQL_COMMITTED',dict(self.events))
+
     def test_real_sql_commit_changes_only_failed_status_and_preserves_absence(self):
         before=self.state();self.commit();after=self.state()
         expected=[tuple('STOPPED'if i==2 and row[0]==self.m['old_package_sha256']else v

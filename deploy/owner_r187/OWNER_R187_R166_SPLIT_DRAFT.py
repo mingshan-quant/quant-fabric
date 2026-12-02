@@ -1025,20 +1025,19 @@ def wait_gate_pause(p,start):
     raise RuntimeError('GUARD_PAUSE_UNCONFIRMED_INSPECT')
 
 
-def commit_selection(p,old_db,old_signals,venue,*,admission_through=None):
+def commit_selection(p,old_db,old_signals,venue,*,development_intent=None):
     """Durable intent precedes SQL; CONFIG is the final fixed configuration.
     Caller already armed the persistent service-start fence and owns both
     original selection/single-bot locks. No window check can split this protocol.
     """
     m=p['m'];preimages_equal(p,fenced=True)
     intent=dict(p['selection'],phase='SELECTION_COMMIT_INTENT')
-    publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
+    if development_intent is None:
+        publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
-        if admission_through is not None:
-            admission_through=max(admission_through,datetime.now(timezone.utc))
-        need(p['consumer'].check_live_selection(m['package_sha256'],now=admission_through,
+        need(p['consumer'].check_live_selection(m['package_sha256'],
              predecessor=m['old_package_sha256'],connection=c)
              ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
@@ -1053,6 +1052,14 @@ def commit_selection(p,old_db,old_signals,venue,*,admission_through=None):
             (m['old_package_sha256'],m['old_run_id'],predecessor_status(m),p['oldrow'][3])).rowcount==1,'OLD_STATUS_CAS_FAILED')
         need(all_facts(c,m,after=True)==facts,'UNAUTHORIZED_CONSUMER_FACT_CHANGE')
         need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
+        if development_intent is not None:
+            from executor.execution_environment import entry_deadline
+            through=datetime.now(timezone.utc)+timedelta(seconds=DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+            # Until the original SELECTION intent, this transaction can roll
+            # back and the original writer can be restored against its preimages.
+            need(through<entry_deadline(p['newrec']),'DEVELOPMENT_STARTUP_WINDOW_EXHAUSTED')
+            development_intent()
+            publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
     event(p['work'],'SQL_COMMITTED',{'scope_body_sha256':sha(blob(body)),
         'only_two_authorized_cells_changed':m['new_policy_hash']!=m['old_policy_hash'],
         'authorized_changed_cells':2 if m['new_policy_hash']!=m['old_policy_hash']else 1})
@@ -1214,10 +1221,15 @@ def apply_prepared(p, *, active=None, observe=None):
                 if active is None:
                     rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
                 preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
-                admission_through=candidate_current(DEVELOPMENT_STARTUP_RESERVE_SECONDS)
-                # Any attempted selection intent is inspect-only on failure,
-                # even if its rename or SQL outcome did not return.
-                commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue,admission_through=admission_through)
+                def mark_intent():
+                    nonlocal commit_intent_sent
+                    commit_intent_sent=True
+                if active is None:
+                    mark_intent()
+                    commit_selection(p,old_db,old_signals,venue)
+                else:
+                    candidate_current(DEVELOPMENT_STARTUP_RESERVE_SECONDS)
+                    commit_selection(p,old_db,old_signals,venue,development_intent=mark_intent)
                 release_start_fence(p)
             fcntl.flock(transition_fd,fcntl.LOCK_UN)
             command(['/usr/bin/systemctl','start',PARENT],120)
