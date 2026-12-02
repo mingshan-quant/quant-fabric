@@ -34,6 +34,8 @@ from tests import test_multicoin_official_ft10 as sdk
 class HeldEntry(unittest.TestCase):
     def setUp(self):
         f=self.f=sdk.OfficialMultiCoin('test_eth_open_then_sol_and_no_duplicate_stack_or_overspend')
+        self.assertIn(sdk.freqtrade.__version__, ('2026.10', '2026.11'))
+        f.engine_version = sdk.freqtrade.__version__
         f.setUp()
         f.now = f.now.replace(hour=1, minute=0, second=0)
         f.signal_at = f.now
