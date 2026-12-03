@@ -55,3 +55,11 @@ python docs/research_evidence/20261203_gpt_r57_goal_funnel/external_mechanism_pr
 
 Main2326/2327/2328/2329和Claude原评论保在`source_comments.json`。节点原账本席未直读；只保Main原帖中的路径、哈希与原观察时点，不拿转述冒节点亲验。没有修改平台/goal，没有删除原账、失败记录或现役策略。没有把试验通过、合入或留言当成装机采用。
 
+
+## 18:42增量与可移植复跑
+
+PR #1063于12/03 18:35 JST开出，代码提交704abb60只改两处生产文件和一个测试。`funnel_capacity_delivery.md`与`capacity_review_v3.md`分别保施工/非施工范围，源码25项与独立22项通过；RAM仍保守，未声称现场改善。被推翻v1的差额补丁、CPU/RAM原输出和审查保留。
+
+`goal_funnel_probe.py --source-root /path/to/checkout`可复跑当前BY出口真门；`capacity_review_replay.py --source-root /path/to/PR1063/checkout`可复跑22项独立检查。两者校验源身份、合成输入/夹具范围均明示。两份冻结原测试按原字节存为`.py.txt`并在pins注明archive_path，避免当新测试收集；原路径和Git blob仍保留。
+
+Main2330更新18:05滚动粗筛257758、细筛196；18:28原观察器#1060/#1061已实际加载，原写者仍管3仓，3份候选仍PREPARED。18:36互督回证已复跑归因反例并采用三项工程判断，未改明山/goal；原Root/Worker/最后发单仍待贯通。原帖全文在`latest_main_receipts.json`，这些是Main现场原帖，不冒本席直接读节点。

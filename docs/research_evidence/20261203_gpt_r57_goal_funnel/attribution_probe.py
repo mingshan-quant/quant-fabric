@@ -33,7 +33,7 @@ def git_blob(raw):
 def checked_source():
     pins = json.loads(PINS.read_text())
     for pin in pins:
-        raw = (SOURCE / pin["path"]).read_bytes()
+        raw = (SOURCE / pin.get("archive_path", pin["path"])).read_bytes()
         if git_blob(raw) != pin["expected_git_blob_sha"]:
             raise AssertionError("source_git_blob_mismatch:" + pin["path"])
         if hashlib.sha256(raw).hexdigest() != pin["sha256"]:

@@ -125,7 +125,8 @@
     "ref": "58f0998ba4594731c9d840a39555badee8ec766a",
     "sha256": "75ca656a77aa8a3c90fe237aab81220986afe436ad124a488bad6da963784e63",
     "bytes": 50959,
-    "git_blob_verified": true
+    "git_blob_verified": true,
+    "archive_path": "tests/test_r55_feedback_delivery.py.txt"
   },
   {
     "path": "tests/test_registered_rule_position_policy.py",
@@ -133,7 +134,8 @@
     "ref": "58f0998ba4594731c9d840a39555badee8ec766a",
     "sha256": "add4980c70b20e335792c179da9d61b29643553139c36fa2cd102bdaf1213840",
     "bytes": 35230,
-    "git_blob_verified": true
+    "git_blob_verified": true,
+    "archive_path": "tests/test_registered_rule_position_policy.py.txt"
   },
   {
     "path": "target_delta_prototype.py",
