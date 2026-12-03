@@ -6,9 +6,10 @@ from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 import base64
-import importlib
+import importlib.util
 import json
 import sqlite3
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -38,27 +39,44 @@ def select(database, writer_run, target, *, now):
             raise ValueError('writer_scope_changed')
         if target['expires_at'] <= now:
             return 'EXPIRED', state
+        prior = state['target']
+        if (prior is not None and target['revision'] > prior['revision']
+                and target['as_of'] < prior['as_of']):
+            return 'OUT_OF_ORDER_AS_OF', state
         status, selected = ownership.adopt(state, target, now=now)
         if status == 'ACCEPTED':
             db.execute('UPDATE rule_selection SET state=? WHERE writer_run=?',
                        (json.dumps(selected), writer_run))
         return status, selected
 
+def pinned(path, expected):
+    raw = path.read_bytes()
+    if sha256(raw).hexdigest() != expected:
+        raise ValueError(f'fixture_hash_mismatch: {path.name}')
+    return raw
+
+
+if not __debug__:
+    raise RuntimeError('replay requires Python assertions enabled')
+
 parser = ArgumentParser(description=__doc__)
 parser.add_argument('originals', type=Path, help='read-only Hub signature and admission export')
 parser.add_argument('held_fixture', type=Path, help='sanitized R2327 held-position fixture directory')
 parser.add_argument('ownership_source', type=Path, help='held_rule_adoption.py from frozen PR #1056 head')
+parser.add_argument('--resume-state', type=Path, help='reopen only the isolated selection database')
 args = parser.parse_args()
 ownership_sha = 'bdb636859a9cc40537b6a9224318f9ffd9bf7aeb20f9939ec3c8425b0af13cbd'
 spec = importlib.util.spec_from_file_location('frozen_held_rule_adoption', args.ownership_source)
 ownership = importlib.util.module_from_spec(spec)
-raw_ownership = args.ownership_source.read_bytes()
-assert sha256(raw_ownership).hexdigest() == ownership_sha
+raw_ownership = pinned(args.ownership_source, ownership_sha)
 exec(compile(raw_ownership, str(args.ownership_source), 'exec'), vars(ownership))
 bundle_path = args.originals
-bundle = json.loads(bundle_path.read_bytes())
-positions = json.loads((args.held_fixture / 'inputs.json').read_bytes())
-sdk = json.loads((args.held_fixture / 'export.json').read_bytes())['sdk_sha256']
+bundle_sha = '3507d9b7e2d5b18b328a7aee3a3405454846ea02aba0b590dbff7c6509ffe68b'
+bundle = json.loads(pinned(bundle_path, bundle_sha))
+held_pin = 'e5f5b40f9064036f5da0838dcb1d541210b00116c4419127ca68557af0fe7806'
+positions = json.loads(pinned(args.held_fixture / 'inputs.json', held_pin))
+sdk = json.loads(pinned(args.held_fixture / 'export.json',
+    'f84cb9eb85995e58001b925ff5be0eb5399974221083585285ee70d504931df9'))['sdk_sha256']
 for module, name in (
     ('freqtrade.freqtradebot', 'freqtradebot.py'),
     ('freqtrade.strategy.interface', 'strategy/interface.py'),
@@ -69,12 +87,17 @@ assert freqtrade.__version__ == '2026.11'
 assert bundle['writes'] == 0
 a, b = (bundle['rules'][prefix] for prefix in ('49a1aa26', '5143f12b'))
 now = datetime.fromisoformat(bundle['at'])
+# This fingerprint comes from the Hub Intake registry read, independent of
+# the signed strategy code. A matching key inside two JSON rows is insufficient.
+producer_key_sha = '8b46835a83326833b60c823c45de4ae98dfc9b1acb751cf8189111208256333d'
 assert a['public_key'] == b['public_key']
+assert sha256(bytes.fromhex(a['public_key'])).hexdigest() == producer_key_sha
+assert b['package'] == '5143f12beefef1c71f8b73075b121dffc18f5226b33022e7db807c8cadfbbf1a'
 assert a['manifest']['producer_id'] == b['manifest']['producer_id'] == 'research-01'
 assert a['run'] == positions['binding']['run_id']
 assert a['package'] == positions['binding']['package_sha256']
 assert a['state'] == 'RUNNING' and b['state'] == 'PREPARED'
-assert len(b['prepared_proof']) == 64
+assert b['prepared_proof'] == '12c2e66178057a86a0b4f77ca9e06e460284ce6dc2337f5cd6e2a265b8ee164e'
 assert a['class_name'] != b['class_name'] and len(a['pairs']) == 30 and a['pairs'] == b['pairs']
 pairs = a['pairs']
 assert len({trade['pair'] for trade in positions['trades']}) == 3
@@ -89,12 +112,18 @@ def verify_source(item, at, *, files=None):
         files = {name: base64.b64decode(raw, validate=True)
                  for name, raw in item['original_files'].items()}
     validate_contents(manifest, files)
-    assert json.loads(files['config_fragment.json'])['pairs'] == pairs
+    assert item['class_name'] == manifest['strategy_class']
+    signed_config = json.loads(files['config_fragment.json'])
+    assert signed_config['pairs'] == pairs and signed_config['timeframe'] == '1h'
+    assert signed_config['trading_mode'] == 'futures'
+    assert json.loads(files['params.json']) == {}
     assert sha256(files['strategy.py']).hexdigest() == manifest['files']['strategy.py']['sha256']
     return files
 
 
-with tarfile.open(args.held_fixture / 'public_candles.tar') as candles:
+candles_path = args.held_fixture / 'public_candles.tar'
+pinned(candles_path, 'c5ab7953aa4f98d3a4bca3e314ba936f2bd20410adfbc3cb84afc3cf77d89d4f')
+with tarfile.open(candles_path) as candles:
     frames = {}
     for pair in pairs:
         member = 'futures/' + pair.replace('/', '_').replace(':', '_') + '-1h-futures.json'
@@ -117,27 +146,63 @@ with tempfile.TemporaryDirectory() as scratch:
         }
         strategy = StrategyResolver.load_strategy(config)
         assert Path(strategy.__file__).read_bytes() == file.read_bytes()
+        assert type(strategy).__name__ == item['manifest']['strategy_class'] and strategy.timeframe == '1h'
         strategy.dp = SimpleNamespace(get_pair_dataframe=lambda pair, **kwargs: frames[pair].copy())
         strategy.bot_start()
         return strategy
 
     old = load_original(a)
+    def original_trades():
+        held = []
+        for trade in positions['trades']:
+            # The export removes venue IDs and tags. Use surrogate IDs only
+            # for ownership replay; they cannot serve as evidence of venue orders.
+            birth = [f"fixture-entry-{trade['id']}"]
+            held.append(dict(trade, run_id=a['run'], package_sha256=a['package'], is_open=True,
+                             is_short=bool(trade['is_short']), timeframe=old.timeframe,
+                             enter_tag=None, birth_entry_order_ids=birth, entry_order_ids=birth))
+        return held
+
+    held = original_trades()
+    if args.resume_state:
+        with closing(sqlite3.connect(args.resume_state.as_uri() + '?mode=ro', uri=True)) as db:
+            [(writer, saved)] = db.execute('SELECT writer_run, state FROM rule_selection')
+        assert writer == a['run']
+        # The loaded original is verified at its protected receipt clock for exits.
+        # Both entry packages are expired at this independent process's replay clock.
+        state = json.loads(saved)
+        view = ownership.execution_view(state, held, now=utc(b['manifest']['expires_at']).timestamp())
+        assert state['target']['revision'] == 2 and not view['entries']
+        assert len(view['exits']) == 3
+        for route, trade in zip(view['exits'], held, strict=True):
+            def original_exit(rule, original):
+                assert original is trade and rule['rule_id'] == a['package']
+                pair = original['pair']
+                meta = {'pair': pair}
+                frame = old.advise_indicators(frames[pair].copy(), meta)
+                return old.advise_exit(old.advise_entry(frame, meta), meta)
+
+            assert not ownership.dispatch_exit(route, trade, original_exit=original_exit).empty
+        print(json.dumps({'revision': state['target']['revision'], 'original_exit_callbacks': len(view['exits'])}))
+        sys.exit()
+
     new = load_original(b)
 
     def calculate(strategy):
         result = {}
         for pair, frame in frames.items():
             metadata = {'pair': pair}
-            analyzed = strategy.populate_indicators(frame.copy(), metadata)
-            entries = strategy.populate_entry_trend(analyzed, metadata)
-            result[pair] = strategy.populate_exit_trend(entries, metadata)
+            analyzed = strategy.advise_indicators(frame.copy(), metadata)
+            entries = strategy.advise_entry(analyzed, metadata)
+            result[pair] = strategy.advise_exit(entries, metadata)
         return result
 
     old_rows, new_rows = calculate(old), calculate(new)
     decisions = ('enter_long', 'enter_short', 'exit_long', 'exit_short')
-    compared = sum(len(frame) for frame in old_rows.values())
-    conflicts = {column: sum(int(old_rows[pair][column].fillna(0).ne(
-        new_rows[pair][column].fillna(0)).sum()) for pair in pairs) for column in decisions}
+    warmup = max(old.startup_candle_count, new.startup_candle_count)
+    compared = sum(len(frame) - warmup for frame in old_rows.values())
+    conflicts = {column: sum(int(old_rows[pair][column].iloc[warmup:].fillna(0).ne(
+        new_rows[pair][column].iloc[warmup:].fillna(0)).sum()) for pair in pairs) for column in decisions}
     assert all(count > 0 for count in conflicts.values()), conflicts
 
     # The original package identity remains the writer in the isolated checkpoint.
@@ -166,18 +231,9 @@ with tempfile.TemporaryDirectory() as scratch:
 
     selection = home / 'rule-selection.sqlite'
     original_rule = prior['rules'][0]['rule']
-    original_binding = sha256((args.held_fixture / 'inputs.json').read_bytes()).hexdigest()
     state = ownership.new_state(a['run'])
-    held = []
-    for trade in positions['trades']:
-        # The source fixture strips venue IDs and tags. Exercise immutable
-        # ownership with surrogate fixture identifiers, not production IDs.
-        birth = [f"fixture-entry-{trade['id']}"]
-        original = dict(trade, run_id=a['run'], package_sha256=a['package'], is_open=True,
-                        is_short=bool(trade['is_short']), timeframe=old.timeframe,
-                        enter_tag=None, birth_entry_order_ids=birth, entry_order_ids=birth)
-        state = ownership.bind_original_trade(state, original, original_rule, original_binding_sha256=original_binding)
-        held.append(original)
+    for original in held:
+        state = ownership.bind_original_trade(state, original, original_rule, original_binding_sha256=held_pin)
     with sqlite3.connect(selection) as db:
         db.execute('CREATE TABLE rule_selection (writer_run TEXT PRIMARY KEY, state TEXT NOT NULL)')
         db.execute('INSERT INTO rule_selection VALUES (?, ?)', (a['run'], json.dumps(state)))
@@ -195,6 +251,22 @@ with tempfile.TemporaryDirectory() as scratch:
                                   make_target(b, new, 3, as_of=now + timedelta(seconds=3)),
                                   now=now.timestamp())
     expiry, expiry_state = select(selection, writer, expired, now=now.timestamp())
+    conflict, conflict_state = select(selection, writer, dict(incoming, quantities={pairs[0]: '0'}),
+                                      now=now.timestamp())
+    older_clock, older_clock_state = select(
+        selection, writer, make_target(b, new, 3, as_of=now - timedelta(seconds=3)), now=now.timestamp())
+    assert conflict == 'CONFLICT' and conflict_state == state
+    assert older_clock == 'OUT_OF_ORDER_AS_OF' and older_clock_state == state
+    for writer_key, target, expected in (
+        ('other-writer', incoming, 'original_writer_required'),
+        (writer, dict(incoming, scope='other-writer'), 'writer_scope_changed'),
+    ):
+        try:
+            select(selection, writer_key, target, now=now.timestamp())
+        except ValueError as error:
+            assert str(error) == expected
+        else:
+            raise AssertionError(expected)
     assert stale == 'STALE' and stale_state == state
     assert duplicate == 'DUPLICATE' and duplicate_state == state
     assert future == 'FUTURE' and future_state == state
@@ -213,11 +285,16 @@ with tempfile.TemporaryDirectory() as scratch:
         routed = ownership.dispatch_exit(route, trade, original_exit=original_exit)
         assert routed is old_rows[trade['pair']]
     assert len(view['data_requests']) == 30
-    assert all(x['startup_candles'] == old.startup_candle_count for x in view['data_requests'])
+    assert all(x['startup_candles'] == warmup for x in view['data_requests'])
     after_a_expiry = ownership.execution_view(state, held, now=utc(a['manifest']['expires_at']).timestamp())
     assert len(after_a_expiry['exits']) == 3 and len(after_a_expiry['entries']) == 1
     after_b_expiry = ownership.execution_view(state, held, now=utc(b['manifest']['expires_at']).timestamp())
     assert len(after_b_expiry['exits']) == 3 and not after_b_expiry['entries']
+    resumed = json.loads(subprocess.check_output([
+        sys.executable, '-B', __file__, str(args.originals), str(args.held_fixture),
+        str(args.ownership_source), '--resume-state', str(selection),
+    ], timeout=90))
+    assert resumed == {'revision': 2, 'original_exit_callbacks': 3}
 
     def expect_rejected(action):
         try:
@@ -235,23 +312,25 @@ with tempfile.TemporaryDirectory() as scratch:
     for trade in positions['trades']:
         pair = trade['pair']
         column = 'exit_short' if trade['is_short'] else 'exit_long'
-        old_exits_differ += int(old_rows[pair][column].fillna(0).ne(new_rows[pair][column].fillna(0)).sum())
+        old_exits_differ += int(old_rows[pair][column].iloc[warmup:].fillna(0).ne(new_rows[pair][column].iloc[warmup:].fillna(0)).sum())
     assert old_exits_differ > 0
 
 print(json.dumps({
     'originals_sha256': sha256(bundle_path.read_bytes()).hexdigest(),
-    'reader_commit': '58f0998ba4594731c9d840a39555badee8ec766a',
-    'prototype_commit': '7da7d038f8d1685e3843cc5e1961c4898997ee66',
+    'ownership_source_sha256': ownership_sha,
+    'producer_key_sha256': producer_key_sha,
+    'revision_and_scope_authority': 'ISOLATED_FIXTURE_ONLY',
     'engine': freqtrade.__version__, 'writer_run': writer, 'new_rule': b['package'],
-    'public_pair_candles': compared, 'field_differences_between_A_and_B': conflicts,
+    'public_pair_candles_after_warmup': compared, 'field_differences_between_A_and_B': conflicts,
     'differences_on_original_held_exit_side': old_exits_differ,
-    'old_hold_count': len(old_held), 'persisted_restart_revision': state['target']['revision'],
+    'old_hold_count': len(old_held), 'persisted_restart_revision': resumed['revision'],
     'original_exit_callbacks': len(view['exits']),
-    'out_of_order': stale, 'duplicate': duplicate, 'future': future, 'signed_expiry': package_expiry,
+    'out_of_order': stale, 'out_of_order_as_of': older_clock, 'conflicting_revision': conflict, 'duplicate': duplicate, 'future': future, 'signed_expiry': package_expiry,
     'tampered_content': tampered, 'expired_higher_projection': expiry,
     'expired_higher_changes_isolated_consumer_selection': expiry_state != state,
     'old_exit_routes_after_both_expire': len(after_b_expiry['exits']),
     'new_eligible_pair_routes': len(view['entries'][0]['pairs']),
     'full_universe_data_requests': len(view['data_requests']),
-    'venue_calls': 0, 'production_writes': 0, 'trade_execution': 'NOT_EXERCISED',
+    'separate_process_exit_callbacks_after_expiry': resumed['original_exit_callbacks'],
+    'trade_execution': 'NOT_EXERCISED',
 }, sort_keys=True))
