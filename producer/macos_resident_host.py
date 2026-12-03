@@ -117,6 +117,16 @@ def configuration_probe(c):
     and declared['filename']==filename and type(declared['bytes'])is int
     and 0<declared['bytes']<=32768 and type(declared['sha256'])is str and re.fullmatch('[0-9a-f]{64}',declared['sha256']),'fixed_'+key)
    expected[filename]={k:declared[k]for k in('bytes','sha256')}
+ retirement=c.get('live_retirement_request')
+ if 'live_retirement_request' in c:
+  need(signed_ft11(c) and type(retirement)is dict and set(retirement)=={'filename','bytes','sha256'}
+   and retirement['filename']=='live_retirement_request.json' and type(retirement['bytes'])is int
+   and 0<retirement['bytes']<=8192 and type(retirement['sha256'])is str
+   and re.fullmatch(r'[a-f0-9]{64}',retirement['sha256']),'fixed_live_retirement_request')
+  mount='/qf/runtime/config'
+  need(c['mount_contract'].get(mount)==[dependency['volume'],False]
+   and c['mount_subpaths'].get(mount)=='','fixed_live_retirement_config_mount')
+  expected[retirement['filename']]={k:retirement[k]for k in ('bytes','sha256')}
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
  if signed_ft11(c):
   need('forward_prepare.json' in expected,'fixed_ft11_forward_prepare')
@@ -134,6 +144,13 @@ def configuration_probe(c):
          "\n node_runtime_v1._local_source_contract(runtime)"
          "\n forward=json.loads((d/'forward_prepare.json').read_bytes())"
          "\n node_runtime_v1.native_signer_profile(runtime,forward=forward)\n")
+  if retirement is not None:
+   paper+=("\n import os"
+           "\n from producer import live_retirement_signer_v1 as retirement"
+           "\n info=d.stat()"
+           "\n ok=(info.st_uid==0 and not info.st_mode&0o022 and bool(os.statvfs(d).f_flag&os.ST_RDONLY))"
+           "\n if ok:"
+           "\n  retirement._check_payload(retirement._document(d/retirement.REQUEST_NAME,0))\n")
   probe=probe.replace(marker,paper+marker[1:],1)
  return dependency,probe
 
@@ -1326,7 +1343,8 @@ def run(pin):
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
    trial_volume=ft11_paper_volume(c,value)
   except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):return hold('container_or_Main_adoption_unknown')
-  dependency,probe=configuration_probe(c)
+  try:dependency,probe=configuration_probe(c)
+  except (ValueError,KeyError,TypeError):return hold('public_config_declaration_changed_no_key_read')
   name=c['container_name']+'-cfg-'+str(state.get('generation',0)+1)
   policy_mount=[]
   try:
