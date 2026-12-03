@@ -223,9 +223,9 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
         eligible_carry = {**inputs['initial_expired'], **inputs['expired']}
         direction = -1 if holding < 0 else 1
         before = {p:number(q) for p,q in active_before.items()}
-        active_backing = sum(max(ZERO, direction * qty) for qty in before.values())
+        active_backing = max(ZERO, direction * sum(before.values(), ZERO))
         # Aggregate fills do not assign old stock to an individual rule.
-        # Reserve existing same-side active claims before any expired carry.
+        # Reserve the existing active net on the held side before expired carry.
         collateral_stock = max(ZERO, abs(holding) - active_backing - sum(abs(number(q)) for q in carry.values()))
         for package, quantity in sorted(eligible_carry.items()):
             position = number(quantity) * direction

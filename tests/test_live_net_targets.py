@@ -176,6 +176,21 @@ class LiveNetTargets(unittest.TestCase):
                 row, _ = self.expiry_row(target, held, entered='5', preceding=stored)
                 self.assertEqual((row['state'],row['target_quantity'],row['residual_quantity']), ('CLOSE','0','-'+held))
 
+    def test_active_offset_pair_does_not_reserve_gross_stock_against_expired_exit(self):
+        other = 'f' * 64
+        published = revision(1, [A,B,other])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=2))
+        active = apply_rule_decision(published, receipt(published, NOW, [signal(),signal('long'),signal('short')]),
+                                     {B:{PAIR:'0.004'},other:{PAIR:'0.004'}}, None, now=NOW)
+        later = NOW+timedelta(minutes=1)
+        with_a = apply_rule_decision(published, receipt(published, later, [signal('long'),signal(),signal()]),
+                                     {A:{PAIR:'0.006'}}, active, now=later)
+        later += timedelta(minutes=1)
+        exit_a = receipt(published, later, {A:signal(exit_long=True),B:signal(),other:signal()}, exit_only={A})
+        target = apply_rule_decision(published, exit_a, {}, with_a, now=later, exit_only_packages=[A])
+        row, _ = self.expiry_row(target, '0.006')
+        self.assertEqual((row['state'],row['target_quantity'],row['residual_quantity']), ('CLOSE','0','-0.006'))
+
     def test_partial_new_trade_does_not_restore_stock_reduced_by_original_protection(self):
         published = revision(1, [A,B])
         published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
