@@ -37,6 +37,25 @@ def signal(entry=None, *, exit_long=False, exit_short=False):
 
 
 class LiveNetTargets(unittest.TestCase):
+    def test_entry_expiry_preserves_the_held_sleeve_until_revision_removes_it(self):
+        published = revision(1, [A])
+        published['rules'][0]['expires_at'] = stamp(NOW + timedelta(seconds=60))
+        entry = receipt(published, NOW, [signal('long')])
+        first = apply_rule_decision(published, entry, {A: {PAIR: '0.006'}}, None, now=NOW)
+        later = NOW + timedelta(hours=1)
+        expired = receipt(published, later, [])
+        held = apply_rule_decision(published, expired, {}, first, now=later)
+        self.assertEqual(held['targets'], {PAIR: '0.006'})
+        self.assertEqual(held['retired_packages'], [])
+        flat = {'trades': [], 'orders': []}
+        venue = dict(modes_ok=True, quantities={}, open_orders=[])
+        delta = reconcile_rule_targets(held, flat, venue, target_trade_ids=set(), unknown_pairs=set())
+        self.assertEqual(delta[PAIR]['state'], 'WAIT_RULE_ENTRY_AUTHORITY')
+        published = revision(2, [])
+        removed = apply_rule_decision(published, receipt(published, later, []), {}, held, now=later)
+        self.assertEqual(removed['targets'], {PAIR: '0'})
+        self.assertEqual(removed['retired_packages'], [A])
+
     def test_signals_net_before_minimum_and_retirement_clears_only_its_sleeve(self):
         published = revision(1, [A, B])
         decision = receipt(published, NOW, [signal('long'), signal('short')])

@@ -44,6 +44,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
              and decision['decision_sha256'] == decision_pin
              and utc(revision['staged_at']) <= now and boundary <= now < utc(decision['valid_until']),
              'live_net_rule_decision_unbound')
+    published = {member['package_sha256'] for member in revision['rules']}
+    _require(len(published) == len(revision['rules']), 'live_net_rule_members_changed')
     members = [member for member in revision['rules']
                if utc(member['source_at']) <= now < utc(member['expires_at'])]
     packages = [member['package_sha256'] for member in members]
@@ -68,7 +70,10 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
         if previous['revision'] == revision['revision']:
             _require(previous['revision_sha256'] == pin, 'live_net_rule_revision_changed')
     prior_targets = previous['contributions'] if previous else {}
-    contributions = {}
+    # The rule lease limits new entries. Only an explicit removal from the
+    # published set retires that rule's existing target.
+    expired = {package: prior_targets[package] for package in (published - set(packages)) & prior_targets.keys()}
+    contributions = dict(expired)
     for member, rule in zip(members, decision['rules']):
         package = member['package_sha256']
         signals = rule['signals']
@@ -105,7 +110,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
     for symbol in _sum_targets(prior_targets):
         targets.setdefault(symbol, '0')
     body = dict(scope, contributions=contributions, targets=targets,
-                retired_packages=sorted(set(prior_targets) - set(packages)))
+                entry_expired_targets=_sum_targets(expired),
+                retired_packages=sorted(set(prior_targets) - published))
     return dict(body, targets_sha256=digest(body))
 
 
@@ -126,8 +132,9 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
         side = order['side']
         _require(side in ('BUY', 'SELL') and native['ft_order_side'] in (side.lower(), 'stoploss'),
                  'live_net_working_order_side')
-        remaining = number(order['origQty']) - number(order['executedQty'])
-        _require(remaining > 0, 'live_net_working_order_quantity')
+        amount, filled = number(order['origQty']), number(order['executedQty'])
+        _require(0 <= filled < amount, 'live_net_working_order_quantity')
+        remaining = amount - filled
         # Protection is managed by the original native path and acquires no
         # scheduled-target reservation in the net calculation.
         if native['ft_order_side'] != 'stoploss':
@@ -166,6 +173,9 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
                 state = 'ADD'
             else:
                 state = 'CLOSE' if effective == 0 else 'REDUCE'
+            expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
+            if state in ('OPEN', 'ADD') and expired * change > 0:
+                state = 'WAIT_RULE_ENTRY_AUTHORITY'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result

@@ -494,8 +494,9 @@ class LiveAccountRoot(NativeAccountRoot):
                 or snapshot['snapshot_sha256'] != control['snapshot_sha256']
                 or snapshot['snapshot_sha256'] != sha256(_json({'trades': snapshot['trades'], 'orders': snapshot['orders']}))):
             raise ContractError('live_net_original_account_basis_changed')
-        pin = self.published_rule_control(control).get('live_rule_revision_sha256')
-        if pin is None:
+        pin = control.get('live_rule_revision_sha256')
+        if (pin is None or self.published_rule_control(control).get('live_rule_revision_sha256') != pin
+                or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))):
             raise ContractError('live_net_rule_revision_unavailable')
         state = self.base / 'state'
         heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
@@ -525,9 +526,15 @@ class LiveAccountRoot(NativeAccountRoot):
         if not unknown <= set(self.record['pairs']):
             raise ContractError('live_net_unresolved_order_pair_unknown')
         run = self.record['run_id']
+        valid_until = min(utc(control['valid_until']), utc(decision['valid_until']),
+                          utc(source['observed_at']) + timedelta(seconds=20),
+                          utc(heartbeat['at']) + timedelta(seconds=20))
         with self.gate.tx() as connection:
             now = self.clock()
             check_entry_control(self.record, control, now=now)
+            protected = read_fixed(self.base / 'control' / 'entry_gate.json', self.owner, 50_000)
+            if protected != control or not max(utc(source['observed_at']), utc(heartbeat['at'])) <= now < valid_until:
+                raise ContractError('live_net_original_account_basis_changed')
             current = connection.execute('''SELECT p.revision_sha256,r.body
                 FROM live_rule_publications p JOIN live_rule_revisions r
                 ON r.scope=p.scope AND r.revision=p.revision AND r.revision_sha256=p.revision_sha256
@@ -556,7 +563,7 @@ class LiveAccountRoot(NativeAccountRoot):
                                     targets['targets_sha256'], encoded(targets)))
         basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
                  'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
-                 'boundary': decision['boundary'], 'valid_until': decision['valid_until'],
+                 'boundary': decision['boundary'], 'valid_until': stamp(valid_until),
                  'native_snapshot_sha256': snapshot['snapshot_sha256'], 'venue_source_sha256': source['source_sha256'],
                  'pairs': rows}
         return dict(basis, net_plan_sha256=digest(basis))

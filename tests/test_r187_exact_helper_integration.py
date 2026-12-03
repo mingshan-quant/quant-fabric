@@ -460,6 +460,30 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(uncertain['pairs'][other]['state'], 'UNKNOWN')
             self.assertEqual(uncertain['targets_sha256'], plan['targets_sha256'])
             self.assertNotEqual(uncertain['net_plan_sha256'], plan['net_plan_sha256'])
+
+            held_control = dict(control, live_retirement_hold=True)
+            guard.control.write_bytes(canonical(held_control))
+            with self.assertRaisesRegex(ContractError, 'rule_revision_unavailable'):
+                new_root.prepare_rule_net_targets(snapshot, held_control, loaded, sizes=sizes,
+                                                  target_trade_ids=set())
+
+            source_at = stamp(now - timedelta(seconds=19))
+            new_root.venue = dict(venue, observed_at=source_at)
+            expiring_control = dict(projection, live_venue=dict(projection['live_venue'], observed_at=source_at))
+            guard.control.write_bytes(canonical(expiring_control))
+            original_tx = new_root.gate.tx
+
+            @contextmanager
+            def delayed_tx():
+                nonlocal now
+                now += timedelta(seconds=2)
+                with original_tx() as db:
+                    yield db
+
+            with (patch.object(new_root.gate, 'tx', delayed_tx),
+                  self.assertRaisesRegex(ContractError, 'original_account_basis_changed')):
+                new_root.prepare_rule_net_targets(snapshot, expiring_control, loaded, sizes=sizes,
+                                                  target_trade_ids=set())
         with self.consumer.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (1,))
             self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?', (self.old,)).fetchone(), ('RUNNING',))
