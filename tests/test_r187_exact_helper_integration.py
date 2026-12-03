@@ -300,18 +300,56 @@ class ExactHelperIntegration(unittest.TestCase):
         transition = self.profile['support_sha256'][ordinary], profile['support_sha256'][ordinary]
         with self.assertRaisesRegex(ValueError, 'worker_unreviewed_ordinary'):
             P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
-        worker = self.standby / 'live-input-support' / ordinary
-        worker_source = worker.read_bytes()
+        policy = 'executor/position_policy.py'
+        manifest = self.standby / 'SOURCE_MANIFEST.json'
         with patch.object(P, 'REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION', transition):
-            worker.chmod(0o644)
-            worker.write_bytes(worker_source + b'# unapproved copied module\n')
-            with self.assertRaisesRegex(ValueError, 'worker_ordinary_source_mismatch'):
-                P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
-            worker.write_bytes(worker_source)
-            worker.chmod(0o444)
+            for path, error in (
+                (self.standby / 'live-input-support' / ordinary, 'worker_ordinary_source_mismatch'),
+                (self.standby / ordinary, 'worker_ordinary_source_mismatch'),
+                (self.standby / policy, 'parent_worker_policy_mismatch'),
+            ):
+                original = path.read_bytes()
+                with self.subTest(path=path):
+                    path.chmod(0o644)
+                    path.write_bytes(original + b'# unapproved copied module\n')
+                    with self.assertRaisesRegex(ValueError, error):
+                        P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+                    path.write_bytes(original)
+                    path.chmod(0o444)
+            manifest_raw = manifest.read_bytes()
+            for member in (ordinary, policy):
+                with self.subTest(manifest_member=member):
+                    altered = json.loads(manifest_raw)
+                    altered['files'][member] = '0' * 64
+                    manifest.write_bytes(canonical(altered))
+                    with self.assertRaisesRegex(ValueError, 'worker_profile_support_scope'):
+                        P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            manifest.write_bytes(manifest_raw)
             chosen, pin = P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            # The policy and ordinary transitions must still be separate.
+            profile_raw = alternate.read_bytes()
+            changed_policy = self.profile['support_sha256'][policy], '1' * 64
+            both = json.loads(profile_raw)
+            both['support_sha256'][policy] = changed_policy[1]
+            alternate.write_bytes(canonical(both))
+            meta = json.loads(manifest_raw)
+            meta['files'][policy] = changed_policy[1]
+            meta['live_prepare_profile_sha256'] = sha256(alternate.read_bytes())
+            manifest.write_bytes(canonical(meta))
+            with patch.object(P, 'REVIEWED_WORKER_POLICY_TRANSITION', changed_policy):
+                with self.assertRaisesRegex(ValueError, 'worker_profile_support_scope'):
+                    P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            alternate.write_bytes(profile_raw)
+            manifest.write_bytes(manifest_raw)
         self.assertEqual((chosen, pin), (alternate, sha256(alternate.read_bytes())))
         before = self.cfgpath.read_bytes()
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
+            resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
+                                   execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
+        self.assertTrue(resumed['resumed'])
+        self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
         self.install_receipt(self.digest, alternate)
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},

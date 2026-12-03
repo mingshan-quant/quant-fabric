@@ -101,15 +101,13 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
     updated = alternate.get('support_sha256')
     release_files = manifest.get('files')
     need(type(release_files) is type(baseline) is type(updated) is dict
-         and updated.keys() == baseline.keys() and policy in baseline,
+         and updated.keys() == baseline.keys() and policy in baseline
+         and updated[policy] == release_files.get(policy),
          'native_rotation_worker_profile_support_scope')
     changed = {name for name in updated if updated[name] != baseline[name]}
     if changed == {policy}:
         need((baseline[policy], updated[policy]) == REVIEWED_WORKER_POLICY_TRANSITION,
              'native_rotation_worker_unreviewed_policy')
-        need(updated[policy] == release_files.get(policy), 'native_rotation_worker_profile_support_scope')
-        parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
-        need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
     else:
         need(changed == {ordinary} and updated[ordinary] == release_files.get(ordinary),
              'native_rotation_worker_profile_support_scope')
@@ -118,6 +116,8 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
         for path in (runtime_release / ordinary, runtime_release / 'live-input-support' / ordinary):
             need(sha256(protected(path, owner=owner, maximum=100000)) == updated[ordinary],
                  'native_rotation_worker_ordinary_source_mismatch')
+    parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
+    need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
     return candidate, pin
 
 
