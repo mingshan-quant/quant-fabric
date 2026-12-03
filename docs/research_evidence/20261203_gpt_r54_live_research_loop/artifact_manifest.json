@@ -1,5 +1,6 @@
 {
   "frozen_main": "25b0892a8f83fc2995da01687f7d5190e7de3a33",
+  "publication_main": "c6f467f3db52e605e2b6016af286c44bfa34cc46",
   "scope": "GPT R54 evidence only; no production adoption or profitability qualification",
   "files": [
     {
@@ -151,6 +152,16 @@
       "path": "independent_review.md",
       "bytes": 4685,
       "sha256": "6091bdd5150a1c35331aa66abf431988acde4b2b19c58f792d2c3d2ccc2edfd8"
+    },
+    {
+      "path": "publication_addendum.json",
+      "bytes": 5608,
+      "sha256": "47975b2659ff40c6035486e312c09d0b153297e95071d9ef16bd66e6fbdfc339"
+    },
+    {
+      "path": "main_followup_addendum.md",
+      "bytes": 1234,
+      "sha256": "2ad545c71ace444e95fd8c08828422a90fa3a0fa91a88acfa171eb85254e89ce"
     }
   ]
 }
