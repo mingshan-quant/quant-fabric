@@ -461,6 +461,17 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(uncertain['targets_sha256'], plan['targets_sha256'])
             self.assertNotEqual(uncertain['net_plan_sha256'], plan['net_plan_sha256'])
 
+            with worker.tx() as db:
+                db.execute("UPDATE live_wire_v1 SET state='ADOPTED_NO_ORDER' WHERE client_id='qf-unreturned'")
+            with self.consumer.connect() as db:
+                db.execute('INSERT INTO account_gate_intents VALUES (?,?,?,?,?,?,?,?,?,?)',
+                           (root.gate.scope, 'existing', json.dumps({'pair': other}), 'UNKNOWN',
+                            'WAIT_ROOT_INDEPENDENT_NO_ORDER_RECONCILIATION', None, None,
+                            'qf-unreturned', 'original', 'previous-signal'))
+            root_unknown = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                             target_trade_ids=set())
+            self.assertEqual(root_unknown, uncertain)
+
             held_control = dict(control, live_retirement_hold=True)
             guard.control.write_bytes(canonical(held_control))
             with self.assertRaisesRegex(ContractError, 'rule_revision_unavailable'):

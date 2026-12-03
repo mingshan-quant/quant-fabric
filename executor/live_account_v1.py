@@ -544,6 +544,16 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_rule_revision_changed')
             if connection.execute('SELECT status FROM runs WHERE run_id=?', (run,)).fetchone() != ('RUNNING',):
                 raise ContractError('live_net_original_writer_changed')
+            native_working = {(order['ft_pair'], self.scoped_order_id(order['order_id'], order['ft_pair']))
+                              for order in snapshot['orders'] if order['ft_is_open']}
+            held = connection.execute('''SELECT json_extract(body,'$.pair'),state,order_id
+                FROM account_gate_intents WHERE scope=?
+                AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')''', (self.gate.scope,))
+            for symbol, status, order_id in held:
+                if type(symbol) is not str:
+                    raise ContractError('live_net_unresolved_order_pair_unknown')
+                if status != 'ORDER_KNOWN' or (symbol, order_id) not in native_working:
+                    unknown.add(symbol)
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_targets (
                 scope TEXT NOT NULL, run_id TEXT NOT NULL, boundary TEXT NOT NULL, revision INTEGER NOT NULL,
                 targets_sha256 TEXT NOT NULL, body TEXT NOT NULL,
