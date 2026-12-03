@@ -287,8 +287,12 @@ class Venue(unittest.TestCase):
             venue = dict(quantities={}, pair_notionals={}, open_orders=[], modes_ok=True,
                          equity='100', position_margin='0', available_balance='100',
                          observed_at=body['signal_at'], sources=[])
+            def snapshot(*, combined_account_modes):
+                self.assertIs(combined_account_modes, True)
+                return dict(venue)
+
             adapter.reader_factory = lambda *args, **kwargs: NS(
-                snapshot=lambda: dict(venue), permissions=lambda: {'read': True}, sources=[])
+                snapshot=snapshot, permissions=lambda: {'read': True}, sources=[])
             account = dict(day_start_equity='100', peak_equity='100', risk_day='2026-11-06',
                            day_halt=False, drawdown_halt=False)
             reserve = Mock(return_value={'state':'REJECTED', 'reason':'FIXTURE_NO_ORDER'})
@@ -402,6 +406,66 @@ class Venue(unittest.TestCase):
             r.read('/sapi/v1/asset/wallet/balance', {'needBalanceDetail': 'true'})
         with self.assertRaisesRegex(ReadError, 'endpoint'):
             r.read('/sapi/v1/asset/transfer')
+
+    def test_live_snapshot_combines_modes_and_retains_original_receipts(self):
+        from io import BytesIO
+        from urllib.parse import urlsplit
+
+        class Response(BytesIO):
+            status = 200
+
+        snapshots = {
+            '/fapi/v3/positionRisk': [{'symbol': 'ETHUSDT', 'positionAmt': '1',
+                                      'notional': '20', 'positionSide': 'BOTH'}],
+            '/fapi/v1/openOrders': [],
+            '/fapi/v1/symbolConfig': [{'symbol': 'ETHUSDT', 'leverage': 2,
+                                       'marginType': 'ISOLATED'}],
+            '/fapi/v3/account': {'totalMarginBalance': '100',
+                                 'totalPositionInitialMargin': '10', 'availableBalance': '90'},
+            '/fapi/v1/accountConfig': {'dualSidePosition': False, 'multiAssetsMargin': False},
+            '/fapi/v1/positionSide/dual': {'dualSidePosition': False},
+            '/fapi/v1/multiAssetsMargin': {'multiAssetsMargin': False},
+        }
+        calls = []
+
+        def respond(request, timeout):
+            path = urlsplit(request.full_url).path
+            calls.append(path)
+            self.assertEqual(request.get_method(), 'GET')
+            return Response(json.dumps(snapshots[path]).encode())
+
+        with patch('executor.live_venue_v1.load_protected',
+                   return_value={'key': 'TEST', 'secret': 'TEST'}):
+            reader = BinanceReads('/fixture', opener=NS(open=respond))
+        legacy = reader.snapshot()
+        self.assertEqual(calls[2:4], ['/fapi/v1/positionSide/dual', '/fapi/v1/multiAssetsMargin'])
+        self.assertEqual(len(calls), 6)
+        calls.clear()
+        combined = reader.snapshot(combined_account_modes=True)
+        self.assertEqual(calls, [
+            '/fapi/v3/positionRisk', '/fapi/v1/openOrders', '/fapi/v1/accountConfig',
+            '/fapi/v1/symbolConfig', '/fapi/v3/account',
+        ])
+        self.assertEqual([record['endpoint'] for record in combined['sources']], calls)
+        for field in ('modes_ok', 'positions', 'quantities', 'pair_notionals',
+                      'open_orders', 'equity', 'position_margin', 'available_balance'):
+            self.assertEqual(combined[field], legacy[field], field)
+        self.assertTrue(combined['modes_ok'])
+        for invalid in (
+            {'dualSidePosition': True, 'multiAssetsMargin': False},
+            {'dualSidePosition': False, 'multiAssetsMargin': True},
+            {'dualSidePosition': False},
+            {'dualSidePosition': 0, 'multiAssetsMargin': False},
+        ):
+            with self.subTest(account_config=invalid):
+                snapshots['/fapi/v1/accountConfig'] = invalid
+                calls.clear()
+                self.assertFalse(reader.snapshot(combined_account_modes=True)['modes_ok'])
+                self.assertNotIn('/fapi/v1/positionSide/dual', calls)
+                self.assertNotIn('/fapi/v1/multiAssetsMargin', calls)
+        snapshots['/fapi/v1/accountConfig'] = []
+        with self.assertRaisesRegex(ReadError, 'live_read_account_schema'):
+            reader.snapshot(combined_account_modes=True)
 
 
 class CommissionRead(unittest.TestCase):
