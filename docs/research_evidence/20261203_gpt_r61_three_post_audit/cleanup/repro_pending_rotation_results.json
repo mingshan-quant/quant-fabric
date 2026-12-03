@@ -1,0 +1,87 @@
+{
+  "frozen_commit": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "source_sha256_verified_before_import": {
+    "executor/native_test_rotation.py": "a2f3819233fafedd5f69ce80531ac1cf12ce649a5448829f19a1c0313498997d",
+    "executor/read_delivery_v1.py": "729b76140f1b95d06dc9c17a0d7d8c47dbe8fb883af4a766d82ddeae242ccba7",
+    "executor/feedback_v1.py": "5a90f8a5287fb33589baf56b49f6c02de1965f40729a3c7f45d04ac5e3f21759",
+    "executor/freqtrade_consumer.py": "49e50f2756f126628af3e1fcef10a18589c93cfd68e7e05958a9206397155f9d",
+    "executor/freqtrade_supervisor.py": "04a6b556d78424f6fb9700d4b8a6f29ec768fea69a815f6b241bd0b593027a58",
+    "executor/intake_v1.py": "9708e566095c7b012b95b27818c8f4d2facc7f3e24f6b294f05d4478c93c8fd7"
+  },
+  "scope": "Disposable DRYRUN branch; actual SQLite collector, write contention, delivery and rotation methods. Runtime preparation, market/account and OS boundaries use fixtures. No LIVE branch, real engine or trading; no claim that the observed production three trades lost feedback.",
+  "repair_result_note": "The old pending snapshot is published first; the reported result belongs to the immediately following current-snapshot publish. Therefore persisted=0, duplicates=3 with total event count 0 -> 3 is expected.",
+  "delivery": {
+    "first": {
+      "state": "PENDING_RETRY",
+      "original_snapshot_retained": true,
+      "original_native_databases_must_be_retained": true
+    },
+    "error": {
+      "error_class": "sqlite3.OperationalError",
+      "error_message": "database is locked",
+      "observed_at": "2026-12-03T14:49:42.770429+00:00",
+      "operation": "feedback.publish_current",
+      "sql_statement_id": "feedback_v1.py:publish:716",
+      "sqlite_errorcode": 5,
+      "sqlite_errorname": "SQLITE_BUSY"
+    },
+    "events_before": 0,
+    "successor": {
+      "state": "PERSISTED",
+      "result": {
+        "persisted": 0,
+        "duplicates": 0
+      }
+    },
+    "events_after_successor": 0,
+    "old_pending_unchanged": true,
+    "explicit_old_record_repair": {
+      "state": "PERSISTED",
+      "result": {
+        "persisted": 0,
+        "duplicates": 3,
+        "source_sha256": "549a6fd57fc5946b7ccb9e92853e6daa0a4362c9ad811ab7a219e8febb50afe0"
+      }
+    },
+    "events_after_old_repair": 3,
+    "old_pending_removed": true,
+    "duplicate": {
+      "state": "PERSISTED",
+      "result": {
+        "persisted": 0,
+        "duplicates": 3,
+        "source_sha256": "549a6fd57fc5946b7ccb9e92853e6daa0a4362c9ad811ab7a219e8febb50afe0"
+      }
+    }
+  },
+  "rotation": {
+    "final_delivery": {
+      "state": "PENDING_RETRY",
+      "original_snapshot_retained": true,
+      "original_native_databases_must_be_retained": true
+    },
+    "old_run_status": "STOPPED",
+    "phase": "SELECTED",
+    "successor_selected": true,
+    "simulated_systemd_calls": 1,
+    "events_after_rotation": 0,
+    "successor_delivery": {
+      "state": "PERSISTED",
+      "result": {
+        "persisted": 0,
+        "duplicates": 0
+      }
+    },
+    "events_after_successor": 0,
+    "old_pending_unchanged": true,
+    "explicit_old_record_repair": {
+      "state": "PERSISTED",
+      "result": {
+        "persisted": 0,
+        "duplicates": 3,
+        "source_sha256": "e2665a392bc36fa3a5fde6e1fec1d297c047a7fb9d35cc1125ab8ed3fcfe2452"
+      }
+    },
+    "events_after_repair": 3
+  }
+}

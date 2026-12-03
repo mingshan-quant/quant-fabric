@@ -1,0 +1,74 @@
+{
+  "schema": "cost_reprice_output/v1",
+  "experiment_id": "LEDGER2308_ORIGINALS_MISSING",
+  "fee_multiplier": 2,
+  "spread_convention": "MID:one_half_spread_per_leg;EXECUTED:already_embedded_no_extra_deduction",
+  "funding_convention": "original_signed_cashflows_kept_once",
+  "fee_notional_convention": "quantity_times_EXECUTED_price_or_modeled_BUY_ask_SELL_bid",
+  "impact_and_unfilled_orders": "NOT_ESTIMATED; top_of_book_crossing_is_only_a_cost_component_model",
+  "denominator": 3,
+  "complete_candidates": 0,
+  "unknown_candidates": 3,
+  "positive_known_lower_bound": 0,
+  "positive_possible_upper_bound": 3,
+  "positive_count": null,
+  "best_definition": "maximum_net_USDT_across_all_provided_candidates; unknown_if_any_provided_candidate_unknown",
+  "provenance_validation": {
+    "source_authenticity": "UPSTREAM_CALLER_ATTESTED; local_check_only_nonempty_nonplaceholder_locator",
+    "frozen_candidate_ID_coverage": "UPSTREAM_CALLER_ATTESTED; expected_count_checks_length_only_not_set_membership",
+    "funding_coverage": "UPSTREAM_CALLER_ATTESTED; complete_flag_and_signed_cashflows_not_independently_verified"
+  },
+  "best_candidate_id": null,
+  "best_net_usdt": null,
+  "best_known_candidate_id": null,
+  "best_known_net_usdt": null,
+  "same_stated_capital_budget": true,
+  "risk_adjusted_comparability": "UNKNOWN; same_budget_does_not_prove_same_exposure_or_risk",
+  "qualification": "NOT_EVALUATED",
+  "candidates": [
+    {
+      "candidate_id": "single_weekly",
+      "status": "UNKNOWN",
+      "gross_price_pnl_usdt": null,
+      "funding_net_usdt": null,
+      "fee_2x_usdt": null,
+      "half_spread_usdt": null,
+      "net_usdt": null,
+      "issues": [
+        "price_basis_must_be_explicit_MID_or_EXECUTED"
+      ],
+      "legs": [],
+      "capital_budget_usdt": "600"
+    },
+    {
+      "candidate_id": "staggered_seven_weekly",
+      "status": "UNKNOWN",
+      "gross_price_pnl_usdt": null,
+      "funding_net_usdt": null,
+      "fee_2x_usdt": null,
+      "half_spread_usdt": null,
+      "net_usdt": null,
+      "issues": [
+        "price_basis_must_be_explicit_MID_or_EXECUTED"
+      ],
+      "legs": [],
+      "capital_budget_usdt": "600"
+    },
+    {
+      "candidate_id": "daily_full_rebalance",
+      "status": "UNKNOWN",
+      "gross_price_pnl_usdt": null,
+      "funding_net_usdt": null,
+      "fee_2x_usdt": null,
+      "half_spread_usdt": null,
+      "net_usdt": null,
+      "issues": [
+        "price_basis_must_be_explicit_MID_or_EXECUTED"
+      ],
+      "legs": [],
+      "capital_budget_usdt": "600"
+    }
+  ],
+  "input_sha256": "cebea37c623fb9f6fc623a18d80b034a17e03a23da9186d2336100f3e64bddfa",
+  "script_sha256": "8e13bfd15823c1c4e79e7893c2e22c325084ee9639196e07d2005844ad4da49b"
+}

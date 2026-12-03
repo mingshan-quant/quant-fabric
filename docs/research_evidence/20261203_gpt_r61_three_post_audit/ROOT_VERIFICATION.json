@@ -1,0 +1,36 @@
+{
+  "frozen_main": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "root_replays": {
+    "expiry_function_checks": 21,
+    "expiry_function_passed": 21,
+    "cost_synthetic_checks": 13,
+    "cost_synthetic_passed": 13,
+    "causal_truncation_decisions": 95,
+    "causal_truncation_equal": 95,
+    "feedback": "DRYRUN actual functions with real SQLite SQLITE_BUSY: final PENDING -> old STOPPED/SELECTED; successor 0 events; original-record retry ->3; duplicate remains3"
+  },
+  "source_git_blob_checks": {
+    "expiry": {
+      "verified": 38,
+      "mismatch": 0
+    },
+    "cleanup": {
+      "verified": 56,
+      "mismatch": 0
+    }
+  },
+  "no_production_validation": true,
+  "original_strategy_card": "MISSING_SIGNED_PACKAGE",
+  "original_24h_168h_staggered_cost_repricing": "MISSING_LEGS_AND_HISTORICAL_QUOTES",
+  "capital_path": {
+    "script_sha256": "6f3e13645ac3015b9df440e17df2de63b8fccd99db8f94f297314ab97eaaa3bb",
+    "root_result": "cost/capital_path_probe_results_root.json",
+    "original_account_counterexample": true,
+    "original_Book_frozen_score_replay": [
+      "full_rotation",
+      "turnover"
+    ],
+    "heterogeneous_spreads": "UNKNOWN_UNSUPPORTED_COST_MATRIX",
+    "production": false
+  }
+}

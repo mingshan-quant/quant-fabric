@@ -1,0 +1,33 @@
+{
+  "schema": "capital_path_supplement/v1",
+  "frozen_main": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "unchanged_cost_reprice_sha256": "8e13bfd15823c1c4e79e7893c2e22c325084ee9639196e07d2005844ad4da49b",
+  "source_resolution": "--repo-root checkout/tools; pinned source snapshots excluded from delivery list",
+  "files": [
+    {
+      "path": "capital_path_probe.py",
+      "sha256": "6f3e13645ac3015b9df440e17df2de63b8fccd99db8f94f297314ab97eaaa3bb",
+      "bytes": 9331
+    },
+    {
+      "path": "capital_path_probe_results.json",
+      "sha256": "11cc4103a9a7b72a4ac417d41a86e9930da2d4350e724cd8a3d0fecfda059691",
+      "bytes": 6274
+    },
+    {
+      "path": "capital_path_synthetic_input.json",
+      "sha256": "d2e166fb605bdbeaa2c014178df19608eb66de112b5ae3a043500bbe06a4238c",
+      "bytes": 1020
+    },
+    {
+      "path": "capital_path_findings.md",
+      "sha256": "4a459f63ea079b1dae8629e4facbd0c4b4a2aae8c65de0d9c9810389c9d32d12",
+      "bytes": 5672
+    },
+    {
+      "path": "capital_source_comment_7382289099.json",
+      "sha256": "5f8278451fb4968b5a82726aa4e86b61e482c970fb56307b6fb2eebae23f0dc9",
+      "bytes": 6051
+    }
+  ]
+}
