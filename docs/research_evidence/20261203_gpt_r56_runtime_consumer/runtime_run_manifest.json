@@ -1,0 +1,267 @@
+{
+  "status": "PASS",
+  "baseline": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "manifest_written_at": "2026-12-03T08:05:21.484167+00:00",
+  "source_kind": "Git-blob-verified source subset, not a live checkout or runtime",
+  "production_changes": false,
+  "commands": [
+    {
+      "script": "tests/source_fixtures/r56_runtime_consumer/run_probe.py",
+      "portable_command": "python tests/source_fixtures/r56_runtime_consumer/run_probe.py --main-root /path/to/b603-checkout --freqtrade-source /path/to/freqtrade/freqtradebot.py --output /tmp/r56-runtime-consumer.json",
+      "actual_command": "python /workspace/scratch/bba193edfd51/r56/deliverable/tests/source_fixtures/r56_runtime_consumer/run_probe.py --main-root /workspace/scratch/bba193edfd51/r56/runtime_source --freqtrade-source /workspace/scratch/bba193edfd51/r55/external_sources/freqtradebot_2026_11.py --output /workspace/scratch/bba193edfd51/r56/deliverable/docs/research_evidence/20261203_gpt_r56_runtime_consumer/runtime_consumer_probe_result.json",
+      "report": "runtime_consumer_probe_result.json",
+      "exit_code": 0,
+      "script_sha256": "bc26d2756b0841a96f35f3dc3a2aa47b0f679249359797c3aa7b13753c2643a6",
+      "report_sha256": "fccb1590ce9d538ad6442df8c5c5c0a43e8b64428312ff713631602976d810db",
+      "sources": {
+        "freqtrade": {
+          "path": "/workspace/scratch/bba193edfd51/r55/external_sources/freqtradebot_2026_11.py",
+          "git_blob": "1087e90854d4b3233e05f23c9b80098538626b57",
+          "sha256": "fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+          "methods": [
+            {
+              "name": "handle_trade",
+              "first": 1532,
+              "last": 1565
+            },
+            {
+              "name": "_check_and_execute_exit",
+              "first": 1567,
+              "last": 1599
+            },
+            {
+              "name": "manage_open_orders",
+              "first": 1772,
+              "last": 1803
+            },
+            {
+              "name": "execute_trade_exit",
+              "first": 2258,
+              "last": 2382
+            },
+            {
+              "name": "_update_trade_after_fill",
+              "first": 2569,
+              "last": 2611
+            }
+          ]
+        },
+        "collector": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/freqtrade_supervisor.py",
+          "git_blob": "39a7cd7b0e0a38f33ecfb7751fbe588fc23fb34e",
+          "sha256": "04a6b556d78424f6fb9700d4b8a6f29ec768fea69a815f6b241bd0b593027a58",
+          "methods": [
+            {
+              "name": "_decimal",
+              "first": 37,
+              "last": 41
+            },
+            {
+              "name": "collect_native",
+              "first": 114,
+              "last": 249
+            }
+          ]
+        },
+        "execution_environment": {
+          "git_blob": "a83c22bf9ce5054b32873614964fc4f1f625057d"
+        }
+      }
+    },
+    {
+      "script": "tests/source_fixtures/r56_runtime_consumer/same_class_source_probe.py",
+      "portable_command": "python tests/source_fixtures/r56_runtime_consumer/same_class_source_probe.py --main-root /path/to/b603-checkout --output /tmp/r56-same-class.json",
+      "actual_command": "python /workspace/scratch/bba193edfd51/r56/deliverable/tests/source_fixtures/r56_runtime_consumer/same_class_source_probe.py --main-root /workspace/scratch/bba193edfd51/r56/runtime_source --output /workspace/scratch/bba193edfd51/r56/deliverable/docs/research_evidence/20261203_gpt_r56_runtime_consumer/same_class_source_probe_result.json",
+      "report": "same_class_source_probe_result.json",
+      "exit_code": 0,
+      "script_sha256": "8d7ad0f487182374cfadce6fced6f0ead5d995ea0ae947d74d17a64a3e3ae889",
+      "report_sha256": "eefee1a5f63f8ea7e5414947b0a15dabf7c018ac607ea23b3ba0cea1b55c89c5",
+      "sources": {
+        "position_policy": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/position_policy.py",
+          "git_blob": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+          "sha256": "dc4426b72ea3c954c6e878b68e3f40ed0629d4c5e7b536f08b2a530dc3f9a98f",
+          "methods": [
+            {
+              "name": "is_dynamic",
+              "first": 58,
+              "last": 62
+            }
+          ]
+        },
+        "worker_helpers": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/daily_probe_ctl.py",
+          "git_blob": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+          "sha256": "e0464280cd5ae9191c069e946b608dafebafc8a8a1df92207523464791d3a474",
+          "methods": [
+            {
+              "name": "dec",
+              "first": 42,
+              "last": 46
+            },
+            {
+              "name": "utc",
+              "first": 49,
+              "last": 53
+            },
+            {
+              "name": "stamp",
+              "first": 56,
+              "last": 57
+            },
+            {
+              "name": "encoded",
+              "first": 60,
+              "last": 61
+            }
+          ]
+        },
+        "worker_shared_helpers": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_native_client.py",
+          "git_blob": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+          "sha256": "37578e9abbefb3dd0180217652ac3bd063a210df074e4f7116da6a23168937b2",
+          "methods": [
+            {
+              "name": "need",
+              "first": 16,
+              "last": 17
+            },
+            {
+              "name": "h",
+              "first": 20,
+              "last": 20
+            },
+            {
+              "name": "_without_signal_context",
+              "first": 24,
+              "last": 32
+            }
+          ]
+        },
+        "worker": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_native_client.py",
+          "git_blob": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+          "sha256": "37578e9abbefb3dd0180217652ac3bd063a210df074e4f7116da6a23168937b2",
+          "methods": [
+            {
+              "name": "row",
+              "first": 128,
+              "last": 130
+            },
+            {
+              "name": "expected",
+              "first": 131,
+              "last": 175
+            },
+            {
+              "name": "predispatch",
+              "first": 220,
+              "last": 271
+            }
+          ]
+        },
+        "gate_helpers": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_gate_v1.py",
+          "git_blob": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+          "sha256": "0f6401a3f47f0ca78474b05ed6a9ac409d9cf9a68dad38a70128c539265b74d8",
+          "methods": [
+            {
+              "name": "need",
+              "first": 23,
+              "last": 24
+            },
+            {
+              "name": "number",
+              "first": 27,
+              "last": 32
+            },
+            {
+              "name": "utc",
+              "first": 35,
+              "last": 37
+            },
+            {
+              "name": "encoded",
+              "first": 40,
+              "last": 40
+            },
+            {
+              "name": "digest",
+              "first": 41,
+              "last": 41
+            },
+            {
+              "name": "stamp",
+              "first": 42,
+              "last": 42
+            },
+            {
+              "name": "ident",
+              "first": 43,
+              "last": 43
+            },
+            {
+              "name": "sha",
+              "first": 44,
+              "last": 44
+            }
+          ]
+        },
+        "gate": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_gate_v1.py",
+          "git_blob": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+          "sha256": "0f6401a3f47f0ca78474b05ed6a9ac409d9cf9a68dad38a70128c539265b74d8",
+          "methods": [
+            {
+              "name": "_state",
+              "first": 105,
+              "last": 105
+            },
+            {
+              "name": "reserve_intent",
+              "first": 192,
+              "last": 213
+            },
+            {
+              "name": "_entry_reason",
+              "first": 265,
+              "last": 343
+            }
+          ]
+        },
+        "contract": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/producer/contract_v1.py",
+          "git_blob": "c1009887f741ed4d14d51fffb59137952e2da50b"
+        },
+        "feedback": {
+          "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/feedback_v1.py",
+          "git_blob": "37bfef2469805f03dddebfda2d111f9895b8f4ab",
+          "sha256": "5a90f8a5287fb33589baf56b49f6c02de1965f40729a3c7f45d04ac5e3f21759",
+          "methods": [
+            {
+              "name": "need",
+              "first": 31,
+              "last": 32
+            },
+            {
+              "name": "native_bytes",
+              "first": 38,
+              "last": 41
+            },
+            {
+              "name": "native_document",
+              "first": 44,
+              "last": 53
+            },
+            {
+              "name": "entry_request_evidence",
+              "first": 267,
+              "last": 306
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "status": "PASS",
+  "baseline": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "environment": "OFFLINE_EXACT_MAIN_METHODS_REAL_SQLITE_SYNTHETIC_IDENTITIES",
+  "same_class": "QFFixedDataStrategy",
+  "same_strategy_source": true,
+  "different_parameters_and_packages": true,
+  "provenance": {
+    "position_policy": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/position_policy.py",
+      "git_blob": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+      "sha256": "dc4426b72ea3c954c6e878b68e3f40ed0629d4c5e7b536f08b2a530dc3f9a98f",
+      "methods": [
+        {
+          "name": "is_dynamic",
+          "first": 58,
+          "last": 62
+        }
+      ]
+    },
+    "worker_helpers": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/daily_probe_ctl.py",
+      "git_blob": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+      "sha256": "e0464280cd5ae9191c069e946b608dafebafc8a8a1df92207523464791d3a474",
+      "methods": [
+        {
+          "name": "dec",
+          "first": 42,
+          "last": 46
+        },
+        {
+          "name": "utc",
+          "first": 49,
+          "last": 53
+        },
+        {
+          "name": "stamp",
+          "first": 56,
+          "last": 57
+        },
+        {
+          "name": "encoded",
+          "first": 60,
+          "last": 61
+        }
+      ]
+    },
+    "worker_shared_helpers": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_native_client.py",
+      "git_blob": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+      "sha256": "37578e9abbefb3dd0180217652ac3bd063a210df074e4f7116da6a23168937b2",
+      "methods": [
+        {
+          "name": "need",
+          "first": 16,
+          "last": 17
+        },
+        {
+          "name": "h",
+          "first": 20,
+          "last": 20
+        },
+        {
+          "name": "_without_signal_context",
+          "first": 24,
+          "last": 32
+        }
+      ]
+    },
+    "worker": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_native_client.py",
+      "git_blob": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+      "sha256": "37578e9abbefb3dd0180217652ac3bd063a210df074e4f7116da6a23168937b2",
+      "methods": [
+        {
+          "name": "row",
+          "first": 128,
+          "last": 130
+        },
+        {
+          "name": "expected",
+          "first": 131,
+          "last": 175
+        },
+        {
+          "name": "predispatch",
+          "first": 220,
+          "last": 271
+        }
+      ]
+    },
+    "gate_helpers": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_gate_v1.py",
+      "git_blob": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+      "sha256": "0f6401a3f47f0ca78474b05ed6a9ac409d9cf9a68dad38a70128c539265b74d8",
+      "methods": [
+        {
+          "name": "need",
+          "first": 23,
+          "last": 24
+        },
+        {
+          "name": "number",
+          "first": 27,
+          "last": 32
+        },
+        {
+          "name": "utc",
+          "first": 35,
+          "last": 37
+        },
+        {
+          "name": "encoded",
+          "first": 40,
+          "last": 40
+        },
+        {
+          "name": "digest",
+          "first": 41,
+          "last": 41
+        },
+        {
+          "name": "stamp",
+          "first": 42,
+          "last": 42
+        },
+        {
+          "name": "ident",
+          "first": 43,
+          "last": 43
+        },
+        {
+          "name": "sha",
+          "first": 44,
+          "last": 44
+        }
+      ]
+    },
+    "gate": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/account_gate_v1.py",
+      "git_blob": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+      "sha256": "0f6401a3f47f0ca78474b05ed6a9ac409d9cf9a68dad38a70128c539265b74d8",
+      "methods": [
+        {
+          "name": "_state",
+          "first": 105,
+          "last": 105
+        },
+        {
+          "name": "reserve_intent",
+          "first": 192,
+          "last": 213
+        },
+        {
+          "name": "_entry_reason",
+          "first": 265,
+          "last": 343
+        }
+      ]
+    },
+    "contract": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/producer/contract_v1.py",
+      "git_blob": "c1009887f741ed4d14d51fffb59137952e2da50b"
+    },
+    "feedback": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/feedback_v1.py",
+      "git_blob": "37bfef2469805f03dddebfda2d111f9895b8f4ab",
+      "sha256": "5a90f8a5287fb33589baf56b49f6c02de1965f40729a3c7f45d04ac5e3f21759",
+      "methods": [
+        {
+          "name": "need",
+          "first": 31,
+          "last": 32
+        },
+        {
+          "name": "native_bytes",
+          "first": 38,
+          "last": 41
+        },
+        {
+          "name": "native_document",
+          "first": 44,
+          "last": 53
+        },
+        {
+          "name": "entry_request_evidence",
+          "first": 267,
+          "last": 306
+        }
+      ]
+    }
+  },
+  "gate": {
+    "original_running_A": "PASS",
+    "prepared_B_as_writer": "RUN_NOT_CURRENT_AUTHORITATIVE",
+    "A_with_selected_B_source": "ENTRY_SOURCE_NOT_SELECTED",
+    "reserve_A_with_B_source": "TEST_entry_source_only"
+  },
+  "worker": {
+    "expected_identity_still_A": true,
+    "predispatch_with_B_source": "account_entry_source_signal_window",
+    "requests_written": 0
+  },
+  "feedback": {
+    "original_A_body": "AVAILABLE",
+    "same_class_B_body_on_original_A_event": "UNKNOWN"
+  },
+  "limits": [
+    "No package signatures or production admission tested",
+    "Synthetic A/B records and isolated account observation",
+    "No deployment, network, orders or key access",
+    "Same class + new signed data remains a valid proposed architecture requiring consumer changes"
+  ]
+}

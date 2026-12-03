@@ -1,0 +1,175 @@
+{
+  "scope": "OFFLINE_EXACT_METHOD_DIFFERENTIAL_PROBES_NOT_PRODUCTION",
+  "private_main": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "upstream_commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+  "source_blobs": {
+    "freqtrade/freqtradebot.py": "1087e90854d4b3233e05f23c9b80098538626b57",
+    "freqtrade/strategy/interface.py": "2df5679398681559754b74559aae5154630f1149",
+    "freqtrade/data/dataprovider.py": "1d587db79665f37390b56741effc481afb8bdf83",
+    "quant-fabric/executor/freqtrade_bootstrap.py": "80010c7b8bc36fc6a8615127daef5727a8f3322e"
+  },
+  "passed": 10,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "custom_exit_only_loses_original_roi",
+      "result": "PASS",
+      "observed": {
+        "owner": [
+          "roi"
+        ],
+        "current_with_old_custom_exit": []
+      }
+    },
+    {
+      "name": "custom_roi_does_not_override_lower_static_roi",
+      "result": "PASS",
+      "observed": {
+        "static_roi": 0.01,
+        "custom_roi": 0.5,
+        "reasons": [
+          "roi"
+        ]
+      }
+    },
+    {
+      "name": "exit_execution_requires_owner_context_through_order_boundary",
+      "result": "PASS",
+      "observed": {
+        "old": [
+          {
+            "kind": "CONFIRM",
+            "owner": "old",
+            "order_type": "limit",
+            "rate": 101.5,
+            "time_in_force": "GTC"
+          },
+          {
+            "kind": "CREATE_BOUNDARY",
+            "pair": "BTC/USDT:USDT",
+            "ordertype": "limit",
+            "side": "sell",
+            "amount": 1,
+            "rate": 101.5,
+            "leverage": 2,
+            "reduceOnly": true,
+            "time_in_force": "GTC",
+            "initial_order": false
+          }
+        ],
+        "wrong_current": [
+          {
+            "kind": "CONFIRM",
+            "owner": "new",
+            "order_type": "limit",
+            "rate": 103,
+            "time_in_force": "IOC"
+          },
+          {
+            "kind": "CREATE_BOUNDARY",
+            "pair": "BTC/USDT:USDT",
+            "ordertype": "limit",
+            "side": "sell",
+            "amount": 1,
+            "rate": 103,
+            "leverage": 2,
+            "reduceOnly": true,
+            "time_in_force": "IOC",
+            "initial_order": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "exit_timeout_uses_owner_config",
+      "result": "PASS",
+      "observed": {
+        "old": false,
+        "wrong_current": true
+      }
+    },
+    {
+      "name": "fill_reconciliation_requires_owner_callback_and_stoploss",
+      "result": "PASS",
+      "observed": {
+        "old": [
+          [
+            "filled",
+            "old"
+          ],
+          [
+            "stoploss",
+            -0.03
+          ]
+        ],
+        "wrong_current": [
+          [
+            "filled",
+            "new"
+          ],
+          [
+            "stoploss",
+            -0.2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "shared_native_analysis_cache_overwrites_owner_frame",
+      "result": "PASS",
+      "observed": {
+        "owner": "new",
+        "exit_long": 0
+      }
+    },
+    {
+      "name": "separate_native_data_providers_share_no_analysis_cache",
+      "result": "PASS",
+      "observed": [
+        "old",
+        "new"
+      ]
+    },
+    {
+      "name": "owner_pairlist_view_preserves_unheld_cross_section_members",
+      "result": "PASS",
+      "observed": {
+        "old": [
+          "BTC/USDT:USDT",
+          "ETH/USDT:USDT"
+        ],
+        "new": [
+          "SOL/USDT:USDT"
+        ]
+      }
+    },
+    {
+      "name": "same_candle_model_update_needs_one_explicit_reanalysis",
+      "result": "PASS",
+      "observed": {
+        "analyze_calls": [
+          "A",
+          "B"
+        ],
+        "before_explicit_refresh": "A",
+        "after_explicit_refresh": "B"
+      }
+    },
+    {
+      "name": "main_commission_reader_rejects_in_place_model_mutation",
+      "result": "PASS",
+      "observed": {
+        "strategy_callback_called": false,
+        "entry": 0,
+        "status": "ValueError"
+      }
+    }
+  ],
+  "limitations": [
+    "Trade, exchange, clocks, auth/commission readers are synthetic fixtures.",
+    "Only selected unmodified upstream/main method bodies are executed.",
+    "No exchange order is sent; sentinel stops at a synthetic create_order boundary.",
+    "No production runtime, lease, native database, funds, credentials or installation was exercised."
+  ],
+  "test_script_sha256": "a3908c9b0b4b2ccb2df4aac104bc20a1879f25526c6b961310d91afefa999eba"
+}

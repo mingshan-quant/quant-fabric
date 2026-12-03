@@ -1,0 +1,249 @@
+{
+  "scope": "synthetic two-position fault isolation; no production consumer",
+  "module_sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+  "test_sha256": "e0cb69fb5a89bf8c3b4b62891029927120d8f0b1aabfe2610a2195d840ac6727",
+  "passed": 3,
+  "total": 12,
+  "venue_calls": 0,
+  "cases": [
+    {
+      "case": "baseline_two_original_exits",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "passed": true
+    },
+    {
+      "case": "owner_mismatch_preserves_both_original_exits",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "exit_policy_owner_mismatch",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "bad_policy_pin_preserves_both_original_exits",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "content_sha256_required",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "duplicate_policy_rejects_replacement_and_preserves_both_exits",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "verified_exit_policy_contract",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "bad_trade_timeframe_only_isolates_affected_trade",
+      "expected": {
+        "modes": {
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 1,
+        "data_errors": 1,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "timeframe_required",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "valid_override_is_still_used_for_its_trade",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "VERIFIED_POLICY_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "modes": {
+          "BTC/USDT:USDT": "VERIFIED_POLICY_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "passed": true
+    },
+    {
+      "case": "bad_policy_does_not_drop_other_verified_override",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "VERIFIED_POLICY_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "content_sha256_required",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "unknown_owner_does_not_invent_exit_or_suppress_other_exit",
+      "expected": {
+        "modes": {
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 1,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "modes": {
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 1,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "passed": true
+    },
+    {
+      "case": "bad_trade_key_is_local_and_keeps_other_exit",
+      "expected": {
+        "modes": {
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 0,
+        "unknown": 1,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "original_trade_identity_required",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "malformed_policy_without_trade_does_not_remove_proven_exits",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "TypeError",
+        "reason": "'NoneType' object is not subscriptable",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "valid_then_invalid_policy_cannot_authorize_replacement",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "content_sha256_required",
+        "unchanged": true
+      },
+      "passed": false
+    },
+    {
+      "case": "invalid_then_valid_policy_cannot_authorize_replacement",
+      "expected": {
+        "modes": {
+          "BTC/USDT:USDT": "ORIGINAL_EXIT",
+          "ETH/USDT:USDT": "ORIGINAL_EXIT"
+        },
+        "policy_errors": 1,
+        "unknown": 0,
+        "data_errors": 0,
+        "unchanged": true
+      },
+      "actual": {
+        "exception": "ValueError",
+        "reason": "content_sha256_required",
+        "unchanged": true
+      },
+      "passed": false
+    }
+  ]
+}

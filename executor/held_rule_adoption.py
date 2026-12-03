@@ -195,22 +195,35 @@ def bind_target_trade(state, trade, *, target_rules_policy_sha256, original_bind
 def execution_view(state, trades, *, now, verified_exit_policies=()):
     """Resolve original exits, eligible entries, and their market-data union.
 
-    Unknown attribution blocks the affected pair and is reported for original
-    management/reconciliation; it does not rename the trade or block other pairs.
+    Bad replacement policies do not discard proven original exits. Unknown
+    attribution blocks the affected pair and is reported for original management
+    and reconciliation; it does not rename the trade or block other pairs.
     An unknown order/account remains subject to the existing account-wide gate.
     """
-    opened = [trade for trade in trades if trade['is_open']]
     blocked_pairs = set()
     target = state['target']
     current = bool(target and _number(target['as_of']) <= _number(now) < _number(target['expires_at']))
-    policies = {}
+    view = dict(entries=[], exits=[], target_positions=[], unknown_owners=[],
+                data_requests=[], policy_errors=[], data_errors=[])
+    policy_groups, policies = {}, {}
     for policy in verified_exit_policies:
-        _pin(policy['policy_sha256'])
-        _pin(policy['owner_rule_sha256'])
-        if policy.get('action') != 'EXIT' or policy['trade_key'] in policies:
-            raise ValueError('verified_exit_policy_contract')
-        policies[policy['trade_key']] = policy
-    view = dict(entries=[], exits=[], target_positions=[], unknown_owners=[], data_requests=[])
+        key = policy.get('trade_key') if isinstance(policy, dict) else None
+        if not isinstance(key, str) or not key:
+            view['policy_errors'].append(dict(trade_key=None, reason='verified_exit_policy_contract'))
+            continue
+        policy_groups.setdefault(key, []).append(policy)
+    for key, group in policy_groups.items():
+        try:
+            # Reject every replacement for a conflicting trade, independent of
+            # input order. Never let the first or last policy silently win.
+            if len(group) != 1 or group[0].get('action') != 'EXIT':
+                raise ValueError('verified_exit_policy_contract')
+            policy = group[0]
+            _pin(policy['policy_sha256'])
+            _pin(policy['owner_rule_sha256'])
+            policies[key] = policy
+        except (KeyError, ValueError, TypeError) as exc:
+            view['policy_errors'].append(dict(trade_key=key, reason=str(exc)))
     requests = {}
 
     def require(pair, frame, count, consumer):
@@ -228,9 +241,15 @@ def execution_view(state, trades, *, now, verified_exit_policies=()):
         for request in rule.get('data_requirements', []):
             require(request['pair'], request['timeframe'], request['startup_candles'], consumer)
 
-    for trade in opened:
-        key = trade_key(trade)
+    for trade in trades:
+        if isinstance(trade, dict) and trade.get('is_open') is False:
+            continue
+        key = None
+        pair = trade.get('pair') if isinstance(trade, dict) else None
         try:
+            if not isinstance(trade, dict) or trade.get('is_open') is not True:
+                raise ValueError('original_trade_open_state_required')
+            key = trade_key(trade)
             identity = trade_identity(trade)
             owner = state['owners'].get(key)
             if owner is None or owner['identity'] != identity:
@@ -250,11 +269,17 @@ def execution_view(state, trades, *, now, verified_exit_policies=()):
             if rule_digest(rule) != owner['rule_sha256']:
                 raise ValueError('original_rule_content_changed')
         except (KeyError, ValueError, TypeError) as exc:
-            blocked_pairs.add(trade['pair'])
-            view['unknown_owners'].append(dict(trade_key=key, pair=trade['pair'], reason=str(exc)))
+            if isinstance(pair, str) and pair:
+                blocked_pairs.add(pair)
+            view['unknown_owners'].append(dict(trade_key=key, pair=pair, reason=str(exc)))
             # The original timeframe remains needed even before attribution is
             # repaired. No unproven strategy parameters are invented here.
-            require(trade['pair'], trade['timeframe'], 0, dict(kind='UNKNOWN_OWNER', trade_key=key))
+            try:
+                if not isinstance(pair, str) or not pair:
+                    raise ValueError('original_trade_pair_required')
+                require(pair, trade['timeframe'], 0, dict(kind='UNKNOWN_OWNER', trade_key=key))
+            except (KeyError, ValueError, TypeError) as data_exc:
+                view['data_errors'].append(dict(trade_key=key, pair=pair, reason=str(data_exc)))
             continue
         blocked_pairs.add(trade['pair'])
         route = dict(trade_key=key, identity=identity, rule_sha256=owner['rule_sha256'],
@@ -262,8 +287,9 @@ def execution_view(state, trades, *, now, verified_exit_policies=()):
         policy = policies.get(key)
         if policy is not None:
             if policy['owner_rule_sha256'] != owner['rule_sha256']:
-                raise ValueError('exit_policy_owner_mismatch')
-            route.update(mode='VERIFIED_POLICY_EXIT', policy=deepcopy(policy))
+                view['policy_errors'].append(dict(trade_key=key, reason='exit_policy_owner_mismatch'))
+            else:
+                route.update(mode='VERIFIED_POLICY_EXIT', policy=deepcopy(policy))
         view['exits'].append(route)
         require_rule(rule, dict(kind='ORIGINAL_EXIT', trade_key=key, rule_sha256=owner['rule_sha256']))
 

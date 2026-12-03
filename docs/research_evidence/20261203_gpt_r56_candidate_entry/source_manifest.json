@@ -1,0 +1,100 @@
+{
+  "commit": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "git_blob_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+      "bytes": 7143
+    },
+    {
+      "path": "SOP.md",
+      "git_blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+      "bytes": 20300
+    },
+    {
+      "path": "PIPELINE.md",
+      "git_blob_sha": "7e16e83006f005bae97b97014ed9002053ac8618",
+      "bytes": 13499
+    },
+    {
+      "path": "ROLES_SCOREBOARD.md",
+      "git_blob_sha": "b1a9062e65715b11b95054bc8953345c46566004",
+      "bytes": 6713
+    },
+    {
+      "path": "docs/GPT_REVIEW.md",
+      "git_blob_sha": "5322f919661d8d3b1ba52856d6a5e438e5024d30",
+      "bytes": 5082
+    },
+    {
+      "path": "core/producer/result_delivery.py",
+      "git_blob_sha": "005686532825f5f22394207451a2796acd296552",
+      "bytes": 20348
+    },
+    {
+      "path": "executor/live_selection_v1.py",
+      "git_blob_sha": "a8e7ff10944702b523cb15e8a5d1b916b94431f6",
+      "bytes": 1636
+    },
+    {
+      "path": "executor/live_first_entry_v1.py",
+      "git_blob_sha": "b40894511c0b1030dfcd878c9bd93bbc3ecd0f3f",
+      "bytes": 41773
+    },
+    {
+      "path": "runtime/hub/qf_current_dispatch_selector_r8_r2.py",
+      "git_blob_sha": "26ed3429dbdef2d87aa0b889e405f97c1c829d65",
+      "bytes": 11239
+    },
+    {
+      "path": "runtime/hub/blind_hypothesis_admission.py",
+      "git_blob_sha": "9b3be67c571191b9069edabe5a73284cbd882f55",
+      "bytes": 9663
+    },
+    {
+      "path": "executor/intake_v1.py",
+      "git_blob_sha": "47b643c6ba987341f55d493ec5fee3d2c02e80a0",
+      "bytes": 21040
+    },
+    {
+      "path": "executor/freqtrade_consumer.py",
+      "git_blob_sha": "f9f136b3b122445471c90b75910270a3ea8199d9",
+      "bytes": 70154
+    },
+    {
+      "path": "executor/freqtrade_native_supervisor.py",
+      "git_blob_sha": "90653b5bb2d0f6c581fcaeffa10767980121f8b8",
+      "bytes": 113401
+    },
+    {
+      "path": "executor/native_test_rotation.py",
+      "git_blob_sha": "1de3dd5a9bc8b69f07dd3d4b5f17f66e55a29555",
+      "bytes": 52004
+    },
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "git_blob_sha": "80010c7b8bc36fc6a8615127daef5727a8f3322e",
+      "bytes": 95882
+    },
+    {
+      "path": "core/producer/pack_new.py",
+      "git_blob_sha": "582eb10e27b468549988b4621aa8d64711818905",
+      "bytes": 63293
+    },
+    {
+      "path": "core/producer/loop.py",
+      "git_blob_sha": "8ec3d673ceea305b79af09a939f19d9c5a2bd392",
+      "bytes": 62405
+    },
+    {
+      "path": "core/producer/generated_return_package.py",
+      "git_blob_sha": "3aae90111f489e54dd3826dc0e315c6b72dbdfeb",
+      "bytes": 49887
+    },
+    {
+      "path": "tests/test_development_sample_packaging.py",
+      "git_blob_sha": "c65f12ac17576d979a683b7fab622f9539a3c494",
+      "bytes": 11802
+    }
+  ]
+}

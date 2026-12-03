@@ -1,0 +1,36 @@
+{
+  "source_commit": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "source_path": "executor/native_test_rotation.py",
+  "source_git_blob": "1de3dd5a9bc8b69f07dd3d4b5f17f66e55a29555",
+  "source_sha256": "0a1a9607c7e48cc4b82a5906747ac54a34a6ca70573e398a1871bd679b3bd0e3",
+  "source_bytes": 52004,
+  "method": "Unmodified AST functions; inert imports; synthetic state; no network, no orders",
+  "scope": "Control-flow probe only; not SDK, production, or economic qualification evidence",
+  "result": "PASS",
+  "cases": [
+    {
+      "case": "three_held_before_expiry",
+      "due": null,
+      "result": null,
+      "candidate_calls": 0
+    },
+    {
+      "case": "three_held_after_expiry_and_three_closes",
+      "due": null,
+      "result": null,
+      "candidate_calls": 0
+    },
+    {
+      "case": "flat_30_pairs_before_due",
+      "result": null,
+      "candidate_calls": 0
+    },
+    {
+      "case": "rank_before_publication_time",
+      "ranking": [
+        "older_higher_rank",
+        "newer_low_rank"
+      ]
+    }
+  ]
+}

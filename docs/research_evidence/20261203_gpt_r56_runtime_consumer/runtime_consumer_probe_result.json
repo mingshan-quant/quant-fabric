@@ -1,0 +1,188 @@
+{
+  "status": "PASS",
+  "baseline": "b603b7bd79ad27c782199856fa50341de6b62607",
+  "freqtrade_commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+  "environment": "OFFLINE_UNMODIFIED_METHODS_EXPLICIT_BOUNDARY_FIXTURES_AND_REAL_SQLITE",
+  "native_paths": {
+    "provenance": {
+      "path": "/workspace/scratch/bba193edfd51/r55/external_sources/freqtradebot_2026_11.py",
+      "git_blob": "1087e90854d4b3233e05f23c9b80098538626b57",
+      "sha256": "fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+      "methods": [
+        {
+          "name": "handle_trade",
+          "first": 1532,
+          "last": 1565
+        },
+        {
+          "name": "_check_and_execute_exit",
+          "first": 1567,
+          "last": 1599
+        },
+        {
+          "name": "manage_open_orders",
+          "first": 1772,
+          "last": 1803
+        },
+        {
+          "name": "execute_trade_exit",
+          "first": 2258,
+          "last": 2382
+        },
+        {
+          "name": "_update_trade_after_fill",
+          "first": 2569,
+          "last": 2611
+        }
+      ]
+    },
+    "late_execute_trade_exit_only": {
+      "result": false,
+      "trace": [
+        [
+          "dataframe",
+          "4h"
+        ],
+        [
+          "exit_signal",
+          "B_current",
+          "4h"
+        ],
+        [
+          "should_exit",
+          "B_current",
+          -0.3
+        ]
+      ],
+      "failure": "wrong strategy decides before dispatcher"
+    },
+    "route_before_handle_trade": {
+      "trace": [
+        [
+          "dataframe",
+          "1h"
+        ],
+        [
+          "exit_signal",
+          "A_original",
+          "1h"
+        ],
+        [
+          "should_exit",
+          "A_original",
+          -0.05
+        ],
+        [
+          "confirm_exit",
+          "A_original"
+        ],
+        [
+          "order_boundary",
+          "A_original",
+          true,
+          "market"
+        ]
+      ],
+      "result": "reached original reduce-only order boundary; no order sent"
+    },
+    "separate_manage_open_orders": {
+      "current_B": [
+        [
+          "timeout",
+          "B_current"
+        ],
+        [
+          "replace",
+          "B_current"
+        ]
+      ],
+      "original_A": [
+        [
+          "timeout",
+          "A_original"
+        ],
+        [
+          "cancel",
+          "A_original"
+        ]
+      ]
+    },
+    "separate_after_fill": {
+      "current_B": [
+        [
+          "order_filled",
+          "B_current"
+        ],
+        [
+          "reset_stop",
+          -0.3
+        ],
+        [
+          "liquidation_update_boundary"
+        ],
+        [
+          "after_fill_stop",
+          "B_current"
+        ],
+        [
+          "wallet_update_boundary"
+        ]
+      ],
+      "original_A": [
+        [
+          "order_filled",
+          "A_original"
+        ],
+        [
+          "reset_stop",
+          -0.05
+        ],
+        [
+          "liquidation_update_boundary"
+        ],
+        [
+          "after_fill_stop",
+          "A_original"
+        ],
+        [
+          "wallet_update_boundary"
+        ]
+      ]
+    }
+  },
+  "collector": {
+    "provenance": {
+      "path": "/workspace/scratch/bba193edfd51/r56/runtime_source/executor/freqtrade_supervisor.py",
+      "git_blob": "39a7cd7b0e0a38f33ecfb7751fbe588fc23fb34e",
+      "sha256": "04a6b556d78424f6fb9700d4b8a6f29ec768fea69a815f6b241bd0b593027a58",
+      "methods": [
+        {
+          "name": "_decimal",
+          "first": 37,
+          "last": 41
+        },
+        {
+          "name": "collect_native",
+          "first": 114,
+          "last": 249
+        }
+      ]
+    },
+    "all_original_A": {
+      "trades": 2,
+      "unchanged_after_read": true
+    },
+    "mixed_original_A_current_B": {
+      "error": "native_trade_binding",
+      "unchanged_after_read": true
+    },
+    "fixture_isolation": "temporary SQLite; preserved original trade IDs/order IDs; no production writes"
+  },
+  "limits": [
+    "Not a full Freqtrade installation or deployed-runtime test",
+    "Strategy behaviors and external services are explicit fixtures",
+    "No claim about the real three trades' actual exit signal",
+    "Diagnostic early routing is not production adoption",
+    "No order transmitted; execution stops at the create_order boundary"
+  ]
+}

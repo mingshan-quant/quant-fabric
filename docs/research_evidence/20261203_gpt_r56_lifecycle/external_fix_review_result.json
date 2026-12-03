@@ -1,0 +1,3931 @@
+{
+  "scope": "OFFLINE_FROZEN_DELTA_NONCONSTRUCTOR_REVIEW",
+  "candidate_sha256": "bdb636859a9cc40537b6a9224318f9ffd9bf7aeb20f9939ec3c8425b0af13cbd",
+  "original_pr_head": "98eb5c83fcd4f76e87ebf7025cb030ad885529f0",
+  "original_blob": "d422f161981f686a8e0f962b2af061e405533727",
+  "passed": 14,
+  "failed": 0,
+  "verdict": "GO_FOR_THIS_PURE_MODULE_DELTA_ONLY",
+  "source_claims": [
+    "https://github.com/aba415319ming/quant-fabric/pull/1056#issuecomment-7371161830",
+    "https://github.com/aba415319ming/quant-fabric/pull/1056#issuecomment-7371465392"
+  ],
+  "results": [
+    {
+      "name": "baseline_original_exits_after_original_expiry",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "owner_mismatch",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "exit_policy_owner_mismatch"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "reason": "exit_policy_owner_mismatch"
+              }
+            ],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bad_policy_pin",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "content_sha256_required"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "reason": "content_sha256_required"
+              }
+            ],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "conflicting_policy_rows",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "verified_exit_policy_contract"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "reason": "verified_exit_policy_contract"
+              }
+            ],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "bad_trade_timeframe_localizes_data_failure",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "timeframe_required"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "pair": "BTC/USDT:USDT",
+                "reason": "timeframe_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "pair": "BTC/USDT:USDT",
+                "reason": "timeframe_required"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bad_policy_does_not_discard_other_valid_replacement",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "content_sha256_required"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "VERIFIED_POLICY_EXIT",
+                "policy": {
+                  "trade_key": "[\"original-live-writer\",2]",
+                  "owner_rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "policy_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "action": "EXIT"
+                }
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "reason": "content_sha256_required"
+              }
+            ],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "policy_conflict_reorder_has_no_winner",
+      "result": "PASS",
+      "observations": {
+        "left": {
+          "original": {
+            "status": "RAISED",
+            "exception": "ValueError",
+            "reason": "verified_exit_policy_contract"
+          },
+          "candidate": {
+            "status": "RETURNED",
+            "view": {
+              "entries": [
+                {
+                  "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                  "rule": {
+                    "rule_id": "new",
+                    "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "parameters": {
+                      "hold_hours": 12
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT",
+                      "SOL/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 500,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "pairs": [
+                    "SOL/USDT:USDT"
+                  ],
+                  "blocked_pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ]
+                }
+              ],
+              "exits": [
+                {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "identity": {
+                    "id": 1,
+                    "run_id": "original-live-writer",
+                    "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "pair": "BTC/USDT:USDT",
+                    "is_short": false,
+                    "open_date": "2026-12-03T00:00:00Z",
+                    "enter_tag": "unchanged-birth-tag",
+                    "birth_entry_order_ids": [
+                      "entry-1"
+                    ],
+                    "timeframe": "1h"
+                  },
+                  "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "rule": {
+                    "rule_id": "original",
+                    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "parameters": {
+                      "hold_hours": 24
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 50,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "mode": "ORIGINAL_EXIT"
+                },
+                {
+                  "trade_key": "[\"original-live-writer\",2]",
+                  "identity": {
+                    "id": 2,
+                    "run_id": "original-live-writer",
+                    "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "pair": "ETH/USDT:USDT",
+                    "is_short": false,
+                    "open_date": "2026-12-03T00:00:00Z",
+                    "enter_tag": "unchanged-birth-tag",
+                    "birth_entry_order_ids": [
+                      "entry-2"
+                    ],
+                    "timeframe": "1h"
+                  },
+                  "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "rule": {
+                    "rule_id": "original",
+                    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "parameters": {
+                      "hold_hours": 24
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 50,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "mode": "ORIGINAL_EXIT"
+                }
+              ],
+              "target_positions": [],
+              "unknown_owners": [],
+              "data_requests": [
+                {
+                  "pair": "BNB/USDT:USDT",
+                  "timeframe": "4h",
+                  "startup_candles": 60,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "BTC/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "ETH/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "SOL/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                }
+              ],
+              "policy_errors": [
+                {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "reason": "verified_exit_policy_contract"
+                }
+              ],
+              "data_errors": []
+            }
+          }
+        },
+        "right": {
+          "original": {
+            "status": "RAISED",
+            "exception": "ValueError",
+            "reason": "verified_exit_policy_contract"
+          },
+          "candidate": {
+            "status": "RETURNED",
+            "view": {
+              "entries": [
+                {
+                  "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                  "rule": {
+                    "rule_id": "new",
+                    "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "parameters": {
+                      "hold_hours": 12
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT",
+                      "SOL/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 500,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "pairs": [
+                    "SOL/USDT:USDT"
+                  ],
+                  "blocked_pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ]
+                }
+              ],
+              "exits": [
+                {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "identity": {
+                    "id": 1,
+                    "run_id": "original-live-writer",
+                    "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "pair": "BTC/USDT:USDT",
+                    "is_short": false,
+                    "open_date": "2026-12-03T00:00:00Z",
+                    "enter_tag": "unchanged-birth-tag",
+                    "birth_entry_order_ids": [
+                      "entry-1"
+                    ],
+                    "timeframe": "1h"
+                  },
+                  "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "rule": {
+                    "rule_id": "original",
+                    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "parameters": {
+                      "hold_hours": 24
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 50,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "mode": "ORIGINAL_EXIT"
+                },
+                {
+                  "trade_key": "[\"original-live-writer\",2]",
+                  "identity": {
+                    "id": 2,
+                    "run_id": "original-live-writer",
+                    "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "pair": "ETH/USDT:USDT",
+                    "is_short": false,
+                    "open_date": "2026-12-03T00:00:00Z",
+                    "enter_tag": "unchanged-birth-tag",
+                    "birth_entry_order_ids": [
+                      "entry-2"
+                    ],
+                    "timeframe": "1h"
+                  },
+                  "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "rule": {
+                    "rule_id": "original",
+                    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "parameters": {
+                      "hold_hours": 24
+                    },
+                    "pairs": [
+                      "BTC/USDT:USDT",
+                      "ETH/USDT:USDT"
+                    ],
+                    "timeframe": "1h",
+                    "startup_candles": 200,
+                    "starts_at": 1,
+                    "expires_at": 50,
+                    "data_requirements": [
+                      {
+                        "pair": "BNB/USDT:USDT",
+                        "timeframe": "4h",
+                        "startup_candles": 60
+                      }
+                    ]
+                  },
+                  "mode": "ORIGINAL_EXIT"
+                }
+              ],
+              "target_positions": [],
+              "unknown_owners": [],
+              "data_requests": [
+                {
+                  "pair": "BNB/USDT:USDT",
+                  "timeframe": "4h",
+                  "startup_candles": 60,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "BTC/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "ETH/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",1]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ORIGINAL_EXIT",
+                      "trade_key": "[\"original-live-writer\",2]",
+                      "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                    },
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                },
+                {
+                  "pair": "SOL/USDT:USDT",
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "consumers": [
+                    {
+                      "kind": "ENTRY",
+                      "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                    }
+                  ]
+                }
+              ],
+              "policy_errors": [
+                {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "reason": "verified_exit_policy_contract"
+                }
+              ],
+              "data_errors": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "unkeyed_malformed_policies_are_local_errors",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "TypeError",
+          "reason": "'NoneType' object is not subscriptable"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [
+              {
+                "trade_key": null,
+                "reason": "verified_exit_policy_contract"
+              },
+              {
+                "trade_key": null,
+                "reason": "verified_exit_policy_contract"
+              },
+              {
+                "trade_key": null,
+                "reason": "verified_exit_policy_contract"
+              },
+              {
+                "trade_key": null,
+                "reason": "verified_exit_policy_contract"
+              }
+            ],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "is_open_1_does_not_grant_entry_or_exit_authority",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": null,
+                "pair": "BTC/USDT:USDT",
+                "reason": "original_trade_open_state_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "UNKNOWN_OWNER",
+                    "trade_key": null
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "is_open_'true'_does_not_grant_entry_or_exit_authority",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": null,
+                "pair": "BTC/USDT:USDT",
+                "reason": "original_trade_open_state_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "UNKNOWN_OWNER",
+                    "trade_key": null
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "is_open_None_does_not_grant_entry_or_exit_authority",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "BTC/USDT:USDT",
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": null,
+                "pair": "BTC/USDT:USDT",
+                "reason": "original_trade_open_state_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "UNKNOWN_OWNER",
+                    "trade_key": null
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "missing_run_id_does_not_erase_healthy_route_or_unlock_pair",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "original_trade_identity_required"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": null,
+                "pair": "BTC/USDT:USDT",
+                "reason": "original_trade_identity_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "UNKNOWN_OWNER",
+                    "trade_key": null
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "missing_id_does_not_erase_healthy_route_or_unlock_pair",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RAISED",
+          "exception": "ValueError",
+          "reason": "original_trade_identity_required"
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [
+              {
+                "trade_key": null,
+                "pair": "BTC/USDT:USDT",
+                "reason": "original_trade_identity_required"
+              }
+            ],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "UNKNOWN_OWNER",
+                    "trade_key": null
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    },
+    {
+      "name": "valid_policy_and_complete_market_union_unchanged",
+      "result": "PASS",
+      "observations": {
+        "original": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "VERIFIED_POLICY_EXIT",
+                "policy": {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "owner_rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "policy_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                  "action": "EXIT"
+                }
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "candidate": {
+          "status": "RETURNED",
+          "view": {
+            "entries": [
+              {
+                "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4",
+                "rule": {
+                  "rule_id": "new",
+                  "source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "parameters": {
+                    "hold_hours": 12
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT",
+                    "SOL/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 500,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "pairs": [
+                  "SOL/USDT:USDT"
+                ],
+                "blocked_pairs": [
+                  "BTC/USDT:USDT",
+                  "ETH/USDT:USDT"
+                ]
+              }
+            ],
+            "exits": [
+              {
+                "trade_key": "[\"original-live-writer\",1]",
+                "identity": {
+                  "id": 1,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "BTC/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-1"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "VERIFIED_POLICY_EXIT",
+                "policy": {
+                  "trade_key": "[\"original-live-writer\",1]",
+                  "owner_rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                  "policy_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                  "action": "EXIT"
+                }
+              },
+              {
+                "trade_key": "[\"original-live-writer\",2]",
+                "identity": {
+                  "id": 2,
+                  "run_id": "original-live-writer",
+                  "package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                  "pair": "ETH/USDT:USDT",
+                  "is_short": false,
+                  "open_date": "2026-12-03T00:00:00Z",
+                  "enter_tag": "unchanged-birth-tag",
+                  "birth_entry_order_ids": [
+                    "entry-2"
+                  ],
+                  "timeframe": "1h"
+                },
+                "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f",
+                "rule": {
+                  "rule_id": "original",
+                  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "parameters": {
+                    "hold_hours": 24
+                  },
+                  "pairs": [
+                    "BTC/USDT:USDT",
+                    "ETH/USDT:USDT"
+                  ],
+                  "timeframe": "1h",
+                  "startup_candles": 200,
+                  "starts_at": 1,
+                  "expires_at": 50,
+                  "data_requirements": [
+                    {
+                      "pair": "BNB/USDT:USDT",
+                      "timeframe": "4h",
+                      "startup_candles": 60
+                    }
+                  ]
+                },
+                "mode": "ORIGINAL_EXIT"
+              }
+            ],
+            "target_positions": [],
+            "unknown_owners": [],
+            "data_requests": [
+              {
+                "pair": "BNB/USDT:USDT",
+                "timeframe": "4h",
+                "startup_candles": 60,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "BTC/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "ETH/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",1]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ORIGINAL_EXIT",
+                    "trade_key": "[\"original-live-writer\",2]",
+                    "rule_sha256": "9c5b422ec49f60068070df74e0abacaa729a6cbb0cb970ba663d2c723480046f"
+                  },
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              },
+              {
+                "pair": "SOL/USDT:USDT",
+                "timeframe": "1h",
+                "startup_candles": 200,
+                "consumers": [
+                  {
+                    "kind": "ENTRY",
+                    "rule_sha256": "981e213ee01e51880c28721b656b9e73ac6daf2474505d17d38c99293dd605b4"
+                  }
+                ]
+              }
+            ],
+            "policy_errors": [],
+            "data_errors": []
+          }
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Does not exercise production callers, native runtime, order guards or live adoption.",
+    "Malformed rows without any recoverable pair remain unknown_owners; account gating is the existing caller responsibility.",
+    "State and target are already authenticated inputs; this patch is not a state/schema validator."
+  ],
+  "test_script_sha256": "630db5b7711edc4a017e20c0aa1e03859730ffb17f0812052925e1a2c5ffeae4"
+}
