@@ -1,0 +1,144 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest import IsolatedAsyncioTestCase
+from unittest.mock import patch
+import asyncio
+import sys
+
+from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow
+
+
+HOUR = 3_600_000
+BOUNDARY = 216 * HOUR
+PAIRS = ("BTC/USDT:USDT", "ETH/USDT:USDT")
+FUTURES = "futures"
+
+
+def raw_bars(close, quote, buyer):
+    return [[opened, "1", "10", "1", str(close), "1", opened + HOUR - 1, str(quote), 1, "1", str(buyer)]
+            for opened in range(BOUNDARY - 96 * HOUR, BOUNDARY + HOUR, HOUR)]
+
+
+class Fixture:
+    def __init__(self):
+        self.clock = BOUNDARY + 2000
+        self.raw = {pair: raw_bars(2 + i, 30 + i, 7 + i) for i, pair in enumerate(PAIRS)}
+        self.cached = dict(zip(PAIRS, (2, 3)))
+        self.wire = {}
+        self.api = SimpleNamespace(
+            markets={pair: {"symbol": pair, "id": pair.split("/")[0] + "USDT",
+                            "linear": True, "swap": True, "settle": "USDT"}
+                     for pair in PAIRS},
+            parse_ohlcvs=self.parse,
+        )
+        self.exchange = SimpleNamespace(_api_async=self.api, _async_get_candle_history=self.history,
+                                        klines=self.klines)
+        self.bot = SimpleNamespace(strategy=SimpleNamespace(bind_closed_market=self.attach, process_only_new_candles=False), exchange=self.exchange)
+        self.binding = {"strategy_class": CLOSED_FLOW_STRATEGY, "pairs": PAIRS,
+                        "account_gate_scope": {"signal_ttl_seconds": 60}}
+        self.config = {"timeframe": "1h", "exchange": {"name": "binance"}}
+        self.history_error = None
+
+    def attach(self, view):
+        self.view = view
+
+    def bind(self, engine_version="2026.11", ccxt_version="4.5.94"):
+        modules = {"ccxt": SimpleNamespace(__version__=ccxt_version),
+                   "freqtrade.enums": SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            return bind_closed_flow(self.bot, self.binding, self.config, engine_version,
+                                    clock_ms=lambda: self.clock)
+
+    @staticmethod
+    def parse(raw, market, timeframe, since, limit, tail):
+        return [[row[0], *map(float, row[1:6])] for row in raw]
+
+    def klines(self, candle_key, *, copy):
+        pair, _, _ = candle_key
+        cached = self.cached.get(pair)
+        if cached is None:
+            return SimpleNamespace(empty=True)
+        opened = datetime.fromtimestamp((BOUNDARY - HOUR) / 1000, timezone.utc)
+        return SimpleNamespace(empty=False, iloc=[{"date": opened, "close": cached}])
+
+    async def history(self, pair, timeframe, kind, since_ms):
+        await asyncio.sleep(0)
+        native = self.api.parse_ohlcvs(self.raw[pair], self.api.markets[pair], timeframe, since_ms)
+        if self.history_error:
+            raise self.history_error
+        answer = pair, timeframe, kind, native, True
+        self.wire[pair] = answer
+        return answer
+
+
+class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_waits_for_all_peers_and_actual_native_caches(self):
+        f = Fixture()
+        self.assertTrue(f.bind())
+        one, two = await asyncio.gather(*(f.exchange._async_get_candle_history(pair, "1h", FUTURES)
+                                         for pair in PAIRS))
+        self.assertIs(one, f.wire[PAIRS[0]])
+        self.assertIs(two, f.wire[PAIRS[1]])
+        self.assertEqual(len(one[3][-1]), 6)
+        f.cached[PAIRS[1]] = None
+        self.assertIsNone(f.view(BOUNDARY))
+        f.cached[PAIRS[1]] = 4
+        self.assertIsNone(f.view(BOUNDARY))
+        f.cached[PAIRS[1]] = 3
+        view = f.view(BOUNDARY)
+        self.assertEqual(view[PAIRS[0]][-1], (BOUNDARY-HOUR, 2., 30., 7.))
+        self.assertEqual(view[PAIRS[1]][-1], (BOUNDARY-HOUR, 3., 31., 8.))
+        self.assertEqual(len(view[PAIRS[0]]), 96)
+        with self.assertRaises(TypeError):
+            view[PAIRS[0]] = ()
+        f.clock = BOUNDARY + 60_000
+        self.assertIsNone(f.view(BOUNDARY))
+
+    async def test_ignores_mark_backfill_and_failed_selected_response(self):
+        f = Fixture()
+        self.assertTrue(f.bind())
+        first, second = PAIRS
+        self.assertIs(await f.exchange._async_get_candle_history(first, "1h", FUTURES), f.wire[first])
+        self.assertIsNone(f.view(BOUNDARY))
+        await f.exchange._async_get_candle_history(second, "1h", "mark")
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES, BOUNDARY - 96*HOUR)
+        await f.exchange._async_get_candle_history(second, "15m", FUTURES)
+        f.history_error = ValueError("original candle failure")
+        with self.assertRaisesRegex(ValueError, "original candle failure"):
+            await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNone(f.view(BOUNDARY))
+        f.history_error = None
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNotNone(f.view(BOUNDARY))
+
+    async def test_incomplete_peer_recovers_but_conflicting_complete_rows_fail_closed(self):
+        f = Fixture()
+        self.assertTrue(f.bind())
+        first, second = PAIRS
+        full = f.raw[second]
+        f.raw[second] = full[1:]
+        await f.exchange._async_get_candle_history(first, "1h", FUTURES)
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNone(f.view(BOUNDARY))
+        f.raw[second] = full
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNotNone(f.view(BOUNDARY))
+        f.raw[second] = [row[:] for row in full]
+        f.raw[second][-2][10] = "3"
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        f.raw[second] = full
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNone(f.view(BOUNDARY))
+
+    def test_only_the_verified_candidate_requests_the_capability(self):
+        f = Fixture()
+        parser = f.api.parse_ohlcvs
+        f.binding["strategy_class"] = "OtherStrategy"
+        self.assertFalse(f.bind())
+        f.binding["strategy_class"] = CLOSED_FLOW_STRATEGY
+        with self.assertRaisesRegex(RuntimeError, "closed_flow_runtime"):
+            f.bind(ccxt_version="4.5.95")
+        f.bot.strategy.process_only_new_candles = True
+        with self.assertRaisesRegex(RuntimeError, "closed_flow_runtime"):
+            f.bind()
+        self.assertIs(f.api.parse_ohlcvs, parser)
