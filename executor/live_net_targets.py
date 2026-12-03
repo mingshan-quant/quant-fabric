@@ -160,23 +160,29 @@ def _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits
     old = number(projection['holding'])
     if projection['trade_id'] != trade_id or projection['latest_trade_id'] != latest:
         original_closed = not holding and latest == projection['latest_trade_id']
-        if target * old < 0 and (original_closed or holding * target > 0 and trade_id == latest):
-            return target, {}
-        if not old and holding * target > 0 and trade_id == latest:
-            return target, {}
+        watermark = projection['latest_trade_id'] or 0
+        replacement = (holding * target > 0 and trade_id == latest and not any(
+            trade['pair'] == projection['pair'] and watermark < trade['id'] < trade_id for trade in snapshot['trades']))
+        sign = -1 if target < 0 else 1
+        if target * old < 0 and original_closed:
+            return target, {}, ZERO
+        if (not old or target * old < 0) and replacement:
+            return max(ZERO, abs(target) - exits) * sign, {}, ZERO
         # A new, live same-direction grant can survive the original exit. Only
         # the proven unfilled part may enter, and only the original lifecycle
         # may be followed when the replacement also closes between polls.
-        if target * old > 0 and (original_closed or holding * target > 0 and trade_id == latest):
+        if target * old > 0 and (original_closed or replacement):
             entered, exited = _trade_fills(snapshot, projection['pair'], projection['trade_id'])
             baseline = number(projection['entry_filled'])
             if entered == exited and entered >= baseline > 0:
                 residual = max(ZERO, abs(target) - abs(old) - (entered-baseline))
-                return max(abs(holding), residual) * (-1 if target < 0 else 1), {}
-        return holding, {}
+                return max(ZERO, residual - exits) * sign, {}, ZERO
+        return holding, {}, ZERO
     direction = -1 if old < 0 else 1
-    closed = exits - number(projection['exit_filled'])
-    _require(closed >= 0, 'live_net_expiry_original_fills_regressed')
+    gross_exit = exits - number(projection['exit_filled'])
+    _require(gross_exit >= 0, 'live_net_expiry_original_fills_regressed')
+    released = number(projection.get('released_stock_pending', '0'))
+    closed = max(ZERO, gross_exit - released)
     carry = {}
     for package, value in sorted(projection['carried'].items()):
         size = abs(number(value))
@@ -186,11 +192,10 @@ def _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits
             carry[package] = _quantity(remaining * direction)
     # Do not recreate original stock removed outside the previously authorized
     # net reduction. The subtraction is from the frozen cumulative exit basis.
-    gross_exit = exits - number(projection['exit_filled'])
     planned_exit = max(ZERO, abs(old) - max(ZERO, target * direction))
     if target * direction > 0:
         target = direction * max(ZERO, abs(target) - max(ZERO, gross_exit - planned_exit))
-    return target, carry
+    return target, carry, max(ZERO, released - gross_exit)
 
 
 def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, retained, preceding):
@@ -208,7 +213,8 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
         latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
         entered, exits = _trade_fills(snapshot, symbol, trade_id)
         prior = preceding.get(symbol)
-        base, carry = (holding, {}) if prior is None else _advance_expiry_stock(prior, snapshot, holding, trade_id, latest, exits)
+        base, carry, released = ((holding, {}, ZERO) if prior is None
+                                 else _advance_expiry_stock(prior, snapshot, holding, trade_id, latest, exits))
         expired_packages = set(inputs['expired_packages'])
         already_expired = set(prior['expired_packages']) if prior is not None else set()
         old_active = inputs['initial_active'] if prior is None else prior['active']
@@ -216,7 +222,11 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
         active = inputs['active']
         eligible_carry = {**inputs['initial_expired'], **inputs['expired']}
         direction = -1 if holding < 0 else 1
-        collateral_stock = max(ZERO, abs(holding) - sum(abs(number(q)) for q in carry.values()))
+        before = {p:number(q) for p,q in active_before.items()}
+        active_backing = sum(max(ZERO, direction * qty) for qty in before.values())
+        # Aggregate fills do not assign old stock to an individual rule.
+        # Reserve existing same-side active claims before any expired carry.
+        collateral_stock = max(ZERO, abs(holding) - active_backing - sum(abs(number(q)) for q in carry.values()))
         for package, quantity in sorted(eligible_carry.items()):
             position = number(quantity) * direction
             if package not in already_expired and package not in carry and position > 0 and collateral_stock > 0:
@@ -226,8 +236,9 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
         retired_stock = sum((number(q) for package,q in carry.items() if package not in inputs['expired']), ZERO)
         carry = {p:q for p,q in carry.items() if p in inputs['expired']}
         if base * retired_stock > 0:
-            base -= direction * min(abs(base), abs(retired_stock))
-        before = {p:number(q) for p,q in active_before.items()}
+            retiring = min(abs(base), abs(retired_stock))
+            base -= direction * retiring
+            released += retiring
         after = {p:number(q) for p,q in active.items()}
         movement = sum(after.values(), ZERO) - sum(before.values(), ZERO)
         increase = {
@@ -240,10 +251,12 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
             movement = sum(after.values(), ZERO)
             increase = {sign: sum(max(ZERO, sign * number(q)) for q in inputs['fresh'].values()) for sign in (1,-1)}
         target = min(max(base + movement, min(ZERO, base) - increase[-1]), max(ZERO, base) + increase[1])
+        pending_exit = max(ZERO, abs(holding) - max(ZERO, direction * target))
         yield symbol, {'targets_sha256': targets['targets_sha256'], 'pair': symbol, 'trade_id': trade_id,
                        'latest_trade_id': latest, 'holding': _quantity(holding),
                        'entry_filled': _quantity(entered), 'exit_filled': _quantity(exits),
                        'target_quantity': _quantity(target), 'active': active, 'carried': carry,
+                       'released_stock_pending': _quantity(min(released, pending_exit)),
                        'expired_packages': sorted(expired_packages)}
 
 
@@ -287,7 +300,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             trade_id = ids[0] if ids else None
             latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
             _, exits = _trade_fills(snapshot, symbol, trade_id)
-            target, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
+            target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
         effective = ZERO if holding * target < 0 else target
         change = effective - holding
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),

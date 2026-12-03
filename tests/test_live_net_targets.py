@@ -139,6 +139,57 @@ class LiveNetTargets(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'exit_only_signal_changed'):
             apply_rule_decision(published, bad, {}, joined, now=later, exit_only_packages=[A])
 
+    def test_expired_unfilled_intention_does_not_take_existing_active_stock(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=2))
+        live = apply_rule_decision(published, receipt(published, NOW, [signal(),signal('long')]),
+                                   {B:{PAIR:'0.006'}}, None, now=NOW)
+        later = NOW+timedelta(minutes=1)
+        unfilled = apply_rule_decision(published, receipt(published, later, [signal('long'),signal()]),
+                                       {A:{PAIR:'0.010'}}, live, now=later)
+        later += timedelta(minutes=1)
+        exit_old = receipt(published, later, {A:signal(exit_long=True),B:signal()}, exit_only={A})
+        target = apply_rule_decision(published, exit_old, {}, unfilled, now=later, exit_only_packages=[A])
+        row, stored = self.expiry_row(target, '0.006')
+        self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET','0.006'))
+        self.assertEqual(stored[PAIR]['carried'], {})
+
+    def test_completed_release_does_not_deplete_another_expired_sleeve(self):
+        other = 'f' * 64
+        published = revision(1, [A,B,other])
+        for i in (0,2):
+            published['rules'][i]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal(),signal('long')]),
+                                    {A:{PAIR:'2'},other:{PAIR:'3'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        first_exit = receipt(published, later, {A:signal(exit_long=True),B:signal(),other:signal()}, exit_only={A,other})
+        target = apply_rule_decision(published, first_exit, {}, prior, now=later, exit_only_packages=[A,other])
+        row, stored = self.expiry_row(target, '5')
+        self.assertEqual((row['state'],row['target_quantity']), ('REDUCE','3'))
+        self.assertEqual(stored[PAIR]['released_stock_pending'], '2')
+        self.assertEqual(stored[PAIR]['carried'][other], '3')
+        later += timedelta(hours=1)
+        second_exit = receipt(published, later, {B:signal(),other:signal(exit_long=True)}, exit_only={other})
+        target = apply_rule_decision(published, second_exit, {}, target, now=later, exit_only_packages=[other])
+        for held in ('3','4'):
+            with self.subTest(held=held):
+                row, _ = self.expiry_row(target, held, entered='5', preceding=stored)
+                self.assertEqual((row['state'],row['target_quantity'],row['residual_quantity']), ('CLOSE','0','-'+held))
+
+    def test_partial_new_trade_does_not_restore_stock_reduced_by_original_protection(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        previous = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal()]),
+                                       {A:{PAIR:'0.010'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        target = apply_rule_decision(published, receipt(published, later, {B:signal('short')}),
+                                     {B:{PAIR:'0.006'}}, previous, now=later)
+        row, frozen = self.expiry_row(target, '0')
+        self.assertEqual((row['state'],row['residual_quantity']), ('OPEN','-0.006'))
+        row, _ = self.expiry_row(target, '-0.001', entered='0.002', current=frozen)
+        self.assertEqual((row['state'],row['target_quantity'],row['residual_quantity']),
+                         ('ADD','-0.005','-0.004'))
+
     def test_flip_closes_original_before_independently_authorized_opposite_residual(self):
         published = revision(1, [A,B])
         published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
