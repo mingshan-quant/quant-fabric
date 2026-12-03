@@ -1,0 +1,178 @@
+{
+  "reviewed_probe_sha256": "2006c681e5b2d5ef1aa6abfc99d68c9bc1f916b18fdc27bce3200f4ac697d312",
+  "simulate_ast_sha256": "03c31b6395e9711a8d9353c78e283f35080b7d2e4d3001948a422b18231a0917",
+  "precommit_sha256": "21cab6297f2b9782f3afe17145c74d916281fa34e3c2feb6e0164c7af0858d6e",
+  "source_manifest_sha256": "b605640070b1a0d3c3cd47240afad704736213773118077d09d0d9f8b3edc7bd",
+  "original_results_sha256": "f896e16953027b1504bbb20dbcb636730ced13535717dae7a9409f331efb3f2d",
+  "original_files": {
+    "BTCUSDT_2025-10-01.json": {
+      "sha256": "42c0302baf70550bca286392b03c5659744b269ad8837abee676e021371c8e5a",
+      "bytes": 198043
+    },
+    "BTCUSDT_2025-10-02.json": {
+      "sha256": "8c839dd475a319ca519554b962df7d9ac8ccf7c56938048dc16284d329ce7791",
+      "bytes": 197851
+    },
+    "BTCUSDT_funding.json": {
+      "sha256": "915c7e6ba539821b38d5202d4e0a8afd4be902bb6981f4da2cd41f59cece8bba",
+      "bytes": 775
+    },
+    "ETHUSDT_2025-10-01.json": {
+      "sha256": "391ab0f455d3e02a27f39fe31adf9f9da4f51b9ad7c190e940ce5ec1e3fdca9d",
+      "bytes": 190854
+    },
+    "ETHUSDT_2025-10-02.json": {
+      "sha256": "9c518eed793cde10cc2f39828bc0159b3e421aec9ae164b21f6c40d32e48f26b",
+      "bytes": 191202
+    },
+    "ETHUSDT_funding.json": {
+      "sha256": "f2ec86c1b3da5e6473ebb7cf279dd8105d1a19130c4cecb020b6fdd4328976ab",
+      "bytes": 765
+    },
+    "SOLUSDT_2025-10-01.json": {
+      "sha256": "074f9971be0fee7f09b1f4a0e0d4d503f29cab5825d53ad881451b20448ee331",
+      "bytes": 197474
+    },
+    "SOLUSDT_2025-10-02.json": {
+      "sha256": "0fa505cf2b00374e887359925c4102d6c9dfeb1bcadffe01ee6eba48ec941962",
+      "bytes": 197991
+    },
+    "SOLUSDT_funding.json": {
+      "sha256": "d2b0c0b244b7b44ec69e0c825754f6473709789a0ec9146c019328c2800ce83f",
+      "bytes": 760
+    }
+  },
+  "arm_checks": [
+    {
+      "symbol": "BTCUSDT",
+      "phase": 0,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "0.004879126251761914777852358967"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "phase": 7,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "-0.04145257929413908950361914691"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "phase": 0,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "0.03594773866409189309936885766"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "phase": 7,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "-0.04039165692373760067540972675"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "phase": 0,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "-0.02432364173574908839649776968"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "phase": 7,
+      "reproduced": true,
+      "rows": 2880,
+      "funding_records": 6,
+      "closed_rounds": 11,
+      "busy": 176,
+      "right_censored": 5,
+      "signal_candidates": 192,
+      "no_overlap": true,
+      "prefix_closed_trades_unchanged": true,
+      "funding_not_doubled": true,
+      "net_stress": "-0.08977428365091803359521875476"
+    }
+  ],
+  "counterexamples": {
+    "simulate_accepts_missing_full_day_prefix": {
+      "accepted": true,
+      "rows": 1440,
+      "rounds": 5,
+      "net": "-0.01465074286775720026976961760",
+      "scope": "Lower-level simulate only; main manifest/window pins must enforce the declared full window."
+    },
+    "simulate_accepts_omitted_funding_original": {
+      "accepted": true,
+      "omitted_timestamp": 1759305600000,
+      "net_difference": "0.000034615698608937770306731720",
+      "scope": "Input completeness gap; fixed published originals were checked complete for this run."
+    }
+  },
+  "status": "PASS_CURRENT_ORIGINALS_LIMITED_DEVELOPMENT_PROBE",
+  "hand_computed_cost_fixture": {
+    "long_net": "0.0967",
+    "short_net": "-0.1009",
+    "fee": "0.0021",
+    "status": "PASS"
+  },
+  "interior_gap_rejected": "missing_minute",
+  "summary_reproduced": [
+    {
+      "phase": 0,
+      "total_rounds": 33,
+      "positive_symbol_count_before_spread_impact": 2,
+      "symbol_denominator": 3,
+      "combined_net_per_three_units_before_spread_impact": "0.01650322318010471948072344695",
+      "complete_cost_net": null
+    },
+    {
+      "phase": 7,
+      "total_rounds": 33,
+      "positive_symbol_count_before_spread_impact": 0,
+      "symbol_denominator": 3,
+      "combined_net_per_three_units_before_spread_impact": "-0.1716185198687947237742476284",
+      "complete_cost_net": null
+    }
+  ]
+}

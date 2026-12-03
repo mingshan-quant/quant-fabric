@@ -1,0 +1,65 @@
+{
+  "scope": "PUBLIC_FIELDS_AND_SERIALIZED_SIZE_SCENARIO_NOT_ACTUAL_DOWNLOAD_GAP_OR_ETA",
+  "sample_path": "pool_public_sample.json",
+  "sample_sha256": "5656855910ba06c031e011e260fc242d42f0f0363218b6829d1166dcdd0c7787",
+  "sample_symbol": "BTCUSDT",
+  "sample_utc_day": "2026-12-02",
+  "measurements": [
+    {
+      "kind": "klines",
+      "rows": 24,
+      "compact_json_bytes": 3437,
+      "compact_json_bytes_per_row": 143.20833333333334,
+      "gzip_bytes": 1363,
+      "connector_elapsed_ms": 192
+    },
+    {
+      "kind": "markPriceKlines",
+      "rows": 24,
+      "compact_json_bytes": 2953,
+      "compact_json_bytes_per_row": 123.04166666666667,
+      "gzip_bytes": 780,
+      "connector_elapsed_ms": 291
+    },
+    {
+      "kind": "fundingRate",
+      "rows": 3,
+      "compact_json_bytes": 379,
+      "compact_json_bytes_per_row": 126.33333333333333,
+      "gzip_bytes": 172,
+      "connector_elapsed_ms": 161
+    }
+  ],
+  "assumptions": [
+    "Fixed 30-to-100 membership; original 30 complete, 70 entirely absent for incremental case only.",
+    "1368 input hours must already include required warmup; original exact input span has not been acquired.",
+    "Funding 8-hour spacing is a scenario only, not inferred for other symbols.",
+    "BTC one-day JSON bytes per row extrapolated; excludes archive ZIP/checksum/selected copies, derived features, research outputs and replicas.",
+    "Rolling PIT Top100 historical union may exceed 100; ranking needs original volume for all relevant eligible historical symbols.",
+    "Connector elapsed time is not Mini collector throughput or ETA."
+  ],
+  "scenarios": [
+    {
+      "scope": "INCREMENT_ONLY_IF_ORIGINAL_30_COMPLETE_AND_70_ALL_NEW",
+      "symbols": 70,
+      "input_hours": 1368,
+      "klines_rows": 95760,
+      "mark_price_rows": 95760,
+      "funding_events_assuming_8h": 11970.0,
+      "compact_json_bytes_estimate": 27008310,
+      "actual_missing_bytes": null,
+      "actual_elapsed_seconds": null
+    },
+    {
+      "scope": "ALL_100_FIXED_SYMBOLS",
+      "symbols": 100,
+      "input_hours": 1368,
+      "klines_rows": 136800,
+      "mark_price_rows": 136800,
+      "funding_events_assuming_8h": 17100.0,
+      "compact_json_bytes_estimate": 38583300,
+      "actual_missing_bytes": null,
+      "actual_elapsed_seconds": null
+    }
+  ]
+}

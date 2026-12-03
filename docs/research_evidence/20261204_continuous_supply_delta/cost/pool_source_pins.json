@@ -1,0 +1,133 @@
+{
+  "commit": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "files": [
+    {
+      "path": "PIPELINE.md",
+      "git_blob": "7e16e83006f005bae97b97014ed9002053ac8618",
+      "expected_blob": "7e16e83006f005bae97b97014ed9002053ac8618",
+      "sha256": "33ad9be7c8eeb3ab2e3c4e5ff1ec1ae16a2da6a86579ff45ec503b778bd6d898",
+      "bytes": 13499,
+      "verified": true
+    },
+    {
+      "path": "core/producer/development_funnel.py",
+      "git_blob": "6adb1f038423d5c745d1433e2d8b079143d877eb",
+      "expected_blob": "6adb1f038423d5c745d1433e2d8b079143d877eb",
+      "sha256": "8bde89ff99dee4ad3cf47b52aa101407d353cdd2e5da64f6249e6ea9090bc636",
+      "bytes": 15243,
+      "verified": true
+    },
+    {
+      "path": "core/producer/input_versions.py",
+      "git_blob": "fdd7850cd0fbf77b9ff62b750a5ce59481294620",
+      "expected_blob": "fdd7850cd0fbf77b9ff62b750a5ce59481294620",
+      "sha256": "68950616ebb922356449bff6bf65b9a3325ef6532fd6c8a3152ca10a1ef7921f",
+      "bytes": 91899,
+      "verified": true
+    },
+    {
+      "path": "core/producer/research_generator.py",
+      "git_blob": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+      "expected_blob": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+      "sha256": "e0867f174167038d119946ecefb85fda3036965572b7051d14d62917352d8e57",
+      "bytes": 45424,
+      "verified": true
+    },
+    {
+      "path": "docs/ENGINEERING_CORE.md",
+      "git_blob": "63401f1438ff95376b38cb45171343ba14db5a75",
+      "expected_blob": "63401f1438ff95376b38cb45171343ba14db5a75",
+      "sha256": "1e6332a218edf552188fdfd67c39b90da3f58f63a7cb54ba776ca6bf3b6e6758",
+      "bytes": 2592,
+      "verified": true
+    },
+    {
+      "path": "producer/generated_history_supply.py",
+      "git_blob": "6aef8fbe5c3aa416a452c751483d0310d237d0e6",
+      "expected_blob": "6aef8fbe5c3aa416a452c751483d0310d237d0e6",
+      "sha256": "16daaad53d0bba0e83d72411953178861f08af4e99de7dcb607da524edb21e5f",
+      "bytes": 180491,
+      "verified": true
+    },
+    {
+      "path": "producer/macos_resident_host.py",
+      "git_blob": "46a13744ec066441f04ff7adadcfae67d53d7469",
+      "expected_blob": "46a13744ec066441f04ff7adadcfae67d53d7469",
+      "sha256": "b39af96c6c67cd0d45c26a8de16cbb9c78cb4ddb0d60a5e8a0d915396b1f263a",
+      "bytes": 85398,
+      "verified": true
+    },
+    {
+      "path": "producer/native_history_host.py",
+      "git_blob": "6a57402dc621f5d60e4842929b5b3cdaa257652a",
+      "expected_blob": "6a57402dc621f5d60e4842929b5b3cdaa257652a",
+      "sha256": "66713d3b07b53552bc20e1924ab7f41f76ee532c590f7c6d335b75220fa6bd7b",
+      "bytes": 25458,
+      "verified": true
+    },
+    {
+      "path": "producer/node_research_current.json",
+      "git_blob": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "expected_blob": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "sha256": "96d694671fd0b4b4ea655d77d8b974eb955fa19b9ff63bb5a423af642cc3d981",
+      "bytes": 14946,
+      "verified": true
+    },
+    {
+      "path": "producer/node_runtime_v1.py",
+      "git_blob": "72535bf5cbd27fc9ac6df951135d3846df452c83",
+      "expected_blob": "72535bf5cbd27fc9ac6df951135d3846df452c83",
+      "sha256": "dbc648e5b33abd8497946cef0308609cf04b31e97714978ff0100944f1e5326c",
+      "bytes": 106512,
+      "verified": true
+    },
+    {
+      "path": "producer/pit_history.py",
+      "git_blob": "4b8ea5f164831f37c0bceb83319c078892d30575",
+      "expected_blob": "4b8ea5f164831f37c0bceb83319c078892d30575",
+      "sha256": "1a061c2df1735a54f1c8aa3665fd4e9ed9ad584d700dde1e59a599e89eda96a8",
+      "bytes": 60969,
+      "verified": true
+    },
+    {
+      "path": "tools/native_coarse_shadow.py",
+      "git_blob": "67410204369c2abcf1e8109ffbc1e8c8d5135d45",
+      "expected_blob": "67410204369c2abcf1e8109ffbc1e8c8d5135d45",
+      "sha256": "d31db09304be066d1abe2a1d797a12fdef1886a6d242b212d9d919814a4e3f78",
+      "bytes": 4170,
+      "verified": true
+    },
+    {
+      "path": "tools/panel_from_pit.py",
+      "git_blob": "60e40abc8722ba70f8e7af5dd886378cb78d714e",
+      "expected_blob": "60e40abc8722ba70f8e7af5dd886378cb78d714e",
+      "sha256": "90f81e42b3ce502e8908a1da1b6997c032a2c7fe0e9d79205c2b71ce4a5e548d",
+      "bytes": 30151,
+      "verified": true
+    },
+    {
+      "path": "tools/run_closed_day_panel.py",
+      "git_blob": "c788c7b2299eaac8bb58ca22e3deed4734db8186",
+      "expected_blob": "c788c7b2299eaac8bb58ca22e3deed4734db8186",
+      "sha256": "fdbefea4ff7cc81dacfc4a356ba5b7d06df0733c9fa3f8bad210056e214a288d",
+      "bytes": 3421,
+      "verified": true
+    },
+    {
+      "path": "tools/run_research_block.py",
+      "git_blob": "ab77a6891751624d7a96f5490af42c8ee0f0eb9f",
+      "expected_blob": "ab77a6891751624d7a96f5490af42c8ee0f0eb9f",
+      "sha256": "b114ef83534a4115bdfbbe60b5a96ee404a60a5ff871ea47f7d38024cbe10c2d",
+      "bytes": 90548,
+      "verified": true
+    },
+    {
+      "path": "tools/vec_panel_screen.py",
+      "git_blob": "1ff370fb97b4bc137cc091e9cdf829a35ed7e5c2",
+      "expected_blob": "1ff370fb97b4bc137cc091e9cdf829a35ed7e5c2",
+      "sha256": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+      "bytes": 41853,
+      "verified": true
+    }
+  ]
+}

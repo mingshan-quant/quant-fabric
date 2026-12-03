@@ -1,0 +1,19 @@
+{
+  "reviewed_probe_sha256": "2006c681e5b2d5ef1aa6abfc99d68c9bc1f916b18fdc27bce3200f4ac697d312",
+  "simulate_ast_unchanged": true,
+  "checks": {
+    "gzip_only_full_rerun": {
+      "exit_code": 0,
+      "results_byte_identical": true
+    },
+    "missing_first_minute": {
+      "rejected": true,
+      "reason": "original_kline_hash_mismatch"
+    },
+    "missing_used_funding_event": {
+      "rejected": true,
+      "reason": "original_funding_hash_mismatch"
+    }
+  },
+  "conclusion": "GO_FOR_FROZEN_DEVELOPMENT_PROBE_ONLY"
+}

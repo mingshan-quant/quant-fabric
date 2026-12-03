@@ -1,0 +1,30 @@
+{
+  "schema": "quarter_hour_flow_proxy_precommit_v1",
+  "created_utc": "2026-12-03 14:52:02 UTC",
+  "source": "https://arxiv.org/abs/2607.09426",
+  "frozen_main": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "status": "DEVELOPMENT_ONLY_UNREGISTERED_PROTOTYPE",
+  "question": "季度小时起点的主动买卖失衡，是否比同长度非起点失衡提供4小时交易方向信息",
+  "difference": "现有hourly taker_imb无分钟相位条件；本首版用1m K线proxy，不冒论文subsecond trades复现",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "window_utc": [
+    "2025-10-01T00:00:00Z",
+    "2025-10-03T00:00:00Z"
+  ],
+  "hold_minutes": 240,
+  "signal": "sign(2*taker_buy_quote/quote_volume-1)",
+  "signal_bar_phase_minute_mod_15": [
+    0,
+    7
+  ],
+  "entry_delay_minutes_from_bar_open": 2,
+  "capital": "每币独立固定1 USDT名义仅单位回报测算，不构成真实可下单额",
+  "conflicts": "每币同一实验臂仅一持仓；原持仓结束后再取满足相位新信号；不挑参数不看结果改方向",
+  "cost": "base_fee_per_side=0.0005是Main三笔实际总体费率的情景值，stress=2；仅手续费情景，不补历史价差；完整净值UNKNOWN",
+  "reject_or_next": "无足够样本记样本不足；若主臂无正费后增量不扩大该版；优胜仍须同窗点时资金费/历史盘口/未来验证与原S24",
+  "risk_and_live": "不接生产，不生成指令，不用当前盘口填历史，既有封存留出不读"
+}
