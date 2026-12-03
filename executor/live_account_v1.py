@@ -318,7 +318,8 @@ class LiveAccountRoot(NativeAccountRoot):
 
     def full_scope(self,current_snapshot,current_control,quote_source,*,collector,quotes=None):
         reader=self.reader_factory(self.cfg['credentials_file'],credential_identity=self.cfg['credentials_identity'])
-        venue=reader.snapshot();before_permissions=len(reader.sources);permissions=reader.permissions()
+        venue=reader.snapshot(combined_account_modes=True)
+        before_permissions=len(reader.sources);permissions=reader.permissions()
         permission_sources=reader.sources[before_permissions:]
         checked=reconcile(current_snapshot,venue)
         checked['reconciled'] &= all(permissions.values())

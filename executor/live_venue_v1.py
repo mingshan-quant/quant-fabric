@@ -23,6 +23,7 @@ SAPI='https://api.binance.com'
 ALLOWED={
     '/fapi/v3/account':(FAPI,frozenset()),
     '/fapi/v3/positionRisk':(FAPI,frozenset()),
+    '/fapi/v1/accountConfig':(FAPI,frozenset()),
     '/fapi/v1/positionSide/dual':(FAPI,frozenset()),
     '/fapi/v1/multiAssetsMargin':(FAPI,frozenset()),
     '/fapi/v1/openOrders':(FAPI,frozenset()),
@@ -177,12 +178,16 @@ class BinanceReads:
             raise ReadError('live_venue_conditional_orders_present')
         return self.sources[-1]
 
-    def snapshot(self):
+    def snapshot(self, *, combined_account_modes=False):
         self.sources=[]
         positions=self.read('/fapi/v3/positionRisk')
         orders=self.read('/fapi/v1/openOrders')
-        mode=self.read('/fapi/v1/positionSide/dual')
-        assets=self.read('/fapi/v1/multiAssetsMargin')
+        if combined_account_modes:
+            mode=assets=self.read('/fapi/v1/accountConfig')
+        else:
+            # Existing flat-retirement proofs bind the two separate endpoint bodies.
+            mode=self.read('/fapi/v1/positionSide/dual')
+            assets=self.read('/fapi/v1/multiAssetsMargin')
         if (type(positions)is not list or type(orders)is not list
                 or len(positions)>1000 or len(orders)>1000 or type(mode)is not dict or type(assets)is not dict):
             raise ReadError('live_read_account_schema')

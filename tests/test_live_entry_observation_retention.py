@@ -162,7 +162,11 @@ class LiveEntryObservationRetention(unittest.TestCase):
             venue = dict(observed_at=live.stamp(tick), positions=[], open_orders=[],
                 quantities={}, modes_ok=True, equity='100', position_margin='0',
                 pair_notionals={}, available_balance='100', sources=[])
-            observer = SimpleNamespace(snapshot=lambda: venue, permissions=lambda: {'allowed': True}, sources=[])
+            def snapshot(*, combined_account_modes):
+                self.assertIs(combined_account_modes, True)
+                return venue
+
+            observer = SimpleNamespace(snapshot=snapshot, permissions=lambda: {'allowed': True}, sources=[])
             root = live.LiveAccountRoot(consumer, record, worker_uid=os.geteuid(),
                 clock=lambda: tick, reader_factory=lambda *args, **kwargs: observer)
             eligible = commit_during_reconciliation is None
