@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "checks": 7,
+  "original_main": "25e028f08be389aaa9bd9f0a2354fb02833223fa",
+  "original_git_blobs": {
+    "tools/vec_panel_screen.py": "a32b80be3fdc731d7c2b2ed55290c3ba68e67287"
+  },
+  "candidate_sha256": {
+    "core/producer/development_funnel.py": "8bde89ff99dee4ad3cf47b52aa101407d353cdd2e5da64f6249e6ea9090bc636",
+    "tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40"
+  },
+  "under_minimum": {
+    "status": "UNKNOWN",
+    "checked_orders": 0,
+    "zero_quantity_orders": 0,
+    "modeled_trade_legs": 2,
+    "problems": [
+      {
+        "symbol": "A",
+        "time_ms": 1,
+        "reason": "below_minimum_order_requires_native_replay"
+      },
+      {
+        "symbol": "A",
+        "time_ms": 1,
+        "reason": "below_minimum_order_requires_native_replay"
+      }
+    ],
+    "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+    "qualification": "NOT_GRANTED"
+  },
+  "missing_filters": {
+    "status": "UNKNOWN",
+    "checked_orders": 0,
+    "zero_quantity_orders": 0,
+    "modeled_trade_legs": 2,
+    "problems": [
+      {
+        "symbol": "A",
+        "time_ms": 1,
+        "reason": "filter_source"
+      },
+      {
+        "symbol": "A",
+        "time_ms": 1,
+        "reason": "filter_source"
+      }
+    ],
+    "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+    "qualification": "NOT_GRANTED"
+  },
+  "original_model_result": [
+    0.6693377290258837,
+    0.6693377290258848,
+    4,
+    2,
+    0,
+    false
+  ],
+  "candidate_model_result": [
+    0.6693377290258837,
+    0.6693377290258848,
+    4,
+    2,
+    0,
+    false
+  ],
+  "preserved_original_stats": {
+    "fees_usdt": 0.2969592455755401,
+    "continued_legs": 1
+  },
+  "traced_fee": 0.29695924557554004,
+  "model_fee": 0.2969592455755401,
+  "short_boundary": [
+    {
+      "time_ms": 86400000,
+      "column": 0,
+      "quantity": 0.48951048951048953,
+      "price": 101.0,
+      "kind": "EXIT"
+    },
+    {
+      "time_ms": 86400000,
+      "column": 0,
+      "quantity": -0.48632221479275417,
+      "price": 101.0,
+      "kind": "ENTRY"
+    }
+  ],
+  "scope": "Synthetic model legs; original/new vector models separately pinned/imported; no venue/production calls"
+}

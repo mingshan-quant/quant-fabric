@@ -1,0 +1,77 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "same_class_LIVE_rejected",
+      "result": "PASS",
+      "reason": "held_TEST_entry_source_ineligible"
+    },
+    {
+      "check": "selector_asks_DRYRUN_preparation",
+      "result": "PASS",
+      "calls": "[{'now': datetime.datetime(2026, 12, 3, 10, 15, tzinfo=datetime.timezone.utc), 'execution_mode': 'DRYRUN'}]"
+    },
+    {
+      "check": "same_class_TEST_changed_exit_recipe_rejected",
+      "result": "PASS",
+      "reason": "held_TEST_entry_recipe_changed"
+    },
+    {
+      "check": "LIVE_worker_rejects_TEST_handoff_source",
+      "result": "PASS",
+      "reason": "account_entry_source_signal_window"
+    },
+    {
+      "check": "LIVE_add_still_rejected_after_valid_switch",
+      "result": "PASS",
+      "result_value": [
+        false,
+        "position_addition_not_enabled"
+      ]
+    },
+    {
+      "check": "expiry_does_not_force_close_held",
+      "result": "PASS"
+    },
+    {
+      "check": "flat_three_completed_rotates_without_72h",
+      "result": "PASS"
+    },
+    {
+      "check": "flat_expired_rotates_without_72h",
+      "result": "PASS"
+    },
+    {
+      "check": "flat_not_automatically_immediate_before_due",
+      "result": "PASS"
+    },
+    {
+      "check": "current_rank_is_fold_count_before_net",
+      "result": "PASS",
+      "low_net_rank": "(True, 5, Decimal('10'))",
+      "high_net_rank": "(True, 4, Decimal('100'))"
+    },
+    {
+      "check": "forced_flat_not_cost_minimal_when_target_unchanged",
+      "result": "PASS",
+      "synthetic_direct_fee": "0.000",
+      "synthetic_flat_then_open_fee": "0.200"
+    }
+  ],
+  "count": 11,
+  "baseline": "25e028f08be389aaa9bd9f0a2354fb02833223fa",
+  "source_git_blobs": {
+    "executor/account_native_root.py": "0f2ec8f290db09e8d1c26296ad21b29178246aa5",
+    "executor/account_native_client.py": "cb411ee80e07112e53d17cd4ddc0fd1a961d38c5",
+    "executor/freqtrade_bootstrap.py": "80010c7b8bc36fc6a8615127daef5727a8f3322e",
+    "executor/native_test_rotation.py": "ebfeeea6ea54841dd15e24f613b4d3e16af36b47"
+  },
+  "scope": "Exact source function branches plus synthetic turnover; no SDK/venue/production adoption",
+  "seams": [
+    "Consumer authoritatives/prepare: synthetic same-class records",
+    "engine equality/digest/policy: synthetic before rejection",
+    "owner switch reader: valid synthetic LIVE switch",
+    "Worker expected/row: no prior synthetic request; rejection precedes SQL",
+    "holding/target turnover example: synthetic, not observed portfolio"
+  ]
+}
