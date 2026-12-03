@@ -3208,7 +3208,12 @@ def hub_once(directory,ssh_config,runner=None):
     need(proof['ledger_revision']>=previous['ledger_revision']and set(previous['files'])<=set(proof['files']),'HUB_SOURCE_REGRESSED_INSPECT')
     for name,before_db in previous['files'].items():
      if name!='hermes.sqlite3'and not name.startswith('live_trades.'):continue
-     after_db=proof['files'][name];keys=before_db['tables']if name=='hermes.sqlite3'else('trades','orders')
+     after_db=proof['files'][name]
+     keys=before_db['tables'].keys() if name=='hermes.sqlite3' else ('trades','orders')
+     # The holder releases or expires its turn lease by deleting the row.
+     if name=='hermes.sqlite3' and 'session_turn_leases' in keys:
+      need('session_turn_leases' in after_db['tables'],'HUB_SOURCE_REGRESSED_INSPECT')
+      keys=keys-{'session_turn_leases'}
      need(after_db['bytes']>=before_db['bytes']and not any(before_db['tables'].get(k,0)>0 and after_db['tables'].get(k,0)==0 for k in keys),'HUB_SOURCE_REGRESSED_INSPECT')
    transfer=dict(bytes=remote['bytes'],sha256=remote['sha256'],reused_members=['hermes.sqlite3']if complete!=partial else [])
    receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run,transfer=transfer)

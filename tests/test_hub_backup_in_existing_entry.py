@@ -544,6 +544,30 @@ class HubBackupTests(unittest.TestCase):
   with sqlite3.connect(self.paths[3])as c:c.execute('DROP TABLE retained')
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+ def test_normal_hermes_turn_lease_release_keeps_backup_eligible(self):
+  hermes=self.paths[3]
+  with sqlite3.connect(hermes)as c:
+   c.execute('CREATE TABLE session_turn_leases (session_id TEXT PRIMARY KEY, holder_id TEXT)')
+   c.execute('INSERT INTO session_turn_leases VALUES (?,?)',('synthetic-session','original-holder'))
+  before=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  with sqlite3.connect(hermes)as c:
+   c.execute('DELETE FROM session_turn_leases WHERE session_id=? AND holder_id=?',
+      ('synthetic-session','original-holder'))
+  after=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual(after['state'],'VERIFIED')
+  previous=before['restore']['files']['hermes.sqlite3']
+  current=after['restore']['files']['hermes.sqlite3']
+  self.assertGreaterEqual(current['bytes'],previous['bytes'])
+  self.assertEqual(previous['tables']['session_turn_leases'],1)
+  self.assertEqual(current['tables']['session_turn_leases'],0)
+  self.assertEqual(current['tables']['retained'],1)
+  # Empty is valid after release, while a missing table changes the schema.
+  pointer=self.directory/'hub'/'LATEST_VERIFIED.json'
+  verified=pointer.read_bytes()
+  with sqlite3.connect(hermes)as c:c.execute('DROP TABLE session_turn_leases')
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+   B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual(pointer.read_bytes(),verified)
  def test_two_generations_replace_only_the_previous_verified_replica(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));two=B.hub_once(self.directory,self.config,self.runner(raw));hub=self.directory/'hub'
   self.assertEqual(two['state'],'VERIFIED');self.assertFalse((hub/one['archive']).exists());self.assertFalse((hub/one['receipt']).exists())
