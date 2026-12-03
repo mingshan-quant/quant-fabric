@@ -32,7 +32,8 @@ class Fixture:
             parse_ohlcvs=self.parse,
         )
         self.exchange = SimpleNamespace(_api_async=self.api, _async_get_candle_history=self.history,
-                                        klines=self.klines)
+                                        klines=self.klines, _process_ohlcv_df=self.process,
+                                        _candle_is_final=self.candle_is_final)
         self.bot = SimpleNamespace(strategy=SimpleNamespace(bind_closed_market=self.attach, process_only_new_candles=False), exchange=self.exchange)
         self.binding = {"strategy_class": CLOSED_FLOW_STRATEGY, "pairs": PAIRS,
                         "account_gate_scope": {"signal_ttl_seconds": 60}}
@@ -61,6 +62,17 @@ class Fixture:
         opened = datetime.fromtimestamp((BOUNDARY - HOUR) / 1000, timezone.utc)
         return SimpleNamespace(empty=False, iloc=[{"date": opened, "close": cached}])
 
+    def candle_is_final(self, tail, timeframe, boundary, fetch_start_ms):
+        return tail != boundary - HOUR or fetch_start_ms >= boundary + 10_000
+
+    def process(self, pair, timeframe, kind, ticks, cache, drop_incomplete, fetch_start_ms):
+        return ticks
+
+    async def fetch(self, pair, timeframe, kind, since_ms=None, *, cache=True):
+        arrived = await self.exchange._async_get_candle_history(pair, timeframe, kind, since_ms)
+        self.exchange._process_ohlcv_df(pair, timeframe, kind, arrived[3], cache, arrived[4], self.clock)
+        return arrived
+
     async def history(self, pair, timeframe, kind, since_ms):
         await asyncio.sleep(0)
         native = self.api.parse_ohlcvs(self.raw[pair], self.api.markets[pair], timeframe, since_ms)
@@ -80,18 +92,18 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         f.raw[first][-2][7:9] = ["30.000000000000000001",11]
         f.raw[first][-1][7:9] = ["forbidden-forming-candle","ignored"]
         for pair in PAIRS:
-            await f.exchange._async_get_candle_history(pair,"1h",FUTURES)
+            await f.fetch(pair,"1h",FUTURES)
         capture = f.bot._qf_closed_panel_snapshot
         panel = capture(BOUNDARY)
         self.assertEqual(panel[first][-1],(BOUNDARY-HOUR,"30.000000000000000001",11,"7"))
         self.assertEqual(len(panel[second]),96)
         self.assertIsNone(capture(BOUNDARY+HOUR))
         f.raw[first][-2][8] = "11.00000000000000001"
-        await f.exchange._async_get_candle_history(first,"1h",FUTURES)
+        await f.fetch(first,"1h",FUTURES)
         self.assertNotIn(first,capture(BOUNDARY))
         self.assertEqual(f.bot._qf_closed_flow_snapshot(BOUNDARY)[first][-1],(BOUNDARY-HOUR,2.,30.,7.))
         f.raw[first][-2][8] = 11
-        await f.exchange._async_get_candle_history(first,"1h",FUTURES)
+        await f.fetch(first,"1h",FUTURES)
         self.assertNotIn(first,capture(BOUNDARY))
 
     async def test_rule_candles_have_selected_native_provenance_with_an_unmodified_feed(self):
@@ -102,25 +114,56 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         capture = f.bot._qf_closed_candle_snapshot
         f.raw[first][-8][5] = "0"
         f.raw[second].pop(-5)
-        result = await f.exchange._async_get_candle_history(first, "1h", FUTURES)
+        result = await f.fetch(first, "1h", FUTURES)
         self.assertIs(result, f.wire[first])
         self.assertIsNone(capture(BOUNDARY))
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertEqual(len(capture(BOUNDARY)[first]), 96)
         self.assertEqual(capture(BOUNDARY)[first][-7][-1], 0)
         self.assertEqual(len(capture(BOUNDARY)[second]), 95)
         self.assertIsNone(f.bot._qf_closed_flow_snapshot(BOUNDARY))
         f.raw[second] = raw_bars(3, 31, 8)
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertEqual(len(capture(BOUNDARY)[second]), 96)
         f.raw[second][-4][4] = "4"
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertIsNone(capture(BOUNDARY))
+
+    async def test_provisional_tail_cannot_conflict_with_the_confirmed_close(self):
+        f = Fixture()
+        f.binding["strategy_class"] = "OtherStrategy"
+        f.bind(rule_inputs=True)
+        first, second = PAIRS
+        confirmed = f.raw[first]
+        f.raw[first] = [row[:] for row in confirmed[:-1]]
+        f.raw[first][-1][4] = "4"
+        await f.fetch(first, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
+        view = f.bot._qf_closed_candle_snapshot
+        self.assertIsNone(view(BOUNDARY))
+        self.assertIs(await f.fetch(first, "1h", FUTURES, cache=False), f.wire[first])
+        self.assertIsNone(view(BOUNDARY))
+        f.raw[first] = confirmed
+        f.clock = BOUNDARY + 15_000
+        await f.fetch(first, "1h", FUTURES)
+        self.assertEqual(view(BOUNDARY)[first][-1][4], 2.0)
+        self.assertIn(first, f.bot._qf_closed_panel_snapshot(BOUNDARY))
+        self.assertEqual(f.bot._qf_closed_flow_snapshot(BOUNDARY)[first][-1][1], 2.0)
+
+    async def test_sdk_grace_can_confirm_a_tail_without_a_forming_bar(self):
+        f = Fixture()
+        f.binding["strategy_class"] = "OtherStrategy"
+        f.bind(rule_inputs=True)
+        f.clock = BOUNDARY + 15_000
+        for pair in PAIRS:
+            f.raw[pair].pop()
+            await f.fetch(pair, "1h", FUTURES)
+        self.assertEqual(set(f.bot._qf_closed_candle_snapshot(BOUNDARY)), set(PAIRS))
 
     async def test_waits_for_all_peers_and_actual_native_caches(self):
         f = Fixture()
         self.assertTrue(f.bind())
-        one, two = await asyncio.gather(*(f.exchange._async_get_candle_history(pair, "1h", FUTURES)
+        one, two = await asyncio.gather(*(f.fetch(pair, "1h", FUTURES)
                                          for pair in PAIRS))
         self.assertIs(one, f.wire[PAIRS[0]])
         self.assertIs(two, f.wire[PAIRS[1]])
@@ -143,24 +186,24 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         f = Fixture()
         self.assertTrue(f.bind())
         first, second = PAIRS
-        self.assertIs(await f.exchange._async_get_candle_history(first, "1h", FUTURES), f.wire[first])
+        self.assertIs(await f.fetch(first, "1h", FUTURES), f.wire[first])
         self.assertIsNone(f.view(BOUNDARY))
-        await f.exchange._async_get_candle_history(second, "1h", "mark")
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES, BOUNDARY - 96*HOUR)
-        await f.exchange._async_get_candle_history(second, "15m", FUTURES)
+        await f.fetch(second, "1h", "mark")
+        await f.fetch(second, "1h", FUTURES, BOUNDARY - 96*HOUR)
+        await f.fetch(second, "15m", FUTURES)
         f.history_error = ValueError("original candle failure")
         with self.assertRaisesRegex(ValueError, "original candle failure"):
-            await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+            await f.fetch(second, "1h", FUTURES)
         self.assertIsNone(f.view(BOUNDARY))
         f.history_error = None
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertIsNotNone(f.view(BOUNDARY))
 
     async def test_snapshot_expires_while_checking_native_caches(self):
         f = Fixture()
         self.assertTrue(f.bind())
         for pair in PAIRS:
-            await f.exchange._async_get_candle_history(pair, "1h", FUTURES)
+            await f.fetch(pair, "1h", FUTURES)
 
         def cache_after_deadline(candle_key, *, copy):
             f.clock = BOUNDARY + 60_000
@@ -176,17 +219,17 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         first, second = PAIRS
         full = f.raw[second]
         f.raw[second] = full[1:]
-        await f.exchange._async_get_candle_history(first, "1h", FUTURES)
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(first, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertIsNone(f.view(BOUNDARY))
         f.raw[second] = full
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertIsNotNone(f.view(BOUNDARY))
         f.raw[second] = [row[:] for row in full]
         f.raw[second][-2][10] = "3"
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         f.raw[second] = full
-        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        await f.fetch(second, "1h", FUTURES)
         self.assertIsNone(f.view(BOUNDARY))
 
     def test_only_the_verified_candidate_requests_the_capability(self):
