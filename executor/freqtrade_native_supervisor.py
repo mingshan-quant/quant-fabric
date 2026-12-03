@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import ctypes
 import fcntl
 import ipaddress
 import json
@@ -20,10 +21,12 @@ import logging
 import os
 from pathlib import Path
 import re
+import select
 import shlex
 import signal
 import ssl
 import stat
+import struct
 import subprocess
 import sqlite3
 import sys
@@ -52,6 +55,102 @@ ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": "/nonexistent
                "PYTHONUNBUFFERED": "1", "SSL_CERT_FILE": "/etc/qf-public-ca.pem"}
 UNBOUNDED_COLLECTOR_V2 = "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3"
 COST_OBSERVATION_MAX_QUOTES = 3
+_ENTRY_REQUEST = "account_request.json"
+_IN_MOVED_TO = 0x80
+_IN_ONLYDIR = 0x01000000
+_IN_DONT_FOLLOW = 0x02000000
+_INOTIFY_EVENT = struct.Struct("=iIII")
+
+
+def _committed_live_entry_slot(state, record, owner, previous_slot, answered_intent, now):
+    """Use the mailbox only as a wake hint for the original durable queue head."""
+    from executor.account_native_client import read_fixed
+    from executor.account_native_root import connect_ro
+
+    try:
+        request = read_fixed(state / _ENTRY_REQUEST, owner)
+        if set(request) != {"schema_version", "intent"} or type(request["schema_version"]) is not int or request["schema_version"] != 1:
+            return None
+        intent = request["intent"]
+        scope = record["account_gate_scope"]
+        if (intent["run_id"] != record["run_id"] or intent["package_sha256"] != record["package_sha256"]
+                or intent["execution_version"] != scope["source_commit"] or intent["intent_id"] == answered_intent):
+            return None
+        slot = utc(intent["signal_at"])
+        if (previous_slot is not None and slot <= previous_slot
+                or not slot <= now < slot + timedelta(seconds=scope["signal_ttl_seconds"])):
+            return None
+        with closing(connect_ro(state / "entry_attempts.sqlite3", owner)) as db:
+            db.execute("PRAGMA busy_timeout=0")
+            row = db.execute(
+                """SELECT client_id, body FROM account_native_requests WHERE phase='REQUESTED'
+                   AND NOT EXISTS (SELECT 1 FROM account_native_requests
+                                   WHERE phase IN ('ARMED','CREATE_ATTEMPTED','UNKNOWN'))
+                   ORDER BY rowid LIMIT 1"""
+            ).fetchone()
+        if row is not None and row[0] == intent["client_order_id"] and json.loads(row[1]) == intent:
+            return slot
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, sqlite3.Error):
+        pass  # A missing, corrupt or locked hint never alters the base cadence.
+    return None
+
+
+def _request_replaced(events):
+    offset = 0
+    while offset + _INOTIFY_EVENT.size <= len(events):
+        _, mask, _, size = _INOTIFY_EVENT.unpack_from(events, offset)
+        offset += _INOTIFY_EVENT.size
+        name = events[offset:offset + size].split(b"\0", 1)[0]
+        if mask & _IN_MOVED_TO and name == _ENTRY_REQUEST.encode():
+            return True
+        offset += size
+    return False
+
+
+def _wait_for_live_entry(stop_event, state, record, owner, previous_slot, answered_intent):
+    """End one existing five-second wait early, without creating any authorization."""
+    deadline = time.monotonic() + 5
+    fd = -1
+    try:
+        libc = ctypes.CDLL(None)
+        fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        if fd >= 0 and libc.inotify_add_watch(fd, os.fsencode(state),
+                _IN_MOVED_TO | _IN_ONLYDIR | _IN_DONT_FOLLOW) >= 0:
+            # Register first, then check once so arrivals across the boundary
+            # are observed either here or in the watch queue.
+            inspect = True
+            retry_commit = False
+            # A noisy directory can consume the optional watch budget, but
+            # cannot turn the original wait into repeated database work.
+            for _ in range(8):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or stop_event.is_set():
+                    break
+                if inspect:
+                    slot = _committed_live_entry_slot(state, record, owner, previous_slot,
+                                                      answered_intent, datetime.now(timezone.utc))
+                    if slot is not None and time.monotonic() < deadline and not stop_event.is_set():
+                        return slot
+                    if retry_commit:
+                        # The worker renames the mailbox before its SQLite
+                        # transaction commits. Recheck once within this wait.
+                        retry_commit = False
+                        stop_event.wait(min(0.1, max(0, deadline - time.monotonic())))
+                        continue
+                timeout = min(max(0, deadline - time.monotonic()), 1)
+                ready, _, _ = select.select([fd], [], [], timeout)
+                inspect = bool(ready and _request_replaced(os.read(fd, 16384)))
+                retry_commit = inspect
+    except Exception:
+        pass  # This optimization cannot end the original supervisor loop.
+    finally:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+    stop_event.wait(max(0, deadline - time.monotonic()))
+    return None
 
 
 def _need(ok, reason):
@@ -1253,7 +1352,10 @@ class NativeSupervisor:
                     current_policy=lambda:_configuration().get('commission_source'))
             except Exception as error:
                 logging.getLogger(__name__).error('optional_commission_source_policy_unavailable error_type=%s',type(error).__name__)
+        last_entry_wake_slot = None
+        next_entry_wake = 0.0
         while not stop_event.is_set():
+            result = None
             if provider is not None:
                 try:
                     provider.tick(record,stop_event)
@@ -1419,6 +1521,7 @@ class NativeSupervisor:
                                     start_identity = _start_identity(self.limits, local_preflight)
                                     failures = 0; retry_at = 0; budget_paused = False; exhausted_fault = None
             except Exception as exc:
+                result = None
                 # An unknown selection commit must not resurrect its retired
                 # predecessor. Startup reconciles the existing durable intent.
                 with self.consumer.connect() as c:
@@ -1450,7 +1553,23 @@ class NativeSupervisor:
                     "observed_at": now.isoformat().replace("+00:00", "Z"),
                     "valid_until": (now+timedelta(seconds=15)).isoformat().replace("+00:00", "Z"),
                     "reconciliation": "UNKNOWN_OR_FAILED", "new_entries_allowed": False}))
-            stop_event.wait(5)
+            control = result.get("control", {}) if result is not None else {}
+            account = control.get("account_gate")
+            if (record["mode"] == "LIVE" and self.maintenance is None
+                    and record.get("account_execution_role") == "ORIGINAL_STRATEGY"
+                    and control.get("run_id") == record["run_id"]
+                    and control.get("package_sha256") == record["package_sha256"]
+                    and control.get("reconciliation") == "PASS" and control.get("new_entries_allowed") is True
+                    and isinstance(account, dict) and time.monotonic() >= next_entry_wake):
+                wake_slot = _wait_for_live_entry(stop_event, base / "state", record, self.limits.uid,
+                                                 last_entry_wake_slot, account.get("last_intent_id"))
+                if wake_slot is not None:
+                    # One early observation per candle, plus spacing between
+                    # wakeups even if different candle timestamps overlap.
+                    last_entry_wake_slot = wake_slot
+                    next_entry_wake = time.monotonic() + 8
+            else:
+                stop_event.wait(5)
 
 
 

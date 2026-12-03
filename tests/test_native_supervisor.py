@@ -1,5 +1,5 @@
 """Private deterministic tests; no systemd/firewall/Root/strategy execution."""
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 import ast
@@ -12,6 +12,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 from unittest.mock import Mock, patch
@@ -75,6 +77,142 @@ class Fixture(unittest.TestCase):
         with patch.object(n, "_physical", side_effect=lambda p, **_: Path(p)), \
              patch.object(self.supervisor, "_network_files"), patch.object(Path, "stat", fake_stat):
             return self.supervisor.plan(self.record)
+
+
+class LiveEntryWake(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.record.update(mode="LIVE", run_id="live-" + "2"*32,
+                           account_execution_role="ORIGINAL_STRATEGY",
+                           account_gate_scope={"source_commit": "a"*40, "signal_ttl_seconds": 60})
+        self.state = self.base / "state"
+        self.db = self.state / "entry_attempts.sqlite3"
+        self.slot = datetime.now(timezone.utc).replace(microsecond=0)
+        self.intent = dict(run_id=self.record["run_id"], package_sha256=self.record["package_sha256"],
+                           execution_version="a"*40, intent_id="intent", client_order_id="original-id",
+                           signal_at=self.slot.isoformat().replace("+00:00", "Z"))
+        with closing(sqlite3.connect(self.db)) as c, c:
+            c.execute("CREATE TABLE account_native_requests(client_id TEXT, body TEXT, phase TEXT)")
+
+    def add_request(self, body, phase="REQUESTED"):
+        with closing(sqlite3.connect(self.db)) as c, c:
+            c.execute("INSERT INTO account_native_requests VALUES(?,?,?)",
+                      (body["client_order_id"], json.dumps(body), phase))
+
+    def publish(self, body):
+        from executor.account_native_client import atomic
+        atomic(self.state / "account_request.json", {"schema_version": 1, "intent": body})
+
+    def read_slot(self, *, previous=None, answered=None, offset=1):
+        return n._committed_live_entry_slot(self.state, self.record, os.getuid(), previous, answered,
+                                           self.slot + timedelta(seconds=offset))
+
+    def test_only_fresh_committed_original_head_can_wake(self):
+        self.publish(self.intent)
+        self.assertIsNone(self.read_slot())  # File visible before commit.
+        self.add_request(self.intent)
+        self.assertEqual(self.read_slot(), self.slot)
+        for arguments in ({"previous": self.slot}, {"answered": self.intent["intent_id"]},
+                          {"offset": 60}, {"offset": -1}):
+            with self.subTest(arguments=arguments):
+                self.assertIsNone(self.read_slot(**arguments))
+        later = dict(self.intent, client_order_id="later-id", intent_id="later")
+        self.add_request(later)
+        self.publish(later)
+        self.assertIsNone(self.read_slot())  # A later request cannot move ahead of the original queue.
+        self.publish(dict(self.intent, execution_version="b"*40))
+        self.assertIsNone(self.read_slot())
+        self.publish(self.intent)
+        self.add_request(dict(later, client_order_id="pending-order"), phase="UNKNOWN")
+        self.assertIsNone(self.read_slot())  # An ambiguous outstanding order keeps normal cadence.
+        (self.state / "account_request.json").write_bytes(b"["*3000 + b"]"*3000)
+        self.assertIsNone(self.read_slot())  # A bounded but deeply nested hint is also ignored.
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux file event")
+    def test_atomic_request_ends_wait_after_the_original_commit(self):
+        started = threading.Event()
+        read_before_commit = threading.Event()
+        stop = threading.Event()
+        real_select = n.select.select
+        real_hint = n._committed_live_entry_slot
+
+        def select_and_mark(*args):
+            started.set()
+            return real_select(*args)
+
+        def inspect_and_mark(state, *args):
+            slot = real_hint(state, *args)
+            if slot is None and (state / n._ENTRY_REQUEST).exists():
+                read_before_commit.set()
+            return slot
+
+        def publish_then_commit():
+            if started.wait(2):
+                with closing(sqlite3.connect(self.db)) as c, c:
+                    c.execute("INSERT INTO account_native_requests VALUES(?,?,?)",
+                              (self.intent["client_order_id"], json.dumps(self.intent), "REQUESTED"))
+                    self.publish(self.intent)
+                    read_before_commit.wait(2)
+
+        publisher = threading.Thread(target=publish_then_commit)
+        publisher.start()
+        try:
+            began = time.monotonic()
+            with (patch.object(n.select, "select", side_effect=select_and_mark),
+                  patch.object(n, "_committed_live_entry_slot", side_effect=inspect_and_mark)):
+                got = n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None)
+            self.assertEqual(got, self.slot)
+            self.assertTrue(read_before_commit.is_set())
+            self.assertLess(time.monotonic() - began, 4)
+        finally:
+            publisher.join(5)
+
+    def test_missing_watch_leaves_original_wait(self):
+        stop = Mock()
+        with patch.object(n.ctypes, "CDLL", side_effect=OSError):
+            self.assertIsNone(n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None))
+        delay, = stop.wait.call_args.args
+        self.assertLessEqual(delay, 5)
+        self.assertGreater(delay, 4)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux file event")
+    def test_unexpected_hint_error_returns_to_normal_deadline(self):
+        stop = Mock()
+        stop.is_set.return_value = False
+        with patch.object(n, "_committed_live_entry_slot", side_effect=RuntimeError):
+            self.assertIsNone(n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None))
+        delay, = stop.wait.call_args.args
+        self.assertLessEqual(delay, 5)
+        self.assertGreater(delay, 4)
+
+    def test_serve_watches_only_the_current_eligible_live_control(self):
+        (self.state / "loaded_runtime.json").write_text(json.dumps({"started_at": self.intent["signal_at"]}))
+        good = dict(run_id=self.record["run_id"], package_sha256=self.record["package_sha256"],
+                    reconciliation="PASS", new_entries_allowed=True,
+                    account_gate={"last_intent_id": "already-seen"})
+        for control, eligible in (
+            (good, True),
+            (dict(good, new_entries_allowed=False), False),
+            (dict(good, reconciliation="UNKNOWN_OR_FAILED"), False),
+            (dict(good, run_id="live-other-run"), False),
+        ):
+            with self.subTest(control=control):
+                stop = Mock()
+                stop.is_set.side_effect = [False, True]
+                with (patch.object(n, "_read", side_effect=lambda p, **_: Path(p).read_bytes()),
+                      patch.object(self.supervisor, "_inspect", return_value={"ActiveState": "active"}),
+                      patch.object(self.supervisor, "plan", return_value={}),
+                      patch.object(self.supervisor, "_verify_unit"),
+                      patch.object(self.supervisor, "observe_once",
+                                   return_value={"native_snapshot": {}, "control": control}),
+                      patch.object(n, "_wait_for_live_entry", return_value=None) as watch):
+                    self.supervisor.serve(self.record, stop, local_preflight={})
+                if eligible:
+                    watch.assert_called_once_with(stop, self.state, self.record,
+                                                  self.supervisor.limits.uid, None, "already-seen")
+                else:
+                    watch.assert_not_called()
+                    stop.wait.assert_called_once_with(5)
 
 
 @unittest.skipUnless(os.geteuid() == 0, "Root-owned maintenance fixture")
