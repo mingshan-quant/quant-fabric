@@ -255,6 +255,47 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
   self.assertIsNone(coarse.tick_fine(waiting,1006))
   self.assertFalse((work/'fine-books'/(('3'*64)+'.retry.json')).exists())
 
+ def test_development_fine_plan_dispatch_survives_host_restart_without_by_membership(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[]})
+  module=self.bundle/'core/producer/development_funnel.py'
+  module.write_bytes(b'')
+  self.policy['files']['core/producer/development_funnel.py']=H.sha(module.read_bytes())
+  worker=self.bundle/'tools/run_research_block.py'
+  worker.write_text("""
+import hashlib,json,sys
+from pathlib import Path
+if '--fine-development-list' in sys.argv:
+    print(json.dumps(dict(state='FINE_DEVELOPMENT_PLANNED',blocks_sha256='1'*64,unavailable_receipts=0,current=[dict(
+        question_id='3'*64,receipt_sha256='c'*64,fine_priority=1)])))
+else:
+    assert sys.argv[sys.argv.index('--fine-development-receipt')+1]=='c'*64
+    folder=Path(sys.argv[sys.argv.index('--fine-destination')+1])
+    folder.mkdir()
+    packet=json.dumps(dict(question_id='3'*64,coarse_original_receipt='c'*64,selection_scope='DEVELOPMENT_FINE_ONLY')).encode()
+    (folder/'PACKET.json').write_bytes(packet)
+    print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question='3'*64,block_id='b'*64,
+        packet_sha256=hashlib.sha256(packet).hexdigest(),receipt_sha256='c'*64,selection_scope='DEVELOPMENT_FINE_ONLY')))
+""")
+  self.policy['files']['tools/run_research_block.py']=H.sha(worker.read_bytes())
+  sends=[]
+  def publish(folder,exported):
+   sends.append((folder,exported['receipt_sha256']))
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256=exported['packet_sha256'],receipt_sha256='c'*64)
+  coarse=self.monitor();coarse.fine_publish=publish
+  planning=coarse.tick_fine({},1000)
+  self.assertEqual(planning['state'],'FINE_DEVELOPMENT_PLANNING')
+  planned=self.fine_finished(coarse,planning,1001)
+  restarted=self.monitor();restarted.fine_publish=publish
+  compiling=restarted.tick_fine(planned,1002)
+  ready=self.fine_finished(restarted,compiling,1003)
+  dispatcher=self.monitor();dispatcher.fine_publish=publish
+  delivered=dispatcher.tick_fine(ready,1004)
+  self.assertEqual(dispatcher.tick_fine(ready,1005),delivered)
+  self.assertEqual(delivered['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(delivered['question'],'3'*64)
+  self.assertEqual(len(sends),1)
+
  def test_fine_directory_fits_long_mac_archive_and_reuses_legacy_bytes(self):
   work=self.fine_fixture()/'fine-books'
   work.mkdir()

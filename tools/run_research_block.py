@@ -1289,6 +1289,47 @@ def verify(state):
                 rolling_24h=window, problems=problems)
 
 
+def fine_development_candidates(state):
+    from core.producer.development_funnel import select_for_fine
+
+    journal = state/'blocks.jsonl'
+    raw = read_log_bytes(journal)
+    rows = family_results(decode_log(raw, journal))
+    original_by = {item['question_id'] for item in handoff_of(state, raw=raw)['current']}
+    unavailable = set(original_by)
+    now = time.time()
+    for marker in (state/'fine-books').glob('*.json'):
+        question = marker.name.split('.', 1)[0]
+        if marker.is_symlink() or not re.fullmatch('[a-f0-9]{64}', question):
+            continue
+        if marker.stat().st_size > 8192:
+            raise ValueError('fine_development_marker_bound')
+        value = json.loads(marker.read_bytes())
+        if value.get('question') != question:
+            raise ValueError('fine_development_marker_identity')
+        if value.get('state') == 'FINE_COARSE_BOOK_DELIVERED' or value.get('retry_at', 0) > now:
+            unavailable.add(question)
+
+    unavailable_receipts = 0
+
+    def sources():
+        nonlocal unavailable_receipts
+        for row in rows.values():
+            if screened(row) and row['spec'].get('funding_mark_source') == EXACT_FUNDING_MARKS:
+                try:
+                    original = bound_receipt_bytes(state, row)
+                except (OSError, ValueError):
+                    unavailable_receipts += 1
+                    continue
+                yield row, original
+
+    selected = select_for_fine(sources(), per_family_k=1, delivered=unavailable)
+    return {'state': 'FINE_DEVELOPMENT_PLANNED', 'blocks_sha256': P.digest(raw),
+            'unavailable_receipts': unavailable_receipts + len(selected['receipt_errors']),
+            'current': [{key: row[key] for key in ('question_id', 'receipt_sha256', 'fine_priority')}
+                        for row in selected['current'][:16]]}
+
+
 def fine_book_source(state, question, development_receipt=None):
     journal = state/'blocks.jsonl'
     raw = read_log_bytes(journal)
@@ -1473,9 +1514,12 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
         else:
             stage.rename(destination)
             P.sync_directory(destination.parent)
-    return dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
-                boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
-                receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+    result = dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
+                  boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
+                  receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+    if development_receipt is not None:
+        result['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
+    return result
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1483,6 +1527,7 @@ def main(argv=None):
     p.add_argument("--fine-export", help="export one currently eligible coarse question by ID")
     p.add_argument("--fine-destination", help="new isolated directory for the original SDK book")
     p.add_argument("--fine-development-receipt", help="original receipt digest for a development-only question")
+    p.add_argument("--fine-development-list", action="store_true", help="select work from the original coarse journal")
     p.add_argument("--verify", action="store_true", help="check receipts and rolling 24h new IDs / first BY listings; exit 1 on any mismatch")
     for name in ("--root", "--runtime", "--start", "--end"):
         p.add_argument(name)
@@ -1511,6 +1556,9 @@ def main(argv=None):
         out = verify(state)
         print(json.dumps(out))
         return int(out["status"] != "VERIFIED")
+    if a.fine_development_list:
+        print(json.dumps(fine_development_candidates(state)))
+        return 0
     if a.fine_export or a.fine_destination or a.fine_development_receipt:
         if not (a.fine_export and a.fine_destination and a.root and a.runtime and a.exact_settlements):
             p.error("fine export requires question, destination, root, runtime and exact settlements")
