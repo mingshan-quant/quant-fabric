@@ -69,6 +69,7 @@ def _retained(path, signer):
     value = _document(path, os.geteuid())
     _check_payload(wire.unsigned(value))
     wire.verify(value, public_key_hex(signer.public_key()))
+    supply.sync_file(path, wire.canonical(value))
     return value
 
 

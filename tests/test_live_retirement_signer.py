@@ -92,11 +92,13 @@ class RetirementSigner(unittest.TestCase):
         output = self.root / first['source_ref']
         original = output.read_bytes()
         self.clock.now.return_value = self.now + timedelta(hours=1)
-        with patch.object(mini.wire, 'sign', side_effect=AssertionError('signature already exists')):
+        with patch.object(mini.wire, 'sign', side_effect=AssertionError('signature already exists')), \
+             patch.object(mini.supply, 'sync_file', wraps=mini.supply.sync_file) as sync:
             self.assertEqual(mini.retain_request(self.root, self.signer), first)
             self.put(successor_package_sha256='e' * 64)
             with self.assertRaisesRegex(ContractError, 'revision_conflict'):
                 mini.retain_request(self.root, self.signer)
+        self.assertEqual(sync.call_args_list[0].args, (output, original))
         self.assertEqual(output.read_bytes(), original)
 
     def test_other_authority_paths_and_unsigned_time_fail_before_signing(self):
@@ -144,3 +146,4 @@ class RetirementSigner(unittest.TestCase):
         original.assert_called_once_with(self.root, signer=self.signer, opener_factory=opener)
         self.assertEqual(result['state'], 'ORIGINAL_OK')
         self.assertEqual(result['live_retirement']['state'], 'RETIREMENT_SIGNING_INSPECT')
+        self.assertEqual(result['live_retirement']['reason'], 'retirement_signer_close_only_scope')

@@ -581,14 +581,16 @@ def local_once(root,python):
 def native_sidework(root, signer, opener):
     """The fixed cursor contract owns reconnect ordering; research stays separate."""
     from refresh_hub_status import native_cycle
-    from producer.live_retirement_signer_v1 import retain_request
+    from producer import live_retirement_signer_v1 as retire
 
     if signer is None or opener is None:
         raise ValueError("native_RAM_signer_and_trusted_opener_required")
     try:
-        retirement = retain_request(root, signer)
+        retirement = retire.retain_request(root, signer)
     except S.LockBusy:
         retirement = {"state": "RETIREMENT_SIGNING_WAIT_LOCAL_LOCK"}
+    except retire.wire.ContractError as exc:
+        retirement = {"state": "RETIREMENT_SIGNING_INSPECT", "reason": str(exc)}
     except (OSError, ValueError, TypeError) as exc:
         retirement = {"state": "RETIREMENT_SIGNING_INSPECT", "reason": type(exc).__name__}
     try:
