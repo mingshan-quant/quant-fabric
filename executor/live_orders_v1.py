@@ -33,9 +33,10 @@ def amount(value):
 
 
 class WireJournal:
-    def __init__(self,db,binding,api):
+    def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json'),entries_disabled=False):
         if environment(binding)!='LIVE':raise WireError('live_wire_scope')
-        self.db=Path(db);self.binding=binding;self.api=api
+        self.db=Path(db);self.binding=binding;self.api=api;self.control_path=Path(control_path)
+        self.entries_disabled=entries_disabled
         if not self.db.is_file()or self.db.is_symlink():raise WireError('live_existing_guard_db')
         self.context=ContextVar('qf_live_wire',default=None)
         self.create=api.create_order
@@ -48,15 +49,48 @@ class WireJournal:
 
     def entry_allowed(self):
         from executor.account_native_client import read_fixed
+        from executor.daily_probe_ctl import utc
         from executor.execution_environment import entry_deadline
 
+        if self.entries_disabled:
+            return False
         try:
-            if self.binding.get('live_entry_admission') is not None and datetime.now(timezone.utc) >= entry_deadline(self.binding):
+            now = datetime.now(timezone.utc)
+            if self.binding.get('live_entry_admission') is not None and now >= entry_deadline(self.binding):
                 return False
-            value=read_fixed(Path('/control/owner_live_switch.json'),__import__('os').stat('/control').st_uid)
+            owner = self.control_path.parent.stat().st_uid
+            control = read_fixed(self.control_path, owner, 50_000)
+            plan = control.get('live_retirement')
+            if type(plan) is dict and utc(plan['execute_at']) <= now:
+                return False
+            value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
         except(OSError,ValueError,KeyError,TypeError,AttributeError):return False
         return(value.get('enabled')is True and value.get('run_id')==self.binding['run_id']
                and value.get('source_commit')==self.binding['account_gate_scope']['source_commit'])
+
+    def retirement_allowed(self, seed, body):
+        from executor.account_native_client import check_entry_control, read_fixed
+        from executor.daily_probe_ctl import utc
+
+        try:
+            owner = self.control_path.parent.stat().st_uid
+            control = read_fixed(self.control_path, owner, 50_000)
+            switch = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
+            plan = control['live_retirement']
+            return (seed['kind'] == 'EXIT' and body['params'].get('reduceOnly') is True
+                    and body['type'] == plan['order_type'] == 'market'
+                    and plan['retirement_sha256'] == seed['retirement_sha256']
+                    and plan['writer_run_id'] == self.binding['run_id']
+                    and plan['writer_package_sha256'] == self.binding['package_sha256']
+                    and utc(plan['execute_at']) <= now < utc(plan['expires_at'])
+                    and control.get('reconciliation') == 'PASS' and control.get('new_entries_allowed') is False
+                    and switch.get('enabled') is True and switch.get('run_id') == self.binding['run_id']
+                    and switch.get('package_sha256') == self.binding['package_sha256']
+                    and switch.get('source_commit') == self.binding['account_gate_scope']['source_commit'])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return False
 
     def no_order(self,client,body,kind,*,code=None,times=None,prepared=False):
         proof={'kind':kind,'terminal':True,'request_timestamp':body['params']['timestamp'],
@@ -175,6 +209,10 @@ class WireJournal:
             if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
                 raise WireRejected('live_wire_entry_authority_closed_no_order')
             first=False
+        if first and 'retirement_sha256' in seed and not self.retirement_allowed(seed,body):
+            if self.no_order(client,body,'RETIREMENT_AUTHORITY_CLOSED_BEFORE_POST'):
+                raise WireRejected('live_wire_retirement_authority_closed_no_order')
+            first=False
         if not first:
             return self.returned(client,body,self.lookup(client,body))
         try:
@@ -283,6 +321,8 @@ def seed_for(bot,kw,signal):
         seed={'kind':'EXIT','trade_id':trade.id,'pair':pair,'rate':rate,'signal_at':signal['signal_at']if signal else datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
         if signal and signal.get('daily_request_id'):
             seed['daily_request_id'] = signal['daily_request_id']
+        if signal and signal.get('retirement_sha256'):
+            seed['retirement_sha256'] = signal['retirement_sha256']
         return client,seed
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
     fee=bot.exchange.get_fee(symbol=pair)

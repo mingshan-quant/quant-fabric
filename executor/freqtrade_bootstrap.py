@@ -24,6 +24,9 @@ import sqlite3
 
 FREQTRADE_LOG = "/state/freqtrade.log"
 LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
+LIVE_RETIREMENT_RUNTIME_SCHEMA = "native_live_retirement_ft11_v1"
+LIVE_GENERATION_SCHEMAS = (LIVE_MAINTENANCE_SCHEMA, LIVE_RETIREMENT_RUNTIME_SCHEMA)
+NATIVE_BOOTSTRAP_BYTES = 110_000
 
 
 def execution_environment(binding):
@@ -144,14 +147,17 @@ def live_maintenance_binding(binding, input_root=Path("/input"), control_root=Pa
     identity_raw = protected(identity_path)
     identity = read_json(identity_path)
     scope = binding.get("account_gate_scope", {})
+    schema = identity.get('schema') if type(identity) is dict else None
+    retirement = schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
+    overlay = 'wire_sha256' if retirement else 'entry_switch_sha256'
     if (type(identity) is not dict or set(identity) != {"schema", "original_binding_sha256",
-            "profile", "profile_sha256", "entry_switch_sha256", "bootstrap_sha256"}
-            or identity["schema"] != LIVE_MAINTENANCE_SCHEMA
-            or binding.get("mode") != "LIVE" or binding.get("freqtrade_version_required") != "2026.10"
-            or scope.get("terminal_model_delete_v2")
+            "profile", "profile_sha256", overlay, "bootstrap_sha256"}
+            or schema not in LIVE_GENERATION_SCHEMAS or binding.get("mode") != "LIVE"
+            or binding.get("freqtrade_version_required") != ('2026.11' if retirement else '2026.10')
+            or (not retirement and scope.get("terminal_model_delete_v2"))
             or binding.get("account_execution_role") != "ORIGINAL_STRATEGY"
             or "daily_config_sha256" in binding
-            or identity["bootstrap_sha256"] != hashlib.sha256(protected(Path(__file__).resolve(), limit=100000)).hexdigest()
+            or identity["bootstrap_sha256"] != hashlib.sha256(protected(Path(__file__).resolve(), limit=NATIVE_BOOTSTRAP_BYTES)).hexdigest()
             or identity["original_binding_sha256"] != hashlib.sha256(protected(input_root / "binding.json")).hexdigest()):
         raise RuntimeError("native_live_maintenance_original_binding")
     profile = identity["profile"]
@@ -163,13 +169,21 @@ def live_maintenance_binding(binding, input_root=Path("/input"), control_root=Pa
                 json.dumps(profile, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()):
         raise RuntimeError("native_live_maintenance_profile_binding")
     switch_path = control_root / "owner_live_switch.json"
-    switch = read_json(switch_path)
-    if (identity["entry_switch_sha256"] != hashlib.sha256(protected(switch_path)).hexdigest()
-            or switch.get("schema_version") != 1 or switch.get("enabled") is not False
-            or switch.get("manage_existing") is not True
+    switch_raw = protected(switch_path)
+    switch = json.loads(switch_raw)
+    if (switch.get("schema_version") != 1
             or switch.get("source_commit") != scope.get("source_commit")
             or any(switch.get(k) != binding[k] for k in ("run_id", "package_sha256"))):
         raise RuntimeError("native_live_maintenance_exit_only_switch")
+    if retirement:
+        wire = input_root/'qf_daily_support/executor/live_orders_v1.py'
+        if (type(switch.get('enabled')) is not bool or profile != binding.get('execution_profile')
+                or identity['profile_sha256'] != binding.get('execution_profile_sha256')
+                or identity['wire_sha256'] != hashlib.sha256(protected(wire)).hexdigest()):
+            raise RuntimeError('native_live_retirement_runtime_binding')
+    elif (identity['entry_switch_sha256'] != hashlib.sha256(switch_raw).hexdigest()
+          or switch.get('enabled') is not False or switch.get('manage_existing') is not True):
+        raise RuntimeError('native_live_maintenance_exit_only_switch')
     return dict(identity, identity_sha256=hashlib.sha256(identity_raw).hexdigest())
 
 
@@ -201,6 +215,9 @@ class EntryGuard:
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
+            retirement = c.get('live_retirement')
+            if self.binding.get('mode') == 'LIVE' and retirement and parsed(retirement['execute_at']) <= now:
+                return False, 'signed_retirement_close_only'
             if self.paper_process is not None and c.get('paper_process') != self.paper_process:
                 return False, 'paper_process_unobserved'
             source=c.get('entry_authority')
@@ -235,6 +252,27 @@ class EntryGuard:
             return True, "PASS"
         except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, InvalidOperation):
             return False, "entry_control_unavailable"
+
+    def active_retirement(self):
+        if (self.binding.get('mode') != 'LIVE' or (self.maintenance is not None
+                and self.maintenance.get('schema') != LIVE_RETIREMENT_RUNTIME_SCHEMA)):
+            return None
+        from executor.account_native_client import check_entry_control, read_fixed
+
+        try:
+            control = read_fixed(self.control, self.control_owner, 50_000)
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
+            plan = control.get('live_retirement')
+            if (type(plan) is dict and plan['writer_run_id'] == self.binding['run_id']
+                    and plan['writer_package_sha256'] == self.binding['package_sha256']
+                    and parsed(plan['execute_at']) <= now < parsed(plan['expires_at'])
+                    and control.get('new_entries_allowed') is False and control.get('reconciliation') == 'PASS'
+                    and control.get('account_gate', {}).get('live_enabled') is True):
+                return plan
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        return None
 
 
     def commission_quote_for(self,pair,signal_at,marker):
@@ -1088,6 +1126,59 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
     return True
 
 
+SIGNED_RETIREMENT_EXIT_REASON = 'qf_signed_retirement'
+
+
+def signed_retirement_ready(bot, trade, guard):
+    plan = guard.active_retirement()
+    if plan is None or trade.has_open_orders or trade.has_open_sl_orders:
+        return None
+    try:
+        with closing(sqlite3.connect(bot._qf_live_wire.db.as_uri() + '?mode=ro', uri=True, timeout=.2)) as connection:
+            pending = connection.execute("SELECT 1 FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER') LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return None
+    return plan if pending is None else None
+
+
+def install_signed_retirement(bot, guard):
+    """Add a close-only reason to the existing Freqtrade trade handling."""
+    from freqtrade.enums import ExitCheckTuple, ExitType
+
+    original = bot.strategy.should_exit
+
+    def should_exit(trade, *args, **kwargs):
+        exits = original(trade, *args, **kwargs)
+        if signed_retirement_ready(bot, trade, guard) is None:
+            return exits
+        return [*exits, ExitCheckTuple(exit_type=ExitType.FORCE_EXIT, exit_reason=SIGNED_RETIREMENT_EXIT_REASON)]
+
+    bot.strategy.should_exit = should_exit
+
+
+def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kwargs):
+    from freqtrade.enums import ExitType
+    from freqtrade.exchange import timeframe_to_seconds
+
+    frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
+    signal_at = ((frame.iloc[-1]['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace('+00:00', 'Z')
+                 if frame is not None and not frame.empty else 'UNKNOWN')
+    context = {'signal_at': signal_at, 'kind': 'EXIT', 'trade': trade, 'trade_id': getattr(trade, 'id', None),
+               'pair': trade.pair, 'exchange': bot.exchange,
+               'daily_request_id': daily.journal.context.get() if daily is not None else None}
+    if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON and exit_check.exit_type == ExitType.FORCE_EXIT:
+        plan = signed_retirement_ready(bot, trade, guard)
+        if plan is None:
+            return False
+        context['retirement_sha256'] = plan['retirement_sha256']
+        kwargs['ordertype'] = plan['order_type']
+    token = guard.context.set(context)
+    try:
+        return original_exit(bot, trade, limit, exit_check, **kwargs)
+    finally:
+        guard.context.reset(token)
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
     """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
@@ -1217,8 +1308,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         bot._qf_binding=binding;botref[0]=bot
         if live:
             from executor.live_orders_v1 import WireJournal
-            bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api)
+            retirement_mode = (guard.maintenance is not None
+                               and guard.maintenance.get('schema') == LIVE_RETIREMENT_RUNTIME_SCHEMA)
+            if retirement_mode:
+                bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api,entries_disabled=True)
+            else:
+                bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api)
             bot._qf_live_wire.install()
+            install_signed_retirement(bot, guard)
         if observe_entries:
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
@@ -1542,16 +1639,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             finally:guard.context.reset(token)
 
     def exit_trade(bot, trade, limit, exit_check, **kw):
-        frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
-        signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
-                     if frame is not None and not frame.empty else "UNKNOWN")
-        token = guard.context.set({"signal_at": signal_at, "kind": "EXIT", "trade": trade,
-            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange,
-            "daily_request_id": daily.journal.context.get() if daily is not None else None})
-        try:
-            return original_exit(bot, trade, limit, exit_check, **kw)
-        finally:
-            guard.context.reset(token)
+        return execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kw)
 
     def price(bot, *args, **kw):
         rate, stake, leverage = original_price(bot, *args, **kw)
@@ -1647,12 +1735,16 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
 
 
 
-def native_support(binding):
+def native_support(binding, *, maintenance=None):
     """Check only fixed trusted code; no strategy import or state mutation."""
     import stat
     control_owner = native_control_owner()
     support = Path('/input/qf_daily_support')
     manifest = dict(binding['daily_support_sha256'])
+    if maintenance is not None and maintenance.get('schema') == LIVE_RETIREMENT_RUNTIME_SCHEMA:
+        if 'executor/live_orders_v1.py' not in manifest:
+            raise RuntimeError('native_live_retirement_original_wire_missing')
+        manifest['executor/live_orders_v1.py'] = maintenance['wire_sha256']
     expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
                 'executor/daily_native_intents.py','executor/daily_native_bridge.py',
                 'qf_daily_readonly_support.py'}
@@ -1693,7 +1785,7 @@ def main():
         # This opt-in requires a newly reviewed prepared run. Never inject it
         # into the healthy current A1 run or alter a producer's signed bytes.
         import sys
-        support,control_owner = native_support(binding)
+        support,control_owner = native_support(binding, maintenance=maintenance)
         sys.path.insert(0,str(support))
         from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
         from freqtrade.freqtradebot import FreqtradeBot
