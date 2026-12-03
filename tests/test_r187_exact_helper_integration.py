@@ -303,6 +303,70 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'worker_profile_pin'):
             T._live_profiles(self.home, self.standby)
 
+    def test_observer_upgrade_selects_existing_worker_profile_and_prepared_record(self):
+        approved = self.release / 'live-profile.json'
+        ordinary = 'executor/account_native_ordinary.py'
+        retained, doc = self.reviewed_worker_profile(component=ordinary)
+        transition = self.profile['support_sha256'][ordinary], doc['support_sha256'][ordinary]
+        worker_manifest_path = self.standby / 'SOURCE_MANIFEST.json'
+        worker_manifest = json.loads(worker_manifest_path.read_bytes())
+        pin = sha256(retained.read_bytes())
+        worker_manifest['files']['live-profile.json'] = pin
+        worker_manifest_raw = canonical(worker_manifest)
+        worker_manifest_path.write_bytes(worker_manifest_raw)
+        observer = self.release.with_name('observer-update')
+        shutil.copytree(self.standby, observer)
+        observer_manifest_path = observer / 'SOURCE_MANIFEST.json'
+        observer_manifest = dict(worker_manifest, live_prepare_profile_source={
+            'release': self.standby.name, 'manifest_sha256': sha256(worker_manifest_raw),
+        })
+        observer_manifest['files'] = dict(observer_manifest['files'])
+        observer_manifest['files'].pop('live-profile.json')
+        observer_manifest_path.write_bytes(canonical(observer_manifest))
+        (observer / 'live-profile.json').unlink()
+        self.assertEqual(P.rotation_worker_profile(retained, observer, owner=os.getuid()), (retained, pin))
+
+        self.install_receipt(self.digest, retained)
+        self.consumer.prepare(self.digest, native_profile=retained, execution_mode='LIVE')
+        with self.consumer.connect() as connection:
+            stored = connection.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone()
+
+        with (patch.object(live_ctl.Controller, 'deployment', return_value={'release_root': str(self.release)}),
+              patch.object(P, 'REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION', transition)):
+            selected, previous, selected_pin = T._live_profiles(self.home, observer)
+            self.assertEqual((selected, previous, selected_pin), (retained, approved, pin))
+            for digest, expect in ((self.digest, pin), (self.old, self.oldrec['native_profile_sha256'])):
+                with (patch.object(T, '_market_possible'),
+                      patch.object(T, 'ranked_packages', return_value=[digest])):
+                    with self.consumer.connect() as connection:
+                        connection.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (digest,))
+                    resumed = T._candidate(self.consumer, selected, datetime.now(timezone.utc), {},
+                        execution_mode='LIVE', previous_profile=previous, profile_sha256=selected_pin)
+                self.assertTrue(resumed['resumed'])
+                self.assertEqual(resumed['native_profile_sha256'], expect)
+            with self.consumer.connect() as connection:
+                self.assertEqual(connection.execute(
+                    'SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone(), stored)
+
+            cases = (
+                (dict(release='../outside', manifest_sha256=sha256(worker_manifest_raw)),
+                 'worker_profile_source'),
+                (dict(release=self.standby.name, manifest_sha256='0' * 64),
+                 'worker_profile_source_changed'),
+            )
+            for reference, reason in cases:
+                observer_manifest_path.write_bytes(canonical(dict(observer_manifest,
+                    live_prepare_profile_source=reference)))
+                with self.subTest(reference=reference), self.assertRaisesRegex(ValueError, reason):
+                    T._live_profiles(self.home, observer)
+
+            observer_manifest_path.write_bytes(canonical(observer_manifest))
+            path = observer / ordinary
+            path.chmod(0o644)
+            path.write_bytes(path.read_bytes() + b'# unexpected observer worker code\n')
+            with self.assertRaisesRegex(ValueError, 'worker_ordinary_source_mismatch'):
+                T._live_profiles(self.home, observer)
+
     def test_reviewed_worker_profile_cannot_change_account_or_escape_bound_release(self):
         approved = self.release / 'live-profile.json'
         alternate, _ = self.reviewed_worker_profile(change_scope={'account_id': 'OTHER_ACCOUNT'})
