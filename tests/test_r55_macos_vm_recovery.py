@@ -296,6 +296,55 @@ else:
   self.assertEqual(delivered['question'],'3'*64)
   self.assertEqual(len(sends),1)
 
+ def test_ready_development_book_publishes_before_starting_another_coarse_child(self):
+  work=self.fine_fixture()/'fine-books'
+  H.atomic(work.parent/'handoff.json',{'current':[]})
+  coarse=self.monitor();coarse.development_fine=True
+  question,receipt='3'*64,'c'*64
+  directory=coarse.fine_directory(work,question,receipt,development=True)
+  directory.mkdir(parents=True)
+  packet=H.wire(dict(question_id=question,coarse_original_receipt=receipt,
+                     selection_scope='DEVELOPMENT_FINE_ONLY'))
+  (directory/'PACKET.json').write_bytes(packet)
+  exported=dict(question=question,receipt_sha256=receipt,block_id='4'*64,
+                packet_sha256=H.sha(packet),selection_scope='DEVELOPMENT_FINE_ONLY')
+  ready=dict(state='FINE_BOOK_READY',question=question,exported=exported)
+  pit=H.PublicPIT.__new__(H.PublicPIT)
+  pit.state={'pit_archive':dict(fine_delivery=ready,coarse_blocks={'status':'RAN'},next_at=2000)}
+  pit.policy={'interval_seconds':120}
+  pit.persist=lambda state:None
+  pit.coarse=coarse;pit.child=None;pit.weekly={}
+  pit.venue_quote_targets=pit.venue_targets=()
+  pit.screen_completed_day=lambda prior,now:None
+  events=[]
+  def publish(folder,receipt):
+   self.assertIsNone(coarse.child)
+   self.assertEqual((folder,receipt),(directory,exported))
+   events.append('publish')
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256=exported['packet_sha256'])
+  def start(prior,now):
+   if coarse.child is not None:
+    events.append('poll')
+    return None
+   events.append('coarse')
+   coarse.child=object()
+   return dict(status='RUNNING')
+  coarse.fine_publish=publish
+  with patch.object(H.time,'time',return_value=1000),patch.object(coarse,'tick',side_effect=start):
+   original=coarse.child=object()
+   pit.save(coarse_blocks={'status':'RUNNING'})
+   pit.tick()
+   self.assertIs(coarse.child,original)
+   self.assertEqual(events,['poll'])
+   self.assertEqual(pit.state['pit_archive']['fine_delivery'],ready)
+   coarse.child=None
+   pit.save(coarse_blocks={'status':'RAN'})
+   events.clear()
+   pit.tick()
+  self.assertEqual(events,['publish','coarse'])
+  self.assertEqual(pit.state['pit_archive']['coarse_blocks']['status'],'RUNNING')
+  self.assertEqual(pit.state['pit_archive']['fine_delivery']['state'],'FINE_COARSE_BOOK_DELIVERED')
+
  def test_development_ready_rechecks_by_and_keeps_its_legacy_export_available(self):
   work=self.fine_fixture()
   coarse=self.monitor()
