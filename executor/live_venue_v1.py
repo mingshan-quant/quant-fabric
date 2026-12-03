@@ -8,6 +8,7 @@ from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
 import hashlib
 import hmac
+from http.client import HTTPException
 import json
 import re
 import ssl
@@ -135,7 +136,7 @@ class BinanceReads:
                     if type(code)is not int:code=None
                 except(ValueError,UnicodeError,AttributeError):pass
             raise ReadError('live_read_http_'+str(status),venue_code=code)from None
-        except (OSError,urllib.error.URLError):
+        except (OSError,urllib.error.URLError,HTTPException):
             raise ReadError('live_read_network')from None
         if len(raw)>2_000_000:raise ReadError('live_read_response_bound')
         def unique(rows):

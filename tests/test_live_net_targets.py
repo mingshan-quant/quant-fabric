@@ -306,6 +306,29 @@ class LiveNetTargets(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'decision_unbound'):
             apply_rule_decision(updated, dict(amended, rules=[]), {}, held, now=later)
 
+    def test_frozen_shares_preserve_a_full_lot_and_deny_unqualified_entries(self):
+        third, other = '3'*64, 'f'*64
+        rules = revision(1, [A, B, third, other])
+        for member in rules['rules'][:3]:
+            member['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        rules['validation_weights'] = {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
+                                       'shares': validation_weights(rules['rules'])}
+        decision = receipt(rules, NOW, [signal('long')]*4)
+        envelope = {PAIR: '0.010'}
+        first = apply_rule_decision(rules, decision, None, None, now=NOW, validation_envelopes=envelope)
+        from decimal import Decimal
+        self.assertEqual(Decimal(first['targets'][PAIR]), Decimal('0.010'))
+        self.assertEqual(first['sizes'][other], {PAIR: None})
+        self.assertEqual(first['contributions'][other], {})
+        self.assertIs(apply_rule_decision(rules, decision, None, first, now=NOW, validation_envelopes=envelope), first)
+        with self.assertRaisesRegex(ContractError, 'validation_sizes_changed'):
+            apply_rule_decision(rules, decision, {other:{PAIR:'1'}}, None, now=NOW, validation_envelopes=envelope)
+        with self.assertRaisesRegex(ContractError, 'same_decision_changed'):
+            apply_rule_decision(rules, decision, None, first, now=NOW, validation_envelopes={PAIR:'0.011'})
+        only_a = receipt(rules, NOW, [signal('long'), signal(), signal(), signal()])
+        partial = apply_rule_decision(rules, only_a, None, None, now=NOW, validation_envelopes=envelope)
+        self.assertEqual(partial['contributions'][A], first['contributions'][A])
+
     def test_partially_filled_original_order_prevents_duplicate_or_counter_order(self):
         def inspect(position, target, *, size=None, filled='0', side='buy', managed=True, unknown=False):
             snapshot = {'trades': [{'id': 1, 'pair': PAIR, 'is_open': True, 'is_short': position.startswith('-')}],

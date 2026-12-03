@@ -38,7 +38,38 @@ def validation_weights(members):
             for symbol, packages in sorted(by_pair.items())}
 
 
-def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=()):
+def _validation_sizes(revision, decision, envelopes):
+    weights = validation_weights(revision['rules'])
+    _require(revision['validation_weights'] ==
+             {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1', 'shares': weights},
+             'live_net_validation_weights_changed')
+    entries = {(rule['package_sha256'], symbol) for rule in decision['rules']
+               for symbol, signal in rule['signals'].items() if signal['entry'] is not None}
+    selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
+    _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
+    quantities = {}
+    for symbol in sorted(selected):
+        quantity = number(envelopes[symbol])
+        _, digits, exponent = quantity.as_tuple()
+        _require(quantity > 0 and -18 <= exponent <= 12 and len(digits) <= 18,
+                 'live_net_validation_envelope_quantity')
+        # Split exact integer subunits. The tiny remainders keep the cohort's
+        # total exact even when a rational share is a repeating decimal.
+        decimals = min(12, 27-len(digits))
+        units = int(''.join(str(digit) for digit in digits)) * 10**decimals
+        whole, remainder = divmod(units, len(weights[symbol]))
+        # Keep all members in the same frozen denominator, even on no signal.
+        for index, package in enumerate(weights[symbol]):
+            digits_at_share = Decimal(whole + (index < remainder)).as_tuple().digits
+            share = Decimal((0, digits_at_share, exponent-decimals)).normalize()
+            quantities[package, symbol] = _quantity(share)
+    sizes = {}
+    for package, symbol in sorted(entries):
+        sizes.setdefault(package, {})[symbol] = quantities.get((package, symbol))
+    return sizes
+
+
+def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -64,6 +95,10 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     prior_targets = previous['contributions'] if previous else {}
     _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
     members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
+    if 'validation_weights' in revision:
+        derived = _validation_sizes(revision, decision, validation_envelopes)
+        _require(sizes is None or sizes == derived, 'live_net_validation_sizes_changed')
+        sizes = derived
     _require(len(packages) == len(set(packages))
              and [rule['package_sha256'] for rule in decision['rules']] == [member['package_sha256'] for member in members]
              and all(utc(decision['valid_until']) <= utc(member['expires_at']) for member in active)
@@ -71,6 +106,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     scope = {'schema_version': 1, 'run_id': writer[0], 'writer_package_sha256': writer[1],
              'revision': revision['revision'], 'revision_sha256': pin, 'boundary': decision['boundary'],
              'decision_sha256': decision_pin, 'sizes_sha256': digest(sizes)}
+    if 'validation_weights' in revision:
+        scope['validation_envelopes'] = validation_envelopes
     if exit_scope:
         scope.update(exit_only_packages=sorted(exit_scope), exit_only_valid_until=decision['valid_until'])
     if previous is not None:

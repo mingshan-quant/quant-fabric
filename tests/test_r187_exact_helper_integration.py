@@ -451,7 +451,9 @@ class ExactHelperIntegration(unittest.TestCase):
                 db.execute('CREATE TABLE live_wire_v1 (client_id TEXT PRIMARY KEY, body TEXT, state TEXT)')
             root.venue, root.venue_source_sha256 = venue, 'f' * 64
             root.reconciled = True
-            plan = root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes, target_trade_ids=set())
+            envelopes = sizes[self.digest] if 'validation_weights' in revision else None
+            plan = root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes, target_trade_ids=set(),
+                                                 validation_envelopes=envelopes)
             self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
             lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',

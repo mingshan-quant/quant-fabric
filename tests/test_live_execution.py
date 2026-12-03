@@ -855,6 +855,22 @@ class CommissionRead(unittest.TestCase):
         with self.assertRaises(ReadError):reader.commission('ETH/USDT')
         self.assertEqual(calls,[])
 
+    def test_truncated_fee_response_is_a_classified_read_failure(self):
+        from http.client import HTTPResponse
+        from io import BytesIO
+
+        reader,_=self.reader([])
+        body = BytesIO(b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n'
+                       b'20\r\n{"symbol":"ETH')
+        response = HTTPResponse(NS(makefile=lambda *a,**k: body))
+        response.begin()
+        reader.opener = NS(open=Mock(return_value=response))
+        with self.assertRaisesRegex(ReadError,'live_read_network') as error:
+            reader.commission('ETHUSDT',timeout=3)
+        self.assertEqual(error.exception.diagnostic()[:2],('live_read_network','/fapi/v1/commissionRate'))
+        self.assertEqual(reader.opener.open.call_args.kwargs['timeout'],3)
+        self.assertEqual(reader.sources,[])
+
 
 class OfficialOrmRecovery(unittest.TestCase):
     setUp=Wire.setUp

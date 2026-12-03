@@ -543,11 +543,11 @@ class LiveAccountRoot(NativeAccountRoot):
                 current[symbol] = body
         return current
 
-    def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes=None, target_trade_ids):
+    def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes=None, target_trade_ids, validation_envelopes=None):
         """Record desired quantities and return a fresh reconciled net plan.
 
-        The caller supplies approved entry sizes and established target-owned
-        Trade IDs. This method produces account evidence before order pricing.
+        The new weighted path takes one sourced quantity envelope per pair.
+        Restart of the same decision uses the original envelope and sizes.
         """
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
@@ -652,13 +652,16 @@ class LiveAccountRoot(NativeAccountRoot):
             previous = json.loads(prior[1]) if prior else None
             if prior is not None and (prior[0] != previous['targets_sha256'] or prior[1] != encoded(previous)):
                 raise ContractError('live_net_previous_target_changed')
-            if sizes is None:
-                if (previous is None or previous['decision_sha256'] != decision['decision_sha256']
-                        or 'sizes' not in previous):
+            revision = json.loads(current[1])
+            same = previous is not None and previous['decision_sha256'] == decision['decision_sha256']
+            if 'validation_weights' in revision and validation_envelopes is None and same:
+                validation_envelopes = previous.get('validation_envelopes')
+            if sizes is None and 'validation_weights' not in revision:
+                if not same or 'sizes' not in previous:
                     raise ContractError('live_net_new_entry_sizes_required')
                 sizes = previous['sizes']
-            targets = apply_rule_decision(json.loads(current[1]), decision, sizes, previous, now=now,
-                                          exit_only_packages=exit_only)
+            targets = apply_rule_decision(revision, decision, sizes, previous, now=now,
+                                          exit_only_packages=exit_only, validation_envelopes=validation_envelopes)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
