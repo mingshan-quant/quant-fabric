@@ -473,11 +473,89 @@ class NativeAccountRoot:
             if mode=='DAILY':native=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(client_id,)).fetchone()
             elif row:
                 body=json.loads(row[0])
-                bound=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 2",(body['pair'],body['signal_at'])).fetchall()
+                target=(body.get('position_plan') or {}).get('live_target_order')
+                if item['record'].get('mode') == 'LIVE' and target is not None:
+                    # Two target orders can have the same original decision slot.
+                    # A prior order at that slot cannot satisfy this client's request.
+                    bound=c.execute('''SELECT order_id FROM order_bindings
+                        WHERE pair=? AND order_id=? AND signal_at=? AND kind='ENTRY' ''',
+                        (body['pair'],row[2],body['signal_at'])).fetchall()
+                else:
+                    bound=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 2",(body['pair'],body['signal_at'])).fetchall()
                 need(len(bound)<=1,'account_original_signal_order_ambiguous')
                 native=('ORDINARY_BOUND',str(bound[0][0])) if bound else None
             else:native=None
         return (None if row is None else {'body':json.loads(row[0]),'phase':row[1],'order_id':row[2]}),native
+
+    def _target_entry_leg(self,item,trade,oid,quantity,root,worker):
+        from executor.execution_environment import order_id_valid
+
+        record=item['record']
+        require='account_original_target_entry_leg_binding'
+        need(record.get('mode')=='LIVE' and record.get('account_gate_scope',{}).get('entry_mode')=='STRATEGY'
+             and type(trade['id']) is int and trade['id']>0 and order_id_valid(oid,'LIVE'),require)
+        need(worker.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='live_wire_v1'").fetchone(),
+             require)
+        rows=worker.execute('''SELECT r.client_id,r.body,r.phase,w.body,w.seed,w.state,w.returned,b.signal_at,b.kind
+            FROM account_native_requests r
+            JOIN live_wire_v1 w ON w.client_id=r.client_id
+            JOIN order_bindings b ON b.pair=? AND b.order_id=r.order_id
+            WHERE r.order_id=? AND json_extract(r.body,'$.pair')=? LIMIT 2''',
+            (trade['pair'],oid,trade['pair'])).fetchall()
+        need(len(rows)==1,require)
+        client,request,phase,wire,seed,state,returned,signal_at,kind=rows[0]
+        need(phase=='ORDER_RETURNED' and state in ('RETURNED','ADOPTED') and returned is not None
+             and kind=='ENTRY',require)
+        request,wire,seed,returned=map(json.loads,(request,wire,seed,returned))
+        target=seed.get('live_target_order')
+        original=self.gate._row(root,request['intent_id'])
+        need(original and original['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN','SETTLED')
+             and original['order_id'] in (None,self.scoped_order_id(oid,trade['pair']))
+             and all(original['body'].get(key)==value for key,value in request.items()),require)
+        side='sell' if trade['is_short'] else 'buy'
+        need(type(target) is dict and target==(request.get('position_plan') or {}).get('live_target_order')
+             and all(request.get(key)==record[key] for key in ('run_id','package_sha256'))
+             and request.get('client_order_id')==target.get('client_order_id')==client
+             and wire.get('run_id')==record['run_id']
+             and seed.get('kind')=='ENTRY'
+             and request.get('pair')==target.get('pair')==seed.get('pair')==wire.get('symbol')
+             ==returned.get('symbol')==trade['pair']
+             and request.get('signal_at')==target.get('signal_at')==seed.get('signal_at')==signal_at
+             and target.get('side')==wire.get('side')==returned.get('side')==side
+             and target.get('reduce_only') is False
+             and (wire.get('params') or {}).get('reduceOnly') is not True
+             and (wire.get('params') or {}).get('newClientOrderId')==returned.get('clientOrderId')==client
+             and str(returned.get('id'))==oid
+             and number(target['amount'])==number(wire['amount'])==number(str(returned['amount']))==quantity>0,
+             require)
+        action=target.get('action')
+        if action=='OPEN':
+            need(target.get('trade_id') is None and seed.get('trade_id') is None,require)
+        else:
+            need(action=='ADD' and type(target.get('trade_id')) is int and type(seed.get('trade_id')) is int
+                 and seed['trade_id']==target['trade_id']==trade['id'],require)
+        return dict(client=client,request=request,wire=wire,seed=seed,state=state,returned=returned)
+
+    def _target_trade_entry_legs(self,item,trade,entries):
+        """Join every native entry leg to its own original worker and exchange IDs."""
+        require='account_original_target_entry_leg_binding'
+        legs={}
+        births=0
+        side='sell' if trade['is_short'] else 'buy'
+        with self.gate.tx() as root, closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as worker:
+            worker.execute('BEGIN')
+            for entry in entries:
+                oid=str(entry['order_id'])
+                need(oid not in legs and entry['ft_pair']==trade['pair'] and entry['ft_order_side']==side,require)
+                proof=self._target_entry_leg(item,trade,oid,number(str(entry['amount'])),root,worker)
+                births+=proof['seed']['live_target_order']['action']=='OPEN'
+                legs[oid]=proof['client']
+        need(births==1 and len(set(legs.values()))==len(legs),require)
+        return legs
+
+    def terminal_target_add(self,item,local,native):
+        return None
+
     def terminal_cancel(self,item,local,native):
         if local is None or local['phase'] not in ('ORDER_RETURNED','UNKNOWN') or not local['order_id']:
             return None
@@ -582,6 +660,14 @@ class NativeAccountRoot:
                     worker_phase=local['phase'],native_dispatch_state='ABSENT' if native is None else native[0],native_matching_orders=0))
                 continue
             if not trades:
+                target=(body.get('position_plan') or {}).get('live_target_order')
+                if item['record']['mode']=='LIVE' and target and target.get('action')=='ADD':
+                    proof=self.terminal_target_add(item,local,native)
+                    if proof is not None:
+                        self.gate.settle_zero_fill_target_add(body['intent_id'],proof)
+                    elif local['phase'] in ('UNKNOWN','CREATE_ATTEMPTED','ORDER_RETURNED','REJECTED_NO_ORDER'):
+                        self.gate.unknown(body['intent_id'])
+                    continue
                 proof=self.terminal_cancel(item,local,native)
                 if proof is not None and pair_flat:
                     if proof['schema_version']==2:
@@ -602,12 +688,20 @@ class NativeAccountRoot:
             t=trades[0];orders=[o for o in snap['orders'] if o['ft_trade_id']==t['id']]
             entry_side='sell' if t['is_short'] else 'buy'
             entries=[o for o in orders if o['ft_order_side']==entry_side]
-            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id'] and (self.gate.dynamic or self.record['mode']=='LIVE' or not t['is_short'])
-                 and len(entries)==1,'account_original_trade_order_identity')
-            oid=str(entries[0]['order_id'])
+            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id']
+                 and (self.gate.dynamic or self.record['mode']=='LIVE' or not t['is_short'])
+                 and entries,'account_original_trade_order_identity')
+            target=(local['body'].get('position_plan') or {}).get('live_target_order')
+            if len(entries)==1 and target is None:
+                entry=entries[0]
+            else:
+                legs=self._target_trade_entry_legs(item,t,entries)
+                matched=[leg for leg in entries if legs[str(leg['order_id'])]==client]
+                need(len(matched)==1,'account_original_target_entry_leg_binding')
+                entry=matched[0]
+            oid=str(entry['order_id'])
             need(local['order_id'] in (None,oid) and (native is None or native[1] in (None,oid)), 'account_original_UUID_conflict')
             self.gate.order_returned(body['intent_id'],self.scoped_order_id(oid,body['pair']))
-            entry=entries[0]
             amount,filled=Decimal(str(entry['amount'])),Decimal(str(entry['filled']))
             need(amount>0 and 0<=filled<=amount,'account_entry_fill_quantity')
             unfilled=(number(body['notional'])*(amount-filled)/amount if entry['ft_is_open'] else Decimal(0))

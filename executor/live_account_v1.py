@@ -771,6 +771,79 @@ class LiveAccountRoot(NativeAccountRoot):
         return {'schema_version':1,'order_id':str(local['order_id']),'pair':body['pair'],
                 'venue_receipt_sha256':digest(value),'source':'EXCHANGE_TERMINAL_ZERO_FILL'}
 
+    def terminal_target_add(self,item,local,native):
+        from executor.account_native_root import connect_ro,native_time
+        from executor.freqtrade_consumer import _json
+
+        oid=local['order_id']
+        if not oid or local['phase']!='ORDER_RETURNED' or native!=('ORDINARY_BOUND',str(oid)):
+            return None
+        body=local['body'];name=body['pair'];client=body['client_order_id']
+        target=body['position_plan']['live_target_order']
+        original=self.terminal_cancel(item,local,native)
+        if original is None:
+            return None
+        value=self.venue_orders[(name,str(oid))];order=value['order']
+        if (value['fills']!=[] or str(order.get('orderId'))!=str(oid)
+                or pair(order['symbol'])!=name or order.get('clientOrderId')!=client
+                or order.get('side')!=target.get('side','').upper() or order.get('reduceOnly') is not False):
+            return None
+
+        snapshot=item['snapshot'];control=item['control'];source=control['live_venue'];venue=self.venue
+        if (not self.reconciled or control['reconciliation']!='PASS' or source['reconciliation']['reconciled'] is not True
+                or source['source_sha256']!=self.venue_source_sha256 or source['observed_at']!=venue['observed_at']
+                or not timedelta(0)<=self.clock()-utc(source['observed_at'])<=timedelta(seconds=20)
+                or snapshot['snapshot_sha256']!=control['snapshot_sha256']
+                or snapshot['snapshot_sha256']!=sha256(_json({'trades':snapshot['trades'],'orders':snapshot['orders']}))):
+            return None
+        if (any(o['ft_pair']==name and str(o['order_id'])==str(oid) for o in snapshot['orders'])
+                or any(o['symbol']==order['symbol'] and (str(o.get('orderId'))==str(oid)
+                           or o.get('clientOrderId')==client) for o in venue['open_orders'])):
+            return None
+        trades=[t for t in snapshot['trades'] if t['is_open'] and t['pair']==name]
+        if len(trades)!=1 or trades[0]['id']!=target.get('trade_id') or trades[0]['strategy']!=body['strategy_id']:
+            return None
+        trade=trades[0];side='sell' if trade['is_short'] else 'buy'
+        held=number(venue['quantities'].get(name,'0'))
+        expected=number(source['reconciliation']['expected_quantities'].get(name,'0'))
+        direction=-1 if trade['is_short'] else 1
+        if held*direction<=0 or expected*direction<=0 or target.get('side')!=side:
+            return None
+        entries=[o for o in snapshot['orders'] if o['ft_trade_id']==trade['id'] and o['ft_order_side']==side]
+        if not entries:
+            return None
+        birth=min(entries,key=lambda o:o['id'])
+        identity=dict(id=trade['id'],pair=name,is_short=bool(trade['is_short']),
+            open_date=native_time(trade['open_date']).isoformat(),entry_order_id=str(birth['order_id']),
+            strategy=trade['strategy'],exchange=trade['exchange'],leverage=format(number(str(trade['leverage'])).normalize(),'f'))
+        try:
+            with self.gate.tx() as root, closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as worker:
+                worker.execute('BEGIN')
+                birth_proof=self._target_entry_leg(item,trade,identity['entry_order_id'],number(str(birth['amount'])),root,worker)
+                leg=self._target_entry_leg(item,trade,str(oid),number(order['origQty']),root,worker)
+        except ContractError:
+            return None
+        returned=leg['returned']
+        if (birth_proof['seed']['live_target_order']['action']!='OPEN' or birth_proof['state']!='ADOPTED'
+                or leg['request']!=body or leg['state']!='ADOPTED' or leg['seed'].get('target_trade')!=identity
+                or returned.get('status') not in ('canceled','expired','rejected') or returned.get('filled') is None
+                or number(str(returned['filled']))!=0):
+            return None
+
+        source_dir=Path(self.consumer.directory)/'live_sources'
+        source_path=source_dir/(source['source_sha256']+'.json')
+        raw=read_fixed_bytes(source_dir/'LATEST.json',self.owner,LIVE_SOURCE_BYTES)
+        if sha256(raw)!=source['source_sha256']:
+            return None
+        if not source_path.exists():
+            atomic_bytes(source_path,raw,maximum=LIVE_SOURCE_BYTES)
+        return dict(source='ORIGINAL_LIVE_ZERO_FILL_ADD',scope=self.gate.scope,source_sha256=source['source_sha256'],
+            intent_id=body['intent_id'],client_order_id=client,run_id=body['run_id'],package_sha256=body['package_sha256'],
+            pair=name,order_id=self.scoped_order_id(oid,name),trade_id=trade['id'],observed_at=source['observed_at'],
+            held_quantity=str(held),terminal_status=order['status'],executed_quantity='0',fill_count=0,
+            venue_receipt_sha256=original['venue_receipt_sha256'],native_snapshot_sha256=snapshot['snapshot_sha256'],
+            worker_wire_sha256=digest(leg))
+
     def update(self,*args,**kwargs):
         self.entry_evidence_plan=None
         result=super().update(*args,**kwargs)

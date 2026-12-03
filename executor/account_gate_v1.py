@@ -466,6 +466,53 @@ class AccountGate:
                       (receipt['order_id'],encoded(receipt),self.scope,intent_id))
             return self._row(c,intent_id)
 
+    def settle_zero_fill_target_add(self,intent_id,proof):
+        """Settle one proven venue order while the account still holds its Trade."""
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        fields={'source','scope','source_sha256','intent_id','client_order_id','run_id','package_sha256',
+                'pair','order_id','trade_id','observed_at','held_quantity','terminal_status',
+                'executed_quantity','fill_count','venue_receipt_sha256','native_snapshot_sha256','worker_wire_sha256'}
+        need(self.mode=='LIVE' and type(proof) is dict and set(proof)==fields
+             and proof['source']=='ORIGINAL_LIVE_ZERO_FILL_ADD' and proof['scope']==self.scope
+             and proof['intent_id']==intent_id and type(proof['trade_id']) is int and proof['trade_id']>0
+             and proof['terminal_status'] in ('CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')
+             and proof['executed_quantity']=='0' and type(proof['fill_count']) is int and proof['fill_count']==0
+             and all(sha(proof[k]) for k in ('source_sha256','venue_receipt_sha256','native_snapshot_sha256',
+                                            'worker_wire_sha256')),
+             'original_live_zero_fill_add_required')
+        from executor.execution_environment import order_id_valid
+
+        with self.tx() as c:
+            row=self._row(c,intent_id)
+            need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN','SETTLED')
+                 and all(proof[k]==row['body'][k] for k in ('client_order_id','run_id','package_sha256','pair')),
+                 'zero_fill_add_intent_changed')
+            target=(row['body'].get('position_plan') or {}).get('live_target_order') or {}
+            quantity=number(proof['held_quantity'])
+            prefix=row['body']['pair'].split('/')[0]+'USDT:'
+            oid=proof['order_id']
+            need(type(oid) is str and oid.startswith(prefix) and order_id_valid(oid[len(prefix):],'LIVE')
+                 and row['order_id'] in (None,oid) and target.get('action')=='ADD'
+                 and target.get('pair')==proof['pair'] and target.get('client_order_id')==proof['client_order_id']
+                 and type(target.get('trade_id')) is int and target['trade_id']==proof['trade_id']
+                 and target.get('reduce_only') is False and quantity!=0
+                 and target.get('side')==('buy' if quantity>0 else 'sell'),
+                 'zero_fill_add_original_order_trade_changed')
+            if row['state']=='SETTLED':
+                need(row['reason']=='VENUE_TERMINAL_ZERO_FILL_ADD' and row['receipt']==proof,
+                     'zero_fill_add_already_settled_differently')
+                return row
+            obs=self._state(c)['observation']
+            need(obs and obs['reconciled'] is True and obs['unknown_orders']==0
+                 and obs['observed_at']==proof['observed_at'] and obs['source_sha256']==proof['source_sha256']
+                 and obs['execution_version']==row['body']['execution_version']
+                 and number(obs['pair_notionals'].get(proof['pair'],'0'))>0
+                 and 0<=(self.clock()-utc(proof['observed_at'])).total_seconds()<=20,
+                 'zero_fill_add_current_held_exposure_required')
+            c.execute("UPDATE account_gate_intents SET state='SETTLED',reason='VENUE_TERMINAL_ZERO_FILL_ADD',order_id=?,receipt=? WHERE scope=? AND intent_id=?",
+                      (oid,encoded(proof),self.scope,intent_id))
+            return self._row(c,intent_id)
+
     def settle_confirmed_no_create(self,intent_id,proof):
         if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         """Root verified original local journals + native ledger; never timeout."""

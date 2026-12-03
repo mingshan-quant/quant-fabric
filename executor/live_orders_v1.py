@@ -32,6 +32,19 @@ def amount(value):
     return format(v.normalize(),'f')
 
 
+def target_trade_identity(trade, *, allow_closed=False):
+    """Bind an adjustment to the original trade and its first entry order."""
+    entries = sorted((order for order in trade.orders if order.ft_order_side == trade.entry_side),
+                     key=lambda order: order.id)
+    if (type(trade.id) is not int or trade.id <= 0 or (not allow_closed and trade.is_open is not True)
+            or not entries or entries[0].ft_trade_id != trade.id or entries[0].ft_pair != trade.pair
+            or not order_id_valid(str(entries[0].order_id), 'LIVE')):
+        raise WireError('live_target_original_trade_required')
+    return {'id': trade.id, 'pair': trade.pair, 'is_short': trade.is_short,
+            'open_date': trade.open_date_utc.isoformat(), 'entry_order_id': str(entries[0].order_id),
+            'strategy': trade.strategy, 'exchange': trade.exchange, 'leverage': amount(trade.leverage)}
+
+
 class WireJournal:
     def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json'),entries_disabled=False):
         if environment(binding)!='LIVE':raise WireError('live_wire_scope')
@@ -46,6 +59,25 @@ class WireJournal:
 
     def milliseconds(self):
         return int(self.api.milliseconds())-int(self.api.options.get('timeDifference',0))
+
+    def owns_target_trade(self, trade):
+        identity = target_trade_identity(trade)
+        with self.tx() as connection:
+            rows = connection.execute('''SELECT client_id,body,seed,returned FROM live_wire_v1
+                WHERE state='ADOPTED' AND json_extract(body,'$.symbol')=?
+                AND CAST(json_extract(returned,'$.id') AS TEXT)=?''',
+                                      (identity['pair'], identity['entry_order_id'])).fetchall()
+        if len(rows) != 1:
+            return False
+        client, body, seed, returned = rows[0]
+        body, seed, returned = map(json.loads, (body, seed, returned))
+        plan = seed.get('live_target_order') or {}
+        return (body['run_id'] == self.binding['run_id'] and seed['kind'] == 'ENTRY'
+                and returned['clientOrderId'] == client and plan.get('action') == 'OPEN'
+                and plan.get('client_order_id') == client and plan.get('trade_id') is None
+                and plan.get('position_quantity') == '0'
+                and plan.get('side') == ('sell' if identity['is_short'] else 'buy')
+                and plan.get('reduce_only') is False)
 
     def _owner_entry_allowed(self, owner):
         from executor.account_native_client import read_fixed
@@ -112,7 +144,21 @@ class WireJournal:
             delta = effective - holding - pending
             submitted = Decimal(body['amount']) * (1 if body['side'] == 'buy' else -1)
             reducing = holding * submitted < 0
+            action = plan['action']
+            original_trade = seed.get('target_trade')
+            if action == 'OPEN':
+                action_bound = (holding == 0 and plan['trade_id'] is None and original_trade is None
+                                and seed['kind'] == 'ENTRY')
+            else:
+                action_bound = (action in ('ADD', 'REDUCE', 'CLOSE') and holding != 0
+                                and type(plan['trade_id']) is int and type(original_trade) is dict
+                                and original_trade['id'] == seed['trade_id'] == plan['trade_id']
+                                and original_trade['pair'] == body['symbol']
+                                and original_trade['is_short'] is (holding < 0)
+                                and (action == 'ADD') is (seed['kind'] == 'ENTRY')
+                                and (action == 'ADD' or (action == 'CLOSE') is (abs(submitted) == abs(holding))))
             return (type(plan) is dict and plan == control.get('live_target_order')
+                    and action_bound and pending == 0
                     and re.fullmatch(r'[0-9a-f]{64}', plan['revision_sha256']) is not None
                     and plan['revision_sha256'] == control.get('live_rule_revision_sha256')
                     and re.fullmatch(r'[0-9a-f]{64}', plan['decision_sha256']) is not None
@@ -352,8 +398,21 @@ class WireJournal:
         if not existing:
             existing=Trade.session.scalars(select(Order).where(Order.order_id==oid,Order.ft_pair==seed['pair'])).all()
         if len(existing)>1:raise WireError('live_recovery_duplicate_native_order')
+        original_trade = seed.get('target_trade')
+        planned_trade = None
+        if original_trade is not None:
+            planned_trade = Trade.session.get(Trade, original_trade['id'])
+            if (planned_trade is None or planned_trade.pair != seed['pair']
+                    or (existing and existing[0].ft_trade_id != planned_trade.id)
+                    or target_trade_identity(planned_trade, allow_closed=bool(existing)) != original_trade):
+                raise WireError('live_recovery_original_target_trade_changed')
         if not existing:
-            if seed['kind']=='EXIT':
+            if (seed['kind']=='ENTRY' and planned_trade is not None and filled == 0
+                    and order['status'] in ('canceled','expired','rejected')):
+                trade = None
+            elif planned_trade is not None:
+                trade = planned_trade
+            elif seed['kind']=='EXIT':
                 trade=Trade.session.get(Trade,seed['trade_id'])
                 if trade is None or trade.pair!=seed['pair']:raise WireError('live_recovery_exit_trade')
             elif filled==0 and order['status']in('canceled','expired','rejected'):
@@ -385,6 +444,14 @@ def seed_for(bot,kw,signal):
         trades=[t for t in Trade.get_open_trades()if t.pair==pair]
         if len(trades)!=1:raise WireError('live_exit_single_trade')
         trade=trades[0]
+        if signal and 'live_target_order' in signal:
+            plan = signal['live_target_order']
+            if signal.get('trade') is not trade or not bot._qf_live_wire.owns_target_trade(trade):
+                raise WireError('live_exit_original_target_not_owned')
+            seed = {'kind': 'EXIT', 'trade_id': trade.id, 'pair': pair, 'rate': rate,
+                    'signal_at': signal['signal_at'], 'live_target_order': plan,
+                    'target_trade': target_trade_identity(trade)}
+            return plan['client_order_id'], seed
         sequence=sum(o.ft_order_side!=trade.entry_side for o in trade.orders)
         with bot._qf_live_wire.tx()as c:
             failed=c.execute("SELECT COUNT(*) FROM live_wire_no_orders_v1 n JOIN live_wire_v1 w USING(client_id) WHERE json_extract(n.proof,'$.terminal')=1 AND json_extract(w.seed,'$.kind')='EXIT' AND json_extract(w.seed,'$.trade_id')=?",(trade.id,)).fetchone()[0]
@@ -392,12 +459,18 @@ def seed_for(bot,kw,signal):
         seed={'kind':'EXIT','trade_id':trade.id,'pair':pair,'rate':rate,'signal_at':signal['signal_at']if signal else datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
         if signal and signal.get('daily_request_id'):
             seed['daily_request_id'] = signal['daily_request_id']
-        if signal and 'live_target_order' in signal:
-            seed['live_target_order'] = signal['live_target_order']
         if signal and signal.get('retirement_sha256'):
             seed['retirement_sha256'] = signal['retirement_sha256']
         return client,seed
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
+    if 'live_target_order' in signal and signal['live_target_order']['action'] == 'ADD':
+        trade = signal['trade']
+        if not bot._qf_live_wire.owns_target_trade(trade):
+            raise WireError('live_add_original_target_not_owned')
+        seed = {'kind':'ENTRY', 'pair':pair, 'rate':rate, 'signal_at':signal['signal_at'],
+                'trade_id':trade.id, 'target_trade':target_trade_identity(trade),
+                'live_target_order':signal['live_target_order']}
+        return signal['client_id'],seed
     fee=bot.exchange.get_fee(symbol=pair)
     values={'pair':pair,'base_currency':pair.split('/')[0],'stake_currency':'USDT',
         'stake_amount':float(Decimal(rate)*Decimal(str(kw['amount']))/Decimal(str(kw['leverage']))),'amount':0,'amount_requested':kw['amount'],

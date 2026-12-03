@@ -260,6 +260,115 @@ class LiveRuleEvaluator:
                 'signals': signals}
 
 
+def execute_target_order(bot, plan, trade=None):
+    """Dispatch once through the native hooks with the caller's order authority.
+
+    The protected Worker and Wire validate the actual exchange request after
+    strategy, wallet and venue constraints have run. A native refusal or an
+    uncertain result is returned to the caller for its normal reconciliation.
+    """
+    from freqtrade.enums import ExitCheckTuple, ExitType, TradingMode
+    from executor.position_policy import decimal
+
+    action = plan['action']
+    if action not in ('OPEN', 'ADD', 'REDUCE', 'CLOSE') or bot.trading_mode != TradingMode.FUTURES:
+        raise ValueError('live_target_native_action_or_market')
+    pair, side, ordertype = plan['pair'], plan['side'], plan['order_type']
+    reducing = action in ('REDUCE', 'CLOSE')
+    if (side not in ('buy', 'sell') or ordertype not in ('limit', 'market')
+            or plan['reduce_only'] is not reducing):
+        raise ValueError('live_target_native_order_shape')
+
+    quantity, rate, leverage = (decimal(plan[key]) for key in ('amount', 'rate', 'leverage'))
+    native_quantity, native_rate, native_leverage = map(float, (quantity, rate, leverage))
+    if (quantity <= 0 or rate <= 0 or leverage < 1
+            or decimal(native_quantity) != quantity or decimal(native_rate) != rate
+            or decimal(native_leverage) != leverage):
+        raise ValueError('live_target_native_amount_price_or_leverage')
+
+    trade_id = plan['trade_id']
+    selected_position = decimal(plan['position_quantity']) if 'position_quantity' in plan else None
+    if action == 'OPEN':
+        if trade is not None or trade_id is not None or selected_position not in (None, 0):
+            raise ValueError('live_target_native_unexpected_trade')
+    else:
+        if (trade is None or type(trade_id) is not int or trade_id <= 0
+                or trade.id != trade_id or trade.pair != pair or not trade.is_open
+                or decimal(trade.leverage) != leverage):
+            raise ValueError('live_target_native_trade_changed')
+        if side != (trade.exit_side if reducing else trade.entry_side):
+            raise ValueError('live_target_native_trade_side_changed')
+        if trade.has_open_orders:
+            return False
+        held = decimal(trade.amount)
+        signed_held = -held if trade.entry_side == 'sell' else held
+        if (selected_position not in (None, signed_held) or held <= 0
+                or (action == 'CLOSE' and quantity != held) or (action == 'REDUCE' and quantity >= held)):
+            raise ValueError('live_target_native_held_quantity_changed')
+
+    if not reducing:
+        return bot.execute_entry(
+            pair, float(quantity * rate / leverage), price=native_rate,
+            is_short=side == 'sell', ordertype=ordertype, enter_tag=plan.get('enter_tag'),
+            trade=trade, mode='initial' if action == 'OPEN' else 'pos_adjust', leverage_=native_leverage,
+        )
+
+    exit_type = ExitType.PARTIAL_EXIT if action == 'REDUCE' else ExitType.EXIT_SIGNAL
+    return bot.execute_trade_exit(
+        trade, native_rate, ExitCheckTuple(exit_type=exit_type), ordertype=ordertype,
+        sub_trade_amt=native_quantity if action == 'REDUCE' else None, skip_custom_exit_price=True,
+    )
+
+
+def reduce_published_target(bot, guard, ordinary, rule_inputs):
+    """Apply an exact Root reduction through the original exit and Wire hooks."""
+    from freqtrade.persistence import Trade
+
+    approved = (rule_inputs or {}).get('decision') or {}
+    if approved.get('state') != 'SIGNALS_EVALUATED':
+        return None
+    with bot._exit_lock:
+        try:
+            ordinary.lease.verify()
+            control = read_fixed(guard.control, ordinary.account.owner, 50_000)
+            plan = control.get('live_target_order') or {}
+            if plan.get('action') not in ('REDUCE', 'CLOSE'):
+                return None
+            now = datetime.now(timezone.utc)
+            check_entry_control(bot._qf_binding, control, now=now)
+            if (control['reconciliation'] != 'PASS'
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
+                    or plan['revision_sha256'] != control.get('live_rule_revision_sha256')
+                    or plan['revision_sha256'] != rule_inputs['revision_sha256']
+                    or plan['decision_sha256'] != approved['decision_sha256']
+                    or plan['signal_at'] != approved['boundary']
+                    or not utc(plan['signal_at']) <= now < utc(plan['valid_until'])
+                    or plan['reduce_only'] is not True or Decimal(plan['in_flight_quantity']) != 0
+                    or type(plan['trade_id']) is not int):
+                return {'state': 'TARGET_REDUCTION_NOT_CURRENT'}
+            trade = Trade.session.get(Trade, plan['trade_id'])
+            if trade is None or trade.pair != plan['pair'] or not bot._qf_live_wire.owns_target_trade(trade):
+                return {'state': 'TARGET_REDUCTION_TRADE_UNAVAILABLE'}
+            # The SDK cancels exchange stops before it submits an exit. Leave
+            # independently live protection to the original management path.
+            if any(order.ft_is_open for order in trade.orders):
+                return {'state': 'TARGET_REDUCTION_WAIT_ORIGINAL_ORDER'}
+            with bot._qf_live_wire.tx() as connection:
+                if bot._qf_live_wire.row(connection, plan['client_order_id']) is not None:
+                    return {'state': 'TARGET_REDUCTION_ORIGINAL_WIRE_EXISTS'}
+            context = {'kind': 'EXIT', 'trade': trade, 'trade_id': trade.id, 'pair': trade.pair,
+                       'exchange': bot.exchange, 'signal_at': plan['signal_at'], 'live_target_order': plan}
+            token = guard.context.set(context)
+            try:
+                accepted = execute_target_order(bot, plan, trade)
+                return {'state': 'TARGET_REDUCTION_NATIVE_RETURNED', 'accepted': accepted is True,
+                        'client_order_id': plan['client_order_id']}
+            finally:
+                guard.context.reset(token)
+        except Exception as error:
+            return {'state': 'TARGET_REDUCTION_AWAIT_ORIGINAL_RECONCILIATION', 'reason': type(error).__name__}
+
+
 class OrdinaryAccount:
     def __init__(self,binding,guard,worker_lock,*,control_owner=0,clock=None):
         self.binding,self.guard=dict(binding),guard;self.clock=clock or (lambda:datetime.now(timezone.utc))

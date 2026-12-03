@@ -1200,6 +1200,11 @@ def install_signed_retirement(bot, guard):
 def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kwargs):
     from freqtrade.exchange import timeframe_to_seconds
 
+    original_context = guard.context.get()
+    if (original_context and original_context.get('trade') is trade
+            and 'live_target_order' in original_context):
+        return original_exit(bot, trade, limit, exit_check, **kwargs)
+
     frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
     signal_at = ((frame.iloc[-1]['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace('+00:00', 'Z')
                  if frame is not None and not frame.empty else 'UNKNOWN')
@@ -1307,7 +1312,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                         and callable(getattr(getattr(ordinary, 'account', None), 'iter_live_rule_payloads', None)))
     rule_evaluator = None
     if live_rule_reader:
-        from executor.account_native_ordinary import LiveRuleEvaluator
+        from executor.account_native_ordinary import LiveRuleEvaluator, reduce_published_target
         rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
@@ -1507,10 +1512,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
 
     def process(bot):
         allowed, reason = guard.allow()
+        recovered = False
         if binding['mode']=='LIVE':
             try:
                 account=ordinary.account if ordinary is not None else daily.account
                 pending=bot._qf_live_wire.recover(bot,guard,account)
+                recovered = not pending
                 if pending:allowed,reason=False,'live_order_recovery_pending'
             except Exception as exc:
                 allowed,reason=False,'live_order_recovery_'+type(exc).__name__
@@ -1527,6 +1534,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         attempts = [] if observe_entries else None
         forecasts = {}
         rule_inputs = None
+        target_receipt = None
         observation_token = pending_observations.set(attempts)
         try:
             result = original_process(bot)
@@ -1549,6 +1557,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                            'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
             if live_rule_reader:
                 rule_inputs = observe_live_rule_inputs(ordinary, bot, rule_evaluator)
+                if recovered:
+                    target_receipt = reduce_published_target(bot, guard, ordinary, rule_inputs)
             return result
         finally:
             pending_observations.reset(observation_token)
@@ -1558,6 +1568,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                    "analysis_cursor": cursor}
             if rule_inputs is not None:
                 heartbeat['live_rule_inputs'] = rule_inputs
+            if target_receipt is not None:
+                heartbeat['live_target_reduction'] = target_receipt
             atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
@@ -1768,6 +1780,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             if kw['amount']!=expected:raise DependencyException('qf_frozen_plan_native_amount_changed')
             kw['amount']=float(frozen['amount'])
         kw['amount'] = exchange.amount_to_precision(kw['pair'], kw['amount'])
+        target_order = context.get('live_target_order')
+        if target_order is not None and (
+                kw['pair'] != target_order['pair'] or kw['ordertype'] != target_order['order_type']
+                or kw['side'] != target_order['side'] or kw.get('reduceOnly') is not target_order['reduce_only']
+                or Decimal(str(kw['amount'])) != Decimal(target_order['amount'])
+                or Decimal(str(kw['rate'])) != Decimal(target_order['rate'])
+                or Decimal(str(kw['leverage'])) != Decimal(target_order['leverage'])):
+            raise DependencyException('qf_live_target_native_order_changed')
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
