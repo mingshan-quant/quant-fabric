@@ -19,7 +19,6 @@ from math import isfinite
 import os
 import re
 from pathlib import Path
-from types import MappingProxyType
 import sqlite3
 
 FREQTRADE_LOG = "/state/freqtrade.log"
@@ -854,162 +853,14 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
 CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
-    """Expose the raw fields of the selected CCXT candle response, within its own hour."""
-    from freqtrade.enums import CandleType
-    from executor.account_native_ordinary import ClosedPanelWitness, closed_flow_rows
-
-    if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
-        raise RuntimeError("closed_flow_ttl")
-    api = exchange._api_async
-    markets = {}
-    for pair in pairs:
-        market = api.markets.get(pair) or {}
-        if (market.get("symbol") != pair or type(market.get("id")) is not str
-                or market.get("linear") is not True or market.get("swap") is not True
-                or market.get("settle") != "USDT"):
-            raise RuntimeError("closed_flow_market")
-        markets[pair] = market["id"]
-    if not markets or len(set(markets.values())) != len(pairs):
-        raise RuntimeError("closed_flow_pairs")
-
-    parse = api.parse_ohlcvs
-    history = exchange._async_get_candle_history
-    request = ContextVar("qf_closed_flow_request", default=None)
-    views, conflicts = {}, set()
-    candles, candle_conflicts = {}, set()
-    panel = ClosedPanelWitness() if capture_candles else None
-    pending_candles = {}
-    process = exchange._process_ohlcv_df if capture_candles else None
-    active_hour = -1
-
-    def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
-        native = parse(ohlcvs, market, timeframe, since, limit, tail)
-        pending = request.get()
-        if (pending is not None and timeframe == "1h" and since is None and isinstance(market, dict)
-                and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
-            pending["raw"] = ohlcvs
-        return native
-
-    async def history_with_flow(pair, timeframe, candle_type, since_ms=None):
-        nonlocal active_hour
-        now = clock_ms()
-        hour = now - now % 3_600_000
-        if hour > active_hour:
-            views.clear()
-            conflicts.clear()
-            candles.clear()
-            candle_conflicts.clear()
-            pending_candles.clear()
-            active_hour = hour
-        deadline = hour + ttl_seconds * 1000
-        if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
-                or since_ms is not None or hour != active_hour or now >= deadline):
-            return await history(pair, timeframe, candle_type, since_ms)
-        pending = {"pair": pair}
-        token = request.set(pending)
-        try:
-            native = await history(pair, timeframe, candle_type, since_ms)
-        finally:
-            request.reset(token)
-
-        raw = pending.get("raw")
-        if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
-                and hour == active_hour and hour <= clock_ms() < deadline):
-            if capture_candles:
-                # Bind the native response to the SDK cache call for that list.
-                pending_candles[pair] = (native[3], raw)
-            else:
-                record_flow(pair, raw, native[3], hour)
-        return native
-
-    def record_flow(pair, raw, ticks, hour):
-        rows = closed_flow_rows(raw, ticks, hour)
-        if pair in views and views[pair] != rows:
-            conflicts.add(pair)
-            del views[pair]
-        elif rows is not None and pair not in conflicts:
-            views[pair] = rows
-
-    def process_with_witness(pair, timeframe, c_type, ticks, cache, drop_incomplete, fetch_start_ms):
-        frame = process(pair, timeframe, c_type, ticks, cache, drop_incomplete, fetch_start_ms)
-        if not cache or timeframe != "1h" or c_type != CandleType.FUTURES:
-            return frame
-        witnessed = pending_candles.get(pair)
-        if witnessed is None or witnessed[0] is not ticks:
-            return frame
-        del pending_candles[pair]
-        hour = fetch_start_ms - fetch_start_ms % 3_600_000
-        if not (hour == active_hour and hour <= clock_ms() < hour + ttl_seconds * 1000 and ticks):
-            return frame
-        try:
-            # The SDK can drop the newest completed interval if the request
-            # started before the venue's grace period. Never retain that provisional
-            # close as evidence that could conflict with the later final response.
-            tail = ticks[-1][0]
-            if tail != hour and not (tail == hour - 3_600_000
-                    and exchange._candle_is_final(tail, timeframe, hour, fetch_start_ms)):
-                return frame
-            selected = tuple(tuple(row[:6]) for row in ticks if row[0] < hour)
-            if not selected or selected[-1][0] != hour - 3_600_000:
-                return frame
-            record_flow(pair, witnessed[1], ticks, hour)
-            panel.capture(pair, hour, witnessed[1], ticks)
-            previous = candles.get(pair)
-            if pair not in candle_conflicts and previous != selected:
-                seen = {row[0]: row for row in previous or ()}
-                if any(row[0] in seen and seen[row[0]] != row for row in selected):
-                    candles.pop(pair, None)
-                    candle_conflicts.add(pair)
-                elif previous is None or len(selected) >= len(previous):
-                    candles[pair] = selected
-        except (TypeError, IndexError, ValueError):
-            candles.pop(pair, None)
-            candle_conflicts.add(pair)
-        return frame
-
-    def candle_snapshot(boundary):
-        if (boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000
-                and candles.keys() == markets.keys()):
-            return MappingProxyType(dict(candles))
-        return None
-
-    def snapshot(boundary):
-        deadline = boundary + ttl_seconds * 1000
-        if (boundary != active_hour or not boundary <= clock_ms() < deadline or views.keys() != markets.keys()):
-            return None
-        for pair, rows in views.items():
-            # Freqtrade may have dropped or retained an older candle after parsing.
-            frame = exchange.klines((pair, "1h", CandleType.FUTURES), copy=False)
-            if frame.empty:
-                return None
-            latest = frame.iloc[-1]
-            opened, close, _, _ = rows[-1]
-            if int(latest["date"].timestamp() * 1000) != opened or latest["close"] != close:
-                return None
-        snapshot = MappingProxyType(dict(views))
-        if boundary != active_hour or not boundary <= clock_ms() < deadline:
-            return None
-        return snapshot
-
-    def panel_snapshot(boundary):
-        if panel is not None and panel.hour == boundary and candle_snapshot(boundary) is not None:
-            return MappingProxyType(dict(panel.rows))
-        return None
-
-    api.parse_ohlcvs = parse_with_flow
-    exchange._async_get_candle_history = history_with_flow
-    if process is not None:
-        exchange._process_ohlcv_df = process_with_witness
-    return snapshot, candle_snapshot, panel_snapshot
-
-
 def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
     native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
     if not native and not rule_inputs:
         return False
     import ccxt
     import time
+
+    from executor.account_native_ordinary import _observe_closed_flow
 
     attach = getattr(bot.strategy, "bind_closed_market", None)
     compatible = (engine_version == "2026.11" and ccxt.__version__ == "4.5.94"
