@@ -1,0 +1,13 @@
+{
+  "reviewer": "GPT-6 Astra Pro root, not PR1064 implementation author",
+  "scope": "offline source counterexamples; no official SDK/venue/adoption/financial return claim",
+  "expiry_new_head": "7f9bc6e49d530c0870bcef159f66b0466bb6771f",
+  "expiry_refrozen_sources": 8,
+  "expiry_weighted_branch": true,
+  "runtime_frozen_sources": 14,
+  "runtime_final_probe_pass": true,
+  "netting_algebra_pass": true,
+  "production_mutations": 0,
+  "test_order_api_calls": 0,
+  "limits": "Root fixture gates deliberately grant upstream authority; these prove residual source semantics only. Runtime benchmark is synthetic pure planner, not Hub capacity."
+}

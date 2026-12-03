@@ -1,0 +1,314 @@
+[
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/account_native_ordinary.py",
+    "blob_sha": "7cd5d68218bf8115fb0785d2ca3b698b0a17eadd",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/account_native_ordinary.py",
+    "bytes": 10150
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/account_gate_v1.py",
+    "blob_sha": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/account_gate_v1.py",
+    "bytes": 37906
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/live_account_v1.py",
+    "blob_sha": "a11ec4a246b06f0fcc8b1b0f3afce3d2f0510443",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/live_account_v1.py",
+    "bytes": 29991
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/freqtrade_bootstrap.py",
+    "blob_sha": "e019d3d9957a6f8e24befa9331782c12f80e35c6",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/freqtrade_bootstrap.py",
+    "bytes": 100740
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/freqtrade_consumer.py",
+    "blob_sha": "f9f136b3b122445471c90b75910270a3ea8199d9",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/freqtrade_consumer.py",
+    "bytes": 70154
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/freqtrade_native_supervisor.py",
+    "blob_sha": "d8740760db98e919da3e4dc417b2248b5a543cc6",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/freqtrade_native_supervisor.py",
+    "bytes": 119609
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/account_native_client.py",
+    "blob_sha": "cb411ee80e07112e53d17cd4ddc0fd1a961d38c5",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/account_native_client.py",
+    "bytes": 47958
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/live_orders_v1.py",
+    "blob_sha": "5881402ce205b9963ac28794a8b1681df46d14ac",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/live_orders_v1.py",
+    "bytes": 20409
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/live_ctl.py",
+    "blob_sha": "78db2f922d8f06e054669dfd195f47ea37f6fb20",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/live_ctl.py",
+    "bytes": 28604
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/position_policy.py",
+    "blob_sha": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/position_policy.py",
+    "bytes": 40597
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/native_test_rotation.py",
+    "blob_sha": "cc86e099ee79cdc893a9df35283b312a3414747e",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/native_test_rotation.py",
+    "bytes": 55748
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "producer/contract_v1.py",
+    "blob_sha": "c1009887f741ed4d14d51fffb59137952e2da50b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/producer/contract_v1.py",
+    "bytes": 8219
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "executor/live_venue_v1.py",
+    "blob_sha": "dd3278634810fe6c21e24574242885ebfd82ebeb",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/executor/live_venue_v1.py",
+    "bytes": 13563
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/account_native_ordinary.py",
+    "blob_sha": "ad029c17c52d7bccb52557adf96726cd95f0f46c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/account_native_ordinary.py",
+    "bytes": 38657
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/account_gate_v1.py",
+    "blob_sha": "782c1ad4317e84692ccb8f9b0ddb3b493b7081cf",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/account_gate_v1.py",
+    "bytes": 49576
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/live_account_v1.py",
+    "blob_sha": "65c96ed8374ca44f75d0f7c6626942e80df38184",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/live_account_v1.py",
+    "bytes": 88211
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/freqtrade_bootstrap.py",
+    "blob_sha": "ed8646b2c0fb2e3d0d1b4d9ae2986e1d8d8ad502",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/freqtrade_bootstrap.py",
+    "bytes": 108380
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/freqtrade_consumer.py",
+    "blob_sha": "86a45d627e30ca4b979d3b7271756ae6c6d8ea5b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/freqtrade_consumer.py",
+    "bytes": 70442
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/freqtrade_native_supervisor.py",
+    "blob_sha": "9cfb5adb2e65a75f579f308646c4ceaa4a6341ac",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/freqtrade_native_supervisor.py",
+    "bytes": 121406
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/account_native_client.py",
+    "blob_sha": "cafa5506e2d08aef30a912585f8272419534cdd2",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/account_native_client.py",
+    "bytes": 61307
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/account_native_root.py",
+    "blob_sha": "044828f2196f955b43c8113a6455635dd5029581",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/account_native_root.py",
+    "bytes": 120205
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/live_orders_v1.py",
+    "blob_sha": "2ced7ad441f0a8a5c7428b916201d038f5a41c60",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/live_orders_v1.py",
+    "bytes": 30224
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/live_ctl.py",
+    "blob_sha": "88e21b6fe8868aa84864918d498a175432f5c842",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/live_ctl.py",
+    "bytes": 34402
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/position_policy.py",
+    "blob_sha": "1e2c5c796e064d3e5f025623caf3e2aaf82a62ac",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/position_policy.py",
+    "bytes": 53412
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/freqtrade_supervisor.py",
+    "blob_sha": "4ec8360178dd8654b818bad2775ffc71250aae5f",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/freqtrade_supervisor.py",
+    "bytes": 44506
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/live_net_targets.py",
+    "blob_sha": "172dcbd2ef2931300bb03e5abb82a3c336e7ea4b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/live_net_targets.py",
+    "bytes": 23943
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/live_venue_v1.py",
+    "blob_sha": "fcc64521266a1f1b81076125045a0631429e7041",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/live_venue_v1.py",
+    "bytes": 13848
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "tests/test_live_net_targets.py",
+    "blob_sha": "45c2cc3d7914abce1313baa8d9194c98f186cc3e",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/tests/test_live_net_targets.py",
+    "bytes": 22713
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "tests/test_live_rule_exit_evaluation.py",
+    "blob_sha": "27e73bc5bf3fb1768e8c4335fb32bc732fa6c24c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/tests/test_live_rule_exit_evaluation.py",
+    "bytes": 9862
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "tests/test_live_target_root_legs.py",
+    "blob_sha": "626ab2dd67a9396c8bd01591775e74a93274954e",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/tests/test_live_target_root_legs.py",
+    "bytes": 24417
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "tests/test_live_target_worker_permit.py",
+    "blob_sha": "2ca60b90a3dd9bfc78f83132814e390a08609b5c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/tests/test_live_target_worker_permit.py",
+    "bytes": 11221
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/execution_environment.py",
+    "blob_sha": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/execution_environment.py",
+    "bytes": 2278
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/daily_probe_ctl.py",
+    "blob_sha": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/daily_probe_ctl.py",
+    "bytes": 28957
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "executor/__init__.py",
+    "blob_sha": "451bce4ab0ab3254741203e18edb893e055b4fb7",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/executor/__init__.py",
+    "bytes": 78
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "producer/__init__.py",
+    "blob_sha": "f8cfd3159166740849e1fb7e7b274aa461dd05c8",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/producer/__init__.py",
+    "bytes": 74
+  },
+  {
+    "snapshot": "pr1064",
+    "ref": "94b25b822461b875253eb9ea39634a8f5d076861",
+    "path": "producer/contract_v1.py",
+    "blob_sha": "c1009887f741ed4d14d51fffb59137952e2da50b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/94b25b822461b875253eb9ea39634a8f5d076861/producer/contract_v1.py",
+    "bytes": 8219
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "AGENTS.md",
+    "blob_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/AGENTS.md",
+    "bytes": 7143
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "SOP.md",
+    "blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/SOP.md",
+    "bytes": 20300
+  },
+  {
+    "snapshot": "main",
+    "ref": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+    "path": "ROLES_SCOREBOARD.md",
+    "blob_sha": "b1a9062e65715b11b95054bc8953345c46566004",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9dccc67eb6a1c9c239f5603a0ecebe6059c5237e/ROLES_SCOREBOARD.md",
+    "bytes": 6713
+  }
+]

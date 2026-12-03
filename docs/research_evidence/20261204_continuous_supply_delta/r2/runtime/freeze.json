@@ -1,0 +1,12 @@
+{
+  "main": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "pr1064_head": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "pr1064_base": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "status": {
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "independence": "Only governance and raw code/metadata; no reviewer bodies, comments, summaries read.",
+  "observed_utc": "2026-12-03T17:16:11.292Z"
+}

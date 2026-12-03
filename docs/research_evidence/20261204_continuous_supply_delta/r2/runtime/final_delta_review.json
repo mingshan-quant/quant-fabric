@@ -1,0 +1,80 @@
+{
+  "baseline": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "final_frozen_head": "7f9bc6e49d530c0870bcef159f66b0466bb6771f",
+  "comparison": [
+    {
+      "path": "executor/live_net_targets.py",
+      "object": "_require",
+      "ast_unchanged": true,
+      "final_line": 13
+    },
+    {
+      "path": "executor/live_net_targets.py",
+      "object": "_quantity",
+      "ast_unchanged": true,
+      "final_line": 18
+    },
+    {
+      "path": "executor/live_net_targets.py",
+      "object": "_sum_targets",
+      "ast_unchanged": true,
+      "final_line": 22
+    },
+    {
+      "path": "executor/live_net_targets.py",
+      "object": "apply_rule_decision",
+      "ast_unchanged": false,
+      "final_line": 72
+    },
+    {
+      "path": "executor/live_account_v1.py",
+      "object": "published_rule_control",
+      "ast_unchanged": true,
+      "final_line": 453
+    },
+    {
+      "path": "executor/live_account_v1.py",
+      "object": "stage_rule_revision",
+      "ast_unchanged": false,
+      "final_line": 277
+    },
+    {
+      "path": "executor/live_account_v1.py",
+      "object": "_rule_member",
+      "ast_unchanged": false,
+      "final_line": 341
+    },
+    {
+      "path": "executor/account_native_ordinary.py",
+      "object": "LiveRuleEvaluator",
+      "ast_unchanged": true,
+      "final_line": 100
+    },
+    {
+      "path": "executor/account_gate_v1.py",
+      "object": "number",
+      "ast_unchanged": true,
+      "final_line": 31
+    },
+    {
+      "path": "executor/account_gate_v1.py",
+      "object": "encoded",
+      "ast_unchanged": true,
+      "final_line": 44
+    },
+    {
+      "path": "executor/account_gate_v1.py",
+      "object": "digest",
+      "ast_unchanged": true,
+      "final_line": 45
+    },
+    {
+      "path": "executor/account_gate_v1.py",
+      "object": "stamp",
+      "ast_unchanged": true,
+      "final_line": 46
+    }
+  ],
+  "quadratic_member_comprehension_remains": true,
+  "notes": "Latest adds frozen equal per-pair validation weights and signed fee handling. Old-writer gate files unchanged. Published exit-only control method unchanged. Quadratic active set comprehension remains before validation-weight branch. No claim of full re-review or actual deployment."
+}

@@ -1,0 +1,38 @@
+{
+  "main_sha": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "pr1064_sha": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "observed_utc": "2026-12-03T17:18:53.279Z",
+  "independent_sources": "Read AGENTS/SOP/ROLES and frozen code only. No reviewer bodies/comments/historical summaries read. Root sent a narrow caution about expiry projection before this freeze; expiry projection therefore not fully blind.",
+  "judgments": [
+    {
+      "id": "R1",
+      "claim": "main contains original single strategy writer and no live_net_targets module. PR1064 implements published-rule input/read/evaluate and target-order execution hooks, but source-level automatic target preparation and fresh offer production are not yet connected in examined runtime: prepare_rule_net_targets/retain_rule_net_order appear as methods, project_rule_net_order only republishes prior offer.",
+      "falsify": "Find a non-test runtime call of both planning and offer-retention, with approved sizes and target-owned trade IDs, reachable from installed supervisor/worker cadence at this exact SHA."
+    },
+    {
+      "id": "R2",
+      "claim": "Rule updates do not require flatness at staging/publication, but same writer remains restricted to original pairs and timeframe. Full engine/profile upgrade remains separate from rule update.",
+      "falsify": "Actual evaluator accepts a signed rule with a pair outside binding or different timeframe, without bypassing source validation, at exact frozen SHA."
+    },
+    {
+      "id": "R3",
+      "claim": "Old writer entry expiry still gates new valid rule entries: risk_control uses entry_deadline(binding), update derives new_entries_allowed from its eligible bit, EntryGuard.allow and wire owner gate also check writer deadline.",
+      "falsify": "Original production entry path accepts a valid new-rule OPEN after old writer entry expiry using current signed revision and no fabricated control."
+    },
+    {
+      "id": "R4",
+      "claim": "No numeric rule-count cap observed, but 4,000,000-byte revision and decision ceilings, 1,000,000 bytes per source blob, original native CPU/RAM/state budgets are hard bounds. Hundred/thousand evaluated strategy capacity is unmeasured. 10,000 realistic descriptors likely exceed revision budget.",
+      "falsify": "Bounded encoding admits 10,000 exact full rule descriptors and real full evaluator processes them within production signal validity/latency/resource constraints."
+    },
+    {
+      "id": "R5",
+      "claim": "Market candles are shared across rules at one common boundary; strategy analysis is not shared: fresh boundary/revision reconstructs each strategy in temporary directory, loads, runs hooks/analyze serially. Same boundary reuses receipt but still validates active source blobs and reconstructs/hashes market frames.",
+      "falsify": "Trace shows persistent per-rule loaded instances/shared factor cache or amortized evaluation without original per-rule load/analyze at exact SHA."
+    }
+  ],
+  "minimum_experiments": [
+    "Extract original functions/classes through AST with minimal dependency injection; demonstrate old-writer expiry stops EntryGuard and risk_control even with valid new-rule metadata.",
+    "Run original revision canonical encoding for N=100/1000/10000 to measure hard byte capacity; do not equate with throughput.",
+    "If needed rerun expiry original net functions with project_rule_expiry, not isolated reconcile fallback."
+  ]
+}

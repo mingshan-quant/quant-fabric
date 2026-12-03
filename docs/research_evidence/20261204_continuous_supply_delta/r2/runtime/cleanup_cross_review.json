@@ -1,0 +1,23 @@
+{
+  "peer_probe_sha256": "fa9e366a4c67e6b3a778c3f7155c33a6ad6a851d95393c06906c30b79d21e212",
+  "frozen_head": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "independently_reran": true,
+  "peer_pass": true,
+  "preserve_expired_A_add_B": {
+    "error": "live_rule_signed_member_binding",
+    "committed_revision_count": 1
+  },
+  "publish_B_only": {
+    "state": "STAGED",
+    "revision": 2,
+    "sha256": "8bf4ad09fad67e91a6729f7e367b4152c49f1d6846157935375ffb581ce8f789"
+  },
+  "omitted_A_raw_target": {
+    "target": "0",
+    "retired_packages": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "conclusion": "Verified unconditional publication expiry blocks retaining A in a new revision. Omission retires raw intent; this does not establish an actual exchange close or expiry projection result.",
+  "source_review": "No alternate retention branch in stage_rule_revision/_rule_member at this frozen head."
+}
