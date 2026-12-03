@@ -1,0 +1,62 @@
+{
+  "arm": "C",
+  "coins": 30,
+  "cpu_seconds": 2.2631437520000004,
+  "fine_positive_to_live_seconds": "UNKNOWN_NO_FIELD_EVENTS",
+  "input_sha256": "eca88d3856d7390e5d53ad461b0c19e0c65ecd90aabca1c06c907407ce6ce250",
+  "matching_points": 44,
+  "matching_points_per_hour": 69674.35497041346,
+  "maximum_drawdown": "UNKNOWN_NO_REAL_COST_PATH",
+  "net_after_double_real_commission_and_funding": "UNKNOWN_NO_REAL_COST_PATH",
+  "peak_rss_kib": 75784,
+  "results": [
+    {
+      "different_points": 0,
+      "expression": "ret_24h",
+      "points": 11,
+      "seconds": 0.3431694979990425,
+      "status": "MATCH"
+    },
+    {
+      "different_points": 7,
+      "expression": "trade_size",
+      "points": 11,
+      "seconds": 0.3796194739989005,
+      "status": "DIFFERENT"
+    },
+    {
+      "different_points": 0,
+      "expression": "trades",
+      "points": 11,
+      "seconds": 0.356448755999736,
+      "status": "MATCH"
+    },
+    {
+      "different_points": 11,
+      "expression": "taker_imb",
+      "points": 11,
+      "seconds": 0.37645381599941174,
+      "status": "DIFFERENT"
+    },
+    {
+      "different_points": 0,
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "points": 11,
+      "seconds": 0.40417994399831514,
+      "status": "MATCH"
+    },
+    {
+      "different_points": 0,
+      "expression": "delta(trades,6)",
+      "points": 11,
+      "seconds": 0.4123830309981713,
+      "status": "MATCH"
+    }
+  ],
+  "rows": 337,
+  "scope": "SYNTHETIC_INTERFACE_EXPERIMENT_NOT_S24",
+  "seed": 20261203,
+  "wall_seconds": 2.27343331800148,
+  "window_end_ms": 1705478400000,
+  "window_start_ms": 1704265200000
+}

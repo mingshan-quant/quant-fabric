@@ -1,0 +1,94 @@
+{
+  "arm": "C",
+  "coins": 30,
+  "cpu_seconds": 2.061127255,
+  "fine_positive_to_live_seconds": "UNKNOWN_NO_FIELD_EVENTS",
+  "input_sha256": "eca88d3856d7390e5d53ad461b0c19e0c65ecd90aabca1c06c907407ce6ce250",
+  "matching_points": 66,
+  "matching_points_per_hour": 115241.94611278216,
+  "maximum_drawdown": "UNKNOWN_NO_REAL_COST_PATH",
+  "net_after_double_real_commission_and_funding": "UNKNOWN_NO_REAL_COST_PATH",
+  "peak_rss_kib": 68932,
+  "results": [
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "ret_24h",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.32533699100167723,
+      "status": "MATCH"
+    },
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "trade_size",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.39201664000211167,
+      "status": "MATCH"
+    },
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "trades",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.32518456500110915,
+      "status": "MATCH"
+    },
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "taker_imb",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.34840080800131545,
+      "status": "MATCH"
+    },
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.34802484300234937,
+      "status": "MATCH"
+    },
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "delta(trades,6)",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.32128764699882595,
+      "status": "MATCH"
+    }
+  ],
+  "rows": 337,
+  "scope": "SYNTHETIC_INTERFACE_EXPERIMENT_NOT_S24",
+  "seed": 20261203,
+  "source_sha256": {
+    "executor/account_native_ordinary.py": "a09ee9e79f0f96d249f27afe3b5f6746f61649346fbc43d3d5e4d8aa629922ec",
+    "oracle/tools/alpha_factory.py": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+    "oracle/tools/panel_from_pit.py": "90f81e42b3ce502e8908a1da1b6997c032a2c7fe0e9d79205c2b71ce4a5e548d",
+    "oracle/tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+    "producer/expression_panel_strategy.py": "b65fb7860601f08589cb42c02f20667a6b090cb0a628ea461b47a33e4a0bdf8a",
+    "tools/expression_panel.py": "ef8af5bc8dab4189ea113565319e28566d20c7e3655fbde5b98abb27ec815f83"
+  },
+  "wall_seconds": 2.061749284999678,
+  "window_end_ms": 1705478400000,
+  "window_start_ms": 1704265200000
+}

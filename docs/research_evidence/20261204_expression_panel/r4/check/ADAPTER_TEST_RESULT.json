@@ -1,0 +1,13 @@
+{
+  "started_at": "2026-12-03T19:03:56.718893+00:00",
+  "elapsed_seconds": 9.186127461998694,
+  "exit_code": 0,
+  "sha256": {
+    "r4/impl/tools/expression_panel.py": "ef8af5bc8dab4189ea113565319e28566d20c7e3655fbde5b98abb27ec815f83",
+    "r4/impl/producer/expression_panel_strategy.py": "b65fb7860601f08589cb42c02f20667a6b090cb0a628ea461b47a33e4a0bdf8a",
+    "r4/source/executor/account_native_ordinary.py": "a09ee9e79f0f96d249f27afe3b5f6746f61649346fbc43d3d5e4d8aa629922ec",
+    "r3/official/interface.py": "be4c5d3eecc1e71ca279277de090dbf8a7236e7a5867a0f71834ccd5160a7513",
+    "r4/check/test_closed_panel_adapter.py": "07bb1cf08967f30ea16f24d68e36dfac0b816a31162bf645095e578947165e17"
+  },
+  "scope": "Original Main AST and official SDK dispatcher AST; SDK base/loader/lifecycle/validator/accessor stubs. Synthetic engineering test only."
+}

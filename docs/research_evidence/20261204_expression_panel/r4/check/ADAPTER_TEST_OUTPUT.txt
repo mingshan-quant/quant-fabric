@@ -1,0 +1,12 @@
+test_adapter_boundary_pool_and_parameter_freeze (__main__.AdapterReview.test_adapter_boundary_pool_and_parameter_freeze) ... ok
+test_callable_gate_only_real_extended_fields (__main__.AdapterReview.test_callable_gate_only_real_extended_fields) ... ok
+test_exact_decimal_string_roundtrip (__main__.AdapterReview.test_exact_decimal_string_roundtrip) ... ok
+test_main_signals_ast_injects_only_extended_data (__main__.AdapterReview.test_main_signals_ast_injects_only_extended_data) ... ok
+test_original_provider_and_alpha_input_exact (__main__.AdapterReview.test_original_provider_and_alpha_input_exact) ... ok
+test_original_sdk_dispatcher_recomputes_same_clock_extra_fields (__main__.AdapterReview.test_original_sdk_dispatcher_recomputes_same_clock_extra_fields) ... ok
+test_original_witness_rejects_missing_duplicate_conflict_and_keeps_formed_out (__main__.AdapterReview.test_original_witness_rejects_missing_duplicate_conflict_and_keeps_formed_out) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.488s
+
+OK

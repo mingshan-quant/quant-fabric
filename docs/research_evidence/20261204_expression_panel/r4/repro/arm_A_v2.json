@@ -1,0 +1,70 @@
+{
+  "arm": "A",
+  "coins": 30,
+  "cpu_seconds": 0.22393908399999995,
+  "fine_positive_to_live_seconds": "UNKNOWN_NO_FIELD_EVENTS",
+  "input_sha256": "eca88d3856d7390e5d53ad461b0c19e0c65ecd90aabca1c06c907407ce6ce250",
+  "matching_points": 11,
+  "matching_points_per_hour": 177374.5312149475,
+  "maximum_drawdown": "UNKNOWN_NO_REAL_COST_PATH",
+  "net_after_double_real_commission_and_funding": "UNKNOWN_NO_REAL_COST_PATH",
+  "peak_rss_kib": 64164,
+  "results": [
+    {
+      "different_book_points": 0,
+      "different_points": 0,
+      "different_score_points": 0,
+      "different_score_values": 0,
+      "expression": "ret_24h",
+      "points": 11,
+      "score_values_compared": 330,
+      "seconds": 0.1845552190025046,
+      "status": "MATCH"
+    },
+    {
+      "expression": "trade_size",
+      "reason": "expression_panel_column:P00/USDT:USDT:count",
+      "seconds": 0.0077972699982638005,
+      "status": "UNAVAILABLE"
+    },
+    {
+      "expression": "trades",
+      "reason": "expression_panel_column:P00/USDT:USDT:count",
+      "seconds": 0.007055410998873413,
+      "status": "UNAVAILABLE"
+    },
+    {
+      "expression": "taker_imb",
+      "reason": "expression_panel_column:P00/USDT:USDT:taker_quote",
+      "seconds": 0.008490922999044415,
+      "status": "UNAVAILABLE"
+    },
+    {
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "reason": "expression_panel_column:P00/USDT:USDT:count",
+      "seconds": 0.006987957000092138,
+      "status": "UNAVAILABLE"
+    },
+    {
+      "expression": "delta(trades,6)",
+      "reason": "expression_panel_column:P00/USDT:USDT:count",
+      "seconds": 0.006908090999786509,
+      "status": "UNAVAILABLE"
+    }
+  ],
+  "rows": 337,
+  "scope": "SYNTHETIC_INTERFACE_EXPERIMENT_NOT_S24",
+  "seed": 20261203,
+  "source_sha256": {
+    "executor/account_native_ordinary.py": "a09ee9e79f0f96d249f27afe3b5f6746f61649346fbc43d3d5e4d8aa629922ec",
+    "oracle/tools/alpha_factory.py": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+    "oracle/tools/panel_from_pit.py": "90f81e42b3ce502e8908a1da1b6997c032a2c7fe0e9d79205c2b71ce4a5e548d",
+    "oracle/tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+    "producer/expression_panel_strategy.py": "1355806f9007e4003ad2c5a61282879731a66c114c4d77934cce2b27ab833a13",
+    "repro/compare_closed_panel.py": "f8b2384f46e1602fca488ff802073041253548b46b43a9fde5ea88d5790ee1e6",
+    "tools/expression_panel.py": "1310942dcc748f41e9109c5700e795d5849364df87b4d1d4926d48e121e3b701"
+  },
+  "wall_seconds": 0.22325640399867552,
+  "window_end_ms": 1705478400000,
+  "window_start_ms": 1704265200000
+}

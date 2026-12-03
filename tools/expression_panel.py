@@ -84,6 +84,19 @@ class PanelSpec:
     def warmup_hours(self):
         return max(24, A.lookback(A.parse(self.expression)))
 
+    @property
+    def input_columns(self):
+        """Real bar columns used by this AST, shared with the live adapter."""
+        fields = A.fields_of(A.parse(self.expression))
+        required = set()
+        for field in fields:
+            required.update(A.INPUTS.get(A.FIELDS[field].needs, ()))
+        if "trade_size" in fields:
+            # The archive extras route uses actual quote turnover; its
+            # base-volume * close fallback changes this field's meaning.
+            required.add("quote_volume")
+        return frozenset(required)
+
 
 def _date_index(values, label, *, hourly=True):
     try:
@@ -103,7 +116,10 @@ def _numbers(frame, column, pair, *, positive=False, nonnegative=False):
     if column not in frame:
         raise PanelInputUnavailable("expression_panel_column:" + pair + ":" + column)
     try:
-        values = pd.to_numeric(frame[column], errors="raise").to_numpy(dtype=float)
+        # Main retains the exchange decimals as strings. NumPy's float
+        # conversion matches the archive loader's float(value); pandas'
+        # numeric parser can round those same strings to another float.
+        values = frame[column].to_numpy(dtype=float)
     except (TypeError, ValueError) as exc:
         raise ValueError("expression_panel_numeric:" + pair + ":" + column) from exc
     # NaN explicitly represents unknown. Invalid known values are not repaired.
@@ -208,13 +224,7 @@ def build_panel(spec, frames, decision_open_ms=None, *, funding=None):
     shape = len(ms), len(spec.pairs)
     opn, close, qvol = (np.full(shape, np.nan) for _ in range(3))
     fields = A.fields_of(A.parse(spec.expression))
-    required = set()
-    for field in fields:
-        required.update(A.INPUTS.get(A.FIELDS[field].needs, ()))
-    if "trade_size" in fields:
-        # The archive extras route supplies the bar's actual quote turnover.
-        # Its fallback to base_volume*close would change this field's meaning.
-        required.add("quote_volume")
+    required = spec.input_columns
     extras = {name: np.full(shape, np.nan) for name in required}
     for j, pair in enumerate(spec.pairs):
         frame = prepared[pair]

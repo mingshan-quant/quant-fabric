@@ -1,0 +1,18 @@
+{
+  "command": [
+    "python",
+    "r4/repro/test_closed_panel_adapter.py",
+    "--source-root",
+    "r4/source",
+    "--candidate-root",
+    "r4/impl",
+    "--baseline-root",
+    "r3/source",
+    "--official-root",
+    "r3/official"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 9.252047795998806,
+  "repro_sha256": "2e94960fb1ffc386c3dca1d60aa2ba9f4730d090c4b1be7df9fa858b2518a16e",
+  "original_test_sha256": "07bb1cf08967f30ea16f24d68e36dfac0b816a31162bf645095e578947165e17"
+}

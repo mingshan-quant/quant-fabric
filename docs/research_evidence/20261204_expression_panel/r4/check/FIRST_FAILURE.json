@@ -1,0 +1,20 @@
+{
+  "reviewer": "GPT independent adapter review; no implementation writes",
+  "scope": "original Main AST + candidate callbacks; synthetic fixture; SDK dependencies stubbed",
+  "main_head": "d4701e2e439a9a8b24881d6cf568c3e8f637477b",
+  "candidate_adapter_sha256": "b65fb7860601f08589cb42c02f20667a6b090cb0a628ea461b47a33e4a0bdf8a",
+  "candidate_core_sha256": "9597b61578076d5c701ffdd49b8e23194a21519c67c907e57e2fefbd0a3febec",
+  "command": "python r4/check/test_closed_panel_adapter.py",
+  "tests_run": 5,
+  "failures": 4,
+  "elapsed_seconds": 8.177,
+  "result": "REJECT_FIRST_VERSION_EXACT_INPUT_PARITY",
+  "failures_detail": [
+    {"test": "test_main_signals_ast_injects_only_extended_data", "expression": "trade_size", "actual_score": 1.9769125073127127, "expected_score": 1.9769125073127125},
+    {"test": "test_original_provider_and_alpha_input_exact", "expressions": ["trade_size", "taker_imb", "rank_mul(ret_24h,trade_size)"], "quote_volume_mismatches": 2006, "compared_elements": 10110, "max_absolute_difference": 4.54747351e-13}
+  ],
+  "minimal_roundtrip": {"pair": "P00/USDT:USDT", "open_ms": 1704265200000, "source_string": "962.6666844884367", "original_loader_float": 962.6666844884367, "pandas_to_numeric": 962.6666844884368, "loader_hex": "0x1.e15555ead54b0p+9", "pandas_hex": "0x1.e15555ead54b1p+9"},
+  "passed_scope": ["missing/duplicate/OHLCV-conflict rejection", "forming candle excluded", "same-hour conflicting extra-field quarantine", "OHLCV-only callable gate absent", "boundary check", "frozen parameter/pool mutation rejection"],
+  "official_sdk_integration": "UNKNOWN",
+  "economic_qualification": "UNKNOWN"
+}

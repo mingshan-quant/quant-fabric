@@ -8,6 +8,8 @@ not an independently authorized account writer or an economic qualification.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import pandas as pd
 from freqtrade.strategy import IStrategy
 
@@ -29,6 +31,9 @@ class QFExpressionPanel(IStrategy):
     # A single-file package may bake the frozen spec here; the Hub deliberately
     # constructs its own config and does not forward arbitrary producer keys.
     panel_specification = None
+    # Main captures and merges the original closed quote/count/taker fields
+    # only for a callable hook. OHLCV-only rules must retain no dependency.
+    bind_closed_panel = None
 
     def __init__(self, config):
         super().__init__(config)
@@ -41,6 +46,14 @@ class QFExpressionPanel(IStrategy):
                 or config.get("exchange", {}).get("pair_whitelist") != list(self.panel_spec.pairs)):
             raise ValueError("expression_panel_strategy_configuration")
         self.startup_candle_count = self.panel_spec.warmup_hours
+        self._closed_panel = None
+        if self.panel_spec.input_columns & {"quote_volume", "count", "taker_quote"}:
+            self.bind_closed_panel = self._bind_closed_panel
+
+    def _bind_closed_panel(self, snapshot):
+        if not callable(snapshot):
+            raise ValueError("expression_panel_closed_panel_provider")
+        self._closed_panel = snapshot
 
     def informative_pairs(self):
         # The pair pool is fixed in the candidate; no dynamic pairlist inference.
@@ -62,6 +75,15 @@ class QFExpressionPanel(IStrategy):
         if index.tz is None or index.has_duplicates or not index.is_monotonic_increasing:
             raise ValueError("expression_panel_strategy_clock")
         clocks = [int(at.value // 1_000_000) for at in index]
+        if self._closed_panel is not None:
+            # Main's callback enforces its original frozen boundary. Its
+            # RuleDataProvider owns the witnessed field merge; do not merge
+            # another copy here or synthesize absent extended fields.
+            if not clocks:
+                raise ValueError("expression_panel_closed_panel_clock")
+            closed = self._closed_panel(clocks[-1] + HOUR_MS)
+            if not isinstance(closed, Mapping) or set(closed) != set(self.panel_spec.pairs):
+                raise ValueError("expression_panel_closed_panel_pool")
         peers = {peer: self.dp.get_pair_dataframe(pair=peer, timeframe=self.timeframe)
                  for peer in self.panel_spec.pairs}
         # Raw funding evidence is an explicit extension. Standard OHLCV does

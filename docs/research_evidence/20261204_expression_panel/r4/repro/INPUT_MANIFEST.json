@@ -1,0 +1,9 @@
+{
+  "canonical_sha256": "eca88d3856d7390e5d53ad461b0c19e0c65ecd90aabca1c06c907407ce6ce250",
+  "canonical_bytes": 1628221,
+  "gzip_base64_bytes": 907952,
+  "reconstructed_sha256": "eca88d3856d7390e5d53ad461b0c19e0c65ecd90aabca1c06c907407ce6ce250",
+  "seed": 20261203,
+  "coins": 30,
+  "rows": 337
+}
