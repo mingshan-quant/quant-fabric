@@ -93,7 +93,7 @@ class WireJournal:
                 and value.get('source_commit') == self.binding['account_gate_scope']['source_commit'])
 
     def entry_allowed(self):
-        from executor.account_native_client import read_fixed
+        from executor.account_native_client import net_activation_enabled, read_fixed
         from executor.daily_probe_ctl import utc
 
         if self.entries_disabled:
@@ -102,7 +102,8 @@ class WireJournal:
             now = datetime.now(timezone.utc)
             owner = self.control_path.parent.stat().st_uid
             control = read_fixed(self.control_path, owner, 50_000)
-            if control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+            if (control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                    or net_activation_enabled(self.control_path,owner,self.binding)):
                 return False
             plan = control.get('live_retirement')
             if type(plan) is dict and utc(plan['execute_at']) <= now:

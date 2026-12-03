@@ -66,6 +66,17 @@ def _protected_document(raw):
 
 
 
+def net_activation_enabled(control_path, owner, binding):
+    try:
+        activation = read_fixed(Path(control_path).with_name('live_rule_net_activation.json'),owner,2000)
+    except FileNotFoundError:
+        return False
+    need(activation == dict(schema_version=1, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                            source_commit=binding['account_gate_scope']['source_commit']),
+         'live_net_activation_binding')
+    return True
+
+
 def check_entry_control(binding,control,*,now):
     need(type(control) is dict and control.get('run_id')==binding['run_id']
          and control.get('package_sha256')==binding['package_sha256']

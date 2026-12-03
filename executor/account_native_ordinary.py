@@ -464,7 +464,7 @@ def execute_target_order(bot, plan, trade=None):
     )
 
 
-def verify_target_limit(bot, plan):
+def verify_target_limit(bot, plan, position_plan=None):
     from executor.position_policy import live_net_order_quantity
 
     position = Decimal(plan['position_quantity'])
@@ -476,6 +476,19 @@ def verify_target_limit(bot, plan):
     }, ordertype='limit', rate=plan['rate'], leverage=plan['leverage'], stoploss=bot.strategy.stoploss)
     if lot['state'] != 'READY' or Decimal(lot['amount']) != Decimal(plan['amount']):
         raise ValueError('live_target_limit_native_lot_changed')
+    if plan['action'] == 'OPEN' and position_plan and 'maintenance_upper' in position_plan:
+        from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
+
+        short = plan['side']=='sell'
+        stoploss = float(bot.strategy.stoploss)
+        rate = float(plan['rate'])
+        raw_stop = rate*(1-stoploss if short else 1+stoploss)
+        rounding = ROUND_DOWN if short else ROUND_UP
+        stop = bot.exchange.price_to_precision(plan['pair'],raw_stop,rounding_mode=rounding)
+        if (Decimal(str(stoploss)) != Decimal(position_plan['stoploss'])
+                or Decimal(str(stop)) != Decimal(position_plan['stop_price'])
+                or bot.config.get('liquidation_buffer') != 0):
+            raise ValueError('live_target_native_open_protection_changed')
 
 
 def reduce_published_target(bot, guard, ordinary, rule_inputs):

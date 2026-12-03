@@ -84,12 +84,12 @@ class Controller:
         self.reader_factory=reader_factory or BinanceReads
 
     @contextmanager
-    def lock(self):
+    def lock(self, *, blocking=True):
         fd=os.open(self.cfg/'live_transition.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
         try:
             st=os.fstat(fd)
             need(st.st_uid==0 and st.st_nlink==1 and not st.st_mode&0o077,'transition_lock')
-            fcntl.flock(fd,fcntl.LOCK_EX);yield
+            fcntl.flock(fd,fcntl.LOCK_EX if blocking else fcntl.LOCK_EX|fcntl.LOCK_NB);yield
         finally:os.close(fd)
 
     def deployment(self):
@@ -314,7 +314,7 @@ class Controller:
             path=self.root/'14_ledgers/research_live_consumer_v1'/value['package_sha256']/'control/owner_live_switch.json'
             atomic(path,{k:value[k]for k in('schema_version','enabled','source_commit','run_id','package_sha256')},mode=0o444)
 
-    def publish_rules(self, expected_run, expected_previous, packages):
+    def publish_rules(self, expected_run, expected_previous, packages, *, activate_net=False):
         """Publish signed inputs to the verified existing writer through its own Root book."""
         from executor.account_native_client import check_entry_control
         from executor.live_account_v1 import LiveAccountRoot
@@ -363,6 +363,14 @@ class Controller:
                 loaded = read_fixed(base / 'state/loaded_runtime.json', supervisor.limits.uid, 50000)
                 supervisor.check_loaded_process(writer, loaded)
                 need(loaded.get('live_rule_input_reader_v1') is True, 'rule_live_worker_reader_unavailable')
+                if activate_net:
+                    need(loaded.get('live_rule_native_validation_v1') is True
+                         and loaded.get('live_target_native_permit_v1') is True,
+                         'rule_live_worker_net_consumer_unavailable')
+                    scope = writer['account_gate_scope']
+                    need(is_dynamic(scope) and scope.get('entry_sizing') == MINIMUM_ENTRY_SIZING
+                         and writer.get('execution_commission_read') is None,
+                         'rule_live_net_entry_policy_unavailable')
 
                 def fresh_gate():
                     gate = read_fixed(base / 'control/entry_gate.json', 0, 50000)
@@ -377,6 +385,15 @@ class Controller:
                 revision = adapter.stage_rule_revision(packages, expected_previous=expected_previous)
                 supervisor.check_loaded_process(writer, loaded)
                 adapter.publish_rule_inputs(fresh_gate(), revision)
+                if activate_net:
+                    from executor.freqtrade_supervisor import _atomic
+                    gate = fresh_gate()
+                    _atomic(base/'control/live_rule_net_activation.json',
+                            dict(schema_version=1,run_id=writer['run_id'],package_sha256=writer['package_sha256'],
+                                 source_commit=selected['source_commit']))
+                    if gate.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
+                        gate.update(live_rule_execution='SIGNED_NET_TARGET_V1',new_entries_allowed=False)
+                        _atomic(base/'control/entry_gate.json',gate)
                 return {key:revision[key] for key in ('writer_run_id', 'writer_package_sha256',
                                                        'revision', 'revision_sha256')}
 
@@ -537,8 +554,11 @@ def main():
         elif probe_receipt:
             result = c.cost_probe(args[1], args[3], digest=args[2])
         elif rule_publication:
-            packages = [] if args[3:] == ['--empty'] else args[3:]
-            result = c.publish_rules(args[1], None if args[2] == '-' else args[2], packages)
+            activate_net = args[3:4] == ['--activate-net']
+            selected = args[4:] if activate_net else args[3:]
+            need(not activate_net or selected and selected != ['--empty'],'rule_net_initial_packages_required')
+            packages = [] if selected == ['--empty'] else selected
+            result = c.publish_rules(args[1], None if args[2] == '-' else args[2], packages, activate_net=activate_net)
         else:
             result = getattr(c, args[0])()
     except Exception as error:

@@ -1208,6 +1208,13 @@ def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_ex
             and 'live_target_order' in original_context):
         return original_exit(bot, trade, limit, exit_check, **kwargs)
 
+    wire = getattr(bot, '_qf_live_wire', None)
+    exit_kind = getattr(getattr(exit_check,'exit_type',None),'value',None)
+    if (wire is not None
+            and exit_kind in ('roi','exit_signal','custom_exit','partial_exit')
+            and wire.owns_target_trade(trade)):
+        return False
+
     frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
     signal_at = ((frame.iloc[-1]['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace('+00:00', 'Z')
                  if frame is not None and not frame.empty else 'UNKNOWN')
@@ -1806,7 +1813,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             if owner is None or owner.exchange is not exchange:
                 raise DependencyException('live_original_bot_required')
             try:
-                verify_target_limit(owner, target_order)
+                verify_target_limit(owner, target_order, context.get('position_plan'))
             except ValueError as exc:
                 raise DependencyException(str(exc)) from exc
         allowed, reason = guard.validate_order(kw, exchange=exchange)

@@ -2,7 +2,7 @@ from copy import deepcopy
 from decimal import Decimal
 import unittest
 
-from executor.position_policy import live_target_add_risk
+from executor.position_policy import live_target_add_risk, live_target_open_risk
 
 
 class LiveTargetAddRisk(unittest.TestCase):
@@ -131,6 +131,20 @@ class LiveTargetAddRisk(unittest.TestCase):
         self.position['positionAmt'] = '-1'
         with self.assertRaisesRegex(ValueError, 'fee_bound'):
             self.risk(stop_price='105', liquidation_buffer='.5', fee_rate='.8')
+
+    def test_initial_open_uses_the_worst_signed_maintenance_for_both_sides(self):
+        order = dict(self.order,action='OPEN',leverage='1',limit_price='100')
+        for side,stop,relation in (('buy','80',self.assertLess),('sell','120',self.assertGreater)):
+            with self.subTest(side=side):
+                order['side'] = side
+                proof = live_target_open_risk(order,bracket=self.bracket,stoploss='-.2',
+                                              price_tick='.1',fee_rate='.001')
+                self.assertEqual(Decimal(proof['stop_price']),Decimal(stop))
+                self.assertEqual(proof['maintenance_upper'],'0.01')
+                relation(Decimal(proof['liquidation_price']),Decimal(stop))
+        bad = dict(self.bracket,brackets=[dict(self.bracket['brackets'][0],maintMarginRatio=.8)])
+        with self.assertRaisesRegex(ValueError,'stop_headroom'):
+            live_target_open_risk(order,bracket=bad,stoploss='-.2',price_tick='.1',fee_rate='.001')
 
 
 if __name__ == '__main__':

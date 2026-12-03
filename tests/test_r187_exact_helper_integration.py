@@ -7,6 +7,7 @@ remain inert. The helper, support builder and profile/manifest checks run.
 from contextlib import closing, contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import fcntl
 import importlib.util
 import json
@@ -336,12 +337,14 @@ class ExactHelperIntegration(unittest.TestCase):
         self.consumer._authoritative(prepared)
 
     def test_new_signed_rule_reaches_original_writer_after_its_first_rule_expires(self):
+        from executor.account_gate_v1 import digest
         from executor.account_native_ordinary import OrdinaryAccount
         from executor.daily_probe_ctl import stamp
         from executor.execution_environment import entry_deadline
         from executor.freqtrade_bootstrap import EntryGuard, observe_live_rule_inputs
         from executor.freqtrade_supervisor import risk_control
         from executor.live_account_v1 import LiveAccountRoot
+        from executor.live_net_targets import apply_rule_decision
 
         manifest, files = unpack(self.archive)
         expiration = entry_deadline(self.oldrec)
@@ -356,13 +359,37 @@ class ExactHelperIntegration(unittest.TestCase):
         self.consumer.prepare(package, native_profile=profile, execution_mode='LIVE')
         with self.consumer.connect() as db:
             db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
-        now = expiration + timedelta(seconds=1)
-        self.assertFalse(self.consumer.live_entry_authorized(self.oldrec, now))
+        now = expiration - timedelta(seconds=1)
         owner = os.geteuid()
         root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
         controls = root.base / 'control'
         controls.mkdir()
         guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
+        original = root.stage_rule_revision([self.old],expected_previous=None)
+        old_pin = original['revision_sha256']
+        original_body = {key:val for key,val in original.items() if key!='revision_sha256'}
+        previous_control = risk_control({'snapshot_sha256':'9'*64},{},self.oldrec,now=now)
+        root.publish_rule_inputs(previous_control,original)
+        member, = original_body['rules']
+        pair = member['pairs'][0]
+        signals = {symbol:dict(entry='long' if symbol==pair else None,exit_long=False,exit_short=False)
+                   for symbol in member['pairs']}
+        decision = dict(schema_version=1,run_id=self.oldrec['run_id'],writer_package_sha256=self.old,
+                         revision=original_body['revision'],revision_sha256=old_pin,boundary=stamp(now),
+                         valid_until=stamp(expiration),rules=[dict(package_sha256=self.old,
+                         source_sha256=member['strategy_sha256'],params_sha256=member['params_sha256'],
+                         config_sha256=member['config_fragment_sha256'],signals=signals)])
+        decision['decision_sha256'] = digest(decision)
+        previous = apply_rule_decision(original_body,decision,None,None,now=now,
+                                       validation_envelopes={pair:'0.003'})
+        with self.consumer.connect() as db:
+            db.execute('''CREATE TABLE live_rule_net_targets (scope TEXT,run_id TEXT,boundary TEXT,
+                       revision INTEGER,targets_sha256 TEXT,body TEXT)''')
+            db.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
+                       (root.gate.scope,previous['run_id'],previous['boundary'],previous['revision'],
+                        previous['targets_sha256'],C._json(previous).decode()))
+        now = expiration + timedelta(seconds=1)
+        self.assertFalse(self.consumer.live_entry_authorized(self.oldrec,now))
         gate = risk_control({'snapshot_sha256': '9' * 64}, {}, self.oldrec, now=now)
         self.assertFalse(gate['live_candidate_entry_eligible'])
         gate['reconciliation'] = 'PASS'
@@ -372,8 +399,14 @@ class ExactHelperIntegration(unittest.TestCase):
             with worker.tx() as db:
                 db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
                            ('qf-existing-order', '{}'))
-            revision = root.stage_rule_revision([package], expected_previous=None)
-            guard.control.write_bytes(canonical(root.publish_rule_inputs(gate, revision)))
+            revision = root.stage_rule_revision([package], expected_previous=old_pin)
+            held_rule = next(row for row in revision['rules'] if row['package_sha256']==self.old)
+            self.assertEqual(held_rule,dict(member,exit_only_carry=True))
+            self.assertNotIn(self.old,revision['validation_weights']['shares'][pair])
+            root.publish_rule_inputs(gate,revision)
+            projected = root.published_rule_control(gate)
+            self.assertEqual(projected['live_rule_exit_only_packages'],[self.old])
+            guard.control.write_bytes(canonical(projected))
             self.assertEqual(guard.allow(now=now), (False, 'entry_control_closed'))
             self.assertEqual(observe_live_rule_inputs(worker)['eligible_count'], 1)
             with worker.tx() as db:
@@ -483,13 +516,12 @@ class ExactHelperIntegration(unittest.TestCase):
                        notional_reference_price='2000', native_minimum_stake='5.6')
             quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
                          observed_at=observed_at, valid_until=control['valid_until'])
-            entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003', 'fee_rate': '0.0005'})
             metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
             book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
             for source in (metadata, book):
                 source['raw_sha256'] = sha256(source['raw'])
             limits = dict(symbol=other, amount_step='0.001', minimum_quantity='0.001',
-                          maximum_quantity='10', minimum_notional='5', maximum_notional=None)
+                          maximum_quantity='10', minimum_notional='5', maximum_notional=None, price_tick='0.1')
             market = dict(bid='2000', ask='2001', book_source=book, market=limits,
                           metadata_sha256=metadata['raw_sha256'], observed_at=observed_at, valid_until=control['valid_until'])
             signed = dict(projection, live_rule_execution='SIGNED_NET_TARGET_V1')
@@ -535,13 +567,27 @@ class ExactHelperIntegration(unittest.TestCase):
                 root.verify_rule_net_pricing(signed,loaded,challenge)
             del receipt['native_target_pricing']
             heartbeat_path.write_bytes(canonical(heartbeat))
-            guard.control.write_bytes(C._json(projection))
-            with (patch('executor.position_policy.live_net_order_quantity', return_value=lot),
-                  patch('executor.freqtrade_supervisor.live_limit_market', return_value=market)):
-                proposal = root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
-                    quote=None, market_metadata=metadata, leverage='1', stoploss='-.2', entry=entry)
+            asset = other.split('/')[0]+'USDT'
+            def signed_source(endpoint,body):
+                raw = json.dumps(body,separators=(',',':'),allow_nan=False).encode()
+                return dict(endpoint=endpoint,received_at=observed_at,bytes=len(raw),sha256=sha256(raw),
+                            body_base64=b64encode(raw).decode())
+            fee_source = signed_source('/fapi/v1/commissionRate',dict(symbol=asset,makerCommissionRate='0.0002',
+                                        takerCommissionRate='0.0005'))
+            bracket = dict(symbol=asset,brackets=[dict(bracket=1,notionalFloor=0,notionalCap=1000,
+                          initialLeverage=10,maintMarginRatio=0.01,cum=0)])
+            bracket_source = signed_source('/fapi/v1/leverageBracket',[bracket])
+            reader = Mock(sources=[bracket_source])
+            reader.commission.return_value = {'sources':[fee_source]}
+            with (patch.object(root,'enabled',return_value=True),
+                  patch.object(root,'reader_factory',return_value=reader)):
+                proposal = root.offer_priced_rule_net_order(snapshot,signed,loaded,challenge,confirmed)
             self.assertEqual(proposal['state'], 'READY')
             self.assertEqual(proposal['order']['amount'], '0.003')
+            self.assertEqual(Decimal(proposal['entry']['position_plan']['stop_price']),1600)
+            self.assertEqual(proposal['entry']['order_plan']['fee_rate'],'0.0005')
+            entry = proposal['entry']
+            guard.control.write_bytes(C._json(projection))
             self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)
             for source in (metadata, book):
                 self.assertEqual((root.consumer.directory/'live_sources'/(source['raw_sha256']+'.limit-market.json')).read_bytes(),
@@ -563,10 +609,6 @@ class ExactHelperIntegration(unittest.TestCase):
             guard.control.write_bytes(C._json(issued))
             order = proposal['order']
             intent = dict(proposal['entry'], client_order_id=order['client_order_id'], pair=other, fee_rate='0.0005')
-            raw_fee = canonical(dict(symbol=other.split('/')[0]+'USDT', makerCommissionRate='0.0002',
-                                     takerCommissionRate='0.0005'))
-            fee_source = dict(endpoint='/fapi/v1/commissionRate', received_at=observed_at,
-                              bytes=len(raw_fee), sha256=sha256(raw_fee), body_base64=b64encode(raw_fee).decode())
             with patch('executor.live_venue_v1.BinanceReads.commission', autospec=True) as commission:
                 commission.return_value = {'sources': [fee_source]}
                 self.assertIsNone(root._current_target_request({'intent': dict(intent, pair=original)}))
@@ -576,11 +618,35 @@ class ExactHelperIntegration(unittest.TestCase):
                 root._target_fee = root._target_account_fee(reader, order)
                 commission.assert_called_once_with(reader, other.split('/')[0]+'USDT', timeout=3)
             root._current_entry_control, root._target_snapshot = issued, snapshot
+            root._target_bracket = (order['client_order_id'],bracket,bracket_source)
+            order_plan = entry['order_plan']
+            ordinary_intent = worker.account.expected(order['client_order_id'],observed_at,other,
+                    notional=order_plan['notional'],fee_rate=order_plan['fee_rate'],
+                    order_plan=order_plan,position_plan=entry['position_plan'])
+            root.gate.set_live_enabled(True)
+            root.gate.observe_account(dict(environment='LIVE',exchange=root.cfg['exchange'],account_id=root.cfg['account_id'],
+                source_kind='OWNER_ACCOUNT_ALL_WRITERS',source_sha256=account_pin,observed_at=observed_at,
+                equity='100',position_margin='4',pair_notionals={original:'4'},
+                available_balance='96',reflected_client_order_ids=[],unknown_orders=0,reconciled=True,
+                execution_version=root.cfg['source_commit']))
             with root.gate.tx() as connection:
+                connection.execute('SAVEPOINT first_open')
+                self.assertEqual(root.gate._reserve_intent_in(connection,ordinary_intent)['state'],'RESERVED')
+                self.assertTrue(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                self.assertFalse(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                connection.execute('ROLLBACK TO first_open')
+                connection.execute('RELEASE first_open')
                 observation = {'source_sha256': root.venue_source_sha256}
                 check = root._target_order_check
                 proof = check(connection, self.oldrec, intent, observation, now)
                 self.assertEqual(proof['account_commission_sha256'], fee_source['sha256'])
+                self.assertEqual(proof['open_bracket_sha256'],bracket_source['sha256'])
+                different = dict(bracket,brackets=[dict(bracket['brackets'][0],maintMarginRatio=0.02)])
+                root._target_bracket = (order['client_order_id'],different,
+                                        signed_source('/fapi/v1/leverageBracket',[different]))
+                with self.assertRaisesRegex(ContractError,'live_net_open_risk_changed'):
+                    check(connection,self.oldrec,intent,observation,now)
+                root._target_bracket = (order['client_order_id'],bracket,bracket_source)
                 archived, = connection.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
                                                 (proof['account_commission_original_sha256'],)).fetchone()
                 self.assertEqual(sha256(archived), proof['account_commission_original_sha256'])
@@ -862,6 +928,9 @@ class ExactHelperIntegration(unittest.TestCase):
             original = controller.publish_rules(run, None, [self.old, self.digest])
             self.assertEqual(controller.publish_rules(run, None, [self.digest, self.old]), original)
             self.assertEqual(verify.call_count, 6)
+            with self.assertRaisesRegex(ValueError,'worker_net_consumer_unavailable'):
+                controller.publish_rules(run, None, [self.old,self.digest],activate_net=True)
+            self.assertFalse((base/'control/live_rule_net_activation.json').exists())
         self.assertEqual(original['writer_run_id'], run)
         self.assertEqual(original['writer_package_sha256'], self.old)
         self.assertEqual(original['revision'], 1)
@@ -873,6 +942,16 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(connection.execute('SELECT * FROM runs ORDER BY digest').fetchall(), before)
             self.assertEqual(connection.execute('SELECT COUNT(*) FROM live_rule_publications').fetchone()[0], 1)
             self.assertEqual(connection.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
+        loaded.write_bytes(canonical(dict(live_rule_input_reader_v1=True,live_rule_native_validation_v1=True,
+                                          live_target_native_permit_v1=True)))
+        with (patch.object(live_ctl,'Intake',return_value=self.intake),
+              patch.object(N.NativeSupervisor,'plan',return_value={'unit':'qf-native-'+run+'.service'}),
+              patch.object(N.NativeSupervisor,'_inspect'),patch.object(N.NativeSupervisor,'_verify_unit'),
+              patch.object(N.NativeSupervisor,'check_loaded_process')):
+            controller.publish_rules(run,None,[self.old,self.digest],activate_net=True)
+        from executor.account_native_client import net_activation_enabled
+        self.assertTrue(net_activation_enabled(gate,os.geteuid(),self.oldrec))
+        self.assertIs(json.loads(gate.read_bytes())['new_entries_allowed'],False)
 
     def test_signed_retirement_retains_the_exact_successor_and_respects_schedule(self):
         from executor.account_native_client import atomic

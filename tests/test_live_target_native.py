@@ -40,6 +40,35 @@ class LiveTargetNative(unittest.TestCase):
             entry_side='buy', exit_side='sell', has_open_orders=False,
         )
 
+    def test_target_owned_trade_keeps_protective_and_explicit_native_exits(self):
+        from contextvars import ContextVar
+        from executor.freqtrade_bootstrap import execute_native_exit
+
+        bot = self.bot
+        bot._qf_live_wire = SimpleNamespace(owns_target_trade=Mock(return_value=True))
+        bot.strategy = SimpleNamespace(timeframe='1h')
+        bot.dataprovider = SimpleNamespace(get_analyzed_dataframe=lambda *a:(None,None))
+        bot.exchange = object()
+        guard = SimpleNamespace(context=ContextVar('exit_guard',default=None))
+        dispatch = Mock(return_value=True)
+
+        def check(reason):
+            return execute_native_exit(bot,self.trade,1000,SimpleNamespace(exit_type=reason),guard,None,dispatch)
+
+        self.assertFalse(check(self.ExitType.ROI))
+        self.assertFalse(check(self.ExitType.CUSTOM_EXIT))
+        dispatch.assert_not_called()
+        for reason in (self.ExitType.STOP_LOSS,self.ExitType.LIQUIDATION,self.ExitType.EMERGENCY_EXIT):
+            self.assertTrue(check(reason))
+        token = guard.context.set({'trade':self.trade,'live_target_order':{'action':'REDUCE'}})
+        try:
+            self.assertTrue(check(self.ExitType.PARTIAL_EXIT))
+        finally:
+            guard.context.reset(token)
+        bot._qf_live_wire.owns_target_trade.return_value = False
+        self.assertTrue(check(self.ExitType.EXIT_SIGNAL))
+        self.assertEqual(dispatch.call_count,5)
+
     def test_open_passes_exact_initial_input_to_native_entry(self):
         plan = order('OPEN', order_type='market', side='sell', enter_tag='signed-target')
 

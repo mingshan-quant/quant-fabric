@@ -31,7 +31,7 @@ def validation_weights(members):
     """Freeze equal shares of one per-pair validation envelope before signals."""
     by_pair = {}
     for member in members:
-        if member.get('minimum_validation_authority') is not None:
+        if member.get('minimum_validation_authority') is not None and member.get('exit_only_carry') is not True:
             for symbol in member['pairs']:
                 by_pair.setdefault(symbol, []).append(member['package_sha256'])
     return {symbol: {package: [1, len(packages)] for package in sorted(packages)}

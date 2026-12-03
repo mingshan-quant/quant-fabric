@@ -88,6 +88,22 @@ def pair(symbol):
     return symbol[:-4]+'/USDT:USDT'
 
 
+def decode_live_json(raw, *, parse_float=float):
+    def unique(rows):
+        result={}
+        for key,value in rows:
+            if key in result:
+                raise ReadError('live_read_duplicate_field')
+            result[key]=value
+        return result
+    def nonfinite(_):
+        raise ReadError('live_read_nonfinite')
+    try:
+        return json.loads(raw,object_pairs_hook=unique,parse_float=parse_float,parse_constant=nonfinite)
+    except (UnicodeError,ValueError):
+        raise ReadError('live_read_json') from None
+
+
 class BinanceReads:
     _routes=ALLOWED
 
@@ -142,15 +158,7 @@ class BinanceReads:
         except (OSError,urllib.error.URLError,HTTPException):
             raise ReadError('live_read_network')from None
         if len(raw)>2_000_000:raise ReadError('live_read_response_bound')
-        def unique(rows):
-            d={}
-            for k,v in rows:
-                if k in d:raise ReadError('live_read_duplicate_field')
-                d[k]=v
-            return d
-        try:
-            value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in()).throw(ReadError('live_read_nonfinite')))
-        except (UnicodeError,ValueError):raise ReadError('live_read_json')from None
+        value=decode_live_json(raw)
         self.sources.append({'endpoint':path,'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
             'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
         return value

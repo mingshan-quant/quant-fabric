@@ -623,6 +623,7 @@ class Venue(unittest.TestCase):
                 worker.execute("INSERT INTO account_native_requests VALUES ('fixture','REQUESTED')")
             adapter = LiveAccountRoot.__new__(LiveAccountRoot)
             adapter.base, adapter.uid, adapter.clock = base, path.stat().st_uid, lambda: NOW
+            adapter.owner = adapter.uid
             adapter.consumer, adapter.incident, adapter.venue_orders = NS(directory=path), None, {}
             adapter.record = {**BIND, 'run_id': body['run_id'], 'package_sha256': base.name}
             adapter.cfg = dict(credentials_file='fixture', credentials_identity='fixture', exchange='binance',

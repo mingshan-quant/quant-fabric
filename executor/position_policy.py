@@ -434,6 +434,53 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
     return dict(evidence, state='READY', amount=fixed(amount), notional=fixed(amount * rate))
 
 
+def _live_target_bracket_tiers(bracket, number):
+    rows = bracket.get('brackets')
+    if (number(bracket.get('notionalCoef', 1)) != 1 or type(rows) is not list
+            or not 1 <= len(rows) <= 100):
+        raise ValueError('live_target_add_risk_brackets')
+    tiers = []
+    for row in rows:
+        if type(row) is not dict or type(row.get('bracket')) is not int or row['bracket'] != len(tiers) + 1:
+            raise ValueError('live_target_add_risk_brackets')
+        floor, cap, ratio, deduction, leverage = (number(row.get(key)) for key in (
+            'notionalFloor', 'notionalCap', 'maintMarginRatio', 'cum', 'initialLeverage'))
+        if (floor != (tiers[-1][1] if tiers else 0) or cap <= floor or not 0 < ratio < 1
+                or deduction < 0 or leverage < 1 or leverage % 1):
+            raise ValueError('live_target_add_risk_brackets')
+        tiers.append((floor, cap, ratio, leverage))
+    return tiers
+
+
+def live_target_open_risk(order, *, bracket, stoploss, price_tick, fee_rate):
+    """Conservative isolated one-times liquidation bound for the first net open."""
+    side = order['side']
+    if (order['action'] != 'OPEN' or order['order_type'] != 'limit' or order['reduce_only'] is not False
+            or side not in ('buy','sell') or decimal(order['leverage']) != 1
+            or bracket['symbol'] != order['pair'].split('/')[0]+'USDT'):
+        raise ValueError('live_net_open_risk_scope')
+    rate, amount, stoploss, tick, fee = map(decimal,(order['limit_price'],order['amount'],stoploss,price_tick,fee_rate))
+    if min(rate, amount, tick) <= 0 or rate % tick or not -1 < stoploss < 0 or not 0 <= fee < 1:
+        raise ValueError('live_net_open_risk_input')
+    tiers = _live_target_bracket_tiers(bracket,decimal)
+    maintenance = max(tier[2] for tier in tiers)
+    short = side=='sell'
+    rounding = ROUND_FLOOR if short else ROUND_CEILING
+    with localcontext() as context:
+        context.prec = 80
+        stop = (rate*(1-stoploss if short else 1+stoploss)/tick).to_integral_value(rounding=rounding)*tick
+        equilibrium = rate*((2-fee)/(1+maintenance) if short else fee/(1-maintenance))
+        liquidation = (equilibrium/tick).to_integral_value(rounding=rounding)*tick
+        # Require room through the stop, dropping the maintenance deduction
+        # and using the greatest maintenance rate of the signed tiers.
+        if (max(stop,rate)*amount >= tiers[-1][1]
+                or not liquidation_outside_stop(price=rate,stop=stop,liquidation=liquidation,
+                                                side='short' if short else 'long')):
+            raise ValueError('live_net_open_risk_stop_headroom')
+    return {'stop_price':str(stop),'liquidation_price':str(liquidation),
+            'stoploss':str(stoploss),'price_tick':str(tick),'maintenance_upper':str(maintenance)}
+
+
 def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_rate,
                          liquidation_buffer, maximum_notional):
     """Bound the original stop after a same-position isolated Binance LIMIT add.
@@ -480,20 +527,7 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
     if side * (mark - stop) <= 0 or side * (price - stop) <= 0:
         raise ValueError('live_target_add_risk_stop_already_crossed')
 
-    rows = bracket.get('brackets')
-    if (number(bracket.get('notionalCoef', 1)) != 1 or type(rows) is not list
-            or not 1 <= len(rows) <= 100):
-        raise ValueError('live_target_add_risk_brackets')
-    tiers = []
-    for row in rows:
-        if type(row) is not dict or type(row.get('bracket')) is not int or row['bracket'] != len(tiers) + 1:
-            raise ValueError('live_target_add_risk_brackets')
-        floor, cap, ratio, deduction, tier_leverage = (number(row.get(key)) for key in (
-            'notionalFloor', 'notionalCap', 'maintMarginRatio', 'cum', 'initialLeverage'))
-        if (floor != (tiers[-1][1] if tiers else 0) or cap <= floor or not 0 < ratio < 1
-                or deduction < 0 or tier_leverage < 1 or tier_leverage % 1):
-            raise ValueError('live_target_add_risk_brackets')
-        tiers.append((floor, cap, ratio, tier_leverage))
+    tiers = _live_target_bracket_tiers(bracket,number)
 
     with localcontext() as context:
         context.prec = 160  # Products and sums of the bounded input decimals are exact.
@@ -532,13 +566,23 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
         if base <= 0 or full <= 0 or wallet <= entry_fee:
             raise ValueError('live_target_add_risk_stop_headroom')
 
+        collateral = wallet-entry_fee
+        liquidation = ((full_value-collateral) / (full_amount*(1-maintenance)) if side==1
+                       else (full_value+collateral) / (full_amount*(1+maintenance)))
+        liquidation = max(Decimal(0),liquidation).quantize(Decimal('0.000000000000000001'),
+                         rounding=ROUND_CEILING if side==1 else ROUND_FLOOR)
+        if not liquidation_outside_stop(price=price,stop=stop,liquidation=liquidation,
+                                        side='long' if side==1 else 'short'):
+            raise ValueError('live_target_add_risk_stop_headroom')
+
         def fixed(value):
             return format(value.normalize(), 'f') if value else '0'
 
         return {'state': 'READY', 'pair': pair, 'side': order['side'], 'leverage': fixed(leverage),
                 'position_quantity': fixed(signed_held), 'amount': fixed(quantity), 'limit_price': fixed(price),
                 'entry_price': fixed(entry), 'mark_price': fixed(mark), 'isolated_wallet': fixed(wallet),
-                'stop_price': fixed(stop), 'liquidation_buffer': fixed(buffer), 'fee_rate': fixed(fee),
+                'stop_price': fixed(stop), 'liquidation_price': fixed(liquidation),
+                'liquidation_buffer': fixed(buffer), 'fee_rate': fixed(fee),
                 'entry_fee_at_limit': fixed(entry_fee), 'credited_collateral': '0',
                 'maintenance_rate_upper_bound': fixed(maintenance), 'maintenance_deduction': '0',
                 'current_scaled_stop_surplus': fixed(base), 'full_scaled_stop_surplus': fixed(full),

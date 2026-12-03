@@ -14,7 +14,7 @@ import stat
 import threading
 from contextlib import closing
 
-from executor.account_gate_v1 import AccountGate,LiveTargetAccountFeeUnavailable,POLICY,digest,encoded,stamp
+from executor.account_gate_v1 import AccountGate,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot,native_target_trade_identity,ordinary_slot
@@ -304,10 +304,15 @@ class LiveAccountRoot(NativeAccountRoot):
                           or prior[2] != encoded(previous) or prior[1] != digest(previous)):
                 raise ContractError('live_rule_revision_binding_changed')
             now = self.clock()
-            members = [self._rule_member(connection, item, writer, now) for item in sorted(package_digests)]
+            carried = self._expired_rule_members(connection,writer,now)
+            members = [self._rule_member(connection,item,writer,now)
+                       for item in sorted(set(package_digests)-carried.keys())]
+            members.extend(carried.values())
+            members.sort(key=lambda item:item[0]['package_sha256'])
             sources = [source for source, _ in members]
             now = self.clock()
-            if any(now >= utc(source['expires_at']) for source in sources):
+            if any(now >= utc(source['expires_at']) and source.get('exit_only_carry') is not True
+                   for source in sources):
                 raise ContractError('live_rule_member_expired')
             payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
                        'writer_package_sha256': writer['package_sha256'], 'rules': sources,
@@ -335,6 +340,47 @@ class LiveAccountRoot(NativeAccountRoot):
             connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
                                (self.gate.scope, body['revision'], pin, text))
             return {'revision_sha256': pin, **body}
+
+    def _expired_rule_members(self, connection, writer, now):
+        """Carry previously published expired rules only while their recorded contribution needs an exit."""
+        tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+        if not {'live_rule_publications','live_rule_net_targets'} <= tables:
+            return {}
+        key = (self.gate.scope,writer['run_id'])
+        targets = connection.execute('''SELECT targets_sha256,body FROM live_rule_net_targets
+            WHERE scope=? AND run_id=? ORDER BY revision DESC,boundary DESC LIMIT 1''',key).fetchone()
+        if not targets:
+            return {}
+        recorded = json.loads(targets[1])
+        payload = {key:value for key,value in recorded.items() if key!='targets_sha256'}
+        if (targets != (recorded['targets_sha256'],encoded(recorded)) or digest(payload) != targets[0]
+                or recorded['run_id'] != writer['run_id'] or recorded['writer_package_sha256'] != writer['package_sha256']):
+            raise ContractError('live_net_previous_target_changed')
+        row = connection.execute('''SELECT p.revision_sha256,r.body FROM live_rule_publications p
+            JOIN live_rule_revisions r USING(scope,revision,revision_sha256)
+            WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',key).fetchone()
+        if row is None:
+            raise ContractError('live_rule_published_revision_changed')
+        revision = json.loads(row[1])
+        if (row != (digest(revision),encoded(revision)) or revision['writer_run_id']!=writer['run_id']
+                or revision['writer_package_sha256']!=writer['package_sha256']):
+            raise ContractError('live_rule_published_revision_changed')
+        retained = {}
+        for source in revision['rules']:
+            package = source['package_sha256']
+            if utc(source['expires_at']) > now or not recorded['contributions'].get(package):
+                continue
+            blobs = {}
+            for name in ('strategy_sha256','params_sha256','config_fragment_sha256'):
+                pin = source[name]
+                if not re.fullmatch(r'[0-9a-f]{64}',pin):
+                    raise ContractError('live_rule_original_source_changed')
+                blob = read_fixed_bytes(self.base/'control'/'rule-sources'/(pin+'.blob'),self.owner,RULE_SOURCE_BYTES)
+                if sha256(blob) != pin:
+                    raise ContractError('live_rule_original_source_changed')
+                blobs[pin] = blob
+            retained[package] = dict(source,exit_only_carry=True), blobs
+        return retained
 
     def _rule_member(self, connection, package, writer, now):
         from executor.live_first_entry_v1 import EVALUATED_MINIMUM, RENEWAL
@@ -948,7 +994,7 @@ class LiveAccountRoot(NativeAccountRoot):
         return {'state':'SDK_QUANTITY_VERIFIED' if disposition=='READY' else disposition,'quantity_sha256':pin}
 
     def retain_rule_net_order(self, snapshot, control, plan, symbol, *, exchange, quote, leverage, stoploss,
-                              entry=None, market_metadata=None):
+                              entry=None, market_metadata=None, priced=None, entry_sources=None):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
@@ -990,11 +1036,37 @@ class LiveAccountRoot(NativeAccountRoot):
                 or not re.fullmatch(r'[0-9a-f]{64}', quote.get('source_sha256') or '')
                 or not timedelta(0) <= now - utc(quote['observed_at']) <= timedelta(seconds=20)):
             raise ContractError('live_net_offer_market_source')
-        lot = live_net_order_quantity(exchange, symbol, delta, ordertype=quote['order_type'], rate=quote['rate'],
-                                      leverage=leverage, stoploss=stoploss, market_mark=quote.get('market_mark'))
+        if priced is None:
+            lot = live_net_order_quantity(exchange, symbol, delta, ordertype=quote['order_type'], rate=quote['rate'],
+                                          leverage=leverage, stoploss=stoploss, market_mark=quote.get('market_mark'))
+        else:
+            request, quantity_pin = priced
+            if (request['pair'] != symbol or request['delta'] != delta or request['quote'] != quote
+                    or request['leverage'] != leverage
+                    or any(request[k] != plan[k] for k in ('run_id','revision_sha256','decision_sha256',
+                                                            'targets_sha256','validation_basis_sha256'))):
+                raise ContractError('live_net_offer_pricing_changed')
+            with self.consumer.connect() as connection:
+                stored = connection.execute('''SELECT r.body,v.body FROM live_rule_pricing_requests r
+                    JOIN live_rule_pricing_results v USING (scope,run_id,pricing_sha256)
+                    WHERE r.scope=? AND r.run_id=? AND r.pricing_sha256=? AND v.state='READY' ''',
+                    (self.gate.scope,plan['run_id'],request['pricing_sha256'])).fetchone()
+            if not stored or stored[0] != encoded(request):
+                raise ContractError('live_net_offer_pricing_changed')
+            proof = json.loads(stored[1])
+            pin = proof.pop('quantity_sha256')
+            if pin != quantity_pin or pin != digest(proof) or proof['pricing_sha256'] != request['pricing_sha256']:
+                raise ContractError('live_net_offer_pricing_changed')
+            lot = proof['quantity']
+            from executor.position_policy import replay_live_limit_lot
+            replay_live_limit_lot(lot,delta,quote,leverage)
         if lot['state'] != 'READY':
             return {'state': lot['state'], 'decision_sha256': plan['decision_sha256'], 'lot': lot}
         deadline = min(utc(quote['valid_until']), utc(quote['observed_at']) + timedelta(seconds=20))
+        if priced is not None:
+            deadline = min(deadline,utc(request['valid_until']))
+        if entry_sources is not None:
+            deadline = min(deadline,*(utc(item['received_at'])+timedelta(seconds=20) for item in entry_sources.values()))
         offer = target_order_offer(plan, symbol, lot, trade=identity, rate=quote['rate'],
                                    leverage=leverage, quote_until=stamp(deadline), now=now)
         with self.gate.tx() as connection:
@@ -1062,11 +1134,25 @@ class LiveAccountRoot(NativeAccountRoot):
                 if frozen != dict(offer, valid_until=frozen['valid_until']) or not now < utc(frozen['valid_until']) <= deadline:
                     return {'state': 'WAIT_ORIGINAL_NET_OFFER', 'client_order_id': offer['client_order_id']}
                 return {'state': 'READY', 'order': frozen, 'entry': source['entry']}
+            if priced is not None and not offer['reduce_only']:
+                if entry_sources is None:
+                    raise ContractError('live_net_entry_risk_source_missing')
+                if offer['action']=='OPEN':
+                    entry = self._priced_open_entry(connection,plan,offer,quote,entry_sources,now)
+                else:
+                    fee = self._check_target_account_fee(offer,entry_sources['commission'],now=now)['fee_rate']
+                    risk,_,_ = self._signed_add_risk(offer,trade,entry_sources['bracket'],fee,now)
+                    entry = self._priced_entry_plan(plan,offer,fee,{key:risk[key] for key in
+                                                                  ('stop_price','liquidation_price')})
             # Insert the offer itself in the trusted risk plan, never in a
             # worker-supplied pre-existing nested order.
             if entry is not None:
                 entry = dict(entry, position_plan=dict(entry['position_plan'], live_target_order=offer))
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
+            if priced is not None:
+                source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin)
+            if entry_sources is not None:
+                source['entry_sources'] = entry_sources
             directory = Path(self.consumer.directory) / 'live_sources'
             account_pin = self.venue_source_sha256
             if not re.fullmatch(r'[0-9a-f]{64}', account_pin or ''):
@@ -1084,6 +1170,76 @@ class LiveAccountRoot(NativeAccountRoot):
             connection.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
                 (self.gate.scope, offer['client_order_id'], digest(offer), encoded(offer), encoded(source)))
         return {'state': 'READY', 'order': offer, 'entry': entry}
+
+    @staticmethod
+    def _signed_entry_bracket(source, now):
+        from executor.live_venue_v1 import decode_live_json
+
+        raw = b64decode(source['body_base64'],validate=True)
+        if (source['endpoint'] != '/fapi/v1/leverageBracket' or len(raw) != source['bytes']
+                or sha256(raw) != source['sha256']
+                or not timedelta(0) <= now-utc(source['received_at']) <= timedelta(seconds=20)):
+            raise ContractError('live_net_entry_bracket_source')
+        value = decode_live_json(raw,parse_float=Decimal)
+        if type(value) is list:
+            value, = value
+        return value
+
+    def _priced_open_entry(self, connection, plan, offer, quote, sources, now):
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, live_target_open_risk
+
+        if (self.cfg.get('entry_sizing') != MINIMUM_ENTRY_SIZING
+                or self.record.get('execution_commission_read') is not None or not is_dynamic(self.cfg)):
+            raise ContractError('live_net_open_risk_scope')
+        validation_pin = plan['validation_basis_sha256']
+        original, = connection.execute('''SELECT body FROM live_rule_validation_inputs
+            WHERE scope=? AND run_id=? AND validation_sha256=?''',
+            (self.gate.scope,plan['run_id'],validation_pin)).fetchone()
+        proof = json.loads(original)
+        if proof.pop('validation_sha256') != validation_pin or digest(proof) != validation_pin:
+            raise ContractError('live_net_worker_validation_original_changed')
+        fee = self._check_target_account_fee(offer,sources['commission'],now=now)['fee_rate']
+        risk = live_target_open_risk(offer,bracket=self._signed_entry_bracket(sources['bracket'],now),
+                                    stoploss=proof['pairs'][offer['pair']]['stoploss'],
+                                    price_tick=quote['market']['price_tick'],fee_rate=fee)
+        return self._priced_entry_plan(plan,offer,fee,risk)
+
+    def _priced_entry_plan(self, plan, offer, fee, risk):
+        from executor.position_policy import MINIMUM_ENTRY_SIZING
+
+        notional = number(offer['amount'])*number(offer['rate'])
+        position = dict(risk,side='long' if offer['side']=='buy' else 'short',
+                        amount=offer['amount'],price=offer['rate'],notional=str(notional),
+                        margin=str(notional/number(offer['leverage'])),
+                        leverage=offer['leverage'],policy=self.gate.policy,entry_sizing=MINIMUM_ENTRY_SIZING,
+                        original_allocation_notional=str(notional),source_sha256=plan['venue_source_sha256'],
+                        observed_at=self.venue['observed_at'])
+        return {'position_plan':position,'order_plan':dict(amount=offer['amount'],price=offer['rate'],
+                notional=str(notional),fee_rate=fee,ordertype='limit')}
+
+    def offer_priced_rule_net_order(self, snapshot, control, loaded, request, result):
+        """Build a protected offer using original pricing and current signed risk evidence."""
+        if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'
+                or (result or {}).get('state') != 'SDK_QUANTITY_VERIFIED'
+                or not self.clock() < utc(request['valid_until'])):
+            return None
+        action = request['delta']['state']
+        sources = None
+        if action in ('OPEN','ADD'):
+            if (not control['new_entries_allowed'] or not self.enabled()
+                    or not is_dynamic(self.cfg) or self.cfg.get('entry_sizing') != 'VENUE_MINIMUM'
+                    or self.record.get('execution_commission_read') is not None):
+                return None
+            reader = self.reader_factory(self.cfg['credentials_file'],credential_identity=self.cfg['credentials_identity'])
+            symbol = request['pair'].split('/')[0]+'USDT'
+            fee = reader.commission(symbol,timeout=3)
+            commission, = fee['sources']
+            reader.read('/fapi/v1/leverageBracket',{'symbol':symbol},timeout=3)
+            sources = {'commission':commission,'bracket':reader.sources[-1]}
+        plan = self.prepare_rule_net_targets(snapshot,control,loaded)
+        return self.retain_rule_net_order(snapshot,control,plan,request['pair'],exchange=None,
+            quote=request['quote'],leverage=request['leverage'],stoploss=None,
+            priced=(request,result['quantity_sha256']),entry_sources=sources)
 
     def project_rule_net_order(self, snapshot, control, proposal):
         """One protected publication (or withdrawal) of a durable exact order."""
@@ -1104,6 +1260,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 or any(pair(o['symbol']) == order['pair'] for o in self.venue['open_orders'])):
             return projected
         with self.consumer.connect() as connection:
+            if not self._pricing_revision_current(connection,order['run_id'],order['revision_sha256']):
+                return projected
             stored = connection.execute('''SELECT order_sha256,body,source FROM live_rule_net_order_offers
                 WHERE scope=? AND client_id=?''', (self.gate.scope, order['client_order_id'])).fetchone()
         if not stored or stored[:2] != (digest(order), encoded(order)):
@@ -1139,12 +1297,12 @@ class LiveAccountRoot(NativeAccountRoot):
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
-    def _target_add_bracket(self, reader, order):
-        if order is None or order['action'] != 'ADD':
+    def _target_entry_bracket(self, reader, order):
+        if order is None:
             return None
         try:
             symbol = order['pair'].split('/')[0] + 'USDT'
-            bracket = reader.read('/fapi/v1/leverageBracket', {'symbol': symbol})
+            bracket = reader.read('/fapi/v1/leverageBracket', {'symbol': symbol}, timeout=3)
             if type(bracket) is list and len(bracket) == 1:
                 bracket = bracket[0]
             return order['client_order_id'], bracket, reader.sources[-1]
@@ -1184,7 +1342,6 @@ class LiveAccountRoot(NativeAccountRoot):
         """Recheck the original offer, current signed holding and combined risk."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
-        from executor.position_policy import live_target_add_risk
 
         order = body['position_plan']['live_target_order']
         client = body['client_order_id']
@@ -1235,40 +1392,35 @@ class LiveAccountRoot(NativeAccountRoot):
                     or any(t['pair'] == order['pair'] and t['is_open'] for t in snapshot['trades'])
                     or any(pair(o['symbol']) == order['pair'] for o in venue['open_orders'])):
                 raise ContractError('live_net_protected_offer_changed')
+            source = json.loads(frozen[2])
+            if 'pricing_sha256' in source:
+                from executor.position_policy import live_target_open_risk
+
+                if self._target_bracket is None or self._target_bracket[0] != client:
+                    raise LiveTargetOpenRiskUnavailable('live_net_open_bracket_unavailable')
+                bracket_receipt = self._target_bracket[2]
+                actual = live_target_open_risk(order,bracket=self._signed_entry_bracket(bracket_receipt,now),
+                    stoploss=entry['position_plan']['stoploss'],price_tick=source['quote']['market']['price_tick'],
+                    fee_rate=body['fee_rate'])
+                if any(entry['position_plan'].get(field) != val for field,val in actual.items()):
+                    raise ContractError('live_net_open_risk_changed')
+                proof['open_bracket_sha256'] = bracket_receipt['sha256']
             return proof
         held_trade = self._held_target_add_trade(snapshot, venue, checked, body, order)
         if held_trade is None or self._target_bracket is None:
             raise ContractError('live_net_add_combined_risk_unavailable')
         trade, birth, identity, holding = held_trade
-        name = order['pair']; symbol = name.split('/')[0] + 'USDT'
+        name = order['pair']
         if (identity != order['target_trade'] or holding != number(order['position_quantity'])
                 or holding != number(checked['expected_quantities'][name])
                 or any(pair(o['symbol']) == name for o in venue['open_orders'])
                 or any(o['ft_trade_id'] == trade['id'] and o['ft_is_open'] for o in snapshot['orders'])):
             raise ContractError('live_net_add_original_holding_changed')
-        positions = [p for p in venue['positions'] if p['symbol'] == symbol]
-        position_receipt, = [s for s in venue['sources'] if s['endpoint'] == '/fapi/v3/positionRisk']
-        configs = []
-        for source in venue['sources']:
-            if source['endpoint'] == '/fapi/v1/symbolConfig':
-                raw = b64decode(source['body_base64'], validate=True)
-                if len(raw) != source['bytes'] or sha256(raw) != source['sha256']:
-                    raise ContractError('live_net_add_signed_symbol_changed')
-                configs.extend((c, source) for c in strict_json(raw) if c['symbol'] == symbol)
-        config, config_receipt = configs[0] if len(configs) == 1 else ({}, {})
-        bracket_client, bracket, bracket_receipt = self._target_bracket
-        if (len(positions) != 1 or bracket_client != client or config.get('marginType') != 'ISOLATED'
-                or config.get('isAutoAddMargin') not in ('false', False)
-                or number(str(config['leverage'])) != number(order['leverage'])
-                or not all(timedelta(0) <= now - utc(s['received_at']) <= timedelta(seconds=20)
-                           for s in (position_receipt, bracket_receipt, config_receipt))
+        bracket_client, _, bracket_receipt = self._target_bracket
+        if (bracket_client != client
                 or number(body['position_plan']['stop_price']) != number(str(trade['stop_loss']))):
             raise ContractError('live_net_add_signed_risk_basis_changed')
-        risk = live_target_add_risk(order, position=positions[0], bracket=bracket, leverage=order['leverage'],
-            stop_price=str(trade['stop_loss']), fee_rate=body['fee_rate'], liquidation_buffer='0',
-            maximum_notional=str(config['maxNotionalValue']))
-        if risk['state'] != 'READY':
-            raise ContractError('live_net_add_combined_risk_unavailable')
+        risk, position_receipt, config_receipt = self._signed_add_risk(order,trade,bracket_receipt,body['fee_rate'],now)
 
         legs = []
         with closing(connect_ro(self.base / 'state' / 'entry_attempts.sqlite3', self.uid)) as worker:
@@ -1276,11 +1428,12 @@ class LiveAccountRoot(NativeAccountRoot):
             for leg in snapshot['orders']:
                 if leg['ft_trade_id'] != trade['id'] or leg['ft_order_side'] != order['side'] or not number(str(leg.get('filled') or 0)):
                     continue
-                proof = self._target_entry_leg({'record': record}, trade, str(leg['order_id']), number(str(leg['amount'])),
-                                               connection, worker)
-                if proof['state'] != 'ADOPTED' or (leg['id'] != birth['id'] and proof['seed'].get('target_trade') != identity):
+                leg_proof = self._target_entry_leg({'record': record}, trade, str(leg['order_id']),
+                                                  number(str(leg['amount'])), connection, worker)
+                if (leg_proof['state'] != 'ADOPTED'
+                        or (leg['id'] != birth['id'] and leg_proof['seed'].get('target_trade') != identity)):
                     raise ContractError('live_net_add_original_holding_changed')
-                legs.append(proof['request']['intent_id'])
+                legs.append(leg_proof['request']['intent_id'])
         detail = {'order_sha256': digest(order), 'native_snapshot_sha256': snapshot['snapshot_sha256'],
                   'position_sha256': position_receipt['sha256'], 'bracket_sha256': bracket_receipt['sha256'],
                   'symbol_config_sha256': config_receipt['sha256'], 'risk': risk,
@@ -1299,6 +1452,33 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_net_add_risk_receipt_changed')
         return dict(proof, held_quantity=str(holding), held_leverage=order['leverage'],
                     position_intent_ids=legs, combined_risk_pass=True)
+
+    def _signed_add_risk(self, order, trade, bracket_receipt, fee, now):
+        from executor.live_venue_v1 import decode_live_json
+        from executor.position_policy import live_target_add_risk
+
+        symbol = order['pair'].split('/')[0]+'USDT'
+        venue = self.venue
+        positions = [p for p in venue['positions'] if p['symbol']==symbol]
+        position_receipt, = [s for s in venue['sources'] if s['endpoint']=='/fapi/v3/positionRisk']
+        configs = []
+        for source in venue['sources']:
+            if source['endpoint'] == '/fapi/v1/symbolConfig':
+                raw = b64decode(source['body_base64'],validate=True)
+                if len(raw) != source['bytes'] or sha256(raw) != source['sha256']:
+                    raise ContractError('live_net_add_signed_symbol_changed')
+                configs.extend((c,source) for c in decode_live_json(raw,parse_float=Decimal) if c['symbol']==symbol)
+        config,config_receipt = configs[0] if len(configs)==1 else ({},{})
+        if (len(positions)!=1 or config.get('marginType')!='ISOLATED'
+                or config.get('isAutoAddMargin') not in ('false',False)
+                or number(str(config['leverage'])) != number(order['leverage'])
+                or not all(timedelta(0)<=now-utc(s['received_at'])<=timedelta(seconds=20)
+                           for s in (position_receipt,config_receipt))):
+            raise ContractError('live_net_add_signed_risk_basis_changed')
+        risk = live_target_add_risk(order,position=positions[0],bracket=self._signed_entry_bracket(bracket_receipt,now),
+            leverage=order['leverage'],stop_price=str(trade['stop_loss']),fee_rate=fee,
+            liquidation_buffer='0',maximum_notional=str(config['maxNotionalValue']))
+        return risk,position_receipt,config_receipt
 
     def enabled(self):
         if self.manage_only:
@@ -1446,7 +1626,7 @@ class LiveAccountRoot(NativeAccountRoot):
                     for r in receipts},'funding':funding,'complete':True}
         self._target_snapshot = current_snapshot
         target = self._current_target_request(target_request) if checked['reconciled'] and target_request else None
-        self._target_bracket = self._target_add_bracket(reader, target)
+        self._target_bracket = self._target_entry_bracket(reader, target)
         queries=reader.sources[len(venue['sources'])+len(permission_sources):]
         if is_dynamic(self.cfg) and any(s['endpoint']=='/fapi/v1/order' for s in queries):
             # A late lookup may discover an order created after snapshot's balance.

@@ -829,6 +829,13 @@ class NativeAccountRoot:
             permit['commission_quote']=body['commission_quote']
         protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
         if local['phase']=='REQUESTED' and native is None:
+            if self.record['mode']=='LIVE' and not (body.get('position_plan') or {}).get('live_target_order'):
+                from executor.account_native_client import net_activation_enabled
+
+                if net_activation_enabled(self.base/'control/entry_gate.json',self.owner,self.record):
+                    permit.update(state='REJECTED',reason='ORIGINAL_ENTRY_REPLACED_BY_SIGNED_NET')
+                    atomic(self.base/'control/account_permit.json',permit,mode=0o444)
+                    return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
             if 'paper_development_request' in self.record:
                 from producer.nr_paper_portfolio import original_planning_gate
 

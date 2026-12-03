@@ -1316,8 +1316,11 @@ class NativeSupervisor:
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)
-            if (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
-                value['live_rule_execution'] = prior['live_rule_execution']
+            from executor.account_native_client import net_activation_enabled
+            if (record['mode']=='LIVE' and
+                    (net_activation_enabled(gate,os.geteuid(),record)
+                     or (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1')):
+                value['live_rule_execution'] = 'SIGNED_NET_TARGET_V1'
                 if loaded.get('live_target_native_permit_v1') is not True:
                     value['new_entries_allowed'] = False
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
@@ -1380,6 +1383,18 @@ class NativeSupervisor:
                     if json.loads(_read(gate)) == value:
                         result = account_adapter.verify_rule_net_pricing(value, loaded, pricing)
                         _atomic(base/'control'/'live_rule_pricing.json', {'request':pricing,'result':result})
+                        proposal = account_adapter.offer_priced_rule_net_order(snapshot,value,loaded,pricing,result)
+                        if proposal and proposal['state'] == 'READY':
+                            from executor.live_ctl import Controller
+
+                            with Controller(ROOT).lock(blocking=False):
+                                if (json.loads(_read(gate)) == value
+                                        and (proposal['order']['reduce_only'] or account_adapter.enabled())):
+                                    projected = account_adapter.project_rule_net_order(snapshot,value,
+                                        {'live_target_order':proposal['order'],'live_target_entry':proposal['entry']})
+                                    self.check_loaded_process(record,loaded)
+                                    _atomic(gate,projected)
+                                    value = projected
             except (OSError, ValueError, TypeError, KeyError, ArithmeticError, sqlite3.Error, HTTPException) as exc:
                 logging.getLogger(__name__).debug('live_rule_pricing_not_current type=%s', type(exc).__name__)
         # Diagnose a closed gate after the original risk decision is durable.
