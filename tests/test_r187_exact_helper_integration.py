@@ -206,24 +206,23 @@ class ExactHelperIntegration(unittest.TestCase):
             stack.enter_context(patch.dict(os.environ, QF_EXECUTION_ENVIRONMENT='LIVE'))
             yield
 
-    def reviewed_worker_profile(self, *, change_scope=None):
-        policy_file = 'executor/position_policy.py'
+    def reviewed_worker_profile(self, *, change_scope=None, component='executor/position_policy.py'):
         alternate = self.standby / 'live-profile.json'
         approved = self.release / 'live-profile.json'
         doc = dict(json.loads(approved.read_bytes()), support_directory=str(self.standby / 'live-input-support'))
-        source = (self.standby / policy_file).read_bytes() + b'\n# candidate worker source\n'
-        for path in (self.standby / policy_file, self.standby / 'live-input-support' / policy_file):
+        source = (self.standby / component).read_bytes() + b'\n# candidate worker source\n'
+        for path in (self.standby / component, self.standby / 'live-input-support' / component):
             path.chmod(0o644)
             path.write_bytes(source)
             path.chmod(0o444)
-        doc['support_sha256'][policy_file] = sha256(source)
+        doc['support_sha256'][component] = sha256(source)
         if change_scope:
             doc.update(change_scope)
         raw = canonical(doc)
         alternate.write_bytes(raw)
         m = self.standby / 'SOURCE_MANIFEST.json'
         manifest = json.loads(m.read_bytes())
-        manifest['files'][policy_file] = sha256(source)
+        manifest['files'][component] = sha256(source)
         manifest['live_prepare_profile_sha256'] = sha256(raw)
         m.write_bytes(canonical(manifest))
         return alternate, doc
@@ -293,6 +292,74 @@ class ExactHelperIntegration(unittest.TestCase):
         with patch.object(P, 'REVIEWED_WORKER_POLICY_TRANSITION', transition):
             with self.assertRaisesRegex(ValueError, 'parent_worker_policy_mismatch'):
                 P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+
+    def test_ordinary_sqlite_fix_is_pinned_for_fresh_worker_and_preserves_predecessor(self):
+        approved = self.release / 'live-profile.json'
+        ordinary = 'executor/account_native_ordinary.py'
+        alternate, profile = self.reviewed_worker_profile(component=ordinary)
+        transition = self.profile['support_sha256'][ordinary], profile['support_sha256'][ordinary]
+        with self.assertRaisesRegex(ValueError, 'worker_unreviewed_ordinary'):
+            P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+        policy = 'executor/position_policy.py'
+        manifest = self.standby / 'SOURCE_MANIFEST.json'
+        with patch.object(P, 'REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION', transition):
+            for path, error in (
+                (self.standby / 'live-input-support' / ordinary, 'worker_ordinary_source_mismatch'),
+                (self.standby / ordinary, 'worker_ordinary_source_mismatch'),
+                (self.standby / policy, 'parent_worker_policy_mismatch'),
+            ):
+                original = path.read_bytes()
+                with self.subTest(path=path):
+                    path.chmod(0o644)
+                    path.write_bytes(original + b'# unapproved copied module\n')
+                    with self.assertRaisesRegex(ValueError, error):
+                        P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+                    path.write_bytes(original)
+                    path.chmod(0o444)
+            manifest_raw = manifest.read_bytes()
+            for member in (ordinary, policy):
+                with self.subTest(manifest_member=member):
+                    altered = json.loads(manifest_raw)
+                    altered['files'][member] = '0' * 64
+                    manifest.write_bytes(canonical(altered))
+                    with self.assertRaisesRegex(ValueError, 'worker_profile_support_scope'):
+                        P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            manifest.write_bytes(manifest_raw)
+            chosen, pin = P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            # The policy and ordinary transitions must still be separate.
+            profile_raw = alternate.read_bytes()
+            changed_policy = self.profile['support_sha256'][policy], '1' * 64
+            both = json.loads(profile_raw)
+            both['support_sha256'][policy] = changed_policy[1]
+            alternate.write_bytes(canonical(both))
+            meta = json.loads(manifest_raw)
+            meta['files'][policy] = changed_policy[1]
+            meta['live_prepare_profile_sha256'] = sha256(alternate.read_bytes())
+            manifest.write_bytes(canonical(meta))
+            with patch.object(P, 'REVIEWED_WORKER_POLICY_TRANSITION', changed_policy):
+                with self.assertRaisesRegex(ValueError, 'worker_profile_support_scope'):
+                    P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+            alternate.write_bytes(profile_raw)
+            manifest.write_bytes(manifest_raw)
+        self.assertEqual((chosen, pin), (alternate, sha256(alternate.read_bytes())))
+        before = self.cfgpath.read_bytes()
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
+            resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
+                                   execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
+        self.assertTrue(resumed['resumed'])
+        self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
+        self.install_receipt(self.digest, alternate)
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
+                                    execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+        self.assertEqual(prepared['daily_support_sha256'], profile['support_sha256'])
+        self.assertEqual(prepared['account_gate_scope'],
+                         dict(self.oldrec['account_gate_scope'], run_id=prepared['run_id'], package_sha256=self.digest))
+        self.assertEqual(self.cfgpath.read_bytes(), before)
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0], self.oldraw)
 
     def test_actual_helper_inputs_bootstrap_and_operator_prepare_with_separate_receiver(self):
         target = dict(release=str(self.release), source=self.commit,
