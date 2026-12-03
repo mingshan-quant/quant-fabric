@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from executor.account_gate_v1 import digest, number
+from executor.account_gate_v1 import digest, number, sha, stamp
 from executor.live_venue_v1 import pair, reconcile
 from producer.contract_v1 import ContractError, utc
 
@@ -179,3 +179,61 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result
+
+
+def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until, now):
+    """Freeze one sized lot from the reconciled plan for an account permit.
+
+    The caller verifies the lot and quote in the original market source. The
+    observation digest belongs to the retained evidence, so fresh equivalent
+    account observations can validate this same immutable proposal.
+    """
+    delta = plan['pairs'][symbol]
+    action = delta['state']
+    _require(action in ('OPEN', 'ADD', 'REDUCE', 'CLOSE') and lot['state'] == 'READY'
+             and not delta['order_ids'] and number(delta['in_flight_quantity']) == ZERO,
+             'live_net_offer_action_unavailable')
+    basis = {key: value for key, value in plan.items() if key != 'net_plan_sha256'}
+    _require(plan['net_plan_sha256'] == digest(basis)
+             and all(sha(plan[key]) for key in ('revision_sha256', 'decision_sha256', 'targets_sha256')),
+             'live_net_offer_plan_changed')
+    position, target, residual = (number(delta[key]) for key in (
+        'position_quantity', 'effective_target_quantity', 'residual_quantity'))
+    reduce_only = action in ('REDUCE', 'CLOSE')
+    quantity, price, multiple = number(lot['amount']), number(rate), number(leverage)
+    expected_side = 'buy' if residual > ZERO else 'sell'
+    _require(residual != ZERO and target - position == residual and position * target >= ZERO
+             and reduce_only == (position * residual < ZERO)
+             and (position == ZERO) == (action == 'OPEN') and (target == ZERO) == (action == 'CLOSE')
+             and number(lot['requested_amount']) == abs(residual)
+             and ZERO < quantity <= abs(residual)
+             and (action != 'CLOSE' or quantity == abs(position))
+             and (action != 'REDUCE' or quantity < abs(position))
+             and lot['pair'] == symbol and lot['side'] == expected_side and lot['reduce_only'] is reduce_only,
+             'live_net_offer_quantity_changed')
+    if action == 'OPEN':
+        _require(trade is None and delta['trade_id'] is None, 'live_net_offer_original_trade_changed')
+    else:
+        _require(type(trade) is dict and type(delta['trade_id']) is int
+                 and trade['id'] == delta['trade_id'] and trade['pair'] == symbol
+                 and trade['is_short'] is (position < ZERO) and number(trade['leverage']) == multiple,
+                 'live_net_offer_original_trade_changed')
+    if lot['order_type'] == 'limit':
+        _require(number(lot['limit_price']) == price, 'live_net_offer_price_changed')
+    else:
+        _require(lot['order_type'] == 'market' and lot['limit_price'] is None,
+                 'live_net_offer_price_changed')
+    deadline = min(utc(plan['valid_until']), utc(quote_until))
+    _require(price > ZERO and multiple >= 1 and number(lot['notional']) == quantity * price
+             and utc(plan['boundary']) <= now < deadline, 'live_net_offer_price_or_expiry')
+    client = 'qf-' + digest([plan['run_id'], plan['revision_sha256'], plan['decision_sha256'],
+                             symbol, action, _quantity(position), _quantity(target)])[:28]
+    return {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
+            'revision_sha256': plan['revision_sha256'], 'decision_sha256': plan['decision_sha256'],
+            'targets_sha256': plan['targets_sha256'], 'client_order_id': client,
+            'trade_id': delta['trade_id'], 'target_trade': trade, 'pair': symbol,
+            'action': action, 'side': expected_side, 'reduce_only': reduce_only,
+            'order_type': lot['order_type'], 'limit_price': lot['limit_price'], 'amount': _quantity(quantity),
+            'rate': _quantity(price), 'leverage': _quantity(multiple), 'position_quantity': _quantity(position),
+            'target_quantity': _quantity(target), 'in_flight_quantity': '0',
+            'signal_at': plan['boundary'], 'valid_until': stamp(deadline)}

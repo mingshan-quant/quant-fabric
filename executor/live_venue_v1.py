@@ -29,6 +29,7 @@ ALLOWED={
     '/fapi/v1/openOrders':(FAPI,frozenset()),
     '/fapi/v1/openAlgoOrders':(FAPI,frozenset()),
     '/fapi/v1/symbolConfig':(FAPI,frozenset({'symbol'})),
+    '/fapi/v1/leverageBracket':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/commissionRate':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/order':(FAPI,frozenset({'symbol','orderId','origClientOrderId'})),
     '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
@@ -99,6 +100,10 @@ class BinanceReads:
     def read(self,path,params=None):
         if path not in self._routes:raise ReadError('live_read_endpoint')
         try:
+            if path == '/fapi/v1/leverageBracket':
+                if type(params) is not dict or set(params) != {'symbol'}:
+                    raise ReadError('live_read_parameters')
+                pair(params['symbol'])
             return self._read(path, params)
         except ReadError as error:
             error.endpoint = path

@@ -1312,6 +1312,10 @@ class NativeSupervisor:
                 account_adapter.incident.final_sample_fresh()
             value.pop('live_rule_revision_sha256', None)
             value.pop('live_rule_publication_error', None)
+            value.pop('live_target_order', None)
+            value.pop('live_target_entry', None)
+            if (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                value['live_rule_execution'] = prior['live_rule_execution']
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
                     and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
                 from executor.live_retirement_v1 import retirement_control
@@ -1332,6 +1336,8 @@ class NativeSupervisor:
                                                          'live_retirement_error'))):
                 try:
                     value = account_adapter.published_rule_control(value)
+                    if value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                        value = account_adapter.project_rule_net_order(snapshot, value, prior)
                 except Exception:
                     value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
         except Exception as exc:
@@ -1349,6 +1355,8 @@ class NativeSupervisor:
             value.pop('live_maintenance_reserved_at', None)
             value.pop('live_rule_revision_sha256', None)
             value.pop('live_rule_publication_error', None)
+            value.pop('live_target_order', None)
+            value.pop('live_target_entry', None)
             snapshot = None
             from executor.keyless_test_incident_v1 import FinalSampleExpired
             if not isinstance(exc,FinalSampleExpired):

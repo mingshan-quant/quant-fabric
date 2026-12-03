@@ -417,6 +417,7 @@ class ExactHelperIntegration(unittest.TestCase):
         venue = dict(modes_ok=True, quantities={original: '0.004'}, open_orders=[], observed_at=observed_at)
         control = dict(run_id=run, package_sha256=self.old, observed_at=observed_at,
                        valid_until=stamp(now+timedelta(seconds=15)), reconciliation='PASS',
+                       new_entries_allowed=True,
                        snapshot_sha256=snapshot['snapshot_sha256'],
                        live_venue=dict(source_sha256='f' * 64, observed_at=observed_at,
                                        reconciliation=dict(reconciled=True)))
@@ -447,13 +448,50 @@ class ExactHelperIntegration(unittest.TestCase):
                 worker.account.live_rule_payloads(db)
                 db.execute('CREATE TABLE live_wire_v1 (client_id TEXT PRIMARY KEY, body TEXT, state TEXT)')
             root.venue, root.venue_source_sha256 = venue, 'f' * 64
+            root.reconciled = True
             plan = root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes, target_trade_ids=set())
             self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
+            lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
+                       limit_price='2000', amount='0.003', notional='6', requested_amount='0.003')
+            quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
+                         observed_at=observed_at, valid_until=control['valid_until'])
+            entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003'})
+            with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
+                proposal = root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
+                                                     quote=quote, leverage='1', stoploss='-.2', entry=entry)
+            self.assertEqual(proposal['state'], 'READY')
+            self.assertEqual(proposal['order']['amount'], '0.003')
+            issued = root.project_rule_net_order(snapshot, projection, {'live_target_order': proposal['order'],
+                                                                       'live_target_entry': proposal['entry']})
+            self.assertEqual(issued['live_target_order'], proposal['order'])
+            self.assertEqual(issued['live_target_entry']['position_plan']['live_target_order'], proposal['order'])
+            self.assertEqual(root.project_rule_net_order(snapshot, projection, issued), issued)
+            self.assertNotIn('live_target_order', root.project_rule_net_order(
+                snapshot, dict(projection, live_rule_revision_sha256='1' * 64), issued))
             new_root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
             new_root.venue, new_root.venue_source_sha256 = venue, root.venue_source_sha256
             self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
                                                                target_trade_ids=set()), plan)
+            with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
+                retained = new_root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
+                    quote=dict(quote, source_sha256='9' * 64), leverage='1', stoploss='-.2', entry=entry)
+            self.assertEqual(retained, proposal)
+            client = proposal['order']['client_order_id']
+            guard.control.write_bytes(C._json(issued))
+            with worker.tx() as db:
+                db.execute('INSERT INTO account_native_requests VALUES (?,?,?,?,?)', (client,
+                    json.dumps({'pair': other, 'position_plan': issued['live_target_entry']['position_plan']}),
+                    'REQUESTED', None, 'fixture'))
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, issued, loaded, sizes=sizes,
+                                                               target_trade_ids=set()), plan)
+            with worker.tx() as db:
+                db.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED' WHERE client_id=?", (client,))
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, issued, loaded, sizes=sizes,
+                                   target_trade_ids=set())['pairs'][other]['state'], 'UNKNOWN')
+            with worker.tx() as db:
+                db.execute('DELETE FROM account_native_requests WHERE client_id=?', (client,))
+            guard.control.write_bytes(canonical(projection))
             with worker.tx() as db:
                 db.execute('INSERT INTO live_wire_v1 VALUES (?,?,?)',
                            ('qf-unreturned', json.dumps({'symbol': other}), 'UNKNOWN'))

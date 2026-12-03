@@ -4,7 +4,7 @@ No order client or scheduler. The protected prepare profile selects this policy;
 signed strategy bytes select signals, parameters and pairs. Old run facts keep
 their original policy. A new policy requires the existing explicit migration.
 """
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, localcontext
 import hashlib
 import json
 import math
@@ -338,6 +338,114 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
             return dict(evidence, state='NATIVE_REMAINING_BELOW_MINIMUM',
                         remaining_quantity=fixed(held - amount))
     return dict(evidence, state='READY', amount=fixed(amount), notional=fixed(amount * rate))
+
+
+def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_rate,
+                         liquidation_buffer, maximum_notional):
+    """Bound the original stop after a same-position isolated Binance LIMIT add.
+
+    The caller provides the independently read position, symbol configuration
+    and brackets. The test takes no credit for new collateral and uses the
+    greatest maintenance ratio across all tiers, with no maintenance deduction.
+    """
+    def number(value):
+        # Bound signed decimal fields before exact scaled-surplus arithmetic.
+        try:
+            result = decimal(value)
+        except (ValueError, ArithmeticError) as error:
+            raise ValueError('live_target_add_risk_decimal') from error
+        if not -24 <= result.adjusted() <= 24 or result.as_tuple().exponent < -24:
+            raise ValueError('live_target_add_risk_decimal')
+        return result
+
+    if not all(type(value) is dict for value in (order, position, bracket)):
+        raise ValueError('live_target_add_risk_source')
+    pair = order.get('pair')
+    if (order.get('action') != 'ADD' or order.get('order_type') != 'limit'
+            or order.get('reduce_only') is not False or order.get('side') not in ('buy', 'sell')
+            or type(pair) is not str or re.fullmatch(r'[A-Z0-9]{1,32}/USDT:USDT', pair) is None):
+        raise ValueError('live_target_add_risk_order')
+    symbol = pair.split('/')[0] + 'USDT'
+    if (position.get('symbol') != symbol or position.get('positionSide') != 'BOTH'
+            or position.get('marginAsset') != 'USDT' or bracket.get('symbol') != symbol):
+        raise ValueError('live_target_add_risk_symbol')
+
+    signed_held, entry, wallet, mark = (number(position.get(key)) for key in (
+        'positionAmt', 'entryPrice', 'isolatedWallet', 'markPrice'))
+    side = 1 if order['side'] == 'buy' else -1
+    if (signed_held * side <= 0 or signed_held != number(order.get('position_quantity'))
+            or number(order.get('in_flight_quantity', '0')) != 0 or min(entry, wallet, mark) <= 0):
+        raise ValueError('live_target_add_risk_position')
+    quantity, price = (number(order.get(key)) for key in ('amount', 'limit_price'))
+    leverage, stop, fee, buffer, maximum_notional = map(number, (
+        leverage, stop_price, fee_rate, liquidation_buffer, maximum_notional))
+    if (min(quantity, price, stop, maximum_notional) <= 0 or leverage < 1 or leverage % 1
+            or ('leverage' in order and leverage != number(order['leverage']))
+            or not 0 <= fee < 1 or not 0 <= buffer < 1):
+        raise ValueError('live_target_add_risk_policy')
+    if side * (mark - stop) <= 0 or side * (price - stop) <= 0:
+        raise ValueError('live_target_add_risk_stop_already_crossed')
+
+    rows = bracket.get('brackets')
+    if (number(bracket.get('notionalCoef', 1)) != 1 or type(rows) is not list
+            or not 1 <= len(rows) <= 100):
+        raise ValueError('live_target_add_risk_brackets')
+    tiers = []
+    for row in rows:
+        if type(row) is not dict or type(row.get('bracket')) is not int or row['bracket'] != len(tiers) + 1:
+            raise ValueError('live_target_add_risk_brackets')
+        floor, cap, ratio, deduction, tier_leverage = (number(row.get(key)) for key in (
+            'notionalFloor', 'notionalCap', 'maintMarginRatio', 'cum', 'initialLeverage'))
+        if (floor != (tiers[-1][1] if tiers else 0) or cap <= floor or not 0 < ratio < 1
+                or deduction < 0 or tier_leverage < 1 or tier_leverage % 1):
+            raise ValueError('live_target_add_risk_brackets')
+        tiers.append((floor, cap, ratio, tier_leverage))
+
+    with localcontext() as context:
+        context.prec = 160  # Products and sums of the bounded input decimals are exact.
+        held = abs(signed_held)
+        full_amount = held + quantity
+        old_value = held * entry
+        added_value = quantity * price
+        full_value = old_value + added_value
+        projected_notional = max(full_value, full_amount * max(mark, price))
+        if (projected_notional > maximum_notional or not any(
+                floor <= projected_notional < cap and leverage <= tier_leverage
+                for floor, cap, _, tier_leverage in tiers)):
+            raise ValueError('live_target_add_risk_notional_cap')
+
+        maintenance = max(tier[2] for tier in tiers)
+        if side == -1 and (1 + buffer) * fee >= 1 - buffer * maintenance:
+            raise ValueError('live_target_add_risk_fee_bound')
+        entry_fee = added_value * fee
+        # The SDK uses abs(liquidation - blended entry) as its buffer distance.
+        # Test both linear branches. Each surplus is affine in fill quantity;
+        # a better LIMIT fill helps even after accounting for its changed fee.
+        base_surpluses, full_surpluses = [], []
+        for shift in (buffer, -buffer):
+            scale = 1 - shift
+            base = scale * wallet + (side - maintenance) * held * stop - (side - shift * maintenance) * old_value
+            full = (scale * (wallet - entry_fee) + (side - maintenance) * full_amount * stop
+                    - (side - shift * maintenance) * full_value)
+            if max(held * stop - shift * old_value, full_amount * stop - shift * full_value) >= scale * tiers[-1][1]:
+                raise ValueError('live_target_add_risk_stop_headroom')
+            base_surpluses.append(base)
+            full_surpluses.append(full)
+        base, full = min(base_surpluses), min(full_surpluses)
+        if base <= 0 or full <= 0 or wallet <= entry_fee:
+            raise ValueError('live_target_add_risk_stop_headroom')
+
+        def fixed(value):
+            return format(value.normalize(), 'f') if value else '0'
+
+        return {'state': 'READY', 'pair': pair, 'side': order['side'], 'leverage': fixed(leverage),
+                'position_quantity': fixed(signed_held), 'amount': fixed(quantity), 'limit_price': fixed(price),
+                'entry_price': fixed(entry), 'mark_price': fixed(mark), 'isolated_wallet': fixed(wallet),
+                'stop_price': fixed(stop), 'liquidation_buffer': fixed(buffer), 'fee_rate': fixed(fee),
+                'entry_fee_at_limit': fixed(entry_fee), 'credited_collateral': '0',
+                'maintenance_rate_upper_bound': fixed(maintenance), 'maintenance_deduction': '0',
+                'current_scaled_stop_surplus': fixed(base), 'full_scaled_stop_surplus': fixed(full),
+                'projected_notional': fixed(projected_notional), 'maximum_notional': fixed(maximum_notional)}
 
 
 def _nr_peer_input(row, strategy, binding, pair, opened):

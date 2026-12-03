@@ -21,6 +21,14 @@ def need(ok,why):
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
 
+def _live_target_order(body):
+    position = body.get('position_plan')
+    if type(position) is dict and 'live_target_order' in position:
+        target = position['live_target_order']
+        need(type(target) is dict, 'account_live_target_order_invalid')
+        return target
+    return None
+
 
 def _without_signal_context(body):
     value = dict(body)
@@ -224,6 +232,11 @@ class WorkerPermit:
     def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
+        if _live_target_order({'position_plan': position_plan}) is not None:
+            need(self.environment == 'LIVE' and is_dynamic(self.cfg)
+                 and self.cfg.get('entry_mode') == 'STRATEGY'
+                 and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
+                 'account_live_target_writer_required')
         utc(slot)
         result={'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
             'signal_at':slot,'run_id':self.binding['run_id'],'package_sha256':self.binding['package_sha256'],
@@ -266,6 +279,75 @@ class WorkerPermit:
             if len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
                 result = _without_signal_context(result)
         return result
+
+    def _check_live_target_control(self,body,target,control,*,now):
+        """Check the original offer, separate from the permission to consume it."""
+        from executor.execution_environment import entry_deadline, order_id_valid
+
+        try:
+            need(self.environment == 'LIVE' and is_dynamic(self.cfg)
+                 and self.cfg.get('entry_mode') == 'STRATEGY'
+                 and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
+                 'account_live_target_writer_required')
+            check_entry_control(self.binding,control,now=now)
+            need(control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                 and control.get('reconciliation') == 'PASS' and control.get('new_entries_allowed') is True
+                 and not any(control.get(key) for key in ('live_retirement','live_retirement_hold',
+                                                         'live_retirement_error','live_maintenance_sha256')),
+                 'account_current_entry_control_closed')
+            need(encoded(target) == encoded(control.get('live_target_order'))
+                 and body['run_id'] == target['run_id'] == self.binding['run_id']
+                 and body['package_sha256'] == target['writer_package_sha256'] == self.binding['package_sha256']
+                 and target['revision_sha256'] == control.get('live_rule_revision_sha256')
+                 and all(type(target[key]) is str and re.fullmatch(r'[0-9a-f]{64}',target[key])
+                         for key in ('revision_sha256','decision_sha256'))
+                 and body['client_order_id'] == target['client_order_id'] and body['pair'] == target['pair']
+                 and body['signal_at'] == target['signal_at'],
+                 'account_live_target_offer_changed')
+            signal = utc(body['signal_at'])
+            need(signal <= now < min(utc(target['valid_until']), entry_deadline(self.binding),
+                                     signal+timedelta(seconds=self.cfg['signal_ttl_seconds'])),
+                 'account_live_target_offer_expired')
+
+            action, side, ordertype = (target[k] for k in ('action','side','order_type'))
+            amount, rate, leverage = (dec(target[k]) for k in ('amount','rate','leverage'))
+            held, desired = (dec(target[k]) for k in ('position_quantity','target_quantity'))
+            signed = amount if side == 'buy' else -amount
+            order = body['order_plan']
+            need(action in ('OPEN','ADD') and side in ('buy','sell') and ordertype in ('market','limit')
+                 and target['reduce_only'] is False and not dec(target['in_flight_quantity'])
+                 and amount > 0 and rate > 0 and leverage >= 1
+                 and (desired-held)*signed > 0 and abs(signed) <= abs(desired-held)
+                 and ((ordertype == 'market' and target['limit_price'] is None)
+                      or (ordertype == 'limit' and dec(target['limit_price']) == rate))
+                 and order['ordertype'] == ordertype and dec(order['amount']) == amount and dec(order['price']) == rate
+                 and dec(body['leverage']) == leverage
+                 and body['position_plan']['side'] == ('long' if side == 'buy' else 'short'),
+                 'account_live_target_order_invalid')
+            original = target['target_trade']
+            if action == 'OPEN':
+                need(not held and target['trade_id'] is None and original is None,
+                     'account_live_target_original_trade_changed')
+            else:
+                need(held*signed > 0 and type(original) is dict
+                     and type(target['trade_id']) is int and type(original['id']) is int
+                     and original['id'] == target['trade_id'] > 0 and original['pair'] == body['pair']
+                     and original['is_short'] is (side == 'sell') and dec(original['leverage']) == leverage
+                     and order_id_valid(original['entry_order_id'], 'LIVE'),
+                     'account_live_target_original_trade_changed')
+        except Blocked:
+            raise
+        except (ArithmeticError, AttributeError, KeyError, TypeError, ValueError) as error:
+            raise Blocked('account_live_target_order_invalid') from error
+
+    def _check_live_target_cursor(self,c,target):
+        try:
+            cursor = c.execute('SELECT revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
+                               (self.binding['run_id'],)).fetchone()
+        except sqlite3.OperationalError as error:
+            raise Blocked('account_live_target_rule_cursor_changed') from error
+        need(cursor == (target['revision_sha256'],),'account_live_target_rule_cursor_changed')
+
     def _permit(self,body,*,retain_original=False):
         if retain_original:
             raw=read_fixed_bytes(self.permit,self.owner)
@@ -284,7 +366,8 @@ class WorkerPermit:
             need(now<utc(self.binding['expires_at']),'account_original_writer_expired')
         source_bound=self.environment=='TEST' and 'entry_source' in body
         commission_bound=self.binding.get('execution_commission_read') is not None or 'commission_quote' in body
-        if source_bound or commission_bound:
+        target = _live_target_order(body)
+        if source_bound or commission_bound or target is not None:
             # Permits persist the decision made by Root. At consumption time the
             # projected source must still be selected, even before A expires.
             control=read_fixed(self.guard.control,self.owner,50_000)
@@ -292,6 +375,8 @@ class WorkerPermit:
             check_entry_control(self.binding,control,now=now)
             need(control.get('reconciliation')=='PASS' and control.get('new_entries_allowed')is True,
                  'account_current_entry_control_closed')
+        if target is not None:
+            self._check_live_target_control(body,target,control,now=now)
         if source_bound:
             source=body['entry_source']
             account=control.get('account_gate')
@@ -329,7 +414,20 @@ class WorkerPermit:
             current, original = _without_signal_context(body), _without_signal_context(row['body'])
             need(all(original[k]==current[k] for k in current if k not in ('notional','fee_rate','order_plan')),
                  'account_frozen_intent_changed')
+            if _live_target_order(row['body']) is not None:
+                need(all(original.get(k)==current.get(k) for k in ('notional','fee_rate','order_plan')),
+                     'account_frozen_intent_changed')
             body=row['body']
+        target = _live_target_order(body)
+        if target is not None:
+            if row is not None and row['phase'] != 'REQUESTED':
+                raise Blocked('account_dispatch_already_consumed_no_retry')
+            try:
+                control = read_fixed(self.guard.control,self.owner,50_000)
+            except FileNotFoundError:
+                return False
+            self._check_live_target_control(body,target,control,now=utc(self.clock()))
+            self._check_live_target_cursor(c,target)
         if row is None:
             need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
             original=encoded(body)
@@ -380,13 +478,32 @@ class WorkerPermit:
             original=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(client_id,)).fetchone()
             need(original in (None,('NO_CREATE',None)),'account_original_no_create_required')
             return self.abort(c,client_id,'ORIGINAL_DAILY_NO_CREATE_PROOF')
-    def before_create(self,client_id,kwargs):
-        if kwargs.get('reduceOnly') is True:return
+    def before_create(self,client_id,kwargs,*,target_trade=None):
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             row=self.row(c,client_id)
+            target = None if row is None else _live_target_order(row['body'])
+            if kwargs.get('reduceOnly') is True and target is None and target_trade is None:return
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
             position=row['body'].get('position_plan')
+            if target is None:
+                need(target_trade is None and kwargs.get('initial_order') is not False,
+                     'account_final_native_order_bound')
+            else:
+                self._check_live_target_cursor(c,target)
+                opening = target['action'] == 'OPEN'
+                need(kwargs.get('initial_order') is opening and kwargs.get('reduceOnly') is False
+                     and kwargs.get('side') == target['side'] and kwargs.get('ordertype') == target['order_type']
+                     and dec(kwargs['amount']) == dec(target['amount']) and dec(kwargs['rate']) == dec(target['rate'])
+                     and dec(kwargs['leverage']) == dec(target['leverage']), 'account_live_target_final_order_changed')
+                if opening:
+                    need(target_trade is None, 'account_live_target_original_trade_changed')
+                else:
+                    need(type(target_trade) is dict and 'position_quantity' in target_trade
+                         and encoded({k:v for k,v in target_trade.items() if k != 'position_quantity'})
+                         == encoded(target['target_trade'])
+                         and dec(target_trade['position_quantity']) == dec(target['position_quantity']),
+                         'account_live_target_original_trade_changed')
             if self.retain_paper_permit:
                 side={'long':'buy','short':'sell'}.get(position.get('side')) if type(position) is dict else None
                 need(side is not None and kwargs.get('side')==side,'account_paper_order_direction_binding')
@@ -394,8 +511,8 @@ class WorkerPermit:
                 need(kwargs.get('side') in (('buy','sell') if self.environment=='LIVE' else ('buy',)),
                      'account_final_native_order_bound')
             need(kwargs.get('pair')==row['body']['pair']
-                 and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
-                 and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
+                 and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional']),
+                 'account_final_native_order_bound')
             plan=row['body'].get('order_plan')
             if plan is not None:
                 need(kwargs['ordertype']==plan['ordertype'] and dec(kwargs['amount'])==dec(plan['amount'])

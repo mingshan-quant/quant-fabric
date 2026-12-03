@@ -369,6 +369,87 @@ def reduce_published_target(bot, guard, ordinary, rule_inputs):
             return {'state': 'TARGET_REDUCTION_AWAIT_ORIGINAL_RECONCILIATION', 'reason': type(error).__name__}
 
 
+def target_add_trade(guard, plan):
+    from executor.live_orders_v1 import target_trade_identity
+
+    context = guard.context.get() or {}
+    trade = context.get('trade')
+    if plan is None or plan.get('action') != 'ADD' or trade is None:
+        return None
+    identity = target_trade_identity(trade)
+    held = -Decimal(str(trade.amount)) if trade.is_short else Decimal(str(trade.amount))
+    if identity == plan['target_trade'] and held == Decimal(plan['position_quantity']):
+        return dict(identity, position_quantity=str(held))
+    return None
+
+
+def enter_published_target(bot, guard, ordinary, rule_inputs):
+    """Use the original request and SDK for one explicitly offered net entry."""
+    from freqtrade.persistence import Trade
+    from executor.live_orders_v1 import target_trade_identity
+
+    approved = (rule_inputs or {}).get('decision') or {}
+    if approved.get('state') != 'SIGNALS_EVALUATED':
+        return None
+    with bot._exit_lock:
+        try:
+            ordinary.lease.verify()
+            control = read_fixed(guard.control, ordinary.account.owner, 50_000)
+            plan = control.get('live_target_order') or {}
+            if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or plan.get('action') not in ('OPEN', 'ADD'):
+                return None
+            now = datetime.now(timezone.utc)
+            check_entry_control(bot._qf_binding, control, now=now)
+            if (control['reconciliation'] != 'PASS' or not control['new_entries_allowed']
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
+                    or plan['revision_sha256'] != control.get('live_rule_revision_sha256')
+                    or plan['revision_sha256'] != rule_inputs['revision_sha256']
+                    or plan['decision_sha256'] != approved['decision_sha256']
+                    or plan['signal_at'] != approved['boundary']
+                    or not utc(plan['signal_at']) <= now < utc(plan['valid_until'])):
+                return {'state': 'TARGET_ENTRY_NOT_CURRENT'}
+            local = [trade for trade in Trade.get_open_trades() if trade.pair == plan['pair']]
+            trade = None
+            if plan['action'] == 'ADD':
+                if (len(local) != 1 or target_trade_identity(local[0]) != plan['target_trade']
+                        or local[0].has_open_orders or not bot._qf_live_wire.owns_target_trade(local[0])):
+                    return {'state': 'TARGET_ENTRY_ORIGINAL_TRADE_UNAVAILABLE'}
+                trade = local[0]
+            elif local:
+                return {'state': 'TARGET_ENTRY_ORIGINAL_TRADE_UNAVAILABLE'}
+            entry = control['live_target_entry']
+            position_plan = entry['position_plan']
+            if position_plan['live_target_order'] != plan:
+                return {'state': 'TARGET_ENTRY_POSITION_PLAN_CHANGED'}
+            order_plan = entry['order_plan']
+            client = plan['client_order_id']
+            with bot._qf_live_wire.tx() as connection:
+                if bot._qf_live_wire.row(connection, client) is not None:
+                    return {'state': 'TARGET_ENTRY_ORIGINAL_WIRE_EXISTS'}
+            direction = 'long' if plan['side'] == 'buy' else 'short'
+            armed, reason, stored_client = ordinary.begin_entry(plan['pair'], plan['signal_at'], direction,
+                notional=order_plan['notional'], fee_rate=order_plan['fee_rate'], order_plan=order_plan,
+                position_plan=position_plan, commission_quote=entry.get('commission_quote'))
+            if not armed:
+                return {'state': 'TARGET_ENTRY_WAIT_ORIGINAL_PERMIT', 'reason': reason, 'client_order_id': client}
+            need(stored_client == client, 'live_target_original_client_changed')
+            context = {'kind': 'ENTRY', 'pair': plan['pair'], 'signal_at': plan['signal_at'],
+                       'trade': trade, 'client_id': client, 'order_plan': order_plan,
+                       'position_plan': position_plan, 'live_target_order': plan}
+            token = guard.context.set(context)
+            try:
+                accepted = execute_target_order(bot, plan, trade)
+                return {'state': 'TARGET_ENTRY_NATIVE_RETURNED', 'accepted': accepted is True,
+                        'client_order_id': client}
+            finally:
+                try:
+                    ordinary.finish_entry(client)
+                finally:
+                    guard.context.reset(token)
+        except Exception as error:
+            return {'state': 'TARGET_ENTRY_AWAIT_ORIGINAL_RECONCILIATION', 'reason': type(error).__name__}
+
+
 class OrdinaryAccount:
     def __init__(self,binding,guard,worker_lock,*,control_owner=0,clock=None):
         self.binding,self.guard=dict(binding),guard;self.clock=clock or (lambda:datetime.now(timezone.utc))
@@ -401,6 +482,11 @@ class OrdinaryAccount:
     def entry_identity(self,pair,signal_at,direction):
         key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()).hexdigest()
         return key,'qf-'+key[:28]
+    def net_only(self):
+        try:
+            return read_fixed(self.guard.control,self.account.owner,50_000).get('live_rule_execution')=='SIGNED_NET_TARGET_V1'
+        except (OSError,ValueError):
+            return True
     def frozen_request(self,pair,signal_at,direction):
         self.lease.verify();self.expire_precreate()
         _,client=self.entry_identity(pair,signal_at,direction)
@@ -415,7 +501,11 @@ class OrdinaryAccount:
         if not allowed:return False,reason,None
         try:entry_source=self._incident_request_filter(pair,signal_at)
         except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
-        key,client=self.entry_identity(pair,signal_at,direction)
+        target=position_plan.get('live_target_order') if isinstance(position_plan,dict) else None
+        if target is not None:
+            client=target['client_order_id']
+            key=h(['LIVE_NET_TARGET',self.binding['run_id'],client,signal_at,pair,direction])
+        else:key,client=self.entry_identity(pair,signal_at,direction)
         with self.tx() as c:
             row=self.account.row(c,client)
             if row and row['phase']!='REQUESTED':return False,'original_signal_already_attempted_or_closed',client
@@ -483,7 +573,9 @@ class OrdinaryAccount:
         self.lease.verify()
         signal=self.guard.context.get()
         need(signal and signal.get('kind')=='ENTRY' and signal.get('client_id'),'ordinary_original_entry_context_required')
-        self.account.before_create(signal['client_id'],kwargs)
+        target=signal.get('live_target_order')
+        if target is None:self.account.before_create(signal['client_id'],kwargs)
+        else:self.account.before_create(signal['client_id'],kwargs,target_trade=target_add_trade(self.guard,target))
         return signal['client_id']
     def returned(self,client,result):self.account.returned(client,result)
     def unknown(self,client):self.account.unknown(client)

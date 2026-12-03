@@ -399,6 +399,7 @@ class SharedBootstrap(unittest.TestCase):
             ordinary_entry_allowed=lambda:False)
         ordinary = NS(account=account, expire_precreate=lambda: None,
                       tx=lambda: nullcontext(None),
+                      net_only=lambda:False,
                       begin_entry=lambda *a: self.fail('daily entry must retain its existing account permit'))
         with patch.dict(sys.modules, modules), patch.object(boot, 'verify_engine_runtime', return_value={}), \
              patch.object(boot, 'atomic'), patch.object(boot, 'analysis_cursor', return_value={}), \

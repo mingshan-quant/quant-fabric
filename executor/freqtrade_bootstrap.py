@@ -369,7 +369,10 @@ class EntryGuard:
                     return False,'owner_live_switch_OFF'
             except(OSError,ValueError,KeyError):return False,'owner_live_switch_unknown'
         if kwargs.get("initial_order") is False:
-            return False, "position_addition_not_enabled"
+            from executor.account_native_ordinary import target_add_trade
+            context = self.context.get() or {}
+            if self.binding.get('mode') != 'LIVE' or not target_add_trade(self, context.get('live_target_order')):
+                return False, "position_addition_not_enabled"
         allowed, reason = self.allow(now=now)
         if not allowed:
             return False, reason
@@ -1312,7 +1315,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                         and callable(getattr(getattr(ordinary, 'account', None), 'iter_live_rule_payloads', None)))
     rule_evaluator = None
     if live_rule_reader:
-        from executor.account_native_ordinary import LiveRuleEvaluator, reduce_published_target
+        from executor.account_native_ordinary import LiveRuleEvaluator, enter_published_target, reduce_published_target
         rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
@@ -1559,6 +1562,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 rule_inputs = observe_live_rule_inputs(ordinary, bot, rule_evaluator)
                 if recovered:
                     target_receipt = reduce_published_target(bot, guard, ordinary, rule_inputs)
+                    if target_receipt is None:
+                        target_receipt = enter_published_target(bot, guard, ordinary, rule_inputs)
             return result
         finally:
             pending_observations.reset(observation_token)
@@ -1575,6 +1580,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
 
     def enter(bot, pair, stake_amount, price=None, **kw):
+        context = guard.context.get() or {}
+        if context.get('kind') == 'ENTRY' and context.get('live_target_order') is not None:
+            return original_entry(bot, pair, stake_amount, price, **kw)
+        if live_rule_reader and ordinary.net_only():
+            return False
         daily_request = daily.journal.context.get() if daily is not None else None
         if daily_request is None and ordinary is not None and daily is not None and not daily.ordinary_entry_allowed():
             return False
@@ -1802,12 +1812,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             proposed = Decimal(str(kw["amount"])) * Decimal(str(kw["rate"]))
             margin = sum((Decimal(str(t.stake_amount)) for t in opened), Decimal(0))
             same = sum((Decimal(str(t.amount)) * Decimal(str(t.open_rate)) for t in opened if t.pair == kw["pair"]), Decimal(0))
-            if (not is_dynamic(binding) and margin + proposed / Decimal(str(kw["leverage"])) > 500) or same > 0:
+            authorized_add = (target_order is not None and target_order['action'] == 'ADD'
+                              and [trade for trade in opened if trade.pair == kw['pair']] == [context['trade']])
+            if (not is_dynamic(binding) and margin + proposed / Decimal(str(kw["leverage"])) > 500) or (same > 0 and not authorized_add):
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
             scope = binding.get('account_gate_scope', {})
-            if 'entry_sizing' in scope and scope['entry_sizing'] == position_policy.MINIMUM_ENTRY_SIZING:
+            if target_order is None and scope.get('entry_sizing') == position_policy.MINIMUM_ENTRY_SIZING:
                 owner = botref[0]
                 if owner is None or owner.exchange is not exchange:
                     raise DependencyException('qf_minimum_original_bot_required')

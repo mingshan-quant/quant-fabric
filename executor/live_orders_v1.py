@@ -102,6 +102,8 @@ class WireJournal:
             now = datetime.now(timezone.utc)
             owner = self.control_path.parent.stat().st_uid
             control = read_fixed(self.control_path, owner, 50_000)
+            if control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                return False
             plan = control.get('live_retirement')
             if type(plan) is dict and utc(plan['execute_at']) <= now:
                 return False
@@ -131,7 +133,8 @@ class WireJournal:
             control = read_fixed(self.control_path, owner, 50_000)
             now = datetime.now(timezone.utc)
             check_entry_control(self.binding, control, now=now)
-            if any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error')):
+            if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))):
                 return False
             holding = Decimal(plan['position_quantity'])
             target = Decimal(plan['target_quantity'])

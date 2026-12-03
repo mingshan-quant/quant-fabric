@@ -116,7 +116,7 @@ class Wire(unittest.TestCase):
                     signal_at=then, valid_until=end)
         control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                        observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
-                       live_rule_revision_sha256=pin, live_target_order=plan)
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=pin, live_target_order=plan)
         atomic(self.j.control_path, control)
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
                source_commit=binding['account_gate_scope']['source_commit']))
@@ -194,10 +194,11 @@ class Wire(unittest.TestCase):
                     signal_at=then, valid_until=end)
         control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                        observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
-                       live_rule_revision_sha256=pin, live_target_order=plan)
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=pin, live_target_order=plan)
         atomic(self.j.control_path, control)
         atomic(switch, dict(enabled=True, run_id=binding['run_id'],
                             source_commit=binding['account_gate_scope']['source_commit']))
+        self.assertFalse(self.j.entry_allowed())
         with self.j.tx() as connection:
             connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
             connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
@@ -231,7 +232,7 @@ class Wire(unittest.TestCase):
                           expires_at=end, order_type='market')
         control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
-               live_rule_revision_sha256=target['revision_sha256'], live_target_order=target)
+               live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=target['revision_sha256'], live_target_order=target)
         atomic(self.j.control_path, control)
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
                package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
@@ -913,7 +914,8 @@ class OfficialOrmRecovery(unittest.TestCase):
         self.j.control_path = self.root / 'entry_gate.json'
         control = dict(run_id=run, package_sha256=self.j.binding['package_sha256'],
                        observed_at=note['signal_at'], valid_until=note['valid_until'],
-                       reconciliation='PASS', new_entries_allowed=True, live_rule_revision_sha256=pin)
+                       reconciliation='PASS', new_entries_allowed=True, live_rule_revision_sha256=pin,
+                       live_rule_execution='SIGNED_NET_TARGET_V1')
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=run, source_commit='b' * 40))
         atomic(self.j.control_path, dict(control, live_target_order=note))
         with self.j.tx() as db:
