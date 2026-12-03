@@ -910,6 +910,77 @@ class ExactHelperIntegration(unittest.TestCase):
 
 
     @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
+    def test_signed_net_replenishes_a_custodied_package_with_a_holding_and_never_rotates(self):
+        from executor.account_native_client import atomic, WorkerPermit
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+
+        C.Consumer(self.intake,self.home/'14_ledgers/research_consumer_v1')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+        (self.consumer.directory/'single_bot.lock').touch(mode=0o600)
+        root = LiveAccountRoot(self.consumer,self.oldrec,worker_uid=os.geteuid())
+        controller = live_ctl.Controller(self.home)
+        run = self.oldrec['run_id']
+        now = datetime.now(timezone.utc)
+        stamp = lambda at:at.isoformat().replace('+00:00','Z')
+        base = root.base
+        base.joinpath('control').mkdir()
+        gate = base/'control/entry_gate.json'
+        atomic(controller.switch,dict(schema_version=1,phase='ON',enabled=True,manage_existing=True,
+               run_id=run,package_sha256=self.old,source_commit=self.commit))
+        initial = root.stage_rule_revision([self.old],expected_previous=None)
+        control = root.publish_rule_inputs(dict(run_id=run,package_sha256=self.old,reconciliation='PASS',
+            observed_at=stamp(now),valid_until=stamp(now+timedelta(seconds=15)),
+            live_rule_execution='SIGNED_NET_TARGET_V1'),initial)
+        atomic(gate,control)
+        atomic(gate.with_name('live_rule_net_activation.json'),dict(schema_version=1,run_id=run,
+               package_sha256=self.old,source_commit=self.commit))
+        atomic(base/'state/loaded_runtime.json',dict(live_rule_input_reader_v1=True,
+               live_rule_native_validation_v1=True,live_target_native_permit_v1=True))
+        guard = EntryGuard(self.oldrec,gate,base/'state')
+        worker = WorkerPermit(self.oldrec,guard,control_owner=os.geteuid())
+        held = dict(control=control,native_snapshot=dict(trades=[{'is_open':True}],orders=[]))
+        supervisor = N.NativeSupervisor(self.consumer,self.native_limits)
+        with (patch.object(N,'ROOT',self.home),patch.object(supervisor,'check_loaded_process') as checked,
+              patch.object(T,'_live_profiles',return_value=(self.release/'live-profile.json',None,None)),
+              patch.object(T,'_market_possible'),
+              patch.object(T,'command',side_effect=AssertionError('must keep the original writer')),
+              patch.object(LiveAccountRoot,'enabled',return_value=True)):
+            self.consumer.prepare(self.digest,native_profile=self.release/'live-profile.json',execution_mode='LIVE')
+            pending = dict(control,live_target_order={'valid_until':control['valid_until']})
+            atomic(gate,pending)
+            self.assertIsNone(root.replenish_rule_inputs(pending,[self.digest]))
+            atomic(gate,control)
+            with (patch.object(root,'_publish_rule_inputs',side_effect=OSError('fixture publication interrupted')),
+                  self.assertRaisesRegex(OSError,'publication interrupted')):
+                root.replenish_rule_inputs(control,[self.digest])
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_revisions').fetchone(),(1,))
+            self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
+            checked.assert_called_once()
+            self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',))
+                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.digest,)).fetchone(),('PREPARED',))
+                self.assertEqual(db.execute('SELECT revision FROM live_rule_publications ORDER BY revision').fetchall(),[(1,),(2,)])
+                self.assertEqual(db.execute('SELECT count(*) FROM order_events').fetchone(),(0,))
+            self.assertEqual(json.loads(gate.read_bytes()),control)
+            current = root.published_rule_control(control)
+            atomic(gate,current)
+            with closing(sqlite3.connect(guard.db)) as db, db:
+                db.execute('BEGIN IMMEDIATE')
+                revision, sources = worker.live_rule_inputs(db)
+            self.assertEqual(revision['revision'],2)
+            self.assertEqual({source['package_sha256'] for source in sources},{self.old,self.digest})
+            removed = root.stage_rule_revision([self.old],expected_previous=current['live_rule_revision_sha256'])
+            current = root.publish_rule_inputs(current,removed)
+            atomic(gate,current)
+            self.assertIsNone(root.replenish_rule_inputs(current,[self.digest]))
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_publications').fetchone(),(3,))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
     def test_protected_rule_publisher_requires_verified_reader_and_keeps_same_writer(self):
         from executor.live_account_v1 import LiveAccountRoot
 

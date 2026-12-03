@@ -280,8 +280,6 @@ class LiveAccountRoot(NativeAccountRoot):
         Rule data can advance without replacing the running writer or any of its
         pending orders. Promotion to a Worker control is a separate operation.
         """
-        from executor.live_net_targets import validation_weights
-
         if (type(package_digests) not in (list, tuple)
                 or any(type(item) is not str or not re.fullmatch(r'[0-9a-f]{64}', item)
                        for item in package_digests)
@@ -289,57 +287,122 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_package_set')
         writer = self.consumer._authoritative(self.record)
         with self.gate.tx() as connection:
-            row = connection.execute('SELECT status,record FROM runs WHERE digest=?',
-                                     (writer['package_sha256'],)).fetchone()
-            if row is None or row[0] != 'RUNNING' or json.loads(row[1]) != writer:
-                raise ContractError('live_rule_original_writer_changed')
-            ordinary_slot(self.consumer, writer, connection)
-            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_revisions (
-                scope TEXT NOT NULL, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL,
-                body TEXT NOT NULL, PRIMARY KEY(scope,revision))''')
-            prior = connection.execute('''SELECT revision,revision_sha256,body FROM live_rule_revisions
-                WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
-            previous = json.loads(prior[2]) if prior else None
-            if prior and (type(previous) is not dict or prior[0] != previous.get('revision')
-                          or prior[2] != encoded(previous) or prior[1] != digest(previous)):
-                raise ContractError('live_rule_revision_binding_changed')
-            now = self.clock()
-            carried = self._expired_rule_members(connection,writer,now)
-            members = [self._rule_member(connection,item,writer,now)
-                       for item in sorted(set(package_digests)-carried.keys())]
-            members.extend(carried.values())
-            members.sort(key=lambda item:item[0]['package_sha256'])
-            sources = [source for source, _ in members]
-            now = self.clock()
-            if any(now >= utc(source['expires_at']) and source.get('exit_only_carry') is not True
-                   for source in sources):
-                raise ContractError('live_rule_member_expired')
-            payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
-                       'writer_package_sha256': writer['package_sha256'], 'rules': sources,
-                       'validation_weights': {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
-                                              'shares': validation_weights(sources)}}
-            if prior:
-                if all(previous.get(key) == value for key, value in payload.items()):
-                    self._stage_rule_sources(members)
-                    self._stage_rule_input_file('rule-revisions', prior[1] + '.json', prior[2].encode(), LIVE_SOURCE_BYTES)
-                    return {'revision_sha256': prior[1], **previous}
-            prior_pin = prior[1] if prior else None
-            if expected_previous != prior_pin:
-                raise ContractError('live_rule_previous_revision_changed')
-            if prior and now < utc(previous['staged_at']):
-                raise ContractError('live_rule_revision_clock_regressed')
-            body = dict(payload, revision=prior[0] + 1 if prior else 1,
-                        previous_revision_sha256=prior_pin, staged_at=stamp(now))
-            text = encoded(body)
-            raw = text.encode()
-            if len(raw) > LIVE_SOURCE_BYTES:
-                raise ContractError('live_rule_revision_capacity')
-            pin = sha256(raw)
-            self._stage_rule_sources(members)
-            self._stage_rule_input_file('rule-revisions', pin + '.json', raw, LIVE_SOURCE_BYTES)
-            connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
-                               (self.gate.scope, body['revision'], pin, text))
-            return {'revision_sha256': pin, **body}
+            return self._stage_rule_revision(connection,writer,package_digests,expected_previous)
+
+    def _stage_rule_revision(self, connection, writer, package_digests, expected_previous):
+        from executor.live_net_targets import validation_weights
+
+        row = connection.execute('SELECT status,record FROM runs WHERE digest=?',
+                                 (writer['package_sha256'],)).fetchone()
+        if row is None or row[0] != 'RUNNING' or json.loads(row[1]) != writer:
+            raise ContractError('live_rule_original_writer_changed')
+        ordinary_slot(self.consumer, writer, connection)
+        connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_revisions (
+            scope TEXT NOT NULL, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL,
+            body TEXT NOT NULL, PRIMARY KEY(scope,revision))''')
+        prior = connection.execute('''SELECT revision,revision_sha256,body FROM live_rule_revisions
+            WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
+        previous = json.loads(prior[2]) if prior else None
+        if prior and (type(previous) is not dict or prior[0] != previous.get('revision')
+                      or prior[2] != encoded(previous) or prior[1] != digest(previous)):
+            raise ContractError('live_rule_revision_binding_changed')
+        now = self.clock()
+        carried = self._expired_rule_members(connection,writer,now)
+        members = [self._rule_member(connection,item,writer,now)
+                   for item in sorted(set(package_digests)-carried.keys())]
+        members.extend(carried.values())
+        members.sort(key=lambda item:item[0]['package_sha256'])
+        sources = [source for source, _ in members]
+        now = self.clock()
+        if any(now >= utc(source['expires_at']) and source.get('exit_only_carry') is not True
+               for source in sources):
+            raise ContractError('live_rule_member_expired')
+        payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
+                   'writer_package_sha256': writer['package_sha256'], 'rules': sources,
+                   'validation_weights': {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
+                                          'shares': validation_weights(sources)}}
+        if prior:
+            if all(previous.get(key) == value for key, value in payload.items()):
+                self._stage_rule_sources(members)
+                self._stage_rule_input_file('rule-revisions', prior[1] + '.json', prior[2].encode(), LIVE_SOURCE_BYTES)
+                return {'revision_sha256': prior[1], **previous}
+        prior_pin = prior[1] if prior else None
+        if expected_previous != prior_pin:
+            raise ContractError('live_rule_previous_revision_changed')
+        if prior and now < utc(previous['staged_at']):
+            raise ContractError('live_rule_revision_clock_regressed')
+        body = dict(payload, revision=prior[0] + 1 if prior else 1,
+                    previous_revision_sha256=prior_pin, staged_at=stamp(now))
+        text = encoded(body)
+        raw = text.encode()
+        if len(raw) > LIVE_SOURCE_BYTES:
+            raise ContractError('live_rule_revision_capacity')
+        pin = sha256(raw)
+        self._stage_rule_sources(members)
+        self._stage_rule_input_file('rule-revisions', pin + '.json', raw, LIVE_SOURCE_BYTES)
+        connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
+                           (self.gate.scope, body['revision'], pin, text))
+        return {'revision_sha256': pin, **body}
+
+    def previously_published_rules(self):
+        with self.consumer.connect() as connection:
+            if not connection.execute("SELECT 1 FROM sqlite_schema WHERE name='live_rule_publications'").fetchone():
+                return set()
+            return self._previously_published_rules(connection)
+
+    def _previously_published_rules(self, connection):
+        rows = connection.execute("""SELECT DISTINCT json_extract(member.value,'$.package_sha256')
+            FROM live_rule_publications p JOIN live_rule_revisions r USING(scope,revision,revision_sha256)
+            JOIN json_each(r.body,'$.rules') AS member WHERE p.scope=? AND p.run_id=?""",
+            (self.gate.scope,self.record['run_id']))
+        return {row[0] for row in rows}
+
+    def replenish_rule_inputs(self, control, packages):
+        """Append independently admitted rules and publish in the same transaction."""
+        from executor.account_native_client import check_entry_control, net_activation_enabled
+
+        writer = self.consumer._authoritative(self.record)
+        gate = self.base/'control/entry_gate.json'
+        now = self.clock()
+        check_entry_control(writer,control,now=now)
+        offer = control.get('live_target_order')
+        if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'
+                or control['reconciliation'] != 'PASS' or control.get('capacity_blocker')
+                or any(control.get(key) for key in ('live_retirement','live_retirement_hold','live_retirement_error'))
+                or (offer is not None and now < utc(offer['valid_until']))
+                or not net_activation_enabled(gate,self.owner,writer) or not self.enabled()):
+            return None
+        with self.gate.tx() as connection:
+            prior = connection.execute('''SELECT p.revision_sha256,r.body FROM live_rule_publications p
+                JOIN live_rule_revisions r USING(scope,revision,revision_sha256)
+                WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',
+                (self.gate.scope,writer['run_id'])).fetchone()
+            latest = connection.execute('''SELECT revision_sha256 FROM live_rule_revisions
+                WHERE scope=? ORDER BY revision DESC LIMIT 1''',(self.gate.scope,)).fetchone()
+            if not prior or (prior[0],) != latest or prior[0] != control.get('live_rule_revision_sha256'):
+                return None
+            original = json.loads(prior[1])
+            if (prior != (digest(original),encoded(original)) or original['writer_run_id'] != writer['run_id']
+                    or original['writer_package_sha256'] != writer['package_sha256']):
+                raise ContractError('live_rule_published_revision_changed')
+            existing = {rule['package_sha256'] for rule in original['rules']
+                        if now < utc(rule['expires_at'])}
+            added = []
+            for package in sorted(set(packages) - self._previously_published_rules(connection)):
+                try:
+                    source, _ = self._rule_member(connection,package,writer,now)
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+                if source.get('minimum_validation_authority') is not None:
+                    added.append(package)
+            if not added:
+                return None
+            revision = self._stage_rule_revision(connection,writer,existing.union(added),prior[0])
+            check_entry_control(writer,control,now=self.clock())
+            if read_fixed(gate,self.owner,50_000) != control:
+                raise ContractError('live_rule_replenishment_gate_changed')
+            self._publish_rule_inputs(connection,control,revision)
+            return {'revision':revision['revision'],'revision_sha256':revision['revision_sha256'],'added':added}
 
     def _expired_rule_members(self, connection, writer, now):
         """Carry previously published expired rules only while their recorded contribution needs an exit."""
@@ -406,6 +469,9 @@ class LiveAccountRoot(NativeAccountRoot):
                 or record['execution_profile']['engine'] != writer['execution_profile']['engine']):
             raise ContractError('live_rule_account_or_engine_changed')
         fragment = strict_json(files['config_fragment.json'])
+        fixed = read_fixed(self.base/'input/config.json',self.owner,50_000)
+        if fragment['timeframe'] != fixed['timeframe'] or not set(fragment['pairs']) <= set(writer['pairs']):
+            raise ContractError('live_rule_market_scope_unavailable')
         strategy_pin, params_pin = sha256(files['strategy.py']), sha256(files['params.json'])
         if (record['producer_id'] != manifest['producer_id']
                 or record['strategy_class'] != manifest['strategy_class']
@@ -470,29 +536,33 @@ class LiveAccountRoot(NativeAccountRoot):
                 or type(pin) is not str or not re.fullmatch(r'[0-9a-f]{64}', pin)):
             raise ContractError('live_rule_publication_writer_changed')
         with self.gate.tx() as connection:
-            live = connection.execute('SELECT run_id,status FROM runs WHERE digest=?',
-                                      (control['package_sha256'],)).fetchone()
-            if live != (control['run_id'], 'RUNNING'):
-                raise ContractError('live_rule_publication_writer_changed')
-            latest = connection.execute('''SELECT revision_sha256,body FROM live_rule_revisions
-                WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
-            body = {key: value for key, value in revision.items() if key != 'revision_sha256'}
-            if latest != (pin, encoded(body)) or digest(body) != pin:
-                raise ContractError('live_rule_publication_revision_changed')
-            self._stage_rule_input_file('rule-revisions', pin + '.json', latest[1].encode(), LIVE_SOURCE_BYTES)
-            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_publications (
-                scope TEXT NOT NULL, run_id TEXT NOT NULL, revision INTEGER NOT NULL,
-                revision_sha256 TEXT NOT NULL, published_at TEXT NOT NULL,
-                PRIMARY KEY(scope, run_id, revision))''')
-            previous = connection.execute('''SELECT revision,revision_sha256
-                FROM live_rule_publications WHERE scope=? AND run_id=? ORDER BY revision DESC LIMIT 1''',
-                (self.gate.scope, control['run_id'])).fetchone()
-            if previous != (body['revision'], pin):
-                if previous is not None and previous[0] >= body['revision']:
-                    raise ContractError('live_rule_publication_regressed')
-                connection.execute('INSERT INTO live_rule_publications VALUES (?,?,?,?,?)',
-                                   (self.gate.scope, control['run_id'], body['revision'], pin, stamp(self.clock())))
-            return dict(control, live_rule_revision_sha256=pin)
+            return self._publish_rule_inputs(connection,control,revision)
+
+    def _publish_rule_inputs(self, connection, control, revision):
+        pin = revision['revision_sha256']
+        live = connection.execute('SELECT run_id,status FROM runs WHERE digest=?',
+                                  (control['package_sha256'],)).fetchone()
+        if live != (control['run_id'], 'RUNNING'):
+            raise ContractError('live_rule_publication_writer_changed')
+        latest = connection.execute('''SELECT revision_sha256,body FROM live_rule_revisions
+            WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
+        body = {key: value for key, value in revision.items() if key != 'revision_sha256'}
+        if latest != (pin, encoded(body)) or digest(body) != pin:
+            raise ContractError('live_rule_publication_revision_changed')
+        self._stage_rule_input_file('rule-revisions', pin + '.json', latest[1].encode(), LIVE_SOURCE_BYTES)
+        connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_publications (
+            scope TEXT NOT NULL, run_id TEXT NOT NULL, revision INTEGER NOT NULL,
+            revision_sha256 TEXT NOT NULL, published_at TEXT NOT NULL,
+            PRIMARY KEY(scope, run_id, revision))''')
+        previous = connection.execute('''SELECT revision,revision_sha256
+            FROM live_rule_publications WHERE scope=? AND run_id=? ORDER BY revision DESC LIMIT 1''',
+            (self.gate.scope, control['run_id'])).fetchone()
+        if previous != (body['revision'], pin):
+            if previous is not None and previous[0] >= body['revision']:
+                raise ContractError('live_rule_publication_regressed')
+            connection.execute('INSERT INTO live_rule_publications VALUES (?,?,?,?,?)',
+                               (self.gate.scope, control['run_id'], body['revision'], pin, stamp(self.clock())))
+        return dict(control, live_rule_revision_sha256=pin)
 
     def published_rule_control(self, control):
         """Project the published revision into each fresh gate, including after restart."""
