@@ -544,11 +544,227 @@ class HubBackupTests(unittest.TestCase):
   with sqlite3.connect(self.paths[3])as c:c.execute('DROP TABLE retained')
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+ def test_normal_hermes_turn_lease_release_keeps_backup_eligible(self):
+  hermes=self.paths[3]
+  with sqlite3.connect(hermes)as c:
+   c.execute('CREATE TABLE session_turn_leases (session_id TEXT PRIMARY KEY, holder_id TEXT)')
+   c.execute('INSERT INTO session_turn_leases VALUES (?,?)',('synthetic-session','original-holder'))
+  before=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  with sqlite3.connect(hermes)as c:
+   c.execute('DELETE FROM session_turn_leases WHERE session_id=? AND holder_id=?',
+      ('synthetic-session','original-holder'))
+  after=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual(after['state'],'VERIFIED')
+  previous=before['restore']['files']['hermes.sqlite3']
+  current=after['restore']['files']['hermes.sqlite3']
+  self.assertGreaterEqual(current['bytes'],previous['bytes'])
+  self.assertEqual(previous['tables']['session_turn_leases'],1)
+  self.assertEqual(current['tables']['session_turn_leases'],0)
+  self.assertEqual(current['tables']['retained'],1)
+  # Empty is valid after release, while a missing table changes the schema.
+  pointer=self.directory/'hub'/'LATEST_VERIFIED.json'
+  verified=pointer.read_bytes()
+  with sqlite3.connect(hermes)as c:c.execute('DROP TABLE session_turn_leases')
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+   B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual(pointer.read_bytes(),verified)
  def test_two_generations_replace_only_the_previous_verified_replica(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));two=B.hub_once(self.directory,self.config,self.runner(raw));hub=self.directory/'hub'
   self.assertEqual(two['state'],'VERIFIED');self.assertFalse((hub/one['archive']).exists());self.assertFalse((hub/one['receipt']).exists())
   self.assertEqual(B.decode((hub/'LATEST_VERIFIED.json').read_bytes())['archive'],two['archive'])
   self.assertEqual(len(list(hub.glob('*.tar.gz'))),1)
+ def retained_lease_regression(self,*,reuse_offer=False):
+  hermes=self.paths[3]
+  with sqlite3.connect(hermes)as c:
+   c.execute('CREATE TABLE session_turn_leases (session_id TEXT PRIMARY KEY, holder_id TEXT)')
+   c.execute('INSERT INTO session_turn_leases VALUES (?,?)',('synthetic-session','original-holder'))
+   if reuse_offer:
+    c.execute('CREATE TABLE large_fixture(content BLOB)')
+    c.execute('INSERT INTO large_fixture VALUES(zeroblob(?))',(17*1048576,))
+  previous=B.hub_once(self.directory,self.config,self.remote_runner())
+  with sqlite3.connect(hermes)as c:c.execute('DELETE FROM session_turn_leases')
+  self.ledger.write_bytes(B.wire({'revision':487}))
+  original_restore=B.hub_restore
+  def old_restore(*args,**kwargs):
+   proof=original_restore(*args,**kwargs)
+   before=previous['restore']['files']['hermes.sqlite3']['tables']
+   after=proof['files']['hermes.sqlite3']['tables']
+   B.need(not any(before.get(key,0)>0 and after.get(key,0)==0 for key in before),'HUB_SOURCE_REGRESSED_INSPECT')
+   return proof
+  with patch.object(B,'hub_restore',side_effect=old_restore):
+   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+    B.hub_once(self.directory,self.config,self.remote_runner())
+  hub=self.directory/'hub'
+  inspect=B.decode((hub/'RUN_STATE.json').read_bytes())
+  self.assertEqual((inspect['state'],inspect['reason'],inspect['transfer_schema']),
+                   ('INSPECT_REQUIRED','HUB_SOURCE_REGRESSED_INSPECT',2 if reuse_offer else 1))
+  return previous,hub,inspect
+ def test_retained_full_regression_resumes_original_cold_restore_without_recapture(self):
+  self.check_retained_full_regression()
+ def test_retained_full_regression_with_reuse_offer_never_reconstructs(self):
+  self.check_retained_full_regression(reuse_offer=True)
+ def check_retained_full_regression(self,*,reuse_offer=False):
+  previous,hub,inspect=self.retained_lease_regression(reuse_offer=reuse_offer)
+  run=inspect['run_id'];remote=inspect['remote'];partial=hub/(run+'.partial')
+  raw=partial.read_bytes();inspection=(hub/'RUN_STATE.json').read_bytes()
+  self.assertEqual(remote,dict(schema=1,run_id=run,bytes=len(raw),sha256=B.sha(raw)))
+  proof=B.hub_restore(raw,hub)
+  self.ledger.write_bytes(B.wire({'revision':488}))
+  runner=self.remote_runner()
+  def cleanup_only(argv,**kwargs):
+   self.assertEqual(self.request(kwargs),dict(run=run,action='cleanup',expected=remote))
+   return runner(argv,**kwargs)
+  result=B.hub_once(self.directory,self.config,cleanup_only)
+  self.assertEqual(result['archive'],run+'.tar.gz')
+  self.assertEqual(result['restore'],proof)
+  self.assertEqual(result['restore']['ledger_revision'],487)
+  self.assertEqual(result['restore']['files']['hermes.sqlite3']['tables']['session_turn_leases'],0)
+  self.assertEqual((hub/result['archive']).read_bytes(),raw)
+  receipt=B.decode((hub/result['receipt']).read_bytes())
+  self.assertEqual(receipt['source_regression_inspect_sha256'],B.sha(inspection))
+  self.assertEqual(B.decode((hub/'LATEST_VERIFIED.json').read_bytes())['archive'],result['archive'])
+  self.assertFalse(partial.exists());self.assertFalse((hub/previous['archive']).exists())
+  self.assertEqual(runner.snapshots,[])
+  self.assertEqual([call['action']for call in runner.calls],['cleanup'])
+ def test_retained_compact_regression_is_not_reconstructed(self):
+  previous=self.large_hermes_replica();hub=self.directory/'hub'
+  real_restore=B.hub_restore
+  def old_failure(*args,**kwargs):
+   self.assertIsNotNone(kwargs.get('reuse_hermes'))
+   real_restore(*args,**kwargs)
+   raise B.Refusal('HUB_SOURCE_REGRESSED_INSPECT')
+  with patch.object(B,'hub_restore',side_effect=old_failure):
+   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+    B.hub_once(self.directory,self.config,self.remote_runner())
+  state=hub/'RUN_STATE.json';index=hub/'LATEST_VERIFIED.json'
+  inspection=B.decode(state.read_bytes())
+  self.assertEqual(inspection['transfer_schema'],2)
+  partial=hub/(inspection['run_id']+'.partial')
+  original={path:path.read_bytes()for path in (state,index,partial,hub/previous['archive'],hub/previous['receipt'])}
+  with patch.object(B,'hub_remote_call',side_effect=AssertionError('compact original stays in place')):
+   with self.assertRaisesRegex(B.Refusal,'HUB_ARCHIVE_FILES'):
+    B.hub_once(self.directory,self.config)
+  self.assertEqual({path:path.read_bytes()for path in original},original)
+ def test_retained_full_regression_rejects_corruption_or_conflict_and_preserves_previous(self):
+  previous,hub,inspect=self.retained_lease_regression()
+  run=inspect['run_id'];partial=hub/(run+'.partial')
+  state=hub/'RUN_STATE.json';index=hub/'LATEST_VERIFIED.json'
+  initial={path:path.read_bytes()for path in (state,index,hub/previous['archive'],hub/previous['receipt'])}
+  raw=partial.read_bytes()
+  with patch.object(B,'hub_remote_call',side_effect=AssertionError('same archive is inspected locally')):
+   for conflict in (hub/(run+'.tar.gz'),hub/'LATEST_VERIFIED.json.tmp',hub/'RUN_STATE.json.tmp'):
+    B.exclusive(conflict,b'conflicting original')
+    with self.assertRaisesRegex(B.Refusal,'HUB_RETAINED_ARCHIVE_SCOPE'):
+     B.hub_once(self.directory,self.config)
+    self.assertEqual(conflict.read_bytes(),b'conflicting original')
+    conflict.unlink()
+   receipt=hub/(run+'.verified.json');B.exclusive(receipt,b'conflicting original')
+   with self.assertRaisesRegex(B.Refusal,'HUB_RETAINED_RECEIPT_CHANGED'):
+    B.hub_once(self.directory,self.config)
+   self.assertEqual(receipt.read_bytes(),b'conflicting original')
+   receipt.unlink()
+   broken=bytes([raw[0]^1])+raw[1:];partial.write_bytes(broken)
+   with patch.object(B,'hub_restore',side_effect=AssertionError('unverified archive was parsed')):
+    with self.assertRaisesRegex(B.Refusal,'HUB_PARTIAL_CHANGED'):
+     B.hub_once(self.directory,self.config)
+   self.assertEqual(partial.read_bytes(),broken)
+  self.assertEqual({path:path.read_bytes()for path in initial},initial)
+ def test_retained_full_regression_reapplies_original_ledger_guard(self):
+  raw=self.archive();previous=B.hub_once(self.directory,self.config,self.runner(raw))
+  self.ledger.write_bytes(B.wire({'revision':480}))
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+   B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  hub=self.directory/'hub';state=hub/'RUN_STATE.json';index=hub/'LATEST_VERIFIED.json'
+  inspect=B.decode(state.read_bytes());partial=hub/(inspect['run_id']+'.partial')
+  original={path:path.read_bytes()for path in (state,index,partial,hub/previous['archive'],hub/previous['receipt'])}
+  with patch.object(B,'hub_remote_call',side_effect=AssertionError('regressed original stays in place')):
+   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
+    B.hub_once(self.directory,self.config)
+  self.assertEqual({path:path.read_bytes()for path in original},original)
+ def test_retained_regression_detects_same_length_mutation_during_promotion_cas(self):
+  self.check_late_retained_archive_change(in_place=True)
+ def test_retained_regression_detects_identical_bytes_on_a_replacement_inode(self):
+  self.check_late_retained_archive_change(in_place=False)
+ def check_late_retained_archive_change(self,*,in_place):
+  previous,hub,inspect=self.retained_lease_regression()
+  run=inspect['run_id'];partial=hub/(run+'.partial');final=hub/(run+'.tar.gz')
+  state=hub/'RUN_STATE.json';index=hub/'LATEST_VERIFIED.json'
+  originals={path:path.read_bytes()for path in (index,hub/previous['archive'],hub/previous['receipt'])}
+  raw=partial.read_bytes();original_inode=partial.stat().st_ino
+  broken=bytes([raw[0]^1])+raw[1:]if in_place else raw
+  real_cas=B.cas
+  def change_during_state_cas(path,body,expected):
+   answer=real_cas(path,body,expected)
+   if path==state and B.decode(body)['state']=='PROMOTING':
+    if in_place:partial.write_bytes(broken)
+    else:
+     replacement=hub/'replacement';B.exclusive(replacement,broken);os.replace(replacement,partial)
+   return answer
+  with patch.object(B,'cas',side_effect=change_during_state_cas):
+   with patch.object(B,'hub_remote_call',side_effect=AssertionError('late mutation stays local')):
+    with self.assertRaisesRegex(B.Refusal,'HUB_RETAINED_ARCHIVE_CHANGED'):
+     B.hub_once(self.directory,self.config)
+    with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):
+     B.hub_once(self.directory,self.config)
+  self.assertEqual({path:path.read_bytes()for path in originals},originals)
+  self.assertEqual(final.read_bytes(),broken)
+  self.assertEqual(final.stat().st_ino==original_inode,in_place)
+  if in_place:self.assertFalse(partial.exists())
+  else:self.assertEqual(partial.stat().st_ino,final.stat().st_ino)
+  self.assertTrue((hub/(run+'.verified.json')).exists())
+  self.assertEqual(B.decode(state.read_bytes())['state'],'PROMOTING')
+ def test_retained_regression_never_clobbers_a_late_final_name(self):
+  previous,hub,inspect=self.retained_lease_regression()
+  run=inspect['run_id'];partial=hub/(run+'.partial');final=hub/(run+'.tar.gz')
+  index=hub/'LATEST_VERIFIED.json';state=hub/'RUN_STATE.json'
+  paths=(index,partial,hub/previous['archive'],hub/previous['receipt'])
+  originals={path:path.read_bytes()for path in paths}
+  real_link,real_rename=os.link,os.rename
+  conflicting=b'late original at final name'
+  def arrive_at_promotion(operation):
+   def call(source,target,*args,**kwargs):
+    if (Path(source),Path(target))==(partial,final):
+     self.assertEqual(B.decode(state.read_bytes())['state'],'PROMOTING')
+     B.exclusive(final,conflicting)
+    return operation(source,target,*args,**kwargs)
+   return call
+  with patch.object(B.os,'link',side_effect=arrive_at_promotion(real_link)), \
+       patch.object(B.os,'rename',side_effect=arrive_at_promotion(real_rename)), \
+       patch.object(B,'hub_remote_call',side_effect=AssertionError('conflict must stay local')):
+   with self.assertRaisesRegex(B.Refusal,'HUB_RETAINED_FINAL_CONFLICT'):
+    B.hub_once(self.directory,self.config)
+   with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):
+    B.hub_once(self.directory,self.config)
+  self.assertEqual({path:path.read_bytes()for path in paths},originals)
+  self.assertEqual(final.read_bytes(),conflicting)
+  self.assertTrue((hub/(run+'.verified.json')).exists())
+ def test_retained_regression_rechecks_exact_receipt_left_before_state_cas(self):
+  previous,hub,inspect=self.retained_lease_regression(reuse_offer=True)
+  run=inspect['run_id'];state=hub/'RUN_STATE.json';index=hub/'LATEST_VERIFIED.json'
+  receipt=hub/(run+'.verified.json');partial=hub/(run+'.partial')
+  old_raw=(hub/previous['archive']).read_bytes();pending=state.read_bytes();pointer=index.read_bytes()
+  real_cas=B.cas
+  def interrupted_before_state_cas(path,body,expected):
+   if path==state and B.decode(body)['state']=='PROMOTING':
+    raise OSError('synthetic stop after exact receipt write')
+   return real_cas(path,body,expected)
+  with patch.object(B,'cas',side_effect=interrupted_before_state_cas):
+   with patch.object(B,'hub_remote_call',side_effect=AssertionError('known receipt retries locally')):
+    with self.assertRaisesRegex(OSError,'stop after exact receipt'):
+     B.hub_once(self.directory,self.config)
+  self.assertEqual(state.read_bytes(),pending)
+  self.assertEqual(index.read_bytes(),pointer)
+  self.assertEqual((hub/previous['archive']).read_bytes(),old_raw)
+  self.assertFalse((hub/(run+'.tar.gz')).exists())
+  receipt_raw=receipt.read_bytes();receipt_inode=receipt.stat().st_ino
+  partial_raw=partial.read_bytes();runner=self.remote_runner()
+  with patch.object(B,'hub_restore',wraps=B.hub_restore)as cold_restore:
+   answer=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(cold_restore.call_count,1)
+  self.assertEqual(answer['archive'],run+'.tar.gz')
+  self.assertEqual((hub/answer['archive']).read_bytes(),partial_raw)
+  self.assertEqual((receipt.read_bytes(),receipt.stat().st_ino),(receipt_raw,receipt_inode))
+  self.assertEqual([call['action']for call in runner.calls],['cleanup'])
  def large_hermes_replica(self):
   with sqlite3.connect(self.paths[3])as db:
    db.execute('CREATE TABLE large_fixture(content BLOB)')
