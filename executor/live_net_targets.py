@@ -355,14 +355,14 @@ def _protective_close_time(trade):
     return closed.replace(tzinfo=timezone.utc) if closed.tzinfo is None else closed.astimezone(timezone.utc)
 
 
-def _fresh_quantity_after_protection(targets, symbol, direction, protected_at):
+def _fresh_net_after_protection(targets, symbol, protected_at):
     entries = targets.get('entry_boundaries', {})
     total = ZERO
     for package, cells in targets.get('contributions', {}).items():
         quantity = number(cells.get(symbol, '0'))
         boundary = entries.get(package, {}).get(symbol)
-        if quantity * direction > 0 and boundary is not None and utc(boundary) > protected_at:
-            total += abs(quantity)
+        if boundary is not None and utc(boundary) > protected_at:
+            total += quantity
     return total
 
 
@@ -412,14 +412,18 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
             _, exits = _trade_fills(snapshot, symbol, trade_id)
             target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
-        effective = ZERO if holding * target < 0 else target
         protection_limited = False
-        if symbol in protections and abs(effective) > abs(holding):
-            fresh = _fresh_quantity_after_protection(targets, symbol, effective, protections[symbol])
-            capped = max(abs(holding), fresh)
-            if capped < abs(effective):
-                effective = capped if effective > ZERO else -capped
-                protection_limited = True
+        if symbol in protections:
+            refreshed = _fresh_net_after_protection(targets, symbol, protections[symbol])
+            if projection is not None:
+                # Expired-rule stock cannot reappear when fresh authority is smaller.
+                if target * refreshed <= ZERO:
+                    refreshed = ZERO
+                elif abs(target) < abs(refreshed):
+                    refreshed = target
+            protection_limited = refreshed != target
+            target = refreshed
+        effective = ZERO if holding * target < 0 else target
         change = effective - holding
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),
                'effective_target_quantity': _quantity(effective), 'trade_id': ids[0] if len(ids) == 1 else None,
@@ -439,7 +443,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
                        residual_quantity=_quantity(change - quantity))
         else:
             if not change:
-                state = 'WAIT_FRESH_RULE_AFTER_PROTECTION' if protection_limited else 'AT_TARGET'
+                state = 'WAIT_FRESH_RULE_AFTER_PROTECTION' if protection_limited and not holding else 'AT_TARGET'
             elif not holding:
                 state = 'OPEN'
             elif holding * change > 0:

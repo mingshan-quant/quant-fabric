@@ -92,6 +92,39 @@ class LiveNetTargets(unittest.TestCase):
                 self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
                                  ('OPEN', '1', '1'))
 
+    def test_offsetting_fresh_weights_cannot_borrow_direction_from_stopped_rule(self):
+        other = 'f' * 64
+        published = revision(1, [A, B, other])
+        opened = receipt(published, NOW, [signal('long'), signal(), signal()])
+        prior = apply_rule_decision(published, opened, {A: {PAIR: '5'}}, None, now=NOW)
+        later = NOW + timedelta(hours=2)
+        rebalance = receipt(published, later, [signal(), signal('long'), signal('short')])
+        fresh = apply_rule_decision(published, rebalance, {B: {PAIR: '3'}, other: {PAIR: '3'}}, prior, now=later)
+        self.assertEqual(fresh['targets'][PAIR], '5')
+        native, venue = self.stock('0', closed=(1,), closed_entered='5')
+        native['trades'][0].update(exit_reason='stop_loss', close_date='2026-12-04 00:20:00')
+        row = reconcile_rule_targets(fresh, native, venue, target_trade_ids=set(), unknown_pairs=set())[PAIR]
+        self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
+                         ('WAIT_FRESH_RULE_AFTER_PROTECTION', '0', '0'))
+
+    def test_stopped_rule_cannot_keep_a_new_position_after_its_fresh_rule_exits(self):
+        published = revision(1, [A, B])
+        original = receipt(published, NOW, [signal('long'), signal()])
+        prior = apply_rule_decision(published, original, {A: {PAIR: '2'}}, None, now=NOW)
+        later = NOW + timedelta(hours=2)
+        rebalance = receipt(published, later, [signal(), signal('long')])
+        fresh = apply_rule_decision(published, rebalance, {B: {PAIR: '1'}}, prior, now=later)
+        native, venue = self.stock('1', closed=(9,), closed_entered='2')
+        native['trades'][0].update(exit_reason='stop_loss', close_date='2026-12-04 00:20:00')
+        row = reconcile_rule_targets(fresh, native, venue, target_trade_ids={1}, unknown_pairs=set())[PAIR]
+        self.assertEqual((row['state'], row['effective_target_quantity']), ('AT_TARGET', '1'))
+        final = later + timedelta(hours=1)
+        exited = receipt(published, final, [signal(), signal(exit_long=True)])
+        target = apply_rule_decision(published, exited, {}, fresh, now=final)
+        row = reconcile_rule_targets(target, native, venue, target_trade_ids={1}, unknown_pairs=set())[PAIR]
+        self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
+                         ('CLOSE', '0', '-1'))
+
     def stock(self, holding, *, entered=None, closed=(), closed_entered=None, working=None):
         from decimal import Decimal
         held = Decimal(holding)
