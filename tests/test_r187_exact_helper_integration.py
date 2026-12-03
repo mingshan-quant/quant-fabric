@@ -387,10 +387,12 @@ class ExactHelperIntegration(unittest.TestCase):
                                              (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
 
     def test_net_plan_is_reused_after_root_restart_without_rotating_or_claiming_existing_trade(self):
-        from executor.account_gate_v1 import digest, stamp
+        from base64 import b64encode
+        from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
         from executor.account_native_ordinary import OrdinaryAccount
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.live_account_v1 import LiveAccountRoot
+        from executor.live_venue_v1 import BinanceReads
 
         profile = self.release / 'live-profile.json'
         self.consumer.prepare(self.digest, native_profile=profile, execution_mode='LIVE')
@@ -456,7 +458,7 @@ class ExactHelperIntegration(unittest.TestCase):
                        limit_price='2000', amount='0.003', notional='6', requested_amount='0.003')
             quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
                          observed_at=observed_at, valid_until=control['valid_until'])
-            entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003'})
+            entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003', 'fee_rate': '0.0005'})
             metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
             book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
             for source in (metadata, book):
@@ -486,9 +488,44 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(root.project_rule_net_order(snapshot, projection, issued), issued)
             self.assertNotIn('live_target_order', root.project_rule_net_order(
                 snapshot, dict(projection, live_rule_revision_sha256='1' * 64), issued))
+            guard.control.write_bytes(C._json(issued))
+            order = proposal['order']
+            intent = dict(proposal['entry'], client_order_id=order['client_order_id'], pair=other, fee_rate='0.0005')
+            raw_fee = canonical(dict(symbol=other.split('/')[0]+'USDT', makerCommissionRate='0.0002',
+                                     takerCommissionRate='0.0005'))
+            fee_source = dict(endpoint='/fapi/v1/commissionRate', received_at=observed_at,
+                              bytes=len(raw_fee), sha256=sha256(raw_fee), body_base64=b64encode(raw_fee).decode())
+            with patch('executor.live_venue_v1.BinanceReads.commission', autospec=True) as commission:
+                commission.return_value = {'sources': [fee_source]}
+                self.assertIsNone(root._current_target_request({'intent': dict(intent, pair=original)}))
+                self.assertEqual(root._current_target_request({'intent': intent}), order)
+                self.assertIsNone(root._target_account_fee(None, None))
+                reader = object.__new__(BinanceReads)
+                root._target_fee = root._target_account_fee(reader, order)
+                commission.assert_called_once_with(reader, other.split('/')[0]+'USDT', timeout=3)
+            root._current_entry_control, root._target_snapshot = issued, snapshot
+            with root.gate.tx() as connection:
+                observation = {'source_sha256': root.venue_source_sha256}
+                check = root._target_order_check
+                proof = check(connection, self.oldrec, intent, observation, now)
+                self.assertEqual(proof['account_commission_sha256'], fee_source['sha256'])
+                archived, = connection.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                                                (proof['account_commission_original_sha256'],)).fetchone()
+                self.assertEqual(sha256(archived), proof['account_commission_original_sha256'])
+                self.assertEqual(json.loads(archived)['commission']['source'], fee_source)
+                with self.assertRaisesRegex(ContractError, 'live_net_account_fee_changed'):
+                    check(connection, self.oldrec, dict(intent, fee_rate='0.0002'), observation, now)
+                root._target_fee = None
+                with self.assertRaisesRegex(LiveTargetAccountFeeUnavailable, 'live_net_account_fee_unavailable'):
+                    check(connection, self.oldrec, intent, observation, now)
+            stale_fee = dict(fee_source, received_at=stamp(now-timedelta(seconds=21)))
+            for bad_fee in (stale_fee, dict(fee_source, sha256='c'*64)):
+                with self.assertRaisesRegex(ContractError, 'live_net_account_fee_source'):
+                    root._check_target_account_fee(order, bad_fee, now=now)
+            guard.control.write_bytes(C._json(projection))
             new_root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
             new_root.venue, new_root.venue_source_sha256 = venue, root.venue_source_sha256
-            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded,
                                                                target_trade_ids=set()), plan)
             with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
                 retained = new_root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,

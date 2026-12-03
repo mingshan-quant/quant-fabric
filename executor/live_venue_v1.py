@@ -97,19 +97,19 @@ class BinanceReads:
             urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         self.sources=[]
 
-    def read(self,path,params=None):
+    def read(self,path,params=None,*,timeout=15):
         if path not in self._routes:raise ReadError('live_read_endpoint')
         try:
             if path == '/fapi/v1/leverageBracket':
                 if type(params) is not dict or set(params) != {'symbol'}:
                     raise ReadError('live_read_parameters')
                 pair(params['symbol'])
-            return self._read(path, params)
+            return self._read(path, params, timeout)
         except ReadError as error:
             error.endpoint = path
             raise
 
-    def _read(self, path, params):
+    def _read(self, path, params, timeout):
         origin,allowed=self._routes[path];args=dict(params or {})
         if set(args)-allowed:raise ReadError('live_read_parameters')
         args.update(timestamp=int(self.clock()*1000),recvWindow=5000)
@@ -118,7 +118,7 @@ class BinanceReads:
         request=urllib.request.Request(origin+path+'?'+query+'&signature='+signature,method='GET',
                                       headers={'X-MBX-APIKEY':self.credentials['key']})
         try:
-            with self.opener.open(request,timeout=15)as response:
+            with self.opener.open(request,timeout=timeout)as response:
                 if response.status!=200:raise ReadError('live_read_http_status')
                 raw=response.read(2_000_001)
         except urllib.error.HTTPError as e:
@@ -151,14 +151,14 @@ class BinanceReads:
             'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
         return value
 
-    def commission(self,symbol):
+    def commission(self,symbol,*,timeout=15):
         """Current account fee original only; no TTL or filled-cost claim.
 
         Historical comparison fees stay bound to their original snapshots.
         The caller separately freezes any current execution projection.
         """
         name=pair(symbol);start=len(self.sources)
-        value=self.read('/fapi/v1/commissionRate',{'symbol':symbol})
+        value=self.read('/fapi/v1/commissionRate',{'symbol':symbol},timeout=timeout)
         if type(value)is not dict or value.get('symbol')!=symbol:
             raise ReadError('live_read_commission_schema')
         try:

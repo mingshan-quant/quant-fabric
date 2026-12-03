@@ -27,6 +27,17 @@ def _sum_targets(contributions):
     return {symbol: _quantity(total) for symbol, total in sorted(totals.items())}
 
 
+def validation_weights(members):
+    """Freeze equal shares of one per-pair validation envelope before signals."""
+    by_pair = {}
+    for member in members:
+        if member.get('minimum_validation_authority') is not None:
+            for symbol in member['pairs']:
+                by_pair.setdefault(symbol, []).append(member['package_sha256'])
+    return {symbol: {package: [1, len(packages)] for package in sorted(packages)}
+            for symbol, packages in sorted(by_pair.items())}
+
+
 def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=()):
     """Apply once to each rule's desired quantities, independently of fills.
 
@@ -70,7 +81,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
                  and utc(previous['boundary']) <= boundary,
                  'live_net_previous_target_changed')
         if utc(previous['boundary']) == boundary and previous['revision'] == revision['revision']:
-            _require(all(previous[key] == value for key, value in scope.items()),
+            _require(all(previous[key] == value for key, value in scope.items())
+                     and previous.get('sizes', sizes) == sizes,
                      'live_net_same_decision_changed')
             return previous
         if previous['revision'] == revision['revision']:
@@ -119,7 +131,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     for symbol in _sum_targets(prior_targets):
         targets.setdefault(symbol, '0')
     expired = {package: contributions[package] for package in expired_packages & contributions.keys()}
-    body = dict(scope, contributions=contributions, targets=targets,
+    body = dict(scope, sizes=sizes, contributions=contributions, targets=targets,
                 entry_expired_targets=_sum_targets(expired),
                 retired_packages=sorted(set(prior_targets) - published))
     old_inputs = (previous or {}).get('expiry_inputs', {})

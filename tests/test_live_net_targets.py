@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 
 from executor.account_gate_v1 import digest, stamp
-from executor.live_net_targets import apply_rule_decision, project_rule_expiry, reconcile_rule_targets
+from executor.live_net_targets import apply_rule_decision, project_rule_expiry, reconcile_rule_targets, validation_weights
 from producer.contract_v1 import ContractError
 
 
@@ -276,10 +276,15 @@ class LiveNetTargets(unittest.TestCase):
 
     def test_signals_net_before_minimum_and_retirement_clears_only_its_sleeve(self):
         published = revision(1, [A, B])
+        for member in published['rules']:
+            member['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        nonmember = dict(published['rules'][0], minimum_validation_authority=None, package_sha256='f'*64)
+        self.assertEqual(validation_weights([nonmember, *published['rules']]), {PAIR: {A: [1, 2], B: [1, 2]}})
         decision = receipt(published, NOW, [signal('long'), signal('short')])
         sizes = {A: {PAIR: '0.004'}, B: {PAIR: '0.004'}}
         first = apply_rule_decision(published, decision, sizes, None, now=NOW)
         self.assertEqual(first['targets'], {PAIR: '0'})
+        self.assertEqual(first['sizes'], sizes)
         self.assertEqual(first['contributions'], {A: {PAIR: '0.004'}, B: {PAIR: '-0.004'}})
         self.assertIs(apply_rule_decision(published, decision, sizes, first, now=NOW), first)
         with self.assertRaisesRegex(ContractError, 'same_decision_changed'):

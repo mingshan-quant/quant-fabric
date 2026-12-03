@@ -20,6 +20,10 @@ import stat
 class GateError(ValueError): pass
 
 
+class LiveTargetAccountFeeUnavailable(GateError):
+    """The original request can wait for a fresh signed account fee."""
+
+
 def need(ok, why):
     if not ok: raise GateError(why)
 
@@ -46,7 +50,8 @@ def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
 from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, validate_policy, liquidation_outside_stop)
 HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
 WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
-                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN','LIVE_TARGET_ADD_UNVERIFIED'))
+                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN','LIVE_TARGET_ADD_UNVERIFIED',
+                        'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE'))
 
 
 class AccountGate:
@@ -327,6 +332,8 @@ class AccountGate:
                     return 'LIVE_TARGET_ADD_UNVERIFIED'
             if original_count!=1:
                 return 'LIVE_TARGET_ADD_UNVERIFIED'
+        except LiveTargetAccountFeeUnavailable:
+            return 'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE'
         except (OSError,KeyError,TypeError,ValueError,ArithmeticError,sqlite3.Error):
             return 'LIVE_TARGET_ADD_UNVERIFIED'
         now=self.clock()
@@ -413,6 +420,8 @@ class AccountGate:
                 proof=self.live_target_order_check(c,r,body,obs,now)
                 if proof.get('target_order')!=target or proof.get('source_sha256')!=obs['source_sha256']:
                     return 'LIVE_TARGET_OPEN_UNVERIFIED'
+            except LiveTargetAccountFeeUnavailable:
+                return 'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE'
             except (OSError,KeyError,TypeError,ValueError,ArithmeticError,sqlite3.Error):
                 return 'LIVE_TARGET_OPEN_UNVERIFIED'
         reserved=Decimal(0)
