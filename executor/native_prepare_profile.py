@@ -77,11 +77,31 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
         return configured, None
     manifest = strict_json(protected(manifest_path, owner=owner, maximum=50000))
     need(type(manifest) is dict, 'native_rotation_worker_release_manifest')
+    source = manifest.get('live_prepare_profile_source')
     if 'live_prepare_profile_sha256' not in manifest:
+        need('live_prepare_profile_source' not in manifest, 'native_rotation_worker_profile_source')
         return configured, None
     need(runtime_release.parent == configured.parent.parent,
          'native_rotation_worker_release_scope')
-    candidate = runtime_release / 'live-profile.json'
+    profile_release = runtime_release
+    profile_manifest = manifest
+    if 'live_prepare_profile_source' in manifest:
+        # The absolute support path is part of every prepared worker profile.
+        # A parent-only update can retain that identity through one pinned release.
+        need(type(source) is dict and set(source) == {'release', 'manifest_sha256'}
+             and type(source['release']) is str
+             and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', source['release'])
+             and source['release'] != runtime_release.name, 'native_rotation_worker_profile_source')
+        profile_release = runtime_release.parent / source['release']
+        source_raw = protected(profile_release / 'SOURCE_MANIFEST.json', owner=owner, maximum=50000)
+        need(sha256(source_raw) == source['manifest_sha256'], 'native_rotation_worker_profile_source_changed')
+        profile_manifest = strict_json(source_raw)
+        need(type(profile_manifest) is dict and 'live_prepare_profile_source' not in profile_manifest
+             and type(profile_manifest.get('files')) is dict
+             and profile_manifest['files'].get('live-profile.json') == manifest['live_prepare_profile_sha256']
+             and profile_manifest.get('live_prepare_profile_sha256') == manifest['live_prepare_profile_sha256'],
+             'native_rotation_worker_profile_source_binding')
+    candidate = profile_release / 'live-profile.json'
     candidate_raw = protected(candidate, owner=owner, maximum=16384)
     pin = sha256(candidate_raw)
     need(manifest['live_prepare_profile_sha256'] == pin,
@@ -93,7 +113,7 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
     need(canonical({k: v for k, v in alternate.items() if k not in support_keys})
          == canonical({k: v for k, v in original.items() if k not in support_keys}),
          'native_rotation_worker_profile_account_scope')
-    need(alternate['support_directory'] == str(runtime_release / 'live-input-support'),
+    need(alternate['support_directory'] == str(profile_release / 'live-input-support'),
          'native_rotation_worker_profile_support_path')
     policy = 'executor/position_policy.py'
     ordinary = 'executor/account_native_ordinary.py'
@@ -113,13 +133,13 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
              'native_rotation_worker_profile_support_scope')
         if configured == candidate:
             # The publisher and this rotation use the already approved profile.
-            need(release_files.get('live-profile.json') == pin,
+            need(profile_manifest['files'].get('live-profile.json') == pin,
                  'native_rotation_worker_profile_manifest_pin')
         else:
             need(changed == {ordinary}, 'native_rotation_worker_profile_support_scope')
             need((baseline[ordinary], updated[ordinary]) == REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION,
                  'native_rotation_worker_unreviewed_ordinary')
-        for path in (runtime_release / ordinary, runtime_release / 'live-input-support' / ordinary):
+        for path in (runtime_release / ordinary, profile_release / 'live-input-support' / ordinary):
             need(sha256(protected(path, owner=owner, maximum=100000)) == updated[ordinary],
                  'native_rotation_worker_ordinary_source_mismatch')
     parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
