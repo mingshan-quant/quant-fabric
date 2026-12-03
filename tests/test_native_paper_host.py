@@ -459,6 +459,9 @@ class HostPaper(unittest.TestCase):
             self.assertEqual(mounted[paper.CODE],spec['code_volume'])
             self.assertEqual(mounted['/input/policy.json'],spec['policy_volume'])
             self.assertEqual(engine.last_object['Config']['Labels']['com.quant-fabric.paper.code'],spec['code_sha256'])
+            command=engine.last_object['Config']['Cmd']
+            self.assertEqual(command[command.index('--paper-policy-sha256')+1],spec['policy_sha256'])
+            self.assertEqual(command[command.index('--source-commit')+1],spec['source_commit'])
         self.mon=monitor()
         self.mon.development_spec=None
         self.tick()

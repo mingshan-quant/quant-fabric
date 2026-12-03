@@ -857,7 +857,7 @@ class Monitor:
         ]
         cmd = ['-B', '-m', 'producer.nr_paper_custody', '--request', '/input/request.json',
                '--prepared', prepared, '--paper-policy', '/input/policy.json',
-               '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', self.spec['policy_sha256'],
+               '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', spec['policy_sha256'],
                '--source-commit', spec['source_commit']]
         if replay is not None:
             rows.append(volume(self.data, '/input/generated-return-replay.json',
