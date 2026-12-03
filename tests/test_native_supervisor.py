@@ -856,6 +856,50 @@ class Receipts(Fixture):
         with self.consumer.connect() as conn:
             self.assertEqual(conn.execute("SELECT status FROM runs").fetchone()[0], "UNVERIFIED")
 
+    def test_signed_retirement_controls_ordinary_and_retirement_live_generations(self):
+        self.record.update(mode='LIVE', run_id='live-'+'2'*32,
+                           account_gate_scope={'source_commit':'b'*40},
+                           account_gate_config_sha256='c'*64, daily_support_sha256={})
+        (self.base/'state/loaded_runtime.json').write_bytes(n._json({
+            'account_gate_source_commit':'b'*40, 'account_gate_config_sha256':'c'*64,
+            'daily_support_sha256': {}, 'process_start_ticks':100}))
+        gate = self.base/'control/entry_gate.json'
+        read = n._read
+        retirement = {'retirement_sha256':'d'*64}
+
+        def publish_retirement(_consumer, _record, control, *, now):
+            return dict(control, new_entries_allowed=False, live_retirement=retirement)
+
+        with patch.object(self.supervisor, '_inspect'), patch.object(self.supervisor, 'plan'), \
+             patch.object(self.supervisor, '_verify_unit'), patch.object(self.supervisor, 'check_loaded_process'), \
+             patch.object(self.supervisor, '_maintenance_reservation', return_value='reserved-at'), \
+             patch.object(self.supervisor, '_retain_retirement_observation') as retain, \
+             patch.object(n, '_read', side_effect=lambda path, **_:read(path, owner=os.getuid())), \
+             patch.object(n, '_host_memory', return_value=(1<<40, 1<<39)), \
+             patch('executor.feedback_v1.retain_result_snapshot'), \
+             patch('executor.live_account_v1.LiveAccountRoot') as adapter, \
+             patch('executor.live_retirement_v1.retirement_control', side_effect=publish_retirement) as signed:
+            adapter.return_value.incident = None
+            adapter.return_value.update.return_value = {'day_halt':False, 'drawdown_halt':False}
+            for generation, schema, active in (
+                    (None, n.LIVE_MAINTENANCE_SCHEMA, True),
+                    ('a'*64, n.LIVE_RETIREMENT_RUNTIME_SCHEMA, True),
+                    ('f'*64, n.LIVE_MAINTENANCE_SCHEMA, False)):
+                with self.subTest(generation=generation, schema=schema):
+                    signed.reset_mock()
+                    retain.reset_mock()
+                    self.supervisor.maintenance = generation
+                    self.supervisor.maintenance_schema = schema
+                    result = self.supervisor.observe_once(
+                        self.record, quote_source=lambda _: {}, collector=lambda *_: {'events':[]},
+                        controller=lambda *_: {'new_entries_allowed':True, 'reconciliation':'PASS'})
+                    self.assertEqual(result['control']['reconciliation'], 'PASS')
+                    self.assertEqual(json.loads(gate.read_bytes()).get('live_retirement'),
+                                     retirement if active else None)
+                    self.assertFalse(result['control']['new_entries_allowed'])
+                    self.assertEqual(signed.call_count, int(active))
+                    self.assertEqual(retain.call_count, int(schema == n.LIVE_RETIREMENT_RUNTIME_SCHEMA))
+
     def test_live_account_failure_reports_only_the_fixed_read_source_after_closing(self):
         import io
         from urllib.error import HTTPError

@@ -1311,7 +1311,7 @@ class NativeSupervisor:
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
-                    and self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA):
+                    and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
                 from executor.live_retirement_v1 import retirement_control
 
                 value = retirement_control(self.consumer, record, value, now=datetime.now(timezone.utc))
