@@ -282,7 +282,6 @@ class LiveAccountRoot(NativeAccountRoot):
                 or len(set(package_digests)) != len(package_digests)):
             raise ContractError('live_rule_package_set')
         writer = self.consumer._authoritative(self.record)
-        now = self.clock()
         with self.gate.tx() as connection:
             row = connection.execute('SELECT status,record FROM runs WHERE digest=?',
                                      (writer['package_sha256'],)).fetchone()
@@ -298,24 +297,31 @@ class LiveAccountRoot(NativeAccountRoot):
             if prior and (type(previous) is not dict or prior[0] != previous.get('revision')
                           or prior[2] != encoded(previous) or prior[1] != digest(previous)):
                 raise ContractError('live_rule_revision_binding_changed')
+            now = self.clock()
             sources = [self._rule_member(connection, item, writer, now) for item in sorted(package_digests)]
-            if any(self.clock() >= utc(source['expires_at']) for source in sources):
+            now = self.clock()
+            if any(now >= utc(source['expires_at']) for source in sources):
                 raise ContractError('live_rule_member_expired')
             payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
                        'writer_package_sha256': writer['package_sha256'], 'rules': sources}
             if prior:
                 if all(previous[key] == value for key, value in payload.items()):
                     return {'revision_sha256': prior[1], **previous}
-                if now < utc(previous['staged_at']):
-                    raise ContractError('live_rule_revision_clock_regressed')
             prior_pin = prior[1] if prior else None
             if expected_previous != prior_pin:
                 raise ContractError('live_rule_previous_revision_changed')
+            if prior and now < utc(previous['staged_at']):
+                raise ContractError('live_rule_revision_clock_regressed')
             body = dict(payload, revision=prior[0] + 1 if prior else 1,
                         previous_revision_sha256=prior_pin, staged_at=stamp(now))
-            pin = digest(body)
+            text = encoded(body)
+            raw = text.encode()
+            if len(raw) > LIVE_SOURCE_BYTES:
+                raise ContractError('live_rule_revision_capacity')
+            pin = sha256(raw)
+            self._stage_rule_input_file(pin, raw)
             connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
-                               (self.gate.scope, body['revision'], pin, encoded(body)))
+                               (self.gate.scope, body['revision'], pin, text))
             return {'revision_sha256': pin, **body}
 
     def _rule_member(self, connection, package, writer, now):
@@ -353,6 +359,36 @@ class LiveAccountRoot(NativeAccountRoot):
                 'params_sha256': params_pin, 'timeframe': fragment['timeframe'], 'pairs': fragment['pairs'],
                 'source_at': manifest['generated_at'], 'expires_at': stamp(entry_deadline(record))}
 
+    def _stage_rule_input_file(self, pin, raw):
+        parent = self.base / 'control'
+        info = parent.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
+                or parent.resolve() != parent):
+            raise ContractError('live_rule_publication_directory')
+        directory = parent / 'rule-revisions'
+        try:
+            directory.mkdir(mode=0o755)
+        except FileExistsError:
+            pass
+        else:
+            fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        info = directory.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
+                or directory.resolve() != directory):
+            raise ContractError('live_rule_publication_directory')
+        path = directory / (pin + '.json')
+        try:
+            previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+        except FileNotFoundError:
+            atomic_bytes(path, raw, mode=0o644, maximum=LIVE_SOURCE_BYTES)
+            previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+        if raw != previous:
+            raise ContractError('live_rule_publication_content_changed')
+
     def publish_rule_inputs(self, control, revision):
         """Keep a protected Root revision separate from the short-lived order gate."""
         pin = revision['revision_sha256']
@@ -362,26 +398,16 @@ class LiveAccountRoot(NativeAccountRoot):
                 or type(pin) is not str or not re.fullmatch(r'[0-9a-f]{64}', pin)):
             raise ContractError('live_rule_publication_writer_changed')
         with self.gate.tx() as connection:
+            live = connection.execute('SELECT run_id,status FROM runs WHERE digest=?',
+                                      (control['package_sha256'],)).fetchone()
+            if live != (control['run_id'], 'RUNNING'):
+                raise ContractError('live_rule_publication_writer_changed')
             latest = connection.execute('''SELECT revision_sha256,body FROM live_rule_revisions
                 WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
             body = {key: value for key, value in revision.items() if key != 'revision_sha256'}
             if latest != (pin, encoded(body)) or digest(body) != pin:
                 raise ContractError('live_rule_publication_revision_changed')
-            directory = self.base / 'control' / 'rule-revisions'
-            directory.mkdir(mode=0o755, exist_ok=True)
-            info = directory.lstat()
-            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
-                    or directory.resolve() != directory):
-                raise ContractError('live_rule_publication_directory')
-            path = directory / (pin + '.json')
-            raw = latest[1].encode()
-            try:
-                previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
-            except FileNotFoundError:
-                atomic_bytes(path, raw, mode=0o644, maximum=LIVE_SOURCE_BYTES)
-                previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
-            if raw != previous:
-                raise ContractError('live_rule_publication_content_changed')
+            self._stage_rule_input_file(pin, latest[1].encode())
             return dict(control, live_rule_revision_sha256=pin)
 
     def enabled(self):

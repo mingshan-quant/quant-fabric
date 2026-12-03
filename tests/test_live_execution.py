@@ -100,6 +100,42 @@ class Wire(unittest.TestCase):
         with sqlite3.connect(self.db)as c:
             self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
 
+    def test_target_revision_is_rechecked_before_create_but_not_used_to_repost(self):
+        pin = 'c' * 64
+        binding = dict(BIND, package_sha256='d' * 64)
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        plan = dict(revision_sha256=pin, decision_sha256='e' * 64, client_order_id='qf-current', pair=PAIR,
+                    side='buy', amount='0.01', order_type='limit', limit_price='2000', reduce_only=False,
+                    position_quantity='0', target_quantity='0.01', in_flight_quantity='0',
+                    signal_at=then, valid_until=end)
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
+                       live_rule_revision_sha256=pin, live_target_order=plan)
+        atomic(self.j.control_path, control)
+        current = dict(self.seed, signal_at=then, live_target_order=plan)
+        self.api.timeout = True
+        self.api.missing = True
+        with self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.submit('qf-current', current)
+        self.assertEqual(self.api.calls, 1)
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64))
+        self.api.missing = False
+        self.assertEqual(self.submit('qf-current', current)['id'], '1')
+        stale = dict(current, live_target_order=dict(plan, client_order_id='qf-stale'))
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64,
+                                        live_target_order=stale['live_target_order']))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-stale', stale)
+        too_much = dict(plan, client_order_id='qf-overshoot', target_quantity='0.015', in_flight_quantity='0.01')
+        atomic(self.j.control_path, dict(control, live_target_order=too_much))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-overshoot', dict(current, live_target_order=too_much))
+        self.assertEqual(self.api.calls, 1)
+
     def test_admission_expired_before_wire_call_makes_no_vendor_call(self):
         guard = copy.deepcopy(BIND)
         guard['expires_at'] = '2026-11-07T00:00:00Z'

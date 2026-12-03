@@ -348,9 +348,9 @@ class ExactHelperIntegration(unittest.TestCase):
         now = datetime.now(timezone.utc)
         root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
         expected_admission = self.consumer.check_live_selection(self.digest, now=now, predecessor=self.old)
-        first = root.stage_rule_revision([self.old], expected_previous=None)
         controls = root.base / 'control'
         controls.mkdir()
+        first = root.stage_rule_revision([self.old], expected_previous=None)
         guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
         worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
 
@@ -392,19 +392,50 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertEqual(restarted.stage_rule_revision([self.old, self.digest], expected_previous=first['revision_sha256']), second)
         with self.assertRaisesRegex(ContractError, 'previous_revision_changed'):
             restarted.stage_rule_revision([self.old], expected_previous=first['revision_sha256'])
+        third = restarted.stage_rule_revision([self.digest], expected_previous=second['revision_sha256'])
+        fourth = restarted.stage_rule_revision([self.old, self.digest], expected_previous=third['revision_sha256'])
+        fourth_control = protected_control(fourth)
+        guard.control.write_bytes(canonical(fourth_control))
+        with closing(sqlite3.connect(':memory:')) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_original_db_required'):
+                new_worker.live_rule_inputs(db)
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
+                       ('qf-prior', '{}'))
+            body, eligible = new_worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], len(eligible)), (4, 2))
+
+        # A restored Root can stage its branch to a higher number. The original
+        # Worker rejects it even when it missed an intermediate publication.
+        fork_pin = third['revision_sha256']
+        for index in (4, 5, 6):
+            fork = dict(writer_run_id=self.oldrec['run_id'], writer_package_sha256=self.old,
+                        schema_version=1, revision=index, rules=[], staged_at=first_control['observed_at'],
+                        previous_revision_sha256=fork_pin)
+            raw = canonical(fork)
+            fork_pin = sha256(raw)
+            (controls / 'rule-revisions' / (fork_pin + '.json')).write_bytes(raw)
+        guard.control.write_bytes(canonical(dict(fourth_control, live_rule_revision_sha256=fork_pin)))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_revision_conflict'):
+                new_worker.live_rule_inputs(db)
         with self.assertRaisesRegex(ContractError, 'live_first_entry_expired'):
             now += timedelta(days=3)
-            restarted.stage_rule_revision([self.digest], expected_previous=second['revision_sha256'])
-        guard.control.write_bytes(canonical(protected_control(second)))
+            restarted.stage_rule_revision([self.digest], expected_previous=fourth['revision_sha256'])
+        guard.control.write_bytes(canonical(protected_control(fourth)))
         with closing(sqlite3.connect(guard.db)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             body, eligible = new_worker.live_rule_inputs(db)
-            self.assertEqual((body['revision'], eligible), (2, []))
-            self.assertIsNone(db.execute('SELECT client_id FROM account_native_requests').fetchone())
+            self.assertEqual((body['revision'], eligible), (4, []))
+            self.assertEqual(db.execute('SELECT client_id,phase,reason FROM account_native_requests').fetchall(),
+                             [('qf-prior', 'UNKNOWN', 'LOOKUP_ORIGINAL')])
 
         with self.consumer.connect() as db:
             self.assertEqual(db.execute('SELECT * FROM runs ORDER BY digest').fetchall(), initial_runs)
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 4)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
 
     def test_observer_upgrade_selects_existing_worker_profile_and_prepared_record(self):

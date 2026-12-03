@@ -33,9 +33,9 @@ def amount(value):
 
 
 class WireJournal:
-    def __init__(self,db,binding,api):
+    def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json')):
         if environment(binding)!='LIVE':raise WireError('live_wire_scope')
-        self.db=Path(db);self.binding=binding;self.api=api
+        self.db=Path(db);self.binding=binding;self.api=api;self.control_path=Path(control_path)
         if not self.db.is_file()or self.db.is_symlink():raise WireError('live_existing_guard_db')
         self.context=ContextVar('qf_live_wire',default=None)
         self.create=api.create_order
@@ -57,6 +57,45 @@ class WireJournal:
         except(OSError,ValueError,KeyError,TypeError,AttributeError):return False
         return(value.get('enabled')is True and value.get('run_id')==self.binding['run_id']
                and value.get('source_commit')==self.binding['account_gate_scope']['source_commit'])
+
+    def target_order_allowed(self, client, seed, body):
+        """Recheck the protected exact net order at the single vendor-create boundary."""
+        from executor.account_native_client import check_entry_control,read_fixed
+        from executor.daily_probe_ctl import utc
+
+        plan = seed['live_target_order']
+        try:
+            control = read_fixed(self.control_path, self.control_path.parent.stat().st_uid, 50_000)
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
+            holding = Decimal(plan['position_quantity'])
+            target = Decimal(plan['target_quantity'])
+            pending = Decimal(plan['in_flight_quantity'])
+            if not all(value.is_finite() for value in (holding, target, pending)):
+                return False
+            # An opposite target first reduces the original position to zero.
+            effective = Decimal(0) if holding * target < 0 else target
+            delta = effective - holding - pending
+            submitted = Decimal(body['amount']) * (1 if body['side'] == 'buy' else -1)
+            reducing = holding * submitted < 0
+            return (type(plan) is dict and plan == control.get('live_target_order')
+                    and re.fullmatch(r'[0-9a-f]{64}', plan['revision_sha256']) is not None
+                    and plan['revision_sha256'] == control.get('live_rule_revision_sha256')
+                    and re.fullmatch(r'[0-9a-f]{64}', plan['decision_sha256']) is not None
+                    and plan['client_order_id'] == client
+                    and plan['pair'] == seed['pair'] == body['symbol']
+                    and plan['side'] == body['side'] and plan['amount'] == body['amount']
+                    and plan['order_type'] == body['type'] and plan['limit_price'] == body['price']
+                    and plan['reduce_only'] is (body['params'].get('reduceOnly') is True)
+                    and plan['reduce_only'] is (seed['kind'] == 'EXIT')
+                    and plan['reduce_only'] is reducing and delta * submitted > 0
+                    and abs(submitted) <= abs(delta) and (not reducing or abs(submitted) <= abs(holding))
+                    and plan['signal_at'] == seed['signal_at']
+                    and utc(plan['signal_at']) <= now < utc(plan['valid_until'])
+                    and control['reconciliation'] == 'PASS'
+                    and (plan['reduce_only'] or control['new_entries_allowed'] is True))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError):
+            return False
 
     def no_order(self,client,body,kind,*,code=None,times=None,prepared=False):
         proof={'kind':kind,'terminal':True,'request_timestamp':body['params']['timestamp'],
@@ -175,6 +214,10 @@ class WireJournal:
             if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
                 raise WireRejected('live_wire_entry_authority_closed_no_order')
             first=False
+        if first and 'live_target_order' in seed and not self.target_order_allowed(client,seed,body):
+            if self.no_order(client,body,'TARGET_AUTHORITY_CHANGED_BEFORE_POST'):
+                raise WireRejected('live_wire_target_authority_changed_no_order')
+            first=False
         if not first:
             return self.returned(client,body,self.lookup(client,body))
         try:
@@ -283,6 +326,8 @@ def seed_for(bot,kw,signal):
         seed={'kind':'EXIT','trade_id':trade.id,'pair':pair,'rate':rate,'signal_at':signal['signal_at']if signal else datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
         if signal and signal.get('daily_request_id'):
             seed['daily_request_id'] = signal['daily_request_id']
+        if signal and 'live_target_order' in signal:
+            seed['live_target_order'] = signal['live_target_order']
         return client,seed
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
     fee=bot.exchange.get_fee(symbol=pair)
@@ -298,4 +343,6 @@ def seed_for(bot,kw,signal):
     seed={'kind':'ENTRY','pair':pair,'rate':rate,'signal_at':signal['signal_at'],'trade':values}
     if signal.get('daily_request_id'):
         seed['daily_request_id'] = signal['daily_request_id']
+    if 'live_target_order' in signal:
+        seed['live_target_order'] = signal['live_target_order']
     return signal['client_id'],seed
