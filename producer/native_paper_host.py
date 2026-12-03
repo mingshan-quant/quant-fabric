@@ -32,7 +32,7 @@ def expiry_at(view):
     return value
 
 
-def selection_view(root, config_sha, active_checkpoint=None):
+def selection_view(root, config_sha, active_checkpoint=None, lane=None):
     """This fixed reader runs as the original signer's UID, with no key access."""
     import hashlib,json,os,re,stat
     from pathlib import Path
@@ -56,11 +56,19 @@ def selection_view(root, config_sha, active_checkpoint=None):
     engine = config.get('paper_engine','2026.10')
     if engine not in ('2026.10','2026.11'):
         raise ValueError('paper_selection_engine')
-    if 'development_paper_shadow' in config:
-        pin = config.get('development_sample_sha256')
-        if (set(config) != {'development_paper_shadow','development_sample_sha256','paper_engine'}
-                or config['development_paper_shadow'] is not True or engine != '2026.11'
-                or active_checkpoint is not None or type(pin) is not str or not re.fullmatch('[a-f0-9]{64}',pin)):
+    if lane not in (None, 'development') or lane == 'development' and active_checkpoint != '':
+        raise ValueError('paper_selection_lane')
+    development = 'development_paper_shadow' in config
+    standalone = development and set(config) == {'development_paper_shadow','development_sample_sha256','paper_engine'}
+    pin = config.get('development_sample_sha256')
+    if development and (config['development_paper_shadow'] is not True or engine != '2026.11'
+            or type(pin) is not str or not re.fullmatch('[a-f0-9]{64}',pin)
+            or not (standalone or 'generated_return_selection' in config)):
+        raise ValueError('paper_development_selection')
+    if lane == 'development' and (not development or standalone):
+        return {'development_disabled':True}
+    if standalone or lane == 'development':
+        if standalone and active_checkpoint is not None:
             raise ValueError('paper_development_selection')
         name = 'research-01-dev-'+pin
         try:
@@ -440,6 +448,7 @@ class Monitor:
         self.reader = program(module_bytes,'selection_view')
         self.log_writer = program(module_bytes,'install_original_log')
         self.next_log_read = 0
+        self.development_enabled = True
         self.terminal = program(module_bytes,'terminal_view')
         self.retirement_reader = program(module_bytes,'expired_unresolved_view')
         self.preparer = program(module_bytes,'prepare_output')
@@ -529,8 +538,8 @@ class Monitor:
                 # No durable intent means no creation/start; the original Host stays attached.
                 return
 
-    def selected_view(self, checkpoint=None):
-        active = [checkpoint] if checkpoint is not None else []
+    def selected_view(self, checkpoint=None, *, development=False):
+        active = ['', 'development'] if development else [checkpoint] if checkpoint is not None else []
         view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
                                         self.reader,ROOT,self.forward,*active]))
         if isinstance(view,dict) and 'risk_log_request' in view:
@@ -597,6 +606,11 @@ class Monitor:
         need(out.returncode==0 and json.loads(out.stdout)=='PAPER_ORIGINAL_LOG_REPLACED','paper_risk_sample_not_persisted')
 
     def observe(self):
+        self.observe_primary()
+        if self.development_enabled:
+            self.observe_slot('native_paper_development')
+
+    def observe_primary(self):
         primary, following = 'native_paper', 'native_paper_following'
         next_run = self.state.get(following, {})
         if next_run.get('view') and self.state.get(primary, {}).get('phase') == 'FINISHED':
@@ -683,7 +697,13 @@ class Monitor:
         # if the publisher is preparing a later checkpoint.
         if view is None:
             active = original['checkpoint_id'] if (original.get('rollover') or registered) and not finished else None
-            view = self.selected_view(active)
+            if slot == 'native_paper_development':
+                view = self.selected_view(development=True)
+                if view == {'development_disabled':True}:
+                    self.development_enabled = False
+                    return
+            else:
+                view = self.selected_view(active)
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
             self.save(slot, observation=reason)

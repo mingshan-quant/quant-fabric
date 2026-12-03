@@ -1073,32 +1073,28 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
-        if 'development_paper_shadow' in inputs:
-            if (set(inputs) != {'development_paper_shadow','development_sample_sha256','paper_engine'}
-                    or inputs['development_paper_shadow'] is not True or inputs['paper_engine'] != '2026.11'):
-                return dict(report, state='NEEDS_EVIDENCE', missing=['native_development_paper_selection'])
-            from pack_new import publish_development_sample
-            try:
-                result=publish_development_sample(root, inputs['development_sample_sha256'], signer=signer,
-                                                  prospective=True)
-            except S.LockBusy:
-                result={'state':'WAIT_PACKAGE_LOCK'}
-            except (OSError, ValueError, KeyError, TypeError) as error:
-                reason=str(error)
-                result={'state':'DEVELOPMENT_PACKAGE_INSPECT',
-                        'error':reason if re.fullmatch(r'[a-z0-9_]+',reason) else type(error).__name__}
-            return dict(report,state=result['state'],package_id=result.get('package_id'),development_sample=result)
+        prospective = 'development_paper_shadow' in inputs
+        standalone = prospective and set(inputs) == {'development_paper_shadow','development_sample_sha256','paper_engine'}
+        if prospective and (inputs.pop('development_paper_shadow') is not True or inputs.get('paper_engine') != '2026.11'
+                or not (standalone or 'generated_return_selection' in inputs)):
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_development_paper_selection'])
         if 'development_sample_sha256' in inputs:
             pin = inputs.pop('development_sample_sha256')
             from pack_new import publish_development_sample
             try:
-                report['development_sample'] = publish_development_sample(root, pin, signer=signer)
+                result = publish_development_sample(root, pin, signer=signer, prospective=prospective)
             except S.LockBusy:
-                report['development_sample'] = {'state': 'WAIT_PACKAGE_LOCK'}
+                result = {'state': 'WAIT_PACKAGE_LOCK'}
             except (OSError, ValueError, KeyError, TypeError) as error:
                 reason = str(error)
-                report['development_sample'] = {'state': 'DEVELOPMENT_PACKAGE_INSPECT',
-                    'error': reason if re.fullmatch(r'development_[a-z_]+', reason) else type(error).__name__}
+                allowed = r'[a-z0-9_]+' if prospective else r'development_[a-z_]+'
+                result = {'state': 'DEVELOPMENT_PACKAGE_INSPECT',
+                          'error': reason if re.fullmatch(allowed, reason) else type(error).__name__}
+            if standalone:
+                return dict(report,state=result['state'],package_id=result.get('package_id'),development_sample=result)
+            report['development_sample'] = result
+        elif prospective:
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_development_paper_selection'])
         generated_return = 'generated_return_selection' in inputs
         candidate_fee_stage=inputs.pop('candidate_fee_stage',False)
         if type(candidate_fee_stage) is not bool or (candidate_fee_stage and not generated_return):

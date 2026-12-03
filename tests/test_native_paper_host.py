@@ -32,7 +32,8 @@ class Engine:
         self.calls.append(list(args))
         op=args[0];result=''
         if op=='exec':
-            result=json.dumps(self.retirement if args[2]=='0:0' else
+            result=json.dumps({'development_disabled':True} if args[-2:]==['','development'] else
+                              self.retirement if args[2]=='0:0' else
                               self.terminal if args[-4]==paper.PAPERS else self.view)
         elif op=='ps':result='\n'.join(self.ids)
         elif op=='image':result='{"Env":["PATH=/bin"]}'
@@ -403,6 +404,55 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.state['native_paper']['container_id'], other.cid)
         self.assertEqual([c[1] for c in other.calls if c[0] == 'start'], [other.cid])
 
+    def test_development_book_recovers_without_writing_the_registered_book(self):
+        self.parent['HostConfig']['Mounts'].append(paper.volume('qf-trials','/paper-trials'))
+        primary = dict(self.view, paper_engine='2026.11', generated_return_replay_sha256='7'*64)
+        pin = '5'*64
+        development = dict(self.view, paper_engine='2026.11', development=True,
+            selection_id=pin, prepared_sha256=pin, checkpoint_id=pin,
+            package_id='research-01-dev-'+pin, package_sha256='6'*64)
+        incumbent = Engine(self.parent,self.spec,primary)
+        candidate = Engine(self.parent,self.spec,development,cid='9'*64)
+        incumbent.image=candidate.image=paper.PAPER_FT11_IMAGE
+        current_development = None
+
+        def dispatch(args, timeout=20):
+            if args[0]=='exec' and args[8]==self.mon.reader:
+                view=current_development if args[-2:]==['','development'] else primary
+                return subprocess.CompletedProcess(args,0,json.dumps(view).encode(),b'')
+            engine = candidate if any(candidate.cid in arg or development['package_sha256'] in arg
+                                      for arg in args[1:]) else incumbent
+            return engine.call(args,timeout)
+
+        def inspect(cid):
+            return (candidate if cid==candidate.cid else incumbent).inspect(cid)
+
+        def monitor():
+            return paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,
+                image=paper.PAPER_FT11_IMAGE,call=dispatch,inspect=inspect,state=self.state,
+                persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+
+        self.mon=monitor()
+        self.tick(); self.tick()
+        before=deepcopy(self.state['native_paper'])
+        self.assertEqual(before['observation'],'EXACT_CUSTODY_RUNNING')
+        self.assertEqual(self.state['native_paper_development']['observation'],'WAIT_SELECTED_UNSIGNED_ORIGINAL')
+        current_development=development
+        candidate.lose='create'
+        self.tick()
+        self.assertEqual(self.state['native_paper_development']['phase'],'CREATE_INTENT')
+        self.state=deepcopy(self.saved[-1])
+        self.mon=monitor()
+        self.tick(); self.tick()
+        self.assertEqual(self.state['native_paper'],before)
+        self.assertEqual(self.state['native_paper_development']['phase'],'RUNNING')
+        self.assertEqual((incumbent.count,candidate.count),(1,1))
+        self.assertFalse(any(call[0]=='stop' for call in incumbent.calls+candidate.calls))
+        for engine in (incumbent,candidate):
+            output, = (mount for mount in engine.last_object['Mounts'] if mount['RW'])
+            self.assertEqual(output['Destination'],paper.PAPER_TRIALS+'/'+engine.view['package_sha256'])
+        self.assertFalse(any(m['Destination']=='/tariff' for m in candidate.last_object['Mounts']))
+
     def test_disabled_no_calls_and_code_is_pinned(self):
         self.assertIsNone(host.paper_monitor({},None,None,None,{},None))
         pin=dict(filename='native_paper_host.py',bytes=len(self.module),sha256='0'*64)
@@ -447,6 +497,7 @@ class HostPaper(unittest.TestCase):
         self.state['native_paper']={'observation':'EXACT_CUSTODY_RUNNING','phase':'RUNNING','view':original}
         self.mon.selected_view=Mock(return_value=candidate)
         self.mon.reconcile=Mock()
+        self.mon.development_enabled=False
         self.mon.observe()
         self.mon.reconcile.assert_called_once_with('native_paper',None)
         binding=dict(handoff='ACTIVE_CONFIRMED_V1',checkpoint_id=original['checkpoint_id'],

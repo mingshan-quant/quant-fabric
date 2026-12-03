@@ -80,6 +80,29 @@ class DevelopmentSample(unittest.TestCase):
         self.assertEqual(row['manifest_sha256'], supply.digest(package.C.canonical_bytes(
             {key:value for key,value in manifest.items() if key != 'signature'})))
 
+    def test_parallel_development_waits_for_its_own_paper_while_registered_path_continues(self):
+        from producer.native_paper_host import selection_view
+        pin = self.request()
+        path = self.root/'config/forward_prepare.json'
+        registered = {'family':'GENERATED_PAST_RETURN_1H','prereg_sha256':'1'*64}
+        config = dict(development_sample_sha256=pin,development_paper_shadow=True,
+                      paper_engine='2026.11',generated_return_selection=registered)
+        supply.atomic(path,config)
+        digest = supply.digest(path.read_bytes())
+        self.assertIsNone(selection_view(self.root,digest))
+        self.assertIsNone(selection_view(self.root,digest,'','development'))
+        with patch.object(transport,'_native_shadow_ready',return_value=None):
+            report = transport.native_prepare_forward_paper(self.root,signer=self.signer)
+        self.assertEqual(report['development_sample']['state'],'DEVELOPMENT_PACKAGE_WAIT_SHADOW')
+        self.assertNotEqual(report['missing'],['native_development_paper_selection'])
+        self.assertNotEqual(report['state'],report['development_sample']['state'])
+        self.assertIsNone(selection_view(self.root,digest))
+        view = selection_view(self.root,digest,'','development')
+        self.assertTrue(view['development'])
+        self.assertEqual(view['selection_id'],pin)
+        self.assertFalse((self.root/'outbox').exists())
+        self.assertEqual(supply.load(path),config)
+
     def test_unknown_post_uses_original_signed_receipt_lookup(self):
         pin = self.request()
         package.publish_development_sample(self.root, pin, signer=self.signer)

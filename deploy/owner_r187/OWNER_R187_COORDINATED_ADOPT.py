@@ -26,6 +26,7 @@ HEALTHY_REFRESH_PLAN_SHA256=None
 PUBLICATION_RETURN_RESERVE_SECONDS=30
 # Rendered only for a specific ordinary Mini maintenance operation; not a new queue.
 MINI_SOURCE_MAINTENANCE=None
+PAPER_SLOTS=('native_paper','native_paper_following','native_paper_development')
 MINI_BACKUP_LOCK=Path('/Users/macmini/.local/state/quant-fabric/backups/research01/backup.lock')
 REMOTE=WORK+'/R187_OWNER_HUB_COORDINATE.py'
 SSH=['/usr/bin/ssh','-F','/Users/macmini/.config/quant-fabric/ssh_config','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','qf-hub-root']
@@ -294,7 +295,7 @@ def custody_originals(switch,old,old_id,root,*,running_paper=None):
         if re.fullmatch(r'native_history(?:_[0-9]+)?',slot) and any(
                 row.get(k) for k in ('phase','request_sha256','container_id')):
             raise RuntimeError('REGISTERED_HISTORY_CHILD_UNRESOLVED')
-        if slot in ('native_paper','native_paper_following') and (row.get('view') or row.get('container_id')):
+        if slot in PAPER_SLOTS and (row.get('view') or row.get('container_id')):
             if slot=='native_paper' and running_paper is not None:
                 running_paper(row)
                 continue
@@ -328,7 +329,7 @@ def original_paper_terminals(switch,old,old_id,cfg,state,*,skip_primary=False):
     """Use the running incumbent's pinned, read-only expiry proof before its stop."""
     monitor=readonly_paper_monitor(switch,old,old_id,cfg,state)
     results={}
-    for slot in ('native_paper','native_paper_following'):
+    for slot in PAPER_SLOTS:
         if slot=='native_paper' and skip_primary:
             continue
         row=state.get(slot,{})
@@ -383,7 +384,7 @@ def transfer_registered_custody(switch,old,new,old_id,new_id,root,volume,termina
         files=custody_originals(switch,old,old_id,root,running_paper=verify_paper)
         state=json.loads(files['HOST_STATE.json'])
         observed={k:(row['container_id'],row['view'],row['terminal'])
-                  for k,row in state.items() if k in ('native_paper','native_paper_following')
+                  for k,row in state.items() if k in PAPER_SLOTS
                   and not (active_paper is not None and k=='native_paper')
                   and (row.get('view') or row.get('container_id'))}
         if observed!=terminals:raise RuntimeError('REGISTERED_PIT_PAPER_ORIGINAL_CHANGED')
