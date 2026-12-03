@@ -548,7 +548,7 @@ class LiveAccountRoot(NativeAccountRoot):
             accounted = {(order['ft_pair'], self.scoped_order_id(order['order_id'], order['ft_pair']))
                          for order in snapshot['orders']
                          if (order['ft_pair'], order['ft_trade_id']) in open_trades
-                         and (order['ft_is_open'] or number(str(order['filled'])) > 0)}
+                         and (order['ft_is_open'] or number(str(order.get('filled') or 0)) > 0)}
             held = connection.execute('''SELECT json_extract(body,'$.pair'),state,order_id
                 FROM account_gate_intents WHERE scope=?
                 AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')''', (self.gate.scope,))

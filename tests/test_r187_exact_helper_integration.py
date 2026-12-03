@@ -408,7 +408,9 @@ class ExactHelperIntegration(unittest.TestCase):
         snapshot = {
             'trades': [dict(id=7, is_open=True, is_short=False, pair=original)],
             'orders': [dict(ft_trade_id=7, ft_pair=original, order_id='12', ft_order_side='buy',
-                            ft_is_open=False, filled='0.004')],
+                            ft_is_open=False, filled='0.004'),
+                       dict(ft_trade_id=7, ft_pair=original, order_id='13', ft_order_side='buy',
+                            ft_is_open=False, filled=None, status='canceled')],
         }
         snapshot['snapshot_sha256'] = sha256(C._json(snapshot))
         observed_at = stamp(now)
