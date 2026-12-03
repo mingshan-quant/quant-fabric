@@ -1533,6 +1533,7 @@ class NativeSupervisor:
         and reconciliation continue in the existing child.
         """
         from executor.keyless_test_incident_v1 import load_optional
+        from executor.native_development_custody import poll_development
         original_record=self.consumer._authoritative(record)
         warm_contract=load_optional(self.consumer,original_record)
         warm_mode=warm_contract is not None and getattr(warm_contract,'warm',False)
@@ -1565,6 +1566,8 @@ class NativeSupervisor:
         retried_account_timestamp = False
         next_account_timestamp_retry = 0.0
         while not stop_event.is_set():
+            if getattr(self, '_development_prepare', None) is not None or getattr(self, '_development_prepare_retry_after', None):
+                poll_development(self)
             result = None
             observed_active_child = False
             if provider is not None:

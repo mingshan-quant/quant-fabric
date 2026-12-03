@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
+from time import monotonic
 import fcntl
 import base64
 import json
@@ -154,7 +155,7 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
 
 def _candidates(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
                 minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None,
-                selected_digest=None, skip=()):
+                selected_digest=None, skip=(), prepare_custodied=None):
     """Active intake slots are bounded; history is not loaded or truncated."""
     live = execution_mode == 'LIVE'
     candidates=ranked_packages(consumer,live=live)
@@ -223,8 +224,14 @@ def _candidates(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
                         chosen_profile = previous_profile
                         pin = required_pin
             args = {'native_profile_sha256': pin} if pin is not None else {}
-            prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
-                                        execution_mode=execution_mode, **args)
+            try:
+                prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
+                                            execution_mode=execution_mode, **args)
+            except ContractError as error:
+                if (not old and live and prepare_custodied is not None
+                        and str(error) == 'native_hub_engine_support_release_mismatch'):
+                    prepare_custodied(digest, chosen_profile)
+                raise
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
             if live:
                 consumer.check_live_selection(digest, now=now, predecessor=predecessor)
@@ -770,9 +777,11 @@ def _replenish_signed_net(supervisor, record, base, now):
     from executor.account_native_client import read_fixed
     from executor.live_account_v1 import LiveAccountRoot
     from executor.live_ctl import Controller
+    from executor.native_development_custody import defer_retry, schedule_development
     from executor.live_selection_v1 import selection_lock
 
-    if now.timestamp() < getattr(supervisor,'_rule_replenish_at',0):
+    if (getattr(supervisor, '_development_prepare', None) is not None
+            or now.timestamp() < getattr(supervisor, '_rule_replenish_at', 0)):
         return
     supervisor._rule_replenish_at = now.timestamp()+30
     consumer = supervisor.consumer
@@ -781,12 +790,26 @@ def _replenish_signed_net(supervisor, record, base, now):
         return
     skip = account.previously_published_rules() | {record['package_sha256']}
     profile, previous, pin = _live_profiles(N.ROOT,Path(__file__).resolve().parent.parent)
+    controller = Controller(root=N.ROOT)
+    deferred = []
     candidates = [prepared['package_sha256'] for prepared in _candidates(consumer,profile,now,{},
         execution_mode='LIVE',previous_profile=previous,profile_sha256=pin,
-        predecessor=record['package_sha256'],skip=skip)]
+        predecessor=record['package_sha256'],skip=skip,
+        prepare_custodied=lambda package, selected: deferred.append((package, selected)))]
     if not candidates:
+        gate_path = base / 'control/entry_gate.json'
+        if deferred and read_fixed(gate_path, os.geteuid(), 50_000).get('new_entries_allowed') is True:
+            for package, selected in deferred:
+                try:
+                    scheduled = schedule_development(supervisor, controller, record, package, selected)
+                except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+                    defer_retry(supervisor, package, monotonic())
+                    logging.getLogger(__name__).warning('native development dispatch package=%s error_type=%s',
+                                                        package, type(error).__name__)
+                    continue
+                if scheduled:
+                    break
         return
-    controller = Controller(root=N.ROOT)
     lock_fd = os.open(consumer.directory/'single_bot.lock',os.O_RDONLY|os.O_NOFOLLOW)
     with os.fdopen(lock_fd,'rb') as lock, controller.lock(blocking=False), selection_lock(N.ROOT):
         info = os.fstat(lock.fileno())
