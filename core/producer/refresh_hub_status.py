@@ -9,6 +9,7 @@ import stat
 import time
 import urllib.error
 import urllib.request
+import zipfile
 import zlib
 from pathlib import Path
 from datetime import datetime, timezone
@@ -1405,16 +1406,28 @@ def native_prepare_nominated_development(root, *, signer):
     except (OSError, ValueError):
         return {'state': 'DEVELOPMENT_NOMINATIONS_INSPECT'}
 
+    try:
+        pending = _native_package_rows(root, development_inspect=[])
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
+        return {'state': 'DEVELOPMENT_NOMINATIONS_OUTBOX_INSPECT'}
+    remaining = _NATIVE_PENDING_PACKAGE_LIMIT - len(pending)
     results = {}
     for request, registration in nominations['registrations'].items():
         if (not re.fullmatch('[0-9a-f]{64}', request)
                 or type(registration) is not str or not re.fullmatch('[0-9a-f]{64}', registration)):
             results[request[:64]] = 'DEVELOPMENT_NOMINATION_IDENTITY'
             continue
+        queued = root / 'outbox' / ('research-01-dev-' + request + '.queued')
+        already_queued = queued.exists()
+        if not already_queued and remaining <= 0:
+            results[request] = 'WAIT_PACKAGE_OUTBOX_CAPACITY'
+            continue
         try:
             result = publish_development_sample(root, request, signer=signer,
                                                 nominated_registration=registration)
             results[request] = result['state']
+            if not already_queued and queued.exists():
+                remaining -= 1
         except S.LockBusy:
             results[request] = 'WAIT_PACKAGE_LOCK'
         except (OSError, ValueError, KeyError, TypeError) as error:
@@ -1465,12 +1478,12 @@ def native_cycle(root, *, signer, opener_factory):
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
         forward_prepare=native_prepare_forward_paper(root,signer=None if S.control(root)['pause_upload']else signer,
             opener_factory=opener_factory)
+        package=native_prepare_h9_package(root,signer=signer)
         nominations = (
             native_prepare_nominated_development(root, signer=signer)
             if packages['complete'] and not S.control(root)['pause_upload']
             else {'state': 'DEVELOPMENT_NOMINATIONS_HELD'}
         )
-        package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
         else:package_upload={'state':'PACKAGE_UPLOAD_HELD'}

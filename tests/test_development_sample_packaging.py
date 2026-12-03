@@ -111,6 +111,10 @@ class DevelopmentSample(unittest.TestCase):
                          'DEVELOPMENT_NOMINATIONS_INSPECT')
         self.assertEqual(len(transport._native_package_rows(self.root)), 1)
         path.chmod(0o644)
+        with patch.object(transport, '_NATIVE_PENDING_PACKAGE_LIMIT', 1):
+            full = transport.native_prepare_nominated_development(self.root, signer=self.signer)
+            self.assertEqual(full['results'][second], 'WAIT_PACKAGE_OUTBOX_CAPACITY')
+            self.assertEqual(len(transport._native_package_rows(self.root)), 1)
         result = transport.native_prepare_nominated_development(self.root, signer=self.signer)
         self.assertEqual(result['results'], {
             first: 'DEVELOPMENT_PACKAGE_QUEUED', second: 'DEVELOPMENT_PACKAGE_QUEUED',
