@@ -403,7 +403,7 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_publication_content_changed')
 
     def publish_rule_inputs(self, control, revision):
-        """Keep a protected Root revision separate from the short-lived order gate."""
+        """Record an explicit publication for this writer in the original account book."""
         pin = revision['revision_sha256']
         if (control['run_id'] != self.record['run_id'] or control['package_sha256'] != self.record['package_sha256']
                 or revision['writer_run_id'] != control['run_id']
@@ -421,7 +421,55 @@ class LiveAccountRoot(NativeAccountRoot):
             if latest != (pin, encoded(body)) or digest(body) != pin:
                 raise ContractError('live_rule_publication_revision_changed')
             self._stage_rule_input_file('rule-revisions', pin + '.json', latest[1].encode(), LIVE_SOURCE_BYTES)
+            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_publications (
+                scope TEXT NOT NULL, run_id TEXT NOT NULL, revision INTEGER NOT NULL,
+                revision_sha256 TEXT NOT NULL, published_at TEXT NOT NULL,
+                PRIMARY KEY(scope, run_id, revision))''')
+            previous = connection.execute('''SELECT revision,revision_sha256
+                FROM live_rule_publications WHERE scope=? AND run_id=? ORDER BY revision DESC LIMIT 1''',
+                (self.gate.scope, control['run_id'])).fetchone()
+            if previous != (body['revision'], pin):
+                if previous is not None and previous[0] >= body['revision']:
+                    raise ContractError('live_rule_publication_regressed')
+                connection.execute('INSERT INTO live_rule_publications VALUES (?,?,?,?,?)',
+                                   (self.gate.scope, control['run_id'], body['revision'], pin, stamp(self.clock())))
             return dict(control, live_rule_revision_sha256=pin)
+
+    def published_rule_control(self, control):
+        """Project the published revision into each fresh gate, including after restart."""
+        if (control['run_id'] != self.record['run_id']
+                or control['package_sha256'] != self.record['package_sha256']):
+            raise ContractError('live_rule_publication_writer_changed')
+        with self.consumer.connect() as connection:
+            connection.execute('BEGIN')
+            table = connection.execute("SELECT 1 FROM sqlite_schema "
+                                       "WHERE type='table' AND name='live_rule_publications'").fetchone()
+            if table is None:
+                return control
+            row = connection.execute('''SELECT p.revision,p.revision_sha256,r.revision_sha256,r.body
+                FROM live_rule_publications p LEFT JOIN live_rule_revisions r
+                  ON r.scope=p.scope AND r.revision=p.revision
+                WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',
+                (self.gate.scope, control['run_id'])).fetchone()
+        if row is None:
+            return control
+        number, pin, staged_pin, text = row
+        if (pin != staged_pin or type(pin) is not str or not re.fullmatch(r'[0-9a-f]{64}', pin)
+                or type(text) is not str):
+            raise ContractError('live_rule_published_revision_changed')
+        raw = text.encode()
+        if len(raw) > LIVE_SOURCE_BYTES:
+            raise ContractError('live_rule_published_revision_changed')
+        body = json.loads(text)
+        if (type(body) is not dict or body.get('revision') != number
+                or body.get('writer_run_id') != control['run_id']
+                or body.get('writer_package_sha256') != control['package_sha256']
+                or encoded(body) != text or sha256(raw) != pin):
+            raise ContractError('live_rule_published_revision_changed')
+        path = self.base / 'control' / 'rule-revisions' / (pin + '.json')
+        if read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES) != raw:
+            raise ContractError('live_rule_published_file_changed')
+        return dict(control, live_rule_revision_sha256=pin)
 
     def enabled(self):
         if self.manage_only:

@@ -858,11 +858,13 @@ class Receipts(Fixture):
 
     def test_signed_retirement_controls_ordinary_and_retirement_live_generations(self):
         self.record.update(mode='LIVE', run_id='live-'+'2'*32,
+                           account_execution_role='ORIGINAL_STRATEGY',
                            account_gate_scope={'source_commit':'b'*40},
                            account_gate_config_sha256='c'*64, daily_support_sha256={})
         (self.base/'state/loaded_runtime.json').write_bytes(n._json({
             'account_gate_source_commit':'b'*40, 'account_gate_config_sha256':'c'*64,
-            'daily_support_sha256': {}, 'process_start_ticks':100}))
+            'daily_support_sha256': {}, 'process_start_ticks':100,
+            'account_execution_role':'ORIGINAL_STRATEGY', 'live_rule_input_reader_v1':True}))
         gate = self.base/'control/entry_gate.json'
         read = n._read
         retirement = {'retirement_sha256':'d'*64}
@@ -899,6 +901,25 @@ class Receipts(Fixture):
                     self.assertFalse(result['control']['new_entries_allowed'])
                     self.assertEqual(signed.call_count, int(active))
                     self.assertEqual(retain.call_count, int(schema == n.LIVE_RETIREMENT_RUNTIME_SCHEMA))
+                    adapter.return_value.published_rule_control.assert_not_called()
+
+            self.supervisor.maintenance = None
+            signed.side_effect = lambda _, __, control, **kwargs:control
+            adapter.return_value.published_rule_control.side_effect = lambda control:dict(
+                control, live_rule_revision_sha256='1'*64)
+            arguments = dict(quote_source=lambda _: {}, collector=lambda *_:{'events':[]},
+                             controller=lambda *_:{'new_entries_allowed':True, 'reconciliation':'PASS'})
+            self.supervisor.observe_once(self.record, **arguments)
+            self.assertEqual(json.loads(gate.read_bytes())['live_rule_revision_sha256'], '1'*64)
+            from executor.daily_probe_ctl import Blocked
+            for error in (n.ContractError('live_rule_published_file_changed'), Blocked('account_protected_file')):
+                with self.subTest(error=error):
+                    adapter.return_value.published_rule_control.side_effect = error
+                    self.supervisor.observe_once(self.record, **arguments)
+                    current = json.loads(gate.read_bytes())
+                    self.assertNotIn('live_rule_revision_sha256', current)
+                    self.assertEqual(current['live_rule_publication_error'], 'live_rule_publication_unavailable')
+                    self.assertEqual(current['reconciliation'], 'PASS')
 
     def test_live_account_failure_reports_only_the_fixed_read_source_after_closing(self):
         import io

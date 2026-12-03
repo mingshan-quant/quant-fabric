@@ -1157,7 +1157,6 @@ def install_signed_retirement(bot, guard):
 
 
 def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kwargs):
-    from freqtrade.enums import ExitType
     from freqtrade.exchange import timeframe_to_seconds
 
     frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
@@ -1166,17 +1165,47 @@ def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_ex
     context = {'signal_at': signal_at, 'kind': 'EXIT', 'trade': trade, 'trade_id': getattr(trade, 'id', None),
                'pair': trade.pair, 'exchange': bot.exchange,
                'daily_request_id': daily.journal.context.get() if daily is not None else None}
-    if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON and exit_check.exit_type == ExitType.FORCE_EXIT:
-        plan = signed_retirement_ready(bot, trade, guard)
-        if plan is None:
-            return False
-        context['retirement_sha256'] = plan['retirement_sha256']
-        kwargs['ordertype'] = plan['order_type']
+    if getattr(exit_check, 'exit_reason', None) == SIGNED_RETIREMENT_EXIT_REASON:
+        from freqtrade.enums import ExitType
+
+        if exit_check.exit_type == ExitType.FORCE_EXIT:
+            plan = signed_retirement_ready(bot, trade, guard)
+            if plan is None:
+                return False
+            context['retirement_sha256'] = plan['retirement_sha256']
+            kwargs['ordertype'] = plan['order_type']
     token = guard.context.set(context)
     try:
         return original_exit(bot, trade, limit, exit_check, **kwargs)
     finally:
         guard.context.reset(token)
+
+
+def observe_live_rule_inputs(ordinary):
+    """Read Root's published rule bytes in the writer's existing transaction."""
+    pin = None
+    try:
+        from executor.account_native_client import h, read_fixed
+
+        account = ordinary.account
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        pin = control.get('live_rule_revision_sha256')
+        if pin is None:
+            return None
+        with ordinary.tx() as connection:
+            revision, members = account.iter_live_rule_payloads(connection)
+            if h(revision) != pin:
+                raise ValueError('live_rule_publication_changed_during_read')
+            packages = [source['package_sha256'] for source, _ in members]
+            receipt = {'state': 'VERIFIED_INPUTS', 'revision': revision['revision'],
+                       'revision_sha256': pin, 'eligible_count': len(packages),
+                       'eligible_packages_sha256': h(packages)}
+        return receipt
+    except Exception as error:
+        code = error.args[0] if isinstance(error, ValueError) and error.args else None
+        reason = (code if type(code) is str and re.fullmatch(r'live_rule_[a-z_]{1,80}', code)
+                  else type(error).__name__)
+        return {'state': 'INPUTS_UNAVAILABLE', 'revision_sha256': pin, 'reason': reason}
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
@@ -1218,6 +1247,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             raise RuntimeError('mini_paper_stage_binding')
     else:
         input_root, state_root = Path('/input'), Path('/state')
+    live_rule_reader = (binding['mode'] == 'LIVE' and ordinary is not None
+                        and getattr(guard, 'maintenance', None) is None
+                        and callable(getattr(getattr(ordinary, 'account', None), 'iter_live_rule_payloads', None)))
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -1363,6 +1395,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
             receipt['daily_support_sha256'] = binding['daily_support_sha256']
             receipt['account_execution_role'] = binding['account_execution_role']
+        if live_rule_reader:
+            receipt['live_rule_input_reader_v1'] = True
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic(state_root / "loaded_runtime.json", receipt)
@@ -1433,6 +1467,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         cursor = {"state": "PROCESS_FAILED"}
         attempts = [] if observe_entries else None
         forecasts = {}
+        rule_inputs = None
         observation_token = pending_observations.set(attempts)
         try:
             result = original_process(bot)
@@ -1453,13 +1488,18 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     reason_code = 'ValueError' if isinstance(e, liquidation_refusal_type) else type(e).__name__
                     atomic(state_root / 'daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
                            'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
+            if live_rule_reader:
+                rule_inputs = observe_live_rule_inputs(ordinary)
             return result
         finally:
             pending_observations.reset(observation_token)
-            atomic(state_root / "guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
+            heartbeat = {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
                    "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
-                   "analysis_cursor": cursor})
+                   "analysis_cursor": cursor}
+            if rule_inputs is not None:
+                heartbeat['live_rule_inputs'] = rule_inputs
+            atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
 

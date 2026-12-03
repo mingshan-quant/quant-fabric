@@ -1,5 +1,5 @@
 """Offline original ORM/wire recovery and native diagnostic hook composition."""
-from contextlib import closing
+from contextlib import closing, nullcontext
 from contextvars import ContextVar
 import hashlib
 import fcntl
@@ -17,7 +17,7 @@ from unittest.mock import patch, Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from executor import freqtrade_bootstrap as boot
 from executor.daily_native_intents import DailyNativeIntents
-from executor.daily_probe_ctl import encoded, utc
+from executor.daily_probe_ctl import Blocked, encoded, utc
 from executor.live_orders_v1 import WireJournal
 from producer.contract_v1 import canonical
 import test_live_execution as live_fixture
@@ -343,13 +343,19 @@ class DailyWireRecovery(unittest.TestCase):
 
 class SharedBootstrap(unittest.TestCase):
     def test_shared_daily_hook_keeps_strategy_processing_and_uses_daily_slot(self):
+        events = []
+
         class Bot:
             def __init__(self, config): pass
             def execute_entry(self, *args, **kw):
                 self.seen = dict(guard.context.get())
                 return True
-            def process(self): self.strategy_ticks += self.state == 'RUNNING'
-            def execute_trade_exit(self, *args, **kw): return True
+            def process(self):
+                self.strategy_ticks += self.state == 'RUNNING'
+                self.execute_trade_exit(NS(pair=PAIR, id=7), 2000, None)
+            def execute_trade_exit(self, *args, **kw):
+                events.append('original_exit')
+                return True
             def get_valid_enter_price_and_stake(self, *args, **kw): return 2000, 20, 1
         class Exchange:
             def create_order(self, *, pair, ordertype, side, amount, rate, leverage,
@@ -368,6 +374,8 @@ class SharedBootstrap(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         guard.db = Path(temporary.name).resolve()/'entry_attempts.sqlite3'
+        guard.control = guard.db.with_name('entry_gate.json')
+        guard.control.write_bytes(canonical(dict(live_rule_revision_sha256='a'*64)))
         with closing(sqlite3.connect(guard.db)): pass
         connections = []
         def lookup(connection, client):
@@ -375,12 +383,22 @@ class SharedBootstrap(unittest.TestCase):
             connections.append(connection)
             self.addCleanup(connection.close)
             return {'body': {'order_plan': {'price': connection.execute('SELECT 2000').fetchone()[0]}}}
-        account = NS(cfg={}, owner=os.getuid(), row=lookup)
+        def read_rule(_connection):
+            events.append('rule_read')
+            raise Blocked('live_rule_worker_source_changed')
+
+        def daily_step():
+            events.append('daily_step')
+            return {'status':'WAIT_NEXT_SLOT'}
+
+        account = NS(cfg={}, owner=os.getuid(), row=lookup, guard=guard,
+                     iter_live_rule_payloads=read_rule)
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
-            writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},
+            writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=daily_step,
             ordinary_entry_allowed=lambda:False)
         ordinary = NS(account=account, expire_precreate=lambda: None,
+                      tx=lambda: nullcontext(None),
                       begin_entry=lambda *a: self.fail('daily entry must retain its existing account permit'))
         with patch.dict(sys.modules, modules), patch.object(boot, 'verify_engine_runtime', return_value={}), \
              patch.object(boot, 'atomic'), patch.object(boot, 'analysis_cursor', return_value={}), \
@@ -388,9 +406,16 @@ class SharedBootstrap(unittest.TestCase):
             boot.install_hooks({'mode':'LIVE', 'run_id':'live-fixture', 'pairs':[PAIR]}, guard, daily=daily, ordinary=ordinary)
             bot = object.__new__(Bot)
             bot.strategy_ticks = 0
+            bot.strategy = NS(timeframe='1h')
+            bot.dataprovider = NS(get_analyzed_dataframe=lambda *_: (None, None))
+            bot.exchange = Exchange()
             bot._qf_live_wire = NS(recover=lambda *a: [])
             bot.process()
             self.assertEqual(bot.strategy_ticks, 1)
+            self.assertEqual(events, ['original_exit', 'daily_step', 'rule_read'])
+            self.assertEqual(boot.atomic.call_args.args[1]['live_rule_inputs'], {
+                'state':'INPUTS_UNAVAILABLE', 'revision_sha256':'a'*64, 'reason':'live_rule_worker_source_changed',
+            })
             token = request.set('qf-dp-fixture')
             try: bot.execute_entry(PAIR, 20, 2000, enter_tag='qf-dp-fixture')
             finally: request.reset(token)

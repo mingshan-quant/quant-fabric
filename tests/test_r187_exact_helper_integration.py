@@ -7,6 +7,7 @@ remain inert. The helper, support builder and profile/manifest checks run.
 from contextlib import closing, contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
+import fcntl
 import importlib.util
 import json
 import os
@@ -335,9 +336,10 @@ class ExactHelperIntegration(unittest.TestCase):
         self.consumer._authoritative(prepared)
 
     def test_live_rule_revision_uses_original_book_and_signed_admission(self):
-        from executor.account_native_client import WorkerPermit
+        from executor.account_native_client import WorkerPermit, h
+        from executor.account_native_ordinary import OrdinaryAccount
         from executor.daily_probe_ctl import Blocked
-        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.freqtrade_bootstrap import EntryGuard, observe_live_rule_inputs
         from executor.live_account_v1 import LiveAccountRoot
 
         configured = self.release / 'live-profile.json'
@@ -354,11 +356,15 @@ class ExactHelperIntegration(unittest.TestCase):
         guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
         worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
 
-        def protected_control(revision):
-            return root.publish_rule_inputs(dict(run_id=self.oldrec['run_id'], package_sha256=self.old,
+        def fresh_gate():
+            return dict(run_id=self.oldrec['run_id'], package_sha256=self.old,
                 observed_at=now.isoformat().replace('+00:00', 'Z'),
-                valid_until=(now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')), revision)
+                valid_until=(now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z'))
 
+        def protected_control(revision):
+            return root.publish_rule_inputs(fresh_gate(), revision)
+
+        self.assertEqual(root.published_rule_control(fresh_gate()), fresh_gate())
         first_control = protected_control(first)
         guard.control.write_bytes(canonical(first_control))
         with closing(sqlite3.connect(guard.db)) as db, db:
@@ -373,9 +379,35 @@ class ExactHelperIntegration(unittest.TestCase):
         member = next(rule for rule in second['rules'] if rule['package_sha256'] == self.digest)
         self.assertEqual(member['admission_sha256'], expected_admission)
         self.assertEqual(member['strategy_sha256'], self.signed['files']['strategy.py']['sha256'])
+        restarted = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        self.assertEqual(restarted.published_rule_control(fresh_gate()), first_control)
 
         second_control = protected_control(second)
-        guard.control.write_bytes(canonical(second_control))
+        self.assertEqual(restarted.published_rule_control(fresh_gate()), second_control)
+        published_file = controls/'rule-revisions'/(second['revision_sha256'] + '.json')
+        original_bytes = published_file.read_bytes()
+        published_file.write_bytes(original_bytes + b'\n')
+        with self.assertRaisesRegex(ContractError, 'published_file_changed'):
+            restarted.published_rule_control(fresh_gate())
+        published_file.write_bytes(original_bytes)
+        with patch.object(restarted, 'owner', os.geteuid() + 1):
+            with self.assertRaisesRegex(Blocked, 'protected_file'):
+                restarted.published_rule_control(fresh_gate())
+        guard.control.write_bytes(canonical(restarted.published_rule_control(fresh_gate())))
+        with (root.base / 'state/worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            runtime = OrdinaryAccount(self.oldrec, guard, lock, control_owner=os.geteuid(), clock=lambda: now)
+            blob = controls / 'rule-sources' / (member['strategy_sha256'] + '.blob')
+            staged = blob.read_bytes()
+            blob.write_bytes(staged + b'\n')
+            self.assertEqual(observe_live_rule_inputs(runtime)['state'], 'INPUTS_UNAVAILABLE')
+            with closing(sqlite3.connect(guard.db)) as db:
+                self.assertEqual(db.execute('SELECT revision FROM live_rule_cursor').fetchone(), (1,))
+            blob.write_bytes(staged)
+            self.assertEqual(observe_live_rule_inputs(runtime), {
+                'state':'VERIFIED_INPUTS', 'revision':2, 'revision_sha256':second['revision_sha256'],
+                'eligible_count':2, 'eligible_packages_sha256':h(sorted([self.old, self.digest])),
+            })
         with closing(sqlite3.connect(guard.db)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             body, payloads = worker.live_rule_payloads(db)
@@ -396,7 +428,6 @@ class ExactHelperIntegration(unittest.TestCase):
                 new_worker.live_rule_inputs(db)
         with self.assertRaisesRegex(ContractError, 'publication_revision_changed'):
             protected_control(first)
-        restarted = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
         self.assertEqual(restarted.stage_rule_revision([self.old, self.digest], expected_previous=first['revision_sha256']), second)
         with self.assertRaisesRegex(ContractError, 'previous_revision_changed'):
             restarted.stage_rule_revision([self.old], expected_previous=first['revision_sha256'])
@@ -444,8 +475,65 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.consumer.connect() as db:
             self.assertEqual(db.execute('SELECT * FROM runs ORDER BY digest').fetchall(), initial_runs)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 4)
+            self.assertEqual(db.execute('SELECT revision FROM live_rule_publications ORDER BY revision').fetchall(),
+                             [(1,), (2,), (4,)])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
 
+
+    @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
+    def test_protected_rule_publisher_requires_verified_reader_and_keeps_same_writer(self):
+        from executor.live_account_v1 import LiveAccountRoot
+
+        self.consumer.prepare(self.digest, native_profile=self.release/'live-profile.json', execution_mode='LIVE')
+        C.Consumer(self.intake, self.home/'14_ledgers/research_consumer_v1')
+        with self.consumer.connect() as connection:
+            connection.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+            before = connection.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        (self.consumer.directory/'single_bot.lock').touch(mode=0o600)
+        run = self.oldrec['run_id']
+        now = datetime.now(timezone.utc)
+        timestamp = lambda value: value.isoformat().replace('+00:00', 'Z')
+        control = dict(run_id=run, package_sha256=self.old, reconciliation='PASS',
+                       observed_at=timestamp(now), valid_until=timestamp(now+timedelta(seconds=15)))
+        cfg = json.loads(self.cfgpath.read_bytes())
+        cfg['preflight'] = dict(schema='native_current_LIVE_runtime_v1', run_id=run, package_sha256=self.old)
+        self.cfgpath.write_bytes(canonical(cfg))
+        controller = live_ctl.Controller(self.home, clock=lambda: now)
+        controller.switch.write_bytes(canonical(dict(schema_version=1, phase='ON', enabled=True,
+            manage_existing=True, run_id=run, package_sha256=self.old, source_commit=self.commit)))
+        base = self.consumer.directory/self.old
+        (base/'control').mkdir()
+        gate = base/'control/entry_gate.json'
+        gate.write_bytes(canonical(control))
+        loaded = base/'state/loaded_runtime.json'
+        loaded.write_bytes(canonical({'live_rule_input_reader_v1':False}))
+        with (patch.object(live_ctl, 'Intake', return_value=self.intake),
+              patch.object(N.NativeSupervisor, 'plan', return_value={'unit':'qf-native-'+run+'.service'}),
+              patch.object(N.NativeSupervisor, '_inspect'), patch.object(N.NativeSupervisor, '_verify_unit'),
+              patch.object(N.NativeSupervisor, 'check_loaded_process') as verify):
+            with self.assertRaisesRegex(ValueError, 'live_writer_required'):
+                controller.publish_rules('live-'+'a'*32, None, [self.old, self.digest])
+            with self.assertRaisesRegex(ValueError, 'worker_reader_unavailable'):
+                controller.publish_rules(run, None, [self.old, self.digest])
+            loaded.write_bytes(canonical({'live_rule_input_reader_v1':True}))
+            gate.write_bytes(canonical(dict(control, live_retirement_hold=True)))
+            with self.assertRaisesRegex(ValueError, 'signed_retirement'):
+                controller.publish_rules(run, None, [self.old, self.digest])
+            gate.write_bytes(canonical(control))
+            original = controller.publish_rules(run, None, [self.old, self.digest])
+            self.assertEqual(controller.publish_rules(run, None, [self.digest, self.old]), original)
+            self.assertEqual(verify.call_count, 6)
+        self.assertEqual(original['writer_run_id'], run)
+        self.assertEqual(original['writer_package_sha256'], self.old)
+        self.assertEqual(original['revision'], 1)
+        self.assertEqual(gate.read_bytes(), canonical(control))
+        root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        projected = root.published_rule_control(control)
+        self.assertEqual(projected['live_rule_revision_sha256'], original['revision_sha256'])
+        with self.consumer.connect() as connection:
+            self.assertEqual(connection.execute('SELECT * FROM runs ORDER BY digest').fetchall(), before)
+            self.assertEqual(connection.execute('SELECT COUNT(*) FROM live_rule_publications').fetchone()[0], 1)
+            self.assertEqual(connection.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
 
     def test_signed_retirement_retains_the_exact_successor_and_respects_schedule(self):
         from executor.account_native_client import atomic

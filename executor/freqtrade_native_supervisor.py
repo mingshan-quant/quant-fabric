@@ -1310,6 +1310,8 @@ class NativeSupervisor:
                     and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
+            value.pop('live_rule_revision_sha256', None)
+            value.pop('live_rule_publication_error', None)
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
                     and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
                 from executor.live_retirement_v1 import retirement_control
@@ -1322,6 +1324,16 @@ class NativeSupervisor:
                 if (self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
                         and value['reconciliation'] == 'PASS'):
                     self._retain_retirement_observation(record, runtime_plan, loaded)
+            elif (record['mode'] == 'LIVE' and 'account_gate_scope' in record
+                  and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+                  and value['reconciliation'] == 'PASS'
+                  and loaded.get('live_rule_input_reader_v1') is True
+                  and not any(value.get(key) for key in ('live_retirement', 'live_retirement_hold',
+                                                         'live_retirement_error'))):
+                try:
+                    value = account_adapter.published_rule_control(value)
+                except Exception:
+                    value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
         except Exception as exc:
             if stage == "original_account_scope" and record["mode"] == "LIVE":
                 account_read_error = exc
@@ -1335,6 +1347,8 @@ class NativeSupervisor:
             value.pop('live_maintenance_sha256', None)
             value.pop('live_maintenance_process_start_ticks', None)
             value.pop('live_maintenance_reserved_at', None)
+            value.pop('live_rule_revision_sha256', None)
+            value.pop('live_rule_publication_error', None)
             snapshot = None
             from executor.keyless_test_incident_v1 import FinalSampleExpired
             if not isinstance(exc,FinalSampleExpired):

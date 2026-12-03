@@ -194,9 +194,16 @@ class WorkerPermit:
 
     def live_rule_payloads(self, connection):
         """Read the selected signed inputs as bytes for the rule evaluator."""
+        revision, members = self.iter_live_rule_payloads(connection)
+        return revision, list(members)
+
+    def iter_live_rule_payloads(self, connection):
+        """Stream one member at a time inside the original Worker transaction."""
         revision, eligible = self.live_rule_inputs(connection)
+        return revision, self._verified_rule_members(eligible)
+
+    def _verified_rule_members(self, eligible):
         directory = Path(self.guard.control).parent / 'rule-sources'
-        members = []
         try:
             for source in eligible:
                 files = {}
@@ -207,12 +214,11 @@ class WorkerPermit:
                     raw = read_fixed_bytes(directory / (pin + '.blob'), self.owner, RULE_SOURCE_BYTES)
                     need(hashlib.sha256(raw).hexdigest() == pin, 'live_rule_worker_source_changed')
                     files[name] = raw
-                members.append((source, files))
+                yield source, files
         except Blocked:
             raise
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise Blocked('live_rule_worker_source_unreadable') from error
-        return revision, members
 
     def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
