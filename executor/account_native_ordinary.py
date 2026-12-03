@@ -447,11 +447,13 @@ def target_add_trade(guard, plan):
 
 def _native_target_open_allowed(bot, plan):
     from freqtrade.enums import SignalDirection
+    from freqtrade.persistence import PairLocks
 
     pair = plan['pair']
     side = SignalDirection.SHORT if plan['side'] == 'sell' else SignalDirection.LONG
     if (pair not in bot.active_pair_whitelist or not bot.get_free_open_trades()
-            or bot.strategy.is_pair_locked(pair, side=side)):
+            or bot.strategy.is_pair_locked(pair, side=side)
+            or PairLocks.is_pair_locked(pair, now=utc(plan['signal_at']), side=side)):
         return False
     depth = bot.config.get('entry_pricing', {}).get('check_depth_of_market', {})
     return (not depth.get('enabled') or depth.get('bids_to_ask_delta', 0) <= 0

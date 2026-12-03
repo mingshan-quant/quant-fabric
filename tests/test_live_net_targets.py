@@ -119,6 +119,32 @@ class LiveNetTargets(unittest.TestCase):
         row, _ = self.expiry_row(offset_exit, '2', entered='4', preceding=frozen)
         self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET','2'))
 
+    def test_withdrawing_an_offset_keeps_only_the_still_held_expired_stock(self):
+        for held_side, offset_side, direction in (('long','short',1),('short','long',-1)):
+            published = revision(1, [A,B])
+            published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+            held = apply_rule_decision(published, receipt(published, NOW, [signal(held_side),signal()]),
+                                       {A:{PAIR:'10'}}, None, now=NOW)
+            later = NOW+timedelta(hours=1)
+            offset = apply_rule_decision(published, receipt(published, later, {B:signal(offset_side)}),
+                                         {B:{PAIR:'2'}}, held, now=later)
+            reduced, frozen = self.expiry_row(offset, str(direction*6))
+            self.assertEqual(reduced['target_quantity'], str(direction*4))
+            later += timedelta(hours=1)
+            exit_offset = signal(**{'exit_'+offset_side:True})
+            withdrawn = apply_rule_decision(published, receipt(published, later, {B:exit_offset}),
+                                            {}, offset, now=later)
+            for still_held in (6,5,4):
+                with self.subTest(side=held_side, held=still_held):
+                    actual = str(direction*still_held)
+                    row, _ = self.expiry_row(withdrawn, actual, entered='6', preceding=frozen)
+                    self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET',actual))
+            exit_both = receipt(published, later, {A:signal(**{'exit_'+held_side:True}),B:exit_offset},
+                                exit_only={A})
+            retired = apply_rule_decision(published, exit_both, {}, offset, now=later, exit_only_packages={A})
+            row, _ = self.expiry_row(retired, str(direction*5), entered='6', preceding=frozen)
+            self.assertEqual((row['state'],row['target_quantity']), ('CLOSE','0'))
+
     def test_expiry_only_signal_closes_backed_old_stock_and_preserves_new_live_stock(self):
         published = revision(1, [A,B])
         published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))

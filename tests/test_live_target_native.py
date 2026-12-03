@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from executor.account_native_ordinary import _native_target_open_allowed, execute_target_order
 
@@ -51,8 +51,10 @@ class LiveTargetNative(unittest.TestCase):
         )
         self.bot.execute_trade_exit.assert_not_called()
 
-    def test_new_target_position_keeps_native_slot_lock_whitelist_and_depth_guards(self):
+    @patch('freqtrade.persistence.PairLocks.is_pair_locked', return_value=False)
+    def test_new_target_position_keeps_native_slot_lock_whitelist_and_depth_guards(self, lock_at_signal):
         from freqtrade.enums import SignalDirection
+        from executor.daily_probe_ctl import utc
 
         plan = order('OPEN', side='sell')
         native = self.bot
@@ -62,6 +64,10 @@ class LiveTargetNative(unittest.TestCase):
         native.config = {}
         self.assertTrue(_native_target_open_allowed(native, plan))
         native.strategy.is_pair_locked.assert_called_once_with(PAIR, side=SignalDirection.SHORT)
+        lock_at_signal.assert_called_once_with(PAIR, now=utc(plan['signal_at']), side=SignalDirection.SHORT)
+        lock_at_signal.return_value = True
+        self.assertFalse(_native_target_open_allowed(native, plan))
+        lock_at_signal.return_value = False
         native.get_free_open_trades.return_value = 0
         self.assertFalse(_native_target_open_allowed(native, plan))
         native.get_free_open_trades.return_value = 1

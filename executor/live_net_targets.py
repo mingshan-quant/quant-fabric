@@ -46,6 +46,8 @@ def _validation_sizes(revision, decision, envelopes):
     entries = {(rule['package_sha256'], symbol) for rule in decision['rules']
                for symbol, signal in rule['signals'].items() if signal['entry'] is not None}
     selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
+    if not selected and envelopes is None:
+        envelopes = {}
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     quantities = {}
     for symbol in sorted(selected):
@@ -294,6 +296,13 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
             sign: sum(max(ZERO, max(ZERO, sign * q) - max(ZERO, sign * before.get(p, ZERO)))
                       for p,q in after.items()) for sign in (1,-1)
         }
+        # Withdrawing an opposite intent can spare expired stock that was
+        # never sold. An already executed exit or explicit retirement stays out.
+        withdrawn = (sum(min(ZERO, direction * q) for q in after.values())
+                     - sum(min(ZERO, direction * q) for q in before.values()))
+        unfilled_reduction = max(ZERO, abs(holding) - max(ZERO, direction * base) - released)
+        backed_stock = sum(abs(number(q)) for q in carry.values())
+        increase[direction] += min(max(ZERO, withdrawn), unfilled_reduction, backed_stock)
         if not holding and not base and not movement:
             # On a new original signal an active sleeve may enter after the
             # previous Trade closed. Existing opposite active intent still nets.

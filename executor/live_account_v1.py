@@ -310,11 +310,9 @@ class LiveAccountRoot(NativeAccountRoot):
             if any(now >= utc(source['expires_at']) for source in sources):
                 raise ContractError('live_rule_member_expired')
             payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
-                       'writer_package_sha256': writer['package_sha256'], 'rules': sources}
-            shares = validation_weights(sources)
-            if shares:
-                payload['validation_weights'] = {
-                    'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1', 'shares': shares}
+                       'writer_package_sha256': writer['package_sha256'], 'rules': sources,
+                       'validation_weights': {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
+                                              'shares': validation_weights(sources)}}
             if prior:
                 if all(previous.get(key) == value for key, value in payload.items()):
                     self._stage_rule_sources(members)
