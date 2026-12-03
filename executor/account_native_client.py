@@ -12,6 +12,7 @@ from executor.daily_probe_ctl import Blocked,encoded,utc,stamp,dec
 from executor.position_policy import is_dynamic, LEGACY_POLICY
 
 MAX_MESSAGE_BYTES = 16384
+RULE_SOURCE_BYTES = 1_000_000  # Original signed package member bound.
 
 def need(ok,why):
     if not ok:raise Blocked(why)
@@ -190,6 +191,28 @@ class WorkerPermit:
             raise
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise Blocked('live_rule_worker_revision_unreadable') from error
+
+    def live_rule_payloads(self, connection):
+        """Read the selected signed inputs as bytes for the rule evaluator."""
+        revision, eligible = self.live_rule_inputs(connection)
+        directory = Path(self.guard.control).parent / 'rule-sources'
+        members = []
+        try:
+            for source in eligible:
+                files = {}
+                for name, field in (('strategy.py', 'strategy_sha256'), ('params.json', 'params_sha256'),
+                                    ('config_fragment.json', 'config_fragment_sha256')):
+                    pin = source.get(field)
+                    need(type(pin) is str and re.fullmatch(r'[0-9a-f]{64}', pin), 'live_rule_worker_source_pin')
+                    raw = read_fixed_bytes(directory / (pin + '.blob'), self.owner, RULE_SOURCE_BYTES)
+                    need(hashlib.sha256(raw).hexdigest() == pin, 'live_rule_worker_source_changed')
+                    files[name] = raw
+                members.append((source, files))
+        except Blocked:
+            raise
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise Blocked('live_rule_worker_source_unreadable') from error
+        return revision, members
 
     def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)

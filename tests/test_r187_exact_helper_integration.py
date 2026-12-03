@@ -378,8 +378,16 @@ class ExactHelperIntegration(unittest.TestCase):
         guard.control.write_bytes(canonical(second_control))
         with closing(sqlite3.connect(guard.db)) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            body, eligible = worker.live_rule_inputs(db)
-            self.assertEqual((body['revision'], len(eligible)), (2, 2))
+            body, payloads = worker.live_rule_payloads(db)
+            self.assertEqual((body['revision'], len(payloads)), (2, 2))
+            payload = next(files for source, files in payloads if source['package_sha256'] == self.digest)
+            _, signed_files = unpack(self.archive)
+            self.assertEqual(payload, {key: signed_files[key] for key in payload})
+            blob = controls / 'rule-sources' / (member['strategy_sha256'] + '.blob')
+            blob.write_bytes(payload['strategy.py'] + b'\n')
+            with self.assertRaisesRegex(Blocked, 'worker_source_changed'):
+                worker.live_rule_payloads(db)
+            blob.write_bytes(payload['strategy.py'])
         new_worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
         guard.control.write_bytes(canonical(first_control))
         with closing(sqlite3.connect(guard.db)) as db, db:

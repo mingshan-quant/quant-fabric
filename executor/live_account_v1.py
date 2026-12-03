@@ -14,7 +14,7 @@ import threading
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
-from executor.account_native_client import read_fixed,read_fixed_bytes,atomic_bytes
+from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot,ordinary_slot
 from executor.execution_environment import entry_deadline,environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
@@ -298,7 +298,8 @@ class LiveAccountRoot(NativeAccountRoot):
                           or prior[2] != encoded(previous) or prior[1] != digest(previous)):
                 raise ContractError('live_rule_revision_binding_changed')
             now = self.clock()
-            sources = [self._rule_member(connection, item, writer, now) for item in sorted(package_digests)]
+            members = [self._rule_member(connection, item, writer, now) for item in sorted(package_digests)]
+            sources = [source for source, _ in members]
             now = self.clock()
             if any(now >= utc(source['expires_at']) for source in sources):
                 raise ContractError('live_rule_member_expired')
@@ -306,6 +307,8 @@ class LiveAccountRoot(NativeAccountRoot):
                        'writer_package_sha256': writer['package_sha256'], 'rules': sources}
             if prior:
                 if all(previous[key] == value for key, value in payload.items()):
+                    self._stage_rule_sources(members)
+                    self._stage_rule_input_file('rule-revisions', prior[1] + '.json', prior[2].encode(), LIVE_SOURCE_BYTES)
                     return {'revision_sha256': prior[1], **previous}
             prior_pin = prior[1] if prior else None
             if expected_previous != prior_pin:
@@ -319,7 +322,8 @@ class LiveAccountRoot(NativeAccountRoot):
             if len(raw) > LIVE_SOURCE_BYTES:
                 raise ContractError('live_rule_revision_capacity')
             pin = sha256(raw)
-            self._stage_rule_input_file(pin, raw)
+            self._stage_rule_sources(members)
+            self._stage_rule_input_file('rule-revisions', pin + '.json', raw, LIVE_SOURCE_BYTES)
             connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
                                (self.gate.scope, body['revision'], pin, text))
             return {'revision_sha256': pin, **body}
@@ -353,19 +357,28 @@ class LiveAccountRoot(NativeAccountRoot):
                 or record['strategy_sha256'] != strategy_pin or record['params_sha256'] != params_pin
                 or not utc(manifest['generated_at']) <= now < entry_deadline(record)):
             raise ContractError('live_rule_signed_member_binding')
-        return {'package_sha256': package, 'prepared_sha256': digest(record),
+        config_pin = sha256(files['config_fragment.json'])
+        source = {'package_sha256': package, 'prepared_sha256': digest(record),
                 'admission_sha256': None if proof is None else sha256(canonical(proof)),
                 'strategy_class': manifest['strategy_class'], 'strategy_sha256': strategy_pin,
-                'params_sha256': params_pin, 'timeframe': fragment['timeframe'], 'pairs': fragment['pairs'],
+                'params_sha256': params_pin, 'config_fragment_sha256': config_pin,
+                'params_mode': record['params_mode'], 'timeframe': fragment['timeframe'], 'pairs': fragment['pairs'],
                 'source_at': manifest['generated_at'], 'expires_at': stamp(entry_deadline(record))}
+        return source, {strategy_pin: files['strategy.py'], params_pin: files['params.json'],
+                        config_pin: files['config_fragment.json']}
 
-    def _stage_rule_input_file(self, pin, raw):
+    def _stage_rule_sources(self, members):
+        sources = {pin: data for _, files in members for pin, data in files.items()}
+        for pin, data in sources.items():
+            self._stage_rule_input_file('rule-sources', pin + '.blob', data, RULE_SOURCE_BYTES)
+
+    def _stage_rule_input_file(self, subdirectory, filename, raw, maximum):
         parent = self.base / 'control'
         info = parent.lstat()
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
                 or parent.resolve() != parent):
             raise ContractError('live_rule_publication_directory')
-        directory = parent / 'rule-revisions'
+        directory = parent / subdirectory
         try:
             directory.mkdir(mode=0o755)
         except FileExistsError:
@@ -380,12 +393,12 @@ class LiveAccountRoot(NativeAccountRoot):
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
                 or directory.resolve() != directory):
             raise ContractError('live_rule_publication_directory')
-        path = directory / (pin + '.json')
+        path = directory / filename
         try:
-            previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+            previous = read_fixed_bytes(path, self.owner, maximum)
         except FileNotFoundError:
-            atomic_bytes(path, raw, mode=0o644, maximum=LIVE_SOURCE_BYTES)
-            previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+            atomic_bytes(path, raw, mode=0o644, maximum=maximum)
+            previous = read_fixed_bytes(path, self.owner, maximum)
         if raw != previous:
             raise ContractError('live_rule_publication_content_changed')
 
@@ -407,7 +420,7 @@ class LiveAccountRoot(NativeAccountRoot):
             body = {key: value for key, value in revision.items() if key != 'revision_sha256'}
             if latest != (pin, encoded(body)) or digest(body) != pin:
                 raise ContractError('live_rule_publication_revision_changed')
-            self._stage_rule_input_file(pin, latest[1].encode())
+            self._stage_rule_input_file('rule-revisions', pin + '.json', latest[1].encode(), LIVE_SOURCE_BYTES)
             return dict(control, live_rule_revision_sha256=pin)
 
     def enabled(self):
