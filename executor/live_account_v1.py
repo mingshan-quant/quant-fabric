@@ -599,7 +599,8 @@ class LiveAccountRoot(NativeAccountRoot):
                               entry=None):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
-        from executor.live_net_targets import target_order_offer
+        from executor.account_native_root import connect_ro
+        from executor.live_net_targets import reconcile_rule_targets, target_order_offer
         from executor.position_policy import live_net_order_quantity
 
         now = self.clock()
@@ -652,9 +653,41 @@ class LiveAccountRoot(NativeAccountRoot):
                 WHERE p.scope=? AND p.run_id=? AND p.revision=(SELECT MAX(revision)
                     FROM live_rule_publications WHERE scope=p.scope AND run_id=p.run_id)
                 ORDER BY t.boundary DESC LIMIT 1''', (self.gate.scope, offer['run_id'])).fetchone()
-            if (not pin or pin[:2] != (offer['revision_sha256'], offer['targets_sha256'])
-                    or json.loads(pin[2])['decision_sha256'] != offer['decision_sha256']):
+            if not pin or pin[:2] != (offer['revision_sha256'], offer['targets_sha256']):
                 raise ContractError('live_net_offer_decision_changed')
+            targets = json.loads(pin[2])
+            payload = {key: value for key, value in targets.items() if key != 'targets_sha256'}
+            if (pin[2] != encoded(targets) or targets['targets_sha256'] != pin[1] or digest(payload) != pin[1]
+                    or targets['decision_sha256'] != offer['decision_sha256']):
+                raise ContractError('live_net_offer_decision_changed')
+            approved_client = offer['client_order_id'] if (control.get('live_target_order') or {}).get(
+                'client_order_id') == offer['client_order_id'] else None
+            with closing(connect_ro(self.base / 'state' / 'entry_attempts.sqlite3', self.uid)) as worker:
+                worker.execute('BEGIN')
+                wire_pending = worker.execute('''SELECT 1 FROM live_wire_v1 WHERE json_extract(body,'$.symbol')=?
+                    AND state IN ('PREPARED','SUBMITTING','UNKNOWN','RETURNED') LIMIT 1''', (symbol,)).fetchone()
+                local_pending = worker.execute('''SELECT client_id,phase,body FROM account_native_requests
+                    WHERE json_extract(body,'$.pair')=? AND phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')''',
+                    (symbol,)).fetchall()
+                if wire_pending or any(client != approved_client or phase not in ('REQUESTED','ARMED')
+                    or (json.loads(body).get('position_plan') or {}).get('live_target_order') != control.get('live_target_order')
+                    for client, phase, body in local_pending):
+                    raise ContractError('live_net_offer_original_request_pending')
+                if identity is not None:
+                    birth = min(entries, key=lambda row: row['id'])
+                    proof = self._target_entry_leg({'record': self.record}, trade, identity['entry_order_id'],
+                        number(str(birth['amount'])), connection, worker)
+                    if proof['state'] != 'ADOPTED' or proof['seed']['live_target_order']['action'] != 'OPEN':
+                        raise ContractError('live_net_offer_original_trade_changed')
+            held = connection.execute('''SELECT client_order_id,state FROM account_gate_intents
+                WHERE scope=? AND json_extract(body,'$.pair')=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN')''',
+                (self.gate.scope, symbol)).fetchall()
+            if any(client != approved_client or phase == 'UNKNOWN' for client, phase in held):
+                raise ContractError('live_net_offer_original_request_pending')
+            proved = reconcile_rule_targets(targets, snapshot, self.venue,
+                target_trade_ids={identity['id']} if identity is not None else set(), unknown_pairs=set())
+            if proved.get(symbol) != delta:
+                raise ContractError('live_net_offer_reconciled_delta_changed')
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers (
                 scope TEXT NOT NULL, client_id TEXT NOT NULL, order_sha256 TEXT NOT NULL,
                 body TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(scope,client_id))''')

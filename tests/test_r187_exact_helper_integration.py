@@ -174,8 +174,8 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.intake.connect() as c:
             archive = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()[0]
         manifest, files = unpack(archive)
-        install_holdout_receipt(self.consumer, digest, profile, files,
-                                datetime.now(timezone.utc), manifest['expires_at'], engine=engine)
+        evaluated = datetime.now(timezone.utc) - timedelta(seconds=2)
+        install_holdout_receipt(self.consumer, digest, profile, files, evaluated, manifest['expires_at'], engine=engine)
 
     def mapped_path(self, *args):
         path = Path(*args)
@@ -462,6 +462,13 @@ class ExactHelperIntegration(unittest.TestCase):
                                                      quote=quote, leverage='1', stoploss='-.2', entry=entry)
             self.assertEqual(proposal['state'], 'READY')
             self.assertEqual(proposal['order']['amount'], '0.003')
+            edited = dict(plan, pairs=dict(plan['pairs'], **{other: dict(plan['pairs'][other],
+                target_quantity='0.010', effective_target_quantity='0.010', residual_quantity='0.010')}))
+            edited['net_plan_sha256'] = digest({k:v for k,v in edited.items() if k != 'net_plan_sha256'})
+            with patch('executor.position_policy.live_net_order_quantity', return_value=dict(lot, requested_amount='0.010')):
+                with self.assertRaisesRegex(ContractError, 'reconciled_delta_changed'):
+                    root.retain_rule_net_order(snapshot, projection, edited, other, exchange=None,
+                                               quote=quote, leverage='1', stoploss='-.2', entry=entry)
             issued = root.project_rule_net_order(snapshot, projection, {'live_target_order': proposal['order'],
                                                                        'live_target_entry': proposal['entry']})
             self.assertEqual(issued['live_target_order'], proposal['order'])

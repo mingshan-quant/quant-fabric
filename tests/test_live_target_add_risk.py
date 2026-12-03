@@ -94,6 +94,18 @@ class LiveTargetAddRisk(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'notional_cap'):
             self.risk()
 
+    def test_short_cap_checks_price_improvement_up_to_the_current_stop(self):
+        self.position.update(positionAmt='-1', isolatedWallet='40')
+        self.order.update(side='sell', position_quantity='-1', amount='1', limit_price='100', leverage='2')
+        self.bracket['brackets'][0]['notionalCap'] = 205
+        self.bracket['brackets'][1].update(notionalFloor=205, initialLeverage=1)
+        with self.assertRaisesRegex(ValueError, 'notional_cap'):
+            self.risk(stop_price='110', maximum_notional='205', leverage='2', liquidation_buffer='0')
+        self.bracket['brackets'][1]['initialLeverage'] = 2
+        ready = self.risk(stop_price='110', maximum_notional='220', leverage='2', liquidation_buffer='0')
+        self.assertEqual(ready['pre_stop_reference_price'], '110')
+        self.assertEqual(ready['projected_notional'], '220')
+
     def test_adjusted_and_missing_tier_data_are_refused(self):
         with self.assertRaisesRegex(ValueError, 'brackets'):
             self.risk(bracket=dict(self.bracket, notionalCoef=1.5))

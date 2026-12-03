@@ -323,6 +323,7 @@ def execute_target_order(bot, plan, trade=None):
 def reduce_published_target(bot, guard, ordinary, rule_inputs):
     """Apply an exact Root reduction through the original exit and Wire hooks."""
     from freqtrade.persistence import Trade
+    from executor.live_orders_v1 import target_trade_identity
 
     approved = (rule_inputs or {}).get('decision') or {}
     if approved.get('state') != 'SIGNALS_EVALUATED':
@@ -347,7 +348,8 @@ def reduce_published_target(bot, guard, ordinary, rule_inputs):
                     or type(plan['trade_id']) is not int):
                 return {'state': 'TARGET_REDUCTION_NOT_CURRENT'}
             trade = Trade.session.get(Trade, plan['trade_id'])
-            if trade is None or trade.pair != plan['pair'] or not bot._qf_live_wire.owns_target_trade(trade):
+            if (trade is None or trade.pair != plan['pair'] or not bot._qf_live_wire.owns_target_trade(trade)
+                    or target_trade_identity(trade) != plan['target_trade']):
                 return {'state': 'TARGET_REDUCTION_TRADE_UNAVAILABLE'}
             # The SDK cancels exchange stops before it submits an exit. Leave
             # independently live protection to the original management path.

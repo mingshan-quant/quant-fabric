@@ -154,6 +154,7 @@ class WireJournal:
             else:
                 action_bound = (action in ('ADD', 'REDUCE', 'CLOSE') and holding != 0
                                 and type(plan['trade_id']) is int and type(original_trade) is dict
+                                and plan['target_trade'] == original_trade
                                 and original_trade['id'] == seed['trade_id'] == plan['trade_id']
                                 and original_trade['pair'] == body['symbol']
                                 and original_trade['is_short'] is (holding < 0)
@@ -340,7 +341,7 @@ class WireJournal:
             from ccxt import InvalidOrder,InsufficientFunds
             match=re.search(r'code[\"\x27]?\s*:\s*(-?[0-9]+)',str(error))
             code=int(match[1])if match else None
-            definite=isinstance(error,(InvalidOrder,InsufficientFunds))and code in{-1013,-1111,-2010,-2019,-2021,-2022,-4003,-4004,-4005,-4014,-4023,-4164}
+            definite=isinstance(error,(InvalidOrder,InsufficientFunds))and code in{-1013,-1111,-2010,-2019,-2021,-2022,-2027,-4003,-4004,-4005,-4014,-4023,-4164}
             if definite:
                 try:found=self.lookup(client,body)
                 except WireNotFound:

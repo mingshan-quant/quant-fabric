@@ -1316,6 +1316,8 @@ class NativeSupervisor:
             value.pop('live_target_entry', None)
             if (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
                 value['live_rule_execution'] = prior['live_rule_execution']
+                if loaded.get('live_target_native_permit_v1') is not True:
+                    value['new_entries_allowed'] = False
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
                     and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
                 from executor.live_retirement_v1 import retirement_control
@@ -1336,7 +1338,8 @@ class NativeSupervisor:
                                                          'live_retirement_error'))):
                 try:
                     value = account_adapter.published_rule_control(value)
-                    if value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                    if (value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                            and loaded.get('live_target_native_permit_v1') is True):
                         value = account_adapter.project_rule_net_order(snapshot, value, prior)
                 except Exception:
                     value['live_rule_publication_error'] = 'live_rule_publication_unavailable'

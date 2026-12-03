@@ -408,7 +408,10 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
         old_value = held * entry
         added_value = quantity * price
         full_value = old_value + added_value
-        projected_notional = max(full_value, full_amount * max(mark, price))
+        # A short LIMIT can fill above its limit. Stress the entire pre-stop
+        # interval here; the exchange's signed leverage cap also applies at fill.
+        cap_reference = max(mark, price, stop)
+        projected_notional = max(full_value, full_amount * cap_reference)
         if (projected_notional > maximum_notional or not any(
                 floor <= projected_notional < cap and leverage <= tier_leverage
                 for floor, cap, _, tier_leverage in tiers)):
@@ -445,7 +448,8 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
                 'entry_fee_at_limit': fixed(entry_fee), 'credited_collateral': '0',
                 'maintenance_rate_upper_bound': fixed(maintenance), 'maintenance_deduction': '0',
                 'current_scaled_stop_surplus': fixed(base), 'full_scaled_stop_surplus': fixed(full),
-                'projected_notional': fixed(projected_notional), 'maximum_notional': fixed(maximum_notional)}
+                'pre_stop_reference_price': fixed(cap_reference), 'projected_notional': fixed(projected_notional),
+                'maximum_notional': fixed(maximum_notional)}
 
 
 def _nr_peer_input(row, strategy, binding, pair, opened):

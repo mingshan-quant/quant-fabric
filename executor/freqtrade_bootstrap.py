@@ -1464,6 +1464,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['account_execution_role'] = binding['account_execution_role']
         if live_rule_reader:
             receipt['live_rule_input_reader_v1'] = True
+            receipt['live_target_native_permit_v1'] = True
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic(state_root / "loaded_runtime.json", receipt)

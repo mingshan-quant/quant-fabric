@@ -226,6 +226,7 @@ class Wire(unittest.TestCase):
         target = dict(revision_sha256='c' * 64, decision_sha256='e' * 64, client_order_id='qf-mixed',
                       pair=PAIR, side='sell', amount='0.01', order_type='market', limit_price='2000',
                       reduce_only=True, position_quantity='0.01', target_quantity='0', action='CLOSE', trade_id=7,
+                      target_trade=dict(id=7, pair=PAIR, is_short=False),
                       in_flight_quantity='0', signal_at=then, valid_until=end)
         retirement = dict(retirement_sha256='d' * 64, writer_run_id=binding['run_id'],
                           writer_package_sha256=binding['package_sha256'], execute_at=then,
@@ -892,7 +893,7 @@ class OfficialOrmRecovery(unittest.TestCase):
         from executor.account_gate_v1 import stamp
         from executor.account_native_ordinary import reduce_published_target
         from executor.freqtrade_bootstrap import EntryGuard, execute_native_exit
-        from executor.live_orders_v1 import seed_for
+        from executor.live_orders_v1 import seed_for, target_trade_identity
         from freqtrade.enums import TradingMode
         from freqtrade.freqtradebot import FreqtradeBot
         from freqtrade.persistence import Order, Trade, init_db
@@ -928,7 +929,7 @@ class OfficialOrmRecovery(unittest.TestCase):
         trade = Trade.session.scalars(select(Trade)).one()
         self.assertTrue(self.j.owns_target_trade(trade))
         add = dict(note, client_order_id='qf-target-add', action='ADD', trade_id=trade.id,
-                   position_quantity='0.01', target_quantity='0.02')
+                   target_trade=target_trade_identity(trade), position_quantity='0.01', target_quantity='0.02')
         atomic(self.j.control_path, dict(control, live_target_order=add))
         kw = dict(pair=PAIR, rate=2000, side='buy', amount=.01, reduceOnly=False)
         client, seed = seed_for(NS(_qf_live_wire=self.j), kw,
@@ -983,6 +984,11 @@ class OfficialOrmRecovery(unittest.TestCase):
         ordinary = NS(lease=NS(verify=lambda: None), account=NS(owner=os.geteuid()))
         inputs = dict(revision_sha256=pin, decision=dict(state='SIGNALS_EVALUATED',
                        decision_sha256=reduction['decision_sha256'], boundary=reduction['signal_at']))
+        wrong_birth = dict(reduction, target_trade=dict(reduction['target_trade'], entry_order_id='99'))
+        atomic(self.j.control_path, dict(control, live_target_order=wrong_birth, new_entries_allowed=False))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs)['state'], 'TARGET_REDUCTION_TRADE_UNAVAILABLE')
+        self.assertEqual(self.api.calls, 2)
+        atomic(self.j.control_path, dict(control, live_target_order=reduction, new_entries_allowed=False))
         self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs),
                          dict(state='TARGET_REDUCTION_NATIVE_RETURNED', accepted=True,
                               client_order_id='qf-target-reduce'))
