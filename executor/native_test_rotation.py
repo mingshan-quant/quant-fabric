@@ -20,7 +20,7 @@ import stat
 import subprocess
 import urllib.request
 
-from producer.contract_v1 import ContractError, canonical, sha256, utc
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.live_first_entry_v1 import LiveEntryReceiptPending
 
 
@@ -176,13 +176,27 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
             _market_possible(pairs, market_info)
             chosen_profile = profile
             pin = profile_sha256
-            if old and previous_profile is not None:
+            if previous_profile is not None and (old or live):
                 from executor.native_prepare_profile import protected
-                prior_pin = json.loads(old[1]).get('native_profile_sha256')
-                previous_raw = protected(previous_profile, owner=consumer.db.stat().st_uid, maximum=16384)
-                if sha256(previous_raw) == prior_pin:
-                    chosen_profile = previous_profile
-                    pin = prior_pin
+
+                owner = consumer.db.stat().st_uid
+                if old:
+                    required_pin = json.loads(old[1]).get('native_profile_sha256')
+                else:
+                    # The configured publisher can admit a package before it has
+                    # a prepared run. This pin only routes to an approved profile.
+                    try:
+                        consumer._receipt_directory(owner)
+                        receipt = strict_json(protected(consumer.live_entry_receipt_path(digest),
+                                                        owner=owner, maximum=8192))
+                    except FileNotFoundError:
+                        raise LiveEntryReceiptPending() from None
+                    required_pin = receipt.get('profile_sha256') if type(receipt) is dict else None
+                if old or required_pin != pin:
+                    previous_raw = protected(previous_profile, owner=owner, maximum=16384)
+                    if sha256(previous_raw) == required_pin:
+                        chosen_profile = previous_profile
+                        pin = required_pin
             args = {'native_profile_sha256': pin} if pin is not None else {}
             prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
                                         execution_mode=execution_mode, **args)

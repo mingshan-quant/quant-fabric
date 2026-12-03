@@ -249,6 +249,7 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.consumer.connect() as c:
             self.assertEqual(c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0], self.oldraw)
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            self.install_receipt(self.digest, alternate)
             alternate.write_bytes(raw + b' ')
             rejected = {}
             self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
@@ -258,7 +259,6 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
             alternate.write_bytes(raw)
-            self.install_receipt(self.digest, alternate)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
                                     execution_mode='LIVE', previous_profile=self.predecessor_profile, profile_sha256=pin)
         self.assertEqual(prepared['native_profile_sha256'], pin)
@@ -302,6 +302,37 @@ class ExactHelperIntegration(unittest.TestCase):
         manifest_path.write_bytes(canonical(manifest))
         with self.assertRaisesRegex(ValueError, 'worker_profile_pin'):
             T._live_profiles(self.home, self.standby)
+
+    def test_rotation_prepares_new_receipt_under_its_configured_profile(self):
+        configured = self.release / 'live-profile.json'
+        alternate, _ = self.reviewed_worker_profile(component='executor/account_native_ordinary.py')
+        configured_pin = sha256(configured.read_bytes())
+        alternate_pin = sha256(alternate.read_bytes())
+        self.assertNotEqual(configured_pin, alternate_pin)
+        receipt = self.consumer.live_entry_receipt_path(self.digest)
+        original = receipt.read_bytes()
+        rejected = {}
+        with self.consumer.connect() as c:
+            self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (self.digest,)).fetchone())
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            receipt.unlink()
+            self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
+                execution_mode='LIVE', previous_profile=configured, profile_sha256=alternate_pin))
+            self.assertEqual(rejected, {self.digest: T.PENDING_LIVE_RECEIPT})
+            receipt.write_bytes(canonical(dict(json.loads(original), package_sha256=self.old)))
+            mismatched = {}
+            self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), mismatched,
+                execution_mode='LIVE', previous_profile=configured, profile_sha256=alternate_pin))
+            self.assertEqual(mismatched, {self.digest: 'ContractError:live_first_entry_receipt_binding'})
+            self.assertFalse((self.consumer.directory / self.digest).exists())
+            receipt.write_bytes(original)
+            prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
+                execution_mode='LIVE', previous_profile=configured, profile_sha256=alternate_pin)
+        self.assertIsNotNone(prepared, rejected)
+        self.assertEqual(prepared['native_profile_sha256'], configured_pin)
+        self.assertEqual(receipt.read_bytes(), original)
+        self.assertFalse(rejected)
+        self.consumer._authoritative(prepared)
 
     def test_observer_upgrade_selects_existing_worker_profile_and_prepared_record(self):
         approved = self.release / 'live-profile.json'
