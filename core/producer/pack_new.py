@@ -759,12 +759,15 @@ def _development_shadow_original(arm, pin, unsigned, digest, pairs):
     return S.digest(arm)
 
 
-def publish_development_sample(root, request_sha256, *, signer, prospective=False):
+def publish_development_sample(root, request_sha256, *, signer, prospective=False,
+                               nominated_registration=None):
     """The existing resident publishes one immutable TEST envelope with its RAM key."""
     if signer is None:
         return {'state': 'WAIT_DEVELOPMENT_SIGNER'}
     root = Path(root)
     request, files, evaluated, cutoff = _development_inputs(root, request_sha256)
+    if nominated_registration is not None and request['registration_sha256'] != nominated_registration:
+        raise ValueError('development_nomination_registration_changed')
     package_id = 'research-01-dev-' + request_sha256
     now = datetime.now(timezone.utc)
     if now < evaluated:
