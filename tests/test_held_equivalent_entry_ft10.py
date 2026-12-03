@@ -24,6 +24,7 @@ from freqtrade.plugins.protectionmanager import ProtectionManager
 from executor import freqtrade_native_supervisor as supervisor, native_test_rotation as rotation
 from executor.account_native_ordinary import OrdinaryAccount
 from executor.account_native_root import NativeAccountRoot, ordinary_slot
+from executor.daily_probe_ctl import Blocked
 from executor.feedback_v1 import retain_entry_request_originals
 from producer.contract_v1 import ContractError, canonical
 from producer.package_v1 import build
@@ -242,6 +243,54 @@ os._exit(47)
         self.assertFalse(f.enter(sdk.SOL))
         body=f.ordinary.account.expected('qf-expired-both',sdk.stamp(f.now),sdk.SOL)
         self.assertEqual(f.peer.gate.reserve_intent(dict(body,entry_source=choice))['reason'],'ENTRY_SOURCE_CHANGED_OR_EXPIRED')
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+
+    def test_B_permit_requires_its_current_entry_source_before_A_expires(self):
+        f=self.f
+        self.assertLess(f.now,datetime.fromisoformat(f.record['expires_at'].replace('Z','+00:00')))
+        self.assert_permit_matches_selected_source()
+
+    def test_expired_writer_B_permit_requires_both_source_projections(self):
+        self.advance_writer_past_expiry()
+        self.assert_permit_matches_selected_source()
+
+    def assert_permit_matches_selected_source(self):
+        f=self.f;choice=self.select()
+        self.assertFalse(f.enter(sdk.SOL));f.poll()
+        local,root=self.journal(sdk.SOL)
+        body=json.loads(local[3])
+        self.assertEqual(body['entry_source'],choice)
+        self.assertEqual(root['state'],'SUBMITTING')
+        account=f.ordinary.account
+        gate=f.control/'entry_gate.json'
+        projection=json.loads(gate.read_bytes())
+        self.assertEqual(account._permit(body)['state'],'AUTHORIZED')
+        with f.ordinary.tx() as connection:
+            self.assertTrue(account.predispatch(connection,client_id=local[0],slot=body['signal_at'],
+                pair=sdk.SOL,notional=body['notional'],fee_rate=body.get('fee_rate'),
+                order_plan=body.get('order_plan'),entry_source=choice))
+        armed,_=self.journal(sdk.SOL)
+        self.assertEqual(armed[1],'ARMED')
+        plan=body.get('order_plan',{'amount':body['notional'],'price':'1','ordertype':'market'})
+        request=dict(pair=sdk.SOL,side='buy',amount=plan['amount'],rate=plan['price'],
+                     ordertype=plan['ordertype'],leverage=body['leverage'],initial_order=True)
+        changed=dict(choice,package_sha256=self.changed['package_sha256'])
+        variants=[
+            dict(projection,entry_authority=changed),
+            dict(projection,account_gate=dict(projection['account_gate'],entry_source=changed)),
+            dict(projection,account_gate={key:value for key,value in projection['account_gate'].items()
+                                         if key!='entry_source'}),
+        ]
+        if 'entry_authority' in projection:
+            variants.append({key:value for key,value in projection.items() if key!='entry_authority'})
+        for variant in variants:
+            with self.subTest(projection=variant.get('entry_authority')):
+                sdk.atomic(gate,variant,mode=0o444)
+                with self.assertRaisesRegex(Blocked,'account_entry_source_not_current'):
+                    account.before_create(local[0],request)
+                self.assertEqual(self.journal(sdk.SOL)[0],armed)
+        sdk.atomic(gate,projection,mode=0o444)
+        self.assertEqual(account._permit(body)['state'],'AUTHORIZED')
         self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
 
     def test_partial_B_order_is_bound_before_return_and_A_keeps_its_exit(self):
