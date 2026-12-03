@@ -418,6 +418,28 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(saved['decision']['economic_qualification'], 'NOT_GRANTED')
         self.assertEqual(saved['decision']['costs_to_measure'], ['SLIPPAGE', 'UNFILLED_OPPORTUNITIES'])
 
+    def test_net_preparation_fallback_only_handles_support_release_mismatch(self):
+        from unittest.mock import Mock
+        from executor import native_test_rotation as rotation
+
+        candidate, _ = self.development_package()
+        schedule = Mock()
+        for reason in ('native_hub_engine_support_release_mismatch', 'stored_manifest_binding'):
+            with self.subTest(reason=reason):
+                rejected = {}
+                schedule.reset_mock()
+                with (patch.object(rotation, 'ranked_packages', return_value=[candidate]),
+                      patch.object(rotation, '_market_possible'),
+                      patch.object(self.consumer, 'prepare', side_effect=ContractError(reason))):
+                    result = list(rotation._candidates(self.consumer, self.profile, self.now, rejected,
+                        execution_mode='LIVE', prepare_custodied=schedule))
+                self.assertEqual(result, [])
+                self.assertEqual(rejected[candidate], 'ContractError:' + reason)
+                if reason == 'native_hub_engine_support_release_mismatch':
+                    schedule.assert_called_once_with(candidate, self.profile)
+                else:
+                    schedule.assert_not_called()
+
     def test_development_minimum_rejects_nonpositive_and_missing_recursive_pair(self):
         digest, files = self.development_package()
         for arguments, error in (({'gross': '0.50'}, 'live_holdout_net_not_positive'),
