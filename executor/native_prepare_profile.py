@@ -61,6 +61,12 @@ REVIEWED_WORKER_POLICY_TRANSITION = (
     '3ffeec0b2fdcd8bb41204c007959f109681447f5ec8adf27f496f41b87bd0ba0',
     '95275c2dbd4020e60a36c9da455c078dbb4604449916521e543dbc97b7a2f7b1',
 )
+# PR1046 closes the SQLite handle after a frozen order lookup. The strategy,
+# account scope and sizing policy remain the original ones.
+REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION = (
+    '6b26194a657bb84ee419350584cefc93eef4002837dae9291f93b985fecf5d66',
+    '9b57cd7440bdfae7615f7274bbc95eb296f28e202bdc02b81c2faa5025163e91',
+)
 
 def rotation_worker_profile(configured, runtime_release, *, owner):
     """Use a reviewed support artifact without changing the live account scope."""
@@ -90,19 +96,28 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
     need(alternate['support_directory'] == str(runtime_release / 'live-input-support'),
          'native_rotation_worker_profile_support_path')
     policy = 'executor/position_policy.py'
+    ordinary = 'executor/account_native_ordinary.py'
     baseline = original.get('support_sha256')
     updated = alternate.get('support_sha256')
     release_files = manifest.get('files')
     need(type(release_files) is type(baseline) is type(updated) is dict
-         and updated.keys() == baseline.keys() and policy in baseline
-         and {k: v for k, v in updated.items() if k != policy}
-         == {k: v for k, v in baseline.items() if k != policy}
-         and updated[policy] == release_files.get(policy),
+         and updated.keys() == baseline.keys() and policy in baseline,
          'native_rotation_worker_profile_support_scope')
-    need((baseline[policy], updated[policy]) == REVIEWED_WORKER_POLICY_TRANSITION,
-         'native_rotation_worker_unreviewed_policy')
-    parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
-    need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
+    changed = {name for name in updated if updated[name] != baseline[name]}
+    if changed == {policy}:
+        need((baseline[policy], updated[policy]) == REVIEWED_WORKER_POLICY_TRANSITION,
+             'native_rotation_worker_unreviewed_policy')
+        need(updated[policy] == release_files.get(policy), 'native_rotation_worker_profile_support_scope')
+        parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
+        need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
+    else:
+        need(changed == {ordinary} and updated[ordinary] == release_files.get(ordinary),
+             'native_rotation_worker_profile_support_scope')
+        need((baseline[ordinary], updated[ordinary]) == REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION,
+             'native_rotation_worker_unreviewed_ordinary')
+        for path in (runtime_release / ordinary, runtime_release / 'live-input-support' / ordinary):
+            need(sha256(protected(path, owner=owner, maximum=100000)) == updated[ordinary],
+                 'native_rotation_worker_ordinary_source_mismatch')
     return candidate, pin
 
 
