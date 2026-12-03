@@ -580,6 +580,71 @@ class Receipts(Fixture):
         with self.consumer.connect() as conn:
             self.assertEqual(conn.execute("SELECT status FROM runs").fetchone()[0], "UNVERIFIED")
 
+    def test_live_account_failure_reports_only_the_fixed_read_source_after_closing(self):
+        import io
+        from urllib.error import HTTPError
+        from executor import live_venue_v1
+        from executor.live_account_v1 import LiveAccountRoot
+
+        self.record.update(mode="LIVE", run_id="live-" + "2" * 32,
+                           account_gate_scope={"source_commit": "b" * 40},
+                           account_gate_config_sha256="c" * 64, daily_support_sha256={})
+        (self.base / "state/loaded_runtime.json").write_bytes(n._json({
+            "account_gate_source_commit": "b" * 40, "account_gate_config_sha256": "c" * 64,
+            "daily_support_sha256": {}}))
+        gate = self.base / "control/entry_gate.json"
+        opener = Mock()
+        with patch.object(live_venue_v1, "load_protected", return_value={"key": "fixture-key", "secret": "fixture-secret"}):
+            reader = live_venue_v1.BinanceReads("/unused", opener=opener, clock=lambda: 10)
+
+        def too_many(request, timeout):
+            raise HTTPError(request.full_url, 429, "fixture-private-msg", {},
+                            io.BytesIO(b'{"code":-1003,"msg":"fixture-private-msg"}'))
+
+        opener.open.side_effect = too_many
+        read = lambda: reader.read("/fapi/v3/account")
+
+        at_log = []
+        def closed_before_logging(_message, *detail):
+            at_log.append((json.loads(gate.read_bytes()), detail))
+
+        logger = n.logging.getLogger(n.__name__)
+        original_read = n._read
+        with patch.object(self.supervisor, "_inspect"), patch.object(self.supervisor, "plan"), \
+             patch.object(self.supervisor, "_verify_unit"), patch.object(self.supervisor, "check_loaded_process"), \
+             patch.object(n, "_read", side_effect=lambda path, **_: original_read(path, owner=os.getuid())), \
+             patch.object(n, "_host_memory", return_value=(1 << 40, 1 << 39)), \
+             patch("executor.live_account_v1.LiveAccountRoot", spec=LiveAccountRoot) as adapter, \
+             patch.object(logger, "warning", side_effect=closed_before_logging) as logged:
+            def observe():
+                return self.supervisor.observe_once(
+                    self.record, quote_source=lambda _: {}, collector=lambda *_: {"events": []},
+                    controller=lambda *_: {"new_entries_allowed": True, "reconciliation": "PASS"})
+
+            adapter.return_value.update.side_effect = lambda *_a, **_k: read()
+            for _ in range(2):
+                result = observe()
+                self.assertIsNone(result["native_snapshot"])
+                self.assertFalse(result["control"]["new_entries_allowed"])
+            self.assertEqual(logged.call_count, 1)
+            adapter.return_value.update.side_effect = ValueError("non-venue")
+            self.assertEqual(observe()["control"]["reason"], "native_original_account_scope_valueerror")
+            self.assertEqual(logged.call_count, 1)
+            adapter.return_value.update.side_effect = lambda *_a, **_k: read()
+            self.assertFalse(observe()["control"]["new_entries_allowed"])
+            self.assertEqual(logged.call_count, 2)
+
+        self.assertEqual(len(at_log), 2)
+        for saved, detail in at_log:
+            self.assertFalse(saved["new_entries_allowed"])
+            self.assertEqual(saved["reason"], "native_original_account_scope_readerror")
+            self.assertEqual(saved["reconciliation"], "UNKNOWN_OR_FAILED")
+            self.assertEqual(detail, ("live_read_http_429", "/fapi/v3/account", -1003))
+
+        untrusted = live_venue_v1.ReadError("live_read_fixture_secret", venue_code="fixture-private")
+        untrusted.endpoint = "/fapi/v3/account?signature=fixture-secret"
+        self.assertEqual(untrusted.diagnostic(), ("unknown", "-", "-"))
+
     def test_attempt_identity_is_stable_and_changes_only_with_deployment_or_proof(self):
         lim=limits();proof={'observed_at':'actual-old'}
         old=n._start_identity(lim,proof)
