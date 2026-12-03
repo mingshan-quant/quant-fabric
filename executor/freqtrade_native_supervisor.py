@@ -1237,6 +1237,10 @@ class NativeSupervisor:
                     and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
+            if record['mode'] == 'LIVE' and self.maintenance is None and value['reconciliation'] == 'PASS':
+                from executor.live_retirement_v1 import retirement_control
+
+                value = retirement_control(self.consumer, record, value, now=datetime.now(timezone.utc))
             if self.maintenance is not None:
                 value.update(new_entries_allowed=False, live_maintenance_sha256=self.maintenance,
                              live_maintenance_process_start_ticks=loaded['process_start_ticks'],

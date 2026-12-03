@@ -201,6 +201,9 @@ class EntryGuard:
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
+            retirement = c.get('live_retirement')
+            if self.binding.get('mode') == 'LIVE' and retirement and parsed(retirement['execute_at']) <= now:
+                return False, 'signed_retirement_close_only'
             if self.paper_process is not None and c.get('paper_process') != self.paper_process:
                 return False, 'paper_process_unobserved'
             source=c.get('entry_authority')
@@ -235,6 +238,26 @@ class EntryGuard:
             return True, "PASS"
         except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, InvalidOperation):
             return False, "entry_control_unavailable"
+
+    def active_retirement(self):
+        if self.binding.get('mode') != 'LIVE' or self.maintenance is not None:
+            return None
+        from executor.account_native_client import check_entry_control, read_fixed
+
+        try:
+            control = read_fixed(self.control, self.control_owner, 50_000)
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
+            plan = control.get('live_retirement')
+            if (type(plan) is dict and plan['writer_run_id'] == self.binding['run_id']
+                    and plan['writer_package_sha256'] == self.binding['package_sha256']
+                    and parsed(plan['execute_at']) <= now < parsed(plan['expires_at'])
+                    and control.get('new_entries_allowed') is False and control.get('reconciliation') == 'PASS'
+                    and control.get('account_gate', {}).get('live_enabled') is True):
+                return plan
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        return None
 
 
     def commission_quote_for(self,pair,signal_at,marker):
@@ -1088,6 +1111,28 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
     return True
 
 
+SIGNED_RETIREMENT_EXIT_REASON = 'qf_signed_retirement'
+
+
+def install_signed_retirement(bot, guard):
+    """Add a close-only reason to the existing Freqtrade trade handling."""
+    from freqtrade.enums import ExitCheckTuple, ExitType
+
+    original = bot.strategy.should_exit
+
+    def should_exit(trade, *args, **kwargs):
+        exits = original(trade, *args, **kwargs)
+        if not guard.active_retirement() or trade.has_open_orders or trade.has_open_sl_orders:
+            return exits
+        with bot._qf_live_wire.tx() as connection:
+            pending = connection.execute("SELECT 1 FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER') LIMIT 1").fetchone()
+        if pending:
+            return exits
+        return [*exits, ExitCheckTuple(exit_type=ExitType.FORCE_EXIT, exit_reason=SIGNED_RETIREMENT_EXIT_REASON)]
+
+    bot.strategy.should_exit = should_exit
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
     """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
@@ -1219,6 +1264,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             from executor.live_orders_v1 import WireJournal
             bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api)
             bot._qf_live_wire.install()
+            install_signed_retirement(bot, guard)
         if observe_entries:
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
@@ -1545,9 +1591,16 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
         signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
                      if frame is not None and not frame.empty else "UNKNOWN")
-        token = guard.context.set({"signal_at": signal_at, "kind": "EXIT", "trade": trade,
+        context = {"signal_at": signal_at, "kind": "EXIT", "trade": trade,
             "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange,
-            "daily_request_id": daily.journal.context.get() if daily is not None else None})
+            "daily_request_id": daily.journal.context.get() if daily is not None else None}
+        if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON:
+            plan = guard.active_retirement()
+            if plan is None:
+                return False
+            context['retirement_sha256'] = plan['retirement_sha256']
+            kw['ordertype'] = plan['order_type']
+        token = guard.context.set(context)
         try:
             return original_exit(bot, trade, limit, exit_check, **kw)
         finally:

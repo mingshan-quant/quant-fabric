@@ -100,6 +100,70 @@ class Wire(unittest.TestCase):
         with sqlite3.connect(self.db)as c:
             self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
 
+    def test_signed_retirement_wire_uses_original_reduce_and_recovers_without_repost(self):
+        binding = dict(BIND, package_sha256='d' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='1' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        switch = dict(enabled=True, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                      source_commit=binding['account_gate_scope']['source_commit'])
+        atomic(self.root / 'owner_live_switch.json', switch)
+        plan = dict(retirement_sha256='c' * 64, writer_run_id=binding['run_id'],
+                    writer_package_sha256=binding['package_sha256'], execute_at=then, expires_at=end,
+                    order_type='market')
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
+                       live_retirement=plan)
+        atomic(self.j.control_path, control)
+        seed = dict(kind='EXIT', pair=PAIR, signal_at=then, trade_id=1, rate='2000',
+                    retirement_sha256=plan['retirement_sha256'])
+        self.api.timeout = True
+        self.api.missing = True
+        with self.j.operation('qf-signed-close', seed), self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})
+        atomic(self.root / 'owner_live_switch.json', dict(switch, enabled=False))
+        self.api.missing = False
+        with self.j.operation('qf-signed-close', seed):
+            self.assertEqual(self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})['id'], '1')
+        with self.j.operation('qf-disabled-close', seed), self.assertRaisesRegex(WireRejected, 'retirement_authority_closed'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})
+        self.assertEqual(self.api.calls, 1)
+
+    def test_signed_retirement_uses_sdk_exit_reason_after_natural_exits(self):
+        from executor.freqtrade_bootstrap import SIGNED_RETIREMENT_EXIT_REASON, install_signed_retirement
+        from freqtrade.enums import ExitCheckTuple, ExitType
+
+        natural = ExitCheckTuple(ExitType.STOP_LOSS)
+        strategy = NS(should_exit=Mock(return_value=[natural]))
+        guard = NS(active_retirement=Mock(return_value=None))
+        bot = NS(strategy=strategy, _qf_live_wire=self.j)
+        trade = NS(has_open_orders=False, has_open_sl_orders=False)
+        original = strategy.should_exit
+        install_signed_retirement(bot, guard)
+        self.assertEqual(strategy.should_exit(trade, 2000), [natural])
+        original.assert_called_once_with(trade, 2000)
+
+        guard.active_retirement.return_value = {'retirement_sha256': 'c' * 64}
+        for attribute in ('has_open_orders', 'has_open_sl_orders'):
+            with self.subTest(attribute=attribute):
+                setattr(trade, attribute, True)
+                self.assertEqual(strategy.should_exit(trade), [natural])
+                setattr(trade, attribute, False)
+        self.api.timeout = True
+        self.api.missing = True
+        with self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.submit()
+        self.assertEqual(strategy.should_exit(trade), [natural])
+        with self.j.tx() as connection:
+            connection.execute("UPDATE live_wire_v1 SET state='ADOPTED'")
+        exits = strategy.should_exit(trade)
+        self.assertEqual(exits[0], natural)
+        self.assertEqual(exits[1].exit_type, ExitType.FORCE_EXIT)
+        self.assertEqual(exits[1].exit_reason, SIGNED_RETIREMENT_EXIT_REASON)
+
     def test_admission_expired_before_wire_call_makes_no_vendor_call(self):
         guard = copy.deepcopy(BIND)
         guard['expires_at'] = '2026-11-07T00:00:00Z'
