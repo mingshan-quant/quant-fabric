@@ -269,6 +269,40 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertEqual(self.cfgpath.read_bytes(), before_configuration)
         self.consumer._authoritative(prepared)
 
+    @unittest.skipUnless(os.geteuid() == 0, 'requires real protected deployment ownership')
+    def test_rotation_uses_configured_release_profile_for_its_protected_receipt(self):
+        candidate = self.standby / 'live-profile.json'
+        pin = sha256(candidate.read_bytes())
+        manifest_path = self.standby / 'SOURCE_MANIFEST.json'
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest['files']['live-profile.json'] = pin
+        manifest['live_prepare_profile_sha256'] = pin
+        manifest_path.write_bytes(canonical(manifest))
+        deployment = self.cfgpath.with_name('live_deployment.json')
+        deployment.write_bytes(canonical(dict(schema_version=1, source_commit=self.commit,
+            release_root=str(self.standby), credentials_file='SYNTHETIC_NEVER_READ',
+            credentials_identity={}, limits={})))
+        self.install_receipt(self.digest, candidate)
+
+        profile, previous, expected_pin = T._live_profiles(self.home, self.standby)
+        self.assertEqual((profile, previous, expected_pin), (candidate, None, pin))
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            prepared = T._candidate(self.consumer, profile, datetime.now(timezone.utc), {},
+                execution_mode='LIVE', previous_profile=previous, profile_sha256=expected_pin)
+        self.assertEqual(prepared['native_profile_sha256'], pin)
+        self.consumer._authoritative(prepared)
+
+        manifest['files'].pop('live-profile.json')
+        manifest_path.write_bytes(canonical(manifest))
+        with self.assertRaisesRegex(ValueError, 'worker_profile_manifest_pin'):
+            T._live_profiles(self.home, self.standby)
+
+        manifest['files']['live-profile.json'] = pin
+        manifest['live_prepare_profile_sha256'] = '0' * 64
+        manifest_path.write_bytes(canonical(manifest))
+        with self.assertRaisesRegex(ValueError, 'worker_profile_pin'):
+            T._live_profiles(self.home, self.standby)
+
     def test_reviewed_worker_profile_cannot_change_account_or_escape_bound_release(self):
         approved = self.release / 'live-profile.json'
         alternate, _ = self.reviewed_worker_profile(change_scope={'account_id': 'OTHER_ACCOUNT'})
