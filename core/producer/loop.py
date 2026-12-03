@@ -581,14 +581,29 @@ def local_once(root,python):
 def native_sidework(root, signer, opener):
     """The fixed cursor contract owns reconnect ordering; research stays separate."""
     from refresh_hub_status import native_cycle
+    from producer import live_retirement_signer_v1 as retire
+
     if signer is None or opener is None:
         raise ValueError("native_RAM_signer_and_trusted_opener_required")
     try:
+        retirement = retire.retain_request(root, signer)
+    except S.LockBusy:
+        retirement = {"state": "RETIREMENT_SIGNING_WAIT_LOCAL_LOCK"}
+    except retire.wire.ContractError as exc:
+        retirement = {"state": "RETIREMENT_SIGNING_INSPECT", "reason": str(exc)}
+    except (OSError, ValueError, TypeError) as exc:
+        retirement = {"state": "RETIREMENT_SIGNING_INSPECT", "reason": type(exc).__name__}
+    try:
         result=native_cycle(root,signer=signer,opener_factory=opener)
     except Exception as exc:
-        S.observe(root,native_transport={"state":"UNKNOWN_RETAIN_ORIGINALS","error":type(exc).__name__,
-            "source_ref":"state/native_transport_io.json","checked_at":S.now()})
+        result = {"state":"UNKNOWN_RETAIN_ORIGINALS","error":type(exc).__name__,
+                  "source_ref":"state/native_transport_io.json","checked_at":S.now()}
+        if retirement is not None:
+            result["live_retirement"] = retirement
+        S.observe(root,native_transport=result)
         raise
+    if retirement is not None:
+        result["live_retirement"] = retirement
     S.observe(root,native_transport=result)
     return result
 
