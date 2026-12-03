@@ -1,0 +1,36 @@
+[
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "r57/capacity_independent_review/v3/frozen/tests",
+      "-p",
+      "test_r41_throughput.py",
+      "-v"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "test_busy_parent_and_idle_vm_admit_separate_children_at_their_frozen_cost (test_r41_throughput.Throughput.test_busy_parent_and_idle_vm_admit_separate_children_at_their_frozen_cost) ... ok\ntest_caps_follow_frozen_child_cost_and_current_vm_capacity (test_r41_throughput.Throughput.test_caps_follow_frozen_child_cost_and_current_vm_capacity) ... ok\ntest_child_budget_respects_container_quota_without_changing_concurrency (test_r41_throughput.Throughput.test_child_budget_respects_container_quota_without_changing_concurrency) ... ok\ntest_child_threads_use_its_cgroup_and_bound_descriptor_instead_of_parent (test_r41_throughput.Throughput.test_child_threads_use_its_cgroup_and_bound_descriptor_instead_of_parent) ... ok\ntest_container_cpu_usage_normalizes_to_its_quota (test_r41_throughput.Throughput.test_container_cpu_usage_normalizes_to_its_quota) ... ok\ntest_container_pressure_is_not_hidden_by_vm_headroom (test_r41_throughput.Throughput.test_container_pressure_is_not_hidden_by_vm_headroom) ... ok\ntest_current_frame_controls_threads_but_old_projection_does_not (test_r41_throughput.Throughput.test_current_frame_controls_threads_but_old_projection_does_not) ... ok\ntest_frequency_is_proxy_and_paging_reduces (test_r41_throughput.Throughput.test_frequency_is_proxy_and_paging_reduces) ... ok\ntest_full_uses_quota_and_recovers_at_sustained_cpu_load (test_r41_throughput.Throughput.test_full_uses_quota_and_recovers_at_sustained_cpu_load) ... ok\ntest_ordinary_launch_uses_current_recovery_frame (test_r41_throughput.Throughput.test_ordinary_launch_uses_current_recovery_frame) ... ok\ntest_parent_can_still_reach_its_own_frozen_cpu_and_memory_limits (test_r41_throughput.Throughput.test_parent_can_still_reach_its_own_frozen_cpu_and_memory_limits) ... ok\ntest_presets_single_instance_and_default (test_r41_throughput.Throughput.test_presets_single_instance_and_default) ... ok\ntest_pressure_and_hysteresis (test_r41_throughput.Throughput.test_pressure_and_hysteresis) ... ok\ntest_unknown_is_not_healthy (test_r41_throughput.Throughput.test_unknown_is_not_healthy) ... ok\ntest_unreadable_known_container_is_unknown_not_vm_fallback (test_r41_throughput.Throughput.test_unreadable_known_container_is_unknown_not_vm_fallback) ... ok\ntest_vm_half_load_keeps_children_whose_frozen_limits_fit (test_r41_throughput.Throughput.test_vm_half_load_keeps_children_whose_frozen_limits_fit) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 0.083s\n\nOK\n"
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "r57/capacity_independent_review/v3/frozen/tests",
+      "-p",
+      "test_history_capacity_cohort.py",
+      "-v"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "test_all_terminal_new_cohort_reobserves (test_history_capacity_cohort.OriginalClaim.test_all_terminal_new_cohort_reobserves) ... ok\ntest_boot_or_budget_change_stops_only_new_claim (test_history_capacity_cohort.OriginalClaim.test_boot_or_budget_change_stops_only_new_claim) ... ok\ntest_external_ram_consumes_headroom_denies_new_preserves_original (test_history_capacity_cohort.OriginalClaim.test_external_ram_consumes_headroom_denies_new_preserves_original) ... ok\ntest_initial_budget_reserves_full_parent_ram (test_history_capacity_cohort.OriginalClaim.test_initial_budget_reserves_full_parent_ram) ... ok\ntest_lowered_maximum_and_restoration (test_history_capacity_cohort.OriginalClaim.test_lowered_maximum_and_restoration) ... ok\ntest_old_running_no_envelope_does_not_invent_reservation (test_history_capacity_cohort.OriginalClaim.test_old_running_no_envelope_does_not_invent_reservation) ... ok\ntest_original_runner_freezes_and_consumes_second_slot_while_parent_busy (test_history_capacity_cohort.OriginalClaim.test_original_runner_freezes_and_consumes_second_slot_while_parent_busy) ... ok\ntest_stale_child_usage_is_ignored (test_history_capacity_cohort.OriginalClaim.test_stale_child_usage_is_ignored) ... ok\ntest_unpublished_running_keeps_budget (test_history_capacity_cohort.OriginalClaim.test_unpublished_running_keeps_budget) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.315s\n\nOK\n"
+  }
+]

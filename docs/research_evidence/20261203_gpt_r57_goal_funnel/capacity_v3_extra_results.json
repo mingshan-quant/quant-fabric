@@ -1,0 +1,18 @@
+{
+  "scope": "SYNTHETIC_NON_CONSTRUCTOR_NOT_MINI_FIELD",
+  "passed": 3,
+  "results": [
+    {
+      "case": "unknown_boot",
+      "result": "UNKNOWN_BLOCKS_ONLY_NEW"
+    },
+    {
+      "case": "non_linux",
+      "result": "UNKNOWN_BLOCKS_ONLY_NEW"
+    },
+    {
+      "case": "InspectRunning",
+      "result": "UNKNOWN_NO_EXCEPTION_NO_NEW_CLAIM"
+    }
+  ]
+}
