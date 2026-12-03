@@ -1,0 +1,208 @@
+"""Evaluate exact published rule bytes through the official SDK in isolation."""
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from executor.account_native_client import WorkerPermit, atomic, h
+from executor.account_native_ordinary import LiveRuleEvaluator
+from executor.daily_probe_ctl import Blocked, stamp
+from executor.freqtrade_bootstrap import verify_evaluated_rule_source
+from executor.position_policy import dynamic_policy
+
+
+PAIR = 'ETH/USDT:USDT'
+BOUNDARY = datetime(2026, 12, 4, 1, tzinfo=timezone.utc)
+OLD, ACTIVE = 'a'*64, 'b'*64
+STRATEGY = """
+from freqtrade.strategy import IStrategy
+
+class {name}(IStrategy):
+    timeframe = '1h'
+    minimal_roi = {{}}
+    stoploss = -0.1
+    startup_candle_count = 1
+
+    def populate_indicators(self, dataframe, metadata):
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe['enter_long'] = 1
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe['exit_long'] = {exit_signal}
+        return dataframe
+"""
+
+
+class LiveRuleExitEvaluation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import pandas as pd
+            from freqtrade.strategy import IStrategy
+        except ModuleNotFoundError as error:
+            if error.name in ('freqtrade', 'pandas'):
+                raise unittest.SkipTest('official Freqtrade SDK required') from error
+            raise
+        cls.pd, cls.strategy_type = pd, IStrategy
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        root = Path(scratch.name).resolve()
+        self.state = root/'state'
+        self.controls = root/'control'
+        self.state.mkdir()
+        self.controls.mkdir()
+        self.blobs = self.controls/'rule-sources'
+        self.blobs.mkdir()
+        self.receipt = self.state/'live_rule_decision.json'
+        self.now = BOUNDARY+timedelta(seconds=5)
+        dbpath = self.state/'entry_attempts.sqlite3'
+        with closing(sqlite3.connect(dbpath)) as db, db:
+            db.executescript('''
+                CREATE TABLE signals(key TEXT PRIMARY KEY, at TEXT);
+                CREATE TABLE order_bindings(pair TEXT, order_id TEXT, signal_at TEXT, kind TEXT, at TEXT);
+            ''')
+        self.guard = SimpleNamespace(db=dbpath, state=self.state, control=self.controls/'entry_gate.json')
+        run, package = 'live-'+'c'*32, 'c'*64
+        scope = dict(environment='LIVE', exchange='binance', account_id='FIXTURE_EXIT_RULES',
+                     run_id=run, package_sha256=package, adapter_status='LIVE_NATIVE_SHARED_BRIDGE_V1',
+                     live_enabled=True, entry_mode='STRATEGY', signal_ttl_seconds=60, account_policy=dynamic_policy())
+        self.binding = dict(mode='LIVE', run_id=run, package_sha256=package, pairs=[PAIR],
+                            account_gate_scope=scope)
+        self.worker = WorkerPermit(self.binding,self.guard,control_owner=os.geteuid(),clock=lambda:self.now)
+        self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
+        self.old = self.member(OLD,'ExpiredRule',True,BOUNDARY-timedelta(seconds=1))
+        self.active = self.member(ACTIVE,'ActiveRule',False,BOUNDARY+timedelta(seconds=30))
+        self.revision = dict(schema_version=1, revision=1, writer_run_id=run, writer_package_sha256=package,
+                             staged_at=stamp(BOUNDARY-timedelta(hours=1)), rules=[self.old,self.active])
+
+        rows = [(BOUNDARY+timedelta(hours=offset), 100+offset, 102+offset, 98+offset, 101+offset, 5)
+                for offset in range(-3, 0)]
+        frame = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        witness = [[int(at.timestamp()*1000), *values] for at,*values in rows]
+        self.bot = SimpleNamespace(strategy=SimpleNamespace(timeframe='1h'),
+                                   dataprovider=SimpleNamespace(ohlcv=lambda *a, **kw:frame),
+                                   _qf_closed_candle_snapshot=lambda _: {PAIR:witness})
+
+    def member(self, package, name, exit_signal, expiry):
+        fragment = dict(pairs=[PAIR], timeframe='1h', trading_mode='futures', margin_mode='isolated')
+        body = dict(strategy_sha256=STRATEGY.format(name=name, exit_signal=int(exit_signal)).encode(),
+                    config_fragment_sha256=json.dumps(fragment).encode(), params_sha256=b'{}')
+        member = dict(package_sha256=package, strategy_class=name, params_mode='DEFAULTS',
+                      pairs=[PAIR], timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
+                      expires_at=stamp(expiry))
+        for key, raw in body.items():
+            pin = hashlib.sha256(raw).hexdigest()
+            path = self.blobs/(pin+'.blob')
+            if path.exists():
+                self.assertEqual(path.read_bytes(),raw)
+            else:
+                path.write_bytes(raw)
+                path.chmod(0o444)
+            member[key] = pin
+        return member
+
+    def publish(self, exit_only):
+        control = dict(run_id=self.binding['run_id'], package_sha256=self.binding['package_sha256'],
+                       live_rule_revision_sha256=h(self.revision), observed_at=stamp(self.now),
+                       valid_until=stamp(self.now+timedelta(seconds=15)))
+        if exit_only is not None:
+            control['live_rule_exit_only_packages'] = exit_only
+        atomic(self.guard.control,control,mode=0o444)
+
+    def evaluate(self, sources=None):
+        return self.evaluator.evaluate(self.bot,self.revision,h(self.revision),
+                                       [self.active] if sources is None else sources)
+
+    def test_expired_signed_rule_uses_original_exit_hook_with_no_entry_signal(self):
+        self.publish([OLD])
+        invoked = []
+        entry = self.strategy_type.get_entry_signal
+
+        def record_entry(strategy, *args, **kwargs):
+            invoked.append(type(strategy).__name__)
+            return entry(strategy,*args,**kwargs)
+
+        with patch.object(self.strategy_type,'get_entry_signal',record_entry):
+            status = self.evaluate()
+        receipt = json.loads(self.receipt.read_bytes())
+        self.assertEqual(status['decision_sha256'],receipt['decision_sha256'])
+        self.assertEqual(status['rule_count'],2)
+        self.assertEqual(invoked,['ActiveRule'])
+        expired, active = receipt['rules']
+        self.assertIs(expired['exit_only'],True)
+        self.assertEqual(expired['source_sha256'],self.old['strategy_sha256'])
+        self.assertEqual(expired['signals'][PAIR],dict(entry=None,exit_long=True,exit_short=False))
+        self.assertNotIn('exit_only', active)
+        self.assertEqual(active['signals'][PAIR],dict(entry='long',exit_long=False,exit_short=False))
+        self.assertEqual(receipt['valid_until'],self.active['expires_at'])
+        self.assertEqual(self.evaluate(),status)
+
+        old_bytes = self.receipt.read_bytes()
+        blob = self.blobs/(self.old['strategy_sha256']+'.blob')
+        blob.chmod(0o600)
+        blob.write_bytes(b'invalid original bytes')
+        with self.assertRaisesRegex(Blocked,'worker_source_changed'):
+            self.evaluate()
+        self.assertEqual(self.receipt.read_bytes(),old_bytes)
+
+    def test_unselected_expired_package_never_enters_the_evaluation_cohort(self):
+        self.publish(None)
+        self.assertEqual(self.evaluate()['rule_count'],1)
+        self.assertEqual([rule['package_sha256'] for rule in json.loads(self.receipt.read_bytes())['rules']],
+                         [ACTIVE])
+
+    def test_exit_only_receipt_lives_through_the_current_candle_ttl(self):
+        self.now = BOUNDARY+timedelta(seconds=31)
+        self.publish([OLD])
+        self.assertEqual(self.evaluate([])['rule_count'],1)
+        saved = json.loads(self.receipt.read_bytes())
+        self.assertEqual(saved['valid_until'],stamp(BOUNDARY+timedelta(seconds=60)))
+        self.assertEqual(saved['rules'][0]['signals'][PAIR],dict(entry=None,exit_long=True,exit_short=False))
+
+    def test_expiry_crossing_cannot_replace_an_earlier_decision_for_same_candle(self):
+        self.old['expires_at'] = stamp(BOUNDARY+timedelta(seconds=10))
+        self.publish(None)
+        self.assertEqual(self.evaluate([self.old,self.active])['rule_count'],2)
+        first = self.receipt.read_bytes()
+        self.now = BOUNDARY+timedelta(seconds=11)
+        self.publish([OLD])
+        with self.assertRaisesRegex(Blocked,'decision_members_changed'):
+            self.evaluate()
+        self.assertEqual(self.receipt.read_bytes(),first)
+
+    def test_changed_protected_exit_scope_prevents_a_receipt(self):
+        self.publish([OLD])
+
+        def change_after_load(source, strategy, *, input_root):
+            verify_evaluated_rule_source(source,strategy,input_root=input_root)
+            if source['package_sha256'] == OLD:
+                self.publish([])
+
+        with patch.object(self.evaluator,'source_check',side_effect=change_after_load):
+            with self.assertRaisesRegex(Blocked,'exit_only_scope_changed'):
+                self.evaluate()
+        self.assertFalse(self.receipt.exists())
+
+    def test_protected_scope_must_list_unique_expired_signed_members(self):
+        for selection in ([ACTIVE], ['f'*64], [OLD,OLD], OLD):
+            with self.subTest(selection=selection):
+                self.publish(selection)
+                with self.assertRaisesRegex(Blocked,'exit_only_scope_changed'):
+                    self.evaluate()
+                self.assertFalse(self.receipt.exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

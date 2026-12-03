@@ -1799,6 +1799,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 or Decimal(str(kw['rate'])) != Decimal(target_order['rate'])
                 or Decimal(str(kw['leverage'])) != Decimal(target_order['leverage'])):
             raise DependencyException('qf_live_target_native_order_changed')
+        if target_order is not None and target_order['order_type'] == 'limit':
+            from executor.account_native_ordinary import verify_target_limit
+            owner = botref[0]
+            if owner is None or owner.exchange is not exchange:
+                raise DependencyException('live_original_bot_required')
+            try:
+                verify_target_limit(owner, target_order)
+            except ValueError as exc:
+                raise DependencyException(str(exc)) from exc
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)

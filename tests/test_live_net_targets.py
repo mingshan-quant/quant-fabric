@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 
 from executor.account_gate_v1 import digest, stamp
-from executor.live_net_targets import apply_rule_decision, reconcile_rule_targets
+from executor.live_net_targets import apply_rule_decision, project_rule_expiry, reconcile_rule_targets
 from producer.contract_v1 import ContractError
 
 
@@ -21,11 +21,16 @@ def revision(number, packages):
                 revision=number, staged_at=stamp(NOW), rules=rules)
 
 
-def receipt(published, boundary, signals):
+def receipt(published, boundary, signals, *, exit_only=()):
+    if isinstance(signals, dict):
+        selected = [(member, signals[member['package_sha256']]) for member in published['rules']
+                    if member['package_sha256'] in signals]
+    else:
+        selected = zip(published['rules'], signals)
     rules = [dict(package_sha256=member['package_sha256'], source_sha256=member['strategy_sha256'],
                   params_sha256=member['params_sha256'], config_sha256=member['config_fragment_sha256'],
-                  signals={PAIR: signal})
-             for member, signal in zip(published['rules'], signals)]
+                  signals={PAIR: signal}, **({'exit_only': True} if member['package_sha256'] in exit_only else {}))
+             for member, signal in selected]
     decision = dict(schema_version=1, run_id=RUN_ID, writer_package_sha256=WRITER,
                     revision=published['revision'], revision_sha256=digest(published), boundary=stamp(boundary),
                     valid_until=stamp(boundary + timedelta(seconds=60)), rules=rules)
@@ -37,6 +42,153 @@ def signal(entry=None, *, exit_long=False, exit_short=False):
 
 
 class LiveNetTargets(unittest.TestCase):
+    def stock(self, holding, *, entered=None, closed=(), closed_entered=None, working=None):
+        from decimal import Decimal
+        held = Decimal(holding)
+        trades = [dict(id=trade_id, pair=PAIR, is_open=False) for trade_id in closed]
+        orders, pending = [], []
+        if closed_entered is not None:
+            trades[0]['is_short'] = False
+            for order_id, side in [('21','buy'),('22','sell')]:
+                orders.append(dict(ft_trade_id=trades[0]['id'], ft_pair=PAIR, order_id=order_id,
+                                   ft_order_side=side, ft_is_open=False, filled=closed_entered))
+        if held:
+            trades.append(dict(id=1, pair=PAIR, is_open=True, is_short=held < 0))
+            entry_side = 'sell' if held < 0 else 'buy'
+            gross = Decimal(entered) if entered is not None else abs(held)
+            orders.append(dict(ft_trade_id=1, ft_pair=PAIR, order_id='11', ft_order_side=entry_side,
+                               ft_is_open=False, filled=str(gross)))
+            if gross > abs(held):
+                orders.append(dict(ft_trade_id=1, ft_pair=PAIR, order_id='12',
+                    ft_is_open=False, ft_order_side='buy' if held < 0 else 'sell', filled=str(gross-abs(held))))
+            if working:
+                orders.append(dict(ft_trade_id=1, ft_pair=PAIR, order_id='13', ft_order_side=entry_side,
+                                   ft_is_open=True, filled='0'))
+                pending.append(dict(symbol='ETHUSDT', orderId=13, side=entry_side.upper(), origQty=working, executedQty='0'))
+        return dict(trades=trades, orders=orders), dict(modes_ok=True, quantities={PAIR: holding}, open_orders=pending)
+
+    def expiry_row(self, target, holding, *, preceding=None, current=None, entered=None, closed=(),
+                   closed_entered=None, working=None):
+        snapshot, venue = self.stock(holding, entered=entered, closed=closed, closed_entered=closed_entered,
+                                    working=working)
+        if current is None:
+            current = dict(project_rule_expiry(target, snapshot, venue, target_trade_ids={1}, unknown_pairs=set(),
+                                               retained={}, preceding=preceding or {}))
+        rows = reconcile_rule_targets(target, snapshot, venue, target_trade_ids={1}, unknown_pairs=set(),
+                                      expiry_projections=current)
+        return rows[PAIR], current
+
+    def test_expired_old_desire_cannot_block_fresh_active_rule_or_flat_reopen(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal()]),
+                                    {A:{PAIR:'10'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        desired = apply_rule_decision(published, receipt(published, later, {B:signal('long')}),
+                                      {B:{PAIR:'5'}}, prior, now=later)
+        row, frozen = self.expiry_row(desired, '6')
+        self.assertEqual((row['state'],row['target_quantity'],row['residual_quantity']), ('ADD','11','5'))
+        self.assertEqual(self.expiry_row(desired, '0')[0]['target_quantity'], '5')
+        self.assertEqual(self.expiry_row(desired, '9', current=frozen)[0]['residual_quantity'], '2')
+        self.assertEqual(self.expiry_row(desired, '0', closed=(1,), current=frozen)[0]['state'], 'AT_TARGET')
+        for filled, expected_state, target in [('6','OPEN','5'),('9','OPEN','2'),('11','AT_TARGET','0')]:
+            next_row, _ = self.expiry_row(desired, '0', closed=(1,), closed_entered=filled, current=frozen)
+            self.assertEqual((next_row['state'],next_row['target_quantity']), (expected_state,target))
+        self.assertEqual(self.expiry_row(desired, '6', working='4')[0]['state'], 'WAIT_ORIGINAL_EXPIRY_STOCK')
+        reduced = apply_rule_decision(published, receipt(published, later, {B:signal('short')}),
+                                      {B:{PAIR:'2'}}, prior, now=later)
+        self.assertEqual(self.expiry_row(reduced, '6')[0]['target_quantity'], '4')
+
+    def test_existing_offset_is_preserved_and_its_exit_cannot_restore_expired_stock(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal('short')]),
+                                    {A:{PAIR:'10'},B:{PAIR:'6'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        unchanged = apply_rule_decision(published, receipt(published, later, {B:signal()}), {}, prior, now=later)
+        row, frozen = self.expiry_row(unchanged, '4')
+        self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET','4'))
+        later += timedelta(hours=1)
+        smaller = apply_rule_decision(published, receipt(published, later, {B:signal('short')}),
+                                      {B:{PAIR:'8'}}, unchanged, now=later)
+        row, frozen = self.expiry_row(smaller, '4', preceding=frozen)
+        self.assertEqual((row['state'],row['target_quantity']), ('REDUCE','2'))
+        later += timedelta(hours=1)
+        offset_exit = apply_rule_decision(published, receipt(published, later, {B:signal(exit_short=True)}),
+                                          {}, smaller, now=later)
+        row, _ = self.expiry_row(offset_exit, '2', entered='4', preceding=frozen)
+        self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET','2'))
+
+    def test_expiry_only_signal_closes_backed_old_stock_and_preserves_new_live_stock(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal()]),
+                                    {A:{PAIR:'10'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        joined = apply_rule_decision(published, receipt(published, later, {B:signal('long')}),
+                                     {B:{PAIR:'5'}}, prior, now=later)
+        _, frozen = self.expiry_row(joined, '6')
+        later += timedelta(hours=1)
+        decision = receipt(published, later, {A:signal(exit_long=True),B:signal()}, exit_only={A})
+        reduced = apply_rule_decision(published, decision, {}, joined, now=later, exit_only_packages=[A])
+        self.assertEqual(reduced['contributions'][A], {})
+        self.assertIs(apply_rule_decision(published, decision, {}, reduced, now=later, exit_only_packages=[A]), reduced)
+        row, _ = self.expiry_row(reduced, '11', preceding=frozen)
+        self.assertEqual((row['state'],row['target_quantity']), ('REDUCE','5'))
+        bad = receipt(published, later, {A:signal('long'),B:signal()}, exit_only={A})
+        with self.assertRaisesRegex(ContractError, 'exit_only_signal_changed'):
+            apply_rule_decision(published, bad, {}, joined, now=later, exit_only_packages=[A])
+
+    def test_flip_closes_original_before_independently_authorized_opposite_residual(self):
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal()]),
+                                    {A:{PAIR:'10'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        wanted = apply_rule_decision(published, receipt(published, later, {B:signal('short')}),
+                                     {B:{PAIR:'8'}}, prior, now=later)
+        row, frozen = self.expiry_row(wanted, '6')
+        self.assertEqual((row['state'],row['effective_target_quantity']), ('CLOSE','0'))
+        row, _ = self.expiry_row(wanted, '0', current=frozen, closed=(1,))
+        self.assertEqual((row['state'],row['target_quantity']), ('OPEN','-2'))
+        row, _ = self.expiry_row(wanted, '0', current=frozen, closed=(1,2))
+        self.assertEqual(row['state'], 'AT_TARGET')
+
+    def test_root_persists_one_projection_across_restart_and_a_late_partial_fill(self):
+        import sqlite3
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from executor.live_account_v1 import LiveAccountRoot
+
+        published = revision(1, [A,B])
+        published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+        previous = apply_rule_decision(published, receipt(published, NOW, [signal('long'),signal()]),
+                                       {A:{PAIR:'10'}}, None, now=NOW)
+        later = NOW+timedelta(hours=1)
+        target = apply_rule_decision(published, receipt(published, later, {B:signal('long')}),
+                                     {B:{PAIR:'5'}}, previous, now=later)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'consumer.sqlite3'
+            snap, venue = self.stock('6', working='2')
+            root = LiveAccountRoot.__new__(LiveAccountRoot)
+            root.gate, root.venue = SimpleNamespace(scope='fixture'), venue
+            with closing(sqlite3.connect(path)) as sql, sql:
+                self.assertEqual(root._expiry_projections(sql, target, snap, {1}, set(), retain=True), {})
+            snap, root.venue = self.stock('8')
+            with closing(sqlite3.connect(path)) as sql, sql:
+                frozen = root._expiry_projections(sql, target, snap, {1}, set(), retain=True)
+                self.assertEqual(frozen[PAIR]['target_quantity'], '13')
+            snap, venue = self.stock('11')
+            restarted = LiveAccountRoot.__new__(LiveAccountRoot)
+            restarted.gate, restarted.venue = root.gate, venue
+            with closing(sqlite3.connect(path)) as sql, sql:
+                retained = restarted._expiry_projections(sql, target, snap, {1}, set(), retain=True)
+                self.assertEqual(retained, frozen)
+                self.assertEqual(sql.execute('SELECT count(*) FROM live_rule_expiry_projections').fetchone(), (1,))
+            self.assertEqual(self.expiry_row(target, '11', current=retained)[0]['residual_quantity'], '2')
+
     def test_entry_expiry_preserves_the_held_sleeve_until_revision_removes_it(self):
         published = revision(1, [A])
         published['rules'][0]['expires_at'] = stamp(NOW + timedelta(seconds=60))

@@ -119,10 +119,11 @@ class LiveRuleEvaluator:
         deadline = boundary + min(interval, timedelta(seconds=account.cfg['signal_ttl_seconds']))
         deadline = min([deadline, *(utc(source['expires_at']) for source in sources)])
         need(boundary <= now < deadline, 'live_rule_outside_decision_window')
+        members, exit_only = self._evaluation_sources(revision, pin, sources, now)
         decision_path = Path(account.guard.state) / 'live_rule_decision.json'
-        needed = {pair for source in sources for pair in source['pairs']}
+        needed = {pair for source in members for pair in source['pairs']}
         need(needed <= set(binding['pairs'])
-             and all(source['timeframe'] == timeframe for source in sources),
+             and all(source['timeframe'] == timeframe for source in members),
              'live_rule_market_scope_unavailable')
         pairs = [pair for pair in binding['pairs'] if pair in needed]
         boundary_ms = int(boundary.timestamp() * 1000)
@@ -139,31 +140,67 @@ class LiveRuleEvaluator:
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
                  'valid_until': stamp(deadline), 'market_sha256': None if market is None else market.sha256}
         existing = self._prior_decision(decision_path)
-        packages = [source['package_sha256'] for source in sources]
-        scope_keys = ('run_id', 'writer_package_sha256', 'revision_sha256', 'boundary')
-        if (existing is not None and all(existing[key] == scope[key] for key in scope_keys)
-                and [rule['package_sha256'] for rule in existing['rules']] == packages):
+        packages = [source['package_sha256'] for source in members]
+        writer_keys = ('run_id', 'writer_package_sha256')
+        if existing is not None and all(existing[key] == scope[key] for key in writer_keys):
+            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
+                 'live_rule_decision_regressed')
+        scope_keys = (*writer_keys, 'revision_sha256', 'boundary')
+        if existing is not None and all(existing[key] == scope[key] for key in scope_keys):
+            need([rule['package_sha256'] for rule in existing['rules']] == packages
+                 and all((rule.get('exit_only') is True
+                          and all(signal['entry'] is None for signal in rule['signals'].values()))
+                         if rule['package_sha256'] in exit_only else 'exit_only' not in rule
+                         for rule in existing['rules']), 'live_rule_decision_members_changed')
             need(all(existing[key] == value for key, value in scope.items()),
                  'live_rule_decision_market_changed')
-            for source, result in zip(sources, existing['rules']):
+            # The preflight reads the active blobs. Recheck the additional
+            # expired sources even when their prior candle receipt is reused.
+            for _ in account.verified_rule_members(source for source in members if source['package_sha256'] in exit_only):
+                pass
+            for source, result in zip(members, existing['rules']):
                 flow_pin = result['closed_flow_sha256']
                 if flow_pin is not None:
                     current_flow = flow(boundary_ms) if callable(flow) else None
                     need(current_flow is not None and set(source['pairs']) <= current_flow.keys()
                          and h({pair: current_flow[pair] for pair in source['pairs']}) == flow_pin,
                          'live_rule_decision_flow_changed')
-            self._check_current(pin, sources, boundary, deadline)
+            self._check_current(pin, members, exit_only, boundary, deadline)
             decision_sha256 = existing['decision_sha256']
         else:
-            results = [self._signals(source, files, market, now, boundary, interval, flow)
-                       for source, files in account.verified_rule_members(sources)]
-            self._check_current(pin, sources, boundary, deadline)
+            results = [self._signals(source, files, market, now, boundary, interval, flow,
+                                     exit_only=source['package_sha256'] in exit_only)
+                       for source, files in account.verified_rule_members(members)]
+            self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
             decision_sha256 = h(receipt)
             raw = encoded(dict(receipt, decision_sha256=decision_sha256)).encode()
             atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
         return {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
-                'decision_sha256': decision_sha256, 'rule_count': len(sources)}
+                'decision_sha256': decision_sha256, 'rule_count': len(members)}
+
+    def _evaluation_sources(self, revision, pin, active, now):
+        account = self.account
+        binding = account.binding
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        check_entry_control(binding, control, now=now)
+        need(h(revision) == pin == control.get('live_rule_revision_sha256')
+             and revision['writer_run_id'] == binding['run_id']
+             and revision['writer_package_sha256'] == binding['package_sha256']
+             and utc(revision['staged_at']) <= now, 'live_rule_decision_input_changed')
+        published = revision['rules']
+        active_now = [source for source in published if utc(source['source_at']) <= now < utc(source['expires_at'])]
+        expired = {source['package_sha256'] for source in published
+                   if utc(source['source_at']) < utc(source['expires_at']) <= now}
+        exit_only = control.get('live_rule_exit_only_packages', [])
+        need(type(exit_only) is list and all(type(package) is str for package in exit_only)
+             and exit_only == sorted(set(exit_only)) and set(exit_only) <= expired,
+             'live_rule_exit_only_scope_changed')
+        need(list(active) == active_now
+             and len({source['package_sha256'] for source in published}) == len(published),
+             'live_rule_decision_members_changed')
+        members = {source['package_sha256'] for source in active_now} | set(exit_only)
+        return [source for source in published if source['package_sha256'] in members], exit_only
 
     def _prior_decision(self, path):
         try:
@@ -179,16 +216,20 @@ class LiveRuleEvaluator:
         except (ValueError, TypeError, KeyError, AttributeError) as error:
             raise Blocked('live_rule_decision_receipt_changed') from error
 
-    def _check_current(self, pin, sources, boundary, deadline):
+    def _check_current(self, pin, members, exit_only, boundary, deadline):
         account = self.account
         control = read_fixed(account.guard.control, account.owner, 50_000)
         now = utc(account.clock())
         check_entry_control(account.binding, control, now=now)
         need(control.get('live_rule_revision_sha256') == pin and boundary <= now < deadline
-             and all(utc(source['source_at']) <= now < utc(source['expires_at']) for source in sources),
+             and all(utc(source['source_at']) <= now
+                     and (utc(source['expires_at']) <= now) == (source['package_sha256'] in exit_only)
+                     for source in members),
              'live_rule_decision_input_changed')
+        need(control.get('live_rule_exit_only_packages', []) == exit_only,
+             'live_rule_exit_only_scope_changed')
 
-    def _signals(self, source, files, market, now, boundary, interval, flow):
+    def _signals(self, source, files, market, now, boundary, interval, flow, *, exit_only):
         from freqtrade.enums import RunMode
         from freqtrade.resolvers import StrategyResolver
 
@@ -249,15 +290,20 @@ class LiveRuleEvaluator:
                 need(latest is not None and opened == boundary - interval, 'live_rule_analysis_stale')
                 if selected_flow is not None:
                     need(bool(latest.get('flow_complete', False)), 'live_rule_closed_flow_incomplete')
-                direction, _ = strategy.get_entry_signal(pair, timeframe, frame)
+                direction = None
+                if not exit_only:
+                    direction, _ = strategy.get_entry_signal(pair, timeframe, frame)
                 _, exit_long, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=False)
                 _, exit_short, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=True)
                 signals[pair] = {'entry': None if direction is None else direction.value,
                                  'exit_long': bool(exit_long), 'exit_short': bool(exit_short)}
-        return {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
-                'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
-                'closed_flow_sha256': None if selected_flow is None else h(selected_flow),
-                'signals': signals}
+        result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
+                  'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                  'closed_flow_sha256': None if selected_flow is None else h(selected_flow),
+                  'signals': signals}
+        if exit_only:
+            result['exit_only'] = True
+        return result
 
 
 def execute_target_order(bot, plan, trade=None):
@@ -318,6 +364,20 @@ def execute_target_order(bot, plan, trade=None):
         trade, native_rate, ExitCheckTuple(exit_type=exit_type), ordertype=ordertype,
         sub_trade_amt=native_quantity if action == 'REDUCE' else None, skip_custom_exit_price=True,
     )
+
+
+def verify_target_limit(bot, plan):
+    from executor.position_policy import live_net_order_quantity
+
+    position = Decimal(plan['position_quantity'])
+    target = Decimal(plan['target_quantity'])
+    lot = live_net_order_quantity(bot.exchange, plan['pair'], {
+        'state': plan['action'], 'order_ids': [], 'position_quantity': plan['position_quantity'],
+        'effective_target_quantity': plan['target_quantity'], 'residual_quantity': str(target-position),
+        'in_flight_quantity': plan['in_flight_quantity'],
+    }, ordertype='limit', rate=plan['rate'], leverage=plan['leverage'], stoploss=bot.strategy.stoploss)
+    if lot['state'] != 'READY' or Decimal(lot['amount']) != Decimal(plan['amount']):
+        raise ValueError('live_target_limit_native_lot_changed')
 
 
 def reduce_published_target(bot, guard, ordinary, rule_inputs):

@@ -101,6 +101,17 @@ class LiveNetQuantity(unittest.TestCase):
         combined = plan('0.008')
         self.assertEqual((combined['state'], combined['amount']), ('READY', '0.008'))
 
+    def test_worker_rechecks_the_original_limit_lot_with_the_loaded_sdk(self):
+        from executor.account_native_ordinary import verify_target_limit
+
+        exchange = self.CachedExchange(.001, '.001', '.001', None)
+        owner = SimpleNamespace(exchange=exchange, strategy=SimpleNamespace(stoploss=-.1))
+        plan = dict(pair=PAIR, action='OPEN', position_quantity='0', target_quantity='0.008',
+                    in_flight_quantity='0', rate='1000', leverage='1', amount='0.008')
+        verify_target_limit(owner, plan)
+        with self.assertRaisesRegex(ValueError, 'limit_native_lot_changed'):
+            verify_target_limit(owner, dict(plan, amount='0.006'))
+
     def test_exact_reduce_only_full_close_ignores_entry_notional_floor(self):
         for position, side in (('.003', 'sell'), ('-.003', 'buy')):
             with self.subTest(position=position):

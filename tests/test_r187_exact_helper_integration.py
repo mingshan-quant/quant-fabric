@@ -457,11 +457,21 @@ class ExactHelperIntegration(unittest.TestCase):
             quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
                          observed_at=observed_at, valid_until=control['valid_until'])
             entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003'})
-            with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
+            metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
+            book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
+            for source in (metadata, book):
+                source['raw_sha256'] = sha256(source['raw'])
+            market = dict(bid='2000', ask='2001', book_source=book, market={'symbol':other},
+                          metadata_sha256=metadata['raw_sha256'], observed_at=observed_at, valid_until=control['valid_until'])
+            with (patch('executor.position_policy.live_net_order_quantity', return_value=lot),
+                  patch('executor.freqtrade_supervisor.live_limit_market', return_value=market)):
                 proposal = root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
-                                                     quote=quote, leverage='1', stoploss='-.2', entry=entry)
+                    quote=None, market_metadata=metadata, leverage='1', stoploss='-.2', entry=entry)
             self.assertEqual(proposal['state'], 'READY')
             self.assertEqual(proposal['order']['amount'], '0.003')
+            for source in (metadata, book):
+                self.assertEqual((root.consumer.directory/'live_sources'/(source['raw_sha256']+'.limit-market.json')).read_bytes(),
+                                 source['raw'])
             edited = dict(plan, pairs=dict(plan['pairs'], **{other: dict(plan['pairs'][other],
                 target_quantity='0.010', effective_target_quantity='0.010', residual_quantity='0.010')}))
             edited['net_plan_sha256'] = digest({k:v for k,v in edited.items() if k != 'net_plan_sha256'})

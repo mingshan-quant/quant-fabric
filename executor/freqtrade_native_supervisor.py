@@ -1311,6 +1311,7 @@ class NativeSupervisor:
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
             value.pop('live_rule_revision_sha256', None)
+            value.pop('live_rule_exit_only_packages', None)
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)
@@ -1357,6 +1358,7 @@ class NativeSupervisor:
             value.pop('live_maintenance_process_start_ticks', None)
             value.pop('live_maintenance_reserved_at', None)
             value.pop('live_rule_revision_sha256', None)
+            value.pop('live_rule_exit_only_packages', None)
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)

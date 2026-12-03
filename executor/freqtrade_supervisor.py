@@ -20,7 +20,7 @@ import subprocess
 import threading
 import urllib.request
 
-from producer.contract_v1 import ContractError, canonical, sha256, utc
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
 PUBLIC_OBSERVATION_REASONS = {
@@ -32,6 +32,12 @@ PUBLIC_OBSERVATION_REASONS = {
     "nonfinite_native_ledger", "quote_pair", "quote_size", "quote_market",
     "quote_exchange_time_required", "quote_exchange_stale_or_future", "host_memory_unknown",
 }
+
+_USD_M_BOOK = 'https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol='
+_USD_M_METADATA = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
+_USD_M_METADATA_MAX_BYTES = 8_000_000
+_USD_M_METADATA_TTL = timedelta(minutes=5)
+_USD_M_BOOK_TTL = timedelta(seconds=20)
 
 
 def _decimal(value):
@@ -81,7 +87,7 @@ def public_quotes(pairs, *, observation_sink=None):
         if not re.fullmatch(r"[A-Z0-9]{1,32}/USDT:USDT",pair):
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
-        url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol
+        url = _USD_M_BOOK + symbol
         request_started = datetime.now(timezone.utc) if observation_sink is not None else None
         with op.open(url, timeout=10) as response:
             raw = response.read(50_001)
@@ -109,6 +115,150 @@ def public_quotes(pairs, *, observation_sink=None):
                         "collected_at": collected.isoformat().replace("+00:00", "Z"),
                         "raw_sha256": sha256(raw)}
     return result
+
+
+def _read_limit_market_source(url, maximum, opener, clock):
+    from executor.live_venue_v1 import NoRedirect
+
+    if opener is None:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                                            urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    requested = clock()
+    with opener.open(url, timeout=5) as response:
+        if response.status != 200 or response.geturl() != url:
+            raise ContractError('live_limit_market_http_source')
+        raw = response.read(maximum + 1)
+    received = clock()
+    if type(raw) is not bytes or not 0 < len(raw) <= maximum or not requested <= received:
+        raise ContractError('live_limit_market_response')
+    return {'source': url, 'requested_at': requested.isoformat().replace('+00:00', 'Z'),
+            'received_at': received.isoformat().replace('+00:00', 'Z'), 'raw_sha256': sha256(raw), 'raw': raw}
+
+
+def live_limit_market_metadata(*, clock=None, opener=None):
+    """Read the public USD-M metadata once for the authoritative Root cache."""
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    return _read_limit_market_source(_USD_M_METADATA, _USD_M_METADATA_MAX_BYTES, opener, clock)
+
+
+def _limit_market_number(value):
+    if type(value) not in (str, int) or re.fullmatch(r'[0-9]{1,24}(?:\.[0-9]{1,24})?', str(value)) is None:
+        raise ContractError('live_limit_market_decimal')
+    return Decimal(value)
+
+
+def _limit_market_fixed(value):
+    if not value.is_finite():
+        return None
+    text = format(value, 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
+def _limit_market_filters(raw, base, symbol):
+    from executor.position_policy import _order_quantity_limits
+
+    body = strict_json(raw, limit=_USD_M_METADATA_MAX_BYTES)
+    rows = body.get('symbols') if type(body) is dict else None
+    if type(rows) is not list or not 0 < len(rows) <= 5000:
+        raise ContractError('live_limit_market_metadata_shape')
+    selected = [row for row in rows if type(row) is dict and row.get('symbol') == symbol]
+    if len(selected) != 1:
+        raise ContractError('live_limit_market_symbol')
+    market = selected[0]
+    order_types = market.get('orderTypes')
+    if (market.get('baseAsset') != base or market.get('quoteAsset') != 'USDT'
+            or market.get('marginAsset') != 'USDT' or market.get('contractType') != 'PERPETUAL'
+            or market.get('status') != 'TRADING' or type(order_types) is not list or 'LIMIT' not in order_types
+            or _limit_market_number(market.get('contractSize', 1)) != 1):
+        raise ContractError('live_limit_market_contract')
+
+    filters = market.get('filters')
+    if (type(filters) is not list or not 0 < len(filters) <= 64
+            or any(type(row) is not dict or type(row.get('filterType')) is not str for row in filters)):
+        raise ContractError('live_limit_market_filters')
+    types = {'PRICE_FILTER', 'LOT_SIZE', 'MIN_NOTIONAL', 'NOTIONAL'}
+    relevant = [row for row in filters if row.get('filterType') in types]
+    unique = {row['filterType']: row for row in relevant}
+    if len(relevant) != len(unique) or not {'PRICE_FILTER', 'LOT_SIZE'} <= unique.keys():
+        raise ContractError('live_limit_market_filters')
+    price_filter = unique['PRICE_FILTER']
+    minimum, maximum, tick = (_limit_market_number(price_filter.get(field))
+                              for field in ('minPrice', 'maxPrice', 'tickSize'))
+    lot = unique['LOT_SIZE']
+    for field in ('minQty', 'maxQty', 'stepSize'):
+        _limit_market_number(lot.get(field))
+    for kind in ('MIN_NOTIONAL', 'NOTIONAL'):
+        if kind in unique:
+            row = unique[kind]
+            _limit_market_number(row.get('notional', row.get('minNotional')))
+            if 'maxNotional' in row:
+                _limit_market_number(row['maxNotional'])
+    try:
+        limits = _order_quantity_limits(relevant, 'limit')
+        if (tick <= 0 or minimum % tick or (maximum and maximum < minimum)
+                or limits.minimum_quantity <= 0 or limits.maximum_notional < limits.minimum_notional):
+            raise ValueError('invalid LIMIT price or lot range')
+    except (ValueError, ArithmeticError) as error:
+        raise ContractError('live_limit_market_filters') from error
+
+    return {'symbol': symbol, 'filters': relevant, 'amount_step': _limit_market_fixed(limits.step),
+            'price_tick': _limit_market_fixed(tick), 'minimum_quantity': _limit_market_fixed(limits.minimum_quantity),
+            'maximum_quantity': _limit_market_fixed(limits.maximum_quantity),
+            'minimum_notional': _limit_market_fixed(limits.minimum_notional),
+            'maximum_notional': _limit_market_fixed(limits.maximum_notional),
+            'minimum_price': _limit_market_fixed(minimum), 'maximum_price': _limit_market_fixed(maximum) if maximum else None}
+
+
+def live_limit_market(pair, metadata, *, clock=None, opener=None):
+    """Project a current executable LIMIT book and verified venue constraints.
+
+    The caller keeps the two raw receipts in its protected source store and
+    puts only their pins and the bounded projection in a control document.
+    """
+    if type(pair) is not str or re.fullmatch(r'[A-Z0-9]{1,32}/USDT:USDT', pair) is None:
+        raise ContractError('quote_pair')
+    if type(metadata) is not dict:
+        raise ContractError('live_limit_market_metadata_binding')
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    now = clock()
+    raw = metadata.get('raw')
+    if (metadata.get('source') != _USD_M_METADATA or type(raw) is not bytes
+            or not 0 < len(raw) <= _USD_M_METADATA_MAX_BYTES or metadata.get('raw_sha256') != sha256(raw)):
+        raise ContractError('live_limit_market_metadata_binding')
+    requested, received = (utc(metadata.get(key)) for key in ('requested_at', 'received_at'))
+    if not requested <= received <= now < received + _USD_M_METADATA_TTL:
+        raise ContractError('live_limit_market_metadata_stale')
+    base = pair.split('/')[0]
+    symbol = base + 'USDT'
+    market = _limit_market_filters(raw, base, symbol)
+
+    book_source = _read_limit_market_source(_USD_M_BOOK + symbol, 50_000, opener, clock)
+    body = strict_json(book_source['raw'])
+    if type(body) is not dict or body.get('symbol') != symbol:
+        raise ContractError('live_limit_market_symbol')
+    bid, ask, bid_size, ask_size = (_limit_market_number(body.get(key)) for key in (
+        'bidPrice', 'askPrice', 'bidQty', 'askQty'))
+    tick, minimum = (Decimal(market[key]) for key in ('price_tick', 'minimum_price'))
+    maximum = Decimal(market['maximum_price']) if market['maximum_price'] is not None else None
+    try:
+        valid_price = (0 < bid <= ask and min(bid_size, ask_size) > 0 and bid >= minimum
+                       and (maximum is None or ask <= maximum) and bid % tick == 0 and ask % tick == 0)
+    except ArithmeticError:
+        valid_price = False
+    if not valid_price:
+        raise ContractError('live_limit_market_book_prices')
+    at_ms = body.get('time')
+    if type(at_ms) is not int or not 0 < at_ms < 10_000_000_000_000:
+        raise ContractError('quote_exchange_time_required')
+    observed = datetime.fromtimestamp(at_ms / 1000, timezone.utc)
+    book_received = utc(book_source['received_at'])
+    deadline = min(observed + _USD_M_BOOK_TTL, received + _USD_M_METADATA_TTL)
+    if not observed <= book_received <= clock() < deadline:
+        raise ContractError('quote_exchange_stale_or_future')
+    return {'pair': pair, 'symbol': symbol, 'bid': _limit_market_fixed(bid), 'ask': _limit_market_fixed(ask),
+            'observed_at': observed.isoformat().replace('+00:00', 'Z'),
+            'valid_until': deadline.isoformat().replace('+00:00', 'Z'), 'book_source': book_source,
+            'metadata_sha256': metadata['raw_sha256'], 'market': market}
 
 
 def collect_native(state, binding, *, limit=5000):

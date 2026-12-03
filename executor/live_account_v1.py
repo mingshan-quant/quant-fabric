@@ -454,6 +454,16 @@ class LiveAccountRoot(NativeAccountRoot):
                   ON r.scope=p.scope AND r.revision=p.revision
                 WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',
                 (self.gate.scope, control['run_id'])).fetchone()
+            targets = None
+            if connection.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='live_rule_net_targets'").fetchone():
+                found = connection.execute('''SELECT targets_sha256,body FROM live_rule_net_targets
+                    WHERE scope=? AND run_id=? ORDER BY revision DESC,boundary DESC LIMIT 1''',
+                    (self.gate.scope, control['run_id'])).fetchone()
+                if found:
+                    targets = json.loads(found[1])
+                    payload = {key:value for key,value in targets.items() if key != 'targets_sha256'}
+                    if found != (targets['targets_sha256'], encoded(targets)) or digest(payload) != found[0]:
+                        raise ContractError('live_net_previous_target_changed')
         if row is None:
             return control
         number, pin, staged_pin, text = row
@@ -472,7 +482,54 @@ class LiveAccountRoot(NativeAccountRoot):
         path = self.base / 'control' / 'rule-revisions' / (pin + '.json')
         if read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES) != raw:
             raise ContractError('live_rule_published_file_changed')
-        return dict(control, live_rule_revision_sha256=pin)
+        projected = dict(control, live_rule_revision_sha256=pin)
+        projected.pop('live_rule_exit_only_packages', None)
+        if targets:
+            now = self.clock()
+            accepted = targets['contributions']
+            continuing = set()
+            if (targets['revision_sha256'] == pin and targets.get('exit_only_valid_until')
+                    and now < utc(targets['exit_only_valid_until'])):
+                continuing = set(targets['exit_only_packages'])
+            eligible = [rule['package_sha256'] for rule in body['rules'] if utc(rule['expires_at']) <= now
+                        and (accepted.get(rule['package_sha256']) or rule['package_sha256'] in continuing)]
+            if eligible:
+                projected['live_rule_exit_only_packages'] = sorted(eligible)
+        return projected
+
+    def _expiry_projections(self, connection, targets, snapshot, target_trade_ids, unknown, *, retain):
+        from executor.live_net_targets import project_rule_expiry
+
+        if not targets.get('expiry_inputs'):
+            return None
+        connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_expiry_projections (
+            scope TEXT NOT NULL, run_id TEXT NOT NULL, pair TEXT NOT NULL, revision INTEGER NOT NULL,
+            boundary TEXT NOT NULL, body TEXT NOT NULL, body_sha256 TEXT NOT NULL,
+            PRIMARY KEY(scope,run_id,pair,revision,boundary))''')
+        current, preceding = {}, {}
+        records = connection.execute('''SELECT pair,revision,boundary,body,body_sha256 FROM (
+            SELECT pair,revision,boundary,body,body_sha256,ROW_NUMBER() OVER (
+                PARTITION BY pair ORDER BY revision DESC,boundary DESC) AS recent
+            FROM live_rule_expiry_projections WHERE scope=? AND run_id=? AND revision<=? AND boundary<=?
+            ) WHERE recent=1''', (self.gate.scope, targets['run_id'], targets['revision'], targets['boundary']))
+        for symbol, revision, boundary, raw, pin in records:
+            body = json.loads(raw)
+            if symbol != body['pair'] or encoded(body) != raw or digest(body) != pin:
+                raise ContractError('live_net_expiry_stock_projection_changed')
+            if (revision, boundary) == (targets['revision'], targets['boundary']):
+                if body['targets_sha256'] != targets['targets_sha256']:
+                    raise ContractError('live_net_expiry_stock_projection_changed')
+                current[symbol] = body
+            else:
+                preceding[symbol] = body
+        if retain:
+            for symbol, body in project_rule_expiry(targets, snapshot, self.venue,
+                target_trade_ids=target_trade_ids, unknown_pairs=unknown, retained=current, preceding=preceding):
+                connection.execute('INSERT INTO live_rule_expiry_projections VALUES (?,?,?,?,?,?,?)',
+                    (self.gate.scope, targets['run_id'], symbol, targets['revision'], targets['boundary'],
+                     encoded(body), digest(body)))
+                current[symbol] = body
+        return current
 
     def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes, target_trade_ids):
         """Record desired quantities and return a fresh reconciled net plan.
@@ -496,7 +553,10 @@ class LiveAccountRoot(NativeAccountRoot):
                 or snapshot['snapshot_sha256'] != sha256(_json({'trades': snapshot['trades'], 'orders': snapshot['orders']}))):
             raise ContractError('live_net_original_account_basis_changed')
         pin = control.get('live_rule_revision_sha256')
-        if (pin is None or self.published_rule_control(control).get('live_rule_revision_sha256') != pin
+        published = self.published_rule_control(control)
+        exit_only = control.get('live_rule_exit_only_packages', [])
+        if (pin is None or published.get('live_rule_revision_sha256') != pin
+                or exit_only != published.get('live_rule_exit_only_packages', [])
                 or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))):
             raise ContractError('live_net_rule_revision_unavailable')
         state = self.base / 'state'
@@ -580,13 +640,15 @@ class LiveAccountRoot(NativeAccountRoot):
             previous = json.loads(prior[1]) if prior else None
             if prior is not None and (prior[0] != previous['targets_sha256'] or prior[1] != encoded(previous)):
                 raise ContractError('live_net_previous_target_changed')
-            targets = apply_rule_decision(json.loads(current[1]), decision, sizes, previous, now=now)
-            rows = reconcile_rule_targets(targets, snapshot, self.venue,
-                                          target_trade_ids=target_trade_ids, unknown_pairs=unknown)
+            targets = apply_rule_decision(json.loads(current[1]), decision, sizes, previous, now=now,
+                                          exit_only_packages=exit_only)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
                                     targets['targets_sha256'], encoded(targets)))
+            expiry = self._expiry_projections(connection, targets, snapshot, target_trade_ids, unknown, retain=True)
+            rows = reconcile_rule_targets(targets, snapshot, self.venue, target_trade_ids=target_trade_ids,
+                                          unknown_pairs=unknown, expiry_projections=expiry)
         basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
                  'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
                  'decision_sha256': targets['decision_sha256'],
@@ -596,7 +658,7 @@ class LiveAccountRoot(NativeAccountRoot):
         return dict(basis, net_plan_sha256=digest(basis))
 
     def retain_rule_net_order(self, snapshot, control, plan, symbol, *, exchange, quote, leverage, stoploss,
-                              entry=None):
+                              entry=None, market_metadata=None):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
@@ -630,6 +692,20 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_net_offer_original_trade_changed')
 
         expected_side = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
+        originals = ()
+        if quote is None:
+            from executor.freqtrade_supervisor import live_limit_market, live_limit_market_metadata
+
+            metadata = market_metadata if market_metadata is not None else live_limit_market_metadata(clock=self.clock)
+            market = live_limit_market(symbol, metadata, clock=self.clock)
+            book = market['book_source']
+            originals = (metadata, book)
+            quote = {'pair': symbol, 'side': expected_side, 'order_type': 'limit',
+                     'rate': market['bid'] if expected_side == 'buy' else market['ask'],
+                     'source_sha256': book['raw_sha256'], 'observed_at': market['observed_at'],
+                     'valid_until': market['valid_until'], 'metadata_sha256': market['metadata_sha256'],
+                     'market': market['market']}
+            now = self.clock()
         if (quote.get('pair') != symbol or quote.get('side') != expected_side
                 or not re.fullmatch(r'[0-9a-f]{64}', quote.get('source_sha256') or '')
                 or not timedelta(0) <= now - utc(quote['observed_at']) <= timedelta(seconds=20)):
@@ -684,8 +760,10 @@ class LiveAccountRoot(NativeAccountRoot):
                 (self.gate.scope, symbol)).fetchall()
             if any(client != approved_client or phase == 'UNKNOWN' for client, phase in held):
                 raise ContractError('live_net_offer_original_request_pending')
+            managed = {identity['id']} if identity is not None else set()
+            expiry = self._expiry_projections(connection, targets, snapshot, managed, set(), retain=False)
             proved = reconcile_rule_targets(targets, snapshot, self.venue,
-                target_trade_ids={identity['id']} if identity is not None else set(), unknown_pairs=set())
+                target_trade_ids=managed, unknown_pairs=set(), expiry_projections=expiry)
             if proved.get(symbol) != delta:
                 raise ContractError('live_net_offer_reconciled_delta_changed')
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers (
@@ -708,6 +786,21 @@ class LiveAccountRoot(NativeAccountRoot):
             if entry is not None:
                 entry = dict(entry, position_plan=dict(entry['position_plan'], live_target_order=offer))
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
+            if originals:
+                directory = Path(self.consumer.directory) / 'live_sources'
+                directory.mkdir(mode=0o700, exist_ok=True)
+                source['limit_market_originals'] = []
+                for receipt in originals:
+                    body = receipt['raw']
+                    pin = receipt['raw_sha256']
+                    if sha256(body) != pin or len(body) > LIVE_SOURCE_BYTES:
+                        raise ContractError('live_net_offer_market_source')
+                    path = directory / (pin + '.limit-market.json')
+                    if not path.exists():
+                        atomic_bytes(path, body, maximum=LIVE_SOURCE_BYTES)
+                    if read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES) != body:
+                        raise ContractError('live_net_offer_market_source')
+                    source['limit_market_originals'].append({key:value for key,value in receipt.items() if key != 'raw'})
             connection.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
                 (self.gate.scope, offer['client_order_id'], digest(offer), encoded(offer), encoded(source)))
         return {'state': 'READY', 'order': offer, 'entry': entry}

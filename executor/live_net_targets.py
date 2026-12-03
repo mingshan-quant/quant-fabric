@@ -27,7 +27,7 @@ def _sum_targets(contributions):
     return {symbol: _quantity(total) for symbol, total in sorted(totals.items())}
 
 
-def apply_rule_decision(revision, decision, sizes, previous, *, now):
+def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=()):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -46,16 +46,22 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
              'live_net_rule_decision_unbound')
     published = {member['package_sha256'] for member in revision['rules']}
     _require(len(published) == len(revision['rules']), 'live_net_rule_members_changed')
-    members = [member for member in revision['rules']
-               if utc(member['source_at']) <= now < utc(member['expires_at'])]
-    packages = [member['package_sha256'] for member in members]
+    active = [member for member in revision['rules'] if utc(member['source_at']) <= now < utc(member['expires_at'])]
+    packages = [member['package_sha256'] for member in active]
+    expired_packages = {member['package_sha256'] for member in revision['rules'] if utc(member['expires_at']) <= now}
+    exit_scope = set(exit_only_packages)
+    prior_targets = previous['contributions'] if previous else {}
+    _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
+    members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
     _require(len(packages) == len(set(packages))
-             and [rule['package_sha256'] for rule in decision['rules']] == packages
-             and all(utc(decision['valid_until']) <= utc(member['expires_at']) for member in members)
+             and [rule['package_sha256'] for rule in decision['rules']] == [member['package_sha256'] for member in members]
+             and all(utc(decision['valid_until']) <= utc(member['expires_at']) for member in active)
              and set(sizes) <= set(packages), 'live_net_rule_members_changed')
     scope = {'schema_version': 1, 'run_id': writer[0], 'writer_package_sha256': writer[1],
              'revision': revision['revision'], 'revision_sha256': pin, 'boundary': decision['boundary'],
              'decision_sha256': decision_pin, 'sizes_sha256': digest(sizes)}
+    if exit_scope:
+        scope.update(exit_only_packages=sorted(exit_scope), exit_only_valid_until=decision['valid_until'])
     if previous is not None:
         prior_pin = digest({key: value for key, value in previous.items() if key != 'targets_sha256'})
         _require(previous['targets_sha256'] == prior_pin
@@ -69,19 +75,21 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
             return previous
         if previous['revision'] == revision['revision']:
             _require(previous['revision_sha256'] == pin, 'live_net_rule_revision_changed')
-    prior_targets = previous['contributions'] if previous else {}
-    # The rule lease limits new entries. Only an explicit removal from the
-    # published set retires that rule's existing target.
-    expired = {package: prior_targets[package] for package in (published - set(packages)) & prior_targets.keys()}
-    contributions = dict(expired)
+    _require(all(prior_targets.get(package) for package in exit_scope), 'live_net_rule_exit_only_scope_changed')
+    expired_before = {package: prior_targets[package] for package in expired_packages & prior_targets.keys()}
+    contributions = {package: prior_targets[package] for package in (published - set(packages)) & prior_targets.keys()}
+    fresh = {}
     for member, rule in zip(members, decision['rules']):
         package = member['package_sha256']
         signals = rule['signals']
+        exit_only = package in exit_scope
         _require(set(signals) == set(member['pairs'])
                  and rule['source_sha256'] == member['strategy_sha256']
                  and rule['params_sha256'] == member['params_sha256']
                  and rule['config_sha256'] == member['config_fragment_sha256'],
                  'live_net_rule_source_changed')
+        _require((rule.get('exit_only') is True and all(item['entry'] is None for item in signals.values()))
+                 if exit_only else 'exit_only' not in rule, 'live_net_rule_exit_only_signal_changed')
         package_sizes = sizes.get(package, {})
         _require(set(package_sizes) == {symbol for symbol, item in signals.items() if item['entry'] is not None},
                  'live_net_entry_sizing_missing')
@@ -101,6 +109,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
                 signed = amount if entry == 'long' else -amount
                 _require(quantity * signed >= 0, 'live_net_entry_opposes_held_rule')
                 quantity = signed
+                fresh.setdefault(symbol, {})[package] = _quantity(signed)
             if quantity:
                 wanted[symbol] = _quantity(quantity)
         contributions[package] = wanted
@@ -109,13 +118,136 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now):
     targets = _sum_targets(contributions)
     for symbol in _sum_targets(prior_targets):
         targets.setdefault(symbol, '0')
+    expired = {package: contributions[package] for package in expired_packages & contributions.keys()}
     body = dict(scope, contributions=contributions, targets=targets,
                 entry_expired_targets=_sum_targets(expired),
                 retired_packages=sorted(set(prior_targets) - published))
+    old_inputs = (previous or {}).get('expiry_inputs', {})
+    def by_rule(group, symbol):
+        return {package: positions[symbol] for package, positions in group.items() if symbol in positions}
+    affected = set(old_inputs) | set(_sum_targets(expired_before))
+    if affected:
+        active_after = {p: contributions[p] for p in packages}
+        active_before = {p: cells for p, cells in prior_targets.items() if p not in expired_packages}
+        body['expiry_inputs'] = {symbol: {
+            'initial_active': old_inputs.get(symbol, {}).get('initial_active', by_rule(active_before, symbol)),
+            'initial_expired': {**by_rule(expired_before, symbol), **old_inputs.get(symbol, {}).get('initial_expired', {})},
+            'active': by_rule(active_after, symbol), 'expired': by_rule(expired, symbol),
+            'expired_packages': sorted(expired_packages),
+            'fresh': fresh.get(symbol, {}),
+        } for symbol in sorted(affected)}
     return dict(body, targets_sha256=digest(body))
 
 
-def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs):
+def _trade_fills(snapshot, symbol, trade_id):
+    trade = next((trade for trade in snapshot['trades'] if trade['id'] == trade_id and trade['pair'] == symbol), None)
+    if trade is None or 'is_short' not in trade:
+        return ZERO, ZERO
+    entry_side = 'sell' if trade['is_short'] else 'buy'
+    entered = exited = ZERO
+    for order in snapshot['orders']:
+        if order['ft_trade_id'] == trade_id:
+            qty = number(str(order.get('filled') or 0))
+            if order['ft_order_side'] == entry_side:
+                entered += qty
+            else:
+                exited += qty
+    return entered, exited
+
+
+def _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits):
+    target = number(projection['target_quantity'])
+    old = number(projection['holding'])
+    if projection['trade_id'] != trade_id or projection['latest_trade_id'] != latest:
+        original_closed = not holding and latest == projection['latest_trade_id']
+        if target * old < 0 and (original_closed or holding * target > 0 and trade_id == latest):
+            return target, {}
+        if not old and holding * target > 0 and trade_id == latest:
+            return target, {}
+        # A new, live same-direction grant can survive the original exit. Only
+        # the proven unfilled part may enter, and only the original lifecycle
+        # may be followed when the replacement also closes between polls.
+        if target * old > 0 and (original_closed or holding * target > 0 and trade_id == latest):
+            entered, exited = _trade_fills(snapshot, projection['pair'], projection['trade_id'])
+            baseline = number(projection['entry_filled'])
+            if entered == exited and entered >= baseline > 0:
+                residual = max(ZERO, abs(target) - abs(old) - (entered-baseline))
+                return max(abs(holding), residual) * (-1 if target < 0 else 1), {}
+        return holding, {}
+    direction = -1 if old < 0 else 1
+    closed = exits - number(projection['exit_filled'])
+    _require(closed >= 0, 'live_net_expiry_original_fills_regressed')
+    carry = {}
+    for package, value in sorted(projection['carried'].items()):
+        size = abs(number(value))
+        remaining = max(ZERO, size - closed)
+        closed = max(ZERO, closed - size)
+        if remaining:
+            carry[package] = _quantity(remaining * direction)
+    # Do not recreate original stock removed outside the previously authorized
+    # net reduction. The subtraction is from the frozen cumulative exit basis.
+    gross_exit = exits - number(projection['exit_filled'])
+    planned_exit = max(ZERO, abs(old) - max(ZERO, target * direction))
+    if target * direction > 0:
+        target = direction * max(ZERO, abs(target) - max(ZERO, gross_exit - planned_exit))
+    return target, carry
+
+
+def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, retained, preceding):
+    """Anchor one rule decision to original stock before consuming its live changes."""
+    rows = reconcile_rule_targets(targets, snapshot, venue, target_trade_ids=target_trade_ids,
+                                  unknown_pairs=unknown_pairs)
+    for symbol, inputs in targets.get('expiry_inputs', {}).items():
+        if symbol in retained or symbol not in rows:
+            continue
+        row = rows[symbol]
+        if row['state'] in ('UNKNOWN', 'ORIGINAL_TRADE') or row['order_ids']:
+            continue
+        holding = number(row['position_quantity'])
+        trade_id = row['trade_id']
+        latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
+        entered, exits = _trade_fills(snapshot, symbol, trade_id)
+        prior = preceding.get(symbol)
+        base, carry = (holding, {}) if prior is None else _advance_expiry_stock(prior, snapshot, holding, trade_id, latest, exits)
+        expired_packages = set(inputs['expired_packages'])
+        already_expired = set(prior['expired_packages']) if prior is not None else set()
+        old_active = inputs['initial_active'] if prior is None else prior['active']
+        active_before = {p:q for p,q in old_active.items() if p not in expired_packages}
+        active = inputs['active']
+        eligible_carry = {**inputs['initial_expired'], **inputs['expired']}
+        direction = -1 if holding < 0 else 1
+        collateral_stock = max(ZERO, abs(holding) - sum(abs(number(q)) for q in carry.values()))
+        for package, quantity in sorted(eligible_carry.items()):
+            position = number(quantity) * direction
+            if package not in already_expired and package not in carry and position > 0 and collateral_stock > 0:
+                backed = min(position, collateral_stock)
+                carry[package] = _quantity(direction * backed)
+                collateral_stock -= backed
+        retired_stock = sum((number(q) for package,q in carry.items() if package not in inputs['expired']), ZERO)
+        carry = {p:q for p,q in carry.items() if p in inputs['expired']}
+        if base * retired_stock > 0:
+            base -= direction * min(abs(base), abs(retired_stock))
+        before = {p:number(q) for p,q in active_before.items()}
+        after = {p:number(q) for p,q in active.items()}
+        movement = sum(after.values(), ZERO) - sum(before.values(), ZERO)
+        increase = {
+            sign: sum(max(ZERO, max(ZERO, sign * q) - max(ZERO, sign * before.get(p, ZERO)))
+                      for p,q in after.items()) for sign in (1,-1)
+        }
+        if not holding and not base and not movement:
+            # On a new original signal an active sleeve may enter after the
+            # previous Trade closed. Existing opposite active intent still nets.
+            movement = sum(after.values(), ZERO)
+            increase = {sign: sum(max(ZERO, sign * number(q)) for q in inputs['fresh'].values()) for sign in (1,-1)}
+        target = min(max(base + movement, min(ZERO, base) - increase[-1]), max(ZERO, base) + increase[1])
+        yield symbol, {'targets_sha256': targets['targets_sha256'], 'pair': symbol, 'trade_id': trade_id,
+                       'latest_trade_id': latest, 'holding': _quantity(holding),
+                       'entry_filled': _quantity(entered), 'exit_filled': _quantity(exits),
+                       'target_quantity': _quantity(target), 'active': active, 'carried': carry,
+                       'expired_packages': sorted(expired_packages)}
+
+
+def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, expiry_projections=None):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -143,11 +275,19 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
 
     result = {}
     wanted = targets['targets']
-    symbols = set(wanted) | {symbol for symbol, ids in trades.items() if set(ids) & target_trade_ids}
+    projections = expiry_projections or {}
+    expired_scope = targets.get('expiry_inputs', {})
+    symbols = set(wanted) | set(expired_scope) | {symbol for symbol, ids in trades.items() if set(ids) & target_trade_ids}
     for symbol in sorted(symbols):
         ids, pending = trades.get(symbol, []), open_orders.get(symbol, [])
         holding = number(venue['quantities'].get(symbol, '0'))
         target = number(wanted.get(symbol, '0'))
+        projection = projections.get(symbol)
+        if projection is not None and len(ids) <= 1:
+            trade_id = ids[0] if ids else None
+            latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
+            _, exits = _trade_fills(snapshot, symbol, trade_id)
+            target, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
         effective = ZERO if holding * target < 0 else target
         change = effective - holding
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),
@@ -158,6 +298,8 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             row.update(state='UNKNOWN', in_flight_quantity=None, residual_quantity=None)
         elif ids and ids[0] not in target_trade_ids:
             row.update(state='ORIGINAL_TRADE', in_flight_quantity=None, residual_quantity=None)
+        elif symbol in expired_scope and expiry_projections is not None and projection is None:
+            row.update(state='WAIT_ORIGINAL_EXPIRY_STOCK', in_flight_quantity=None, residual_quantity=None)
         elif pending:
             quantity = pending[0][2]
             state = ('WAIT_ORDER' if quantity * change > 0 and abs(quantity) <= abs(change)
@@ -174,7 +316,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             else:
                 state = 'CLOSE' if effective == 0 else 'REDUCE'
             expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
-            if state in ('OPEN', 'ADD') and expired * change > 0:
+            if projection is None and state in ('OPEN', 'ADD') and expired * change > 0:
                 state = 'WAIT_RULE_ENTRY_AUTHORITY'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
