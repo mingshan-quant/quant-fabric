@@ -1,0 +1,200 @@
+{
+  "reviewer": "GPT signal revalidation seat; not target construction participant",
+  "source_sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+  "review_scope": "two changed contracts and their four direct counterexamples; prior unchanged 35-case evidence reused",
+  "checks": [
+    {
+      "name": "appended_entry_retains_birth_owner",
+      "passed": true,
+      "actual": [
+        0,
+        1,
+        [
+          "original-order-1007"
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        [
+          "original-order-1007"
+        ]
+      ]
+    },
+    {
+      "name": "missing_birth_order_still_unproven",
+      "passed": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "unheld_original_members_and_informative_preserved",
+      "passed": true,
+      "actual": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ],
+      "expected": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ]
+    },
+    {
+      "name": "each_cycle_refreshes_same_complete_union",
+      "passed": true,
+      "actual": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ],
+      "expected": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ]
+    }
+  ],
+  "passed": true,
+  "production_go": false,
+  "remaining": "Main original rule loader/full exit stack/data refresh and atomic persistence not connected; synthetic dependency test does not prove live QF13 data closure"
+}

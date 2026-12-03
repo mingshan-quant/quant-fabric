@@ -1,0 +1,20 @@
+{
+  "scope": "offline no-create opportunity revalidation; not production acceptance",
+  "source_commit": "c6f467f3db52e605e2b6016af286c44bfa34cc46",
+  "verified_source_blobs": {
+    "executor/account_native_client.py": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+    "executor/daily_probe_ctl.py": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+    "executor/position_policy.py": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+    "executor/execution_environment.py": "a83c22bf9ce5054b32873614964fc4f1f625057d"
+  },
+  "tests_run": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "prototype_sha256": "19c02334578828508a999f4f296e1c399c026d3af3681ab9ee2135b13c1afac8",
+  "test_sha256": "0fc8ba1c3917f25e5fe561aabefd481a07a66f46c14e422f34173b984991a8bc",
+  "venue_calls": 0,
+  "existing_production_callers_changed": false,
+  "candidate_module": "executor/opportunity_revalidation.py"
+}

@@ -1,0 +1,15 @@
+{
+  "reviewer": "GPT external-method seat, not constructor",
+  "scope": "changed terminal-proof freshness only; offline candidate",
+  "module_sha256": "19c02334578828508a999f4f296e1c399c026d3af3681ab9ee2135b13c1afac8",
+  "test_sha256": "0fc8ba1c3917f25e5fe561aabefd481a07a66f46c14e422f34173b984991a8bc",
+  "cases": [
+    "test_persisted_no_create_terminal_proof_does_not_expire",
+    "test_dynamic_absence_observation_must_remain_current"
+  ],
+  "tests_run": 2,
+  "failures": 0,
+  "errors": 0,
+  "conclusion": "PASS_OFFLINE_DELTA",
+  "production_adoption": "NOT_ASSESSED_NO_CALLER"
+}

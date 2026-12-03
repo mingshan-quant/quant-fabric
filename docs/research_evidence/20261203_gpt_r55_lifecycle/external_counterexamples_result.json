@@ -1,0 +1,107 @@
+{
+  "status": "PASS",
+  "case_count": 8,
+  "environment": "OFFLINE_SYNTHETIC",
+  "does_not_establish": [
+    "production_safety",
+    "realized_profit",
+    "actual_fill_probability",
+    "venue_latency"
+  ],
+  "cases": [
+    {
+      "case": "unchanged_price_signal_expired",
+      "price_before": 100,
+      "price_now": 100,
+      "alpha_bps_before": 20,
+      "alpha_bps_now": 2,
+      "signal_valid_now": false,
+      "net_bps_before": "12",
+      "net_bps_if_stale_order_fills": "-6",
+      "price_only_rule": "enter",
+      "revalidated_rule": "cancel_or_do_not_submit; await_new_signal"
+    },
+    {
+      "case": "unchanged_price_funding_changed",
+      "price_before": 100,
+      "price_now": 100,
+      "alpha_bps": 20,
+      "funding_bps_before": 2,
+      "funding_bps_now": 20,
+      "net_bps_before": "12",
+      "net_bps_now": "-6",
+      "price_only_rule": "enter",
+      "revalidated_rule": "defer; reevaluate_when_cost_or_signal_changes"
+    },
+    {
+      "case": "unchanged_price_unknown_response_already_filled",
+      "price_now": 100,
+      "target_units": "1",
+      "actual_filled_before_response": "1",
+      "blind_retry_new_id_final_units": "2",
+      "blind_retry_extra_notional": "100",
+      "revalidated_rule": "reconcile_original_order_first",
+      "residual_after_reconcile": "0"
+    },
+    {
+      "case": "partial_fill_remaining_quantity",
+      "target_units": "10",
+      "held_units": "4",
+      "order_original_units": "10",
+      "order_remaining_units": "6",
+      "correct_new_units": "0",
+      "ignoring_open_order_new_units": "6",
+      "wrong_final_units_if_both_fill": "16",
+      "subtracting_original_quantity_wrong_delta": "-4"
+    },
+    {
+      "case": "confirmed_cancel_does_not_permanently_kill_opportunity",
+      "price_before": 100,
+      "price_now": 100,
+      "old_order_terminal": "CANCELED_UNFILLED",
+      "new_evaluation_revision": 2,
+      "model_package_signal_all_valid": true,
+      "new_expected_net_bps": "12",
+      "new_intent_units": "1",
+      "illustrative_expected_net_at_100_notional": "0.12",
+      "permanent_expiry_veto_rule": "misses_current_valid_opportunity"
+    },
+    {
+      "case": "untriggered_protective_stop_is_not_free_entry_capacity",
+      "price_now": 100,
+      "held_units": "1",
+      "target_units": "1",
+      "protective_sell_trigger_price": 95,
+      "protective_sell_units": "1",
+      "triggered": false,
+      "naive_net_all_orders_new_buy_units": "1",
+      "correct_new_buy_units": "0",
+      "scope": "unchanged_entry_target; protective_exit_tracked_separately; no_no_stacking_assumption"
+    },
+    {
+      "case": "unchanged_reference_price_changed_executable_cost",
+      "reference_price_before": 100,
+      "reference_price_now": 100,
+      "spread_and_impact_bps_before": 0,
+      "spread_and_impact_bps_now": 40,
+      "net_bps_before": "12",
+      "net_bps_now": "-28",
+      "revalidated_rule": "do_not_increase_risk_when_remaining_net_edge_is_nonpositive"
+    },
+    {
+      "case": "needless_replacement_loses_queue_priority",
+      "price_unchanged": true,
+      "retain_valid_order": {
+        "filled_units": 1,
+        "fill_step": 3,
+        "replacements": 0
+      },
+      "replace_every_step": {
+        "filled_units": 0,
+        "fill_step": null,
+        "replacements": 6
+      },
+      "scope": "toy_FIFO_counterexample_only; not_an_exchange_fill_forecast"
+    }
+  ]
+}

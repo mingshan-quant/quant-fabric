@@ -1,0 +1,186 @@
+{
+  "scope": "R55 exact deliverable files; manifest excludes itself",
+  "base_commit": "c6f467f3db52e605e2b6016af286c44bfa34cc46",
+  "files": [
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/README.md",
+      "bytes": 10623,
+      "sha256": "d0d1d15794c9f76228924224dc55fdc18ca7bb82d6fb29408fe7e9daf1c145cd",
+      "git_blob": "f9d19ebc9f2da4ce453ac7a457272dc1e02b2fe1"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_contract_review.md",
+      "bytes": 5284,
+      "sha256": "b5fd5bde1421ebd1675b89bb72bb38a59eeec1bf3c535a19d262ce50cde22b51",
+      "git_blob": "cadb549a4ae3601cbe061f53181235e069907882"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_counterexamples_result.json",
+      "bytes": 3401,
+      "sha256": "99fec8a684bd35acbc8c40dca762801d1566366e851c1e7b958dba4da4da0212",
+      "git_blob": "b6560a736addd5c34d4bafef24619894218bdeb3"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_findings.md",
+      "bytes": 19369,
+      "sha256": "2b90b74d7dee508d1fadf83d9e5a7cfaef49d99a67eaa3ebe612a63a28cbfa40",
+      "git_blob": "e2bce7376a36a8192ef5fe84b1c1d9b3e461dfc2"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_freqtrade_path_probe_result.json",
+      "bytes": 2308,
+      "sha256": "a71a2f264534141c3c7e8c27d70b4eeb4b1328adc08a20c3d69cc8cb5999e5d0",
+      "git_blob": "85dd5c6944dbe5e5facedd914ae1990db3a42e69"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_independent.md",
+      "bytes": 4127,
+      "sha256": "937b2ce451f768fada0be9d1f1ca556e97664ca6019e60955c36d5e5d3e441bf",
+      "git_blob": "57fa4a8f7db3441eccce6e167a2e8e0ac325c067"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_packaging_review.json",
+      "bytes": 1988,
+      "sha256": "bcf31513132959ff1d0bd4023812cd94c79d96fdcd2bd44d66225a2f5cd2d791",
+      "git_blob": "f8443d247beda2cef1d2b26720b4a232aedc3dbf"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_signal_delta_review.json",
+      "bytes": 584,
+      "sha256": "0a108e55c16b6bf49bc3e567e1c7ec7e3d00ba71831dc9512f026cc84af67675",
+      "git_blob": "a72ccef06a29eb3cb170ddb40d367ca542ba8241"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/external_target_delta_review.json",
+      "bytes": 544,
+      "sha256": "83a1f26aabc1676006106f7a86b9b53c74adf6d8e203b8a63c642618c8b58deb",
+      "git_blob": "99cb2acf38f938c22ab26dd115f50a8253c858fa"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/original_posts.json",
+      "bytes": 18698,
+      "sha256": "f01369eb50120bf313eec13a83af5dd10e9aa5ba5f144c679a72502151931771",
+      "git_blob": "fe2fb45e77d6643c577039aec09a91f516a8f572"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/signal_author_result.json",
+      "bytes": 830,
+      "sha256": "40cea2444180789de16552d90ce1b116e74ddc99a82553b71cb567773d4904ec",
+      "git_blob": "c4215915ed3f224860ccfdb06e26ee316aff9c1b"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/signal_publication_result.json",
+      "bytes": 901,
+      "sha256": "d6ff8bc1a862b8f712024de1ad03185a45e8a3a17cca3a7c729575341c80a106",
+      "git_blob": "1c037c48c3a3f83535dea34cf19298418be46a69"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/signal_target_delta_review.json",
+      "bytes": 3553,
+      "sha256": "677c6deaf1603100af269a1af2d38e02d4cd20bb792be4111963e63d5b1c6884",
+      "git_blob": "5d999ce67670f778a74b42db8894bb1d974f781d"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/signal_target_review.md",
+      "bytes": 3652,
+      "sha256": "886bbeb06b36f23557a07595e4e22862840edfc8b3c688d695f6f54e93517447",
+      "git_blob": "d227106fcfff14c1f227e175c3cf324fb9f25fde"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/target_author_result.json",
+      "bytes": 22771,
+      "sha256": "2b2339c30d5ed7beeae10955537efefceb47a3b3ce009aeabb233e4c928f383d",
+      "git_blob": "52fd11da16764a23b15b3cfc648c9a2bd77ff89f"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/target_independent.md",
+      "bytes": 6120,
+      "sha256": "2b9b08d7ba0f6aa19ac25017087f57b89ce51fec987dcc9aa2b5e7aeaf6e33e6",
+      "git_blob": "f433951a6c1fe9baa9f3b2bdeaacbc6db0546e20"
+    },
+    {
+      "path": "docs/research_evidence/20261203_gpt_r55_lifecycle/target_publication_result.json",
+      "bytes": 22771,
+      "sha256": "2b2339c30d5ed7beeae10955537efefceb47a3b3ce009aeabb233e4c928f383d",
+      "git_blob": "52fd11da16764a23b15b3cfc648c9a2bd77ff89f"
+    },
+    {
+      "path": "executor/held_rule_adoption.py",
+      "bytes": 15308,
+      "sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+      "git_blob": "d422f161981f686a8e0f962b2af061e405533727"
+    },
+    {
+      "path": "executor/opportunity_revalidation.py",
+      "bytes": 13456,
+      "sha256": "19c02334578828508a999f4f296e1c399c026d3af3681ab9ee2135b13c1afac8",
+      "git_blob": "46e88143ea794d446933d82ee6f183ac3e5a6999"
+    },
+    {
+      "path": "tests/source_fixtures/r55_external_execution/README.md",
+      "bytes": 1063,
+      "sha256": "62a1aacd7fecdb07ad0f0e3b39d0c63e0a3a78e6027cf3d1ed9da49aa6bec7e8",
+      "git_blob": "e976689c6715ca875c884bf4c66215c3d9adfd73"
+    },
+    {
+      "path": "tests/source_fixtures/r55_external_execution/external_counterexamples.py",
+      "bytes": 6573,
+      "sha256": "c2bdfa8a2451d2b8b19e0b0d2c35d5e696e55fff6b45bf9a4de928b79868677d",
+      "git_blob": "9653d68ee6f6753912871e00b6799d351008ae46"
+    },
+    {
+      "path": "tests/source_fixtures/r55_external_execution/external_freqtrade_path_probe.py",
+      "bytes": 7077,
+      "sha256": "c89f6ad22e98296897926ce6c172b5719dc8ce311c54a2716f9b8783d0ba9a40",
+      "git_blob": "e61bf5be55b017f6b63038830eae7aa5cd6cc61e"
+    },
+    {
+      "path": "tests/source_fixtures/r55_external_execution/external_sources/freqtradebot_2026_11.py",
+      "bytes": 122532,
+      "sha256": "fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+      "git_blob": "1087e90854d4b3233e05f23c9b80098538626b57"
+    },
+    {
+      "path": "tests/source_fixtures/r55_held_rule_adoption/README.md",
+      "bytes": 11434,
+      "sha256": "74621c363fa12352514e312a8a45237b532f6b8980b01236f3f6659988ea9856",
+      "git_blob": "10f99c29908be2c2d550f0343c37ceef0dc75242"
+    },
+    {
+      "path": "tests/source_fixtures/r55_held_rule_adoption/run_regression.py",
+      "bytes": 19663,
+      "sha256": "449aef7184e1d3717cccfca129c2b0bc9893ab05aea934f9b6906cd96477050b",
+      "git_blob": "99262be9fb421c7f0d2c1559bff24515df96dd61"
+    },
+    {
+      "path": "tests/source_fixtures/r55_signal_revalidation/README.md",
+      "bytes": 3875,
+      "sha256": "56a695c669435ca3ad11da45677af1f2ccdd809dd2658438edc173e7cd811d25",
+      "git_blob": "4058f7effb9e9595a83c606b3609d96859d56655"
+    },
+    {
+      "path": "tests/source_fixtures/r55_signal_revalidation/run_regression.py",
+      "bytes": 2538,
+      "sha256": "8b8a39ce14f0fa4fb58734612952c6dd42f8df176a755f747d8c8e49786b3481",
+      "git_blob": "36cab405a65a1ccbc4104e0dc67354de0c0bb3d7"
+    },
+    {
+      "path": "tests/source_fixtures/r55_signal_revalidation/signal_independent.md",
+      "bytes": 9185,
+      "sha256": "d1954261420b47b74053808828073a941ab6d9a50136e8f27c0f10ccd4512958",
+      "git_blob": "c2dcac5ec81993f0cf68ef62884d5d3eb74dafa0"
+    },
+    {
+      "path": "tests/source_fixtures/r55_signal_revalidation/signal_integration.md",
+      "bytes": 8135,
+      "sha256": "ecf3deca74c15ec8e9337666dcb62f6282c91fcf9d10a0428d0b25ced64f1595",
+      "git_blob": "0ea24d07da9c3c6c91cc201a4b620bf8197b2075"
+    },
+    {
+      "path": "tests/source_fixtures/r55_signal_revalidation/test_signal_revalidation.py",
+      "bytes": 18391,
+      "sha256": "0fc8ba1c3917f25e5fe561aabefd481a07a66f46c14e422f34173b984991a8bc",
+      "git_blob": "fe6f469ca63e7cd8b37f8ada5bf7a6e4d1769477"
+    }
+  ]
+}

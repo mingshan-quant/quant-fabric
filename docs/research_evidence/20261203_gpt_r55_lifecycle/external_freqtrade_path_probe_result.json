@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "environment": "OFFLINE_OFFICIAL_METHODS_WITH_BOUNDARY_FAKES",
+  "provenance": {
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "git_blob": "1087e90854d4b3233e05f23c9b80098538626b57",
+    "sha256": "fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+    "source_url": "https://github.com/freqtrade/freqtrade/blob/5defb92b6064de80c19c197f7d7668015118f4ba/freqtrade/freqtradebot.py",
+    "methods": [
+      {
+        "name": "execute_entry",
+        "start_line": 1066,
+        "end_line": 1263
+      },
+      {
+        "name": "handle_replace_order",
+        "start_line": 1927,
+        "end_line": 1978
+      }
+    ]
+  },
+  "callback_path": {
+    "initial": {
+      "confirm_return": false,
+      "confirm_calls": 1,
+      "order_attempts": 0
+    },
+    "replace_after_confirmed_cancel": {
+      "confirm_would_return": false,
+      "confirm_calls": 0,
+      "order_attempts": 1,
+      "at_create_order": {
+        "pair": "BTC/USDT:USDT",
+        "ordertype": "limit",
+        "side": "buy",
+        "amount": 1.0101010101010102,
+        "rate": 99.0,
+        "reduceOnly": false,
+        "time_in_force": "GTC",
+        "leverage": 1.0,
+        "initial_order": false
+      }
+    },
+    "replace_after_unconfirmed_cancel": {
+      "order_attempts": 0
+    }
+  },
+  "scheduling_counterexample": {
+    "premise": "supplied_Thursday_0900_schedule; not_assertion_about_actual_exit_channels",
+    "source_comments": [
+      "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7369205199",
+      "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7363467096"
+    ],
+    "observation_example_jst": "2026-12-03T15:47:00+09:00",
+    "expiry_jst": "2026-12-09T20:07:00+09:00",
+    "last_weekly_slot_before_expiry_jst": "2026-12-03T09:00:00+09:00",
+    "next_weekly_slot_jst": "2026-12-10T09:00:00+09:00",
+    "last_slot_already_past_hours": "6.783333333333333",
+    "decision": "cannot_now_retroactively_schedule_exit_at_last_slot; inspect_actual_exit_contract"
+  },
+  "limits": [
+    "No exchange or database IO",
+    "Not a full Freqtrade installation test",
+    "Sizing and cancellation success/failure are explicit fixtures",
+    "No assertion that the deployed strategy lacks independent exit or stoploss logic"
+  ]
+}

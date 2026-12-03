@@ -1,0 +1,872 @@
+{
+  "scope": "offline legacy ownership compatibility; not production acceptance",
+  "main_sha": "c6f467f3db52e605e2b6016af286c44bfa34cc46",
+  "main_source_sha256": "fa19b34982debb3c3e5066edc8d4ad0a51fbe483e694fde58258751da9593587",
+  "pr1027_sha": "5fdb69cf24aeab14a6a02a3f03feb2053bf6606a",
+  "planner_sha256": "b37098fb3a3c675c44b463a20d26da0a2da69b4539e8d257efd17342a1ebc478",
+  "adapter_sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+  "cases_passed": 39,
+  "cases_total": 39,
+  "venue_calls": 0,
+  "native_freqtrade_worker_executed": false,
+  "cases": [
+    {
+      "case": "adopt_with_legacy_position_without_waiting_flat",
+      "passed": true,
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED"
+    },
+    {
+      "case": "same_rule_id_has_distinct_content_versions",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "case": "legacy_owner_and_original_trade_identity_unchanged",
+      "passed": true,
+      "expected": {
+        "identity": {
+          "id": 17,
+          "run_id": "original-writer-A",
+          "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "pair": "BTC/USDT:USDT",
+          "is_short": false,
+          "open_date": "2026-12-03T00:00:00Z",
+          "enter_tag": "original-entry-tag",
+          "birth_entry_order_ids": [
+            "original-order-1007"
+          ],
+          "timeframe": "1h"
+        },
+        "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425",
+        "mode": "LEGACY_ORIGINAL_EXIT",
+        "original_binding_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "actual": {
+        "identity": {
+          "id": 17,
+          "run_id": "original-writer-A",
+          "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "pair": "BTC/USDT:USDT",
+          "is_short": false,
+          "open_date": "2026-12-03T00:00:00Z",
+          "enter_tag": "original-entry-tag",
+          "birth_entry_order_ids": [
+            "original-order-1007"
+          ],
+          "timeframe": "1h"
+        },
+        "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425",
+        "mode": "LEGACY_ORIGINAL_EXIT",
+        "original_binding_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "case": "new_hold_one_hour_does_not_replace_legacy_hold_four",
+      "passed": true,
+      "expected": [
+        null,
+        "historical_return_duration"
+      ],
+      "actual": [
+        null,
+        "historical_return_duration"
+      ]
+    },
+    {
+      "case": "legacy_exits_at_its_original_four_hours",
+      "passed": true,
+      "expected": "historical_return_duration",
+      "actual": "historical_return_duration"
+    },
+    {
+      "case": "old_parameters_remain_complete",
+      "passed": true,
+      "expected": {
+        "signal_kind": "past_return",
+        "lookback_hours": 8,
+        "hold_hours": 4,
+        "threshold": 0.1,
+        "stoploss": -0.99,
+        "can_short": false
+      },
+      "actual": {
+        "signal_kind": "past_return",
+        "lookback_hours": 8,
+        "hold_hours": 4,
+        "threshold": 0.1,
+        "stoploss": -0.99,
+        "can_short": false
+      }
+    },
+    {
+      "case": "normal_retire_does_not_mean_permanent_hold",
+      "passed": true,
+      "expected": [
+        null,
+        "historical_return_duration"
+      ],
+      "actual": [
+        null,
+        "historical_return_duration"
+      ]
+    },
+    {
+      "case": "net_target_retirement_correctly_reduces",
+      "passed": true,
+      "expected": [
+        "REDUCE",
+        "-0.004"
+      ],
+      "actual": [
+        "REDUCE",
+        "-0.004"
+      ]
+    },
+    {
+      "case": "net_target_reverse_is_not_legacy_natural_exit",
+      "passed": true,
+      "expected": [
+        "REDUCE",
+        null
+      ],
+      "actual": [
+        "REDUCE",
+        null
+      ]
+    },
+    {
+      "case": "new_rule_actual_original_signal_runs_while_old_trade_open",
+      "passed": true,
+      "expected": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ],
+        true
+      ],
+      "actual": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ],
+        true
+      ]
+    },
+    {
+      "case": "new_coin_uses_original_planner_without_flat_wait",
+      "passed": true,
+      "expected": [
+        "OPEN_OR_ADD",
+        "0.002"
+      ],
+      "actual": [
+        "OPEN_OR_ADD",
+        "0.002"
+      ]
+    },
+    {
+      "case": "data_union_retains_omitted_legacy_coin",
+      "passed": true,
+      "expected": [
+        "BTC/USDT:USDT",
+        "ETH/USDT:USDT"
+      ],
+      "actual": [
+        "BTC/USDT:USDT",
+        "ETH/USDT:USDT"
+      ]
+    },
+    {
+      "case": "legacy_warmup_survives_new_shorter_rule",
+      "passed": true,
+      "expected": 10,
+      "actual": 10
+    },
+    {
+      "case": "held_coin_market_data_is_refreshed_each_cycle",
+      "passed": true,
+      "expected": [
+        1796259600,
+        1796263200
+      ],
+      "actual": [
+        1796259600,
+        1796263200
+      ]
+    },
+    {
+      "case": "legacy_exit_keeps_unheld_cross_section_members_and_informative_stream",
+      "passed": true,
+      "expected": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ],
+      "actual": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ]
+    },
+    {
+      "case": "all_original_exit_dependencies_refresh_on_each_later_cycle",
+      "passed": true,
+      "expected": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ],
+      "actual": [
+        [
+          "ADA/USDT:USDT",
+          "1h",
+          4
+        ],
+        [
+          "BNB/USDT:USDT",
+          "4h",
+          32
+        ],
+        [
+          "BTC/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "ETH/USDT:USDT",
+          "1h",
+          10
+        ],
+        [
+          "SOL/USDT:USDT",
+          "1h",
+          10
+        ]
+      ]
+    },
+    {
+      "case": "new_stream_failure_does_not_skip_legacy_refresh_or_duration_exit",
+      "passed": true,
+      "expected": [
+        "READ",
+        "UNAVAILABLE",
+        "historical_return_duration"
+      ],
+      "actual": [
+        "READ",
+        "UNAVAILABLE",
+        "historical_return_duration"
+      ]
+    },
+    {
+      "case": "expired_target_stops_entries_but_preserves_original_exit",
+      "passed": true,
+      "expected": [
+        0,
+        1
+      ],
+      "actual": [
+        0,
+        1
+      ]
+    },
+    {
+      "case": "expired_high_revision_prevents_older_reviving_target",
+      "passed": true,
+      "expected": "STALE",
+      "actual": "STALE"
+    },
+    {
+      "case": "exact_target_duplicate_is_idempotent",
+      "passed": true,
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "case": "same_revision_different_contents_conflict",
+      "passed": true,
+      "expected": "CONFLICT",
+      "actual": "CONFLICT"
+    },
+    {
+      "case": "future_target_does_not_advance_watermark",
+      "passed": true,
+      "expected": [
+        "FUTURE",
+        2
+      ],
+      "actual": [
+        "FUTURE",
+        2
+      ]
+    },
+    {
+      "case": "omitting_legacy_rule_keeps_its_owner_and_data",
+      "passed": true,
+      "expected": [
+        1,
+        [
+          "BTC/USDT:USDT",
+          "ETH/USDT:USDT"
+        ]
+      ],
+      "actual": [
+        1,
+        [
+          "BTC/USDT:USDT",
+          "ETH/USDT:USDT"
+        ]
+      ]
+    },
+    {
+      "case": "legacy_same_coin_is_temporary_adapter_conflict_not_global_flat_gate",
+      "passed": true,
+      "expected": [
+        [
+          "BTC/USDT:USDT"
+        ],
+        [
+          "ETH/USDT:USDT"
+        ]
+      ],
+      "actual": [
+        [
+          "BTC/USDT:USDT"
+        ],
+        [
+          "ETH/USDT:USDT"
+        ]
+      ]
+    },
+    {
+      "case": "legacy_same_coin_released_after_actual_close",
+      "passed": true,
+      "expected": [
+        "BTC/USDT:USDT"
+      ],
+      "actual": [
+        "BTC/USDT:USDT"
+      ]
+    },
+    {
+      "case": "unknown_owner_is_not_relabelled_and_other_new_coin_remains_eligible",
+      "passed": true,
+      "expected": [
+        1,
+        0,
+        [
+          "ETH/USDT:USDT"
+        ],
+        {}
+      ],
+      "actual": [
+        1,
+        0,
+        [
+          "ETH/USDT:USDT"
+        ],
+        {}
+      ]
+    },
+    {
+      "case": "mutated_old_rule_is_not_replaced_by_active_rule",
+      "passed": true,
+      "expected": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ]
+      ],
+      "actual": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ]
+      ]
+    },
+    {
+      "case": "trade_tag_mutation_detected_without_rewriting_other_pairs",
+      "passed": true,
+      "expected": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ]
+      ],
+      "actual": [
+        1,
+        [
+          "ETH/USDT:USDT"
+        ]
+      ]
+    },
+    {
+      "case": "known_legacy_cannot_be_rebound_to_new_version",
+      "passed": true,
+      "expected": "original_owner_conflict",
+      "actual": "original_owner_conflict"
+    },
+    {
+      "case": "known_legacy_cannot_be_relabelled_target_native",
+      "passed": true,
+      "expected": "original_owner_conflict",
+      "actual": "original_owner_conflict"
+    },
+    {
+      "case": "explicit_verified_exit_policy_can_override_legacy_duration",
+      "passed": true,
+      "expected": "signed-risk-exit",
+      "actual": "signed-risk-exit"
+    },
+    {
+      "case": "target_native_retirement_keeps_approved_zero_target_semantics",
+      "passed": true,
+      "expected": [
+        0,
+        "REDUCE",
+        "-0.004"
+      ],
+      "actual": [
+        0,
+        "REDUCE",
+        "-0.004"
+      ]
+    },
+    {
+      "case": "target_native_same_coin_not_permanently_blocked_by_legacy_adapter",
+      "passed": true,
+      "expected": [
+        [
+          "ETH/USDT:USDT"
+        ],
+        "OPEN_OR_ADD",
+        "0.002"
+      ],
+      "actual": [
+        [
+          "ETH/USDT:USDT"
+        ],
+        "OPEN_OR_ADD",
+        "0.002"
+      ]
+    },
+    {
+      "case": "same_coin_actual_second_entry_order_preserves_target_owner_and_route",
+      "passed": true,
+      "expected": [
+        0,
+        1,
+        {
+          "identity": {
+            "id": 18,
+            "run_id": "original-writer-A",
+            "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "pair": "ETH/USDT:USDT",
+            "is_short": false,
+            "open_date": "2026-12-03T00:00:00Z",
+            "enter_tag": "original-entry-tag",
+            "birth_entry_order_ids": [
+              "original-order-1007"
+            ],
+            "timeframe": "1h"
+          },
+          "mode": "TARGET_RULES",
+          "target_rules_policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "original_binding_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ],
+      "actual": [
+        0,
+        1,
+        {
+          "identity": {
+            "id": 18,
+            "run_id": "original-writer-A",
+            "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "pair": "ETH/USDT:USDT",
+            "is_short": false,
+            "open_date": "2026-12-03T00:00:00Z",
+            "enter_tag": "original-entry-tag",
+            "birth_entry_order_ids": [
+              "original-order-1007"
+            ],
+            "timeframe": "1h"
+          },
+          "mode": "TARGET_RULES",
+          "target_rules_policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "original_binding_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ]
+    },
+    {
+      "case": "new_order_cannot_replace_or_hide_original_birth_order",
+      "passed": true,
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "case": "sqlite_reopen_preserves_rule_owner_target_and_data_union",
+      "passed": true,
+      "expected": {
+        "entries": [
+          {
+            "rule_sha256": "74d04eaa9104ec7b2a394fb8d29f53795f5e019fcab5474551d26fbe4adc31d6",
+            "rule": {
+              "rule_id": "shared_alpha",
+              "source_sha256": "fa19b34982debb3c3e5066edc8d4ad0a51fbe483e694fde58258751da9593587",
+              "timeframe": "1h",
+              "startup_candles": 4,
+              "pairs": [
+                "ETH/USDT:USDT"
+              ],
+              "starts_at": 1796169600,
+              "expires_at": 1796266800,
+              "parameters": {
+                "signal_kind": "past_return",
+                "lookback_hours": 2,
+                "hold_hours": 1,
+                "threshold": 0.1,
+                "stoploss": -0.99,
+                "can_short": false
+              }
+            },
+            "pairs": [
+              "ETH/USDT:USDT"
+            ],
+            "blocked_pairs": []
+          }
+        ],
+        "exits": [
+          {
+            "trade_key": "[\"original-writer-A\",17]",
+            "identity": {
+              "id": 17,
+              "run_id": "original-writer-A",
+              "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "pair": "BTC/USDT:USDT",
+              "is_short": false,
+              "open_date": "2026-12-03T00:00:00Z",
+              "enter_tag": "original-entry-tag",
+              "birth_entry_order_ids": [
+                "original-order-1007"
+              ],
+              "timeframe": "1h"
+            },
+            "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425",
+            "rule": {
+              "rule_id": "shared_alpha",
+              "source_sha256": "fa19b34982debb3c3e5066edc8d4ad0a51fbe483e694fde58258751da9593587",
+              "timeframe": "1h",
+              "startup_candles": 10,
+              "pairs": [
+                "BTC/USDT:USDT"
+              ],
+              "starts_at": 1796169600,
+              "expires_at": 1796342400,
+              "parameters": {
+                "signal_kind": "past_return",
+                "lookback_hours": 8,
+                "hold_hours": 4,
+                "threshold": 0.1,
+                "stoploss": -0.99,
+                "can_short": false
+              }
+            },
+            "mode": "ORIGINAL_EXIT"
+          }
+        ],
+        "target_positions": [],
+        "unknown_owners": [],
+        "data_requests": [
+          {
+            "pair": "BTC/USDT:USDT",
+            "timeframe": "1h",
+            "startup_candles": 10,
+            "consumers": [
+              {
+                "kind": "ORIGINAL_EXIT",
+                "trade_key": "[\"original-writer-A\",17]",
+                "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425"
+              }
+            ]
+          },
+          {
+            "pair": "ETH/USDT:USDT",
+            "timeframe": "1h",
+            "startup_candles": 4,
+            "consumers": [
+              {
+                "kind": "ENTRY",
+                "rule_sha256": "74d04eaa9104ec7b2a394fb8d29f53795f5e019fcab5474551d26fbe4adc31d6"
+              }
+            ]
+          }
+        ]
+      },
+      "actual": {
+        "entries": [
+          {
+            "rule_sha256": "74d04eaa9104ec7b2a394fb8d29f53795f5e019fcab5474551d26fbe4adc31d6",
+            "rule": {
+              "expires_at": 1796266800,
+              "pairs": [
+                "ETH/USDT:USDT"
+              ],
+              "parameters": {
+                "can_short": false,
+                "hold_hours": 1,
+                "lookback_hours": 2,
+                "signal_kind": "past_return",
+                "stoploss": -0.99,
+                "threshold": 0.1
+              },
+              "rule_id": "shared_alpha",
+              "source_sha256": "fa19b34982debb3c3e5066edc8d4ad0a51fbe483e694fde58258751da9593587",
+              "starts_at": 1796169600,
+              "startup_candles": 4,
+              "timeframe": "1h"
+            },
+            "pairs": [
+              "ETH/USDT:USDT"
+            ],
+            "blocked_pairs": []
+          }
+        ],
+        "exits": [
+          {
+            "trade_key": "[\"original-writer-A\",17]",
+            "identity": {
+              "id": 17,
+              "run_id": "original-writer-A",
+              "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "pair": "BTC/USDT:USDT",
+              "is_short": false,
+              "open_date": "2026-12-03T00:00:00Z",
+              "enter_tag": "original-entry-tag",
+              "birth_entry_order_ids": [
+                "original-order-1007"
+              ],
+              "timeframe": "1h"
+            },
+            "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425",
+            "rule": {
+              "expires_at": 1796342400,
+              "pairs": [
+                "BTC/USDT:USDT"
+              ],
+              "parameters": {
+                "can_short": false,
+                "hold_hours": 4,
+                "lookback_hours": 8,
+                "signal_kind": "past_return",
+                "stoploss": -0.99,
+                "threshold": 0.1
+              },
+              "rule_id": "shared_alpha",
+              "source_sha256": "fa19b34982debb3c3e5066edc8d4ad0a51fbe483e694fde58258751da9593587",
+              "starts_at": 1796169600,
+              "startup_candles": 10,
+              "timeframe": "1h"
+            },
+            "mode": "ORIGINAL_EXIT"
+          }
+        ],
+        "target_positions": [],
+        "unknown_owners": [],
+        "data_requests": [
+          {
+            "pair": "BTC/USDT:USDT",
+            "timeframe": "1h",
+            "startup_candles": 10,
+            "consumers": [
+              {
+                "kind": "ORIGINAL_EXIT",
+                "trade_key": "[\"original-writer-A\",17]",
+                "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425"
+              }
+            ]
+          },
+          {
+            "pair": "ETH/USDT:USDT",
+            "timeframe": "1h",
+            "startup_candles": 4,
+            "consumers": [
+              {
+                "kind": "ENTRY",
+                "rule_sha256": "74d04eaa9104ec7b2a394fb8d29f53795f5e019fcab5474551d26fbe4adc31d6"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "restart_duplicate_target_no_new_owner_or_trade",
+      "passed": true,
+      "expected": [
+        "DUPLICATE",
+        {
+          "[\"original-writer-A\",17]": {
+            "identity": {
+              "id": 17,
+              "run_id": "original-writer-A",
+              "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "pair": "BTC/USDT:USDT",
+              "is_short": false,
+              "open_date": "2026-12-03T00:00:00Z",
+              "enter_tag": "original-entry-tag",
+              "birth_entry_order_ids": [
+                "original-order-1007"
+              ],
+              "timeframe": "1h"
+            },
+            "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425",
+            "mode": "LEGACY_ORIGINAL_EXIT",
+            "original_binding_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      ],
+      "actual": [
+        "DUPLICATE",
+        {
+          "[\"original-writer-A\",17]": {
+            "identity": {
+              "birth_entry_order_ids": [
+                "original-order-1007"
+              ],
+              "enter_tag": "original-entry-tag",
+              "id": 17,
+              "is_short": false,
+              "open_date": "2026-12-03T00:00:00Z",
+              "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+              "pair": "BTC/USDT:USDT",
+              "run_id": "original-writer-A",
+              "timeframe": "1h"
+            },
+            "mode": "LEGACY_ORIGINAL_EXIT",
+            "original_binding_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "rule_sha256": "f70b8343e6c08833ec591d02f5be0bc42ee869c8517077c845764d4fb5162425"
+          }
+        }
+      ]
+    },
+    {
+      "case": "caller_native_trade_record_was_never_mutated",
+      "passed": true,
+      "expected": {
+        "id": 17,
+        "run_id": "original-writer-A",
+        "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pair": "BTC/USDT:USDT",
+        "is_short": false,
+        "open_date": "2026-12-03T00:00:00Z",
+        "enter_tag": "original-entry-tag",
+        "birth_entry_order_ids": [
+          "original-order-1007"
+        ],
+        "entry_order_ids": [
+          "original-order-1007"
+        ],
+        "timeframe": 60,
+        "is_open": true,
+        "amount": "0.004"
+      },
+      "actual": {
+        "id": 17,
+        "run_id": "original-writer-A",
+        "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pair": "BTC/USDT:USDT",
+        "is_short": false,
+        "open_date": "2026-12-03T00:00:00Z",
+        "enter_tag": "original-entry-tag",
+        "birth_entry_order_ids": [
+          "original-order-1007"
+        ],
+        "entry_order_ids": [
+          "original-order-1007"
+        ],
+        "timeframe": 60,
+        "is_open": true,
+        "amount": "0.004"
+      }
+    },
+    {
+      "case": "exit_callback_receives_same_original_trade_object",
+      "passed": true,
+      "expected": [
+        true
+      ],
+      "actual": [
+        true
+      ]
+    }
+  ]
+}

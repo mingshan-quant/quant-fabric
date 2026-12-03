@@ -1,0 +1,14 @@
+{
+  "reviewer": "GPT external-method seat, not constructor",
+  "scope": "two changed defects; four direct assertions; no old PR1027 suite replay",
+  "module_sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+  "cases": [
+    "target_native_order_append_keeps_owner",
+    "missing_birth_order_rejected",
+    "legacy_full_universe_and_informative_union",
+    "all_required_streams_refreshed_on_later_cycle"
+  ],
+  "tests_run": 4,
+  "conclusion": "PASS_OFFLINE_DELTA",
+  "production_adoption": "NOT_ASSESSED_NO_CALLER"
+}

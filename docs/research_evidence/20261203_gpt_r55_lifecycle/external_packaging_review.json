@@ -1,0 +1,35 @@
+{
+  "scope": "independent packaging delta review only; unchanged runner main prefixes executed through loaders/source checks; no semantic suite repeated; not production GO",
+  "candidate_root": "/workspace/scratch/bba193edfd51/r55/deliverable",
+  "runner_sha256": {
+    "target": "449aef7184e1d3717cccfca129c2b0bc9893ab05aea934f9b6906cd96477050b",
+    "signal": "8b8a39ce14f0fa4fb58734612952c6dd42f8df176a755f747d8c8e49786b3481"
+  },
+  "checks": [
+    {
+      "case": "target_runner_loads_explicit_candidate_and_pinned_originals_before_exercise",
+      "passed": true,
+      "loaded_module": "/workspace/scratch/bba193edfd51/r55/deliverable/executor/held_rule_adoption.py",
+      "loaded_planner": "/workspace/scratch/bba193edfd51/r55/target_source/pr1027/tests/source_fixtures/r49_target_delta/target_delta_prototype.py",
+      "module_sha256": "04f56ed714f801192639ec8d43b2b3183d3326217d8ed18e4c90dfba713b0200",
+      "semantic_cases_executed": 0
+    },
+    {
+      "case": "signal_runner_aliases_actual_candidate_into_unchanged_tests_and_verifies_four_source_pins",
+      "passed": true,
+      "loaded_module": "/workspace/scratch/bba193edfd51/r55/deliverable/executor/opportunity_revalidation.py",
+      "loaded_test": "/workspace/scratch/bba193edfd51/r55/deliverable/tests/source_fixtures/r55_signal_revalidation/test_signal_revalidation.py",
+      "module_sha256": "19c02334578828508a999f4f296e1c399c026d3af3681ab9ee2135b13c1afac8",
+      "test_sha256": "0fc8ba1c3917f25e5fe561aabefd481a07a66f46c14e422f34173b984991a8bc",
+      "source_pins": {
+        "executor/account_native_client.py": "c1a980b1e9ab15881690b50388a48638ef914bb9",
+        "executor/daily_probe_ctl.py": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+        "executor/position_policy.py": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+        "executor/execution_environment.py": "a83c22bf9ce5054b32873614964fc4f1f625057d"
+      },
+      "semantic_tests_executed": 0
+    }
+  ],
+  "passed": true,
+  "venue_calls": 0
+}
