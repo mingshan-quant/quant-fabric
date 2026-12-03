@@ -335,6 +335,57 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertFalse(rejected)
         self.consumer._authoritative(prepared)
 
+    def test_new_signed_rule_reaches_original_writer_after_its_first_rule_expires(self):
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.daily_probe_ctl import stamp
+        from executor.execution_environment import entry_deadline
+        from executor.freqtrade_bootstrap import EntryGuard, observe_live_rule_inputs
+        from executor.freqtrade_supervisor import risk_control
+        from executor.live_account_v1 import LiveAccountRoot
+
+        manifest, files = unpack(self.archive)
+        expiration = entry_deadline(self.oldrec)
+        manifest.update(package_version='later-ending-rule', expires_at=stamp(expiration + timedelta(days=2)))
+        signed, archive = self.signed_archive(manifest, files)
+        package = identity_hash(signed)
+        with self.intake.connect() as db:
+            db.execute('INSERT INTO packages VALUES(?,?,?,?,?)',
+                       (package, 'VERIFIED', canonical(signed), archive, 'package-' + package))
+        profile = self.release / 'live-profile.json'
+        self.install_receipt(package, profile)
+        self.consumer.prepare(package, native_profile=profile, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        now = expiration + timedelta(seconds=1)
+        self.assertFalse(self.consumer.live_entry_authorized(self.oldrec, now))
+        owner = os.geteuid()
+        root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+        controls = root.base / 'control'
+        controls.mkdir()
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
+        gate = risk_control({'snapshot_sha256': '9' * 64}, {}, self.oldrec, now=now)
+        self.assertFalse(gate['live_candidate_entry_eligible'])
+        gate['reconciliation'] = 'PASS'
+        with (root.base / 'state/worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
+            with worker.tx() as db:
+                db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
+                           ('qf-existing-order', '{}'))
+            revision = root.stage_rule_revision([package], expected_previous=None)
+            guard.control.write_bytes(canonical(root.publish_rule_inputs(gate, revision)))
+            self.assertEqual(guard.allow(now=now), (False, 'entry_control_closed'))
+            self.assertEqual(observe_live_rule_inputs(worker)['eligible_count'], 1)
+            with worker.tx() as db:
+                stored, members = worker.account.live_rule_payloads(db)
+                self.assertEqual(stored['writer_run_id'], self.oldrec['run_id'])
+                self.assertEqual([source['package_sha256'] for source, _ in members], [package])
+                self.assertEqual(db.execute('SELECT client_id,phase FROM account_native_requests').fetchall(),
+                                 [('qf-existing-order', 'UNKNOWN')])
+        with self.consumer.connect() as db:
+            self.assertEqual(dict(db.execute('SELECT digest,status FROM runs WHERE digest IN (?,?)',
+                                             (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
+
     def test_live_rule_revision_uses_original_book_and_signed_admission(self):
         from executor.account_native_client import WorkerPermit, h
         from executor.account_native_ordinary import OrdinaryAccount
