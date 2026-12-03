@@ -14,6 +14,12 @@ RETRY_AFTER_SECONDS = 120
 PREPARE_TIMEOUT_SECONDS = 15
 
 
+def defer_retry(supervisor, package, now):
+    retries = getattr(supervisor, '_development_prepare_retry_after', {})
+    retries[package] = now + RETRY_AFTER_SECONDS
+    supervisor._development_prepare_retry_after = retries
+
+
 def poll_development(supervisor):
     """Keep the custody process out of the account observation loop."""
     now = monotonic()
@@ -28,7 +34,7 @@ def poll_development(supervisor):
         return
     supervisor._development_prepare = None
     if status:
-        supervisor._development_prepare_retry_after[package] = now + RETRY_AFTER_SECONDS
+        defer_retry(supervisor, package, now)
         logging.getLogger(__name__).warning('native development preparation package=%s status=%s', package, status)
 
 
@@ -101,8 +107,8 @@ def prepare_from_publisher(release, source, writer, run_id, package, receipt_pin
         consumer.directory = original.directory
         consumer.db = original.db
         consumer.intake = original.intake
-        # The precheck has a deadline. Let the bounded SQLite/filesystem
-        # transaction finish without an asynchronous kill between its writes.
+        # Apply the deadline to prechecks. Let the transaction finish without
+        # injecting an asynchronous timeout between its file and SQL writes.
         signal.alarm(0)
         record = consumer.prepare(package, now=controller.clock(), native_profile=profile, execution_mode='LIVE')
         if record['live_entry_admission']['receipt_sha256'] != receipt_pin:
