@@ -96,6 +96,13 @@ class LocalHost(unittest.TestCase):
      N.native_signer_profile(self.root,forward=config)
    with patch.object(io,'_native_paper_mount',return_value=Path('/paper-trials/native_frozen_rounds')):
     self.assertIs(N.native_signer_profile(self.root,forward=config),R)
+    parallel=dict(config,development_sample_sha256='e'*64,development_paper_shadow=True)
+    self.assertIs(N.native_signer_profile(self.root,forward=parallel),R)
+    for wrong in (dict(parallel,development_sample_sha256='invalid'),dict(parallel,development_paper_shadow=False)):
+     with self.assertRaisesRegex(ValueError,'native_ft11_development_paper_policy'):
+      N.native_signer_profile(self.root,forward=wrong)
+    with self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
+     N.native_signer_profile(self.root,forward=dict(parallel,generated_return_selection=None))
     for changed in (dict(config,paper_engine='2026.10'),dict(config,paper_shadow={'selection_id':'c'*64}),
                     dict(config,paper_shadow_rollover=False),dict(config,model_selection={}),
                     dict(config,strategy_class='QFThinNRFrozenRidge'),dict(config,generated_return_selection=None),

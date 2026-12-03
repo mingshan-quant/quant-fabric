@@ -32,7 +32,7 @@ def expiry_at(view):
     return value
 
 
-def selection_view(root, config_sha, active_checkpoint=None):
+def selection_view(root, config_sha, active_checkpoint=None, lane=None):
     """This fixed reader runs as the original signer's UID, with no key access."""
     import hashlib,json,os,re,stat
     from pathlib import Path
@@ -56,6 +56,41 @@ def selection_view(root, config_sha, active_checkpoint=None):
     engine = config.get('paper_engine','2026.10')
     if engine not in ('2026.10','2026.11'):
         raise ValueError('paper_selection_engine')
+    if lane not in (None, 'development') or lane == 'development' and active_checkpoint != '':
+        raise ValueError('paper_selection_lane')
+    development = 'development_paper_shadow' in config
+    standalone = development and set(config) == {'development_paper_shadow','development_sample_sha256','paper_engine'}
+    pin = config.get('development_sample_sha256')
+    if development and (config['development_paper_shadow'] is not True or engine != '2026.11'
+            or type(pin) is not str or not re.fullmatch('[a-f0-9]{64}',pin)
+            or not (standalone or 'generated_return_selection' in config)):
+        raise ValueError('paper_development_selection')
+    if lane == 'development' and (not development or standalone):
+        return {'development_disabled':True}
+    if standalone or lane == 'development':
+        if standalone and active_checkpoint is not None:
+            raise ValueError('paper_development_selection')
+        name = 'research-01-dev-'+pin
+        try:
+            request = json.loads(read(root/'freeze/forward_signing'/(name+'.json'),40000))
+        except FileNotFoundError:
+            return None
+        prepared = read(root/'freeze/development'/(pin+'.json'),50000)
+        original = json.loads(prepared)
+        unsigned = request['unsigned_manifest']
+        if (digest(prepared) != pin or original['schema'] != 'qf.native.development-package.v1'
+                or set(request) != {'unsigned_manifest','shadow_arm'}
+                or set(unsigned) != {'schema_version','producer_id','package_version','strategy_class',
+                                     'test','generated_at','expires_at','files'}
+                or unsigned['test'] is not True or unsigned['schema_version'] != 1
+                or unsigned['producer_id'] != 'research-01' or unsigned['package_version'] != 'development-'+pin
+                or unsigned['strategy_class'] != original['strategy_class']
+                or {k:v['sha256'] for k,v in unsigned['files'].items()} != original['files']):
+            raise ValueError('paper_development_unsigned_identity')
+        raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+        return dict(selection_id=pin, package_id=name, checkpoint_id=pin, prepared_sha256=pin,
+                    origin_trial_record_id=original['freeze_sha256'], package_sha256=digest(raw),
+                    expires_at=unsigned['expires_at'], paper_engine=engine, development=True)
     generated = config.get('generated_return_selection')
     selected = config.get('paper_shadow')
     if generated is not None:
@@ -405,7 +440,8 @@ def mount_args(rows):
 
 
 class Monitor:
-    def __init__(self, *, config,forward_sha,parent,image,call,inspect,state,persist,module_bytes):
+    def __init__(self, *, config,forward_sha,parent,image,call,inspect,state,persist,module_bytes,
+                 development_spec=None):
         self.spec,self.forward,self.parent,self.image = config,forward_sha,parent,image
         self.call,self.inspect,self.state,self.persist = call,inspect,state,persist
         self.config_sha = hashlib.sha256(json.dumps([forward_sha,config],sort_keys=True,separators=(',',':')).encode()).hexdigest()
@@ -413,6 +449,7 @@ class Monitor:
         self.reader = program(module_bytes,'selection_view')
         self.log_writer = program(module_bytes,'install_original_log')
         self.next_log_read = 0
+        self.development_enabled = True
         self.terminal = program(module_bytes,'terminal_view')
         self.retirement_reader = program(module_bytes,'expired_unresolved_view')
         self.preparer = program(module_bytes,'prepare_output')
@@ -440,7 +477,28 @@ class Monitor:
             self.paper_trials = trials['Source']
         need(config['code_volume'] not in {self.data,self.papers,self.paper_trials,mounts[ROOT]['Source']}
              and config['policy_volume'] not in {self.data,self.papers,self.paper_trials},'paper_separate_code_policy')
-        self.static = [volume(config['code_volume'],CODE),volume(config['policy_volume'],'/input/policy.json','policy.json')]
+        if development_spec is not None:
+            used = {self.data,self.papers,self.paper_trials,mounts[ROOT]['Source'],
+                    config['code_volume'],config['policy_volume']}
+            need(type(development_spec) is dict and set(development_spec)==set(config)
+                 and all(isinstance(development_spec[k],str) for k in development_spec)
+                 and all(re.fullmatch(SHA,development_spec[k]) for k in ('code_sha256','policy_sha256'))
+                 and re.fullmatch('[0-9a-f]{40}',development_spec['source_commit'])
+                 and not {development_spec['code_volume'],development_spec['policy_volume']}.intersection(used)
+                 and development_spec['code_volume'] != development_spec['policy_volume'],
+                 'paper_separate_development_spec')
+            self.static_mounts(development_spec)
+        self.development_spec = development_spec
+        self.development_config_sha = hashlib.sha256(json.dumps([self.config_sha,development_spec],
+            sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+    def spec_for(self, view):
+        if view.get('development') and self.development_spec is not None:
+            return self.development_spec
+        return self.spec
+
+    def static_mounts(self, spec):
+        return [volume(spec['code_volume'],CODE),volume(spec['policy_volume'],'/input/policy.json','policy.json')]
 
     def paper_storage(self, view):
         version = view.get('paper_engine','2026.10')
@@ -502,8 +560,8 @@ class Monitor:
                 # No durable intent means no creation/start; the original Host stays attached.
                 return
 
-    def selected_view(self, checkpoint=None):
-        active = [checkpoint] if checkpoint is not None else []
+    def selected_view(self, checkpoint=None, *, development=False):
+        active = ['', 'development'] if development else [checkpoint] if checkpoint is not None else []
         view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
                                         self.reader,ROOT,self.forward,*active]))
         if isinstance(view,dict) and 'risk_log_request' in view:
@@ -570,6 +628,11 @@ class Monitor:
         need(out.returncode==0 and json.loads(out.stdout)=='PAPER_ORIGINAL_LOG_REPLACED','paper_risk_sample_not_persisted')
 
     def observe(self):
+        self.observe_primary()
+        if self.development_enabled:
+            self.observe_slot('native_paper_development')
+
+    def observe_primary(self):
         primary, following = 'native_paper', 'native_paper_following'
         next_run = self.state.get(following, {})
         if next_run.get('view') and self.state.get(primary, {}).get('phase') == 'FINISHED':
@@ -656,7 +719,17 @@ class Monitor:
         # if the publisher is preparing a later checkpoint.
         if view is None:
             active = original['checkpoint_id'] if (original.get('rollover') or registered) and not finished else None
-            view = self.selected_view(active)
+            if slot == 'native_paper_development':
+                view = self.selected_view(development=True)
+                if view == {'development_disabled':True}:
+                    need(not original, 'paper_development_original_needs_inspection')
+                    self.development_enabled = False
+                    return
+                if view is not None:
+                    need(view.get('development') is True and self.development_spec is not None,
+                         'paper_development_spec_required')
+            else:
+                view = self.selected_view(active)
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
             self.save(slot, observation=reason)
@@ -668,7 +741,8 @@ class Monitor:
             local = {}
             self.persist(dict(self.state, **{slot: local}))
             self.state[slot] = local
-        need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
+        config_sha = self.development_config_sha if slot == 'native_paper_development' else self.config_sha
+        need(not local.get('view') or local.get('config_sha')==config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
         name, paper_volume, rows, cmd, labels = self.child_contract(view)
@@ -684,8 +758,8 @@ class Monitor:
                 else:
                     self.save(slot, observation='EXPIRED_NO_NEW_BOOK')
                 return
-            self.save(slot, view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
-            self.prepare_directory(package,paper_volume)
+            self.save(slot, view=view,config_sha=config_sha,phase='CREATE_INTENT')
+            self.prepare_directory(view,paper_volume)
             args = ['create','--pull','never','--name',name,'--platform','linux/arm64','--network',NETWORK,
                 '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--memory','1g','--memory-swap','1g','--cpus','1','--pids-limit','128','--restart','no','--workdir',CODE,
@@ -739,7 +813,7 @@ class Monitor:
         tries=0 if phase=='RUNNING' and status['ExitCode']==0 and not expired else local.get('start_attempts',0)
         need(tries<4,'paper_same_container_restart_budget')
         if ids:
-            self.prepare_directory(package,paper_volume)
+            self.prepare_directory(view,paper_volume)
         self.save(slot, view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
                   prior_daemon_error_sha256=error_sha,start_command_failed=False,start_attempts=tries+1,
                   expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
@@ -760,26 +834,40 @@ class Monitor:
         if replay is not None:
             need(view.get('paper_engine') == '2026.11' and re.fullmatch(SHA, replay), 'paper_return_replay')
         checkpoint = view['checkpoint_id']
-        leaf = 'return-' + checkpoint if replay is not None else view['origin_trial_record_id'] + '-' + checkpoint
-        fee_cache = ('candidate_execution_commission' if view.get('active_handoff_predecessor')
-                     else 'paper_execution_commission')
-        rows = self.static + [
+        development = view.get('development') is True
+        if development:
+            need(view.get('paper_engine') == '2026.11' and replay is None and re.fullmatch(SHA,checkpoint)
+                 and view['selection_id'] == view['prepared_sha256'] == checkpoint
+                 and view['package_id'] == 'research-01-dev-'+checkpoint,
+                 'paper_development_view_changed')
+            prepared = '/input/freeze/development/'+checkpoint+'.json'
+            specific = [volume(self.data, '/input/freeze/development', 'runtime/freeze/development')]
+        else:
+            leaf = 'return-' + checkpoint if replay is not None else view['origin_trial_record_id'] + '-' + checkpoint
+            fee_cache = ('candidate_execution_commission' if view.get('active_handoff_predecessor')
+                         else 'paper_execution_commission')
+            prepared = '/input/prepared/PREPARED.json'
+            specific = [volume(self.data, '/input/prepared', 'runtime/freeze/forward/'+leaf),
+                        volume(self.data, '/tariff', 'runtime/state/'+fee_cache)]
+        spec = self.spec_for(view)
+        rows = self.static_mounts(spec) + [
             volume(self.data, '/input/request.json', 'runtime/freeze/forward_signing/' + view['package_id'] + '.json'),
-            volume(self.data, '/input/prepared', 'runtime/freeze/forward/' + leaf),
-            volume(self.data, '/tariff', 'runtime/state/' + fee_cache),
+            *specific,
             volume(paper_volume, study + '/' + package, 'native_frozen_rounds/' + package, False),
         ]
         cmd = ['-B', '-m', 'producer.nr_paper_custody', '--request', '/input/request.json',
-               '--prepared', '/input/prepared/PREPARED.json', '--paper-policy', '/input/policy.json',
-               '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', self.spec['policy_sha256'],
-               '--source-commit', self.spec['source_commit']]
+               '--prepared', prepared, '--paper-policy', '/input/policy.json',
+               '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', spec['policy_sha256'],
+               '--source-commit', spec['source_commit']]
         if replay is not None:
             rows.append(volume(self.data, '/input/generated-return-replay.json',
                                'runtime/freeze/forward/generated_return_inputs/' + replay + '.json'))
             cmd += ['--generated-return-replay', '/input/generated-return-replay.json']
+        if development:
+            cmd += ['--development']
         labels = {'com.quant-fabric.paper.manifest': package,
                   'com.quant-fabric.paper.selection': view['selection_id'],
-                  'com.quant-fabric.paper.code': self.spec['code_sha256']}
+                  'com.quant-fabric.paper.code': spec['code_sha256']}
         return 'qf-mini-nr-paper-' + package, paper_volume, rows, cmd, labels
 
     def verify_running_child(self, view, cid):
@@ -794,13 +882,14 @@ class Monitor:
              'paper_custody_child_not_running')
         return cid, status['StartedAt'], status['Pid']
 
-    def prepare_directory(self,package,paper_volume):
-        mounts=self.static+[volume(paper_volume,'/output','native_frozen_rounds',False)]
+    def prepare_directory(self,view,paper_volume):
+        spec = self.spec_for(view)
+        mounts=self.static_mounts(spec)+[volume(paper_volume,'/output','native_frozen_rounds',False)]
         result=self.call(['run','--rm','--pull','never','--platform','linux/arm64','--network','none',
             '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
             '--memory','64m','--cpus','0.25','--pids-limit','16','--cap-add','DAC_OVERRIDE','--entrypoint',PYTHON,
-            *mount_args(mounts),self.image,'-I','-B','-c',self.preparer,package,
-            self.spec['code_sha256'],self.spec['policy_sha256']],timeout=20)
+            *mount_args(mounts),self.image,'-I','-B','-c',self.preparer,view['package_sha256'],
+            spec['code_sha256'],spec['policy_sha256']],timeout=20)
         if result.returncode:
             error=result.stderr
             if b'native_frozen_rounds:' in error and b'no such file or directory' in error:

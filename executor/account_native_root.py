@@ -31,6 +31,17 @@ def native_time(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+def _pending_paper_entry_cash(order, intent):
+    plan=intent['order_plan']
+    amount, filled=number(str(order['amount'])), number(str(order['filled']))
+    price, leverage, fee=number(plan['price']), number(intent['leverage']), number(plan['fee_rate'])
+    need(plan['ordertype']=='limit' and amount==number(plan['amount']) and 0<=filled<=amount
+         and number(str(order['price']))==price and price>0 and leverage>=1 and 0<=fee<1,
+         'paper_pending_entry_bound_to_original_limit')
+    remaining=(amount-filled)*price
+    return remaining/leverage+remaining*fee
+
+
 # The two pre-account records have no scope field. Their original bytes and
 # foreign ownership were read from the existing Hub account reference. Keep
 # those records immutable; an unknown or changed record remains fail-closed.
@@ -414,19 +425,37 @@ class NativeAccountRoot:
                              'retained_risk_basis':prior,'equity':str(eq),
                              'filled_positions_sha256':snap.get('filled_positions_sha256')})
         quote_evidence={p:{k:str(v) if isinstance(v,Decimal) else v for k,v in q.items()} for p,q in quotes.items()}
-        source=digest({'scope':self.gate.scope,'runs':evidence,'quotes':quote_evidence})
+        source_inputs={'scope':self.gate.scope,'runs':evidence,'quotes':quote_evidence}
+        reflected, pending = set(), {}
+        if self.gate.dynamic:
+            portfolio='paper_development_request' in self.record
+            if portfolio:
+                need(self.record['mode']=='DRYRUN' and self.record['execution_profile']['scope']==MINI_PAPER_PROFILE,
+                     'paper_portfolio_root_scope')
+            for item in bundle.values():
+                orders={(o['ft_pair'],str(o['order_id'])):o for o in item['snapshot']['orders']}
+                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid))as local:
+                    for cid,raw,oid in local.execute('SELECT client_id,body,order_id FROM account_native_requests WHERE order_id IS NOT NULL'):
+                        intent=json.loads(raw)
+                        order=orders.get((intent['pair'],str(oid)))
+                        if order is not None:
+                            if portfolio and order['ft_is_open']:
+                                # Equity already charges filled legs. Deduct only the unfilled
+                                # cash before treating this original request as reflected.
+                                need(cid not in pending,'paper_pending_entry_identity')
+                                pending[cid]=str(_pending_paper_entry_cash(order,intent))
+                            reflected.add(cid)
+            if portfolio:
+                source_inputs['pending_entry_cash']=pending
+        source=digest(source_inputs)
         observation={'environment':'TEST','exchange':self.cfg['exchange'],'account_id':self.cfg['account_id'],
             'source_kind':'SIMULATOR_ALL_RUNS','source_sha256':source,'observed_at':stamp(now),
             'equity':str(equity),'position_margin':str(margin),'pair_notionals':{p:str(v) for p,v in notionals.items()},
             'unknown_orders':unknown,'reconciled':True,'execution_version':self.cfg['source_commit']}
         if self.gate.dynamic:
-            reflected=[]
-            for item in bundle.values():
-                ids={(o['ft_pair'],str(o['order_id'])) for o in item['snapshot']['orders']}
-                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid))as local:
-                    for cid,raw,oid in local.execute('SELECT client_id,body,order_id FROM account_native_requests WHERE order_id IS NOT NULL'):
-                        if (json.loads(raw)['pair'],str(oid))in ids:reflected.append(cid)
-            observation.update(available_balance=str(max(Decimal(0),equity-margin)),reflected_client_order_ids=sorted(set(reflected)))
+            pending_cash=sum((number(cash) for cash in pending.values()),Decimal(0))
+            observation.update(available_balance=str(max(Decimal(0),equity-margin-pending_cash)),
+                               reflected_client_order_ids=sorted(reflected))
         basis={'source_sha256':source,'risk_day':day,'day_start_equity':str(day_base),'peak_equity':str(max(peak,equity)),
                'day_halt':halt,'drawdown_halt':dd_halt}
         self.gate.initialize_observed_basis(observation,basis)
@@ -587,6 +616,10 @@ class NativeAccountRoot:
                 order_id=self.scoped_order_id(oid,body['pair']),pair=body['pair'],
                 observed_at=obs['observed_at'],unfilled_notional=str(unfilled)))
             if not t['is_open'] and not any(o['ft_is_open'] for o in orders):
+                if 'paper_development_request' in item['record']:
+                    from producer.nr_paper_portfolio import settled_round_source
+
+                    source=settled_round_source(t,orders,local,native)
                 self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',source_sha256=source,
                     scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=self.scoped_order_id(oid,body['pair']),
                     run_id=body['run_id'],package_sha256=body['package_sha256'],observed_at=stamp(self.clock()),
@@ -688,6 +721,18 @@ class NativeAccountRoot:
             permit['commission_quote']=body['commission_quote']
         protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
         if local['phase']=='REQUESTED' and native is None:
+            if 'paper_development_request' in self.record:
+                from producer.nr_paper_portfolio import original_planning_gate
+
+                try:
+                    plan_control=original_planning_gate(self.base/'control',self.record,body,now=now)
+                except (OSError,KeyError,ValueError,TypeError,ArithmeticError):
+                    plan_control=None
+                if plan_control is None:
+                    permit.update(reason='PAPER_PORTFOLIO_ORIGINAL_CONTROL_UNAVAILABLE')
+                    atomic(self.base/'control/account_permit.json',permit,mode=0o444)
+                    return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
+                permit['paper_portfolio_control']=plan_control
             if (current_control['new_entries_allowed'] and
                     (not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
                     (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])

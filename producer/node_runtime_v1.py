@@ -1214,6 +1214,13 @@ def native_signer_profile(root,*,forward=None):
         'native_ft11_publisher_not_adopted')
   if forward is None:forward=S.load(Path(root)/'config/forward_prepare.json',{})
   _need(forward.get('paper_engine')=='2026.11','native_ft11_forward_paper_policy')
+  if 'development_paper_shadow' in forward:
+   selected=forward.get('development_sample_sha256')
+   standalone=set(forward)=={'development_paper_shadow','development_sample_sha256','paper_engine'}
+   _need(forward['development_paper_shadow']is True and type(selected)is str
+         and re.fullmatch(r'[0-9a-f]{64}',selected)
+         and (standalone or 'generated_return_selection' in forward),'native_ft11_development_paper_policy')
+   if standalone:return R
   if 'generated_return_selection' in forward:
    from producer.generated_return_probe import STRATEGY_CLASS
    selected=forward['generated_return_selection']

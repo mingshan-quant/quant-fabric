@@ -171,9 +171,9 @@ def paper_monitor(c,parent,call,inspect,state,persist):
  import types
  module=types.ModuleType('_qf_fixed_native_paper_host');module.__file__=str(path)
  exec(compile(raw,str(path),'exec'),module.__dict__)
- return module.Monitor(config={k:v for k,v in policy.items() if k!='module'},
+ return module.Monitor(config={k:v for k,v in policy.items() if k not in ('module','development_spec')},
      forward_sha=c['forward_prepare']['sha256'],parent=parent,image=IMAGE,call=call,
-     inspect=inspect,state=state,persist=persist,module_bytes=raw)
+     inspect=inspect,state=state,persist=persist,module_bytes=raw,development_spec=policy.get('development_spec'))
 
 def pit_control_allows_read(result):
  """Read a tar returned by docker cp, without starting code in the signer."""

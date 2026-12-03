@@ -681,7 +681,7 @@ def _native_paper_mount(version):
     return {'2026.10': PAPER_SHARED_STATE, '2026.11': PAPER_EXPERIMENT_STATE}[version]
 
 
-def _native_shadow_ready(manifest, package, prepared_sha256, *, paper_engine='2026.10'):
+def _native_shadow_ready(manifest, package, prepared_sha256, *, paper_engine='2026.10', development=False):
     """Read the exact Root publications from the selected readonly paper mount."""
     from executor.account_native_client import MINI_PAPER_ENGINES, paper_run_id
     from feedback_state import _json
@@ -701,7 +701,8 @@ def _native_shadow_ready(manifest, package, prepared_sha256, *, paper_engine='20
             info = path.stat()
             if info.st_uid != 0 or info.st_mode & 0o022 or not path.is_dir():
                 return None
-        ready = _json(_protected_paper_bytes(directory/'shadow_ready.json', 0, 4096))
+        ready_raw = _protected_paper_bytes(directory/'shadow_ready.json', 0, 4096)
+        ready = _json(ready_raw)
         raw = _protected_paper_bytes(directory/'entry_gate.json', 0, MAX_RESPONSE)
         gate = _json(raw)
         public = ready['public_config_sha256']
@@ -723,7 +724,16 @@ def _native_shadow_ready(manifest, package, prepared_sha256, *, paper_engine='20
                     or account['scope_run_ids'] != [run]
                     or json.loads(account['scope']) != ['TEST','binance',run.upper()]):
                 return None
-        return dict(run_id=run, public_config_sha256=public)
+        arm = dict(run_id=run, public_config_sha256=public)
+        if development:
+            if paper_engine != '2026.11':
+                return None
+            cfg_raw = _protected_paper_bytes(base/'input/public_config.json', 0, 16000)
+            if S.digest(cfg_raw) != public:
+                return None
+            arm.update(ready_original=ready_raw.decode(), control_original=raw.decode(),
+                       public_original=cfg_raw.decode())
+        return arm
     except (OSError, ValueError, KeyError, TypeError, OverflowError):
         return None
 
@@ -1063,17 +1073,28 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        prospective = 'development_paper_shadow' in inputs
+        standalone = prospective and set(inputs) == {'development_paper_shadow','development_sample_sha256','paper_engine'}
+        if prospective and (inputs.pop('development_paper_shadow') is not True or inputs.get('paper_engine') != '2026.11'
+                or not (standalone or 'generated_return_selection' in inputs)):
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_development_paper_selection'])
         if 'development_sample_sha256' in inputs:
             pin = inputs.pop('development_sample_sha256')
             from pack_new import publish_development_sample
             try:
-                report['development_sample'] = publish_development_sample(root, pin, signer=signer)
+                result = publish_development_sample(root, pin, signer=signer, prospective=prospective)
             except S.LockBusy:
-                report['development_sample'] = {'state': 'WAIT_PACKAGE_LOCK'}
+                result = {'state': 'WAIT_PACKAGE_LOCK'}
             except (OSError, ValueError, KeyError, TypeError) as error:
                 reason = str(error)
-                report['development_sample'] = {'state': 'DEVELOPMENT_PACKAGE_INSPECT',
-                    'error': reason if re.fullmatch(r'development_[a-z_]+', reason) else type(error).__name__}
+                allowed = r'[a-z0-9_]+' if prospective else r'development_[a-z_]+'
+                result = {'state': 'DEVELOPMENT_PACKAGE_INSPECT',
+                          'error': reason if re.fullmatch(allowed, reason) else type(error).__name__}
+            if standalone:
+                return dict(report,state=result['state'],package_id=result.get('package_id'),development_sample=result)
+            report['development_sample'] = result
+        elif prospective:
+            return dict(report, state='NEEDS_EVIDENCE', missing=['native_development_paper_selection'])
         generated_return = 'generated_return_selection' in inputs
         candidate_fee_stage=inputs.pop('candidate_fee_stage',False)
         if type(candidate_fee_stage) is not bool or (candidate_fee_stage and not generated_return):

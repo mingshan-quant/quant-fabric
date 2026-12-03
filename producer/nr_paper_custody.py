@@ -350,6 +350,7 @@ def main():
     for name in ('prepared-sha256','paper-policy-sha256','source-commit'):
         parser.add_argument('--'+name,required=True)
     parser.add_argument('--generated-return-replay',type=Path)
+    parser.add_argument('--development',action='store_true')
     args = parser.parse_args()
     _need(os.geteuid() == 0 and re.fullmatch(r'[0-9a-f]{40}',args.source_commit),'custody_root_install')
     inputs = [args.request,args.prepared,args.paper_policy,Path(__file__)]
@@ -359,6 +360,8 @@ def main():
         _need(path.resolve() == path and os.statvfs(path).f_flag & os.ST_RDONLY,'custody_readonly_inputs')
     pending = json.loads(_raw(args.request,40000))
     _need(set(pending) == {'unsigned_manifest','shadow_arm'},'custody_unsigned_request')
+    _need(args.development == (pending['unsigned_manifest']['package_version']=='development-'+args.prepared_sha256)
+          and (not args.development or args.generated_return_replay is None),'custody_development_selection')
     manifest = core.canonical(pending['unsigned_manifest'])
     package = core.digest(manifest)
     pin = _raw(args.paper_policy,12000)
@@ -383,11 +386,12 @@ def main():
     else:
         directory.mkdir(mode=0o755,exist_ok=True)
         root.mkdir(mode=0o700,exist_ok=True)
-        pairs = json.loads(_raw(args.prepared.parent/'config_fragment.json'))['pairs']
+        pairs = None if args.development else json.loads(_raw(args.prepared.parent/'config_fragment.json'))['pairs']
         receipt = stage(args.prepared,args.prepared_sha256,manifest,package,pairs=pairs,state_root=root,
                         run_id=run_id,account_policy=policy['account_policy'],
                         entry_sizing=policy.get('entry_sizing'),simulation_wallet=policy['simulation_wallet'],
-                        paper_engine=paper_engine,generated_return_replay=args.generated_return_replay)
+                        paper_engine=paper_engine,generated_return_replay=args.generated_return_replay,
+                        development=args.development)
     public = read_fixed(Path(receipt['input_dir'])/'public_config.json',0)
     _need(public['engine'] == paper_engine, 'custody_stage_engine')
     _need((public['execution_commission_read'] is None) == ('paper_commission' not in policy),

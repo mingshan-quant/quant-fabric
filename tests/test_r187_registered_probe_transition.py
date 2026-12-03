@@ -643,6 +643,25 @@ class RegisteredPITCustody(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DATA_WRITER_PRESENT'):self.transfer()
         self.assertFalse((self.new/'runtime-state').exists())
 
+    def test_development_paper_prevents_unverified_host_transfer(self):
+        from copy import deepcopy
+        row = deepcopy(self.row['native_paper'])
+        row['container_id']='development'
+        row['view']=dict(package_sha256='dev',prepared_sha256='prepared-dev')
+        row['terminal']=dict(state='EXPIRED_FLAT',**row['view'])
+        self.row['native_paper_development']=row
+        self.save()
+        self.nodes['development']={'State':{'Status':'running','Pid':31,'ExitCode':0}}
+        with self.assertRaisesRegex(RuntimeError,'PAPER_CHILD_UNRESOLVED'):
+            self.transfer()
+        self.assertFalse((self.new/'runtime-state').exists())
+        self.nodes['development']['State']=dict(Status='exited',Pid=0,ExitCode=0)
+        old=dict(self.row['native_paper'])
+        terminals={name:(item['container_id'],item['view'],item['terminal']) for name,item in
+                   [('native_paper',old),('native_paper_development',row)]}
+        self.mini.transfer_registered_custody(self.switch,self.old,self.new,'old','new',self.pit,'data',terminals)
+        self.assertEqual(json.loads((self.new/'runtime-state/HOST_STATE.json').read_bytes()),self.row)
+
     def test_running_paper_keeps_the_child_and_transfers_only_the_host_binding(self):
         from types import SimpleNamespace
         from unittest.mock import patch

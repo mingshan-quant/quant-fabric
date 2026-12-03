@@ -113,6 +113,8 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
                            account_gate_config_sha256=h(scope), daily_support_sha256={},
                            paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
+            if 'paper_development_request' in public:
+                binding['paper_development_request'] = public['paper_development_request']
             if paper_commission is not None:
                 binding['paper_commission'] = dict(paper_commission)
             if 'paper_rule' in public:
@@ -320,7 +322,12 @@ def _observe_native(consumer, binding, controller, pid, quote_source, capture_pl
     _need(_loaded_worker(consumer, binding, pid) == loaded, 'observer_process_changed')
     account = controller.update(snapshot, view, lambda pairs:{p:quotes[p] for p in pairs}, quotes=quotes)
     process = dict(pid=pid, start_ticks=loaded['process_start_ticks'])
-    atomic(path, dict(view, account_gate=account, paper_process=process), mode=0o444)
+    original = dict(view, account_gate=account, paper_process=process)
+    if 'paper_development_request' in binding:
+        from producer.nr_paper_portfolio import remember_planning_gate
+
+        remember_planning_gate(path.parent, original, binding['account_gate_scope']['signal_ttl_seconds'])
+    atomic(path, original, mode=0o444)
     if capture_plan is None:
         return account, None
     from producer.nr_paper_outcome import retain_closed_round
