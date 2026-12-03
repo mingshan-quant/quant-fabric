@@ -129,6 +129,23 @@ class DevelopmentSample(unittest.TestCase):
         self.assertEqual({archive: archive.read_bytes() for _, _, archive, _ in rows}, before)
         self.assertEqual(fixed.read_bytes(), original_config)
 
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned nomination fixture')
+    def test_corrupt_archive_does_not_stop_the_next_nomination(self):
+        damaged = self.request()
+        healthy = self.request(gross='5.00', net='3.10')
+        package.publish_development_sample(self.root, damaged, signer=self.signer)
+        queued, _, archive, _ = transport._native_package_rows(self.root)[0]
+        queued.unlink()
+        archive.write_bytes(b'incomplete zip before the queue receipt was written')
+        registrations = {request: supply.load(self.originals / (request + '.json'))['registration_sha256']
+                         for request in (damaged, healthy)}
+        path = self.root / 'development_nominations.json'
+        path.write_text(json.dumps(dict(schema='qf.native.development-nominations.v1', registrations=registrations)))
+        result = transport.native_prepare_nominated_development(self.root, signer=self.signer)
+        self.assertEqual(result['results'], {damaged: 'BadZipFile', healthy: 'DEVELOPMENT_PACKAGE_QUEUED'})
+        self.assertEqual(archive.read_bytes(), b'incomplete zip before the queue receipt was written')
+        self.assertEqual(len(transport._native_package_rows(self.root)), 1)
+
     def test_parallel_development_waits_for_its_own_paper_while_registered_path_continues(self):
         from producer.native_paper_host import selection_view
         pin = self.request()

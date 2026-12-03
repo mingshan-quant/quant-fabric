@@ -1408,7 +1408,7 @@ def native_prepare_nominated_development(root, *, signer):
 
     try:
         pending = _native_package_rows(root, development_inspect=[])
-    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, zlib.error):
         return {'state': 'DEVELOPMENT_NOMINATIONS_OUTBOX_INSPECT'}
     remaining = _NATIVE_PENDING_PACKAGE_LIMIT - len(pending)
     results = {}
@@ -1430,7 +1430,7 @@ def native_prepare_nominated_development(root, *, signer):
                 remaining -= 1
         except S.LockBusy:
             results[request] = 'WAIT_PACKAGE_LOCK'
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, zlib.error) as error:
             reason = str(error)
             results[request] = reason if re.fullmatch(r'development_[a-z_]{1,96}', reason) else type(error).__name__
     return {'state': 'DEVELOPMENT_NOMINATIONS_READ', 'results': results}
