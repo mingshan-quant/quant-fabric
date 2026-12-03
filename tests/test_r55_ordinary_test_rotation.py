@@ -473,6 +473,44 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(), self.after)
         self.c.check_live_selection.assert_not_called()
 
+    def test_completed_live_selection_preserves_verified_same_run_net_generation(self):
+        import base64
+        from contextlib import nullcontext
+
+        proof = dict(schema='native_current_LIVE_runtime_v1', run_id='same-live-run', package_sha256='next')
+        previous = dict(selected_package_sha256='next', preflight=dict(proof, plan_sha256='old'),
+                        limits=dict(uid=65532, release_root='old'))
+        current = dict(previous, preflight=dict(proof, plan_sha256='new', live_net_worker_sha256='a'*64),
+                       limits=dict(uid=65532, release_root='new'))
+        path = self.T.transition_path(self.root)
+        event = dict(self.event, phase='SELECTED', after=base64.b64encode(canonical(previous)).decode())
+        self.T.save(path, event)
+        original = path.read_bytes()
+        self.cfg.write_bytes(canonical(current))
+        record = dict(package_sha256='next', run_id='same-live-run')
+        with self.c.connect() as c:
+            c.execute('ALTER TABLE runs ADD record TEXT')
+            c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")
+            c.execute("UPDATE runs SET status='RUNNING',record=? WHERE digest='next'", (json.dumps(record),))
+        self.c._authoritative = Mock(return_value=record)
+        supervisor = Mock()
+        with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'),
+              patch.object(N, '_configured_supervisor', return_value=supervisor),
+              patch.object(self.T, 'sync_live_selection') as sync,
+              patch('executor.live_selection_v1.selection_lock', return_value=nullcontext())):
+            self.resume()
+            supervisor._preflight.assert_called_once_with(record, supervisor.plan.return_value, current['preflight'])
+            sync.assert_not_called()
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(self.cfg.read_bytes(), canonical(current))
+            self.T.save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
+            with self.assertRaisesRegex(ContractError, 'selection_unknown_changed'):
+                self.resume()
+            self.T.save(path, event)
+            self.cfg.write_bytes(canonical(dict(current, preflight=dict(current['preflight'], run_id='different'))))
+            with self.assertRaisesRegex(ContractError, 'selection_unknown_changed'):
+                self.resume()
+
     def test_live_upgrade_blocks_unadmitted_legacy_prepare_on_either_side_of_rename(self):
         from contextlib import nullcontext
 
