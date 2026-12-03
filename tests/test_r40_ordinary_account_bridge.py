@@ -2,7 +2,7 @@
 from contextlib import closing
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
-import fcntl,json,os,sqlite3,sys,tempfile,types,unittest
+import fcntl,gc,json,os,sqlite3,sys,tempfile,types,unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import patch
@@ -94,6 +94,33 @@ class OrdinaryBridge(unittest.TestCase):
         boot.install_hooks(self.record,self.guard,ordinary=self.ordinary)
         self.poll()
     def tearDown(self):self.ticks.stop();self.atomic.stop();self.mods.stop();self.lock.close();self.tmp.cleanup()
+
+    @unittest.skipUnless(Path('/proc/self/fd').is_dir(), 'Linux descriptor readback')
+    def test_frozen_request_closes_database_on_each_callback(self):
+        timestamp = self.signal_at.isoformat()
+        _, client = self.ordinary.entry_identity(PAIR, timestamp, 'long')
+        body = self.ordinary.account.expected(client, timestamp, PAIR)
+        with self.ordinary.tx() as db:
+            db.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",
+                       (client, encoded(body)))
+
+        def journal_descriptors():
+            return sum(Path(os.readlink(fd)) == self.guard.db
+                       for fd in Path('/proc/self/fd').iterdir() if fd.exists())
+
+        restore_gc = gc.isenabled()
+        gc.disable()
+        try:
+            before = journal_descriptors()
+            for _ in range(100):
+                row = self.ordinary.frozen_request(PAIR, timestamp, 'long')
+                self.assertEqual((row['phase'], row['body']), ('REQUESTED', body))
+            self.assertEqual(journal_descriptors(), before)
+        finally:
+            if restore_gc:
+                gc.enable()
+            gc.collect()
+
     def test_legacy_short_is_refused_before_request_or_order(self):
         with sqlite3.connect(self.guard.db) as c:
             before=c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0]
