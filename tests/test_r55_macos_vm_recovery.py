@@ -1252,6 +1252,27 @@ class Recovery(unittest.TestCase):
     target=root/'other-forward.json';target.write_bytes(forward);source.unlink();source.symlink_to(target)
    with self.subTest(defect=defect):self.assertEqual(execute().returncode,1)
 
+ def test_retirement_request_requires_exact_pin_on_signed_ft11_host(self):
+  _,c,_=self.fixture()
+  c.update(research_only=False,native_paper={'policy_sha256':'a'*64},
+           forward_prepare={'filename':'forward_prepare.json','bytes':10,'sha256':'b'*64})
+  request={'filename':'live_retirement_request.json','bytes':700,'sha256':'c'*64}
+  with self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
+   H.configuration_probe(dict(c,live_retirement_request=request))
+  with patch.object(H,'IMAGE',H.FT11_IMAGE):
+   _,without=H.configuration_probe(c)
+   self.assertNotIn(request['filename'],without)
+   _,with_request=H.configuration_probe(dict(c,live_retirement_request=request))
+   compile(with_request,'fixed_config_probe','exec')
+   self.assertIn(request['filename'],with_request)
+   self.assertIn(request['sha256'],with_request)
+   self.assertIn('os.ST_RDONLY',with_request)
+   self.assertIn('retirement._check_payload',with_request)
+   for invalid in (None,dict(request,filename='../request.json'),dict(request,bytes=8193),
+                   dict(request,bytes=True),dict(request,sha256='invalid')):
+    with self.subTest(invalid=invalid),self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
+     H.configuration_probe(dict(c,live_retirement_request=invalid))
+
  def fixture(self,failures=0):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)
   (root/'profile').write_bytes(b'inert-profile');(root/'disk').write_bytes(b'inert-existing-disk')
