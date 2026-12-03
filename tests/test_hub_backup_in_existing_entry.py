@@ -561,13 +561,13 @@ class HubBackupTests(unittest.TestCase):
   self.assertEqual(previous['tables']['session_turn_leases'],1)
   self.assertEqual(current['tables']['session_turn_leases'],0)
   self.assertEqual(current['tables']['retained'],1)
-  # A missing table still indicates a different schema, even after a new lease.
-  with sqlite3.connect(hermes)as c:
-   c.execute('INSERT INTO session_turn_leases VALUES (?,?)',('synthetic-session','new-holder'))
-  B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  # Empty is valid after release, while a missing table changes the schema.
+  pointer=self.directory/'hub'/'LATEST_VERIFIED.json'
+  verified=pointer.read_bytes()
   with sqlite3.connect(hermes)as c:c.execute('DROP TABLE session_turn_leases')
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):
    B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual(pointer.read_bytes(),verified)
  def test_two_generations_replace_only_the_previous_verified_replica(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));two=B.hub_once(self.directory,self.config,self.runner(raw));hub=self.directory/'hub'
   self.assertEqual(two['state'],'VERIFIED');self.assertFalse((hub/one['archive']).exists());self.assertFalse((hub/one['receipt']).exists())
