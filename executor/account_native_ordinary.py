@@ -229,10 +229,13 @@ class LiveRuleEvaluator:
         account = self.account
         control_path = account.guard.control
         control = read_fixed(control_path, account.owner, 50_000)
-        request = control.get('live_target_pricing')
-        if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or request is None:
+        if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
             return None
+        pricing_path = control_path.parent/'live_rule_pricing.json'
         try:
+            request = read_fixed(pricing_path, account.owner, 50_000)['request']
+            if request is None:
+                return None
             now = utc(account.clock())
             check_entry_control(account.binding, control, now=now)
             pricing_hash = request['pricing_sha256']
@@ -259,12 +262,18 @@ class LiveRuleEvaluator:
             latest = read_fixed(control_path, account.owner, 50_000)
             now = utc(account.clock())
             check_entry_control(account.binding, latest, now=now)
-            need(latest.get('live_target_pricing') == request and now < utc(request['valid_until']),
+            need(latest.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                 and latest.get('live_rule_revision_sha256') == request['revision_sha256']
+                 and latest['reconciliation'] == 'PASS' and 'live_target_order' not in latest
+                 and read_fixed(pricing_path, account.owner, 50_000)['request'] == request
+                 and now < utc(request['valid_until']),
                  'live_rule_pricing_original_changed')
             pin = h(body)
             atomic_bytes(Path(account.guard.state) / 'live_rule_priced_target.json',
                          encoded(dict(body, quantity_sha256=pin)).encode(), maximum=self.receipt_limit)
             return {'state': lot['state'], 'quantity_sha256': pin}
+        except FileNotFoundError:
+            return None
         except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
             return {'state': 'NATIVE_TARGET_PRICING_UNAVAILABLE'}
 

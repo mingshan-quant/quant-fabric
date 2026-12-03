@@ -1165,6 +1165,50 @@ class RealFillFeedback(unittest.TestCase):
                 self.assertEqual(execution['engine'],expected)
                 self.assertEqual(execution['net_profit'],'1.965')
 
+    def test_live_round_preserves_four_original_legs_and_non_quote_commissions(self):
+        from executor.feedback_v1 import native_bytes, round_execution, rounds
+        from producer.contract_v1 import canonical, sha256
+        from test_r55_feedback_delivery import native_execution
+
+        record,snapshot,control = native_execution(owner='research-01',rid='live-'+'3'*32)
+        record.update(mode='LIVE',freqtrade_version_required='2026.11',
+                      account_gate_scope={'environment':'LIVE','live_enabled':True})
+        foreign = 'SOL/USDT:USDT'
+        record['pairs'] = [*record['pairs'],foreign]
+        original_trade, = snapshot['trades']
+        same_number = dict(snapshot['orders'][0],ft_pair=foreign,ft_trade_id=2,order_id='41',filled=0)
+        snapshot['trades'].append(dict(original_trade,id=2,pair=foreign,is_open=True))
+        native_entry,native_exit = snapshot['orders']
+        snapshot['orders'] = [same_number,*[dict(order,order_id=str(oid),filled=1)
+                             for oid,order in ((41,native_entry),(42,native_entry),(43,native_exit),(44,native_exit))]]
+        start=int(datetime(2026,10,31,22,tzinfo=timezone.utc).timestamp()*1000)
+        booked={}
+        for oid,price,elapsed,fee,pnl in ((41,100,0,'.01','0'),(42,101,10,'.02','0'),
+                                           (43,102,1800,'.03','1'),(44,103,3600,'.04','2')):
+            booked[str(oid)]={'fills':[dict(qty='1',price=str(price),time=start+elapsed*1000,
+                                            commission=fee,commissionAsset='USDT',realizedPnl=pnl)]}
+        control['live_venue']={'rounds':{'1':dict(complete=True,orders=booked,funding={'amount':'-.005','complete':True})}}
+
+        def execution():
+            tables = {name:snapshot[name] for name in ('trades','orders')}
+            snapshot['snapshot_sha256'] = control['snapshot_sha256'] = sha256(native_bytes(tables))
+            _,events = rounds(record,snapshot,control)
+            raw = native_bytes(dict(record=record,snapshot=snapshot,control=control))
+            payload = dict(event=events[0],source_ref={'bytes':len(raw),'sha256':sha256(raw)},
+                           original_record_sha256=sha256(canonical(record)),control_sha256=sha256(native_bytes(control)))
+            return round_execution(payload,raw)
+
+        result = execution()
+        self.assertEqual([f['order_id'] for f in result['fills']],['41','42','43','44'])
+        self.assertEqual((result['fees']['open']['amount'],result['fees']['close']['amount'],result['net_profit']),
+                         ('0.03','0.07','2.895'))
+        original_trade['fee_open_currency'] = 'BNB'
+        for oid in ('41','42'):
+            booked[oid]['fills'][0]['commissionAsset'] = 'BNB'
+        result = execution()
+        self.assertEqual(result['fees']['open'],dict(amount='0.03',currency='BNB'))
+        self.assertEqual((result['net_profit'],result['funding_fees']),('UNKNOWN','-0.005'))
+
 
 class StatusCounts(unittest.TestCase):
     def setUp(self):

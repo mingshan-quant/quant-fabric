@@ -478,7 +478,9 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
             lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
-                       limit_price='2000', amount='0.003', notional='6', requested_amount='0.003')
+                       limit_price='2000', amount='0.003', notional='6', requested_amount='0.003',
+                       rounded_amount='0.003', lot_step='0.001', minimum_amount='0.003',
+                       notional_reference_price='2000', native_minimum_stake='5.6')
             quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
                          observed_at=observed_at, valid_until=control['valid_until'])
             entry = dict(position_plan={'price': '2000'}, order_plan={'amount': '0.003', 'fee_rate': '0.0005'})
@@ -492,6 +494,20 @@ class ExactHelperIntegration(unittest.TestCase):
                           metadata_sha256=metadata['raw_sha256'], observed_at=observed_at, valid_until=control['valid_until'])
             signed = dict(projection, live_rule_execution='SIGNED_NET_TARGET_V1')
             guard.control.write_bytes(C._json(signed))
+            def advance_publication(*args, **kwargs):
+                with self.consumer.connect() as db:
+                    db.execute("UPDATE live_rule_publications SET revision_sha256=?", ('a'*64,))
+                return market
+            try:
+                with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                      patch('executor.freqtrade_supervisor.live_limit_market', side_effect=advance_publication),
+                      self.assertRaisesRegex(ContractError,'pricing_original_changed')):
+                    root.stage_rule_net_pricing(snapshot,signed,loaded)
+                with self.consumer.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(),(0,))
+            finally:
+                with self.consumer.connect() as db:
+                    db.execute("UPDATE live_rule_publications SET revision_sha256=?", (revision['revision_sha256'],))
             with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
                   patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as price):
                 challenge = root.stage_rule_net_pricing(snapshot, signed, loaded)

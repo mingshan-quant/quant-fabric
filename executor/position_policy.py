@@ -315,6 +315,57 @@ def replay_live_validation_envelope(row):
     return row['amount']
 
 
+def _live_net_quantity_status(action, held, amount, minimum, maximum, ceiling, rate, leverage, reference, stake):
+    increasing = action in ('OPEN','ADD')
+    if action == 'CLOSE' and amount != held:
+        return 'FULL_CLOSE_QUANTITY_NOT_REPRESENTABLE'
+    if amount < minimum or (increasing and float(amount*rate/leverage) < float(stake)):
+        return 'BELOW_MINIMUM'
+    if amount > maximum or amount*reference > ceiling:
+        return 'ABOVE_MAXIMUM'
+    if action == 'REDUCE':
+        remaining = (float(held)-float(amount))*float(rate)
+        if remaining and remaining < float(stake):
+            return 'NATIVE_REMAINING_BELOW_MINIMUM'
+    return 'READY'
+
+
+def replay_live_limit_lot(lot, delta, quote, leverage):
+    """Recompute the Worker quantity and disposition against the original LIMIT grid."""
+    action = delta['state']
+    leverage, rate = decimal(leverage), decimal(quote['rate'])
+    held, residual = map(decimal,(delta['position_quantity'],delta['residual_quantity']))
+    venue = quote['market']
+    step = decimal(lot['lot_step'])
+    venue_step = decimal(venue['amount_step'])
+    minimum_qty = decimal(venue['minimum_quantity'])
+    minimum_notional = decimal(venue['minimum_notional'])
+    maximum = decimal(venue['maximum_quantity'])
+    ceiling = Decimal('Infinity') if venue['maximum_notional'] is None else decimal(venue['maximum_notional'])
+    reducing = action in ('CLOSE','REDUCE')
+    stake = None if lot['native_minimum_stake'] is None else decimal(lot['native_minimum_stake'])
+    if (action not in ('OPEN','ADD','REDUCE','CLOSE') or min(rate, step, venue_step, minimum_qty) <= 0
+            or leverage < 1 or step % venue_step or minimum_notional < 0
+            or (stake is not None if action=='CLOSE' else stake is None or stake <= 0)
+            or lot['pair'] != quote['pair'] or lot['reduce_only'] is not reducing or lot['order_type'] != 'limit'
+            or lot['side'] != quote['side'] or quote['side'] != ('buy' if residual > 0 else 'sell')
+            or not residual or decimal(lot['limit_price']) != rate or decimal(lot['notional_reference_price']) != rate):
+        raise ValueError('live_net_pricing_quantity_changed')
+    requested = abs(residual)
+    rounded = (requested//step)*step
+    minimum = max(step, (minimum_qty/step).to_integral_value(rounding=ROUND_CEILING)*step)
+    if not reducing:
+        minimum = _live_net_minimum(step, minimum_qty, minimum_notional, rate, rate, leverage, stake)
+    state = _live_net_quantity_status(action, abs(held), rounded, minimum, maximum, ceiling, rate, leverage, rate, stake)
+    if (decimal(lot['requested_amount']) != requested or decimal(lot['rounded_amount']) != rounded
+            or decimal(lot['minimum_amount']) != minimum or lot['state'] != state
+            or (state=='READY' and (decimal(lot['amount']) != rounded or decimal(lot['notional']) != rounded*rate))
+            or (state!='READY' and ('amount' in lot or 'notional' in lot))
+            or (state=='NATIVE_REMAINING_BELOW_MINIMUM' and decimal(lot['remaining_quantity']) != abs(held)-rounded)):
+        raise ValueError('live_net_pricing_quantity_changed')
+    return state
+
+
 def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
     """Size one reconciled net delta using cached Binance books and native precision.
 
@@ -374,18 +425,12 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
                 'lot_step': fixed(step), 'minimum_amount': fixed(minimum_amount),
                 'notional_reference_price': fixed(reference),
                 'native_minimum_stake': None if minimum_stake is None else fixed(minimum_stake)}
-    if state == 'CLOSE' and amount != held:
-        return dict(evidence, state='FULL_CLOSE_QUANTITY_NOT_REPRESENTABLE')
-    if (amount < minimum_amount
-            or (increasing and float(amount * rate / leverage) < float(minimum_stake))):
-        return dict(evidence, state='BELOW_MINIMUM')
-    if amount > limits.maximum_quantity or amount * reference > limits.maximum_notional:
-        return dict(evidence, state='ABOVE_MAXIMUM')
-    if state == 'REDUCE':
-        remaining = (float(held) - float(amount)) * float(rate)
-        if remaining != 0 and remaining < float(minimum_stake):
-            return dict(evidence, state='NATIVE_REMAINING_BELOW_MINIMUM',
-                        remaining_quantity=fixed(held - amount))
+    disposition = _live_net_quantity_status(state, held, amount, minimum_amount, limits.maximum_quantity,
+                                            limits.maximum_notional, rate, leverage, reference, minimum_stake)
+    if disposition == 'NATIVE_REMAINING_BELOW_MINIMUM':
+        evidence['remaining_quantity'] = fixed(held-amount)
+    if disposition != 'READY':
+        return dict(evidence,state=disposition)
     return dict(evidence, state='READY', amount=fixed(amount), notional=fixed(amount * rate))
 
 

@@ -1316,8 +1316,6 @@ class NativeSupervisor:
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)
-            value.pop('live_target_pricing', None)
-            value.pop('live_target_pricing_result', None)
             if (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
                 value['live_rule_execution'] = prior['live_rule_execution']
                 if loaded.get('live_target_native_permit_v1') is not True:
@@ -1365,8 +1363,6 @@ class NativeSupervisor:
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)
-            value.pop('live_target_pricing', None)
-            value.pop('live_target_pricing_result', None)
             snapshot = None
             from executor.keyless_test_incident_v1 import FinalSampleExpired
             if not isinstance(exc,FinalSampleExpired):
@@ -1382,12 +1378,8 @@ class NativeSupervisor:
                 if pricing is not None:
                     self.check_loaded_process(record, loaded)
                     if json.loads(_read(gate)) == value:
-                        priced_control = dict(value, live_target_pricing=pricing)
                         result = account_adapter.verify_rule_net_pricing(value, loaded, pricing)
-                        if result is not None:
-                            priced_control['live_target_pricing_result'] = result
-                        _atomic(gate, priced_control)
-                        value = priced_control
+                        _atomic(base/'control'/'live_rule_pricing.json', {'request':pricing,'result':result})
             except (OSError, ValueError, TypeError, KeyError, ArithmeticError, sqlite3.Error, HTTPException) as exc:
                 logging.getLogger(__name__).debug('live_rule_pricing_not_current type=%s', type(exc).__name__)
         # Diagnose a closed gate after the original risk decision is durable.

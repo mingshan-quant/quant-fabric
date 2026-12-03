@@ -200,14 +200,16 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                    'valid_until':challenge['valid_until']})
         challenge['pricing_sha256'] = h(challenge)
         control = dict(json.loads(self.guard.control.read_bytes()), live_rule_execution='SIGNED_NET_TARGET_V1',
-                       reconciliation='PASS', new_entries_allowed=True, live_target_pricing=challenge)
+                       reconciliation='PASS', new_entries_allowed=True)
+        pricing_path = self.controls/'live_rule_pricing.json'
+        atomic(pricing_path,{'request':challenge,'result':None},mode=0o444)
         atomic(self.guard.control,control,mode=0o444)
         result = self.evaluate()['native_target_pricing']
         priced = json.loads((self.state/'live_rule_priced_target.json').read_bytes())
         self.assertEqual(result,dict(state='READY',quantity_sha256=priced['quantity_sha256']))
         self.assertEqual((priced['pricing_sha256'],priced['quantity']['amount']),(challenge['pricing_sha256'],'0.056'))
-        control['live_target_pricing']['decision_sha256'] = 'f'*64
-        atomic(self.guard.control,control,mode=0o444)
+        challenge['decision_sha256'] = 'f'*64
+        atomic(pricing_path,{'request':challenge,'result':None},mode=0o444)
         self.assertEqual(self.evaluate()['native_target_pricing'],{'state':'NATIVE_TARGET_PRICING_UNAVAILABLE'})
         self.assertEqual(json.loads((self.state/'live_rule_priced_target.json').read_bytes()),priced)
 
