@@ -1,8 +1,9 @@
 """Offline fault injection only. No real key, account, network or order."""
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime,timedelta,timezone
 import copy
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -99,6 +100,189 @@ class Wire(unittest.TestCase):
         self.assertEqual(self.api.calls,0)
         with sqlite3.connect(self.db)as c:
             self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
+
+    def test_target_revision_is_rechecked_before_create_but_not_used_to_repost(self):
+        pin = 'c' * 64
+        binding = dict(BIND, package_sha256='d' * 64,
+                       expires_at=(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat(),
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='a' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        plan = dict(revision_sha256=pin, decision_sha256='e' * 64, client_order_id='qf-current', pair=PAIR,
+                    side='buy', amount='0.01', order_type='limit', limit_price='2000', reduce_only=False,
+                    position_quantity='0', target_quantity='0.01', in_flight_quantity='0', action='OPEN', trade_id=None,
+                    signal_at=then, valid_until=end)
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=pin, live_target_order=plan)
+        atomic(self.j.control_path, control)
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
+               source_commit=binding['account_gate_scope']['source_commit']))
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
+        current = dict(self.seed, signal_at=then, live_target_order=plan)
+        racing = dict(plan, client_order_id='qf-control-changes-during-lock')
+        atomic(self.j.control_path, dict(control, live_target_order=racing))
+        transaction = self.j.tx
+        authorize = self.j.target_order_allowed
+
+        @contextmanager
+        def acquired_after_publication_changed():
+            with transaction() as connection:
+                atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64))
+                yield connection
+
+        def authorize_after_wait(*args):
+            with patch.object(self.j, 'tx', acquired_after_publication_changed):
+                return authorize(*args)
+
+        with patch.object(self.j, 'target_order_allowed', authorize_after_wait), \
+             self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit(racing['client_order_id'], dict(current, live_target_order=racing))
+        self.assertEqual(self.api.calls, 0)
+        atomic(self.j.control_path, control)
+        self.api.timeout = True
+        self.api.missing = True
+        with self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.submit('qf-current', current)
+        self.assertEqual(self.api.calls, 1)
+        second = dict(plan, client_order_id='qf-second')
+        atomic(self.j.control_path, dict(control, live_target_order=second))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-second', dict(current, live_target_order=second))
+        self.assertEqual(self.api.calls, 1)
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64))
+        self.api.missing = False
+        self.assertEqual(self.submit('qf-current', current)['id'], '1')
+        with self.j.tx() as connection:
+            connection.execute("UPDATE live_wire_v1 SET state='ADOPTED' WHERE client_id='qf-current'")
+        different_cursor = dict(plan, client_order_id='qf-worker-stale', revision_sha256='f' * 64)
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64,
+                                        live_target_order=different_cursor))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-worker-stale', dict(current, live_target_order=different_cursor))
+        stale = dict(current, live_target_order=dict(plan, client_order_id='qf-stale'))
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64,
+                                        live_target_order=stale['live_target_order']))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-stale', stale)
+        too_much = dict(plan, client_order_id='qf-overshoot', target_quantity='0.015', in_flight_quantity='0.01')
+        atomic(self.j.control_path, dict(control, live_target_order=too_much))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-overshoot', dict(current, live_target_order=too_much))
+        self.assertEqual(self.api.calls, 1)
+
+    def test_target_entry_checks_the_latest_gate_after_reading_the_owner_switch(self):
+        from executor.account_native_client import read_fixed
+
+        pin = 'c' * 64
+        binding = dict(BIND, package_sha256='d' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='a' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        switch = self.root / 'owner_live_switch.json'
+        del self.j.entry_allowed
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        plan = dict(revision_sha256=pin, decision_sha256='e' * 64, client_order_id='qf-revoked', pair=PAIR,
+                    side='buy', amount='0.01', order_type='limit', limit_price='2000', reduce_only=False,
+                    position_quantity='0', target_quantity='0.01', in_flight_quantity='0', action='OPEN', trade_id=None,
+                    signal_at=then, valid_until=end)
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=pin, live_target_order=plan)
+        atomic(self.j.control_path, control)
+        atomic(switch, dict(enabled=True, run_id=binding['run_id'],
+                            source_commit=binding['account_gate_scope']['source_commit']))
+        self.assertFalse(self.j.entry_allowed())
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
+
+        def revoke_at_owner_read(path, *args):
+            if path == switch:
+                atomic(self.j.control_path, dict(control, new_entries_allowed=False, live_target_order=None,
+                                                live_rule_revision_sha256='f' * 64))
+            return read_fixed(path, *args)
+
+        seed = dict(self.seed, signal_at=then, live_target_order=plan)
+        with patch('executor.account_native_client.read_fixed', side_effect=revoke_at_owner_read), \
+             self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit(plan['client_order_id'], seed)
+        self.assertEqual(self.api.calls, 0)
+
+    def test_mixed_exit_authority_cannot_create_and_an_original_order_still_recovers(self):
+        now = datetime.now(timezone.utc)
+        then = (now - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        binding = dict(BIND, package_sha256='a' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='b' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        target = dict(revision_sha256='c' * 64, decision_sha256='e' * 64, client_order_id='qf-mixed',
+                      pair=PAIR, side='sell', amount='0.01', order_type='market', limit_price='2000',
+                      reduce_only=True, position_quantity='0.01', target_quantity='0', action='CLOSE', trade_id=7,
+                      target_trade=dict(id=7, pair=PAIR, is_short=False),
+                      in_flight_quantity='0', signal_at=then, valid_until=end)
+        retirement = dict(retirement_sha256='d' * 64, writer_run_id=binding['run_id'],
+                          writer_package_sha256=binding['package_sha256'], execute_at=then,
+                          expires_at=end, order_type='market')
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+               observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
+               live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=target['revision_sha256'], live_target_order=target)
+        atomic(self.j.control_path, control)
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
+               package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)',
+                               (binding['run_id'], 1, target['revision_sha256']))
+        mixed = dict(kind='EXIT', pair=PAIR, trade_id=7, rate='2000',
+                     signal_at=then, live_target_order=target, retirement_sha256=retirement['retirement_sha256'],
+                     target_trade=dict(id=7, pair=PAIR, is_short=False))
+        params = {'reduceOnly': True}
+        order = dict(symbol=PAIR, type='market', side='sell', amount='0.01', price='2000', params=params)
+        self.assertTrue(self.j.target_order_allowed('qf-mixed', mixed, order))
+        for index, (key, value) in enumerate((('live_retirement', retirement), ('live_retirement_hold', True),
+                                              ('live_retirement_error', 'FIXTURE')), start=1):
+            client = f'qf-reduction-revoked-{index}'
+            plan = dict(target, client_order_id=client)
+            seed = dict(mixed, live_target_order=plan)
+            del seed['retirement_sha256']
+            atomic(self.j.control_path, dict(control, live_target_order=plan, **{key: value}))
+            with self.subTest(key=key), self.j.operation(client, seed), \
+                    self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+                self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        atomic(self.j.control_path, dict(control, live_retirement=retirement))
+        self.assertFalse(self.j.target_order_allowed('qf-mixed', mixed, order))
+        self.assertTrue(self.j.retirement_allowed(mixed, order))
+        with self.j.operation('qf-mixed', mixed), self.assertRaisesRegex(WireRejected, 'mixed_order_authority'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        self.assertEqual(self.api.calls, 0)
+        self.assertEqual(self.api.lookups, 0)
+        with self.j.tx() as connection:
+            rejected = self.j.row(connection, 'qf-mixed')
+            self.assertEqual(rejected['state'], 'REJECTED_NO_ORDER')
+            body = rejected['body']
+            body['params']['newClientOrderId'] = 'qf-already-submitted'
+            connection.execute("INSERT INTO live_wire_v1 VALUES (?,?,?,'UNKNOWN',NULL,?)",
+                               ('qf-already-submitted', encoded(body), encoded(mixed), mixed['signal_at']))
+        self.j.create(PAIR, 'market', 'sell', .01, 2000, body['params'])
+
+        reopened = FakeApi()
+        reopened.orders = self.api.orders
+        journal = WireJournal(self.db, binding, reopened)
+        journal.install()
+        with journal.operation('qf-already-submitted', mixed):
+            result = reopened.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        self.assertEqual(result['id'], '1')
+        self.assertEqual(reopened.calls, 0)
+        self.assertEqual(reopened.lookups, 1)
 
     def test_signed_retirement_wire_uses_original_reduce_and_recovers_without_repost(self):
         binding = dict(BIND, package_sha256='d' * 64,
@@ -440,6 +624,7 @@ class Venue(unittest.TestCase):
                 worker.execute("INSERT INTO account_native_requests VALUES ('fixture','REQUESTED')")
             adapter = LiveAccountRoot.__new__(LiveAccountRoot)
             adapter.base, adapter.uid, adapter.clock = base, path.stat().st_uid, lambda: NOW
+            adapter.owner = adapter.uid
             adapter.consumer, adapter.incident, adapter.venue_orders = NS(directory=path), None, {}
             adapter.record = {**BIND, 'run_id': body['run_id'], 'package_sha256': base.name}
             adapter.cfg = dict(credentials_file='fixture', credentials_identity='fixture', exchange='binance',
@@ -672,21 +857,47 @@ class CommissionRead(unittest.TestCase):
         with self.assertRaises(ReadError):reader.commission('ETH/USDT')
         self.assertEqual(calls,[])
 
+    def test_truncated_fee_response_is_a_classified_read_failure(self):
+        from http.client import HTTPResponse
+        from io import BytesIO
+        from urllib.error import HTTPError
+
+        reader,_=self.reader([])
+        for status, code in (('200 OK','live_read_network'),('429 Too Many Requests','live_read_http_429')):
+            with self.subTest(status=status):
+                body = BytesIO(f'HTTP/1.1 {status}\r\nTransfer-Encoding: chunked\r\n\r\n'.encode()
+                               + b'20\r\n{"symbol":"ETH')
+                response = HTTPResponse(NS(makefile=lambda *a,**k: body))
+                response.begin()
+                reply = Mock(return_value=response)
+                if response.status == 429:
+                    reply.side_effect = HTTPError('https://fixture.invalid', 429, 'quota', response.headers, response)
+                reader.opener = NS(open=reply)
+                with self.assertRaisesRegex(ReadError,code) as error:
+                    reader.commission('ETHUSDT',timeout=3)
+                self.assertEqual(error.exception.diagnostic(),(code,'/fapi/v1/commissionRate','-'))
+                self.assertEqual(reply.call_args.kwargs['timeout'],3)
+        self.assertEqual(reader.sources,[])
+
 
 class OfficialOrmRecovery(unittest.TestCase):
     setUp=Wire.setUp
     tearDown=Wire.tearDown
     submit=Wire.submit
-    def test_recovery_uses_real_2026_10_orm_and_never_an_order_post(self):
-        from freqtrade.persistence import init_db,Trade,Order
-        from sqlalchemy import select
-        init_db('sqlite:///'+str(self.root/'trades.live.sqlite'))
-        self.seed['trade']={'pair':PAIR,'base_currency':'ETH','stake_currency':'USDT','stake_amount':20.0,
+
+    def original_trade_values(self):
+        return {'pair':PAIR,'base_currency':'ETH','stake_currency':'USDT','stake_amount':20.0,
             'amount':0.0,'amount_requested':.01,'is_open':True,'fee_open':.0005,'fee_close':.0005,
             'open_rate':2000.0,'open_rate_requested':2000.0,'open_date':'2026-11-06T09:00:00Z',
             'exchange':'binance','strategy':'SyntheticOnly','enter_tag':'fixture','timeframe':60,
             'leverage':1.0,'is_short':False,'trading_mode':'futures','funding_fees':0.0,
             'amount_precision':3,'price_precision':2,'precision_mode':4,'precision_mode_price':4,'contract_size':1.0}
+
+    def test_recovery_uses_real_2026_10_orm_and_never_an_order_post(self):
+        from freqtrade.persistence import init_db,Trade,Order
+        from sqlalchemy import select
+        init_db('sqlite:///'+str(self.root/'trades.live.sqlite'))
+        self.seed['trade'] = self.original_trade_values()
         self.api.timeout=True;order=self.submit()
         received=[];account=NS(returned=lambda *args,**kw:received.append((args,kw)))
         try:
@@ -694,10 +905,136 @@ class OfficialOrmRecovery(unittest.TestCase):
             trades=list(Trade.session.scalars(select(Trade)));orders=list(Trade.session.scalars(select(Order)))
             self.assertEqual(len(trades),1);self.assertEqual(len(orders),1)
             self.assertEqual(orders[0].order_id,order['id']);self.assertEqual(trades[0].amount,.01)
+            self.assertFalse(self.j.owns_target_trade(trades[0]))
             self.assertEqual(self.api.calls,1);self.assertEqual(len(received),1)
             self.j.recover(NS(),NS(db=self.db),account)
             self.assertEqual(self.api.calls,1);self.assertEqual(len(list(Trade.session.scalars(select(Order)))),1)
         finally:Trade.session.remove()
+
+    def test_net_add_unknown_recovers_the_same_ft11_trade_and_preserves_original_order(self):
+        from contextvars import ContextVar
+        from threading import Lock
+        from executor.account_gate_v1 import stamp
+        from executor.account_native_ordinary import reduce_published_target
+        from executor.freqtrade_bootstrap import EntryGuard, execute_native_exit
+        from executor.live_orders_v1 import seed_for, target_trade_identity
+        from freqtrade.enums import TradingMode
+        from freqtrade.freqtradebot import FreqtradeBot
+        from freqtrade.persistence import Order, Trade, init_db
+        from sqlalchemy import select
+
+        init_db('sqlite:///'+str(self.root/'trades.live.sqlite'))
+        self.addCleanup(Trade.session.remove)
+        self.seed['trade'] = dict(self.original_trade_values(), amount_precision=.001, price_precision=.01)
+        now = datetime.now(timezone.utc)
+        run = self.j.binding['run_id']
+        pin = '8' * 64
+        note = dict(revision_sha256=pin, decision_sha256='9' * 64, client_order_id='qf-target-open',
+                    action='OPEN', trade_id=None, pair=PAIR, side='buy', amount='0.01',
+                    order_type='limit', limit_price='2000', reduce_only=False, position_quantity='0',
+                    target_quantity='0.01', in_flight_quantity='0', signal_at=stamp(now),
+                    valid_until=stamp(now + timedelta(seconds=15)))
+        self.j.binding = dict(self.j.binding, package_sha256='c' * 64,
+                              expires_at=stamp(now-timedelta(seconds=1)),
+                              account_gate_scope=dict(self.j.binding['account_gate_scope'], source_commit='b' * 40))
+        self.j.control_path = self.root / 'entry_gate.json'
+        control = dict(run_id=run, package_sha256=self.j.binding['package_sha256'],
+                       observed_at=note['signal_at'], valid_until=note['valid_until'],
+                       reconciliation='PASS', new_entries_allowed=True, live_rule_revision_sha256=pin,
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_entry_until=note['valid_until'])
+        atomic(self.root / 'live_rule_net_activation.json', dict(schema_version=1,run_id=run,
+               package_sha256=self.j.binding['package_sha256'],source_commit='b' * 40))
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=run, source_commit='b' * 40))
+        atomic(self.j.control_path, dict(control, live_target_order=note))
+        with self.j.tx() as db:
+            db.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY,revision INTEGER,revision_sha256 TEXT)')
+            db.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (run, 1, pin))
+        self.submit(note['client_order_id'], dict(self.seed, signal_at=note['signal_at'], live_target_order=note))
+        received = []
+        account = NS(returned=lambda client, order, **kw: received.append((client, order['id'])))
+        self.assertEqual(self.j.recover(NS(), NS(db=self.db), account), [])
+        trade = Trade.session.scalars(select(Trade)).one()
+        self.assertTrue(self.j.owns_target_trade(trade))
+        add = dict(note, client_order_id='qf-target-add', action='ADD', trade_id=trade.id,
+                   target_trade=target_trade_identity(trade), position_quantity='0.01', target_quantity='0.02')
+        atomic(self.j.control_path, dict(control, live_target_order=add))
+        kw = dict(pair=PAIR, rate=2000, side='buy', amount=.01, reduceOnly=False)
+        client, seed = seed_for(NS(_qf_live_wire=self.j), kw,
+                               dict(live_target_order=add, signal_at=add['signal_at'],
+                                    client_id=add['client_order_id'], trade=trade))
+        self.api.timeout = self.api.missing = True
+        with self.assertRaisesRegex(WireError, 'unknown_no_resubmit'):
+            self.submit(client, seed)
+        self.assertEqual(self.api.calls, 2)
+        self.assertEqual([row.order_id for row in trade.orders], ['1'])
+        self.api.missing = False
+        restarted = WireJournal(self.db, self.j.binding, NS(
+            options={}, create_order=Mock(side_effect=AssertionError('NO SECOND CREATE')),
+            fetch_order=self.api.fetch_order), control_path=self.j.control_path)
+        self.assertEqual(restarted.recover(NS(), NS(db=self.db), account), [])
+        self.assertEqual(restarted.recover(NS(), NS(db=self.db), account), [])
+        orders = list(Trade.session.scalars(select(Order).order_by(Order.id)))
+        self.assertEqual([(order.order_id, order.ft_trade_id) for order in orders],
+                         [('1', trade.id), ('2', trade.id)])
+        self.assertEqual(Trade.session.scalars(select(Trade)).one().amount, .02)
+        self.assertEqual(received, [('qf-target-open', '1'), ('qf-target-add', '2')])
+        restarted.api.create_order.assert_not_called()
+
+        reduction = dict(add, client_order_id='qf-target-reduce', action='REDUCE',
+                         position_quantity='0.02', target_quantity='0.01', side='sell',
+                         rate='2000', leverage='1', reduce_only=True)
+        atomic(self.j.control_path, dict(control, live_target_order=reduction, new_entries_allowed=False))
+        guard = NS(control=self.j.control_path, context=ContextVar('fixture_exit', default=None),
+                   binding=dict(self.j.binding, strategy_class='SyntheticOnly', pairs=[PAIR]))
+        exchange = NS(get_funding_fees=lambda **kw: 0)
+        bot = NS(exchange=exchange, _qf_live_wire=self.j, _qf_binding=self.j.binding, _exit_lock=Lock(),
+                 trading_mode=TradingMode.FUTURES, _exit_reason_cache={},
+                 strategy=NS(order_types={'exit': 'limit'}, order_time_in_force={'exit': 'GTC'}))
+        bot.get_valid_price = lambda price, rate: price
+        bot.cancel_stoploss_on_exchange = lambda original, **kw: original
+        bot._safe_exit_amount = lambda original, pair, quantity: quantity
+        bot._notify_exit = lambda *args, **kw: None
+        bot.update_trade_state = lambda original, oid, order: original.update_trade(
+            original.select_order_by_order_id(oid))
+        original_exit = FreqtradeBot.execute_trade_exit
+        bot.execute_trade_exit = lambda original, price, reason, **kw: execute_native_exit(
+            bot, original, price, reason, guard, None, original_exit, **kw)
+
+        def create_order(**kw):
+            self.assertEqual(EntryGuard.validate_exit_order(guard, kw, exchange), (True, 'REDUCING_ORDER'))
+            with self.j.operation(*seed_for(bot, kw, guard.context.get())):
+                return self.api.create_order(kw['pair'], kw['ordertype'], kw['side'],
+                                             kw['amount'], kw['rate'], {'reduceOnly': True})
+
+        self.api.timeout = False
+        exchange.create_order = create_order
+        ordinary = NS(lease=NS(verify=lambda: None), account=NS(owner=os.geteuid()))
+        inputs = dict(revision_sha256=pin, decision=dict(state='SIGNALS_EVALUATED',
+                       decision_sha256=reduction['decision_sha256'], boundary=reduction['signal_at']))
+        wrong_birth = dict(reduction, target_trade=dict(reduction['target_trade'], entry_order_id='99'))
+        atomic(self.j.control_path, dict(control, live_target_order=wrong_birth, new_entries_allowed=False))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs)['state'], 'TARGET_REDUCTION_TRADE_UNAVAILABLE')
+        self.assertEqual(self.api.calls, 2)
+        atomic(self.j.control_path, dict(control, live_target_order=reduction, new_entries_allowed=False))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs),
+                         dict(state='TARGET_REDUCTION_NATIVE_RETURNED', accepted=True,
+                              client_order_id='qf-target-reduce'))
+        self.assertEqual(trade.amount, .01)
+        self.assertEqual(self.api.calls, 3)
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs)['state'],
+                         'TARGET_REDUCTION_ORIGINAL_WIRE_EXISTS')
+        self.assertEqual(self.api.calls, 3)
+
+        close = dict(reduction, client_order_id='qf-target-close', action='CLOSE',
+                     position_quantity='0.01', target_quantity='0')
+        atomic(self.j.control_path, dict(control, live_target_order=close, new_entries_allowed=False))
+        protection = Order(order_id='100', ft_pair=PAIR, ft_order_side='stoploss', ft_is_open=True)
+        trade.orders.append(protection)
+        bot.cancel_stoploss_on_exchange = Mock(side_effect=AssertionError('MUST LEAVE PROTECTION ALONE'))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, inputs)['state'],
+                         'TARGET_REDUCTION_WAIT_ORIGINAL_ORDER')
+        self.assertEqual(self.api.calls, 3)
+        bot.cancel_stoploss_on_exchange.assert_not_called()
 
 
 def prepare_legacy_live(consumer, digest, *, now, profile):
@@ -832,6 +1169,50 @@ class RealFillFeedback(unittest.TestCase):
                 execution=round_execution(payload,raw)
                 self.assertEqual(execution['engine'],expected)
                 self.assertEqual(execution['net_profit'],'1.965')
+
+    def test_live_round_preserves_four_original_legs_and_non_quote_commissions(self):
+        from executor.feedback_v1 import native_bytes, round_execution, rounds
+        from producer.contract_v1 import canonical, sha256
+        from test_r55_feedback_delivery import native_execution
+
+        record,snapshot,control = native_execution(owner='research-01',rid='live-'+'3'*32)
+        record.update(mode='LIVE',freqtrade_version_required='2026.11',
+                      account_gate_scope={'environment':'LIVE','live_enabled':True})
+        foreign = 'SOL/USDT:USDT'
+        record['pairs'] = [*record['pairs'],foreign]
+        original_trade, = snapshot['trades']
+        same_number = dict(snapshot['orders'][0],ft_pair=foreign,ft_trade_id=2,order_id='41',filled=0)
+        snapshot['trades'].append(dict(original_trade,id=2,pair=foreign,is_open=True))
+        native_entry,native_exit = snapshot['orders']
+        snapshot['orders'] = [same_number,*[dict(order,order_id=str(oid),filled=1)
+                             for oid,order in ((41,native_entry),(42,native_entry),(43,native_exit),(44,native_exit))]]
+        start=int(datetime(2026,10,31,22,tzinfo=timezone.utc).timestamp()*1000)
+        booked={}
+        for oid,price,elapsed,fee,pnl in ((41,100,0,'.01','0'),(42,101,10,'.02','0'),
+                                           (43,102,1800,'.03','1'),(44,103,3600,'.04','2')):
+            booked[str(oid)]={'fills':[dict(qty='1',price=str(price),time=start+elapsed*1000,
+                                            commission=fee,commissionAsset='USDT',realizedPnl=pnl)]}
+        control['live_venue']={'rounds':{'1':dict(complete=True,orders=booked,funding={'amount':'-.005','complete':True})}}
+
+        def execution():
+            tables = {name:snapshot[name] for name in ('trades','orders')}
+            snapshot['snapshot_sha256'] = control['snapshot_sha256'] = sha256(native_bytes(tables))
+            _,events = rounds(record,snapshot,control)
+            raw = native_bytes(dict(record=record,snapshot=snapshot,control=control))
+            payload = dict(event=events[0],source_ref={'bytes':len(raw),'sha256':sha256(raw)},
+                           original_record_sha256=sha256(canonical(record)),control_sha256=sha256(native_bytes(control)))
+            return round_execution(payload,raw)
+
+        result = execution()
+        self.assertEqual([f['order_id'] for f in result['fills']],['41','42','43','44'])
+        self.assertEqual((result['fees']['open']['amount'],result['fees']['close']['amount'],result['net_profit']),
+                         ('0.03','0.07','2.895'))
+        original_trade['fee_open_currency'] = 'BNB'
+        for oid in ('41','42'):
+            booked[oid]['fills'][0]['commissionAsset'] = 'BNB'
+        result = execution()
+        self.assertEqual(result['fees']['open'],dict(amount='0.03',currency='BNB'))
+        self.assertEqual((result['net_profit'],result['funding_fees']),('UNKNOWN','-0.005'))
 
 
 class StatusCounts(unittest.TestCase):

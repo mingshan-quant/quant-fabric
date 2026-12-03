@@ -72,9 +72,12 @@ def due(snapshot, started_at, now, expires_at=None):
 def runtime_configuration(record, plan, limits):
     """Protected local runtime data, not a renewed canary or producer claim."""
     live=record.get('mode')=='LIVE'
-    return {'schema': 'native_current_LIVE_runtime_v1'if live else'native_current_TEST_runtime_v1',
+    value = {'schema': 'native_current_LIVE_runtime_v1'if live else'native_current_TEST_runtime_v1',
             'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
             'plan_sha256': plan['plan_sha256'], 'uid': limits.uid, 'live': live}
+    if 'live_net_worker_sha256' in plan:
+        value['live_net_worker_sha256'] = plan['live_net_worker_sha256']
+    return value
 
 
 def atomic(path, raw, *, before=None, mode=0o600):
@@ -144,6 +147,14 @@ def ranked_packages(consumer,*,live=False):
 def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
                minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None,
                selected_digest=None):
+    return next(_candidates(consumer,profile,now,rejected,execution_mode=execution_mode,
+        minimum_pairs=minimum_pairs,previous_profile=previous_profile,profile_sha256=profile_sha256,
+        predecessor=predecessor,selected_digest=selected_digest),None)
+
+
+def _candidates(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
+                minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None,
+                selected_digest=None, skip=()):
     """Active intake slots are bounded; history is not loaded or truncated."""
     live = execution_mode == 'LIVE'
     candidates=ranked_packages(consumer,live=live)
@@ -154,6 +165,8 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
     for digest in list(rejected):
         if digest not in active:del rejected[digest]
     for digest in candidates:
+        if digest in skip:
+            continue
         if digest in rejected:
             reason = rejected[digest]
             if type(reason) is dict:
@@ -215,14 +228,13 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
             if live:
                 consumer.check_live_selection(digest, now=now, predecessor=predecessor)
-            return prepared
+            yield prepared
         except LiveEntryReceiptPending:
             rejected[digest] = PENDING_LIVE_RECEIPT
         except (ContractError, ValueError, KeyError, TypeError) as error:
             reason = type(error).__name__ + ':' + str(error)[:120]
             rejected[digest] = (dict(reason=reason, retry_at=int(now.timestamp()) + MARKET_RECHECK_SECONDS)
                                 if reason == MARKET_NOT_TRADING else reason)
-    return None
 
 
 def _live_profiles(root, runtime_release):
@@ -712,6 +724,53 @@ def _market_network_current(network, next_supervisor, *, reserve_seconds=0):
         return False
 
 
+def _replenish_signed_net(supervisor, record, base, now):
+    """Feed the existing signed-net writer without entering the stop/start path."""
+    from executor import freqtrade_native_supervisor as N
+    from executor.account_native_client import read_fixed
+    from executor.live_account_v1 import LiveAccountRoot
+    from executor.live_ctl import Controller
+    from executor.live_selection_v1 import selection_lock
+
+    if now.timestamp() < getattr(supervisor,'_rule_replenish_at',0):
+        return
+    supervisor._rule_replenish_at = now.timestamp()+30
+    consumer = supervisor.consumer
+    account = LiveAccountRoot(consumer,record,worker_uid=supervisor.limits.uid)
+    if not account.enabled():
+        return
+    skip = account.previously_published_rules() | {record['package_sha256']}
+    profile, previous, pin = _live_profiles(N.ROOT,Path(__file__).resolve().parent.parent)
+    candidates = [prepared['package_sha256'] for prepared in _candidates(consumer,profile,now,{},
+        execution_mode='LIVE',previous_profile=previous,profile_sha256=pin,
+        predecessor=record['package_sha256'],skip=skip)]
+    if not candidates:
+        return
+    controller = Controller(root=N.ROOT)
+    lock_fd = os.open(consumer.directory/'single_bot.lock',os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(lock_fd,'rb') as lock, controller.lock(blocking=False), selection_lock(N.ROOT):
+        info = os.fstat(lock.fileno())
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and info.st_nlink == 1
+             and not info.st_mode & 0o022,'rule_original_single_bot_lock')
+        fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+        selected = controller.state()
+        if (selected.get('phase') != 'ON' or selected.get('enabled') is not True
+                or selected.get('run_id') != record['run_id']
+                or selected.get('package_sha256') != record['package_sha256']):
+            return
+        path = transition_path(consumer.directory)
+        prior = read_fixed(path,os.geteuid(),200_000) if path.exists() else {}
+        if prior.get('old') == record['package_sha256'] and prior.get('phase') not in ('WAIT_PACKAGE','CANDIDATE_REJECTED'):
+            return
+        gate = read_fixed(base/'control/entry_gate.json',os.geteuid(),50_000)
+        loaded = read_fixed(base/'state/loaded_runtime.json',supervisor.limits.uid,50_000)
+        supervisor.check_loaded_process(record,loaded)
+        if not all(loaded.get(key) is True for key in ('live_rule_input_reader_v1',
+                   'live_rule_native_validation_v1','live_target_native_permit_v1')):
+            return
+        account.replenish_rule_inputs(gate,candidates)
+
+
 def consider(supervisor, record, observed, *, now=None):
     """Return a selected successor, or keep the exact current run unchanged."""
     from executor import freqtrade_native_supervisor as N
@@ -724,6 +783,17 @@ def consider(supervisor, record, observed, *, now=None):
             or observed['control'].get('reconciliation') != 'PASS'):
         return None
     base = supervisor.consumer.directory/record['package_sha256']
+    retirement = observed['control'].get('live_retirement') if record.get('mode') == 'LIVE' else None
+    if record.get('mode') == 'LIVE' and retirement is None:
+        from executor.account_native_client import net_activation_enabled
+
+        if net_activation_enabled(base/'control/entry_gate.json',os.geteuid(),record):
+            if not any(observed['control'].get(key) for key in
+                       ('live_retirement_hold','live_retirement_error','capacity_blocker')):
+                _replenish_signed_net(supervisor,record,base,now)
+            return None
+        if observed['control'].get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+            return None
     anchor = base/'control/native_rotation_clock.json'
     if not anchor.exists():
         loaded = json.loads(N._read(base/'state/loaded_runtime.json', owner=supervisor.limits.uid))
@@ -732,7 +802,6 @@ def consider(supervisor, record, observed, *, now=None):
     need(clock['run_id'] == record['run_id'], 'clock_run_changed')
     reason = due(observed['native_snapshot'], clock['started_at'], now, record.get('expires_at'))
     snapshot = observed['native_snapshot']
-    retirement = observed['control'].get('live_retirement') if record.get('mode') == 'LIVE' else None
     if record.get('mode') == 'LIVE' and retirement is None and observed['control'].get('live_retirement_hold') is True:
         return None
     if retirement:
@@ -815,6 +884,8 @@ def consider(supervisor, record, observed, *, now=None):
     from executor.live_selection_v1 import selection_lock
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, (selection_lock(N.ROOT)if live else nullcontext()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        if live and retirement is None and net_activation_enabled(base/'control/entry_gate.json',os.geteuid(),record):
+            return None
         need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
         stop_timeout = 120
         if network and not _market_network_current(network, next_supervisor, reserve_seconds=stop_timeout + 30):

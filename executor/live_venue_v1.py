@@ -8,6 +8,7 @@ from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
 import hashlib
 import hmac
+from http.client import HTTPException
 import json
 import re
 import ssl
@@ -29,6 +30,7 @@ ALLOWED={
     '/fapi/v1/openOrders':(FAPI,frozenset()),
     '/fapi/v1/openAlgoOrders':(FAPI,frozenset()),
     '/fapi/v1/symbolConfig':(FAPI,frozenset({'symbol'})),
+    '/fapi/v1/leverageBracket':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/commissionRate':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/order':(FAPI,frozenset({'symbol','orderId','origClientOrderId'})),
     '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
@@ -86,6 +88,22 @@ def pair(symbol):
     return symbol[:-4]+'/USDT:USDT'
 
 
+def decode_live_json(raw, *, parse_float=float):
+    def unique(rows):
+        result={}
+        for key,value in rows:
+            if key in result:
+                raise ReadError('live_read_duplicate_field')
+            result[key]=value
+        return result
+    def nonfinite(_):
+        raise ReadError('live_read_nonfinite')
+    try:
+        return json.loads(raw,object_pairs_hook=unique,parse_float=parse_float,parse_constant=nonfinite)
+    except (UnicodeError,ValueError):
+        raise ReadError('live_read_json') from None
+
+
 class BinanceReads:
     _routes=ALLOWED
 
@@ -96,15 +114,19 @@ class BinanceReads:
             urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         self.sources=[]
 
-    def read(self,path,params=None):
+    def read(self,path,params=None,*,timeout=15):
         if path not in self._routes:raise ReadError('live_read_endpoint')
         try:
-            return self._read(path, params)
+            if path == '/fapi/v1/leverageBracket':
+                if type(params) is not dict or set(params) != {'symbol'}:
+                    raise ReadError('live_read_parameters')
+                pair(params['symbol'])
+            return self._read(path, params, timeout)
         except ReadError as error:
             error.endpoint = path
             raise
 
-    def _read(self, path, params):
+    def _read(self, path, params, timeout):
         origin,allowed=self._routes[path];args=dict(params or {})
         if set(args)-allowed:raise ReadError('live_read_parameters')
         args.update(timestamp=int(self.clock()*1000),recvWindow=5000)
@@ -113,15 +135,18 @@ class BinanceReads:
         request=urllib.request.Request(origin+path+'?'+query+'&signature='+signature,method='GET',
                                       headers={'X-MBX-APIKEY':self.credentials['key']})
         try:
-            with self.opener.open(request,timeout=15)as response:
+            with self.opener.open(request,timeout=timeout)as response:
                 if response.status!=200:raise ReadError('live_read_http_status')
                 raw=response.read(2_000_001)
         except urllib.error.HTTPError as e:
             status=e.code
-            try:raw=e.read(16385)
-            finally:e.close()
+            try:
+                with e:
+                    raw=e.read(16385)
+            except (OSError,HTTPException):
+                raw=None
             code=None
-            if len(raw)<=16384:
+            if raw is not None and len(raw)<=16384:
                 self.sources.append({'endpoint':path,'http_status':status,
                     'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
                     'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
@@ -130,30 +155,22 @@ class BinanceReads:
                     if type(code)is not int:code=None
                 except(ValueError,UnicodeError,AttributeError):pass
             raise ReadError('live_read_http_'+str(status),venue_code=code)from None
-        except (OSError,urllib.error.URLError):
+        except (OSError,urllib.error.URLError,HTTPException):
             raise ReadError('live_read_network')from None
         if len(raw)>2_000_000:raise ReadError('live_read_response_bound')
-        def unique(rows):
-            d={}
-            for k,v in rows:
-                if k in d:raise ReadError('live_read_duplicate_field')
-                d[k]=v
-            return d
-        try:
-            value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in()).throw(ReadError('live_read_nonfinite')))
-        except (UnicodeError,ValueError):raise ReadError('live_read_json')from None
+        value=decode_live_json(raw)
         self.sources.append({'endpoint':path,'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
             'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
         return value
 
-    def commission(self,symbol):
+    def commission(self,symbol,*,timeout=15):
         """Current account fee original only; no TTL or filled-cost claim.
 
         Historical comparison fees stay bound to their original snapshots.
         The caller separately freezes any current execution projection.
         """
         name=pair(symbol);start=len(self.sources)
-        value=self.read('/fapi/v1/commissionRate',{'symbol':symbol})
+        value=self.read('/fapi/v1/commissionRate',{'symbol':symbol},timeout=timeout)
         if type(value)is not dict or value.get('symbol')!=symbol:
             raise ReadError('live_read_commission_schema')
         try:

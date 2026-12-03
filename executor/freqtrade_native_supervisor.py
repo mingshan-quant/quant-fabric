@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import ctypes
 import fcntl
+from http.client import HTTPException
 import ipaddress
 import json
 import logging
@@ -39,7 +40,8 @@ from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
 from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _decimal, _host_memory
 from executor.freqtrade_bootstrap import (LIVE_GENERATION_SCHEMAS, LIVE_MAINTENANCE_SCHEMA,
-                                          LIVE_RETIREMENT_RUNTIME_SCHEMA, NATIVE_BOOTSTRAP_BYTES)
+                                          LIVE_NET_WORKER_OVERLAY_FILES, LIVE_RETIREMENT_RUNTIME_SCHEMA,
+                                          NATIVE_BOOTSTRAP_BYTES)
 
 ROOT = Path("/opt/quant-fabric")
 EXECUTION_ENVIRONMENT=os.environ.get('QF_EXECUTION_ENVIRONMENT','TEST')
@@ -408,10 +410,45 @@ class NativeSupervisor:
     """Only start transport differs. Native observation/risk/bootstrap are reused."""
 
     def __init__(self, consumer: Consumer, limits: NativeLimits, *, runner=subprocess.run,
-                 maintenance=None, maintenance_schema=LIVE_MAINTENANCE_SCHEMA):
+                 maintenance=None, maintenance_schema=LIVE_MAINTENANCE_SCHEMA, net_worker=None):
         self.consumer, self.limits, self.runner = consumer, limits, runner
         self.maintenance = maintenance
         self.maintenance_schema = maintenance_schema
+        self.net_worker = net_worker
+
+    def _net_worker_directory(self, record):
+        return (self.consumer.directory/record['package_sha256']/'control'/
+                ('live-net-worker-'+self.net_worker))
+
+    def _net_worker_artifacts(self, record):
+        """Bind a reviewed worker generation to the existing prepared run."""
+        _need(self.maintenance is None and record.get('mode')=='LIVE'
+              and record.get('freqtrade_version_required')=='2026.11'
+              and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+              and type(self.net_worker) is str and HEX.fullmatch(self.net_worker),
+              'native_live_net_worker_scope')
+        base = self.consumer.directory/record['package_sha256']
+        identity = _physical(self._net_worker_directory(record),directory=True)/'runtime.json'
+        raw = _read(identity,maximum=4000)
+        release = Path(self.limits.release_root)
+        manifest = json.loads(_read(release/'SOURCE_MANIFEST.json'))
+        pins = manifest.get('files',manifest.get('file_sha256'))
+        bootstrap = release/'executor/freqtrade_bootstrap.py'
+        artifacts = {name: _read(release/name,maximum=100_000) for name in LIVE_NET_WORKER_OVERLAY_FILES}
+        artifacts['executor/freqtrade_bootstrap.py'] = _read(bootstrap,maximum=NATIVE_BOOTSTRAP_BYTES)
+        hashes = {name:sha256(value) for name,value in artifacts.items()}
+        _need(type(pins) is dict and all(pins.get(name) in (value,{'sha256':value,'bytes':len(artifacts[name])})
+              for name,value in hashes.items())
+              and all((release/name).stat().st_mode&0o004 for name in artifacts)
+              and identity.stat().st_mode&0o004 and sha256(raw)==self.net_worker,
+              'native_live_net_worker_release_pin')
+        bootstrap_pin = hashes.pop('executor/freqtrade_bootstrap.py')
+        _need(set(hashes) <= record.get('daily_support_sha256',{}).keys()
+              and json.loads(raw)=={'schema':'native_live_net_worker_v1','run_id':record['run_id'],
+                  'package_sha256':record['package_sha256'],'binding_sha256':sha256(_read(base/'input/binding.json')),
+                  'bootstrap_sha256':bootstrap_pin,'support_sha256':hashes},
+              'native_live_net_worker_prepared_binding')
+        return identity, bootstrap
 
     def _maintenance_artifacts(self, record):
         """Original account/strategy binding plus a fixed, exit-only SDK overlay."""
@@ -535,6 +572,13 @@ class NativeSupervisor:
         for source, target in l.readonly_runtime_mounts:
             bw += ["--ro-bind", source, target]
         bw += ["--ro-bind", str(inp), "/input", "--ro-bind", str(control), "/control"]
+        if self.net_worker is not None:
+            identity, bootstrap = self._net_worker_artifacts(record)
+            bw += ['--ro-bind',str(identity),'/qf-live-net-worker.json',
+                   '--ro-bind',str(bootstrap),'/input/qf_runtime_bootstrap.py']
+            release = Path(l.release_root)
+            for name in LIVE_NET_WORKER_OVERLAY_FILES:
+                bw += ['--ro-bind',str(release/name),'/input/qf_daily_support/'+name]
         if self.maintenance is not None:
             target = ('/input/qf_daily_support/executor/live_orders_v1.py'
                       if self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA else '/control/owner_live_switch.json')
@@ -578,6 +622,8 @@ class NativeSupervisor:
         payload['mode']=record['mode']
         if self.maintenance is not None:
             payload['live_maintenance_sha256'] = self.maintenance
+        if self.net_worker is not None:
+            payload['live_net_worker_sha256'] = self.net_worker
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
@@ -763,6 +809,9 @@ class NativeSupervisor:
               "native_reviewed_collector_pin_mismatch")
         if self.maintenance is not None:
             return self._start_live_maintenance(record, plan, local_preflight)
+        if self.net_worker is not None:
+            self._net_worker_artifacts(record)
+            return self._start_current_test(record,plan,local_preflight)
         bootstrap_path = collector.with_name("freqtrade_bootstrap.py")
         release = Path(self.limits.release_root)
         selected_bootstrap = release/"executor/freqtrade_bootstrap.py"
@@ -936,7 +985,8 @@ class NativeSupervisor:
                 _need(_configuration()['preflight'].get('schema') not in LIVE_GENERATION_SCHEMAS,
                       'native_live_maintenance_predecessor_fenced')
             self._preflight(record, plan, local_preflight)
-            attempt = base / 'control/native_current_start_attempt.json'
+            attempt = (base/'control/native_current_start_attempt.json' if self.net_worker is None
+                       else self._net_worker_directory(record)/'start.json')
             raw = _json({'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
                          'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
                          'plan_sha256': plan['plan_sha256'],
@@ -1174,6 +1224,7 @@ class NativeSupervisor:
         _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
               "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == runtime_version
               and loaded.get("live_maintenance_sha256") == self.maintenance
+              and loaded.get('live_net_worker_sha256') == self.net_worker
               and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
               and heartbeat.get("run_id") == record["run_id"]
               and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
@@ -1215,6 +1266,8 @@ class NativeSupervisor:
     def observe_once(self, record, *, quote_source=public_quotes, collector=collect_native,
                      controller=risk_control):
         """No unbounded JSON read; a fresh file alone cannot sign RUNNING."""
+        from executor.account_native_client import net_activation_enabled
+
         self._warm_health_pending=None
         record = self.consumer._authoritative(record)
         base = self.consumer.directory/record["package_sha256"]
@@ -1293,6 +1346,20 @@ class NativeSupervisor:
                     kwargs = {'manage_only': True} if (self.maintenance is not None
                               and self.maintenance_schema != LIVE_RETIREMENT_RUNTIME_SCHEMA) else {}
                     account_adapter=LiveAccountRoot(self.consumer,record,worker_uid=self.limits.uid,**kwargs)
+                    net_activated = (self.maintenance is None and net_activation_enabled(gate,os.geteuid(),record))
+                    if net_activated:
+                        value['live_rule_execution'] = 'SIGNED_NET_TARGET_V1'
+                        value['live_candidate_entry_eligible'] = False
+                        if (loaded.get('live_target_native_permit_v1') is True
+                                and loaded.get('live_rule_native_validation_v1') is True):
+                            try:
+                                value = account_adapter.published_rule_control(value)
+                                if value.get('live_rule_entry_until'):
+                                    value['live_candidate_entry_eligible'] = True
+                                    value['valid_until'] = (utc(value['observed_at'])+
+                                        timedelta(seconds=15)).isoformat().replace('+00:00','Z')
+                            except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
+                                value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
                 elif account_adapter is None:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
@@ -1310,6 +1377,14 @@ class NativeSupervisor:
                     and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
+            value.pop('live_target_order', None)
+            value.pop('live_target_entry', None)
+            net_enabled = record['mode']=='LIVE' and net_activation_enabled(gate,os.geteuid(),record)
+            if record['mode']=='LIVE' and (net_enabled or (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'):
+                value['live_rule_execution'] = 'SIGNED_NET_TARGET_V1'
+                if (loaded.get('live_target_native_permit_v1') is not True
+                        or (net_enabled and not value.get('live_rule_entry_until'))):
+                    value['new_entries_allowed'] = False
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
                     and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
                 from executor.live_retirement_v1 import retirement_control
@@ -1322,6 +1397,24 @@ class NativeSupervisor:
                 if (self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
                         and value['reconciliation'] == 'PASS'):
                     self._retain_retirement_observation(record, runtime_plan, loaded)
+            elif (record['mode'] == 'LIVE' and 'account_gate_scope' in record
+                  and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+                  and value['reconciliation'] == 'PASS'
+                  and loaded.get('live_rule_input_reader_v1') is True
+                  and not any(value.get(key) for key in ('live_retirement', 'live_retirement_hold',
+                                                         'live_retirement_error'))):
+                try:
+                    accounted_revision = value.get('live_rule_revision_sha256')
+                    value = account_adapter.published_rule_control(value)
+                    if accounted_revision is not None and accounted_revision != value.get('live_rule_revision_sha256'):
+                        value['new_entries_allowed'] = False
+                    if (value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                            and loaded.get('live_target_native_permit_v1') is True):
+                        value = account_adapter.project_rule_net_order(snapshot, value, prior)
+                except Exception:
+                    value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
+                    if value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                        value['new_entries_allowed'] = False
         except Exception as exc:
             if stage == "original_account_scope" and record["mode"] == "LIVE":
                 account_read_error = exc
@@ -1335,12 +1428,43 @@ class NativeSupervisor:
             value.pop('live_maintenance_sha256', None)
             value.pop('live_maintenance_process_start_ticks', None)
             value.pop('live_maintenance_reserved_at', None)
+            value.pop('live_rule_revision_sha256', None)
+            value.pop('live_rule_exit_only_packages', None)
+            value.pop('live_rule_entry_until', None)
+            value.pop('live_rule_publication_error', None)
+            value.pop('live_target_order', None)
+            value.pop('live_target_entry', None)
             snapshot = None
             from executor.keyless_test_incident_v1 import FinalSampleExpired
             if not isinstance(exc,FinalSampleExpired):
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
+        if (snapshot is not None and value.get('reconciliation') == 'PASS' and self.maintenance is None
+                and value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                and not any(value.get(key) for key in ('live_retirement','live_retirement_hold','live_retirement_error'))
+                and loaded.get('live_rule_native_validation_v1') is True):
+            try:
+                pricing = account_adapter.stage_rule_net_pricing(snapshot, value, loaded)
+                if pricing is not None:
+                    self.check_loaded_process(record, loaded)
+                    if json.loads(_read(gate)) == value:
+                        result = account_adapter.verify_rule_net_pricing(value, loaded, pricing)
+                        _atomic(base/'control'/'live_rule_pricing.json', {'request':pricing,'result':result})
+                        proposal = account_adapter.offer_priced_rule_net_order(snapshot,value,loaded,pricing,result)
+                        if proposal and proposal['state'] == 'READY':
+                            from executor.live_ctl import Controller
+
+                            with Controller(ROOT).lock(blocking=False):
+                                if (json.loads(_read(gate)) == value
+                                        and (proposal['order']['reduce_only'] or account_adapter.enabled())):
+                                    projected = account_adapter.project_rule_net_order(snapshot,value,
+                                        {'live_target_order':proposal['order'],'live_target_entry':proposal['entry']})
+                                    self.check_loaded_process(record,loaded)
+                                    _atomic(gate,projected)
+                                    value = projected
+            except (OSError, ValueError, TypeError, KeyError, ArithmeticError, sqlite3.Error, HTTPException) as exc:
+                logging.getLogger(__name__).debug('live_rule_pricing_not_current type=%s', type(exc).__name__)
         # Diagnose a closed gate after the original risk decision is durable.
         previous_read_failure, self._account_read_failure = getattr(self, "_account_read_failure", None), None
         failure = None
@@ -1702,7 +1826,11 @@ def _configured_supervisor(consumer, cfg):
     proof = cfg['preflight']
     schema = proof.get('schema')
     if schema not in LIVE_GENERATION_SCHEMAS:
-        return NativeSupervisor(consumer, limits)
+        net_worker = proof.get('live_net_worker_sha256')
+        if net_worker is not None:
+            _need(EXECUTION_ENVIRONMENT=='LIVE' and schema=='native_current_LIVE_runtime_v1',
+                  'native_live_net_worker_configuration_scope')
+        return NativeSupervisor(consumer,limits,net_worker=net_worker)
     pin = proof.get('generation_sha256')
     _need(EXECUTION_ENVIRONMENT == 'LIVE' and type(pin) is str and HEX.fullmatch(pin),
           'native_live_maintenance_start_scope')

@@ -912,6 +912,12 @@ class Consumer:
             with self.connect() as c:
                 return self.check_live_selection(digest, now=now, predecessor=predecessor, connection=c,
                                                  committed_proof_sha256=committed_proof_sha256)
+        _, _, _, proof = self._verified_live_selection(connection, digest,
+            now=now or datetime.now(timezone.utc), predecessor=predecessor,
+            committed_proof_sha256=committed_proof_sha256)
+        return sha256(canonical(proof))
+
+    def _verified_live_selection(self, connection, digest, *, now, predecessor, committed_proof_sha256=None):
         row = connection.execute('SELECT prepared_at,record,status FROM runs WHERE digest=?', (digest,)).fetchone()
         if row is None or row[2] != 'PREPARED':
             raise ContractError('live_first_entry_not_prepared')
@@ -925,11 +931,10 @@ class Consumer:
             if sha256(canonical(proof)) != committed_proof_sha256:
                 raise ContractError('live_committed_admission_changed')
         else:
-            proof = self._admit_live_preparation(connection, manifest, files, record,
-                                                 now or datetime.now(timezone.utc), existing=True)
+            proof = self._admit_live_preparation(connection, manifest, files, record, now, existing=True)
         if proof['kind'] == RENEWAL and proof['previous_digest'] != predecessor:
             raise ContractError('live_renewal_selection_predecessor_changed')
-        return sha256(canonical(proof))
+        return record, manifest, files, proof
 
     def prepare(self, digest, *, now=None, native_profile=None, execution_mode='DRYRUN',
                 native_profile_sha256=None):

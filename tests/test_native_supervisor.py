@@ -836,6 +836,46 @@ class Receipts(Fixture):
         self.assertEqual(self.bootstrap_launches, 0)
         self.assertEqual(attempt.read_bytes(), b'original start identity')
 
+    @unittest.skipUnless(os.geteuid() == 0, 'protected Hub file ownership')
+    def test_net_worker_generation_is_bound_to_the_unchanged_original_binding(self):
+        release = self.root/'net-release'
+        (release/'executor').mkdir(parents=True)
+        overlay_files = n.LIVE_NET_WORKER_OVERLAY_FILES
+        files = {name:(name+'\n').encode() for name in (*overlay_files,'executor/freqtrade_bootstrap.py')}
+        for name, raw in files.items():
+            (release/name).write_bytes(raw)
+        pins = {name:n.sha256(raw) for name,raw in files.items()}
+        (release/'SOURCE_MANIFEST.json').write_bytes(n._json({'files':pins}))
+        owner = dict(self.record,mode='LIVE',run_id='live-'+'a'*32,freqtrade_version_required='2026.11',
+            account_execution_role='ORIGINAL_STRATEGY',daily_support_sha256={name:'a'*64 for name in overlay_files})
+        binding_path = self.base/'input/binding.json'
+        binding_raw = n._json(owner)
+        binding_path.write_bytes(binding_raw)
+        identity = n._json(dict(schema='native_live_net_worker_v1',run_id=owner['run_id'],
+            package_sha256=owner['package_sha256'],binding_sha256=n.sha256(binding_raw),
+            bootstrap_sha256=pins['executor/freqtrade_bootstrap.py'],
+            support_sha256={name:pins[name] for name in overlay_files}))
+        self.supervisor.net_worker = n.sha256(identity)
+        self.supervisor.limits = replace(self.supervisor.limits,release_root=str(release))
+        directory = self.supervisor._net_worker_directory(owner)
+        directory.mkdir()
+        (directory/'runtime.json').write_bytes(identity)
+        self.assertEqual(self.supervisor._net_worker_artifacts(owner),
+            (directory/'runtime.json',release/'executor/freqtrade_bootstrap.py'))
+        self.assertEqual(binding_path.read_bytes(),binding_raw)
+        from executor.native_test_rotation import runtime_configuration
+
+        self.assertEqual(runtime_configuration(owner,{
+            'plan_sha256':'b'*64,'live_net_worker_sha256':self.supervisor.net_worker},
+            self.supervisor.limits)['live_net_worker_sha256'],self.supervisor.net_worker)
+        (release/overlay_files[0]).write_bytes(b'not the reviewed file')
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_release_pin'):
+            self.supervisor._net_worker_artifacts(owner)
+        (release/overlay_files[0]).write_bytes(files[overlay_files[0]])
+        binding_path.write_bytes(binding_raw+b'\n')
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_prepared_binding'):
+            self.supervisor._net_worker_artifacts(owner)
+
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")
         link = self.root/"link"; link.symlink_to(regular)
@@ -858,11 +898,13 @@ class Receipts(Fixture):
 
     def test_signed_retirement_controls_ordinary_and_retirement_live_generations(self):
         self.record.update(mode='LIVE', run_id='live-'+'2'*32,
+                           account_execution_role='ORIGINAL_STRATEGY',
                            account_gate_scope={'source_commit':'b'*40},
                            account_gate_config_sha256='c'*64, daily_support_sha256={})
         (self.base/'state/loaded_runtime.json').write_bytes(n._json({
             'account_gate_source_commit':'b'*40, 'account_gate_config_sha256':'c'*64,
-            'daily_support_sha256': {}, 'process_start_ticks':100}))
+            'daily_support_sha256': {}, 'process_start_ticks':100,
+            'account_execution_role':'ORIGINAL_STRATEGY', 'live_rule_input_reader_v1':True}))
         gate = self.base/'control/entry_gate.json'
         read = n._read
         retirement = {'retirement_sha256':'d'*64}
@@ -899,6 +941,58 @@ class Receipts(Fixture):
                     self.assertFalse(result['control']['new_entries_allowed'])
                     self.assertEqual(signed.call_count, int(active))
                     self.assertEqual(retain.call_count, int(schema == n.LIVE_RETIREMENT_RUNTIME_SCHEMA))
+                    adapter.return_value.published_rule_control.assert_not_called()
+
+            self.supervisor.maintenance = None
+            signed.side_effect = lambda _, __, control, **kwargs:control
+            adapter.return_value.published_rule_control.side_effect = lambda control:dict(
+                control, live_rule_revision_sha256='1'*64)
+            arguments = dict(quote_source=lambda _: {}, collector=lambda *_:{'events':[]},
+                             controller=lambda *_:{'new_entries_allowed':True, 'reconciliation':'PASS'})
+            self.supervisor.observe_once(self.record, **arguments)
+            self.assertEqual(json.loads(gate.read_bytes())['live_rule_revision_sha256'], '1'*64)
+            from executor.daily_probe_ctl import Blocked
+            for error in (n.ContractError('live_rule_published_file_changed'), Blocked('account_protected_file')):
+                with self.subTest(error=error):
+                    adapter.return_value.published_rule_control.side_effect = error
+                    self.supervisor.observe_once(self.record, **arguments)
+                    current = json.loads(gate.read_bytes())
+                    self.assertNotIn('live_rule_revision_sha256', current)
+                    self.assertEqual(current['live_rule_publication_error'], 'live_rule_publication_unavailable')
+                    self.assertEqual(current['reconciliation'], 'PASS')
+
+            from datetime import timedelta
+            from executor.daily_probe_ctl import stamp, utc
+
+            now = datetime.now(timezone.utc)
+            deadline = stamp(now+timedelta(minutes=1))
+            self.record['expires_at'] = stamp(now-timedelta(seconds=1))
+            loaded = self.base/'state/loaded_runtime.json'
+            loaded.write_bytes(n._json(dict(json.loads(loaded.read_bytes()),
+                live_rule_native_validation_v1=True,live_target_native_permit_v1=True)))
+            activation = dict(schema_version=1,run_id=self.record['run_id'],
+                              package_sha256=self.record['package_sha256'],source_commit='b'*40)
+            gate.with_name('live_rule_net_activation.json').write_bytes(n._json(activation))
+            adapter.return_value.project_rule_net_order.side_effect = lambda _,control,__:control
+            adapter.return_value.stage_rule_net_pricing.return_value = None
+            observed = []
+            def observe_scope(_,control,*args,**kwargs):
+                observed.append(dict(control))
+                control.update(reconciliation='PASS',new_entries_allowed=control['live_candidate_entry_eligible'])
+                return dict(day_halt=False,drawdown_halt=False)
+            adapter.return_value.update.side_effect = observe_scope
+            arguments['controller'] = lambda *_:dict(run_id=self.record['run_id'],
+                package_sha256=self.record['package_sha256'],observed_at=stamp(now),
+                valid_until=stamp(now+timedelta(seconds=4)),live_candidate_entry_eligible=False)
+            for active in (True,False):
+                publication = {'live_rule_entry_until':deadline} if active else {}
+                adapter.return_value.published_rule_control.side_effect = lambda control:dict(
+                    control,live_rule_revision_sha256='1'*64,**publication)
+                current = self.supervisor.observe_once(self.record,**arguments)['control']
+                self.assertEqual(observed[-1]['live_candidate_entry_eligible'],active)
+                self.assertEqual(current['new_entries_allowed'],active)
+                expected = 15 if active else 4
+                self.assertEqual(utc(current['valid_until']),now+timedelta(seconds=expected))
 
     def test_live_account_failure_reports_only_the_fixed_read_source_after_closing(self):
         import io
@@ -1191,7 +1285,13 @@ class Receipts(Fixture):
             path.write_bytes(b'# trusted synthetic support\n'); path.chmod(0o444)
             manifest[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'native_support')
-        namespace = dict(Path=lambda _: support, hashlib=hashlib, native_control_owner=os.getuid)
+        def sandbox_path(path):
+            if path == '/input/qf_daily_support':
+                return support
+            return self.root / Path(path).name
+
+        namespace = dict(Path=sandbox_path, hashlib=hashlib, native_control_owner=os.getuid,
+                         json=json,LIVE_NET_WORKER_OVERLAY_FILES=n.LIVE_NET_WORKER_OVERLAY_FILES)
         exec(compile(ast.Module(body=[fn], type_ignores=[]), '<real native_support>', 'exec'), namespace)
         binding = {'daily_support_sha256': manifest}
         self.assertEqual(namespace['native_support'](binding), (support, os.getuid()))

@@ -6,10 +6,12 @@ No second order client, loop, account database, signal mutation or trade tag.
 from contextlib import closing, contextmanager
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
-import hashlib,json,re,sqlite3
+import hashlib,json,os,re,sqlite3
+from math import isfinite
 from pathlib import Path
-from executor.account_native_client import WorkerPermit,need,h,read_fixed
-from executor.daily_probe_ctl import Blocked,utc,stamp
+from tempfile import TemporaryDirectory
+from executor.account_native_client import WorkerPermit,atomic_bytes,check_entry_control,need,h,read_fixed,read_fixed_bytes
+from executor.daily_probe_ctl import Blocked,encoded,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
 from executor.position_policy import is_dynamic
 
@@ -26,6 +28,740 @@ def fixed_incident_target(binding):
     package_match=binding['package_sha256']==package;run_match=binding['run_id']==run
     need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
     return package_match
+
+def closed_flow_rows(raw, native, boundary):
+    hour = 3_600_000
+    begin = boundary - 96 * hour
+    rows = [row for row in raw if isinstance(row, list) and len(row) >= 11
+            and type(row[0]) is int and begin <= row[0] < boundary]
+    if [row[0] for row in rows] != list(range(begin, boundary, hour)):
+        return None
+    if not isinstance(native, list):
+        return None
+    closes = {row[0]: row[4] for row in native if isinstance(row, list) and len(row) == 6
+              and type(row[0]) is int}
+    if len(closes) != len(native):
+        return None
+    result = []
+    for row in rows:
+        opened = row[0]
+        values = row[4], row[7], row[10]
+        if any(type(value) not in (int, float, str) for value in values):
+            return None
+        try:
+            close, quote, taker_buy = map(float, values)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (type(row[6]) is not int or row[6] != opened + hour - 1
+                or not all(map(isfinite, (close, quote, taker_buy)))
+                or close <= 0 or not 0 <= taker_buy <= quote or closes.get(opened) != close):
+            return None
+        result.append((opened, close, quote, taker_buy))
+    return tuple(result)
+
+
+def closed_panel_rows(raw, native, boundary):
+    """Prove the extra fields of the same selected native hourly candles."""
+    hour = 3_600_000
+    if not isinstance(native, list):
+        return None
+    closed = [row for row in raw if type(row) is list and row and type(row[0]) is int and row[0] < boundary]
+    selected = [row for row in native if type(row) is list and row and type(row[0]) is int and row[0] < boundary]
+    if not closed or len(closed) != len(selected) or len(closed) > 1500:
+        return None
+    timeline = range(boundary-hour*len(closed),boundary,hour)
+    result = []
+    for opened, original, candle in zip(timeline,closed,selected):
+        if (len(original) < 11 or len(candle) != 6 or original[0] != opened or candle[0] != opened
+                or type(original[6]) is not int or original[6] != opened+hour-1):
+            return None
+        try:
+            prices = tuple(float(raw_value) for raw_value in original[1:6])
+            quote, count, taker = (Decimal(str(original[index])) for index in (7,8,10))
+            if (prices != tuple(candle[1:]) or not all(isfinite(value) for value in prices)
+                    or min(prices[:4]) <= 0 or prices[2] > prices[1] or prices[4] < 0
+                    or not all(value.is_finite() and 0 <= value < 10**24 for value in (quote,count,taker))
+                    or count != count.to_integral_value() or taker > quote or (not count and quote)):
+                return None
+            # Preserve exchange decimal precision through hashing and producer replay.
+            result.append((opened,str(quote),int(count),str(taker)))
+        except (TypeError,ValueError,ArithmeticError):
+            return None
+    return tuple(result)
+
+
+class ClosedPanelWitness:
+    """Keep original feature data per hour and quarantine differing overlap."""
+
+    def __init__(self):
+        self.hour = None
+        self.rows = {}
+        self.conflicts = set()
+
+    def capture(self, pair, boundary, raw, native):
+        if self.hour != boundary:
+            self.hour = boundary
+            self.rows.clear()
+            self.conflicts.clear()
+        if pair in self.conflicts:
+            return
+        rows = closed_panel_rows(raw,native,boundary)
+        old = self.rows.get(pair)
+        if rows is None and old is None:
+            return
+        overlap = min(len(old or ()),len(rows or ()))
+        if rows is None or (overlap and old[-overlap:] != rows[-overlap:]):
+            self.rows.pop(pair,None)
+            self.conflicts.add(pair)
+        elif old is None or len(rows) > len(old):
+            self.rows[pair] = rows
+
+
+class ClosedRuleMarket:
+    """Snapshot of the original Worker's public candles at one common close."""
+
+    columns = ('date', 'open', 'high', 'low', 'close', 'volume')
+
+    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type):
+        import numpy as np
+        import pandas as pd
+
+        frames, original = {}, {}
+        for pair in pairs:
+            raw = provider.ohlcv(pair, timeframe, candle_type=candle_type)
+            frame = raw.loc[raw['date'] < boundary, list(self.columns)].reset_index(drop=True)
+            need(not frame.empty and frame['date'].iloc[-1] == boundary - interval,
+                 'live_rule_candle_missing')
+            frames[pair] = frame
+            need(pair in witnessed and witnessed[pair], 'live_rule_candle_provenance_unavailable')
+            rows = pd.DataFrame(witnessed[pair], columns=self.columns)
+            rows['date'] = pd.to_datetime(rows['date'], unit='ms', utc=True)
+            original[pair] = rows
+        first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
+        timeline = pd.date_range(first, boundary - interval, freq=interval, tz=timezone.utc)
+        pins = {}
+        self.frames = {}
+        for pair, frame in frames.items():
+            frame = frame.loc[frame['date'] >= first].reset_index(drop=True)
+            values = frame[list(self.columns[1:])].to_numpy(dtype='<f8')
+            need(pd.DatetimeIndex(frame['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                 and np.isfinite(values).all(),
+                 'live_rule_candle_grid')
+            witness = original[pair].loc[original[pair]['date'] >= first]
+            need(pd.DatetimeIndex(witness['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                 and np.array_equal(witness[list(self.columns[1:])].to_numpy(dtype='<f8'), values),
+                 'live_rule_candle_provenance_changed')
+            pins[pair] = hashlib.sha256(values.tobytes()).hexdigest()
+            self.frames[pair] = frame
+        self.sha256 = h({'timeframe': timeframe, 'first': stamp(first), 'boundary': stamp(boundary),
+                         'rows': len(timeline), 'pairs': pins})
+        self.rows = len(timeline)
+        self.timeframe = timeframe
+        self.candle_type = candle_type
+
+
+class RuleDataProvider:
+    """The SDK's analysis cache and copies of public data for one rule."""
+
+    def __init__(self, market, pairs, runmode):
+        self.market, self.pairs, self.runmode = market, tuple(pairs), runmode
+        self.analyzed = {}
+        self.panel_rows = {}
+
+    def current_whitelist(self):
+        return list(self.pairs)
+
+    def ohlcv(self, pair, timeframe=None, copy=True, candle_type=None):
+        need(pair in self.pairs and timeframe in (None, self.market.timeframe)
+             and candle_type in (None, '', self.market.candle_type), 'live_rule_public_market_scope')
+        frame = self.market.frames[pair].copy(deep=True)
+        rows = self.panel_rows.get(pair)
+        if rows:
+            import pandas as pd
+
+            fields = pd.DataFrame(rows,columns=('date','quote_volume','count','taker_quote'))
+            fields['date'] = pd.to_datetime(fields['date'],unit='ms',utc=True)
+            return frame.join(fields.set_index('date'),on='date')
+        return frame
+
+    get_pair_dataframe = ohlcv
+
+    def _set_cached_df(self, pair, timeframe, dataframe, candle_type):
+        need(pair in self.pairs and timeframe == self.market.timeframe
+             and candle_type == self.market.candle_type, 'live_rule_public_market_scope')
+        self.analyzed[pair] = dataframe
+
+    def _emit_df(self, key, dataframe, new_candle):
+        pass
+
+
+def closed_panel_snapshot(capture, pairs, boundary_ms):
+    original = capture(boundary_ms) if callable(capture) else None
+    need(original is not None and set(pairs) <= original.keys(),'live_rule_closed_panel_unavailable')
+    return {pair:original[pair] for pair in pairs}
+
+
+class LiveRuleEvaluator:
+    """Run the official strategy signal hooks over a coherent, closed public snapshot."""
+
+    receipt_limit = 4_000_000
+
+    def __init__(self, ordinary, source_check, *, process_ticks=None):
+        self.account = ordinary.account
+        self.source_check = source_check
+        self.process_ticks = process_ticks
+
+    def evaluate(self, bot, revision, pin, sources):
+        from freqtrade.enums import CandleType
+        from freqtrade.exchange import timeframe_to_prev_date, timeframe_to_seconds
+
+        account = self.account
+        binding = account.binding
+        timeframe = bot.strategy.timeframe
+        now = utc(account.clock())
+        boundary = timeframe_to_prev_date(timeframe, now)
+        interval = timedelta(seconds=timeframe_to_seconds(timeframe))
+        deadline = boundary + min(interval, timedelta(seconds=account.cfg['signal_ttl_seconds']))
+        deadline = min([deadline, *(utc(source['expires_at']) for source in sources)])
+        need(boundary <= now < deadline, 'live_rule_outside_decision_window')
+        members, exit_only = self._evaluation_sources(revision, pin, sources, now)
+        decision_path = Path(account.guard.state) / 'live_rule_decision.json'
+        needed = {pair for source in members for pair in source['pairs']}
+        need(needed <= set(binding['pairs'])
+             and all(source['timeframe'] == timeframe for source in members),
+             'live_rule_market_scope_unavailable')
+        pairs = [pair for pair in binding['pairs'] if pair in needed]
+        boundary_ms = int(boundary.timestamp() * 1000)
+        market = None
+        if pairs:
+            capture = getattr(bot, '_qf_closed_candle_snapshot', None)
+            witnessed = capture(boundary_ms) if callable(capture) else None
+            need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
+            market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
+                                      CandleType.FUTURES)
+        flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+        panel = getattr(bot, '_qf_closed_panel_snapshot', None)
+        scope = {'schema_version': 1, 'run_id': binding['run_id'],
+                 'writer_package_sha256': binding['package_sha256'],
+                 'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
+                 'valid_until': stamp(deadline), 'market_sha256': None if market is None else market.sha256}
+        existing = self._prior_decision(decision_path)
+        packages = [source['package_sha256'] for source in members]
+        writer_keys = ('run_id', 'writer_package_sha256')
+        if existing is not None and all(existing[key] == scope[key] for key in writer_keys):
+            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
+                 'live_rule_decision_regressed')
+        scope_keys = (*writer_keys, 'revision_sha256', 'boundary')
+        if existing is not None and all(existing[key] == scope[key] for key in scope_keys):
+            need([rule['package_sha256'] for rule in existing['rules']] == packages
+                 and all((rule.get('exit_only') is True
+                          and all(signal['entry'] is None for signal in rule['signals'].values()))
+                         if rule['package_sha256'] in exit_only else 'exit_only' not in rule
+                         for rule in existing['rules']), 'live_rule_decision_members_changed')
+            need(all(existing[key] == value for key, value in scope.items()),
+                 'live_rule_decision_market_changed')
+            # The preflight reads the active blobs. Recheck the additional
+            # expired sources even when their prior candle receipt is reused.
+            for _ in account.verified_rule_members(source for source in members if source['package_sha256'] in exit_only):
+                pass
+            for source, result in zip(members, existing['rules']):
+                panel_pin = result.get('closed_panel_sha256')
+                if panel_pin is not None:
+                    need(h(closed_panel_snapshot(panel,source['pairs'],boundary_ms)) == panel_pin,
+                         'live_rule_decision_panel_changed')
+                flow_pin = result['closed_flow_sha256']
+                if flow_pin is not None:
+                    current_flow = flow(boundary_ms) if callable(flow) else None
+                    need(current_flow is not None and set(source['pairs']) <= current_flow.keys()
+                         and h({pair: current_flow[pair] for pair in source['pairs']}) == flow_pin,
+                         'live_rule_decision_flow_changed')
+            self._check_current(pin, members, exit_only, boundary, deadline)
+            decision = existing
+        else:
+            results = [self._signals(source, files, market, now, boundary, interval, flow,panel=panel,
+                                     exit_only=source['package_sha256'] in exit_only)
+                       for source, files in account.verified_rule_members(members)]
+            self._check_current(pin, members, exit_only, boundary, deadline)
+            receipt = dict(scope, rules=results)
+            decision = dict(receipt, decision_sha256=h(receipt))
+            atomic_bytes(decision_path, encoded(decision).encode(), maximum=self.receipt_limit)
+        state = {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
+                 'decision_sha256': decision['decision_sha256'], 'rule_count': len(members)}
+        if self.process_ticks is not None and 'validation_weights' in revision:
+            state['native_validation'] = self._native_validation(bot, decision, revision, market)
+            pricing = self._price_net_target(bot, decision)
+            if pricing is not None:
+                state['native_target_pricing'] = pricing
+        return state
+
+    def _native_validation(self, bot, decision, revision, market):
+        from executor.position_policy import live_validation_envelope, live_validation_pairs
+
+        account = self.account
+        scope = {key: decision[key] for key in ('run_id', 'writer_package_sha256', 'revision_sha256',
+                                                'decision_sha256', 'boundary', 'valid_until', 'market_sha256')}
+        scope.update(schema_version=1, process_start_ticks=self.process_ticks(),
+                     writer_source_commit=account.cfg['source_commit'])
+        pairs = live_validation_pairs(revision, decision)
+        path = Path(account.guard.state) / 'live_rule_validation.json'
+        try:
+            original = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
+        except FileNotFoundError:
+            original = None
+        if original is not None:
+            previous = json.loads(original)
+            if all(previous.get(key) == val for key, val in scope.items()):
+                payload = {key: value for key, value in previous.items() if key != 'validation_sha256'}
+                need(encoded(previous).encode() == original and previous['validation_sha256'] == h(payload)
+                     and sorted(previous['pairs']) == pairs, 'live_rule_validation_receipt_changed')
+                return {'state': 'NATIVE_VALIDATION_RETAINED', 'validation_sha256': previous['validation_sha256']}
+        rows = {}
+        for pair in pairs:
+            try:
+                reference = market.frames[pair]['close'].iloc[-1]
+                rows[pair] = live_validation_envelope(bot.exchange, pair, reference, bot.strategy.stoploss)
+            except (AttributeError, ValueError, KeyError, TypeError, ArithmeticError):
+                rows[pair] = {'state': 'NATIVE_VALIDATION_UNAVAILABLE'}
+        body = dict(scope, pairs=rows)
+        pin = h(body)
+        latest = read_fixed(account.guard.control, account.owner, 50_000)
+        now = utc(account.clock())
+        check_entry_control(account.binding, latest, now=now)
+        need(latest.get('live_rule_revision_sha256') == decision['revision_sha256'] and now < utc(decision['valid_until']),
+             'live_rule_validation_source_changed')
+        atomic_bytes(path, encoded(dict(body, validation_sha256=pin)).encode(), maximum=self.receipt_limit)
+        return {'state': 'NATIVE_VALIDATION_RETAINED', 'validation_sha256': pin}
+
+    def _price_net_target(self, bot, decision):
+        from executor.position_policy import live_net_order_quantity
+
+        account = self.account
+        control_path = account.guard.control
+        control = read_fixed(control_path, account.owner, 50_000)
+        if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
+            return None
+        pricing_path = control_path.parent/'live_rule_pricing.json'
+        try:
+            request = read_fixed(pricing_path, account.owner, 50_000)['request']
+            if request is None:
+                return None
+            now = utc(account.clock())
+            check_entry_control(account.binding, control, now=now)
+            pricing_hash = request['pricing_sha256']
+            pair = request['pair']
+            delta, quote = request['delta'], request['quote']
+            need(control['reconciliation'] == 'PASS' and 'live_target_order' not in control
+                 and not any(control.get(k) for k in ('live_retirement','live_retirement_hold','live_retirement_error'))
+                 and all(request[key] == decision[key] for key in ('run_id','writer_package_sha256',
+                                                                  'revision_sha256','decision_sha256','boundary'))
+                 and request['revision_sha256'] == control.get('live_rule_revision_sha256')
+                 and h({key:value for key,value in request.items() if key!='pricing_sha256'}) == pricing_hash
+                 and utc(decision['boundary']) <= now < utc(request['valid_until']) <= utc(decision['valid_until'])
+                 and pair == quote['pair'] and pair in account.binding['pairs']
+                 and pair in (getattr(bot.exchange, '_markets', None) or {})
+                 and quote['order_type'] == 'limit' and utc(quote['observed_at']) <= now < utc(quote['valid_until'])
+                 and (delta['state'] in ('REDUCE','CLOSE') or control['new_entries_allowed'] is True),
+                 'live_rule_pricing_original_changed')
+            lot = live_net_order_quantity(bot.exchange, pair, delta, ordertype='limit', rate=quote['rate'],
+                                           leverage=request['leverage'], stoploss=bot.strategy.stoploss)
+            need(lot['side'] == quote['side'], 'live_rule_pricing_original_changed')
+            body = {'run_id': decision['run_id'], 'revision_sha256': decision['revision_sha256'],
+                    'decision_sha256': decision['decision_sha256'], 'pricing_sha256': pricing_hash,
+                    'process_start_ticks': self.process_ticks(), 'quantity': lot}
+            latest = read_fixed(control_path, account.owner, 50_000)
+            now = utc(account.clock())
+            check_entry_control(account.binding, latest, now=now)
+            need(latest.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                 and latest.get('live_rule_revision_sha256') == request['revision_sha256']
+                 and latest['reconciliation'] == 'PASS' and 'live_target_order' not in latest
+                 and read_fixed(pricing_path, account.owner, 50_000)['request'] == request
+                 and now < utc(request['valid_until']),
+                 'live_rule_pricing_original_changed')
+            pin = h(body)
+            atomic_bytes(Path(account.guard.state) / 'live_rule_priced_target.json',
+                         encoded(dict(body, quantity_sha256=pin)).encode(), maximum=self.receipt_limit)
+            return {'state': lot['state'], 'quantity_sha256': pin}
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
+            return {'state': 'NATIVE_TARGET_PRICING_UNAVAILABLE'}
+
+    def _evaluation_sources(self, revision, pin, active, now):
+        account = self.account
+        binding = account.binding
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        check_entry_control(binding, control, now=now)
+        need(h(revision) == pin == control.get('live_rule_revision_sha256')
+             and revision['writer_run_id'] == binding['run_id']
+             and revision['writer_package_sha256'] == binding['package_sha256']
+             and utc(revision['staged_at']) <= now, 'live_rule_decision_input_changed')
+        published = revision['rules']
+        active_now = [source for source in published if utc(source['source_at']) <= now < utc(source['expires_at'])]
+        expired = {source['package_sha256'] for source in published
+                   if utc(source['source_at']) < utc(source['expires_at']) <= now}
+        exit_only = control.get('live_rule_exit_only_packages', [])
+        need(type(exit_only) is list and all(type(package) is str for package in exit_only)
+             and exit_only == sorted(set(exit_only)) and set(exit_only) <= expired,
+             'live_rule_exit_only_scope_changed')
+        need(list(active) == active_now
+             and len({source['package_sha256'] for source in published}) == len(published),
+             'live_rule_decision_members_changed')
+        members = {source['package_sha256'] for source in active_now} | set(exit_only)
+        return [source for source in published if source['package_sha256'] in members], exit_only
+
+    def _prior_decision(self, path):
+        try:
+            raw = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
+        except FileNotFoundError:
+            return None
+        try:
+            saved = json.loads(raw)
+            need(encoded(saved).encode() == raw
+                 and h({key: value for key, value in saved.items() if key != 'decision_sha256'})
+                 == saved['decision_sha256'], 'live_rule_decision_receipt_changed')
+            return saved
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            raise Blocked('live_rule_decision_receipt_changed') from error
+
+    def _check_current(self, pin, members, exit_only, boundary, deadline):
+        account = self.account
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        now = utc(account.clock())
+        check_entry_control(account.binding, control, now=now)
+        need(control.get('live_rule_revision_sha256') == pin and boundary <= now < deadline
+             and all(utc(source['source_at']) <= now
+                     and (utc(source['expires_at']) <= now) == (source['package_sha256'] in exit_only)
+                     for source in members),
+             'live_rule_decision_input_changed')
+        need(control.get('live_rule_exit_only_packages', []) == exit_only,
+             'live_rule_exit_only_scope_changed')
+
+    def _signals(self, source, files, market, now, boundary, interval, flow, *, exit_only, panel=None):
+        from freqtrade.enums import RunMode
+        from freqtrade.resolvers import StrategyResolver
+
+        fragment = json.loads(files['config_fragment.json'])
+        pairs, timeframe = source['pairs'], source['timeframe']
+        need(fragment['pairs'] == pairs and fragment['timeframe'] == timeframe
+             and fragment['trading_mode'] == 'futures' and fragment['margin_mode'] == 'isolated',
+             'live_rule_signed_market_scope')
+        with TemporaryDirectory(prefix='.live-rule-', dir=self.account.guard.state) as directory:
+            input_root = Path(directory)
+            strategies = input_root / 'strategies'
+            strategies.mkdir()
+            (strategies / 'strategy.py').write_bytes(files['strategy.py'])
+            mode = source['params_mode']
+            if mode == 'OFFICIAL_SIDECAR':
+                (strategies / 'strategy.json').write_bytes(files['params.json'])
+            else:
+                need(mode == 'SOURCE_FROZEN_METADATA' or
+                     (mode == 'DEFAULTS' and json.loads(files['params.json']) == {}),
+                     'live_rule_parameter_mode')
+            config = {'user_data_dir': input_root, 'strategy': source['strategy_class'],
+                      'timeframe': timeframe, 'trading_mode': 'futures', 'margin_mode': 'isolated',
+                      'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
+                      'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
+            strategy = StrategyResolver.load_strategy(config)
+            need(market.rows > strategy.startup_candle_count, 'live_rule_candle_warmup')
+            provider = RuleDataProvider(market, pairs, config['runmode'])
+            strategy.dp = provider
+            selected_flow = None
+            selected_panel = None
+            flow_missing = False
+
+            def closed_market(requested):
+                nonlocal selected_flow, flow_missing
+                if requested != int(boundary.timestamp() * 1000) or not callable(flow):
+                    flow_missing = True
+                    return None
+                if selected_flow is None:
+                    snapshot = flow(requested)
+                    if snapshot is None or not set(pairs) <= snapshot.keys():
+                        flow_missing = True
+                        return None
+                    selected_flow = {pair: snapshot[pair] for pair in pairs}
+                return dict(selected_flow)
+
+            attach = getattr(strategy, 'bind_closed_market', None)
+            if callable(attach):
+                attach(closed_market)
+            attach_panel = getattr(strategy,'bind_closed_panel',None)
+            if callable(attach_panel):
+                boundary_ms = int(boundary.timestamp()*1000)
+                selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                provider.panel_rows = selected_panel
+
+                def panel_fields(requested):
+                    need(requested == boundary_ms,'live_rule_closed_panel_boundary')
+                    return dict(selected_panel)
+
+                attach_panel(panel_fields)
+            strategy.ft_bot_start()
+            self.source_check(source, strategy, input_root=input_root)
+            strategy.bot_loop_start(current_time=now)
+            strategy.analyze(list(pairs))
+            need(not flow_missing, 'live_rule_closed_flow_unavailable')
+            signals = {}
+            for pair in pairs:
+                frame = provider.analyzed.get(pair)
+                need(frame is not None, 'live_rule_analysis_missing')
+                latest, opened = strategy.get_latest_candle(pair, timeframe, frame)
+                need(latest is not None and opened == boundary - interval, 'live_rule_analysis_stale')
+                if selected_flow is not None:
+                    need(bool(latest.get('flow_complete', False)), 'live_rule_closed_flow_incomplete')
+                direction = None
+                if not exit_only:
+                    direction, _ = strategy.get_entry_signal(pair, timeframe, frame)
+                _, exit_long, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=False)
+                _, exit_short, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=True)
+                signals[pair] = {'entry': None if direction is None else direction.value,
+                                 'exit_long': bool(exit_long), 'exit_short': bool(exit_short)}
+        result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
+                  'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                  'closed_flow_sha256': None if selected_flow is None else h(selected_flow),
+                  'signals': signals}
+        if selected_panel is not None:
+            result['closed_panel_sha256'] = h(selected_panel)
+        if exit_only:
+            result['exit_only'] = True
+        return result
+
+
+def execute_target_order(bot, plan, trade=None):
+    """Dispatch once through the native hooks with the caller's order authority.
+
+    The protected Worker and Wire validate the actual exchange request after
+    strategy, wallet and venue constraints have run. A native refusal or an
+    uncertain result is returned to the caller for its normal reconciliation.
+    """
+    from freqtrade.enums import ExitCheckTuple, ExitType, TradingMode
+    from executor.position_policy import decimal
+
+    action = plan['action']
+    if action not in ('OPEN', 'ADD', 'REDUCE', 'CLOSE') or bot.trading_mode != TradingMode.FUTURES:
+        raise ValueError('live_target_native_action_or_market')
+    pair, side, ordertype = plan['pair'], plan['side'], plan['order_type']
+    reducing = action in ('REDUCE', 'CLOSE')
+    if (side not in ('buy', 'sell') or ordertype not in ('limit', 'market')
+            or plan['reduce_only'] is not reducing):
+        raise ValueError('live_target_native_order_shape')
+
+    quantity, rate, leverage = (decimal(plan[key]) for key in ('amount', 'rate', 'leverage'))
+    native_quantity, native_rate, native_leverage = map(float, (quantity, rate, leverage))
+    if (quantity <= 0 or rate <= 0 or leverage < 1
+            or decimal(native_quantity) != quantity or decimal(native_rate) != rate
+            or decimal(native_leverage) != leverage):
+        raise ValueError('live_target_native_amount_price_or_leverage')
+
+    trade_id = plan['trade_id']
+    selected_position = decimal(plan['position_quantity']) if 'position_quantity' in plan else None
+    if action == 'OPEN':
+        if trade is not None or trade_id is not None or selected_position not in (None, 0):
+            raise ValueError('live_target_native_unexpected_trade')
+    else:
+        if (trade is None or type(trade_id) is not int or trade_id <= 0
+                or trade.id != trade_id or trade.pair != pair or not trade.is_open
+                or decimal(trade.leverage) != leverage):
+            raise ValueError('live_target_native_trade_changed')
+        if side != (trade.exit_side if reducing else trade.entry_side):
+            raise ValueError('live_target_native_trade_side_changed')
+        if trade.has_open_orders:
+            return False
+        held = decimal(trade.amount)
+        signed_held = -held if trade.entry_side == 'sell' else held
+        if (selected_position not in (None, signed_held) or held <= 0
+                or (action == 'CLOSE' and quantity != held) or (action == 'REDUCE' and quantity >= held)):
+            raise ValueError('live_target_native_held_quantity_changed')
+
+    if not reducing:
+        return bot.execute_entry(
+            pair, float(quantity * rate / leverage), price=native_rate,
+            is_short=side == 'sell', ordertype=ordertype, enter_tag=plan.get('enter_tag'),
+            trade=trade, mode='initial' if action == 'OPEN' else 'pos_adjust', leverage_=native_leverage,
+        )
+
+    exit_type = ExitType.PARTIAL_EXIT if action == 'REDUCE' else ExitType.EXIT_SIGNAL
+    return bot.execute_trade_exit(
+        trade, native_rate, ExitCheckTuple(exit_type=exit_type), ordertype=ordertype,
+        sub_trade_amt=native_quantity if action == 'REDUCE' else None, skip_custom_exit_price=True,
+    )
+
+
+def verify_target_limit(bot, plan, position_plan=None):
+    from executor.position_policy import live_net_order_quantity
+
+    position = Decimal(plan['position_quantity'])
+    target = Decimal(plan['target_quantity'])
+    lot = live_net_order_quantity(bot.exchange, plan['pair'], {
+        'state': plan['action'], 'order_ids': [], 'position_quantity': plan['position_quantity'],
+        'effective_target_quantity': plan['target_quantity'], 'residual_quantity': str(target-position),
+        'in_flight_quantity': plan['in_flight_quantity'],
+    }, ordertype='limit', rate=plan['rate'], leverage=plan['leverage'], stoploss=bot.strategy.stoploss)
+    if lot['state'] != 'READY' or Decimal(lot['amount']) != Decimal(plan['amount']):
+        raise ValueError('live_target_limit_native_lot_changed')
+    if plan['action'] == 'OPEN' and position_plan and 'maintenance_upper' in position_plan:
+        from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
+
+        short = plan['side']=='sell'
+        stoploss = float(bot.strategy.stoploss)
+        rate = float(plan['rate'])
+        raw_stop = rate*(1-stoploss if short else 1+stoploss)
+        rounding = ROUND_DOWN if short else ROUND_UP
+        stop = bot.exchange.price_to_precision(plan['pair'],raw_stop,rounding_mode=rounding)
+        if (Decimal(str(stoploss)) != Decimal(position_plan['stoploss'])
+                or Decimal(str(stop)) != Decimal(position_plan['stop_price'])
+                or bot.config.get('liquidation_buffer') != 0):
+            raise ValueError('live_target_native_open_protection_changed')
+
+
+def reduce_published_target(bot, guard, ordinary, rule_inputs):
+    """Apply an exact Root reduction through the original exit and Wire hooks."""
+    from freqtrade.persistence import Trade
+    from executor.live_orders_v1 import target_trade_identity
+
+    approved = (rule_inputs or {}).get('decision') or {}
+    if approved.get('state') != 'SIGNALS_EVALUATED':
+        return None
+    with bot._exit_lock:
+        try:
+            ordinary.lease.verify()
+            control = read_fixed(guard.control, ordinary.account.owner, 50_000)
+            plan = control.get('live_target_order') or {}
+            if plan.get('action') not in ('REDUCE', 'CLOSE'):
+                return None
+            now = datetime.now(timezone.utc)
+            check_entry_control(bot._qf_binding, control, now=now)
+            if (control['reconciliation'] != 'PASS'
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
+                    or plan['revision_sha256'] != control.get('live_rule_revision_sha256')
+                    or plan['revision_sha256'] != rule_inputs['revision_sha256']
+                    or plan['decision_sha256'] != approved['decision_sha256']
+                    or plan['signal_at'] != approved['boundary']
+                    or not utc(plan['signal_at']) <= now < utc(plan['valid_until'])
+                    or plan['reduce_only'] is not True or Decimal(plan['in_flight_quantity']) != 0
+                    or type(plan['trade_id']) is not int):
+                return {'state': 'TARGET_REDUCTION_NOT_CURRENT'}
+            trade = Trade.session.get(Trade, plan['trade_id'])
+            if (trade is None or trade.pair != plan['pair'] or not bot._qf_live_wire.owns_target_trade(trade)
+                    or target_trade_identity(trade) != plan['target_trade']):
+                return {'state': 'TARGET_REDUCTION_TRADE_UNAVAILABLE'}
+            # The SDK cancels exchange stops before it submits an exit. Leave
+            # independently live protection to the original management path.
+            if any(order.ft_is_open for order in trade.orders):
+                return {'state': 'TARGET_REDUCTION_WAIT_ORIGINAL_ORDER'}
+            with bot._qf_live_wire.tx() as connection:
+                if bot._qf_live_wire.row(connection, plan['client_order_id']) is not None:
+                    return {'state': 'TARGET_REDUCTION_ORIGINAL_WIRE_EXISTS'}
+            context = {'kind': 'EXIT', 'trade': trade, 'trade_id': trade.id, 'pair': trade.pair,
+                       'exchange': bot.exchange, 'signal_at': plan['signal_at'], 'live_target_order': plan}
+            token = guard.context.set(context)
+            try:
+                accepted = execute_target_order(bot, plan, trade)
+                return {'state': 'TARGET_REDUCTION_NATIVE_RETURNED', 'accepted': accepted is True,
+                        'client_order_id': plan['client_order_id']}
+            finally:
+                guard.context.reset(token)
+        except Exception as error:
+            return {'state': 'TARGET_REDUCTION_AWAIT_ORIGINAL_RECONCILIATION', 'reason': type(error).__name__}
+
+
+def target_add_trade(guard, plan):
+    from executor.live_orders_v1 import target_trade_identity
+
+    context = guard.context.get() or {}
+    trade = context.get('trade')
+    if plan is None or plan.get('action') != 'ADD' or trade is None:
+        return None
+    identity = target_trade_identity(trade)
+    held = -Decimal(str(trade.amount)) if trade.is_short else Decimal(str(trade.amount))
+    if identity == plan['target_trade'] and held == Decimal(plan['position_quantity']):
+        return dict(identity, position_quantity=str(held))
+    return None
+
+
+def _native_target_open_allowed(bot, plan):
+    from freqtrade.enums import SignalDirection
+    from freqtrade.persistence import PairLocks
+
+    pair = plan['pair']
+    side = SignalDirection.SHORT if plan['side'] == 'sell' else SignalDirection.LONG
+    if (pair not in bot.active_pair_whitelist or not bot.get_free_open_trades()
+            or bot.strategy.is_pair_locked(pair, side=side)
+            or PairLocks.is_pair_locked(pair, now=utc(plan['signal_at']), side=side)):
+        return False
+    depth = bot.config.get('entry_pricing', {}).get('check_depth_of_market', {})
+    return (not depth.get('enabled') or depth.get('bids_to_ask_delta', 0) <= 0
+            or bot._check_depth_of_market(pair, depth, side=side))
+
+
+def enter_published_target(bot, guard, ordinary, rule_inputs):
+    """Use the original request and SDK for one explicitly offered net entry."""
+    from freqtrade.persistence import Trade
+    from executor.live_orders_v1 import target_trade_identity
+
+    approved = (rule_inputs or {}).get('decision') or {}
+    if approved.get('state') != 'SIGNALS_EVALUATED':
+        return None
+    with bot._exit_lock:
+        try:
+            ordinary.lease.verify()
+            control = read_fixed(guard.control, ordinary.account.owner, 50_000)
+            plan = control.get('live_target_order') or {}
+            if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or plan.get('action') not in ('OPEN', 'ADD'):
+                return None
+            now = datetime.now(timezone.utc)
+            check_entry_control(bot._qf_binding, control, now=now)
+            if (control['reconciliation'] != 'PASS' or not control['new_entries_allowed']
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
+                    or plan['revision_sha256'] != control.get('live_rule_revision_sha256')
+                    or plan['revision_sha256'] != rule_inputs['revision_sha256']
+                    or plan['decision_sha256'] != approved['decision_sha256']
+                    or plan['signal_at'] != approved['boundary']
+                    or not utc(plan['signal_at']) <= now < utc(plan['valid_until'])):
+                return {'state': 'TARGET_ENTRY_NOT_CURRENT'}
+            local = [trade for trade in Trade.get_open_trades() if trade.pair == plan['pair']]
+            trade = None
+            if plan['action'] == 'ADD':
+                if (len(local) != 1 or target_trade_identity(local[0]) != plan['target_trade']
+                        or local[0].has_open_orders or not bot._qf_live_wire.owns_target_trade(local[0])):
+                    return {'state': 'TARGET_ENTRY_ORIGINAL_TRADE_UNAVAILABLE'}
+                trade = local[0]
+            elif local:
+                return {'state': 'TARGET_ENTRY_ORIGINAL_TRADE_UNAVAILABLE'}
+            elif not _native_target_open_allowed(bot, plan):
+                return {'state': 'TARGET_ENTRY_NATIVE_PROTECTION'}
+            entry = control['live_target_entry']
+            position_plan = entry['position_plan']
+            if position_plan['live_target_order'] != plan:
+                return {'state': 'TARGET_ENTRY_POSITION_PLAN_CHANGED'}
+            order_plan = entry['order_plan']
+            client = plan['client_order_id']
+            with bot._qf_live_wire.tx() as connection:
+                if bot._qf_live_wire.row(connection, client) is not None:
+                    return {'state': 'TARGET_ENTRY_ORIGINAL_WIRE_EXISTS'}
+            direction = 'long' if plan['side'] == 'buy' else 'short'
+            armed, reason, stored_client = ordinary.begin_entry(plan['pair'], plan['signal_at'], direction,
+                notional=order_plan['notional'], fee_rate=order_plan['fee_rate'], order_plan=order_plan,
+                position_plan=position_plan, commission_quote=entry.get('commission_quote'))
+            if not armed:
+                return {'state': 'TARGET_ENTRY_WAIT_ORIGINAL_PERMIT', 'reason': reason, 'client_order_id': client}
+            need(stored_client == client, 'live_target_original_client_changed')
+            context = {'kind': 'ENTRY', 'pair': plan['pair'], 'signal_at': plan['signal_at'],
+                       'trade': trade, 'client_id': client, 'order_plan': order_plan,
+                       'position_plan': position_plan, 'live_target_order': plan}
+            token = guard.context.set(context)
+            try:
+                accepted = execute_target_order(bot, plan, trade)
+                return {'state': 'TARGET_ENTRY_NATIVE_RETURNED', 'accepted': accepted is True,
+                        'client_order_id': client}
+            finally:
+                try:
+                    ordinary.finish_entry(client)
+                finally:
+                    guard.context.reset(token)
+        except Exception as error:
+            return {'state': 'TARGET_ENTRY_AWAIT_ORIGINAL_RECONCILIATION', 'reason': type(error).__name__}
+
 
 class OrdinaryAccount:
     def __init__(self,binding,guard,worker_lock,*,control_owner=0,clock=None):
@@ -59,6 +795,11 @@ class OrdinaryAccount:
     def entry_identity(self,pair,signal_at,direction):
         key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()).hexdigest()
         return key,'qf-'+key[:28]
+    def net_only(self):
+        try:
+            return read_fixed(self.guard.control,self.account.owner,50_000).get('live_rule_execution')=='SIGNED_NET_TARGET_V1'
+        except (OSError,ValueError):
+            return True
     def frozen_request(self,pair,signal_at,direction):
         self.lease.verify();self.expire_precreate()
         _,client=self.entry_identity(pair,signal_at,direction)
@@ -69,11 +810,15 @@ class OrdinaryAccount:
         if direction not in ('long','short') or (direction=='short'
                 and self.binding['mode']!='LIVE' and not is_dynamic(self.binding)):
             return False,'ordinary_direction_not_authorized',None
-        allowed,reason=self.guard.allow()
+        target=position_plan.get('live_target_order') if isinstance(position_plan,dict) else None
+        allowed,reason=self.guard.allow(target=target) if target is not None else self.guard.allow()
         if not allowed:return False,reason,None
         try:entry_source=self._incident_request_filter(pair,signal_at)
         except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
-        key,client=self.entry_identity(pair,signal_at,direction)
+        if target is not None:
+            client=target['client_order_id']
+            key=h(['LIVE_NET_TARGET',self.binding['run_id'],client,signal_at,pair,direction])
+        else:key,client=self.entry_identity(pair,signal_at,direction)
         with self.tx() as c:
             row=self.account.row(c,client)
             if row and row['phase']!='REQUESTED':return False,'original_signal_already_attempted_or_closed',client
@@ -141,7 +886,9 @@ class OrdinaryAccount:
         self.lease.verify()
         signal=self.guard.context.get()
         need(signal and signal.get('kind')=='ENTRY' and signal.get('client_id'),'ordinary_original_entry_context_required')
-        self.account.before_create(signal['client_id'],kwargs)
+        target=signal.get('live_target_order')
+        if target is None:self.account.before_create(signal['client_id'],kwargs)
+        else:self.account.before_create(signal['client_id'],kwargs,target_trade=target_add_trade(self.guard,target))
         return signal['client_id']
     def returned(self,client,result):self.account.returned(client,result)
     def unknown(self,client):self.account.unknown(client)

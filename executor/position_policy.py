@@ -4,7 +4,7 @@ No order client or scheduler. The protected prepare profile selects this policy;
 signed strategy bytes select signals, parameters and pairs. Old run facts keep
 their original policy. A new policy requires the existing explicit migration.
 """
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, localcontext
 import hashlib
 import json
 import math
@@ -12,6 +12,7 @@ import re
 import time
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
@@ -145,8 +146,21 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     return result
 
 
-def minimum_entry_quantity(filters, ordertype, price, engine_floor):
-    """Use both Binance lot grids for market entries and the engine's own floor."""
+class _OrderQuantityLimits(NamedTuple):
+    step: Decimal
+    minimum_quantity: Decimal
+    maximum_quantity: Decimal
+    minimum_notional: Decimal
+    maximum_notional: Decimal
+
+
+def _common_step(steps):
+    steps = [step.normalize() for step in steps]
+    scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
+    return Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
+
+
+def _order_quantity_limits(filters, ordertype):
     if ordertype not in ('market', 'limit') or type(filters) is not list:
         raise ValueError('dynamic_minimum_entry_filters')
     lots = {'LOT_SIZE', 'MARKET_LOT_SIZE'} if ordertype == 'market' else {'LOT_SIZE'}
@@ -160,23 +174,20 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
             rows[kind] = row
     if not lots <= rows.keys() or not {'MIN_NOTIONAL', 'NOTIONAL'} & rows.keys():
         raise ValueError('dynamic_minimum_entry_filters')
-    price, floor = decimal(price), decimal(engine_floor)
-    if price <= 0 or floor <= 0:
-        raise ValueError('dynamic_minimum_entry_reference')
-    steps, ceilings = [], []
+    steps, minimums, maximums = [], [], []
     for kind in lots:
         row = rows[kind]
         low, high, step = map(decimal, (row['minQty'], row['maxQty'], row['stepSize']))
         if not 0 <= low <= high or step < 0 or (step and low % step):
             raise ValueError('dynamic_minimum_entry_lot_grid')
-        floor = max(floor, low)
-        ceilings.append(high)
+        minimums.append(low)
+        maximums.append(high)
         if step:
-            steps.append(step.normalize())
+            steps.append(step)
     if not steps:
         raise ValueError('dynamic_minimum_entry_lot_grid')
-    scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
-    tick = Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
+    minimum_notional = Decimal(0)
+    maximum_notional = Decimal('Infinity')
     for kind in ('MIN_NOTIONAL', 'NOTIONAL'):
         if kind not in rows:
             continue
@@ -184,11 +195,22 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
         minimum = decimal(row.get('notional', row.get('minNotional')))
         if minimum < 0:
             raise ValueError('dynamic_minimum_entry_notional_filter')
-        floor = max(floor, minimum / price)
+        minimum_notional = max(minimum_notional, minimum)
         if 'maxNotional' in row:
-            ceilings.append(decimal(row['maxNotional']) / price)
-    amount = (floor / tick).to_integral_value(rounding=ROUND_CEILING) * tick
-    if amount > min(ceilings):
+            maximum_notional = min(maximum_notional, decimal(row['maxNotional']))
+    return _OrderQuantityLimits(_common_step(steps), max(minimums), min(maximums),
+                                minimum_notional, maximum_notional)
+
+
+def minimum_entry_quantity(filters, ordertype, price, engine_floor):
+    """Use both Binance lot grids for market entries and the engine's own floor."""
+    limits = _order_quantity_limits(filters, ordertype)
+    price, floor = decimal(price), decimal(engine_floor)
+    if price <= 0 or floor <= 0:
+        raise ValueError('dynamic_minimum_entry_reference')
+    floor = max(floor, limits.minimum_quantity, limits.minimum_notional / price)
+    amount = (floor / limits.step).to_integral_value(rounding=ROUND_CEILING) * limits.step
+    if amount > min(limits.maximum_quantity, limits.maximum_notional / price):
         raise ValueError('dynamic_minimum_entry_filter_ceiling')
     return amount
 
@@ -223,6 +245,349 @@ def check_minimum_at_submit(bot, policy, order):
                                     decimal(minimum) * leverage / rate)
     if amount != decimal(order['amount']):
         raise ValueError('dynamic_minimum_entry_quantity_changed')
+
+
+def _live_net_grid(exchange, pair, ordertype, rate):
+    from ccxt import TICK_SIZE
+
+    market = exchange.markets[pair]
+    if (exchange.id != 'binance' or market.get('active') is not True or market.get('linear') is not True
+            or market.get('swap') is not True or market.get('settle') != 'USDT'
+            or exchange.get_contract_size(pair) != 1 or exchange.precisionMode != TICK_SIZE):
+        raise ValueError('live_net_quantity_market')
+    if ordertype == 'limit' and decimal(exchange.price_to_precision(pair, float(rate))) != rate:
+        raise ValueError('live_net_quantity_limit_price_precision')
+    limits = _order_quantity_limits(market['info']['filters'], ordertype)
+    native_tick = decimal(exchange.get_precision_amount(pair))
+    if native_tick <= 0:
+        raise ValueError('live_net_quantity_native_tick')
+    return limits, _common_step([limits.step, native_tick])
+
+
+def _live_net_minimum(step, minimum_quantity, minimum_notional, reference, rate, leverage, minimum_stake):
+    # The SDK reports floating margin after dividing by leverage. Test the
+    # lower tick in those same units before rounding up.
+    native_amount = (minimum_stake * leverage / rate // step) * step
+    if float(native_amount * rate / leverage) < float(minimum_stake):
+        native_amount += step
+    floor = max(minimum_quantity, minimum_notional / reference, native_amount)
+    return max(step, (floor / step).to_integral_value(rounding=ROUND_CEILING) * step)
+
+
+def live_validation_pairs(revision, decision):
+    """Only authorized, actually signaled pairs need a new validation basis."""
+    shares = revision['validation_weights']['shares']
+    return sorted({pair for rule in decision['rules'] for pair, signal in rule['signals'].items()
+                   if signal['entry'] is not None and rule['package_sha256'] in shares.get(pair, {})})
+
+
+def live_validation_envelope(exchange, pair, reference, stoploss):
+    """Read the loaded SDK at the original close without issuing a quote or order."""
+    rate, stoploss = decimal(reference), decimal(stoploss)
+    if rate <= 0 or not -1 < stoploss < 0 or pair not in (getattr(exchange, '_markets', None) or {}):
+        raise ValueError('live_net_validation_cached_market')
+    limits, step = _live_net_grid(exchange, pair, 'limit', rate)
+    minimum = exchange.get_min_pair_stake_amount(pair, float(rate), float(stoploss), 1.0)
+    stake = decimal(minimum) if minimum is not None else Decimal(0)
+    if stake <= 0:
+        raise ValueError('live_net_quantity_native_minimum')
+    amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional, rate, rate, Decimal(1), stake)
+    if (amount > limits.maximum_quantity or amount * rate > limits.maximum_notional
+            or decimal(exchange.amount_to_contract_precision(pair, float(amount))) != amount):
+        raise ValueError('live_net_validation_amount')
+    return {'state': 'READY', 'reference_price': str(rate), 'native_minimum_stake': str(stake),
+            'step': str(step), 'venue_minimum_quantity': str(limits.minimum_quantity),
+            'venue_minimum_notional': str(limits.minimum_notional), 'amount': str(amount), 'stoploss': str(stoploss)}
+
+
+def replay_live_validation_envelope(row):
+    """Recompute the amount from the canonical SDK witness on Root, without an SDK."""
+    fields = ('reference_price', 'native_minimum_stake', 'step', 'venue_minimum_quantity',
+              'venue_minimum_notional', 'amount', 'stoploss')
+    if type(row) is not dict or set(row) != {'state', *fields} or row['state'] != 'READY':
+        raise ValueError('live_net_validation_row')
+    if any(type(row[key]) is not str or len(row[key]) > 48 for key in fields):
+        raise ValueError('live_net_validation_row')
+    rate, stake, step, quantity, notional, amount, stop = (decimal(row[key]) for key in fields)
+    if (min(rate, stake, step, quantity, amount) <= 0 or notional < 0 or not -1 < stop < 0
+            or _live_net_minimum(step, quantity, notional, rate, rate, Decimal(1), stake) != amount):
+        raise ValueError('live_net_validation_row')
+    return row['amount']
+
+
+def _live_net_quantity_status(action, held, amount, minimum, maximum, ceiling, rate, leverage, reference, stake):
+    increasing = action in ('OPEN','ADD')
+    if action == 'CLOSE' and amount != held:
+        return 'FULL_CLOSE_QUANTITY_NOT_REPRESENTABLE'
+    if amount < minimum or (increasing and float(amount*rate/leverage) < float(stake)):
+        return 'BELOW_MINIMUM'
+    if amount > maximum or amount*reference > ceiling:
+        return 'ABOVE_MAXIMUM'
+    if action == 'REDUCE':
+        remaining = (float(held)-float(amount))*float(rate)
+        if remaining and remaining < float(stake):
+            return 'NATIVE_REMAINING_BELOW_MINIMUM'
+    return 'READY'
+
+
+def replay_live_limit_lot(lot, delta, quote, leverage):
+    """Recompute the Worker quantity and disposition against the original LIMIT grid."""
+    action = delta['state']
+    leverage, rate = decimal(leverage), decimal(quote['rate'])
+    held, residual = map(decimal,(delta['position_quantity'],delta['residual_quantity']))
+    venue = quote['market']
+    step = decimal(lot['lot_step'])
+    venue_step = decimal(venue['amount_step'])
+    minimum_qty = decimal(venue['minimum_quantity'])
+    minimum_notional = decimal(venue['minimum_notional'])
+    maximum = decimal(venue['maximum_quantity'])
+    ceiling = Decimal('Infinity') if venue['maximum_notional'] is None else decimal(venue['maximum_notional'])
+    reducing = action in ('CLOSE','REDUCE')
+    stake = None if lot['native_minimum_stake'] is None else decimal(lot['native_minimum_stake'])
+    if (action not in ('OPEN','ADD','REDUCE','CLOSE') or min(rate, step, venue_step, minimum_qty) <= 0
+            or leverage < 1 or step % venue_step or minimum_notional < 0
+            or (stake is not None if action=='CLOSE' else stake is None or stake <= 0)
+            or lot['pair'] != quote['pair'] or lot['reduce_only'] is not reducing or lot['order_type'] != 'limit'
+            or lot['side'] != quote['side'] or quote['side'] != ('buy' if residual > 0 else 'sell')
+            or not residual or decimal(lot['limit_price']) != rate or decimal(lot['notional_reference_price']) != rate):
+        raise ValueError('live_net_pricing_quantity_changed')
+    requested = abs(residual)
+    rounded = (requested//step)*step
+    minimum = max(step, (minimum_qty/step).to_integral_value(rounding=ROUND_CEILING)*step)
+    if not reducing:
+        minimum = _live_net_minimum(step, minimum_qty, minimum_notional, rate, rate, leverage, stake)
+    state = _live_net_quantity_status(action, abs(held), rounded, minimum, maximum, ceiling, rate, leverage, rate, stake)
+    if (decimal(lot['requested_amount']) != requested or decimal(lot['rounded_amount']) != rounded
+            or decimal(lot['minimum_amount']) != minimum or lot['state'] != state
+            or (state=='READY' and (decimal(lot['amount']) != rounded or decimal(lot['notional']) != rounded*rate))
+            or (state!='READY' and ('amount' in lot or 'notional' in lot))
+            or (state=='NATIVE_REMAINING_BELOW_MINIMUM' and decimal(lot['remaining_quantity']) != abs(held)-rounded)):
+        raise ValueError('live_net_pricing_quantity_changed')
+    return state
+
+
+def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
+    """Size one reconciled net delta using cached Binance books and native precision.
+
+    The caller supplies the current executable rate and freshly witnessed market
+    mark. A quote or quantity in this receipt carries no submission authority.
+    """
+    state = delta['state']
+    if state not in ('OPEN', 'ADD', 'REDUCE', 'CLOSE'):
+        return {'state': state}
+    if delta['order_ids'] or decimal(delta['in_flight_quantity']) != 0:
+        raise ValueError('live_net_quantity_working_order')
+    residual, position, target = (decimal(delta[key]) for key in (
+        'residual_quantity', 'position_quantity', 'effective_target_quantity'))
+    increasing = state in ('OPEN', 'ADD')
+    if (not residual or target - position != residual or position * target < 0
+            or increasing != (position * residual >= 0)
+            or (state == 'OPEN') != (position == 0) or (state == 'CLOSE') != (target == 0)):
+        raise ValueError('live_net_quantity_direction')
+
+    rate, leverage = decimal(rate), decimal(leverage)
+    if rate <= 0 or leverage < 1:
+        raise ValueError('live_net_quantity_price_or_leverage')
+    limits, step = _live_net_grid(exchange, pair, ordertype, rate)
+    requested = residual.copy_abs()
+    held = position.copy_abs()
+    candidate = (requested // step) * step
+    amount = decimal(exchange.amount_to_contract_precision(pair, float(candidate)))
+    if amount != candidate or amount > requested:
+        raise ValueError('live_net_quantity_native_precision_changed')
+
+    reference = rate
+    if ordertype == 'market' and (increasing or limits.maximum_notional.is_finite()):
+        if market_mark is None:
+            raise ValueError('live_net_quantity_market_mark')
+        reference = decimal(market_mark)
+        if reference <= 0:
+            raise ValueError('live_net_quantity_market_mark')
+    minimum_stake = None
+    minimum_amount = max(step, (limits.minimum_quantity / step).to_integral_value(rounding=ROUND_CEILING) * step)
+    if state != 'CLOSE':
+        native_stop = 0.0 if state == 'ADD' else float(stoploss)
+        minimum = exchange.get_min_pair_stake_amount(pair, float(rate), native_stop, float(leverage))
+        if minimum is None:
+            raise ValueError('live_net_quantity_native_minimum')
+        minimum_stake = decimal(minimum)
+        if increasing:
+            minimum_amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional,
+                                               reference, rate, leverage, minimum_stake)
+
+    def fixed(value):
+        return format(value.normalize(), 'f') if value else '0'
+
+    evidence = {'pair': pair, 'side': 'buy' if residual > 0 else 'sell',
+                'reduce_only': not increasing, 'order_type': ordertype,
+                'limit_price': fixed(rate) if ordertype == 'limit' else None,
+                'requested_amount': fixed(requested), 'rounded_amount': fixed(amount),
+                'lot_step': fixed(step), 'minimum_amount': fixed(minimum_amount),
+                'notional_reference_price': fixed(reference),
+                'native_minimum_stake': None if minimum_stake is None else fixed(minimum_stake)}
+    disposition = _live_net_quantity_status(state, held, amount, minimum_amount, limits.maximum_quantity,
+                                            limits.maximum_notional, rate, leverage, reference, minimum_stake)
+    if disposition == 'NATIVE_REMAINING_BELOW_MINIMUM':
+        evidence['remaining_quantity'] = fixed(held-amount)
+    if disposition != 'READY':
+        return dict(evidence,state=disposition)
+    return dict(evidence, state='READY', amount=fixed(amount), notional=fixed(amount * rate))
+
+
+def _live_target_bracket_tiers(bracket, number):
+    rows = bracket.get('brackets')
+    if (number(bracket.get('notionalCoef', 1)) != 1 or type(rows) is not list
+            or not 1 <= len(rows) <= 100):
+        raise ValueError('live_target_add_risk_brackets')
+    tiers = []
+    for row in rows:
+        if type(row) is not dict or type(row.get('bracket')) is not int or row['bracket'] != len(tiers) + 1:
+            raise ValueError('live_target_add_risk_brackets')
+        floor, cap, ratio, deduction, leverage = (number(row.get(key)) for key in (
+            'notionalFloor', 'notionalCap', 'maintMarginRatio', 'cum', 'initialLeverage'))
+        if (floor != (tiers[-1][1] if tiers else 0) or cap <= floor or not 0 < ratio < 1
+                or deduction < 0 or leverage < 1 or leverage % 1):
+            raise ValueError('live_target_add_risk_brackets')
+        tiers.append((floor, cap, ratio, leverage))
+    return tiers
+
+
+def live_target_open_risk(order, *, bracket, stoploss, price_tick, fee_rate):
+    """Conservative isolated one-times liquidation bound for the first net open."""
+    side = order['side']
+    if (order['action'] != 'OPEN' or order['order_type'] != 'limit' or order['reduce_only'] is not False
+            or side not in ('buy','sell') or decimal(order['leverage']) != 1
+            or bracket['symbol'] != order['pair'].split('/')[0]+'USDT'):
+        raise ValueError('live_net_open_risk_scope')
+    rate, amount, stoploss, tick, fee = map(decimal,(order['limit_price'],order['amount'],stoploss,price_tick,fee_rate))
+    if min(rate, amount, tick) <= 0 or rate % tick or not -1 < stoploss < 0 or not 0 <= fee < 1:
+        raise ValueError('live_net_open_risk_input')
+    tiers = _live_target_bracket_tiers(bracket,decimal)
+    maintenance = max(tier[2] for tier in tiers)
+    short = side=='sell'
+    rounding = ROUND_FLOOR if short else ROUND_CEILING
+    with localcontext() as context:
+        context.prec = 80
+        stop = (rate*(1-stoploss if short else 1+stoploss)/tick).to_integral_value(rounding=rounding)*tick
+        equilibrium = rate*((2-fee)/(1+maintenance) if short else fee/(1-maintenance))
+        liquidation = (equilibrium/tick).to_integral_value(rounding=rounding)*tick
+        # Require room through the stop, dropping the maintenance deduction
+        # and using the greatest maintenance rate of the signed tiers.
+        if (max(stop,rate)*amount >= tiers[-1][1]
+                or not liquidation_outside_stop(price=rate,stop=stop,liquidation=liquidation,
+                                                side='short' if short else 'long')):
+            raise ValueError('live_net_open_risk_stop_headroom')
+    return {'stop_price':str(stop),'liquidation_price':str(liquidation),
+            'stoploss':str(stoploss),'price_tick':str(tick),'maintenance_upper':str(maintenance)}
+
+
+def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_rate,
+                         liquidation_buffer, maximum_notional):
+    """Bound the original stop after a same-position isolated Binance LIMIT add.
+
+    The caller provides the independently read position, symbol configuration
+    and brackets. The test takes no credit for new collateral and uses the
+    greatest maintenance ratio across all tiers, with no maintenance deduction.
+    """
+    def number(value):
+        # Bound signed decimal fields before exact scaled-surplus arithmetic.
+        try:
+            result = decimal(value)
+        except (ValueError, ArithmeticError) as error:
+            raise ValueError('live_target_add_risk_decimal') from error
+        if not -24 <= result.adjusted() <= 24 or result.as_tuple().exponent < -24:
+            raise ValueError('live_target_add_risk_decimal')
+        return result
+
+    if not all(type(value) is dict for value in (order, position, bracket)):
+        raise ValueError('live_target_add_risk_source')
+    pair = order.get('pair')
+    if (order.get('action') != 'ADD' or order.get('order_type') != 'limit'
+            or order.get('reduce_only') is not False or order.get('side') not in ('buy', 'sell')
+            or type(pair) is not str or re.fullmatch(r'[A-Z0-9]{1,32}/USDT:USDT', pair) is None):
+        raise ValueError('live_target_add_risk_order')
+    symbol = pair.split('/')[0] + 'USDT'
+    if (position.get('symbol') != symbol or position.get('positionSide') != 'BOTH'
+            or position.get('marginAsset') != 'USDT' or bracket.get('symbol') != symbol):
+        raise ValueError('live_target_add_risk_symbol')
+
+    signed_held, entry, wallet, mark = (number(position.get(key)) for key in (
+        'positionAmt', 'entryPrice', 'isolatedWallet', 'markPrice'))
+    side = 1 if order['side'] == 'buy' else -1
+    if (signed_held * side <= 0 or signed_held != number(order.get('position_quantity'))
+            or number(order.get('in_flight_quantity', '0')) != 0 or min(entry, wallet, mark) <= 0):
+        raise ValueError('live_target_add_risk_position')
+    quantity, price = (number(order.get(key)) for key in ('amount', 'limit_price'))
+    leverage, stop, fee, buffer, maximum_notional = map(number, (
+        leverage, stop_price, fee_rate, liquidation_buffer, maximum_notional))
+    if (min(quantity, price, stop, maximum_notional) <= 0 or leverage < 1 or leverage % 1
+            or ('leverage' in order and leverage != number(order['leverage']))
+            or not 0 <= fee < 1 or not 0 <= buffer < 1):
+        raise ValueError('live_target_add_risk_policy')
+    if side * (mark - stop) <= 0 or side * (price - stop) <= 0:
+        raise ValueError('live_target_add_risk_stop_already_crossed')
+
+    tiers = _live_target_bracket_tiers(bracket,number)
+
+    with localcontext() as context:
+        context.prec = 160  # Products and sums of the bounded input decimals are exact.
+        held = abs(signed_held)
+        full_amount = held + quantity
+        old_value = held * entry
+        added_value = quantity * price
+        full_value = old_value + added_value
+        # A short LIMIT can fill above its limit. Stress the entire pre-stop
+        # interval here; the exchange's signed leverage cap also applies at fill.
+        cap_reference = max(mark, price, stop)
+        projected_notional = max(full_value, full_amount * cap_reference)
+        if (projected_notional > maximum_notional or not any(
+                floor <= projected_notional < cap and leverage <= tier_leverage
+                for floor, cap, _, tier_leverage in tiers)):
+            raise ValueError('live_target_add_risk_notional_cap')
+
+        maintenance = max(tier[2] for tier in tiers)
+        if side == -1 and (1 + buffer) * fee >= 1 - buffer * maintenance:
+            raise ValueError('live_target_add_risk_fee_bound')
+        entry_fee = added_value * fee
+        # The SDK uses abs(liquidation - blended entry) as its buffer distance.
+        # Test both linear branches. Each surplus is affine in fill quantity;
+        # a better LIMIT fill helps even after accounting for its changed fee.
+        base_surpluses, full_surpluses = [], []
+        for shift in (buffer, -buffer):
+            scale = 1 - shift
+            base = scale * wallet + (side - maintenance) * held * stop - (side - shift * maintenance) * old_value
+            full = (scale * (wallet - entry_fee) + (side - maintenance) * full_amount * stop
+                    - (side - shift * maintenance) * full_value)
+            if max(held * stop - shift * old_value, full_amount * stop - shift * full_value) >= scale * tiers[-1][1]:
+                raise ValueError('live_target_add_risk_stop_headroom')
+            base_surpluses.append(base)
+            full_surpluses.append(full)
+        base, full = min(base_surpluses), min(full_surpluses)
+        if base <= 0 or full <= 0 or wallet <= entry_fee:
+            raise ValueError('live_target_add_risk_stop_headroom')
+
+        collateral = wallet-entry_fee
+        liquidation = ((full_value-collateral) / (full_amount*(1-maintenance)) if side==1
+                       else (full_value+collateral) / (full_amount*(1+maintenance)))
+        liquidation = max(Decimal(0),liquidation).quantize(Decimal('0.000000000000000001'),
+                         rounding=ROUND_CEILING if side==1 else ROUND_FLOOR)
+        if not liquidation_outside_stop(price=price,stop=stop,liquidation=liquidation,
+                                        side='long' if side==1 else 'short'):
+            raise ValueError('live_target_add_risk_stop_headroom')
+
+        def fixed(value):
+            return format(value.normalize(), 'f') if value else '0'
+
+        return {'state': 'READY', 'pair': pair, 'side': order['side'], 'leverage': fixed(leverage),
+                'position_quantity': fixed(signed_held), 'amount': fixed(quantity), 'limit_price': fixed(price),
+                'entry_price': fixed(entry), 'mark_price': fixed(mark), 'isolated_wallet': fixed(wallet),
+                'stop_price': fixed(stop), 'liquidation_price': fixed(liquidation),
+                'liquidation_buffer': fixed(buffer), 'fee_rate': fixed(fee),
+                'entry_fee_at_limit': fixed(entry_fee), 'credited_collateral': '0',
+                'maintenance_rate_upper_bound': fixed(maintenance), 'maintenance_deduction': '0',
+                'current_scaled_stop_surplus': fixed(base), 'full_scaled_stop_surplus': fixed(full),
+                'pre_stop_reference_price': fixed(cap_reference), 'projected_notional': fixed(projected_notional),
+                'maximum_notional': fixed(maximum_notional)}
 
 
 def _nr_peer_input(row, strategy, binding, pair, opened):

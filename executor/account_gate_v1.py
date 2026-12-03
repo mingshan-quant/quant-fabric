@@ -20,6 +20,14 @@ import stat
 class GateError(ValueError): pass
 
 
+class LiveTargetAccountFeeUnavailable(GateError):
+    """The original request can wait for a fresh signed account fee."""
+
+
+class LiveTargetOpenRiskUnavailable(GateError):
+    """The original request can wait for a fresh signed initial risk bracket."""
+
+
 def need(ok, why):
     if not ok: raise GateError(why)
 
@@ -46,11 +54,13 @@ def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
 from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, validate_policy, liquidation_outside_stop)
 HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
 WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
-                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'))
+                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN','LIVE_TARGET_ADD_UNVERIFIED',
+                        'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE','LIVE_TARGET_OPEN_RISK_UNAVAILABLE'))
 
 
 class AccountGate:
-    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None, commission_quote_check=None):
+    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None,
+                 commission_quote_check=None,live_target_order_check=None):
         self.path=Path(existing_db).absolute()
         need(self.path.is_file() and self.path.resolve()==self.path and not self.path.is_symlink(), 'existing_consumer_database_required')
         st=self.path.stat()
@@ -58,6 +68,7 @@ class AccountGate:
         need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
         self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
         self.commission_quote_check=commission_quote_check
+        self.live_target_order_check=live_target_order_check
         dynamic=is_dynamic(policy)
         if dynamic:
             validate_policy(policy)
@@ -262,6 +273,79 @@ class AccountGate:
             pass
         return None
 
+    def _live_target_add_reason(self,c,record,body,obs,held,target,notional,leverage,now):
+        """A trusted Root proof may classify completed legs as held exposure."""
+        try:
+            plan=body['position_plan'];trade=target['target_trade']
+            quantity,rate,holding=(number(target[k]) for k in ('amount','rate','position_quantity'))
+            desired=number(target['target_quantity']);short=holding<0
+            direction=-1 if short else 1
+            order_type=target['order_type'];limit=target['limit_price']
+            from executor.execution_environment import order_id_valid
+
+            if (not self.dynamic or record['account_gate_scope'].get('entry_mode')!='STRATEGY'
+                    or target['run_id']!=body['run_id'] or target['writer_package_sha256']!=body['package_sha256']
+                    or target['pair']!=body['pair'] or target['client_order_id']!=body['client_order_id']
+                    or target['signal_at']!=body['signal_at'] or not sha(target['revision_sha256'])
+                    or not sha(target['decision_sha256']) or utc(target['valid_until'])<=now
+                    or type(target['trade_id']) is not int or target['trade_id']<=0
+                    or type(trade['id']) is not int or trade['id']!=target['trade_id']
+                    or trade['pair']!=body['pair'] or trade['strategy']!=body['strategy_id']
+                    or trade['exchange']!=obs['exchange'] or trade['is_short'] is not short
+                    or not order_id_valid(trade['entry_order_id'],'LIVE')
+                    or number(trade['leverage'])!=leverage or number(target['leverage'])!=leverage
+                    or target['side']!=('sell' if short else 'buy') or plan['side']!=('short' if short else 'long')
+                    or target['reduce_only'] is not False or holding==0 or number(target['in_flight_quantity'])!=0
+                    or not 0<quantity<=(desired-holding)*direction or rate<=0 or quantity*rate!=notional
+                    or number(plan['price'])!=rate or order_type not in ('market','limit')
+                    or (limit is not None if order_type=='market' else number(limit)!=rate)):
+                return 'LIVE_TARGET_ADD_INVALID'
+            order=body.get('order_plan')
+            if order is not None and (number(order['amount'])!=quantity or number(order['price'])!=rate
+                                      or order['ordertype']!=order_type):
+                return 'LIVE_TARGET_ADD_INVALID'
+        except (KeyError,TypeError,ValueError,ArithmeticError):
+            return 'LIVE_TARGET_ADD_INVALID'
+        if number(obs['pair_notionals'].get(body['pair'],'0'))<=0 or self.live_target_order_check is None:
+            return 'LIVE_TARGET_ADD_UNVERIFIED'
+        try:
+            proof=self.live_target_order_check(c,record,body,obs,now)
+            if (type(proof) is not dict or proof.get('target_order')!=target
+                    or proof.get('source_sha256')!=obs['source_sha256']
+                    or number(proof['held_quantity'])!=holding or number(proof['held_leverage'])!=leverage
+                    or proof.get('combined_risk_pass') is not True):
+                return 'LIVE_TARGET_ADD_UNVERIFIED'
+            approved=proof['position_intent_ids']
+            existing={item['intent_id'] for item,_,_,_ in held}
+            if type(approved) is not list or not all(ident(k) for k in approved) or set(approved)!=existing or len(approved)!=len(existing):
+                return 'LIVE_TARGET_ADD_UNVERIFIED'
+            birth=body['pair'].split('/')[0]+'USDT:'+trade['entry_order_id']
+            original_count=0
+            for item,status,receipt,order_id in held:
+                if (status!='ORDER_KNOWN' or not order_id or not receipt
+                        or receipt.get('source')!='ORIGINAL_ENTRY_EXPOSURE' or receipt.get('source_sha256')!=obs['source_sha256']
+                        or receipt.get('observed_at')!=obs['observed_at'] or receipt.get('order_id')!=order_id
+                        or receipt.get('intent_id')!=item['intent_id'] or receipt.get('pair')!=body['pair']
+                        or number(receipt['unfilled_notional'])!=0
+                        or any(item.get(key)!=body[key] for key in ('run_id','package_sha256','strategy_id'))):
+                    return 'LIVE_TARGET_ADD_UNVERIFIED'
+                prior=(item.get('position_plan') or {}).get('live_target_order') or {}
+                if order_id==birth and prior.get('action')=='OPEN' and prior.get('trade_id') is None:
+                    original_count+=1
+                elif prior.get('action')!='ADD' or prior.get('trade_id')!=trade['id'] or prior.get('target_trade')!=trade:
+                    return 'LIVE_TARGET_ADD_UNVERIFIED'
+            if original_count!=1:
+                return 'LIVE_TARGET_ADD_UNVERIFIED'
+        except LiveTargetAccountFeeUnavailable:
+            return 'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE'
+        except (OSError,KeyError,TypeError,ValueError,ArithmeticError,sqlite3.Error):
+            return 'LIVE_TARGET_ADD_UNVERIFIED'
+        now=self.clock()
+        if now>=utc(body['expires_at']):return 'SIGNAL_EXPIRED'
+        if now>=utc(target['valid_until']) or not 0<=(now-utc(obs['observed_at'])).total_seconds()<=20:
+            return 'LIVE_TARGET_ADD_UNVERIFIED'
+        return None
+
     def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
         now=self.clock();state=self._state(c);obs=state['observation']
         if self.mode=='LIVE' and state.get('live_enabled')is not True:return 'LIVE_DISABLED'
@@ -272,6 +356,10 @@ class AccountGate:
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        plan=body.get('position_plan')
+        target=plan.get('live_target_order') if isinstance(plan,dict) else None
+        protected_net = (self.mode == 'LIVE' and isinstance(target,dict)
+                         and target.get('action') in ('OPEN','ADD') and self.live_target_order_check is not None)
         choice=state.get('entry_source')
         use_choice=choice and choice['writer_run_id']==body['run_id']
         if 'entry_source' in body or use_choice:
@@ -283,7 +371,7 @@ class AccountGate:
             if utc(r['expires_at'])<=now:
                 if choice.get('entry_authority_version')!=1:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
                 if not obs or number(obs['position_margin'])<=0:return 'HELD_TEST_POSITION_NOT_OBSERVED'
-        elif utc(r['expires_at'])<=now:
+        elif utc(r['expires_at'])<=now and not protected_net:
             return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if r.get('execution_commission_read') is not None or 'commission_quote' in body:
             if self.commission_quote_check is None:return 'COMMISSION_QUOTE_READER_NOT_INSTALLED'
@@ -318,17 +406,34 @@ class AccountGate:
         if not self.dynamic and state['day_halt']:return 'DAILY_LOSS_HALT'
         if state['drawdown_halt']:return 'DRAWDOWN_HALT'
         held=[]
-        for raw,status,receipt in c.execute("SELECT body,state,receipt FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)):
+        for raw,status,receipt,order_id in c.execute("SELECT body,state,receipt,order_id FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)):
             item=json.loads(raw)
             if item['intent_id']==body['intent_id']:continue
-            held.append((item,status,None if receipt is None else json.loads(receipt)))
+            held.append((item,status,None if receipt is None else json.loads(receipt),order_id))
         # The single slot belongs to submission, not to an accepted position.
-        if sum(status!='ORDER_KNOWN' for _,status,_ in held)>=self.policy['max_pending_intents']:
+        if sum(status!='ORDER_KNOWN' for _,status,_,_ in held)>=self.policy['max_pending_intents']:
             return 'EXECUTION_SLOT_FULL'
-        if number(obs['pair_notionals'].get(body['pair'],'0'))>0 or any(r['pair']==body['pair'] for r,_,_ in held):
+        same_pair=[row for row in held if row[0]['pair']==body['pair']]
+        if self.mode=='LIVE' and isinstance(target,dict) and target.get('action')=='ADD':
+            reason=self._live_target_add_reason(c,r,body,obs,same_pair,target,notional,leverage,now)
+            if reason:return reason
+        elif number(obs['pair_notionals'].get(body['pair'],'0'))>0 or same_pair:
             return 'SAME_PAIR_ALREADY_OWNED'
+        elif target is not None:
+            if self.mode!='LIVE' or not isinstance(target,dict) or target.get('action')!='OPEN' or self.live_target_order_check is None:
+                return 'LIVE_TARGET_OPEN_UNVERIFIED'
+            try:
+                proof=self.live_target_order_check(c,r,body,obs,now)
+                if proof.get('target_order')!=target or proof.get('source_sha256')!=obs['source_sha256']:
+                    return 'LIVE_TARGET_OPEN_UNVERIFIED'
+            except LiveTargetAccountFeeUnavailable:
+                return 'LIVE_TARGET_ACCOUNT_FEE_UNAVAILABLE'
+            except LiveTargetOpenRiskUnavailable:
+                return 'LIVE_TARGET_OPEN_RISK_UNAVAILABLE'
+            except (OSError,KeyError,TypeError,ValueError,ArithmeticError,sqlite3.Error):
+                return 'LIVE_TARGET_OPEN_UNVERIFIED'
         reserved=Decimal(0)
-        for item,status,receipt in held:
+        for item,status,receipt,_ in held:
             remaining=number(item['notional'])
             if self.dynamic and item['client_order_id'] in obs['reflected_client_order_ids']:
                 continue  # venue available already excludes its fill AND resting-order margin
@@ -466,6 +571,53 @@ class AccountGate:
                       (receipt['order_id'],encoded(receipt),self.scope,intent_id))
             return self._row(c,intent_id)
 
+    def settle_zero_fill_target_add(self,intent_id,proof):
+        """Settle one proven venue order while the account still holds its Trade."""
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        fields={'source','scope','source_sha256','intent_id','client_order_id','run_id','package_sha256',
+                'pair','order_id','trade_id','observed_at','held_quantity','terminal_status',
+                'executed_quantity','fill_count','venue_receipt_sha256','native_snapshot_sha256','worker_wire_sha256'}
+        need(self.mode=='LIVE' and type(proof) is dict and set(proof)==fields
+             and proof['source']=='ORIGINAL_LIVE_ZERO_FILL_ADD' and proof['scope']==self.scope
+             and proof['intent_id']==intent_id and type(proof['trade_id']) is int and proof['trade_id']>0
+             and proof['terminal_status'] in ('CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')
+             and proof['executed_quantity']=='0' and type(proof['fill_count']) is int and proof['fill_count']==0
+             and all(sha(proof[k]) for k in ('source_sha256','venue_receipt_sha256','native_snapshot_sha256',
+                                            'worker_wire_sha256')),
+             'original_live_zero_fill_add_required')
+        from executor.execution_environment import order_id_valid
+
+        with self.tx() as c:
+            row=self._row(c,intent_id)
+            need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN','SETTLED')
+                 and all(proof[k]==row['body'][k] for k in ('client_order_id','run_id','package_sha256','pair')),
+                 'zero_fill_add_intent_changed')
+            target=(row['body'].get('position_plan') or {}).get('live_target_order') or {}
+            quantity=number(proof['held_quantity'])
+            prefix=row['body']['pair'].split('/')[0]+'USDT:'
+            oid=proof['order_id']
+            need(type(oid) is str and oid.startswith(prefix) and order_id_valid(oid[len(prefix):],'LIVE')
+                 and row['order_id'] in (None,oid) and target.get('action')=='ADD'
+                 and target.get('pair')==proof['pair'] and target.get('client_order_id')==proof['client_order_id']
+                 and type(target.get('trade_id')) is int and target['trade_id']==proof['trade_id']
+                 and target.get('reduce_only') is False and quantity!=0
+                 and target.get('side')==('buy' if quantity>0 else 'sell'),
+                 'zero_fill_add_original_order_trade_changed')
+            if row['state']=='SETTLED':
+                need(row['reason']=='VENUE_TERMINAL_ZERO_FILL_ADD' and row['receipt']==proof,
+                     'zero_fill_add_already_settled_differently')
+                return row
+            obs=self._state(c)['observation']
+            need(obs and obs['reconciled'] is True and obs['unknown_orders']==0
+                 and obs['observed_at']==proof['observed_at'] and obs['source_sha256']==proof['source_sha256']
+                 and obs['execution_version']==row['body']['execution_version']
+                 and number(obs['pair_notionals'].get(proof['pair'],'0'))>0
+                 and 0<=(self.clock()-utc(proof['observed_at'])).total_seconds()<=20,
+                 'zero_fill_add_current_held_exposure_required')
+            c.execute("UPDATE account_gate_intents SET state='SETTLED',reason='VENUE_TERMINAL_ZERO_FILL_ADD',order_id=?,receipt=? WHERE scope=? AND intent_id=?",
+                      (oid,encoded(proof),self.scope,intent_id))
+            return self._row(c,intent_id)
+
     def settle_confirmed_no_create(self,intent_id,proof):
         if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         """Root verified original local journals + native ledger; never timeout."""
@@ -498,9 +650,17 @@ class AccountGate:
         need(self.mode=='LIVE'and type(proof)is dict,'live_no_order_scope')
         fields={'scope','intent_id','client_order_id','run_id','package_sha256','observed_at','source_sha256',
                 'request_timestamp','recvWindow','venue_code','pair_flat','pair','native_order_absent'}
+        held_add=proof.get('pair_flat') is False
+        if held_add:
+            fields|={'trade_id','held_quantity','native_snapshot_sha256','worker_wire_sha256','venue_query_sha256'}
         need(set(proof)==fields and proof['scope']==self.scope and proof['intent_id']==intent_id
              and sha(proof['source_sha256'])and proof['venue_code']==-2013
-             and proof['pair_flat']is True and proof['native_order_absent']is True,'independent_venue_no_order_required')
+             and (proof['pair_flat'] is True or held_add) and proof['native_order_absent'] is True,
+             'independent_venue_no_order_required')
+        if held_add:
+            need(type(proof['trade_id']) is int and proof['trade_id']>0 and number(proof['held_quantity'])!=0
+                 and all(sha(proof[k]) for k in ('native_snapshot_sha256','worker_wire_sha256','venue_query_sha256')),
+                 'independent_held_add_no_order_required')
         need(type(proof['request_timestamp'])is int and proof['recvWindow']==5000,'frozen_request_window_required')
         now=self.clock();age=int(now.timestamp()*1000)-proof['request_timestamp']
         need(2*proof['recvWindow']<=age<3*86400000
@@ -509,6 +669,22 @@ class AccountGate:
             row=self._row(c,intent_id)
             need(row and row['order_id']is None and row['state']in('SUBMITTING','UNKNOWN','NO_CREATE')
                  and all(row['body'][k]==proof[k]for k in('client_order_id','run_id','package_sha256','pair')),'original_no_order_intent')
+            if held_add:
+                target=(row['body'].get('position_plan') or {}).get('live_target_order') or {}
+                need(target.get('action')=='ADD' and target.get('trade_id')==proof['trade_id']
+                     and target.get('client_order_id')==proof['client_order_id'] and target.get('pair')==proof['pair']
+                     and target.get('side')==('buy' if number(proof['held_quantity'])>0 else 'sell')
+                     and target.get('reduce_only') is False,'original_held_add_no_order_intent')
+                if row['state']=='NO_CREATE':
+                    need(row['receipt']==proof,'held_add_already_settled_differently')
+                    return row
+                obs=self._state(c)['observation']
+                need(obs and obs['reconciled'] is True and obs['unknown_orders']==0
+                     and obs['source_sha256']==proof['source_sha256']
+                     and obs['execution_version']==row['body']['execution_version']
+                     and number(obs['pair_notionals'].get(proof['pair'],'0'))>0
+                     and 0<=(now-utc(obs['observed_at'])).total_seconds()<=20,
+                     'held_add_no_order_current_exposure_required')
             if row['state']=='NO_CREATE':return row
             c.execute("UPDATE account_gate_intents SET state='NO_CREATE',reason='VENUE_CONFIRMED_NO_ORDER_AFTER_REQUEST_WINDOW',receipt=? WHERE scope=? AND intent_id=?",(encoded(proof),self.scope,intent_id))
             return self._row(c,intent_id)

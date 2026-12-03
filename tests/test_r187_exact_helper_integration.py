@@ -4,9 +4,11 @@ Fixtures use ephemeral Ed25519 signing and actual signature verification.
 Root/official-engine isolation, ext4, systemd, firewall, venue and LIVE loading
 remain inert. The helper, support builder and profile/manifest checks run.
 """
-from contextlib import contextmanager, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import fcntl
 import importlib.util
 import json
 import os
@@ -173,8 +175,8 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.intake.connect() as c:
             archive = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()[0]
         manifest, files = unpack(archive)
-        install_holdout_receipt(self.consumer, digest, profile, files,
-                                datetime.now(timezone.utc), manifest['expires_at'], engine=engine)
+        evaluated = datetime.now(timezone.utc) - timedelta(seconds=2)
+        install_holdout_receipt(self.consumer, digest, profile, files, evaluated, manifest['expires_at'], engine=engine)
 
     def mapped_path(self, *args):
         path = Path(*args)
@@ -333,6 +335,718 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertEqual(receipt.read_bytes(), original)
         self.assertFalse(rejected)
         self.consumer._authoritative(prepared)
+
+    def test_new_signed_rule_reaches_original_writer_after_its_first_rule_expires(self):
+        from executor.account_gate_v1 import digest
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.daily_probe_ctl import stamp
+        from executor.execution_environment import entry_deadline
+        from executor.freqtrade_bootstrap import EntryGuard, observe_live_rule_inputs
+        from executor.freqtrade_supervisor import risk_control
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.live_net_targets import apply_rule_decision
+
+        manifest, files = unpack(self.archive)
+        expiration = entry_deadline(self.oldrec)
+        manifest.update(package_version='later-ending-rule', expires_at=stamp(expiration + timedelta(days=2)))
+        signed, archive = self.signed_archive(manifest, files)
+        package = identity_hash(signed)
+        with self.intake.connect() as db:
+            db.execute('INSERT INTO packages VALUES(?,?,?,?,?)',
+                       (package, 'VERIFIED', canonical(signed), archive, 'package-' + package))
+        profile = self.release / 'live-profile.json'
+        self.install_receipt(package, profile)
+        self.consumer.prepare(package, native_profile=profile, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        now = expiration - timedelta(seconds=1)
+        owner = os.geteuid()
+        root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+        controls = root.base / 'control'
+        controls.mkdir()
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
+        original = root.stage_rule_revision([self.old],expected_previous=None)
+        old_pin = original['revision_sha256']
+        original_body = {key:val for key,val in original.items() if key!='revision_sha256'}
+        previous_control = risk_control({'snapshot_sha256':'9'*64},{},self.oldrec,now=now)
+        root.publish_rule_inputs(previous_control,original)
+        member, = original_body['rules']
+        pair = member['pairs'][0]
+        signals = {symbol:dict(entry='long' if symbol==pair else None,exit_long=False,exit_short=False)
+                   for symbol in member['pairs']}
+        decision = dict(schema_version=1,run_id=self.oldrec['run_id'],writer_package_sha256=self.old,
+                         revision=original_body['revision'],revision_sha256=old_pin,boundary=stamp(now),
+                         valid_until=stamp(expiration),rules=[dict(package_sha256=self.old,
+                         source_sha256=member['strategy_sha256'],params_sha256=member['params_sha256'],
+                         config_sha256=member['config_fragment_sha256'],signals=signals)])
+        decision['decision_sha256'] = digest(decision)
+        previous = apply_rule_decision(original_body,decision,None,None,now=now,
+                                       validation_envelopes={pair:'0.003'})
+        with self.consumer.connect() as db:
+            db.execute('''CREATE TABLE live_rule_net_targets (scope TEXT,run_id TEXT,boundary TEXT,
+                       revision INTEGER,targets_sha256 TEXT,body TEXT)''')
+            db.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
+                       (root.gate.scope,previous['run_id'],previous['boundary'],previous['revision'],
+                        previous['targets_sha256'],C._json(previous).decode()))
+        now = expiration + timedelta(seconds=1)
+        self.assertFalse(self.consumer.live_entry_authorized(self.oldrec,now))
+        gate = risk_control({'snapshot_sha256': '9' * 64}, {}, self.oldrec, now=now)
+        self.assertFalse(gate['live_candidate_entry_eligible'])
+        gate['reconciliation'] = 'PASS'
+        with (root.base / 'state/worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
+            with worker.tx() as db:
+                db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
+                           ('qf-existing-order', '{}'))
+            revision = root.stage_rule_revision([package], expected_previous=old_pin)
+            held_rule = next(row for row in revision['rules'] if row['package_sha256']==self.old)
+            self.assertEqual(held_rule,dict(member,exit_only_carry=True))
+            self.assertNotIn(self.old,revision['validation_weights']['shares'][pair])
+            root.publish_rule_inputs(gate,revision)
+            projected = root.published_rule_control(gate)
+            self.assertEqual(projected['live_rule_exit_only_packages'],[self.old])
+            guard.control.write_bytes(canonical(projected))
+            self.assertEqual(guard.allow(now=now), (False, 'entry_control_closed'))
+            self.assertEqual(observe_live_rule_inputs(worker)['eligible_count'], 1)
+            with worker.tx() as db:
+                stored, members = worker.account.live_rule_payloads(db)
+                self.assertEqual(stored['writer_run_id'], self.oldrec['run_id'])
+                self.assertEqual([source['package_sha256'] for source, _ in members], [package])
+                self.assertEqual(db.execute('SELECT client_id,phase FROM account_native_requests').fetchall(),
+                                 [('qf-existing-order', 'UNKNOWN')])
+        with self.consumer.connect() as db:
+            self.assertEqual(dict(db.execute('SELECT digest,status FROM runs WHERE digest IN (?,?)',
+                                             (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
+
+    def test_net_plan_is_reused_after_root_restart_without_rotating_or_claiming_existing_trade(self):
+        from base64 import b64encode
+        from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.live_venue_v1 import BinanceReads
+
+        profile = self.release / 'live-profile.json'
+        self.consumer.prepare(self.digest, native_profile=profile, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        now = datetime.now(timezone.utc)
+        owner = os.geteuid()
+        root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+        controls = root.base / 'control'
+        controls.mkdir()
+        state = root.base / 'state'
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', state)
+        run = self.oldrec['run_id']
+        original, other = self.oldrec['pairs']
+        snapshot = {
+            'trades': [dict(id=7, is_open=True, is_short=False, pair=original)],
+            'orders': [dict(id=1, ft_trade_id=7, ft_pair=original, order_id='12', ft_order_side='buy',
+                            ft_is_open=False, filled='0.004'),
+                       dict(id=2, ft_trade_id=7, ft_pair=original, order_id='13', ft_order_side='buy',
+                            ft_is_open=False, filled=None, status='canceled')],
+        }
+        snapshot['snapshot_sha256'] = sha256(C._json(snapshot))
+        observed_at = stamp(now)
+        venue = dict(modes_ok=True, quantities={original: '0.004'}, open_orders=[], observed_at=observed_at)
+        account_original = canonical({'venue':venue,'reconciliation':{'reconciled':True}})
+        account_pin = sha256(account_original)
+        account_dir = root.consumer.directory/'live_sources'
+        account_dir.mkdir(mode=0o700)
+        (account_dir/'LATEST.json').write_bytes(account_original)
+        control = dict(run_id=run, package_sha256=self.old, observed_at=observed_at,
+                       valid_until=stamp(now+timedelta(seconds=15)), reconciliation='PASS',
+                       new_entries_allowed=True,
+                       snapshot_sha256=snapshot['snapshot_sha256'],
+                       live_venue=dict(source_sha256=account_pin, observed_at=observed_at,
+                                       reconciliation=dict(reconciled=True)))
+        revision = root.stage_rule_revision([self.digest], expected_previous=None)
+        projection = root.publish_rule_inputs(control, revision)
+        guard.control.write_bytes(canonical(projection))
+        loaded = dict(run_id=run, process_start_ticks=20, live_rule_native_validation_v1=True)
+        member, = revision['rules']
+        decision = dict(schema_version=1, run_id=run, writer_package_sha256=self.old,
+                        revision=revision['revision'], revision_sha256=revision['revision_sha256'],
+                        boundary=observed_at, valid_until=control['valid_until'], market_sha256='1' * 64,
+                        rules=[dict(package_sha256=member['package_sha256'],
+                                    source_sha256=member['strategy_sha256'], params_sha256=member['params_sha256'],
+                                    config_sha256=member['config_fragment_sha256'],
+                                    signals={original: dict(entry='short', exit_long=True, exit_short=False),
+                                             other: dict(entry='long', exit_long=False, exit_short=True)})])
+        decision['decision_sha256'] = digest(decision)
+        (state / 'live_rule_decision.json').write_bytes(canonical(decision))
+        receipt = dict(state='SIGNALS_EVALUATED', decision_sha256=decision['decision_sha256'], boundary=observed_at)
+        evidence = {key: decision[key] for key in ('run_id','writer_package_sha256','revision_sha256',
+                                                   'decision_sha256','boundary','valid_until','market_sha256')}
+        evidence.update(schema_version=1, process_start_ticks=20, writer_source_commit=root.cfg['source_commit'],
+                        pairs={pair:dict(state='READY', reference_price='1000', native_minimum_stake=stake, step='.001',
+                                    venue_minimum_quantity='.001', venue_minimum_notional='0', amount=amount, stoploss='-.2')
+                               for pair, stake, amount in ((original,'6','0.006'),(other,'3','0.003'))})
+        evidence['validation_sha256'] = digest(evidence)
+        proof_bytes = canonical(evidence)
+        receipt['native_validation'] = dict(state='NATIVE_VALIDATION_RETAINED', validation_sha256=evidence['validation_sha256'])
+        (state / 'live_rule_validation.json').write_bytes(proof_bytes)
+        heartbeat = dict(loaded, at=observed_at, live_rule_inputs=dict(
+            revision_sha256=revision['revision_sha256'], decision=receipt))
+        (state / 'guardian_heartbeat.json').write_bytes(canonical(heartbeat))
+        sizes = {self.digest: {original: '0.006', other: '0.003'}}
+        with (state / 'worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
+            with worker.tx() as db:
+                worker.account.live_rule_payloads(db)
+                db.execute('CREATE TABLE live_wire_v1 (client_id TEXT PRIMARY KEY, body TEXT, state TEXT, seed TEXT)')
+            root.venue, root.venue_source_sha256 = venue, account_pin
+            root.reconciled = True
+            self.assertIn(self.digest,revision['validation_weights']['shares'][other])
+            envelopes = sizes[self.digest] if 'validation_weights' in revision else None
+            plan = root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set())
+            self.assertEqual(plan['validation_basis_sha256'], evidence['validation_sha256'])
+            with self.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT body FROM live_rule_validation_inputs').fetchone(),(proof_bytes,))
+            with self.assertRaisesRegex(ContractError,'worker_validation_changed'):
+                root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
+                                              validation_envelopes=dict(envelopes, **{other:'1.000'}))
+            self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
+            self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
+            lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
+                       limit_price='2000', amount='0.003', notional='6', requested_amount='0.003',
+                       rounded_amount='0.003', lot_step='0.001', minimum_amount='0.003',
+                       notional_reference_price='2000', native_minimum_stake='5.6')
+            quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
+                         observed_at=observed_at, valid_until=control['valid_until'])
+            metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
+            book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
+            for source in (metadata, book):
+                source['raw_sha256'] = sha256(source['raw'])
+            limits = dict(symbol=other, amount_step='0.001', minimum_quantity='0.001',
+                          maximum_quantity='10', minimum_notional='5', maximum_notional=None, price_tick='0.1')
+            market = dict(bid='2000', ask='2001', book_source=book, market=limits,
+                          metadata_sha256=metadata['raw_sha256'], observed_at=observed_at, valid_until=control['valid_until'])
+            signed = dict(projection, live_rule_execution='SIGNED_NET_TARGET_V1')
+            guard.control.write_bytes(C._json(signed))
+            def advance_publication(*args, **kwargs):
+                with self.consumer.connect() as db:
+                    db.execute("UPDATE live_rule_publications SET revision_sha256=?", ('a'*64,))
+                return market
+            try:
+                with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                      patch('executor.freqtrade_supervisor.live_limit_market', side_effect=advance_publication),
+                      self.assertRaisesRegex(ContractError,'pricing_original_changed')):
+                    root.stage_rule_net_pricing(snapshot,signed,loaded)
+                with self.consumer.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(),(0,))
+            finally:
+                with self.consumer.connect() as db:
+                    db.execute("UPDATE live_rule_publications SET revision_sha256=?", (revision['revision_sha256'],))
+            with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                  patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as price):
+                challenge = root.stage_rule_net_pricing(snapshot, signed, loaded)
+                self.assertEqual((challenge['pair'],challenge['leverage']), (other,'1'))
+                self.assertEqual(challenge['delta'],plan['pairs'][other])
+                self.assertEqual(root.stage_rule_net_pricing(snapshot,signed,loaded), challenge)
+                self.assertEqual(price.call_count,1)
+            priced = {key:challenge[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
+            priced.update(process_start_ticks=loaded['process_start_ticks'],quantity=lot)
+            priced['quantity_sha256'] = digest(priced)
+            price_path = state/'live_rule_priced_target.json'
+            price_path.write_bytes(canonical(priced))
+            receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced['quantity_sha256'])
+            heartbeat_path = state/'guardian_heartbeat.json'
+            heartbeat_path.write_bytes(canonical(heartbeat))
+            confirmed = root.verify_rule_net_pricing(signed,loaded,challenge)
+            self.assertEqual(confirmed,dict(state='SDK_QUANTITY_VERIFIED',quantity_sha256=priced['quantity_sha256']))
+            rejected = dict(priced,quantity=dict(lot,amount='0.999'))
+            del rejected['quantity_sha256']
+            rejected['quantity_sha256'] = digest(rejected)
+            price_path.write_bytes(canonical(rejected))
+            receipt['native_target_pricing']['quantity_sha256'] = rejected['quantity_sha256']
+            heartbeat_path.write_bytes(canonical(heartbeat))
+            with self.assertRaisesRegex(ContractError,'pricing_quantity_changed'):
+                root.verify_rule_net_pricing(signed,loaded,challenge)
+            del receipt['native_target_pricing']
+            heartbeat_path.write_bytes(canonical(heartbeat))
+            asset = other.split('/')[0]+'USDT'
+            def signed_source(endpoint,body):
+                raw = json.dumps(body,separators=(',',':'),allow_nan=False).encode()
+                return dict(endpoint=endpoint,received_at=observed_at,bytes=len(raw),sha256=sha256(raw),
+                            body_base64=b64encode(raw).decode())
+            fee_source = signed_source('/fapi/v1/commissionRate',dict(symbol=asset,makerCommissionRate='0.0002',
+                                        takerCommissionRate='0.0005'))
+            bracket = dict(symbol=asset,brackets=[dict(bracket=1,notionalFloor=0,notionalCap=1000,
+                          initialLeverage=10,maintMarginRatio=0.01,cum=0)])
+            bracket_source = signed_source('/fapi/v1/leverageBracket',[bracket])
+            reader = Mock(sources=[bracket_source])
+            reader.commission.return_value = {'sources':[fee_source]}
+            with (patch.object(root,'enabled',return_value=True),
+                  patch.object(root,'reader_factory',return_value=reader)):
+                proposal = root.offer_priced_rule_net_order(snapshot,signed,loaded,challenge,confirmed)
+            self.assertEqual(proposal['state'], 'READY')
+            self.assertEqual(proposal['order']['amount'], '0.003')
+            self.assertEqual(Decimal(proposal['entry']['position_plan']['stop_price']),1600)
+            self.assertEqual(proposal['entry']['order_plan']['fee_rate'],'0.0005')
+            entry = proposal['entry']
+            guard.control.write_bytes(C._json(projection))
+            self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)
+            for source in (metadata, book):
+                self.assertEqual((root.consumer.directory/'live_sources'/(source['raw_sha256']+'.limit-market.json')).read_bytes(),
+                                 source['raw'])
+            edited = dict(plan, pairs=dict(plan['pairs'], **{other: dict(plan['pairs'][other],
+                target_quantity='0.010', effective_target_quantity='0.010', residual_quantity='0.010')}))
+            edited['net_plan_sha256'] = digest({k:v for k,v in edited.items() if k != 'net_plan_sha256'})
+            with patch('executor.position_policy.live_net_order_quantity', return_value=dict(lot, requested_amount='0.010')):
+                with self.assertRaisesRegex(ContractError, 'reconciled_delta_changed'):
+                    root.retain_rule_net_order(snapshot, projection, edited, other, exchange=None,
+                                               quote=quote, leverage='1', stoploss='-.2', entry=entry)
+            issued = root.project_rule_net_order(snapshot, projection, {'live_target_order': proposal['order'],
+                                                                       'live_target_entry': proposal['entry']})
+            self.assertEqual(issued['live_target_order'], proposal['order'])
+            self.assertEqual(issued['live_target_entry']['position_plan']['live_target_order'], proposal['order'])
+            self.assertEqual(root.project_rule_net_order(snapshot, projection, issued), issued)
+            self.assertNotIn('live_target_order', root.project_rule_net_order(
+                snapshot, dict(projection, live_rule_revision_sha256='1' * 64), issued))
+            guard.control.write_bytes(C._json(issued))
+            order = proposal['order']
+            intent = dict(proposal['entry'], client_order_id=order['client_order_id'], pair=other, fee_rate='0.0005')
+            with patch('executor.live_venue_v1.BinanceReads.commission', autospec=True) as commission:
+                commission.return_value = {'sources': [fee_source]}
+                self.assertIsNone(root._current_target_request({'intent': dict(intent, pair=original)}))
+                self.assertEqual(root._current_target_request({'intent': intent}), order)
+                self.assertIsNone(root._target_account_fee(None, None))
+                reader = object.__new__(BinanceReads)
+                root._target_fee = root._target_account_fee(reader, order)
+                commission.assert_called_once_with(reader, other.split('/')[0]+'USDT', timeout=3)
+            root._current_entry_control, root._target_snapshot = issued, snapshot
+            root._target_bracket = (order['client_order_id'],bracket,bracket_source)
+            order_plan = entry['order_plan']
+            ordinary_intent = worker.account.expected(order['client_order_id'],observed_at,other,
+                    notional=order_plan['notional'],fee_rate=order_plan['fee_rate'],
+                    order_plan=order_plan,position_plan=entry['position_plan'])
+            root.gate.set_live_enabled(True)
+            root.gate.observe_account(dict(environment='LIVE',exchange=root.cfg['exchange'],account_id=root.cfg['account_id'],
+                source_kind='OWNER_ACCOUNT_ALL_WRITERS',source_sha256=account_pin,observed_at=observed_at,
+                equity='100',position_margin='4',pair_notionals={original:'4'},
+                available_balance='96',reflected_client_order_ids=[],unknown_orders=0,reconciled=True,
+                execution_version=root.cfg['source_commit']))
+            with root.gate.tx() as connection:
+                connection.execute('SAVEPOINT first_open')
+                self.assertEqual(root.gate._reserve_intent_in(connection,ordinary_intent)['state'],'RESERVED')
+                self.assertTrue(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                self.assertFalse(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                frozen_intent = root.gate._row(connection,ordinary_intent['intent_id'])['body']
+                connection.execute('ROLLBACK TO first_open')
+                connection.execute('RELEASE first_open')
+                connection.execute('SAVEPOINT after_initial_expiry')
+                expired = dict(self.oldrec,expires_at=stamp(now-timedelta(seconds=1)))
+                connection.execute('UPDATE runs SET record=? WHERE digest=?',(C._json(expired),self.old))
+                self.assertEqual(root.gate._entry_reason(connection,frozen_intent,
+                    Decimal(order_plan['notional']),Decimal(order['leverage'])),'LIVE_TARGET_OPEN_UNVERIFIED')
+                marker = controls/'live_rule_net_activation.json'
+                marker.write_bytes(C._json(dict(schema_version=1,run_id=run,
+                    package_sha256=self.old,source_commit=root.cfg['source_commit'])))
+                signed_issued = root.published_rule_control(issued)
+                self.assertEqual(signed_issued['live_rule_entry_until'],member['expires_at'])
+                guard.control.write_bytes(C._json(signed_issued))
+                root._current_entry_control = signed_issued
+                plain = {key:value for key,value in frozen_intent.items() if key != 'position_plan'}
+                self.assertEqual(root.gate._entry_reason(connection,plain,
+                    Decimal(order_plan['notional']),Decimal(order['leverage'])),'RUN_BINDING_OR_EXPIRY_CHANGED')
+                self.assertEqual(root.gate._reserve_intent_in(connection,ordinary_intent)['state'],'RESERVED')
+                self.assertTrue(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                self.assertFalse(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                connection.execute('ROLLBACK TO after_initial_expiry')
+                connection.execute('RELEASE after_initial_expiry')
+                marker.unlink()
+                root._current_entry_control = issued
+                guard.control.write_bytes(C._json(issued))
+                observation = {'source_sha256': root.venue_source_sha256}
+                check = root._target_order_check
+                proof = check(connection, self.oldrec, intent, observation, now)
+                self.assertEqual(proof['account_commission_sha256'], fee_source['sha256'])
+                self.assertEqual(proof['open_bracket_sha256'],bracket_source['sha256'])
+                different = dict(bracket,brackets=[dict(bracket['brackets'][0],maintMarginRatio=0.02)])
+                root._target_bracket = (order['client_order_id'],different,
+                                        signed_source('/fapi/v1/leverageBracket',[different]))
+                with self.assertRaisesRegex(ContractError,'live_net_open_risk_changed'):
+                    check(connection,self.oldrec,intent,observation,now)
+                root._target_bracket = (order['client_order_id'],bracket,bracket_source)
+                archived, = connection.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                                                (proof['account_commission_original_sha256'],)).fetchone()
+                self.assertEqual(sha256(archived), proof['account_commission_original_sha256'])
+                self.assertEqual(json.loads(archived)['commission']['source'], fee_source)
+                with self.assertRaisesRegex(ContractError, 'live_net_account_fee_changed'):
+                    check(connection, self.oldrec, dict(intent, fee_rate='0.0002'), observation, now)
+                root._target_fee = None
+                with self.assertRaisesRegex(LiveTargetAccountFeeUnavailable, 'live_net_account_fee_unavailable'):
+                    check(connection, self.oldrec, intent, observation, now)
+            stale_fee = dict(fee_source, received_at=stamp(now-timedelta(seconds=21)))
+            for bad_fee in (stale_fee, dict(fee_source, sha256='c'*64)):
+                with self.assertRaisesRegex(ContractError, 'live_net_account_fee_source'):
+                    root._check_target_account_fee(order, bad_fee, now=now)
+            guard.control.write_bytes(C._json(projection))
+            new_root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+            new_root.venue, new_root.venue_source_sha256 = venue, root.venue_source_sha256
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded,
+                                                               target_trade_ids=set()), plan)
+            with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
+                retained = new_root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
+                    quote=dict(quote, source_sha256='9' * 64), leverage='1', stoploss='-.2', entry=entry)
+            self.assertEqual(retained, proposal)
+            client = proposal['order']['client_order_id']
+            guard.control.write_bytes(C._json(issued))
+            with worker.tx() as db:
+                db.execute('INSERT INTO account_native_requests VALUES (?,?,?,?,?)', (client,
+                    json.dumps({'pair': other, 'position_plan': issued['live_target_entry']['position_plan']}),
+                    'REQUESTED', None, 'fixture'))
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, issued, loaded, sizes=sizes,
+                                                               target_trade_ids=set()), plan)
+            with worker.tx() as db:
+                db.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED' WHERE client_id=?", (client,))
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, issued, loaded, sizes=sizes,
+                                   target_trade_ids=set())['pairs'][other]['state'], 'UNKNOWN')
+            with worker.tx() as db:
+                db.execute('DELETE FROM account_native_requests WHERE client_id=?', (client,))
+            guard.control.write_bytes(canonical(projection))
+            with worker.tx() as db:
+                db.execute('INSERT INTO live_wire_v1 (client_id,body,state) VALUES (?,?,?)',
+                           ('qf-unreturned', json.dumps({'symbol': other}), 'UNKNOWN'))
+            uncertain = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                          target_trade_ids=set())
+            self.assertEqual(uncertain['pairs'][other]['state'], 'UNKNOWN')
+            self.assertEqual(uncertain['targets_sha256'], plan['targets_sha256'])
+            self.assertNotEqual(uncertain['net_plan_sha256'], plan['net_plan_sha256'])
+
+            with worker.tx() as db:
+                db.execute("UPDATE live_wire_v1 SET state='ADOPTED_NO_ORDER' WHERE client_id='qf-unreturned'")
+            with self.consumer.connect() as db:
+                db.execute('INSERT INTO account_gate_intents VALUES (?,?,?,?,?,?,?,?,?,?)',
+                           (root.gate.scope, 'existing', json.dumps({'pair': other}), 'UNKNOWN',
+                            'WAIT_ROOT_INDEPENDENT_NO_ORDER_RECONCILIATION', None, None,
+                            'qf-unreturned', 'original', 'previous-signal'))
+            root_unknown = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                             target_trade_ids=set())
+            self.assertEqual(root_unknown, uncertain)
+            with self.consumer.connect() as db:
+                db.execute('INSERT INTO account_gate_intents VALUES (?,?,?,?,?,?,?,?,?,?)',
+                           (root.gate.scope, 'known-fill', json.dumps({'pair': original}), 'ORDER_KNOWN',
+                            'AWAITING_RECONCILIATION', root.scoped_order_id('12', original), None,
+                            'qf-filled', 'original', 'filled-signal'))
+            managed = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                        target_trade_ids={7})
+            self.assertEqual(managed['pairs'][original]['state'], 'CLOSE')
+            self.assertEqual(managed['pairs'][other]['state'], 'UNKNOWN')
+
+            held_control = dict(control, live_retirement_hold=True)
+            guard.control.write_bytes(canonical(held_control))
+            with self.assertRaisesRegex(ContractError, 'rule_revision_unavailable'):
+                new_root.prepare_rule_net_targets(snapshot, held_control, loaded, sizes=sizes,
+                                                  target_trade_ids=set())
+
+            source_at = stamp(now - timedelta(seconds=19))
+            new_root.venue = dict(venue, observed_at=source_at)
+            expiring_control = dict(projection, live_venue=dict(projection['live_venue'], observed_at=source_at))
+            guard.control.write_bytes(canonical(expiring_control))
+            original_tx = new_root.gate.tx
+
+            @contextmanager
+            def delayed_tx():
+                nonlocal now
+                now += timedelta(seconds=2)
+                with original_tx() as db:
+                    yield db
+
+            with (patch.object(new_root.gate, 'tx', delayed_tx),
+                  self.assertRaisesRegex(ContractError, 'original_account_basis_changed')):
+                new_root.prepare_rule_net_targets(snapshot, expiring_control, loaded, sizes=sizes,
+                                                  target_trade_ids=set())
+        with self.consumer.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (1,))
+            self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?', (self.old,)).fetchone(), ('RUNNING',))
+
+    def test_live_rule_revision_uses_original_book_and_signed_admission(self):
+        from executor.account_native_client import WorkerPermit, h
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.daily_probe_ctl import Blocked
+        from executor.freqtrade_bootstrap import EntryGuard, observe_live_rule_inputs
+        from executor.live_account_v1 import LiveAccountRoot
+
+        configured = self.release / 'live-profile.json'
+        self.consumer.prepare(self.digest, native_profile=configured, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+            initial_runs = db.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        now = datetime.now(timezone.utc)
+        root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        expected_admission = self.consumer.check_live_selection(self.digest, now=now, predecessor=self.old)
+        controls = root.base / 'control'
+        controls.mkdir()
+        first = root.stage_rule_revision([self.old], expected_previous=None)
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
+        worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
+
+        def fresh_gate():
+            return dict(run_id=self.oldrec['run_id'], package_sha256=self.old,
+                observed_at=now.isoformat().replace('+00:00', 'Z'),
+                valid_until=(now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z'))
+
+        def protected_control(revision):
+            return root.publish_rule_inputs(fresh_gate(), revision)
+
+        self.assertEqual(root.published_rule_control(fresh_gate()), fresh_gate())
+        first_control = protected_control(first)
+        guard.control.write_bytes(canonical(first_control))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, eligible = worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], len(eligible)), (1, 1))
+
+        second = root.stage_rule_revision([self.digest, self.old], expected_previous=first['revision_sha256'])
+        self.assertEqual((first['revision'], second['revision']), (1, 2))
+        self.assertEqual(second['writer_package_sha256'], self.old)
+        self.assertEqual(second['writer_run_id'], first['writer_run_id'])
+        member = next(rule for rule in second['rules'] if rule['package_sha256'] == self.digest)
+        self.assertEqual(member['admission_sha256'], expected_admission)
+        self.assertEqual(member['strategy_sha256'], self.signed['files']['strategy.py']['sha256'])
+        restarted = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        self.assertEqual(restarted.published_rule_control(fresh_gate()), first_control)
+
+        second_control = protected_control(second)
+        self.assertEqual(restarted.published_rule_control(fresh_gate()), second_control)
+        published_file = controls/'rule-revisions'/(second['revision_sha256'] + '.json')
+        original_bytes = published_file.read_bytes()
+        published_file.write_bytes(original_bytes + b'\n')
+        with self.assertRaisesRegex(ContractError, 'published_file_changed'):
+            restarted.published_rule_control(fresh_gate())
+        published_file.write_bytes(original_bytes)
+        with patch.object(restarted, 'owner', os.geteuid() + 1):
+            with self.assertRaisesRegex(Blocked, 'protected_file'):
+                restarted.published_rule_control(fresh_gate())
+        guard.control.write_bytes(canonical(restarted.published_rule_control(fresh_gate())))
+        with (root.base / 'state/worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            runtime = OrdinaryAccount(self.oldrec, guard, lock, control_owner=os.geteuid(), clock=lambda: now)
+            blob = controls / 'rule-sources' / (member['strategy_sha256'] + '.blob')
+            staged = blob.read_bytes()
+            blob.write_bytes(staged + b'\n')
+            self.assertEqual(observe_live_rule_inputs(runtime)['state'], 'INPUTS_UNAVAILABLE')
+            with closing(sqlite3.connect(guard.db)) as db:
+                self.assertEqual(db.execute('SELECT revision FROM live_rule_cursor').fetchone(), (1,))
+            blob.write_bytes(staged)
+            self.assertEqual(observe_live_rule_inputs(runtime), {
+                'state':'VERIFIED_INPUTS', 'revision':2, 'revision_sha256':second['revision_sha256'],
+                'eligible_count':2, 'eligible_packages_sha256':h(sorted([self.old, self.digest])),
+            })
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, payloads = worker.live_rule_payloads(db)
+            self.assertEqual((body['revision'], len(payloads)), (2, 2))
+            payload = next(files for source, files in payloads if source['package_sha256'] == self.digest)
+            _, signed_files = unpack(self.archive)
+            self.assertEqual(payload, {key: signed_files[key] for key in payload})
+            blob = controls / 'rule-sources' / (member['strategy_sha256'] + '.blob')
+            blob.write_bytes(payload['strategy.py'] + b'\n')
+            with self.assertRaisesRegex(Blocked, 'worker_source_changed'):
+                worker.live_rule_payloads(db)
+            blob.write_bytes(payload['strategy.py'])
+        new_worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
+        guard.control.write_bytes(canonical(first_control))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_revision_regressed'):
+                new_worker.live_rule_inputs(db)
+        with self.assertRaisesRegex(ContractError, 'publication_revision_changed'):
+            protected_control(first)
+        self.assertEqual(restarted.stage_rule_revision([self.old, self.digest], expected_previous=first['revision_sha256']), second)
+        with self.assertRaisesRegex(ContractError, 'previous_revision_changed'):
+            restarted.stage_rule_revision([self.old], expected_previous=first['revision_sha256'])
+        third = restarted.stage_rule_revision([self.digest], expected_previous=second['revision_sha256'])
+        fourth = restarted.stage_rule_revision([self.old, self.digest], expected_previous=third['revision_sha256'])
+        fourth_control = protected_control(fourth)
+        guard.control.write_bytes(canonical(fourth_control))
+        with closing(sqlite3.connect(':memory:')) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_original_db_required'):
+                new_worker.live_rule_inputs(db)
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
+                       ('qf-prior', '{}'))
+            body, eligible = new_worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], len(eligible)), (4, 2))
+
+        # A restored Root can stage its branch to a higher number. The original
+        # Worker rejects it even when it missed an intermediate publication.
+        fork_pin = third['revision_sha256']
+        for index in (4, 5, 6):
+            fork = dict(writer_run_id=self.oldrec['run_id'], writer_package_sha256=self.old,
+                        schema_version=1, revision=index, rules=[], staged_at=first_control['observed_at'],
+                        previous_revision_sha256=fork_pin)
+            raw = canonical(fork)
+            fork_pin = sha256(raw)
+            (controls / 'rule-revisions' / (fork_pin + '.json')).write_bytes(raw)
+        guard.control.write_bytes(canonical(dict(fourth_control, live_rule_revision_sha256=fork_pin)))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_revision_conflict'):
+                new_worker.live_rule_inputs(db)
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_expired'):
+            now += timedelta(days=3)
+            restarted.stage_rule_revision([self.digest], expected_previous=fourth['revision_sha256'])
+        guard.control.write_bytes(canonical(protected_control(fourth)))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, eligible = new_worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], eligible), (4, []))
+            self.assertEqual(db.execute('SELECT client_id,phase,reason FROM account_native_requests').fetchall(),
+                             [('qf-prior', 'UNKNOWN', 'LOOKUP_ORIGINAL')])
+
+        with self.consumer.connect() as db:
+            self.assertEqual(db.execute('SELECT * FROM runs ORDER BY digest').fetchall(), initial_runs)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 4)
+            self.assertEqual(db.execute('SELECT revision FROM live_rule_publications ORDER BY revision').fetchall(),
+                             [(1,), (2,), (4,)])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
+
+
+    @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
+    def test_signed_net_replenishes_a_custodied_package_with_a_holding_and_never_rotates(self):
+        from executor.account_native_client import atomic, WorkerPermit
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+
+        C.Consumer(self.intake,self.home/'14_ledgers/research_consumer_v1')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+        (self.consumer.directory/'single_bot.lock').touch(mode=0o600)
+        root = LiveAccountRoot(self.consumer,self.oldrec,worker_uid=os.geteuid())
+        controller = live_ctl.Controller(self.home)
+        run = self.oldrec['run_id']
+        now = datetime.now(timezone.utc)
+        stamp = lambda at:at.isoformat().replace('+00:00','Z')
+        base = root.base
+        base.joinpath('control').mkdir()
+        gate = base/'control/entry_gate.json'
+        atomic(controller.switch,dict(schema_version=1,phase='ON',enabled=True,manage_existing=True,
+               run_id=run,package_sha256=self.old,source_commit=self.commit))
+        initial = root.stage_rule_revision([self.old],expected_previous=None)
+        control = root.publish_rule_inputs(dict(run_id=run,package_sha256=self.old,reconciliation='PASS',
+            observed_at=stamp(now),valid_until=stamp(now+timedelta(seconds=15)),
+            live_rule_execution='SIGNED_NET_TARGET_V1'),initial)
+        atomic(gate,control)
+        atomic(gate.with_name('live_rule_net_activation.json'),dict(schema_version=1,run_id=run,
+               package_sha256=self.old,source_commit=self.commit))
+        atomic(base/'state/loaded_runtime.json',dict(live_rule_input_reader_v1=True,
+               live_rule_native_validation_v1=True,live_target_native_permit_v1=True))
+        guard = EntryGuard(self.oldrec,gate,base/'state')
+        worker = WorkerPermit(self.oldrec,guard,control_owner=os.geteuid())
+        held = dict(control=control,native_snapshot=dict(trades=[{'is_open':True}],orders=[]))
+        supervisor = N.NativeSupervisor(self.consumer,self.native_limits)
+        with (patch.object(N,'ROOT',self.home),patch.object(supervisor,'check_loaded_process') as checked,
+              patch.object(T,'_live_profiles',return_value=(self.release/'live-profile.json',None,None)),
+              patch.object(T,'_market_possible'),
+              patch.object(T,'command',side_effect=AssertionError('must keep the original writer')),
+              patch.object(LiveAccountRoot,'enabled',return_value=True)):
+            self.consumer.prepare(self.digest,native_profile=self.release/'live-profile.json',execution_mode='LIVE')
+            pending = dict(control,live_target_order={'valid_until':control['valid_until']})
+            atomic(gate,pending)
+            self.assertIsNone(root.replenish_rule_inputs(pending,[self.digest]))
+            atomic(gate,control)
+            with (patch.object(root,'_publish_rule_inputs',side_effect=OSError('fixture publication interrupted')),
+                  self.assertRaisesRegex(OSError,'publication interrupted')):
+                root.replenish_rule_inputs(control,[self.digest])
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_revisions').fetchone(),(1,))
+            self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
+            checked.assert_called_once()
+            self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',))
+                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.digest,)).fetchone(),('PREPARED',))
+                self.assertEqual(db.execute('SELECT revision FROM live_rule_publications ORDER BY revision').fetchall(),[(1,),(2,)])
+                self.assertEqual(db.execute('SELECT count(*) FROM order_events').fetchone(),(0,))
+            self.assertEqual(json.loads(gate.read_bytes()),control)
+            current = root.published_rule_control(control)
+            atomic(gate,current)
+            with closing(sqlite3.connect(guard.db)) as db, db:
+                db.execute('BEGIN IMMEDIATE')
+                revision, sources = worker.live_rule_inputs(db)
+            self.assertEqual(revision['revision'],2)
+            self.assertEqual({source['package_sha256'] for source in sources},{self.old,self.digest})
+            removed = root.stage_rule_revision([self.old],expected_previous=current['live_rule_revision_sha256'])
+            current = root.publish_rule_inputs(current,removed)
+            atomic(gate,current)
+            self.assertIsNone(root.replenish_rule_inputs(current,[self.digest]))
+            with root.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_publications').fetchone(),(3,))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
+    def test_protected_rule_publisher_requires_verified_reader_and_keeps_same_writer(self):
+        from executor.live_account_v1 import LiveAccountRoot
+
+        self.consumer.prepare(self.digest, native_profile=self.release/'live-profile.json', execution_mode='LIVE')
+        C.Consumer(self.intake, self.home/'14_ledgers/research_consumer_v1')
+        with self.consumer.connect() as connection:
+            connection.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+            before = connection.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        (self.consumer.directory/'single_bot.lock').touch(mode=0o600)
+        run = self.oldrec['run_id']
+        now = datetime.now(timezone.utc)
+        timestamp = lambda value: value.isoformat().replace('+00:00', 'Z')
+        control = dict(run_id=run, package_sha256=self.old, reconciliation='PASS',
+                       observed_at=timestamp(now), valid_until=timestamp(now+timedelta(seconds=15)))
+        cfg = json.loads(self.cfgpath.read_bytes())
+        cfg['preflight'] = dict(schema='native_current_LIVE_runtime_v1', run_id=run, package_sha256=self.old)
+        self.cfgpath.write_bytes(canonical(cfg))
+        controller = live_ctl.Controller(self.home, clock=lambda: now)
+        controller.switch.write_bytes(canonical(dict(schema_version=1, phase='ON', enabled=True,
+            manage_existing=True, run_id=run, package_sha256=self.old, source_commit=self.commit)))
+        base = self.consumer.directory/self.old
+        (base/'control').mkdir()
+        gate = base/'control/entry_gate.json'
+        gate.write_bytes(canonical(control))
+        loaded = base/'state/loaded_runtime.json'
+        loaded.write_bytes(canonical({'live_rule_input_reader_v1':False}))
+        with (patch.object(live_ctl, 'Intake', return_value=self.intake),
+              patch.object(N.NativeSupervisor, 'plan', return_value={'unit':'qf-native-'+run+'.service'}),
+              patch.object(N.NativeSupervisor, '_inspect'), patch.object(N.NativeSupervisor, '_verify_unit'),
+              patch.object(N.NativeSupervisor, 'check_loaded_process') as verify):
+            with self.assertRaisesRegex(ValueError, 'live_writer_required'):
+                controller.publish_rules('live-'+'a'*32, None, [self.old, self.digest])
+            with self.assertRaisesRegex(ValueError, 'worker_reader_unavailable'):
+                controller.publish_rules(run, None, [self.old, self.digest])
+            loaded.write_bytes(canonical({'live_rule_input_reader_v1':True}))
+            gate.write_bytes(canonical(dict(control, live_retirement_hold=True)))
+            with self.assertRaisesRegex(ValueError, 'signed_retirement'):
+                controller.publish_rules(run, None, [self.old, self.digest])
+            gate.write_bytes(canonical(control))
+            original = controller.publish_rules(run, None, [self.old, self.digest])
+            self.assertEqual(controller.publish_rules(run, None, [self.digest, self.old]), original)
+            self.assertEqual(verify.call_count, 6)
+            with self.assertRaisesRegex(ValueError,'worker_net_consumer_unavailable'):
+                controller.publish_rules(run, None, [self.old,self.digest],activate_net=True)
+            self.assertFalse((base/'control/live_rule_net_activation.json').exists())
+        self.assertEqual(original['writer_run_id'], run)
+        self.assertEqual(original['writer_package_sha256'], self.old)
+        self.assertEqual(original['revision'], 1)
+        self.assertEqual(gate.read_bytes(), canonical(control))
+        root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        projected = root.published_rule_control(control)
+        self.assertEqual(projected['live_rule_revision_sha256'], original['revision_sha256'])
+        with self.consumer.connect() as connection:
+            self.assertEqual(connection.execute('SELECT * FROM runs ORDER BY digest').fetchall(), before)
+            self.assertEqual(connection.execute('SELECT COUNT(*) FROM live_rule_publications').fetchone()[0], 1)
+            self.assertEqual(connection.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
+        loaded.write_bytes(canonical(dict(live_rule_input_reader_v1=True,live_rule_native_validation_v1=True,
+                                          live_target_native_permit_v1=True)))
+        with (patch.object(live_ctl,'Intake',return_value=self.intake),
+              patch.object(N.NativeSupervisor,'plan',return_value={'unit':'qf-native-'+run+'.service'}),
+              patch.object(N.NativeSupervisor,'_inspect'),patch.object(N.NativeSupervisor,'_verify_unit'),
+              patch.object(N.NativeSupervisor,'check_loaded_process')):
+            controller.publish_rules(run,None,[self.old,self.digest],activate_net=True)
+        from executor.account_native_client import net_activation_enabled
+        self.assertTrue(net_activation_enabled(gate,os.geteuid(),self.oldrec))
+        self.assertIs(json.loads(gate.read_bytes())['new_entries_allowed'],False)
 
     def test_signed_retirement_retains_the_exact_successor_and_respects_schedule(self):
         from executor.account_native_client import atomic

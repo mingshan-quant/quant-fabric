@@ -84,12 +84,12 @@ class Controller:
         self.reader_factory=reader_factory or BinanceReads
 
     @contextmanager
-    def lock(self):
+    def lock(self, *, blocking=True):
         fd=os.open(self.cfg/'live_transition.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
         try:
             st=os.fstat(fd)
             need(st.st_uid==0 and st.st_nlink==1 and not st.st_mode&0o077,'transition_lock')
-            fcntl.flock(fd,fcntl.LOCK_EX);yield
+            fcntl.flock(fd,fcntl.LOCK_EX if blocking else fcntl.LOCK_EX|fcntl.LOCK_NB);yield
         finally:os.close(fd)
 
     def deployment(self):
@@ -292,6 +292,20 @@ class Controller:
                 if (bound and value.get('run_id') and loaded.get('dry_run')is False
                         and re.fullmatch('[0-9a-f]{64}',value['package_sha256'])):
                     result.update(trade_counts(base))
+                if bound and fresh and gate.get('live_rule_revision_sha256'):
+                    result['live_rule_revision_sha256'] = gate['live_rule_revision_sha256']
+                    try:
+                        heartbeat = read_fixed(base/'state/guardian_heartbeat.json',65532,50000)
+                        inputs = heartbeat.get('live_rule_inputs')
+                        at = datetime.fromisoformat(heartbeat['at'].replace('Z','+00:00'))
+                        if (0 <= (self.clock()-at).total_seconds() <= 20
+                                and heartbeat['run_id'] == value['run_id']
+                                and heartbeat['process_start_ticks'] == loaded['process_start_ticks']
+                                and type(inputs) is dict
+                                and inputs.get('revision_sha256') == result['live_rule_revision_sha256']):
+                            result['live_rule_inputs'] = inputs
+                    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                        pass
             except(OSError,ValueError,KeyError,sqlite3.Error):pass
         return result
 
@@ -299,6 +313,90 @@ class Controller:
         if value.get('package_sha256'):
             path=self.root/'14_ledgers/research_live_consumer_v1'/value['package_sha256']/'control/owner_live_switch.json'
             atomic(path,{k:value[k]for k in('schema_version','enabled','source_commit','run_id','package_sha256')},mode=0o444)
+
+    def publish_rules(self, expected_run, expected_previous, packages, *, activate_net=False):
+        """Publish signed inputs to the verified existing writer through its own Root book."""
+        from executor.account_native_client import check_entry_control
+        from executor.live_account_v1 import LiveAccountRoot
+
+        need(re.fullmatch('live-[0-9a-f]{32}', expected_run), 'rule_writer_identity')
+        need(expected_previous is None or re.fullmatch('[0-9a-f]{64}', expected_previous),
+             'rule_previous_identity')
+        with self.lock(), selection_lock(self.root):
+            selected = self.state()
+            digest = selected['package_sha256']
+            need(selected['enabled'] is True and selected['manage_existing'] is True
+                 and selected['phase'] == 'ON' and selected['run_id'] == expected_run
+                 and re.fullmatch('[0-9a-f]{64}', digest),
+                 'rule_original_live_writer_required')
+            runtime = read_fixed(self.cfg / 'native_live_runtime.json', 0, 50000)
+            proof = runtime['preflight']
+            need(runtime['selected_package_sha256'] == proof['package_sha256'] == digest
+                 and proof['run_id'] == selected['run_id']
+                 and proof['schema'] == 'native_current_LIVE_runtime_v1',
+                 'rule_original_ordinary_runtime_required')
+            ledger = self.root / '14_ledgers'
+            live = ledger / 'research_live_consumer_v1'
+            for database in (live / 'consumer.sqlite3', ledger / 'research_intake_v1/intake.sqlite3'):
+                info = database.lstat()
+                need(database.resolve() == database and stat.S_ISREG(info.st_mode)
+                     and info.st_uid == 0 and info.st_nlink == 1 and not info.st_mode & 0o022,
+                     'rule_original_database_required')
+            fd = os.open(live / 'single_bot.lock', os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, 'rb') as lock:
+                info = os.fstat(lock.fileno())
+                need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+                     and not info.st_mode & 0o022, 'rule_original_single_bot_lock')
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                consumer = Consumer(Intake(ledger / 'research_intake_v1'), live)
+                with consumer.connect() as connection:
+                    row = connection.execute('SELECT status,record FROM runs WHERE digest=? AND run_id=?',
+                                             (digest, selected['run_id'])).fetchone()
+                need(row is not None and row[0] == 'RUNNING', 'rule_original_live_writer_required')
+                writer = consumer._authoritative(json.loads(row[1]))
+                need(writer['account_gate_scope']['source_commit'] == selected['source_commit'],
+                     'rule_original_source_changed')
+                supervisor = NativeSupervisor(consumer,NativeLimits(**runtime['limits']),
+                    net_worker=proof.get('live_net_worker_sha256'))
+                plan = supervisor.plan(writer)
+                supervisor._verify_unit(supervisor._inspect(plan['unit']), plan)
+                base = live / digest
+                loaded = read_fixed(base / 'state/loaded_runtime.json', supervisor.limits.uid, 50000)
+                supervisor.check_loaded_process(writer, loaded)
+                need(loaded.get('live_rule_input_reader_v1') is True, 'rule_live_worker_reader_unavailable')
+                if activate_net:
+                    need(loaded.get('live_rule_native_validation_v1') is True
+                         and loaded.get('live_target_native_permit_v1') is True,
+                         'rule_live_worker_net_consumer_unavailable')
+                    scope = writer['account_gate_scope']
+                    need(is_dynamic(scope) and scope.get('entry_sizing') == MINIMUM_ENTRY_SIZING
+                         and writer.get('execution_commission_read') is None,
+                         'rule_live_net_entry_policy_unavailable')
+
+                def fresh_gate():
+                    gate = read_fixed(base / 'control/entry_gate.json', 0, 50000)
+                    check_entry_control(writer, gate, now=self.clock())
+                    need(gate['reconciliation'] == 'PASS' and not any(gate.get(key) for key in
+                         ('live_retirement', 'live_retirement_hold', 'live_retirement_error')),
+                         'rule_signed_retirement_or_reconciliation')
+                    return gate
+
+                fresh_gate()
+                adapter = LiveAccountRoot(consumer, writer, worker_uid=supervisor.limits.uid, clock=self.clock)
+                revision = adapter.stage_rule_revision(packages, expected_previous=expected_previous)
+                supervisor.check_loaded_process(writer, loaded)
+                adapter.publish_rule_inputs(fresh_gate(), revision)
+                if activate_net:
+                    from executor.freqtrade_supervisor import _atomic
+                    gate = fresh_gate()
+                    _atomic(base/'control/live_rule_net_activation.json',
+                            dict(schema_version=1,run_id=writer['run_id'],package_sha256=writer['package_sha256'],
+                                 source_commit=selected['source_commit']))
+                    if gate.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
+                        gate.update(live_rule_execution='SIGNED_NET_TARGET_V1',new_entries_allowed=False)
+                        _atomic(base/'control/entry_gate.json',gate)
+                return {key:revision[key] for key in ('writer_run_id', 'writer_package_sha256',
+                                                       'revision', 'revision_sha256')}
 
     def off(self):
         with self.lock():
@@ -440,7 +538,9 @@ def main():
     kind = DEVELOPMENT if (evaluated or registration) and args[0].startswith('development-') else HOLDOUT
     probe_register = len(args) == 3 and args[0] == 'probe-register'
     probe_receipt = len(args) == 4 and args[0] == 'probe-receipt'
-    need(args in (['on'], ['off'], ['status']) or renewal or evaluated or registration or probe_register or probe_receipt,
+    rule_publication = len(args) >= 4 and args[0] == 'publish-rules'
+    need(args in (['on'], ['off'], ['status']) or renewal or evaluated or registration or probe_register or probe_receipt
+         or rule_publication,
          'fixed_command_only')
     c=Controller()
     try:
@@ -454,6 +554,12 @@ def main():
             result = c.cost_probe(args[1], args[2])
         elif probe_receipt:
             result = c.cost_probe(args[1], args[3], digest=args[2])
+        elif rule_publication:
+            activate_net = args[3:4] == ['--activate-net']
+            selected = args[4:] if activate_net else args[3:]
+            need(not activate_net or selected and selected != ['--empty'],'rule_net_initial_packages_required')
+            packages = [] if selected == ['--empty'] else selected
+            result = c.publish_rules(args[1], None if args[2] == '-' else args[2], packages, activate_net=activate_net)
         else:
             result = getattr(c, args[0])()
     except Exception as error:

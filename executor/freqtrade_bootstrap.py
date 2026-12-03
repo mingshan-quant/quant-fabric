@@ -27,6 +27,12 @@ LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
 LIVE_RETIREMENT_RUNTIME_SCHEMA = "native_live_retirement_ft11_v1"
 LIVE_GENERATION_SCHEMAS = (LIVE_MAINTENANCE_SCHEMA, LIVE_RETIREMENT_RUNTIME_SCHEMA)
 NATIVE_BOOTSTRAP_BYTES = 110_000
+LIVE_NET_WORKER_OVERLAY_FILES = (
+    'executor/account_native_client.py',
+    'executor/account_native_ordinary.py',
+    'executor/live_orders_v1.py',
+    'executor/position_policy.py',
+)
 
 
 def execution_environment(binding):
@@ -208,7 +214,7 @@ class EntryGuard:
         finally:
             c.close()
 
-    def allow(self, *, now=None):
+    def allow(self, *, now=None, target=None):
         if self.maintenance is not None:
             return False, "native_live_maintenance_entries_closed"
         from executor.position_policy import is_dynamic, LEGACY_POLICY
@@ -226,6 +232,13 @@ class EntryGuard:
                 from executor.execution_environment import entry_deadline
 
                 expiry = entry_deadline(self.binding)
+            if target is not None:
+                from executor.account_native_client import net_entry_deadline
+
+                if c.get('live_target_order') != target or c.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
+                    return False, 'entry_control_closed'
+                expiry = min(net_entry_deadline(self.binding,c,self.control,self.control_owner),
+                             parsed(target['valid_until']))
             if source is not None:
                 if (self.binding.get('mode')!='DRYRUN' or source.get('entry_authority_version')!=1
                         or source.get('writer_run_id')!=self.binding['run_id']
@@ -368,9 +381,13 @@ class EntryGuard:
                         or any(switch.get(k)!=self.binding[k]for k in('run_id','package_sha256'))):
                     return False,'owner_live_switch_OFF'
             except(OSError,ValueError,KeyError):return False,'owner_live_switch_unknown'
+        context = self.context.get() or {}
+        target = context.get('live_target_order')
         if kwargs.get("initial_order") is False:
-            return False, "position_addition_not_enabled"
-        allowed, reason = self.allow(now=now)
+            from executor.account_native_ordinary import target_add_trade
+            if self.binding.get('mode') != 'LIVE' or not target_add_trade(self, target):
+                return False, "position_addition_not_enabled"
+        allowed, reason = self.allow(now=now, target=target) if target is not None else self.allow(now=now)
         if not allowed:
             return False, reason
         try:
@@ -834,44 +851,13 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
     return False
 
 
-CLOSED_FLOW_WINDOW = 96
 CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
 
 
-def _closed_flow_rows(raw, native, boundary):
-    hour = 3_600_000
-    begin = boundary - CLOSED_FLOW_WINDOW * hour
-    rows = [row for row in raw if isinstance(row, list) and len(row) >= 11
-            and type(row[0]) is int and begin <= row[0] < boundary]
-    if [row[0] for row in rows] != list(range(begin, boundary, hour)):
-        return None
-    if not isinstance(native, list):
-        return None
-    closes = {row[0]: row[4] for row in native if isinstance(row, list) and len(row) == 6
-              and type(row[0]) is int}
-    if len(closes) != len(native):
-        return None
-    result = []
-    for row in rows:
-        opened = row[0]
-        values = row[4], row[7], row[10]
-        if any(type(value) not in (int, float, str) for value in values):
-            return None
-        try:
-            close, quote, taker_buy = map(float, values)
-        except (TypeError, ValueError, OverflowError):
-            return None
-        if (type(row[6]) is not int or row[6] != opened + hour - 1
-                or not all(map(isfinite, (close, quote, taker_buy)))
-                or close <= 0 or not 0 <= taker_buy <= quote or closes.get(opened) != close):
-            return None
-        result.append((opened, close, quote, taker_buy))
-    return tuple(result)
-
-
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
+    from executor.account_native_ordinary import ClosedPanelWitness, closed_flow_rows
 
     if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
         raise RuntimeError("closed_flow_ttl")
@@ -891,6 +877,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
     history = exchange._async_get_candle_history
     request = ContextVar("qf_closed_flow_request", default=None)
     views, conflicts = {}, set()
+    candles, candle_conflicts = {}, set()
+    panel = ClosedPanelWitness() if capture_candles else None
     active_hour = -1
 
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
@@ -908,6 +896,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
         if hour > active_hour:
             views.clear()
             conflicts.clear()
+            candles.clear()
+            candle_conflicts.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
         if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
@@ -923,13 +913,37 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
         raw = pending.get("raw")
         if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
-            rows = _closed_flow_rows(raw, native[3], hour)
+            rows = closed_flow_rows(raw, native[3], hour)
             if pair in views and views[pair] != rows:
                 conflicts.add(pair)
                 del views[pair]
             elif rows is not None and pair not in conflicts:
                 views[pair] = rows
+            if capture_candles:
+                panel.capture(pair,hour,raw,native[3])
+                # Freqtrade fills missing bars later. Keep the actual selected
+                # parsed response for provenance before the cache is normalized.
+                try:
+                    selected = tuple(tuple(row[:6]) for row in native[3] if row[0] < hour)
+                except (TypeError, IndexError, ValueError):
+                    selected = ()
+                previous = candles.get(pair)
+                if pair not in candle_conflicts and previous != selected:
+                    seen = {row[0]: row for row in previous or ()}
+                    if any(row[0] in seen and seen[row[0]] != row for row in selected):
+                        candles.pop(pair, None)
+                        candle_conflicts.add(pair)
+                    elif selected:
+                        candles[pair] = selected
+                    else:
+                        candles.pop(pair, None)
         return native
+
+    def candle_snapshot(boundary):
+        if (boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000
+                and candles.keys() == markets.keys()):
+            return MappingProxyType(dict(candles))
+        return None
 
     def snapshot(boundary):
         deadline = boundary + ttl_seconds * 1000
@@ -949,26 +963,47 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
             return None
         return snapshot
 
+    def panel_snapshot(boundary):
+        if panel is not None and panel.hour == boundary and candle_snapshot(boundary) is not None:
+            return MappingProxyType(dict(panel.rows))
+        return None
+
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
-    return snapshot
+    return snapshot, candle_snapshot, panel_snapshot
 
 
-def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None):
-    if binding["strategy_class"] != CLOSED_FLOW_STRATEGY:
+def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
+    native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
+    if not native and not rule_inputs:
         return False
     import ccxt
     import time
 
     attach = getattr(bot.strategy, "bind_closed_market", None)
-    if (engine_version != "2026.11" or ccxt.__version__ != "4.5.94" or not callable(attach)
-            or getattr(bot.strategy, "process_only_new_candles", None) is not False
-            or config.get("timeframe") != "1h" or config["exchange"].get("name") != "binance"):
+    compatible = (engine_version == "2026.11" and ccxt.__version__ == "4.5.94"
+                  and config.get("timeframe") == "1h" and config["exchange"].get("name") == "binance")
+    if native and (not compatible or not callable(attach)
+                   or getattr(bot.strategy, "process_only_new_candles", None) is not False):
         raise RuntimeError("closed_flow_runtime")
+    if not compatible:
+        return False
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
-    attach(_observe_closed_flow(bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock))
-    return True
+    try:
+        snapshot, candle_snapshot, panel_snapshot = _observe_closed_flow(
+            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs)
+    except (AttributeError, RuntimeError):
+        if native:
+            raise
+        return False
+    if rule_inputs:
+        bot._qf_closed_flow_snapshot = snapshot
+        bot._qf_closed_candle_snapshot = candle_snapshot
+        bot._qf_closed_panel_snapshot = panel_snapshot
+    if native:
+        attach(snapshot)
+    return native
 
 
 def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
@@ -1157,8 +1192,19 @@ def install_signed_retirement(bot, guard):
 
 
 def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kwargs):
-    from freqtrade.enums import ExitType
     from freqtrade.exchange import timeframe_to_seconds
+
+    original_context = guard.context.get()
+    if (original_context and original_context.get('trade') is trade
+            and 'live_target_order' in original_context):
+        return original_exit(bot, trade, limit, exit_check, **kwargs)
+
+    wire = getattr(bot, '_qf_live_wire', None)
+    exit_kind = getattr(getattr(exit_check,'exit_type',None),'value',None)
+    if (wire is not None
+            and exit_kind in ('roi','exit_signal','custom_exit','partial_exit')
+            and wire.owns_target_trade(trade)):
+        return False
 
     frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
     signal_at = ((frame.iloc[-1]['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace('+00:00', 'Z')
@@ -1166,17 +1212,61 @@ def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_ex
     context = {'signal_at': signal_at, 'kind': 'EXIT', 'trade': trade, 'trade_id': getattr(trade, 'id', None),
                'pair': trade.pair, 'exchange': bot.exchange,
                'daily_request_id': daily.journal.context.get() if daily is not None else None}
-    if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON and exit_check.exit_type == ExitType.FORCE_EXIT:
-        plan = signed_retirement_ready(bot, trade, guard)
-        if plan is None:
-            return False
-        context['retirement_sha256'] = plan['retirement_sha256']
-        kwargs['ordertype'] = plan['order_type']
+    if getattr(exit_check, 'exit_reason', None) == SIGNED_RETIREMENT_EXIT_REASON:
+        from freqtrade.enums import ExitType
+
+        if exit_check.exit_type == ExitType.FORCE_EXIT:
+            plan = signed_retirement_ready(bot, trade, guard)
+            if plan is None:
+                return False
+            context['retirement_sha256'] = plan['retirement_sha256']
+            kwargs['ordertype'] = plan['order_type']
     token = guard.context.set(context)
     try:
         return original_exit(bot, trade, limit, exit_check, **kwargs)
     finally:
         guard.context.reset(token)
+
+
+def verify_evaluated_rule_source(member, strategy, *, input_root):
+    source = loaded_strategy_source(member, strategy, input_root=input_root)
+    if member['params_mode'] == 'SOURCE_FROZEN_METADATA':
+        # Root already validated the signed source-frozen metadata against the code.
+        member = dict(member, params_mode='DEFAULTS')
+    verify_loaded_parameters(dict(member, freqtrade_version_required='2026.11'),
+                             strategy, source, input_root=input_root)
+
+
+def observe_live_rule_inputs(ordinary, bot=None, evaluator=None):
+    """Verify published bytes under the original lease, then evaluate outside SQLite."""
+    pin, receipt = None, None
+    try:
+        from executor.account_native_client import h, read_fixed
+
+        account = ordinary.account
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        pin = control.get('live_rule_revision_sha256')
+        if pin is None:
+            return None
+        with ordinary.tx() as connection:
+            revision, members = account.iter_live_rule_payloads(connection)
+            if h(revision) != pin:
+                raise ValueError('live_rule_publication_changed_during_read')
+            sources = [source for source, _ in members]
+            packages = [source['package_sha256'] for source in sources]
+            receipt = {'state': 'VERIFIED_INPUTS', 'revision': revision['revision'],
+                       'revision_sha256': pin, 'eligible_count': len(packages),
+                       'eligible_packages_sha256': h(packages)}
+        if evaluator is not None:
+            receipt['decision'] = evaluator.evaluate(bot, revision, pin, sources)
+        return receipt
+    except Exception as error:
+        code = error.args[0] if isinstance(error, ValueError) and error.args else None
+        reason = (code if type(code) is str and re.fullmatch(r'live_rule_[a-z_]{1,80}', code)
+                  else type(error).__name__)
+        if receipt is not None:
+            return dict(receipt, decision={'state': 'SIGNALS_UNAVAILABLE', 'reason': reason})
+        return {'state': 'INPUTS_UNAVAILABLE', 'revision_sha256': pin, 'reason': reason}
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
@@ -1218,6 +1308,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             raise RuntimeError('mini_paper_stage_binding')
     else:
         input_root, state_root = Path('/input'), Path('/state')
+    live_rule_reader = (binding['mode'] == 'LIVE' and ordinary is not None
+                        and getattr(guard, 'maintenance', None) is None
+                        and callable(getattr(getattr(ordinary, 'account', None), 'iter_live_rule_payloads', None)))
+    rule_evaluator = None
+    if live_rule_reader:
+        from executor.account_native_ordinary import LiveRuleEvaluator, enter_published_target, reduce_published_target
+        rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source, process_ticks=process_start_ticks)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -1320,7 +1417,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
-        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__)
+        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -1363,6 +1460,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
             receipt['daily_support_sha256'] = binding['daily_support_sha256']
             receipt['account_execution_role'] = binding['account_execution_role']
+        if live_rule_reader:
+            receipt['live_rule_input_reader_v1'] = True
+            receipt['live_target_native_permit_v1'] = True
+            receipt['live_rule_native_validation_v1'] = True
+        if getattr(guard,'net_worker_sha256',None):
+            receipt['live_net_worker_sha256'] = guard.net_worker_sha256
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic(state_root / "loaded_runtime.json", receipt)
@@ -1414,10 +1517,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
 
     def process(bot):
         allowed, reason = guard.allow()
+        recovered = False
         if binding['mode']=='LIVE':
             try:
                 account=ordinary.account if ordinary is not None else daily.account
                 pending=bot._qf_live_wire.recover(bot,guard,account)
+                recovered = not pending
                 if pending:allowed,reason=False,'live_order_recovery_pending'
             except Exception as exc:
                 allowed,reason=False,'live_order_recovery_'+type(exc).__name__
@@ -1433,6 +1538,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         cursor = {"state": "PROCESS_FAILED"}
         attempts = [] if observe_entries else None
         forecasts = {}
+        rule_inputs = None
+        target_receipt = None
         observation_token = pending_observations.set(attempts)
         try:
             result = original_process(bot)
@@ -1453,17 +1560,33 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     reason_code = 'ValueError' if isinstance(e, liquidation_refusal_type) else type(e).__name__
                     atomic(state_root / 'daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
                            'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
+            if live_rule_reader:
+                rule_inputs = observe_live_rule_inputs(ordinary, bot, rule_evaluator)
+                if recovered:
+                    target_receipt = reduce_published_target(bot, guard, ordinary, rule_inputs)
+                    if target_receipt is None:
+                        target_receipt = enter_published_target(bot, guard, ordinary, rule_inputs)
             return result
         finally:
             pending_observations.reset(observation_token)
-            atomic(state_root / "guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
+            heartbeat = {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
                    "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
-                   "analysis_cursor": cursor})
+                   "analysis_cursor": cursor}
+            if rule_inputs is not None:
+                heartbeat['live_rule_inputs'] = rule_inputs
+            if target_receipt is not None:
+                heartbeat['live_target_reduction'] = target_receipt
+            atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
 
     def enter(bot, pair, stake_amount, price=None, **kw):
+        context = guard.context.get() or {}
+        if context.get('kind') == 'ENTRY' and context.get('live_target_order') is not None:
+            return original_entry(bot, pair, stake_amount, price, **kw)
+        if live_rule_reader and ordinary.net_only():
+            return False
         daily_request = daily.journal.context.get() if daily is not None else None
         if daily_request is None and ordinary is not None and daily is not None and not daily.ordinary_entry_allowed():
             return False
@@ -1669,6 +1792,23 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             if kw['amount']!=expected:raise DependencyException('qf_frozen_plan_native_amount_changed')
             kw['amount']=float(frozen['amount'])
         kw['amount'] = exchange.amount_to_precision(kw['pair'], kw['amount'])
+        target_order = context.get('live_target_order')
+        if target_order is not None and (
+                kw['pair'] != target_order['pair'] or kw['ordertype'] != target_order['order_type']
+                or kw['side'] != target_order['side'] or kw.get('reduceOnly') is not target_order['reduce_only']
+                or Decimal(str(kw['amount'])) != Decimal(target_order['amount'])
+                or Decimal(str(kw['rate'])) != Decimal(target_order['rate'])
+                or Decimal(str(kw['leverage'])) != Decimal(target_order['leverage'])):
+            raise DependencyException('qf_live_target_native_order_changed')
+        if target_order is not None and target_order['order_type'] == 'limit':
+            from executor.account_native_ordinary import verify_target_limit
+            owner = botref[0]
+            if owner is None or owner.exchange is not exchange:
+                raise DependencyException('live_original_bot_required')
+            try:
+                verify_target_limit(owner, target_order, context.get('position_plan'))
+            except ValueError as exc:
+                raise DependencyException(str(exc)) from exc
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
@@ -1683,12 +1823,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             proposed = Decimal(str(kw["amount"])) * Decimal(str(kw["rate"]))
             margin = sum((Decimal(str(t.stake_amount)) for t in opened), Decimal(0))
             same = sum((Decimal(str(t.amount)) * Decimal(str(t.open_rate)) for t in opened if t.pair == kw["pair"]), Decimal(0))
-            if (not is_dynamic(binding) and margin + proposed / Decimal(str(kw["leverage"])) > 500) or same > 0:
+            authorized_add = (target_order is not None and target_order['action'] == 'ADD'
+                              and [trade for trade in opened if trade.pair == kw['pair']] == [context['trade']])
+            if (not is_dynamic(binding) and margin + proposed / Decimal(str(kw["leverage"])) > 500) or (same > 0 and not authorized_add):
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
             scope = binding.get('account_gate_scope', {})
-            if 'entry_sizing' in scope and scope['entry_sizing'] == position_policy.MINIMUM_ENTRY_SIZING:
+            if target_order is None and scope.get('entry_sizing') == position_policy.MINIMUM_ENTRY_SIZING:
                 owner = botref[0]
                 if owner is None or owner.exchange is not exchange:
                     raise DependencyException('qf_minimum_original_bot_required')
@@ -1735,12 +1877,27 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
 
 
 
-def native_support(binding, *, maintenance=None):
+def native_support(binding, *, maintenance=None, guard=None):
     """Check only fixed trusted code; no strategy import or state mutation."""
     import stat
     control_owner = native_control_owner()
     support = Path('/input/qf_daily_support')
     manifest = dict(binding['daily_support_sha256'])
+    overlay = Path('/qf-live-net-worker.json')
+    if overlay.exists():
+        info = overlay.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_uid!=control_owner
+                or info.st_mode&0o022 or not 0<info.st_size<=4000):
+            raise RuntimeError('native_live_net_worker_overlay_changed')
+        raw = overlay.read_bytes()
+        net = json.loads(raw)
+        if (len(raw)!=info.st_size or maintenance is not None or guard is None or binding['mode']!='LIVE'
+                or net.get('binding_sha256') != hashlib.sha256(Path('/input/binding.json').read_bytes()).hexdigest()
+                or set(net['support_sha256']) != set(LIVE_NET_WORKER_OVERLAY_FILES)
+                or not net['support_sha256'].keys() <= manifest.keys()):
+            raise RuntimeError('native_live_net_worker_overlay_changed')
+        manifest.update(net['support_sha256'])
+        guard.net_worker_sha256 = hashlib.sha256(raw).hexdigest()
     if maintenance is not None and maintenance.get('schema') == LIVE_RETIREMENT_RUNTIME_SCHEMA:
         if 'executor/live_orders_v1.py' not in manifest:
             raise RuntimeError('native_live_retirement_original_wire_missing')
@@ -1785,7 +1942,7 @@ def main():
         # This opt-in requires a newly reviewed prepared run. Never inject it
         # into the healthy current A1 run or alter a producer's signed bytes.
         import sys
-        support,control_owner = native_support(binding, maintenance=maintenance)
+        support,control_owner = native_support(binding, maintenance=maintenance, guard=guard)
         sys.path.insert(0,str(support))
         from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
         from freqtrade.freqtradebot import FreqtradeBot

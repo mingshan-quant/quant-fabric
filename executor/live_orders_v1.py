@@ -32,6 +32,19 @@ def amount(value):
     return format(v.normalize(),'f')
 
 
+def target_trade_identity(trade, *, allow_closed=False):
+    """Bind an adjustment to the original trade and its first entry order."""
+    entries = sorted((order for order in trade.orders if order.ft_order_side == trade.entry_side),
+                     key=lambda order: order.id)
+    if (type(trade.id) is not int or trade.id <= 0 or (not allow_closed and trade.is_open is not True)
+            or not entries or entries[0].ft_trade_id != trade.id or entries[0].ft_pair != trade.pair
+            or not order_id_valid(str(entries[0].order_id), 'LIVE')):
+        raise WireError('live_target_original_trade_required')
+    return {'id': trade.id, 'pair': trade.pair, 'is_short': trade.is_short,
+            'open_date': trade.open_date_utc.isoformat(), 'entry_order_id': str(entries[0].order_id),
+            'strategy': trade.strategy, 'exchange': trade.exchange, 'leverage': amount(trade.leverage)}
+
+
 class WireJournal:
     def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json'),entries_disabled=False):
         if environment(binding)!='LIVE':raise WireError('live_wire_scope')
@@ -47,26 +60,133 @@ class WireJournal:
     def milliseconds(self):
         return int(self.api.milliseconds())-int(self.api.options.get('timeDifference',0))
 
-    def entry_allowed(self):
+    def owns_target_trade(self, trade):
+        identity = target_trade_identity(trade)
+        with self.tx() as connection:
+            rows = connection.execute('''SELECT client_id,body,seed,returned FROM live_wire_v1
+                WHERE state='ADOPTED' AND json_extract(body,'$.symbol')=?
+                AND CAST(json_extract(returned,'$.id') AS TEXT)=?''',
+                                      (identity['pair'], identity['entry_order_id'])).fetchall()
+        if len(rows) != 1:
+            return False
+        client, body, seed, returned = rows[0]
+        body, seed, returned = map(json.loads, (body, seed, returned))
+        plan = seed.get('live_target_order') or {}
+        return (body['run_id'] == self.binding['run_id'] and seed['kind'] == 'ENTRY'
+                and returned['clientOrderId'] == client and plan.get('action') == 'OPEN'
+                and plan.get('client_order_id') == client and plan.get('trade_id') is None
+                and plan.get('position_quantity') == '0'
+                and plan.get('side') == ('sell' if identity['is_short'] else 'buy')
+                and plan.get('reduce_only') is False)
+
+    def _owner_entry_allowed(self, owner, *, control=None, now=None):
         from executor.account_native_client import read_fixed
-        from executor.daily_probe_ctl import utc
         from executor.execution_environment import entry_deadline
+
+        if self.entries_disabled:
+            return False
+        if control is None:
+            if (self.binding.get('live_entry_admission') is not None
+                    and datetime.now(timezone.utc) >= entry_deadline(self.binding)):
+                return False
+        else:
+            from executor.account_native_client import net_entry_deadline
+
+            if now >= net_entry_deadline(self.binding,control,self.control_path,owner):
+                return False
+        value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
+        return (value.get('enabled') is True and value.get('run_id') == self.binding['run_id']
+                and value.get('source_commit') == self.binding['account_gate_scope']['source_commit'])
+
+    def entry_allowed(self):
+        from executor.account_native_client import net_activation_enabled, read_fixed
+        from executor.daily_probe_ctl import utc
 
         if self.entries_disabled:
             return False
         try:
             now = datetime.now(timezone.utc)
-            if self.binding.get('live_entry_admission') is not None and now >= entry_deadline(self.binding):
-                return False
             owner = self.control_path.parent.stat().st_uid
             control = read_fixed(self.control_path, owner, 50_000)
+            if (control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                    or net_activation_enabled(self.control_path,owner,self.binding)):
+                return False
             plan = control.get('live_retirement')
             if type(plan) is dict and utc(plan['execute_at']) <= now:
                 return False
-            value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
+            return self._owner_entry_allowed(owner)
         except(OSError,ValueError,KeyError,TypeError,AttributeError):return False
-        return(value.get('enabled')is True and value.get('run_id')==self.binding['run_id']
-               and value.get('source_commit')==self.binding['account_gate_scope']['source_commit'])
+
+    def target_order_allowed(self, client, seed, body):
+        """Recheck the protected exact net order at the single vendor-create boundary."""
+        from executor.account_native_client import check_entry_control,read_fixed
+        from executor.daily_probe_ctl import utc
+
+        plan = seed['live_target_order']
+        try:
+            with self.tx() as connection:
+                cursor = connection.execute('SELECT revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
+                                            (self.binding['run_id'],)).fetchone()
+                unresolved = connection.execute('''SELECT 1 FROM main.live_wire_v1 WHERE client_id<>?
+                    AND state IN ('PREPARED','SUBMITTING','UNKNOWN','RETURNED')
+                    AND json_extract(body,'$.symbol')=? LIMIT 1''', (client, body['symbol'])).fetchone()
+            if unresolved or cursor != (plan['revision_sha256'],):
+                return False
+            # Protected reads follow the SQLite wait.
+            owner = self.control_path.parent.stat().st_uid
+            control = read_fixed(self.control_path, owner, 50_000)
+            if seed['kind'] == 'ENTRY' and (not self._owner_entry_allowed(
+                    owner,control=control,now=datetime.now(timezone.utc))
+                    or read_fixed(self.control_path, owner, 50_000) != control):
+                return False
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
+            if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'
+                    or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))):
+                return False
+            holding = Decimal(plan['position_quantity'])
+            target = Decimal(plan['target_quantity'])
+            pending = Decimal(plan['in_flight_quantity'])
+            if not all(value.is_finite() for value in (holding, target, pending)):
+                return False
+            # An opposite target first reduces the original position to zero.
+            effective = Decimal(0) if holding * target < 0 else target
+            delta = effective - holding - pending
+            submitted = Decimal(body['amount']) * (1 if body['side'] == 'buy' else -1)
+            reducing = holding * submitted < 0
+            action = plan['action']
+            original_trade = seed.get('target_trade')
+            if action == 'OPEN':
+                action_bound = (holding == 0 and plan['trade_id'] is None and original_trade is None
+                                and seed['kind'] == 'ENTRY')
+            else:
+                action_bound = (action in ('ADD', 'REDUCE', 'CLOSE') and holding != 0
+                                and type(plan['trade_id']) is int and type(original_trade) is dict
+                                and plan['target_trade'] == original_trade
+                                and original_trade['id'] == seed['trade_id'] == plan['trade_id']
+                                and original_trade['pair'] == body['symbol']
+                                and original_trade['is_short'] is (holding < 0)
+                                and (action == 'ADD') is (seed['kind'] == 'ENTRY')
+                                and (action == 'ADD' or (action == 'CLOSE') is (abs(submitted) == abs(holding))))
+            return (type(plan) is dict and plan == control.get('live_target_order')
+                    and action_bound and pending == 0
+                    and re.fullmatch(r'[0-9a-f]{64}', plan['revision_sha256']) is not None
+                    and plan['revision_sha256'] == control.get('live_rule_revision_sha256')
+                    and re.fullmatch(r'[0-9a-f]{64}', plan['decision_sha256']) is not None
+                    and plan['client_order_id'] == client
+                    and plan['pair'] == seed['pair'] == body['symbol']
+                    and plan['side'] == body['side'] and plan['amount'] == body['amount']
+                    and plan['order_type'] == body['type'] and plan['limit_price'] == body['price']
+                    and plan['reduce_only'] is (body['params'].get('reduceOnly') is True)
+                    and plan['reduce_only'] is (seed['kind'] == 'EXIT')
+                    and plan['reduce_only'] is reducing and delta * submitted > 0
+                    and abs(submitted) <= abs(delta) and (not reducing or abs(submitted) <= abs(holding))
+                    and plan['signal_at'] == seed['signal_at']
+                    and utc(plan['signal_at']) <= now < utc(plan['valid_until'])
+                    and control['reconciliation'] == 'PASS'
+                    and (plan['reduce_only'] or control['new_entries_allowed'] is True))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError,sqlite3.Error):
+            return False
 
     def retirement_allowed(self, seed, body):
         from executor.account_native_client import check_entry_control, read_fixed
@@ -203,7 +323,15 @@ class WireJournal:
         if first:
             with self.tx()as c:
                 first=c.execute("UPDATE live_wire_v1 SET state='SUBMITTING' WHERE client_id=? AND state='PREPARED'",(client,)).rowcount==1
-        if first and seed['kind']=='ENTRY' and not self.entry_allowed():
+        if first and 'live_target_order' in seed and 'retirement_sha256' in seed:
+            if self.no_order(client,body,'MIXED_ORDER_AUTHORITY_BEFORE_POST'):
+                raise WireRejected('live_wire_mixed_order_authority_no_order')
+            first=False
+        if first and 'live_target_order' in seed and not self.target_order_allowed(client,seed,body):
+            if self.no_order(client,body,'TARGET_AUTHORITY_CHANGED_BEFORE_POST'):
+                raise WireRejected('live_wire_target_authority_changed_no_order')
+            first=False
+        if first and seed['kind']=='ENTRY' and 'live_target_order' not in seed and not self.entry_allowed():
             # SQLite can wait on a writer. Read authority after the commit, at
             # the last boundary before the one possible vendor create.
             if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
@@ -221,7 +349,7 @@ class WireJournal:
             from ccxt import InvalidOrder,InsufficientFunds
             match=re.search(r'code[\"\x27]?\s*:\s*(-?[0-9]+)',str(error))
             code=int(match[1])if match else None
-            definite=isinstance(error,(InvalidOrder,InsufficientFunds))and code in{-1013,-1111,-2010,-2019,-2021,-2022,-4003,-4004,-4005,-4014,-4023,-4164}
+            definite=isinstance(error,(InvalidOrder,InsufficientFunds))and code in{-1013,-1111,-2010,-2019,-2021,-2022,-2027,-4003,-4004,-4005,-4014,-4023,-4164}
             if definite:
                 try:found=self.lookup(client,body)
                 except WireNotFound:
@@ -281,8 +409,21 @@ class WireJournal:
         if not existing:
             existing=Trade.session.scalars(select(Order).where(Order.order_id==oid,Order.ft_pair==seed['pair'])).all()
         if len(existing)>1:raise WireError('live_recovery_duplicate_native_order')
+        original_trade = seed.get('target_trade')
+        planned_trade = None
+        if original_trade is not None:
+            planned_trade = Trade.session.get(Trade, original_trade['id'])
+            if (planned_trade is None or planned_trade.pair != seed['pair']
+                    or (existing and existing[0].ft_trade_id != planned_trade.id)
+                    or target_trade_identity(planned_trade, allow_closed=bool(existing)) != original_trade):
+                raise WireError('live_recovery_original_target_trade_changed')
         if not existing:
-            if seed['kind']=='EXIT':
+            if (seed['kind']=='ENTRY' and planned_trade is not None and filled == 0
+                    and order['status'] in ('canceled','expired','rejected')):
+                trade = None
+            elif planned_trade is not None:
+                trade = planned_trade
+            elif seed['kind']=='EXIT':
                 trade=Trade.session.get(Trade,seed['trade_id'])
                 if trade is None or trade.pair!=seed['pair']:raise WireError('live_recovery_exit_trade')
             elif filled==0 and order['status']in('canceled','expired','rejected'):
@@ -314,6 +455,14 @@ def seed_for(bot,kw,signal):
         trades=[t for t in Trade.get_open_trades()if t.pair==pair]
         if len(trades)!=1:raise WireError('live_exit_single_trade')
         trade=trades[0]
+        if signal and 'live_target_order' in signal:
+            plan = signal['live_target_order']
+            if signal.get('trade') is not trade or not bot._qf_live_wire.owns_target_trade(trade):
+                raise WireError('live_exit_original_target_not_owned')
+            seed = {'kind': 'EXIT', 'trade_id': trade.id, 'pair': pair, 'rate': rate,
+                    'signal_at': signal['signal_at'], 'live_target_order': plan,
+                    'target_trade': target_trade_identity(trade)}
+            return plan['client_order_id'], seed
         sequence=sum(o.ft_order_side!=trade.entry_side for o in trade.orders)
         with bot._qf_live_wire.tx()as c:
             failed=c.execute("SELECT COUNT(*) FROM live_wire_no_orders_v1 n JOIN live_wire_v1 w USING(client_id) WHERE json_extract(n.proof,'$.terminal')=1 AND json_extract(w.seed,'$.kind')='EXIT' AND json_extract(w.seed,'$.trade_id')=?",(trade.id,)).fetchone()[0]
@@ -325,6 +474,14 @@ def seed_for(bot,kw,signal):
             seed['retirement_sha256'] = signal['retirement_sha256']
         return client,seed
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
+    if 'live_target_order' in signal and signal['live_target_order']['action'] == 'ADD':
+        trade = signal['trade']
+        if not bot._qf_live_wire.owns_target_trade(trade):
+            raise WireError('live_add_original_target_not_owned')
+        seed = {'kind':'ENTRY', 'pair':pair, 'rate':rate, 'signal_at':signal['signal_at'],
+                'trade_id':trade.id, 'target_trade':target_trade_identity(trade),
+                'live_target_order':signal['live_target_order']}
+        return signal['client_id'],seed
     fee=bot.exchange.get_fee(symbol=pair)
     values={'pair':pair,'base_currency':pair.split('/')[0],'stake_currency':'USDT',
         'stake_amount':float(Decimal(rate)*Decimal(str(kw['amount']))/Decimal(str(kw['leverage']))),'amount':0,'amount_requested':kw['amount'],
@@ -338,4 +495,6 @@ def seed_for(bot,kw,signal):
     seed={'kind':'ENTRY','pair':pair,'rate':rate,'signal_at':signal['signal_at'],'trade':values}
     if signal.get('daily_request_id'):
         seed['daily_request_id'] = signal['daily_request_id']
+    if 'live_target_order' in signal:
+        seed['live_target_order'] = signal['live_target_order']
     return signal['client_id'],seed

@@ -447,53 +447,27 @@ def round_execution(payload, raw):
         if v is None:return 'UNKNOWN'
         n=decimal(v);need(not nonnegative or n>=0,'feedback_execution_number')
         return format(n,'f')
-    opened=trade.get('open_date')
-    if opened is None:opened_at=holding='UNKNOWN'
-    else:
-        at=datetime.fromisoformat(str(opened).replace('Z','+00:00'))
-        at=at.replace(tzinfo=timezone.utc)if at.tzinfo is None else at.astimezone(timezone.utc)
-        opened_at=stamp(at);duration=utc(event['closed_at'])-at
-        need(duration.total_seconds()>=0,'feedback_execution_holding_time')
-        holding=format(Decimal(duration.days*86400+duration.seconds)+Decimal(duration.microseconds)/1000000,'f')
-    fees={leg:{'amount':value('fee_'+leg+'_cost',nonnegative=True),
-               'currency':trade.get('fee_'+leg+'_currency')or'UNKNOWN'}for leg in('open','close')}
-    for fee in fees.values():
-        need(fee['currency']in('USDT','UNKNOWN'),'feedback_execution_fee_currency')
-        if fee['currency']=='UNKNOWN':fee['amount']='UNKNOWN'
-    fills=[]
-    for leg in('entry','exit'):
-        for oid in event[leg+'_order_ids']:
-            order=next(o for o in snapshot['orders']if str(o['order_id'])==oid)
-            average=order.get('average');quantity=order.get('filled')
-            for v in(average,quantity):
-                need(v is None or decimal(v)>0,'feedback_execution_fill')
-            fills.append({'leg':leg.upper(),'order_id':oid,
-                'price':'UNKNOWN'if average is None else format(Decimal(str(average)),'f'),
-                'quantity':'UNKNOWN'if quantity is None else format(Decimal(str(quantity)),'f')})
+    live = record['mode']=='LIVE'
     engine = record.get('freqtrade_version_required','UNKNOWN')
-    if (record['mode']=='LIVE' and control.get('live_maintenance_sha256') is not None
+    if (live and control.get('live_maintenance_sha256') is not None
             and utc(event['closed_at']) >= utc(control['live_maintenance_reserved_at'])):
         # The prepared binding still names the entry engine. An exit in a
         # later runtime cannot be counted as an unchanged-engine comparison.
         engine = 'UNKNOWN'
-    result={'schema_version':1,'kind':'NATIVE_DRYRUN_ROUND_EXECUTION_V1' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_ROUND_EXECUTION_V1',
+    result={'schema_version':1,'kind':'NATIVE_LIVE_ROUND_EXECUTION_V1' if live else 'NATIVE_DRYRUN_ROUND_EXECUTION_V1',
         'run_id':event['run_id'],'trade_id':event['trade_id'],'event_id':event['event_id'],
         'package_sha256':event['package_sha256'],'source_sha256':ref['sha256'],
         'engine':engine,
         'timeframe_minutes':trade.get('timeframe')or'UNKNOWN',
         'direction':'SHORT'if trade.get('is_short')else'LONG','currency':'USDT',
-        'opened_at':opened_at,'closed_at':event['closed_at'],'holding_seconds':holding,
-        'fills':fills,'fees':fees,'net_profit':value('close_profit_abs'),
-        'funding_fees':value('funding_fees'),'stake_amount':value('stake_amount',nonnegative=True),
-        'net_profit_basis':'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING',
-        'fee_basis':'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_LEDGER_REQUIRES_VENUE_FEE_RECEIPT'}
+        'closed_at':event['closed_at'],'stake_amount':value('stake_amount',nonnegative=True)}
     # The mixed bot retains the strategy class for both paths. Only its frozen
     # daily binding plus the controller's reserved native tag identifies a probe.
     tag=trade.get('enter_tag')
     if (HEX.fullmatch(record.get('daily_config_sha256',''))
             and type(tag)is str and re.fullmatch(r'qf-dp-[0-9a-f]{24}',tag)):
         result['diagnostic_entry_id']=tag
-    if record['mode']=='LIVE':
+    if live:
         proof=control['live_venue']['rounds'][str(event['trade_id'])]
         need(proof.get('complete')is True,'feedback_live_venue_cost_not_ready')
         all_fills=[];fills=[];fees={}
@@ -520,6 +494,36 @@ def round_execution(payload, raw):
         result.update(opened_at=opened_at,holding_seconds=format(Decimal(interval.days*86400+interval.seconds)+Decimal(interval.microseconds)/1000000,'f'),
             fills=fills,fees=fees,net_profit='UNKNOWN'if net is None else format(net,'f'),funding_fees=format(funding,'f'),
             net_profit_basis='EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING',fee_basis='EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS')
+    else:
+        opened=trade.get('open_date')
+        opened_at=holding='UNKNOWN'
+        if opened is not None:
+            at=datetime.fromisoformat(str(opened).replace('Z','+00:00'))
+            at=at.replace(tzinfo=timezone.utc)if at.tzinfo is None else at.astimezone(timezone.utc)
+            opened_at=stamp(at);duration=utc(event['closed_at'])-at
+            need(duration.total_seconds()>=0,'feedback_execution_holding_time')
+            holding=format(Decimal(duration.days*86400+duration.seconds)+Decimal(duration.microseconds)/1000000,'f')
+        fees={leg:{'amount':value('fee_'+leg+'_cost',nonnegative=True),
+                   'currency':trade.get('fee_'+leg+'_currency')or'UNKNOWN'}for leg in('open','close')}
+        for fee in fees.values():
+            need(fee['currency']in('USDT','UNKNOWN'),'feedback_execution_fee_currency')
+            if fee['currency']=='UNKNOWN':fee['amount']='UNKNOWN'
+        orders={str(order['order_id']):order for order in snapshot['orders']
+                if order['ft_trade_id']==trade['id'] and order['ft_pair']==trade['pair']}
+        fills=[]
+        for leg in ('entry','exit'):
+            for oid in event[leg+'_order_ids']:
+                original=orders[oid]
+                average=original.get('average');quantity=original.get('filled')
+                for v in(average,quantity):
+                    need(v is None or decimal(v)>0,'feedback_execution_fill')
+                fills.append({'leg':leg.upper(),'order_id':oid,
+                    'price':'UNKNOWN'if average is None else format(Decimal(str(average)),'f'),
+                    'quantity':'UNKNOWN'if quantity is None else format(Decimal(str(quantity)),'f')})
+        result.update(opened_at=opened_at,holding_seconds=holding,fills=fills,fees=fees,
+            net_profit=value('close_profit_abs'),funding_fees=value('funding_fees'),
+            net_profit_basis='NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING',
+            fee_basis='NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE')
     evidence=entry_request_evidence(record,snapshot,event)
     if evidence is not None:
         result['entry_request_evidence']=evidence
