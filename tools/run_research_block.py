@@ -1289,7 +1289,93 @@ def verify(state):
                 rolling_24h=window, problems=problems)
 
 
-def export_fine_book(root, state, runtime, question, destination, exact):
+def fine_development_candidates(state):
+    from core.producer.development_funnel import select_for_fine
+
+    journal = state/'blocks.jsonl'
+    raw = read_log_bytes(journal)
+    rows = family_results(decode_log(raw, journal))
+    original_by = {item['question_id'] for item in handoff_of(state, raw=raw)['current']}
+    unavailable = set(original_by)
+    now = time.time()
+    for marker in (state/'fine-books').glob('*.json'):
+        question = marker.name.split('.', 1)[0]
+        if marker.is_symlink() or not re.fullmatch('[a-f0-9]{64}', question):
+            continue
+        if marker.stat().st_size > 8192:
+            raise ValueError('fine_development_marker_bound')
+        value = json.loads(marker.read_bytes())
+        if value.get('question') != question:
+            raise ValueError('fine_development_marker_identity')
+        if value.get('state') == 'FINE_COARSE_BOOK_DELIVERED' or value.get('retry_at', 0) > now:
+            unavailable.add(question)
+
+    unavailable_receipts = 0
+
+    def sources():
+        nonlocal unavailable_receipts
+        for row in rows.values():
+            if screened(row) and row['spec'].get('funding_mark_source') == EXACT_FUNDING_MARKS:
+                try:
+                    original = bound_receipt_bytes(state, row)
+                except (OSError, ValueError):
+                    unavailable_receipts += 1
+                    continue
+                yield row, original
+
+    selected = select_for_fine(sources(), per_family_k=1, delivered=unavailable)
+    return {'state': 'FINE_DEVELOPMENT_PLANNED', 'blocks_sha256': P.digest(raw),
+            'unavailable_receipts': unavailable_receipts + len(selected['receipt_errors']),
+            'current': [{key: row[key] for key in ('question_id', 'receipt_sha256', 'fine_priority')}
+                        for row in selected['current'][:16]]}
+
+
+def fine_book_source(state, question, development_receipt=None):
+    journal = state/'blocks.jsonl'
+    raw = read_log_bytes(journal)
+    rows = family_results(decode_log(raw, journal))
+    if development_receipt is None:
+        handoff = current_handoff(state, raw=raw)
+        candidates = [row for row in handoff['current'] if row['question_id'] == question]
+        if len(candidates) != 1:
+            raise ValueError('fine_question_outside_current_handoff')
+        candidate = candidates[0]
+        row, = [row for row in rows.values() if row['block_id'] == candidate['block_id']]
+        receipt_bytes = bound_receipt_bytes(state, row)
+    else:
+        from core.producer.development_funnel import select_for_fine
+
+        if not re.fullmatch('[a-f0-9]{64}', development_receipt):
+            raise ValueError('fine_development_receipt_identity')
+        if any(row['question_id'] == question for row in handoff_of(state, raw=raw)['current']):
+            raise ValueError('fine_development_question_promoted_to_by')
+        matching = [row for row in rows.values() if row.get('receipt_sha256') == development_receipt and screened(row)]
+        if len(matching) != 1:
+            raise ValueError('fine_development_receipt_not_selected')
+        row, = matching
+        receipt_bytes = bound_receipt_bytes(state, row)
+        # Assignment is already frozen by its receipt and scientific question.
+        # A later dispatch ranking does not revoke this original coordinate.
+        original = json.loads(receipt_bytes)
+        coordinate_count = len(original.get('output', {}).get('rows', []))
+        allocation = select_for_fine([(row, receipt_bytes)], per_family_k=max(1, coordinate_count))
+        candidates = [row for row in allocation['current'] if row['question_id'] == question]
+        if len(candidates) != 1:
+            raise ValueError('fine_development_question_outside_receipt')
+        candidate = candidates[0]
+    receipt = json.loads(receipt_bytes)
+    if (row['receipt_sha256'] != candidate['receipt_sha256'] or receipt['spec'] != row['spec']
+            or candidate.get('expr') is None or row['spec'].get('funding_mark_source') != EXACT_FUNDING_MARKS
+            or (development_receipt is None and row['status'] != 'DONE')):
+        raise ValueError('fine_exact_alpha_receipt_required')
+    selected, = [entry for entry in receipt['output']['rows'] if entry['id'] == question]
+    if (selected['expr'] != candidate['expr'] or selected['rebalance'] != candidate['rebalance']
+            or selected['status'] != 'COMPLETE' or selected['quantile'] != candidate['quantile']):
+        raise ValueError('fine_coarse_coordinate_changed')
+    return row, receipt_bytes, receipt, selected
+
+
+def export_fine_book(root, state, runtime, question, destination, exact, *, development_receipt=None):
     """Freeze one currently eligible coarse book and its original public inputs."""
     import numpy as np
     from continuing_plan import research_reserved_windows
@@ -1301,33 +1387,17 @@ def export_fine_book(root, state, runtime, question, destination, exact):
         raise ValueError('fine_destination_parent')
     # Recompute membership from one verified prefix without blocking the
     # running coarse writer. A stale atomic handoff or changed receipt fails.
-    journal = state/'blocks.jsonl'
-    raw = read_log_bytes(journal)
-    handoff = current_handoff(state, raw=raw)
-    candidates = [row for row in handoff['current'] if row['question_id'] == question]
-    if len(candidates) != 1:
-        raise ValueError('fine_question_outside_current_handoff')
-    candidate = candidates[0]
-    block_id = candidate['block_id']
-    rows = family_results(decode_log(raw,journal))
-    row, = [row for row in rows.values() if row['block_id'] == block_id]
-    receipt_bytes = bound_receipt_bytes(state, row)
-    receipt = json.loads(receipt_bytes)
+    row, receipt_bytes, receipt, selected = fine_book_source(state, question, development_receipt)
+    block_id = row['block_id']
     spec = row['spec']
-    if (row['status'] != 'DONE' or row['receipt_sha256'] != candidate['receipt_sha256']
-            or receipt['spec'] != spec or candidate.get('expr') is None
-            or spec.get('funding_mark_source') != EXACT_FUNDING_MARKS):
-        raise ValueError('fine_exact_alpha_receipt_required')
-    selected, = [entry for entry in receipt['output']['rows'] if entry['id'] == question]
-    if (selected['expr'] != candidate['expr'] or selected['rebalance'] != candidate['rebalance']
-            or selected['status'] != 'COMPLETE' or selected['quantile'] != candidate['quantile']):
-        raise ValueError('fine_coarse_coordinate_changed')
     reserved = research_reserved_windows(runtime)
     exact_pin = P.digest(exact)
 
     def check_original_inputs():
         index = dict(manifest_index(root), exact_settlement_index_sha256=exact_pin)
         fingerprint, reason, _ = inputs_of(index, spec, reserved)
+        if row['status'] == 'WAIT' and row['wait_reason'] == 'VERDICT_UNKNOWN':
+            fingerprint = _null_result_fingerprint(fingerprint)
         if reason or fingerprint != row['input_fingerprint']:
             raise ValueError('fine_coarse_input_changed')
 
@@ -1425,6 +1495,8 @@ def export_fine_book(root, state, runtime, question, destination, exact):
                       capital=spec['capital'], source_fee_per_side=spec['fee_bps']/10000,
                       path_members={name:pin for name,pin in members.items() if '-8h-' not in name},
                       rebalance_points=positions,data_start_ms=lo,data_end_ms=end,maximum_open_symbols=maximum)
+        if development_receipt is not None:
+            packet['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
         check_original_inputs()
         write_file(stage/'PACKET.json', P.canonical(packet)+b'\n')
         write_file(stage/'RECEIPT.json', receipt_bytes)
@@ -1444,15 +1516,20 @@ def export_fine_book(root, state, runtime, question, destination, exact):
         else:
             stage.rename(destination)
             P.sync_directory(destination.parent)
-    return dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
-                boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
-                receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+    result = dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
+                  boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
+                  receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+    if development_receipt is not None:
+        result['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
+    return result
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--state", required=True, help="state directory, created if missing")
     p.add_argument("--fine-export", help="export one currently eligible coarse question by ID")
     p.add_argument("--fine-destination", help="new isolated directory for the original SDK book")
+    p.add_argument("--fine-development-receipt", help="original receipt digest for a development-only question")
+    p.add_argument("--fine-development-list", action="store_true", help="select work from the original coarse journal")
     p.add_argument("--verify", action="store_true", help="check receipts and rolling 24h new IDs / first BY listings; exit 1 on any mismatch")
     for name in ("--root", "--runtime", "--start", "--end"):
         p.add_argument(name)
@@ -1481,11 +1558,14 @@ def main(argv=None):
         out = verify(state)
         print(json.dumps(out))
         return int(out["status"] != "VERIFIED")
-    if a.fine_export or a.fine_destination:
+    if a.fine_development_list:
+        print(json.dumps(fine_development_candidates(state)))
+        return 0
+    if a.fine_export or a.fine_destination or a.fine_development_receipt:
         if not (a.fine_export and a.fine_destination and a.root and a.runtime and a.exact_settlements):
             p.error("fine export requires question, destination, root, runtime and exact settlements")
         result = export_fine_book(a.root,state,a.runtime,a.fine_export,a.fine_destination,
-                                  Path(a.exact_settlements).read_bytes())
+                                  Path(a.exact_settlements).read_bytes(), development_receipt=a.fine_development_receipt)
         print(json.dumps(result))
         return 0
     pools = a.pool + (json.loads(Path(a.pools_file).read_text()) if a.pools_file else [])

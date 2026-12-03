@@ -276,7 +276,7 @@ def _coarse_panel_settled(root, originals):
     return all(row["latest"]["result"]["state"] in ("DECIDED", "FAILED") for row in rows.values())
 
 
-def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
+def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selection_scope=None):
     """Publish public replay inputs to the existing frozen campaign pointer."""
     if os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1" or not history._host_mode():
         raise ValueError("coarse_panel_resident_required")
@@ -302,6 +302,10 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
     if (not set(pin_values) <= members.keys()
             or any(sha256(members[name]).hexdigest() != pin for name, pin in pin_values.items())):
         raise ValueError("coarse_panel_delivery_input_changed")
+    packet = json.loads(members["PACKET.json"])
+    if (type(packet) is not dict or selection_scope not in (None, "DEVELOPMENT_FINE_ONLY")
+            or packet.get("selection_scope") != selection_scope):
+        raise ValueError("coarse_panel_delivery_selection_scope")
     root = Path(root).resolve()
     parent = paths._safe(root, "freeze/coarse-books")
     bundle = parent / packet_sha256
@@ -347,8 +351,11 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256):
         return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256, retry_cause="LOCK_BUSY")
     except _Paused:
         return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256)
-    return dict(state="FINE_COARSE_BOOK_DELIVERED", packet_sha256=packet_sha256,
-                receipt_sha256=receipt_sha256, members=len(members))
+    reply = dict(state="FINE_COARSE_BOOK_DELIVERED", packet_sha256=packet_sha256,
+                 receipt_sha256=receipt_sha256, members=len(members))
+    if selection_scope is not None:
+        reply["selection_scope"] = selection_scope
+    return reply
 
 
 def _coarse_panel_refill(root, originals):
