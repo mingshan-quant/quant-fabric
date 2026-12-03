@@ -369,6 +369,10 @@ class ExactHelperIntegration(unittest.TestCase):
         early = retirement_control(self.consumer, self.oldrec, baseline, now=now)
         self.assertTrue(early['new_entries_allowed'])
         self.assertEqual(early['live_retirement']['successor_package_sha256'], self.digest)
+        with patch.object(self.consumer, 'check_live_selection', side_effect=ContractError('fixture_changed_admission')):
+            waiting = retirement_control(self.consumer, self.oldrec, baseline, now=now)
+            self.assertTrue(waiting['live_retirement_hold'])
+            self.assertNotIn('live_retirement', waiting)
         path.unlink()
         due = retirement_control(self.consumer, self.oldrec, baseline, now=start)
         self.assertFalse(due['new_entries_allowed'])

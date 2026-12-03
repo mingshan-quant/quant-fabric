@@ -124,9 +124,12 @@ def retirement_control(consumer, writer, control, *, now):
             return result
         if now >= utc(prior[3]):
             result['new_entries_allowed'] = False
+        prior_signed = json.loads(prior[2])
         try:
-            plan = verify_retirement(consumer, writer, json.loads(prior[2]), now=now)
+            plan = verify_retirement(consumer, writer, prior_signed, now=now)
         except (OSError, ValueError, KeyError, TypeError):
+            if now < utc(prior_signed['expires_at']):
+                result['live_retirement_hold'] = True
             return result
         control = result
     result = dict(control, live_retirement=plan)
