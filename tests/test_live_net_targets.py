@@ -29,7 +29,8 @@ def receipt(published, boundary, signals, *, exit_only=()):
         selected = zip(published['rules'], signals)
     rules = [dict(package_sha256=member['package_sha256'], source_sha256=member['strategy_sha256'],
                   params_sha256=member['params_sha256'], config_sha256=member['config_fragment_sha256'],
-                  signals={PAIR: signal}, **({'exit_only': True} if member['package_sha256'] in exit_only else {}))
+                  signals={member['pairs'][0]: signal},
+                  **({'exit_only': True} if member['package_sha256'] in exit_only else {}))
              for member, signal in selected]
     decision = dict(schema_version=1, run_id=RUN_ID, writer_package_sha256=WRITER,
                     revision=published['revision'], revision_sha256=digest(published), boundary=stamp(boundary),
@@ -42,6 +43,23 @@ def signal(entry=None, *, exit_long=False, exit_short=False):
 
 
 class LiveNetTargets(unittest.TestCase):
+    def test_opposite_entry_without_held_exit_does_not_block_other_pair_close(self):
+        other_pair = 'BTC/USDT:USDT'
+        published = revision(1, [A, B])
+        published['rules'][1]['pairs'] = [other_pair]
+        opened = receipt(published, NOW, [signal('long'), signal('long')])
+        prior = apply_rule_decision(published, opened, {A: {PAIR: '2'}, B: {other_pair: '1'}}, None, now=NOW)
+        later = NOW + timedelta(hours=1)
+        decision = receipt(published, later, [signal('short'), signal(exit_long=True)])
+        target = apply_rule_decision(published, decision, {A: {PAIR: '3'}}, prior, now=later)
+        self.assertEqual(target['contributions'], {A: {PAIR: '2'}, B: {}})
+        native, venue = self.stock('1')
+        native['trades'][0]['pair'] = other_pair
+        native['orders'][0]['ft_pair'] = other_pair
+        venue['quantities'] = {other_pair: '1'}
+        rows = reconcile_rule_targets(target, native, venue, target_trade_ids={1}, unknown_pairs=set())
+        self.assertEqual(rows[other_pair]['state'], 'CLOSE')
+
     def stock(self, holding, *, entered=None, closed=(), closed_entered=None, working=None):
         from decimal import Decimal
         held = Decimal(holding)

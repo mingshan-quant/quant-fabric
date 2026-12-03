@@ -164,9 +164,9 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
                 amount = number(size)
                 _require(amount > 0 and not signal['exit_' + entry], 'live_net_entry_quantity')
                 signed = amount if entry == 'long' else -amount
-                _require(quantity * signed >= 0, 'live_net_entry_opposes_held_rule')
-                quantity = signed
-                fresh.setdefault(symbol, {})[package] = _quantity(signed)
+                if quantity * signed >= 0:
+                    quantity = signed
+                    fresh.setdefault(symbol, {})[package] = _quantity(signed)
             if quantity:
                 wanted[symbol] = _quantity(quantity)
         contributions[package] = wanted
