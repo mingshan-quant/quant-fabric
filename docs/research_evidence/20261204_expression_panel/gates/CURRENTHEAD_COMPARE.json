@@ -1,0 +1,126 @@
+{
+  "repository_full_name": "aba415319ming/quant-fabric",
+  "base": "8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+  "head": "c07843715acecfa5d5eaa86171b84d828f08f35b",
+  "status": "ahead",
+  "ahead_by": 2,
+  "behind_by": 0,
+  "total_commits": 2,
+  "too_large": null,
+  "base_commit": {
+    "sha": "8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+    "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+    "html_url": "https://github.com/aba415319ming/quant-fabric/commit/8ccb1c4488a1134a65416fb9d01243bf646f9c06"
+  },
+  "merge_base_commit": {
+    "sha": "8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+    "url": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+    "html_url": "https://github.com/aba415319ming/quant-fabric/commit/8ccb1c4488a1134a65416fb9d01243bf646f9c06"
+  },
+  "files": [
+    {
+      "filename": "executor/account_gate_v1.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 3,
+      "changes": 8,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/account_native_client.py",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 2,
+      "changes": 19,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/account_native_ordinary.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/account_native_root.py",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 6,
+      "changes": 26,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/freqtrade_bootstrap.py",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 4,
+      "changes": 16,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/freqtrade_native_supervisor.py",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 8,
+      "changes": 34,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/live_account_v1.py",
+      "status": "modified",
+      "additions": 173,
+      "deletions": 81,
+      "changes": 254,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/live_orders_v1.py",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 8,
+      "changes": 23,
+      "previous_filename": null
+    },
+    {
+      "filename": "executor/native_test_rotation.py",
+      "status": "modified",
+      "additions": 71,
+      "deletions": 3,
+      "changes": 74,
+      "previous_filename": null
+    },
+    {
+      "filename": "tests/test_live_execution.py",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "previous_filename": null
+    },
+    {
+      "filename": "tests/test_live_target_worker_permit.py",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 0,
+      "changes": 29,
+      "previous_filename": null
+    },
+    {
+      "filename": "tests/test_native_supervisor.py",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33,
+      "previous_filename": null
+    },
+    {
+      "filename": "tests/test_r187_exact_helper_integration.py",
+      "status": "modified",
+      "additions": 95,
+      "deletions": 0,
+      "changes": 95,
+      "previous_filename": null
+    }
+  ]
+}

@@ -25,9 +25,11 @@ from types import ModuleType
 BASE = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--source-root', type=Path, default=BASE / 'newhead')
+parser.add_argument('--manifest', type=Path, default=BASE / 'NEWHEAD_MANIFEST.json',
+                    help='Explicit frozen source manifest; never rewrite pins to pass a probe')
 args = parser.parse_args()
 root = args.source_root.resolve()
-manifest = json.loads((BASE / 'NEWHEAD_MANIFEST.json').read_text())
+manifest = json.loads(args.manifest.read_text())
 pins = {f['path']: f['blob_sha'] for f in manifest['files']}
 
 def source(path):

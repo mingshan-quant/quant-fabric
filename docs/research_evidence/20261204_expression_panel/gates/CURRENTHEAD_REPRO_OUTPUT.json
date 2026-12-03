@@ -1,0 +1,27 @@
+{
+  "scope": "FROZEN_SOURCE_FAKE_VENDOR_NOT_FIELD_OR_END_TO_END",
+  "source_commit": "c07843715acecfa5d5eaa86171b84d828f08f35b",
+  "results": {
+    "marker_before_last_read": {
+      "vendor_calls": 0,
+      "marker_seen_at_create": false,
+      "state": "REJECTED_NO_ORDER",
+      "rejected": "live_wire_entry_authority_closed_no_order",
+      "state_matches_root_unresolved_wire_set": false
+    },
+    "ordinary_replay": {
+      "vendor_calls": 1,
+      "marker_seen_at_create": false,
+      "state": "RETURNED",
+      "rejected": null,
+      "state_matches_root_unresolved_wire_set": true
+    },
+    "marker_after_last_read": {
+      "vendor_calls": 1,
+      "marker_seen_at_create": true,
+      "state": "RETURNED",
+      "rejected": null,
+      "state_matches_root_unresolved_wire_set": true
+    }
+  }
+}

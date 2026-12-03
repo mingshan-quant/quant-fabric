@@ -1,0 +1,46 @@
+{
+  "commit": "c07843715acecfa5d5eaa86171b84d828f08f35b",
+  "base": "8ccb1c4488a1134a65416fb9d01243bf646f9c06",
+  "files": [
+    {
+      "path": "executor/live_orders_v1.py",
+      "blob_sha": "19e70f778d1d1a9bccf267340ec5671eff991a18"
+    },
+    {
+      "path": "executor/account_native_client.py",
+      "blob_sha": "267359f48aee6e84054f4c01b9ad52cdd86c3615"
+    },
+    {
+      "path": "executor/account_gate_v1.py",
+      "blob_sha": "c7a22805379fa96cae2d0a213b439547623ea829"
+    },
+    {
+      "path": "executor/account_native_ordinary.py",
+      "blob_sha": "dffddec2987a5f1e50da805f37b58033d993c5b8"
+    },
+    {
+      "path": "executor/account_native_root.py",
+      "blob_sha": "69bca33161cef6a74e7273f51c8c666503132b81"
+    },
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "blob_sha": "ab80a863eb2ca7218d28fd0c5276f981fdab7b3b"
+    },
+    {
+      "path": "executor/freqtrade_native_supervisor.py",
+      "blob_sha": "ae2fc2f0433326831bf1bf50c88b9e1595c16741"
+    },
+    {
+      "path": "executor/live_account_v1.py",
+      "blob_sha": "40f54f5cc11dfe3bdf8e0968a870dd9f90b00126"
+    },
+    {
+      "path": "tests/test_live_target_worker_permit.py",
+      "blob_sha": "24ff717c70ed25a0ad1ec007acc45a159e33fbd6"
+    },
+    {
+      "path": "tests/test_live_execution.py",
+      "blob_sha": "158376fbf587deb6f69fa4c590ae8ddc70768156"
+    }
+  ]
+}
