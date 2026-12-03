@@ -1,0 +1,181 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "commit": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "files": [
+    {
+      "path": "runtime/hub/qf_owned_leaf_resource_v2.py",
+      "blob_sha": "2d7a3dc344d683902509ae7481ce1603db68b50b",
+      "bytes": 49986
+    },
+    {
+      "path": "runtime/hub/research_development_finite_allocation.py",
+      "blob_sha": "6499b18bcd406c2800ebc03ab6647525ba6d5ba3",
+      "bytes": 27204
+    },
+    {
+      "path": "runtime/hub/qf_current_eligible_p_r8.py",
+      "blob_sha": "80c99e5e13e7abd829a11ba7f5e96a1b64511b03",
+      "bytes": 67939
+    },
+    {
+      "path": "runtime/hub/research_development_operational_allocation.py",
+      "blob_sha": "32d10e7d1c40da2e02561b049c9bf9a1009422c7",
+      "bytes": 30267
+    },
+    {
+      "path": "runtime/hub/qf_current_eligible_issuer_r8.py",
+      "blob_sha": "f32f1ab79e55f317f5fe15f5a6263629b9c092be",
+      "bytes": 18269
+    },
+    {
+      "path": "runtime/hub/qf_current_eligible_common_r8.py",
+      "blob_sha": "ff273016791afa499709c94207c17a8bf5f0617f",
+      "bytes": 4780
+    },
+    {
+      "path": "producer/freqai_research.py",
+      "blob_sha": "4f179ccdeb9a66a2fbe19d6990b5fdd733ac4c62",
+      "bytes": 125967
+    },
+    {
+      "path": "producer/freqai_historical_run.py",
+      "blob_sha": "2d6f8b9cd8f5cf5c83ce9803670ebb67f758a44c",
+      "bytes": 97196
+    },
+    {
+      "path": "producer/node_research_current.json",
+      "blob_sha": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "bytes": 14946
+    },
+    {
+      "path": "producer/forward_paper_eligibility.py",
+      "blob_sha": "61bcab5146da24bf66d871294f8dd92f1b59f185",
+      "bytes": 30477
+    },
+    {
+      "path": "producer/generated_history_supply.py",
+      "blob_sha": "6aef8fbe5c3aa416a452c751483d0310d237d0e6",
+      "bytes": 180491
+    },
+    {
+      "path": "producer/research_evaluation.py",
+      "blob_sha": "e585bce7a1eec895984159162af99e3bb8d71c98",
+      "bytes": 27347
+    },
+    {
+      "path": "producer/native_history_host.py",
+      "blob_sha": "6a57402dc621f5d60e4842929b5b3cdaa257652a",
+      "bytes": 25458
+    },
+    {
+      "path": "producer/runtime_context_v1.py",
+      "blob_sha": "596148a712e00ca7158d0411a6370105d2551efc",
+      "bytes": 106437
+    },
+    {
+      "path": "producer/node_runtime_v1.py",
+      "blob_sha": "72535bf5cbd27fc9ac6df951135d3846df452c83",
+      "bytes": 106512
+    },
+    {
+      "path": "producer/package_v1.py",
+      "blob_sha": "1c24372dd9a5076b320abbfa2f54bc966ec46601",
+      "bytes": 2912
+    },
+    {
+      "path": "producer/macos_resident_host.py",
+      "blob_sha": "46a13744ec066441f04ff7adadcfae67d53d7469",
+      "bytes": 85398
+    },
+    {
+      "path": "tools/validate_current_entry.py",
+      "blob_sha": "9a4a5e91e0c855b13995d6dffd6c7cfe53c1fd8a",
+      "bytes": 6667
+    },
+    {
+      "path": "tools/holdout_entry_coverage.py",
+      "blob_sha": "d1a4f920475bed0c7d970f54e7e43abe01718724",
+      "bytes": 19962
+    },
+    {
+      "path": "executor/freqtrade_consumer.py",
+      "blob_sha": "f9f136b3b122445471c90b75910270a3ea8199d9",
+      "bytes": 70154
+    },
+    {
+      "path": "executor/live_first_entry_v1.py",
+      "blob_sha": "b40894511c0b1030dfcd878c9bd93bbc3ecd0f3f",
+      "bytes": 41773
+    },
+    {
+      "path": "executor/live_ctl.py",
+      "blob_sha": "78db2f922d8f06e054669dfd195f47ea37f6fb20",
+      "bytes": 28604
+    },
+    {
+      "path": "executor/account_native_root.py",
+      "blob_sha": "f298d4c88a2b4e507755ea8f2318085a8df74d0a",
+      "bytes": 113442
+    },
+    {
+      "path": "executor/position_policy.py",
+      "blob_sha": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+      "bytes": 40597
+    },
+    {
+      "path": "executor/native_test_rotation.py",
+      "blob_sha": "cc86e099ee79cdc893a9df35283b312a3414747e",
+      "bytes": 55748
+    },
+    {
+      "path": "core/runner/research_item.py",
+      "blob_sha": "3909b691593bc2bbd60f7342d0c8b2a4a23f7832",
+      "bytes": 30004
+    },
+    {
+      "path": "PIPELINE.md",
+      "blob_sha": "7e16e83006f005bae97b97014ed9002053ac8618",
+      "bytes": 13499
+    },
+    {
+      "path": "core/producer/development_funnel.py",
+      "blob_sha": "6adb1f038423d5c745d1433e2d8b079143d877eb",
+      "bytes": 15243
+    },
+    {
+      "path": "core/producer/analysis_gate_v1.py",
+      "blob_sha": "bb097c6fb12a9d1283a1c644ff3bbb1f7fe814a6",
+      "bytes": 39824
+    },
+    {
+      "path": "core/producer/loop.py",
+      "blob_sha": "4a7e0c625131b1941c2440e470faa6c12f57dfb1",
+      "bytes": 63088
+    },
+    {
+      "path": "core/producer/forward_paper_prepare.py",
+      "blob_sha": "95c944ebff90d693424e39b4e7f2d88e7f4ceb2d",
+      "bytes": 43557
+    },
+    {
+      "path": "core/producer/throughput.py",
+      "blob_sha": "7f56251d4e7518a6351c7013c013ad0411e32a09",
+      "bytes": 18051
+    },
+    {
+      "path": "core/producer/refresh_hub_status.py",
+      "blob_sha": "c5c8e2351d4136a850b13079b4a4de3a063b40bb",
+      "bytes": 136631
+    },
+    {
+      "path": "core/producer/generated_return_package.py",
+      "blob_sha": "3aae90111f489e54dd3826dc0e315c6b72dbdfeb",
+      "bytes": 49887
+    },
+    {
+      "path": "core/producer/pack_new.py",
+      "blob_sha": "582eb10e27b468549988b4621aa8d64711818905",
+      "bytes": 63293
+    }
+  ]
+}

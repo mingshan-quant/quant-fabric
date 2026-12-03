@@ -1,0 +1,42 @@
+{
+  "seat": "independent parity reviewer, not expression implementer",
+  "base_commit": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "facts": [
+    "alpha_factory.Panel.eval is the existing expression operator engine; fields on decision row r consume bars before r.",
+    "export_fine_book computes original V.book and closed-prefix V.book and requires exact equal_nan scores and exact legs; candle decision is executable open minus one hour.",
+    "export phase is warmup/start plus n*period, not always Monday UTC; tape terminal flat is a finite replay boundary, not a live expression outcome.",
+    "qvol in panel_from_pit is base volume times close, not the exchange quote_volume extra.",
+    "book uses last 24 activity hours, finite current execution open, min_n, floor(n*q), stable column ties, disjoint sides, all-equal flat.",
+    "Historical strategy frozen_book is explicitly backtest only and contains no live expression evaluation."
+  ],
+  "initial_judgment": "A shared exact operator engine plus whole frozen-pool closed-candle adapter can satisfy signal parity only when clock, phase, field and availability semantics are preserved. A tape replay alone cannot satisfy causal recomputation or future live coverage. No code or economic GO is granted before a frozen candidate is tested.",
+  "overturn_conditions": [
+    "Any finite eligible expression score or side differs from original export_fine_book on identical closed inputs and frozen pool.",
+    "Appending or mutating bars after a decision changes an earlier score or side.",
+    "Chunk length/start changes the decision phase or eligible result after documented sufficient warmup.",
+    "A pair is silently omitted, future/open bar enters a closed-bar signal, a duplicate or off-hour stamp is accepted without explicit behavior, or a revised past candle reuses stale cached results.",
+    "Unsupported fields (funding or quote/count/taker inputs) are approximated silently.",
+    "Observed SDK next-bar entry differs from decision candle close / executable open contract.",
+    "Any PASS is described as S24 economic qualification, full SDK test, production adoption, or actual trading evidence without those original results."
+  ],
+  "test_plan": [
+    "Execute the original export_fine_book function as oracle from its frozen AST; adapt only I/O prerequisites and report that boundary honestly.",
+    "Deterministic 13-peer OHLCV corpus: heterogenous paths, equal ties, all-flat segment, zero volume, NaN/missing hour, late listing; represent ts_mean, ts_std, delta, ts_rank, cs_rank, rank_mul/div and ts_corr.",
+    "Compare whole-pool per-point exact long/short sets, score values with declared tolerance, decision/executable clocks, phase and terminal-flat distinction.",
+    "Test full prefix vs appended extreme future, minimal versus excessive history, shifted starting index and exact clock gaps.",
+    "Test unchanged/mutated same-time peer data cache behavior and live missing peer refusal/wait policy.",
+    "Test mocked strategy API only as unit scope if actual Freqtrade SDK unavailable; keep genuine SDK run UNKNOWN."
+  ],
+  "source_sha256": {
+    "AGENTS.md": "2b98685542864077eb58dbd70f5bff574f731f442fedc0c5a35c5bec283276f5",
+    "SOP.md": "97b1cc81c6f84b786d663e1575e4848135c9c22e0038623c474f9049a4b86417",
+    "ROLES_SCOREBOARD.md": "e39af7716c5675e17d2329ec37b1061fc34c94cd4f0b2c1efd16629505f344e6",
+    "docs/GPT_REVIEW.md": "65a763f3624ee6e1ee5809210f07c422087e60787ceaabf6500aa6b6f8e58b1b",
+    "tools/alpha_factory.py": "e4bfc556bf305eb8bd5a57e13906e1e4fda49c84319c83f06c876ff68a823c71",
+    "tools/vec_panel_screen.py": "a21ebc1e9a0b63462e3b9257d9ea51d86d9fd01756544c79b5c51d7054e6be37",
+    "producer/historical_panel_strategy.py": "bb8452495d639edb651c800f7c440fc4fb14961f5c3f17414fda92c558db6be4",
+    "tools/run_research_block.py": "d70d9a25717d910c9024802445e9eb5662d3b8802337fea1a0dfedf61b9f3570",
+    "tools/panel_from_pit.py": "90f81e42b3ce502e8908a1da1b6997c032a2c7fe0e9d79205c2b71ce4a5e548d",
+    "tests/test_historical_panel_strategy.py": "7991b311b564ae4c1a9398e7c30683c77ba038c6f7b3f6324898f3021e18dcd8"
+  }
+}

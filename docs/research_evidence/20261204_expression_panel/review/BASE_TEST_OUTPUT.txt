@@ -1,0 +1,21 @@
+test_adapter_unit_contract_reads_all_peers_and_rejects_late_entry (__main__.ExpressionParity.test_adapter_unit_contract_reads_all_peers_and_rejects_late_entry) ... ok
+test_checker_refuses_modified_receipt_and_native_bytes (__main__.ExpressionParity.test_checker_refuses_modified_receipt_and_native_bytes) ... ok
+test_comparator_detects_wrong_clock_and_order (__main__.ExpressionParity.test_comparator_detects_wrong_clock_and_order) ... ok
+test_datetime_units_and_timezone_do_not_change_point (__main__.ExpressionParity.test_datetime_units_and_timezone_do_not_change_point) ... ok
+test_duplicate_offhour_naive_or_unsorted_peer_clock_is_explicitly_refused (__main__.ExpressionParity.test_duplicate_offhour_naive_or_unsorted_peer_clock_is_explicitly_refused) ... ok
+test_full_pool_cross_section_ties_nan_and_no_book (__main__.ExpressionParity.test_full_pool_cross_section_ties_nan_and_no_book) ... ok
+test_generated_bundle_is_isolated_and_matches_all_requested_points (__main__.ExpressionParity.test_generated_bundle_is_isolated_and_matches_all_requested_points) ... ok
+test_missing_coin_or_hour_keeps_frozen_columns_and_records_unavailability (__main__.ExpressionParity.test_missing_coin_or_hour_keeps_frozen_columns_and_records_unavailability) ... ok
+test_official_dispatcher_recomputes_after_same_clock_peer_revision (__main__.ExpressionParity.test_official_dispatcher_recomputes_after_same_clock_peer_revision) ... ok
+test_original_export_function_is_oracle_for_every_representative_expression (__main__.ExpressionParity.test_original_export_function_is_oracle_for_every_representative_expression) ... ok
+test_prefix_append_and_extreme_future_cannot_change_old_decisions (__main__.ExpressionParity.test_prefix_append_and_extreme_future_cannot_change_old_decisions) ... ok
+test_same_timestamp_revised_close_cannot_reuse_previous_output (__main__.ExpressionParity.test_same_timestamp_revised_close_cannot_reuse_previous_output) ... ok
+test_short_history_never_manufactures_scores_or_entries (__main__.ExpressionParity.test_short_history_never_manufactures_scores_or_entries) ... ok
+test_sufficient_rolling_history_preserves_sides_and_phase (__main__.ExpressionParity.test_sufficient_rolling_history_preserves_sides_and_phase) ... ok
+test_terminal_flat_requires_explicit_finite_replay_boundary (__main__.ExpressionParity.test_terminal_flat_requires_explicit_finite_replay_boundary) ... ok
+test_unsupported_field_does_not_fall_back_to_price_or_zero (__main__.ExpressionParity.test_unsupported_field_does_not_fall_back_to_price_or_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 4.109s
+
+OK

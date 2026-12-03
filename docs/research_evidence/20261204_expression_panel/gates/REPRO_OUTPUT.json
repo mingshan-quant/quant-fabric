@@ -1,0 +1,22 @@
+{
+  "scope": "FROZEN_SOURCE_FUNCTION_REPRODUCTION_NOT_FIELD_OR_END_TO_END",
+  "source_commit": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "shadow": {
+    "existing_three_field_configuration": "ACCEPTED",
+    "no_shadow_two_field_configuration": "native_ft11_forward_paper_policy",
+    "no_running_shadow_provider": "RETURNS_NONE_ARM; publish_frozen maps to WAIT_SHADOW"
+  },
+  "resource": {
+    "synthetic": true,
+    "initial_slots": 2,
+    "active": 1,
+    "observed_vm_available_GiB": 11,
+    "parent_limit_GiB": 4,
+    "child_limit_GiB": 4,
+    "actual_decide_additional": 0,
+    "actual_decide_reason": "RESOURCE_READY",
+    "source_formula": "floor((vm_free-parent_full_limit)/child_full_limit)-active",
+    "illustrative_unused_commitment_remaining_GiB": 4.380859375,
+    "note": "390MiB is a synthetic fixture here, not a measured safe limit. The alternative arithmetic only demonstrates counted used RAM; additional system reserve, peak, CPU/I/O and business latency are still required."
+  }
+}

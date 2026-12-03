@@ -1,0 +1,22 @@
+{
+  "AGENTS.md": {
+    "blob_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+    "bytes": 7143
+  },
+  "ROLES_SCOREBOARD.md": {
+    "blob_sha": "b1a9062e65715b11b95054bc8953345c46566004",
+    "bytes": 6713
+  },
+  "SOP.md": {
+    "blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "bytes": 20300
+  },
+  "docs/GPT_REVIEW.md": {
+    "blob_sha": "5322f919661d8d3b1ba52856d6a5e438e5024d30",
+    "bytes": 5082
+  },
+  "producer/historical_panel_strategy.py": {
+    "blob_sha": "beda55a5e1b5ef233a7a3e1708d2e7733cf8d200",
+    "bytes": 9261
+  }
+}

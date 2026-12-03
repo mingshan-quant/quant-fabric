@@ -1,0 +1,25 @@
+{
+  "frozen_at_utc": "2026-12-03T18:33:07.488118+00:00",
+  "base_commit": "9dccc67eb6a1c9c239f5603a0ecebe6059c5237e",
+  "candidate_commit": "NOT_YET_ASSIGNED",
+  "base_suite_exit_code": 0,
+  "base_suite": "16 TESTS; NO SKIPS IN THIS RUN",
+  "recursive_diagnostic": "RECURSION_COUNTEREXAMPLE; EXIT 1",
+  "SDK": "NOT_RUN",
+  "S24": "NOT_GRANTED",
+  "live_adoption": "NOT_REVIEWED",
+  "files": {
+    "impl/tools/expression_panel.py": "1310942dcc748f41e9109c5700e795d5849364df87b4d1d4926d48e121e3b701",
+    "impl/producer/expression_panel_strategy.py": "1355806f9007e4003ad2c5a61282879731a66c114c4d77934cce2b27ab833a13",
+    "check/tools/check_expression_panel_parity.py": "e07d61433479983c470be404599bb560ce28b4ed9047acb5850c8c638dd49f3a",
+    "check/tests/test_expression_panel.py": "c0400e5813fb20ea0b519bf9738cf719e28c12b0717637d5a1b0f643a198f3cc",
+    "check/tests/diagnostic_expression_panel_recursion.py": "342331d800cfd39d715fe110b0678b181b6265a92601e3128db240070dfab696",
+    "source/tools/alpha_factory.py": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+    "source/tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+    "source/tools/run_research_block.py": "b114ef83534a4115bdfbbe60b5a96ee404a60a5ff871ea47f7d38024cbe10c2d",
+    "official/dataprovider.py": "3222d862fea2ca9dd566063b83845f99c421ba4f5eb20773ba5e64be68b0ba0e",
+    "official/recursive.py": "108e1af0aa1e4bfeb259d3f70b0a2c567bf46c1a46fb6a19ef80179b1b616d92",
+    "official/lookahead.py": "25b02b2d4f6e4317d8855b01976a3fef112e56280b7a33954634ed4dc51e2cca",
+    "official/interface.py": "be4c5d3eecc1e71ca279277de090dbf8a7236e7a5867a0f71834ccd5160a7513"
+  }
+}

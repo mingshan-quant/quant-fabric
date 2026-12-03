@@ -1,0 +1,273 @@
+{
+  "economic_qualification": "NOT_GRANTED",
+  "findings": [
+    {
+      "decision_equal": true,
+      "expression": "ret_1h",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "control",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": true,
+      "expression": "ret_24h",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "control",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": true,
+      "expression": "log_qvol",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "control",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": true,
+      "expression": "delta(ret_24h,6)",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "control",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": true,
+      "expression": "ts_rank(log_qvol,24)",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "control",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "ts_mean(ret_1h,24)",
+      "full": {
+        "long": [
+          "P11/USDT:USDT",
+          "P02/USDT:USDT"
+        ],
+        "short": [
+          "P06/USDT:USDT",
+          "P03/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 3.699297812520541e-16,
+      "kind": "challenge",
+      "max_score_delta": 2.3158558404290375e-16,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "ts_std(ret_1h,24)",
+      "full": {
+        "long": [
+          "P10/USDT:USDT",
+          "P09/USDT:USDT"
+        ],
+        "short": [
+          "P11/USDT:USDT",
+          "P01/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 7.667477763817487e-16,
+      "kind": "challenge",
+      "max_score_delta": 4.501607420159814e-16,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "rvol_24h",
+      "full": {
+        "long": [
+          "P10/USDT:USDT",
+          "P01/USDT:USDT"
+        ],
+        "short": [
+          "P11/USDT:USDT",
+          "P08/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 6.166941957097549e-16,
+      "kind": "challenge",
+      "max_score_delta": 3.5128150388530344e-16,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "ts_corr(ret_1h,log_qvol,24)",
+      "full": {
+        "long": [
+          "P11/USDT:USDT",
+          "P09/USDT:USDT"
+        ],
+        "short": [
+          "P10/USDT:USDT",
+          "P08/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 1.2985099107076792e-13,
+      "kind": "challenge",
+      "max_score_delta": 1.0360462487923883e-13,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "ts_mean(log_qvol,72)",
+      "full": {
+        "long": [
+          "P05/USDT:USDT",
+          "P08/USDT:USDT"
+        ],
+        "short": [
+          "P07/USDT:USDT",
+          "P11/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 7.105427357601002e-15,
+      "kind": "challenge",
+      "max_score_delta": 3.552713678800501e-15,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": false,
+      "expression": "ts_std(log_qvol,72)",
+      "full": {
+        "long": [
+          "P12/USDT:USDT",
+          "P04/USDT:USDT"
+        ],
+        "short": [
+          "P07/USDT:USDT",
+          "P00/USDT:USDT"
+        ],
+        "status": "READY"
+      },
+      "full_score_spread": 7.965850201685498e-15,
+      "kind": "challenge",
+      "max_score_delta": 5.3013149425851225e-15,
+      "score_exact_equal": false,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    },
+    {
+      "decision_equal": true,
+      "expression": "ts_mean(cs_rank(ret_1h),6)",
+      "full": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      },
+      "full_score_spread": 0.0,
+      "kind": "challenge",
+      "max_score_delta": 0.0,
+      "score_exact_equal": true,
+      "truncated": {
+        "long": [],
+        "short": [],
+        "status": "NO_BOOK"
+      }
+    }
+  ],
+  "fixture": {
+    "columns": 13,
+    "decision_candle_open_ms": 1712707200000,
+    "identical_suffix_rows": 240,
+    "retained_rows": 120,
+    "rows": 2401,
+    "seed": 44
+  },
+  "scope": "SYNTHETIC_CUSTOM_DIAGNOSTIC_ONLY",
+  "sdk_recursive_analysis": "NOT_RUN",
+  "source_sha256": {
+    "r3/impl/tools/expression_panel.py": "1310942dcc748f41e9109c5700e795d5849364df87b4d1d4926d48e121e3b701",
+    "r3/source/tools/alpha_factory.py": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+    "r3/source/tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40"
+  },
+  "status": "RECURSION_COUNTEREXAMPLE"
+}
