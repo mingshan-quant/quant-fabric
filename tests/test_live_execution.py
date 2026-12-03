@@ -1,5 +1,5 @@
 """Offline fault injection only. No real key, account, network or order."""
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime,timedelta,timezone
 import copy
 import json
@@ -120,6 +120,26 @@ class Wire(unittest.TestCase):
             connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
             connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
         current = dict(self.seed, signal_at=then, live_target_order=plan)
+        racing = dict(plan, client_order_id='qf-control-changes-during-lock')
+        atomic(self.j.control_path, dict(control, live_target_order=racing))
+        transaction = self.j.tx
+        authorize = self.j.target_order_allowed
+
+        @contextmanager
+        def acquired_after_publication_changed():
+            with transaction() as connection:
+                atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64))
+                yield connection
+
+        def authorize_after_wait(*args):
+            with patch.object(self.j, 'tx', acquired_after_publication_changed):
+                return authorize(*args)
+
+        with patch.object(self.j, 'target_order_allowed', authorize_after_wait), \
+             self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit(racing['client_order_id'], dict(current, live_target_order=racing))
+        self.assertEqual(self.api.calls, 0)
+        atomic(self.j.control_path, control)
         self.api.timeout = True
         self.api.missing = True
         with self.assertRaisesRegex(WireError, 'no_resubmit'):

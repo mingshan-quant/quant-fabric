@@ -42,12 +42,12 @@ class Fixture:
     def attach(self, view):
         self.view = view
 
-    def bind(self, engine_version="2026.11", ccxt_version="4.5.94"):
+    def bind(self, engine_version="2026.11", ccxt_version="4.5.94", *, rule_inputs=False):
         modules = {"ccxt": SimpleNamespace(__version__=ccxt_version),
                    "freqtrade.enums": SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
         with patch.dict(sys.modules, modules):
             return bind_closed_flow(self.bot, self.binding, self.config, engine_version,
-                                    clock_ms=lambda: self.clock)
+                                    clock_ms=lambda: self.clock, rule_inputs=rule_inputs)
 
     @staticmethod
     def parse(raw, market, timeframe, since, limit, tail):
@@ -72,6 +72,29 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_rule_candles_have_selected_native_provenance_with_an_unmodified_feed(self):
+        f = Fixture()
+        f.binding["strategy_class"] = "OtherStrategy"
+        self.assertFalse(f.bind(rule_inputs=True))
+        first, second = PAIRS
+        capture = f.bot._qf_closed_candle_snapshot
+        f.raw[first][-8][5] = "0"
+        f.raw[second].pop(-5)
+        result = await f.exchange._async_get_candle_history(first, "1h", FUTURES)
+        self.assertIs(result, f.wire[first])
+        self.assertIsNone(capture(BOUNDARY))
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertEqual(len(capture(BOUNDARY)[first]), 96)
+        self.assertEqual(capture(BOUNDARY)[first][-7][-1], 0)
+        self.assertEqual(len(capture(BOUNDARY)[second]), 95)
+        self.assertIsNone(f.bot._qf_closed_flow_snapshot(BOUNDARY))
+        f.raw[second] = raw_bars(3, 31, 8)
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertEqual(len(capture(BOUNDARY)[second]), 96)
+        f.raw[second][-4][4] = "4"
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES)
+        self.assertIsNone(capture(BOUNDARY))
+
     async def test_waits_for_all_peers_and_actual_native_caches(self):
         f = Fixture()
         self.assertTrue(f.bind())

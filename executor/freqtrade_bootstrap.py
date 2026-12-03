@@ -869,7 +869,7 @@ def _closed_flow_rows(raw, native, boundary):
     return tuple(result)
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
 
@@ -891,6 +891,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
     history = exchange._async_get_candle_history
     request = ContextVar("qf_closed_flow_request", default=None)
     views, conflicts = {}, set()
+    candles, candle_conflicts = {}, set()
     active_hour = -1
 
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
@@ -908,6 +909,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
         if hour > active_hour:
             views.clear()
             conflicts.clear()
+            candles.clear()
+            candle_conflicts.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
         if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
@@ -929,7 +932,30 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
                 del views[pair]
             elif rows is not None and pair not in conflicts:
                 views[pair] = rows
+            if capture_candles:
+                # Freqtrade fills missing bars later. Keep the actual selected
+                # parsed response for provenance before the cache is normalized.
+                try:
+                    selected = tuple(tuple(row[:6]) for row in native[3] if row[0] < hour)
+                except (TypeError, IndexError, ValueError):
+                    selected = ()
+                previous = candles.get(pair)
+                if pair not in candle_conflicts and previous != selected:
+                    seen = {row[0]: row for row in previous or ()}
+                    if any(row[0] in seen and seen[row[0]] != row for row in selected):
+                        candles.pop(pair, None)
+                        candle_conflicts.add(pair)
+                    elif selected:
+                        candles[pair] = selected
+                    else:
+                        candles.pop(pair, None)
         return native
+
+    def candle_snapshot(boundary):
+        if (boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000
+                and candles.keys() == markets.keys()):
+            return MappingProxyType(dict(candles))
+        return None
 
     def snapshot(boundary):
         deadline = boundary + ttl_seconds * 1000
@@ -951,7 +977,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
 
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
-    return snapshot
+    return snapshot, candle_snapshot
 
 
 def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
@@ -972,13 +998,15 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
     try:
-        snapshot = _observe_closed_flow(bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock)
+        snapshot, candle_snapshot = _observe_closed_flow(
+            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs)
     except (AttributeError, RuntimeError):
         if native:
             raise
         return False
     if rule_inputs:
         bot._qf_closed_flow_snapshot = snapshot
+        bot._qf_closed_candle_snapshot = candle_snapshot
     if native:
         attach(snapshot)
     return native

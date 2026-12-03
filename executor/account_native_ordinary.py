@@ -33,18 +33,22 @@ class ClosedRuleMarket:
 
     columns = ('date', 'open', 'high', 'low', 'close', 'volume')
 
-    def __init__(self, provider, pairs, timeframe, boundary, interval, candle_type):
+    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type):
         import numpy as np
         import pandas as pd
 
-        frames = {}
+        frames, original = {}, {}
         for pair in pairs:
             raw = provider.ohlcv(pair, timeframe, candle_type=candle_type)
             frame = raw.loc[raw['date'] < boundary, list(self.columns)].reset_index(drop=True)
             need(not frame.empty and frame['date'].iloc[-1] == boundary - interval,
                  'live_rule_candle_missing')
             frames[pair] = frame
-        first = max(frame['date'].iloc[0] for frame in frames.values())
+            need(pair in witnessed and witnessed[pair], 'live_rule_candle_provenance_unavailable')
+            rows = pd.DataFrame(witnessed[pair], columns=self.columns)
+            rows['date'] = pd.to_datetime(rows['date'], unit='ms', utc=True)
+            original[pair] = rows
+        first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
         timeline = pd.date_range(first, boundary - interval, freq=interval, tz=timezone.utc)
         pins = {}
         self.frames = {}
@@ -54,6 +58,10 @@ class ClosedRuleMarket:
             need(pd.DatetimeIndex(frame['date']).as_unit('ns').equals(timeline.as_unit('ns'))
                  and np.isfinite(values).all(),
                  'live_rule_candle_grid')
+            witness = original[pair].loc[original[pair]['date'] >= first]
+            need(pd.DatetimeIndex(witness['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                 and np.array_equal(witness[list(self.columns[1:])].to_numpy(dtype='<f8'), values),
+                 'live_rule_candle_provenance_changed')
             pins[pair] = hashlib.sha256(values.tobytes()).hexdigest()
             self.frames[pair] = frame
         self.sha256 = h({'timeframe': timeframe, 'first': stamp(first), 'boundary': stamp(boundary),
@@ -97,7 +105,6 @@ class LiveRuleEvaluator:
     def __init__(self, ordinary, source_check):
         self.account = ordinary.account
         self.source_check = source_check
-        self.last = None
 
     def evaluate(self, bot, revision, pin, sources):
         from freqtrade.enums import CandleType
@@ -112,36 +119,65 @@ class LiveRuleEvaluator:
         deadline = boundary + min(interval, timedelta(seconds=account.cfg['signal_ttl_seconds']))
         deadline = min([deadline, *(utc(source['expires_at']) for source in sources)])
         need(boundary <= now < deadline, 'live_rule_outside_decision_window')
-        key = pin, boundary, tuple(source['package_sha256'] for source in sources)
         decision_path = Path(account.guard.state) / 'live_rule_decision.json'
-        if self.last is None or self.last[0] != key:
-            needed = {pair for source in sources for pair in source['pairs']}
-            need(needed <= set(binding['pairs'])
-                 and all(source['timeframe'] == timeframe for source in sources),
-                 'live_rule_market_scope_unavailable')
-            pairs = [pair for pair in binding['pairs'] if pair in needed]
-            market = (ClosedRuleMarket(bot.dataprovider, pairs, timeframe, boundary, interval, CandleType.FUTURES)
-                      if pairs else None)
-            flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+        needed = {pair for source in sources for pair in source['pairs']}
+        need(needed <= set(binding['pairs'])
+             and all(source['timeframe'] == timeframe for source in sources),
+             'live_rule_market_scope_unavailable')
+        pairs = [pair for pair in binding['pairs'] if pair in needed]
+        boundary_ms = int(boundary.timestamp() * 1000)
+        market = None
+        if pairs:
+            capture = getattr(bot, '_qf_closed_candle_snapshot', None)
+            witnessed = capture(boundary_ms) if callable(capture) else None
+            need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
+            market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
+                                      CandleType.FUTURES)
+        flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+        scope = {'schema_version': 1, 'run_id': binding['run_id'],
+                 'writer_package_sha256': binding['package_sha256'],
+                 'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
+                 'valid_until': stamp(deadline), 'market_sha256': None if market is None else market.sha256}
+        existing = self._prior_decision(decision_path)
+        packages = [source['package_sha256'] for source in sources]
+        scope_keys = ('run_id', 'writer_package_sha256', 'revision_sha256', 'boundary')
+        if (existing is not None and all(existing[key] == scope[key] for key in scope_keys)
+                and [rule['package_sha256'] for rule in existing['rules']] == packages):
+            need(all(existing[key] == value for key, value in scope.items()),
+                 'live_rule_decision_market_changed')
+            for source, result in zip(sources, existing['rules']):
+                flow_pin = result['closed_flow_sha256']
+                if flow_pin is not None:
+                    current_flow = flow(boundary_ms) if callable(flow) else None
+                    need(current_flow is not None and set(source['pairs']) <= current_flow.keys()
+                         and h({pair: current_flow[pair] for pair in source['pairs']}) == flow_pin,
+                         'live_rule_decision_flow_changed')
+            self._check_current(pin, sources, boundary, deadline)
+            decision_sha256 = existing['decision_sha256']
+        else:
             results = [self._signals(source, files, market, now, boundary, interval, flow)
                        for source, files in account.verified_rule_members(sources)]
             self._check_current(pin, sources, boundary, deadline)
-            receipt = {'schema_version': 1, 'run_id': binding['run_id'],
-                       'writer_package_sha256': binding['package_sha256'],
-                       'revision': revision['revision'], 'revision_sha256': pin,
-                       'boundary': stamp(boundary), 'valid_until': stamp(deadline),
-                       'market_sha256': None if market is None else market.sha256, 'rules': results}
+            receipt = dict(scope, rules=results)
             decision_sha256 = h(receipt)
             raw = encoded(dict(receipt, decision_sha256=decision_sha256)).encode()
             atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
-            summary = {'state': 'SIGNALS_EVALUATED', 'boundary': receipt['boundary'],
-                       'decision_sha256': decision_sha256, 'rule_count': len(results)}
-            self.last = key, summary, raw
-        else:
-            self._check_current(pin, sources, boundary, deadline)
-            need(read_fixed_bytes(decision_path, os.geteuid(), self.receipt_limit) == self.last[2],
-                 'live_rule_decision_receipt_changed')
-        return self.last[1]
+        return {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
+                'decision_sha256': decision_sha256, 'rule_count': len(sources)}
+
+    def _prior_decision(self, path):
+        try:
+            raw = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
+        except FileNotFoundError:
+            return None
+        try:
+            saved = json.loads(raw)
+            need(encoded(saved).encode() == raw
+                 and h({key: value for key, value in saved.items() if key != 'decision_sha256'})
+                 == saved['decision_sha256'], 'live_rule_decision_receipt_changed')
+            return saved
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            raise Blocked('live_rule_decision_receipt_changed') from error
 
     def _check_current(self, pin, sources, boundary, deadline):
         account = self.account

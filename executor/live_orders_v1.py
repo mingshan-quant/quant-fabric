@@ -75,9 +75,6 @@ class WireJournal:
 
         plan = seed['live_target_order']
         try:
-            control = read_fixed(self.control_path, self.control_path.parent.stat().st_uid, 50_000)
-            now = datetime.now(timezone.utc)
-            check_entry_control(self.binding, control, now=now)
             with self.tx() as connection:
                 cursor = connection.execute('SELECT revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
                                             (self.binding['run_id'],)).fetchone()
@@ -86,6 +83,10 @@ class WireJournal:
                     AND json_extract(body,'$.symbol')=? LIMIT 1''', (client, body['symbol'])).fetchone()
             if unresolved or cursor != (plan['revision_sha256'],):
                 return False
+            # SQLite can wait for another writer while Root replaces the gate.
+            control = read_fixed(self.control_path, self.control_path.parent.stat().st_uid, 50_000)
+            now = datetime.now(timezone.utc)
+            check_entry_control(self.binding, control, now=now)
             holding = Decimal(plan['position_quantity'])
             target = Decimal(plan['target_quantity'])
             pending = Decimal(plan['in_flight_quantity'])
@@ -254,15 +255,15 @@ class WireJournal:
             if self.no_order(client,body,'MIXED_ORDER_AUTHORITY_BEFORE_POST'):
                 raise WireRejected('live_wire_mixed_order_authority_no_order')
             first=False
+        if first and 'live_target_order' in seed and not self.target_order_allowed(client,seed,body):
+            if self.no_order(client,body,'TARGET_AUTHORITY_CHANGED_BEFORE_POST'):
+                raise WireRejected('live_wire_target_authority_changed_no_order')
+            first=False
         if first and seed['kind']=='ENTRY' and not self.entry_allowed():
             # SQLite can wait on a writer. Read authority after the commit, at
             # the last boundary before the one possible vendor create.
             if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
                 raise WireRejected('live_wire_entry_authority_closed_no_order')
-            first=False
-        if first and 'live_target_order' in seed and not self.target_order_allowed(client,seed,body):
-            if self.no_order(client,body,'TARGET_AUTHORITY_CHANGED_BEFORE_POST'):
-                raise WireRejected('live_wire_target_authority_changed_no_order')
             first=False
         if first and 'retirement_sha256' in seed and not self.retirement_allowed(seed,body):
             if self.no_order(client,body,'RETIREMENT_AUTHORITY_CLOSED_BEFORE_POST'):
