@@ -162,6 +162,11 @@
       "path": "main_followup_addendum.md",
       "bytes": 1234,
       "sha256": "2ad545c71ace444e95fd8c08828422a90fa3a0fa91a88acfa171eb85254e89ce"
+    },
+    {
+      "path": "main2316_addendum.json",
+      "bytes": 3457,
+      "sha256": "b356a7a4851126203712b4f6fb5a305f7b5661f8f1f8d28baea013fe4f955b57"
     }
   ]
 }
