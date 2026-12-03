@@ -123,6 +123,7 @@ class LiveNetTargets(unittest.TestCase):
         for held_side, offset_side, direction in (('long','short',1),('short','long',-1)):
             published = revision(1, [A,B])
             published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+            published['rules'][1]['expires_at'] = stamp(NOW+timedelta(hours=2, seconds=60))
             held = apply_rule_decision(published, receipt(published, NOW, [signal(held_side),signal()]),
                                        {A:{PAIR:'10'}}, None, now=NOW)
             later = NOW+timedelta(hours=1)
@@ -139,11 +140,39 @@ class LiveNetTargets(unittest.TestCase):
                     actual = str(direction*still_held)
                     row, _ = self.expiry_row(withdrawn, actual, entered='6', preceding=frozen)
                     self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET',actual))
+                    expiry_at = later+timedelta(minutes=1)
+                    expiry = apply_rule_decision(published, receipt(published, expiry_at, []),
+                                                 {}, offset, now=expiry_at)
+                    row, _ = self.expiry_row(expiry, actual, entered='6', preceding=frozen)
+                    self.assertEqual((row['state'],row['target_quantity']), ('AT_TARGET',actual))
             exit_both = receipt(published, later, {A:signal(**{'exit_'+held_side:True}),B:exit_offset},
                                 exit_only={A})
             retired = apply_rule_decision(published, exit_both, {}, offset, now=later, exit_only_packages={A})
             row, _ = self.expiry_row(retired, str(direction*5), entered='6', preceding=frozen)
             self.assertEqual((row['state'],row['target_quantity']), ('CLOSE','0'))
+
+    def test_whole_signed_exit_does_not_consume_an_independent_opposite_grant(self):
+        third = 'f'*64
+        for held_side, next_side, direction in (('long','short',1),('short','long',-1)):
+            published = revision(1, [A,B,third])
+            published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
+            held = apply_rule_decision(published, receipt(published, NOW, [signal(held_side),signal(),signal()]),
+                                       {A:{PAIR:'10'}}, None, now=NOW)
+            later = NOW+timedelta(hours=1)
+            offset = apply_rule_decision(published, receipt(published, later, {B:signal(next_side),third:signal()}),
+                                         {B:{PAIR:'2'}}, held, now=later)
+            _, frozen = self.expiry_row(offset, str(direction*6))
+            later += timedelta(hours=1)
+            released = receipt(published, later, {A:signal(**{'exit_'+held_side:True}),
+                B:signal(**{'exit_'+next_side:True}),third:signal(next_side)}, exit_only={A})
+            next_target = apply_rule_decision(published, released, {third:{PAIR:'1'}},
+                                              offset, now=later, exit_only_packages={A})
+            for remaining in (6,5,4):
+                with self.subTest(side=held_side, held=remaining):
+                    row, next_frozen = self.expiry_row(next_target,str(direction*remaining),entered='6',preceding=frozen)
+                    self.assertEqual((row['state'],row['effective_target_quantity']),('CLOSE','0'))
+                    row, _ = self.expiry_row(next_target, '0', current=next_frozen, closed=(1,))
+                    self.assertEqual((row['state'],row['target_quantity']), ('OPEN',str(-direction)))
 
     def test_expiry_only_signal_closes_backed_old_stock_and_preserves_new_live_stock(self):
         published = revision(1, [A,B])

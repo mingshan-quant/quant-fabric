@@ -46,8 +46,6 @@ def _validation_sizes(revision, decision, envelopes):
     entries = {(rule['package_sha256'], symbol) for rule in decision['rules']
                for symbol, signal in rule['signals'].items() if signal['entry'] is not None}
     selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
-    if not selected and envelopes is None:
-        envelopes = {}
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     quantities = {}
     for symbol in sorted(selected):
@@ -98,6 +96,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
     members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
     if 'validation_weights' in revision:
+        if validation_envelopes is None:
+            validation_envelopes = {}
         derived = _validation_sizes(revision, decision, validation_envelopes)
         _require(sizes is None or sizes == derived, 'live_net_validation_sizes_changed')
         sizes = derived
@@ -300,15 +300,27 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
         # never sold. An already executed exit or explicit retirement stays out.
         withdrawn = (sum(min(ZERO, direction * q) for q in after.values())
                      - sum(min(ZERO, direction * q) for q in before.values()))
+        expired_offsets = sum(max(ZERO, -direction * number(q)) for package,q in old_active.items()
+                              if package in expired_packages)
         unfilled_reduction = max(ZERO, abs(holding) - max(ZERO, direction * base) - released)
         backed_stock = sum(abs(number(q)) for q in carry.values())
-        increase[direction] += min(max(ZERO, withdrawn), unfilled_reduction, backed_stock)
+        restorable = min(max(ZERO, withdrawn + expired_offsets), unfilled_reduction, backed_stock)
+        movement += direction * min(expired_offsets, restorable)
+        increase[direction] += restorable
         if not holding and not base and not movement:
             # On a new original signal an active sleeve may enter after the
             # previous Trade closed. Existing opposite active intent still nets.
             movement = sum(after.values(), ZERO)
             increase = {sign: sum(max(ZERO, sign * number(q)) for q in inputs['fresh'].values()) for sign in (1,-1)}
         target = min(max(base + movement, min(ZERO, base) - increase[-1]), max(ZERO, base) + increase[1])
+        if holding and direction * retired_stock >= abs(holding):
+            # Once a signed exit releases the whole original holding, net a
+            # fresh opposite grant against remaining active rules. An old
+            # virtual offset being withdrawn cannot consume that grant.
+            active_net = direction * sum(after.values(), ZERO)
+            fresh_opposite = sum(max(ZERO, -direction * number(q)) for q in inputs['fresh'].values())
+            if active_net < 0 and fresh_opposite:
+                target = -direction * min(-active_net, fresh_opposite)
         pending_exit = max(ZERO, abs(holding) - max(ZERO, direction * target))
         yield symbol, {'targets_sha256': targets['targets_sha256'], 'pair': symbol, 'trade_id': trade_id,
                        'latest_trade_id': latest, 'holding': _quantity(holding),
