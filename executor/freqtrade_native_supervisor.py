@@ -1048,6 +1048,7 @@ class NativeSupervisor:
         record = self.consumer._authoritative(record)
         base = self.consumer.directory/record["package_sha256"]
         gate, snapshot = base/"control/entry_gate.json", None
+        account_read_error = None
         cost_optional, cost_samples, snapshot_at, cost_buffer_bad = None, [], None, False
         def remember_cost_response(*row):
             nonlocal cost_buffer_bad
@@ -1142,6 +1143,8 @@ class NativeSupervisor:
                              live_maintenance_process_start_ticks=loaded['process_start_ticks'],
                              live_maintenance_reserved_at=self._maintenance_reservation(record, runtime_plan))
         except Exception as exc:
+            if stage == "original_account_scope" and record["mode"] == "LIVE":
+                account_read_error = exc
             now = datetime.now(timezone.utc)
             reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else (
                 "native_"+stage+"_"+type(exc).__name__.lower())
@@ -1158,6 +1161,20 @@ class NativeSupervisor:
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
+        # Diagnose a closed gate after the original risk decision is durable.
+        previous_read_failure, self._account_read_failure = getattr(self, "_account_read_failure", None), None
+        if account_read_error is not None:
+            try:
+                from executor.live_venue_v1 import ReadError
+
+                if type(account_read_error) is ReadError:
+                    failure = account_read_error.diagnostic()
+                    self._account_read_failure = (record["run_id"], failure)
+                    if self._account_read_failure != previous_read_failure:
+                        logging.getLogger(__name__).warning(
+                            "native_live_account_read_failed code=%s endpoint=%s venue_code=%s", *failure)
+            except Exception:
+                pass  # Diagnostics cannot affect the already-saved gate.
         if snapshot is not None and value.get("reconciliation") == "PASS":
             try:
                 from executor.feedback_v1 import retain_result_snapshot

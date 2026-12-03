@@ -9,6 +9,7 @@ from decimal import Decimal,InvalidOperation
 import hashlib
 import hmac
 import json
+import re
 import ssl
 import time
 import urllib.error
@@ -34,12 +35,35 @@ ALLOWED={
     '/sapi/v1/account/apiRestrictions':(SAPI,frozenset()),
     '/sapi/v1/asset/wallet/balance':(SAPI,frozenset({'quoteAsset'})),
 }
+OBSERVATION_FAILURE_CODES = {
+    "live_read_redirect", "live_read_decimal", "live_read_symbol", "live_read_endpoint",
+    "live_read_parameters", "live_read_http_status", "live_read_network",
+    "live_read_response_bound", "live_read_json", "live_read_commission_schema",
+    "live_read_conditional_orders_schema", "live_venue_conditional_orders_present",
+    "live_read_account_schema", "live_read_position_duplicate", "live_read_symbol_config",
+    "live_read_account_amount", "live_read_permissions_schema", "live_native_negative_position",
+    "live_venue_duplicate_open_order", "live_source_capacity", "live_entry_source_window",
+    "live_account_scope", "live_venue_order_binding", "live_venue_fills_schema",
+    "live_venue_fill_binding", "live_funding_binding",
+}
 
 
 class ReadError(ValueError):
     """Only a fixed error code is exposed; signed URLs never escape."""
     def __init__(self,message,*,venue_code=None):
         super().__init__(message);self.venue_code=venue_code
+        self.endpoint = None
+
+    def diagnostic(self):
+        code = self.args[0]
+        if type(code) is not str or (code not in OBSERVATION_FAILURE_CODES
+                                     and not re.fullmatch(r"live_read_http_[1-5][0-9]{2}", code)):
+            code = "unknown"
+        endpoint = self.endpoint if type(self.endpoint) is str and self.endpoint in ALLOWED else "-"
+        venue_code = self.venue_code
+        if type(venue_code) is not int or not -99999 <= venue_code <= 99999:
+            venue_code = "-"
+        return code, endpoint, venue_code
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -73,6 +97,13 @@ class BinanceReads:
 
     def read(self,path,params=None):
         if path not in self._routes:raise ReadError('live_read_endpoint')
+        try:
+            return self._read(path, params)
+        except ReadError as error:
+            error.endpoint = path
+            raise
+
+    def _read(self, path, params):
         origin,allowed=self._routes[path];args=dict(params or {})
         if set(args)-allowed:raise ReadError('live_read_parameters')
         args.update(timestamp=int(self.clock()*1000),recvWindow=5000)
