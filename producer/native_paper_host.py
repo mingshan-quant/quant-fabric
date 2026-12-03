@@ -440,7 +440,8 @@ def mount_args(rows):
 
 
 class Monitor:
-    def __init__(self, *, config,forward_sha,parent,image,call,inspect,state,persist,module_bytes):
+    def __init__(self, *, config,forward_sha,parent,image,call,inspect,state,persist,module_bytes,
+                 development_spec=None):
         self.spec,self.forward,self.parent,self.image = config,forward_sha,parent,image
         self.call,self.inspect,self.state,self.persist = call,inspect,state,persist
         self.config_sha = hashlib.sha256(json.dumps([forward_sha,config],sort_keys=True,separators=(',',':')).encode()).hexdigest()
@@ -476,7 +477,28 @@ class Monitor:
             self.paper_trials = trials['Source']
         need(config['code_volume'] not in {self.data,self.papers,self.paper_trials,mounts[ROOT]['Source']}
              and config['policy_volume'] not in {self.data,self.papers,self.paper_trials},'paper_separate_code_policy')
-        self.static = [volume(config['code_volume'],CODE),volume(config['policy_volume'],'/input/policy.json','policy.json')]
+        if development_spec is not None:
+            used = {self.data,self.papers,self.paper_trials,mounts[ROOT]['Source'],
+                    config['code_volume'],config['policy_volume']}
+            need(type(development_spec) is dict and set(development_spec)==set(config)
+                 and all(isinstance(development_spec[k],str) for k in development_spec)
+                 and all(re.fullmatch(SHA,development_spec[k]) for k in ('code_sha256','policy_sha256'))
+                 and re.fullmatch('[0-9a-f]{40}',development_spec['source_commit'])
+                 and not {development_spec['code_volume'],development_spec['policy_volume']}.intersection(used)
+                 and development_spec['code_volume'] != development_spec['policy_volume'],
+                 'paper_separate_development_spec')
+            self.static_mounts(development_spec)
+        self.development_spec = development_spec
+        self.development_config_sha = hashlib.sha256(json.dumps([self.config_sha,development_spec],
+            sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+    def spec_for(self, view):
+        if view.get('development') and self.development_spec is not None:
+            return self.development_spec
+        return self.spec
+
+    def static_mounts(self, spec):
+        return [volume(spec['code_volume'],CODE),volume(spec['policy_volume'],'/input/policy.json','policy.json')]
 
     def paper_storage(self, view):
         version = view.get('paper_engine','2026.10')
@@ -700,8 +722,12 @@ class Monitor:
             if slot == 'native_paper_development':
                 view = self.selected_view(development=True)
                 if view == {'development_disabled':True}:
+                    need(not original, 'paper_development_original_needs_inspection')
                     self.development_enabled = False
                     return
+                if view is not None:
+                    need(view.get('development') is True and self.development_spec is not None,
+                         'paper_development_spec_required')
             else:
                 view = self.selected_view(active)
         if view is None:
@@ -715,7 +741,8 @@ class Monitor:
             local = {}
             self.persist(dict(self.state, **{slot: local}))
             self.state[slot] = local
-        need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
+        config_sha = self.development_config_sha if slot == 'native_paper_development' else self.config_sha
+        need(not local.get('view') or local.get('config_sha')==config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
         name, paper_volume, rows, cmd, labels = self.child_contract(view)
@@ -731,8 +758,8 @@ class Monitor:
                 else:
                     self.save(slot, observation='EXPIRED_NO_NEW_BOOK')
                 return
-            self.save(slot, view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
-            self.prepare_directory(package,paper_volume)
+            self.save(slot, view=view,config_sha=config_sha,phase='CREATE_INTENT')
+            self.prepare_directory(view,paper_volume)
             args = ['create','--pull','never','--name',name,'--platform','linux/arm64','--network',NETWORK,
                 '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--memory','1g','--memory-swap','1g','--cpus','1','--pids-limit','128','--restart','no','--workdir',CODE,
@@ -786,7 +813,7 @@ class Monitor:
         tries=0 if phase=='RUNNING' and status['ExitCode']==0 and not expired else local.get('start_attempts',0)
         need(tries<4,'paper_same_container_restart_budget')
         if ids:
-            self.prepare_directory(package,paper_volume)
+            self.prepare_directory(view,paper_volume)
         self.save(slot, view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
                   prior_daemon_error_sha256=error_sha,start_command_failed=False,start_attempts=tries+1,
                   expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
@@ -822,7 +849,8 @@ class Monitor:
             prepared = '/input/prepared/PREPARED.json'
             specific = [volume(self.data, '/input/prepared', 'runtime/freeze/forward/'+leaf),
                         volume(self.data, '/tariff', 'runtime/state/'+fee_cache)]
-        rows = self.static + [
+        spec = self.spec_for(view)
+        rows = self.static_mounts(spec) + [
             volume(self.data, '/input/request.json', 'runtime/freeze/forward_signing/' + view['package_id'] + '.json'),
             *specific,
             volume(paper_volume, study + '/' + package, 'native_frozen_rounds/' + package, False),
@@ -830,7 +858,7 @@ class Monitor:
         cmd = ['-B', '-m', 'producer.nr_paper_custody', '--request', '/input/request.json',
                '--prepared', prepared, '--paper-policy', '/input/policy.json',
                '--prepared-sha256', view['prepared_sha256'], '--paper-policy-sha256', self.spec['policy_sha256'],
-               '--source-commit', self.spec['source_commit']]
+               '--source-commit', spec['source_commit']]
         if replay is not None:
             rows.append(volume(self.data, '/input/generated-return-replay.json',
                                'runtime/freeze/forward/generated_return_inputs/' + replay + '.json'))
@@ -839,7 +867,7 @@ class Monitor:
             cmd += ['--development']
         labels = {'com.quant-fabric.paper.manifest': package,
                   'com.quant-fabric.paper.selection': view['selection_id'],
-                  'com.quant-fabric.paper.code': self.spec['code_sha256']}
+                  'com.quant-fabric.paper.code': spec['code_sha256']}
         return 'qf-mini-nr-paper-' + package, paper_volume, rows, cmd, labels
 
     def verify_running_child(self, view, cid):
@@ -854,13 +882,14 @@ class Monitor:
              'paper_custody_child_not_running')
         return cid, status['StartedAt'], status['Pid']
 
-    def prepare_directory(self,package,paper_volume):
-        mounts=self.static+[volume(paper_volume,'/output','native_frozen_rounds',False)]
+    def prepare_directory(self,view,paper_volume):
+        spec = self.spec_for(view)
+        mounts=self.static_mounts(spec)+[volume(paper_volume,'/output','native_frozen_rounds',False)]
         result=self.call(['run','--rm','--pull','never','--platform','linux/arm64','--network','none',
             '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
             '--memory','64m','--cpus','0.25','--pids-limit','16','--cap-add','DAC_OVERRIDE','--entrypoint',PYTHON,
-            *mount_args(mounts),self.image,'-I','-B','-c',self.preparer,package,
-            self.spec['code_sha256'],self.spec['policy_sha256']],timeout=20)
+            *mount_args(mounts),self.image,'-I','-B','-c',self.preparer,view['package_sha256'],
+            spec['code_sha256'],spec['policy_sha256']],timeout=20)
         if result.returncode:
             error=result.stderr
             if b'native_frozen_rounds:' in error and b'no such file or directory' in error:

@@ -414,6 +414,8 @@ class HostPaper(unittest.TestCase):
         incumbent = Engine(self.parent,self.spec,primary)
         candidate = Engine(self.parent,self.spec,development,cid='9'*64)
         incumbent.image=candidate.image=paper.PAPER_FT11_IMAGE
+        development_spec = dict(code_volume='qf-test-development-code',code_sha256='4'*64,
+            policy_volume='qf-test-development-policy',policy_sha256='3'*64,source_commit='2'*40)
         current_development = None
 
         def dispatch(args, timeout=20):
@@ -430,7 +432,7 @@ class HostPaper(unittest.TestCase):
         def monitor():
             return paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,
                 image=paper.PAPER_FT11_IMAGE,call=dispatch,inspect=inspect,state=self.state,
-                persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+                persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module,development_spec=development_spec)
 
         self.mon=monitor()
         self.tick(); self.tick()
@@ -452,6 +454,17 @@ class HostPaper(unittest.TestCase):
             output, = (mount for mount in engine.last_object['Mounts'] if mount['RW'])
             self.assertEqual(output['Destination'],paper.PAPER_TRIALS+'/'+engine.view['package_sha256'])
         self.assertFalse(any(m['Destination']=='/tariff' for m in candidate.last_object['Mounts']))
+        for engine, spec in ((incumbent,self.spec),(candidate,development_spec)):
+            mounted = {m['Destination']:m['Name'] for m in engine.last_object['Mounts']}
+            self.assertEqual(mounted[paper.CODE],spec['code_volume'])
+            self.assertEqual(mounted['/input/policy.json'],spec['policy_volume'])
+            self.assertEqual(engine.last_object['Config']['Labels']['com.quant-fabric.paper.code'],spec['code_sha256'])
+        self.mon=monitor()
+        self.mon.development_spec=None
+        self.tick()
+        self.assertEqual(self.state['native_paper'],before)
+        self.assertEqual(self.state['native_paper_development']['reason'],'paper_development_spec_required')
+        self.assertEqual((incumbent.count,candidate.count),(1,1))
 
     def test_disabled_no_calls_and_code_is_pinned(self):
         self.assertIsNone(host.paper_monitor({},None,None,None,{},None))
