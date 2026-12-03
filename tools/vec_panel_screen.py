@@ -309,7 +309,7 @@ def turnover_notional(equity, marked, legs, allocation, fee):
 
 
 def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps, min_n, keys, cost_known,
-                  trace, stats):
+                  trace, stats, order_trace=None):
     """run() with fees on traded quantity only (module docstring, "Fee models")."""
     rows = range(start, end - R + 1, R)
     books = []
@@ -342,6 +342,11 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
             notional = turnover_notional(np.array([equity]), marked, 2 * len(b[0]), risk.allocation, fee)[0]
         if notional == 0:
             closing_fee = fee * sum(retained.values())
+            if order_trace is not None:
+                for j in retained:
+                    side, qty, _ = held[j]
+                    order_trace.append(dict(time_ms=int(ms[r]), column=j, quantity=-side * qty,
+                                            price=float(opn[r, j]), kind="CLOSE_UNFUNDED"))
             equity -= closing_fee
             known -= closing_fee
             if stats is not None:
@@ -376,11 +381,22 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
                 cost = fee * (p0 * bought + p1 * sold)
                 f = risk.funding_per_unit[i, j]
                 net += side * qty * (p1 - p0) - cost - side * qty * f
+                if order_trace is not None:
+                    delta = side * (qty - before[1]) if stays else side * qty
+                    if delta:
+                        order_trace.append(dict(time_ms=int(ms[r]), column=j, quantity=float(delta),
+                                                price=float(p0), kind="RESIZE" if stays else "ENTRY"))
+                    if sold:
+                        order_trace.append(dict(time_ms=int(ms[x]), column=j, quantity=float(-side * sold),
+                                                price=float(p1), kind="EXIT"))
                 legs += 1
                 now[j] = (side, qty, low)
                 if stats is not None:
                     stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + cost
                     stats["continued_legs"] = stats.get("continued_legs", 0) + stays
+                    if order_trace is not None:
+                        stats["gross_usdt"] = stats.get("gross_usdt", 0.0) + side * qty * (p1 - p0)
+                        stats["funding_paid_usdt"] = stats.get("funding_paid_usdt", 0.0) + side * qty * f
         known += net
         periods += 1
         if trace is not None:                                  # per-period net, for redundancy clustering only
@@ -394,11 +410,16 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
         min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None, fees=FULL_ROTATION,
-        stats=None, bounds=None, verified_settlement_marks=False):
+        stats=None, bounds=None, verified_settlement_marks=False, order_trace=None):
     """One coordinate. `stats`, when a dict, receives fees_usdt (and continued_legs under turnover) summed
     over the known legs: a diagnostic, never part of the result. The returned net is the lower bound when a
     leg was liquidated (module docstring, "Liquidation"); `bounds`, when a dict, receives liquidated_legs and
-    net_high, the upper bound (equal to net when nothing was liquidated, None when net is None)."""
+    net_high, the upper bound (equal to net when nothing was liquidated, None when net is None).
+    Optional order_trace observes the same TURNOVER calculation's modeled trade amounts;
+    it does not change sizing or represent actual fills. Its short re-margin entries retain
+    this model's conservative close/reopen semantics; callers must not net those fees away."""
+    if order_trace is not None and fee_model(fees) != TURNOVER:
+        raise ValueError("panel_order_trace_requires_turnover")
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
     if risk is None:
@@ -408,7 +429,7 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
     if fee_model(fees) == TURNOVER:
         out = _run_turnover(ms, opn, sig, ok, risk, R=R, q=q, start=start, end=end, capital=capital,
                             fee_bps=fee_bps, min_n=min_n, keys=keys, cost_known=cost_known, trace=trace,
-                            stats=stats)
+                            stats=stats, order_trace=order_trace)
         if bounds is not None:
             bounds.update(liquidated_legs=0, net_high=out[0])
         return out
@@ -729,3 +750,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+

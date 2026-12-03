@@ -151,6 +151,168 @@ class Wire(unittest.TestCase):
             self.submit('qf-overshoot', dict(current, live_target_order=too_much))
         self.assertEqual(self.api.calls, 1)
 
+
+    def test_signed_retirement_wire_uses_original_reduce_and_recovers_without_repost(self):
+        binding = dict(BIND, package_sha256='d' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='1' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        switch = dict(enabled=True, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                      source_commit=binding['account_gate_scope']['source_commit'])
+        atomic(self.root / 'owner_live_switch.json', switch)
+        plan = dict(retirement_sha256='c' * 64, writer_run_id=binding['run_id'],
+                    writer_package_sha256=binding['package_sha256'], execute_at=then, expires_at=end,
+                    order_type='market')
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
+                       live_retirement=plan)
+        atomic(self.j.control_path, control)
+        seed = dict(kind='EXIT', pair=PAIR, signal_at=then, trade_id=1, rate='2000',
+                    retirement_sha256=plan['retirement_sha256'])
+        for name, kind, reduce_only, expected_pin in (
+            ('limit', 'limit', True, plan['retirement_sha256']),
+            ('non-reducing', 'market', False, plan['retirement_sha256']),
+            ('different-pin', 'market', True, 'd' * 64),
+        ):
+            with self.subTest(name=name), self.j.operation('qf-' + name, dict(seed, retirement_sha256=expected_pin)):
+                with self.assertRaisesRegex(WireRejected, 'retirement_authority_closed'):
+                    self.api.create_order(PAIR, kind, 'sell', .01, 2000, {'reduceOnly': reduce_only})
+        self.assertEqual(self.api.calls, 0)
+        self.api.timeout = True
+        self.api.missing = True
+        with self.j.operation('qf-signed-close', seed), self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})
+        atomic(self.root / 'owner_live_switch.json', dict(switch, enabled=False))
+        self.api.missing = False
+        with self.j.operation('qf-signed-close', seed):
+            self.assertEqual(self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})['id'], '1')
+        with self.j.operation('qf-disabled-close', seed), self.assertRaisesRegex(WireRejected, 'retirement_authority_closed'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, {'reduceOnly': True})
+        self.assertEqual(self.api.calls, 1)
+
+    def test_signed_retirement_uses_sdk_exit_reason_after_natural_exits(self):
+        from executor.freqtrade_bootstrap import SIGNED_RETIREMENT_EXIT_REASON, install_signed_retirement
+        from freqtrade.enums import ExitCheckTuple, ExitType
+
+        natural = ExitCheckTuple(ExitType.STOP_LOSS)
+        strategy = NS(should_exit=Mock(return_value=[natural]))
+        guard = NS(active_retirement=Mock(return_value=None))
+        bot = NS(strategy=strategy, _qf_live_wire=self.j)
+        trade = NS(has_open_orders=False, has_open_sl_orders=False)
+        original = strategy.should_exit
+        install_signed_retirement(bot, guard)
+        self.assertEqual(strategy.should_exit(trade, 2000), [natural])
+        original.assert_called_once_with(trade, 2000)
+
+        guard.active_retirement.return_value = {'retirement_sha256': 'c' * 64}
+        for attribute in ('has_open_orders', 'has_open_sl_orders'):
+            with self.subTest(attribute=attribute):
+                setattr(trade, attribute, True)
+                self.assertEqual(strategy.should_exit(trade), [natural])
+                setattr(trade, attribute, False)
+        self.api.timeout = True
+        self.api.missing = True
+        with self.assertRaisesRegex(WireError, 'no_resubmit'):
+            self.submit()
+        self.assertEqual(strategy.should_exit(trade), [natural])
+        with self.j.tx() as connection:
+            connection.execute("UPDATE live_wire_v1 SET state='ADOPTED'")
+        exits = strategy.should_exit(trade)
+        self.assertEqual(exits[0], natural)
+        self.assertEqual(exits[1].exit_type, ExitType.FORCE_EXIT)
+        self.assertEqual(exits[1].exit_reason, SIGNED_RETIREMENT_EXIT_REASON)
+        with patch('executor.freqtrade_bootstrap.sqlite3.connect', side_effect=sqlite3.OperationalError('fixture lock')):
+            self.assertEqual(strategy.should_exit(trade), [natural])
+
+    def test_guard_uses_only_fresh_signed_retirement_from_original_control(self):
+        from executor.freqtrade_bootstrap import EntryGuard
+
+        path = self.root / 'entry_gate.json'
+        binding = dict(BIND, package_sha256='d' * 64)
+        guard = EntryGuard(binding, path, self.root)
+        guard.control_owner = self.root.stat().st_uid
+        now = datetime.now(timezone.utc)
+        then = (now - timedelta(seconds=2)).isoformat()
+        later = (now + timedelta(seconds=12)).isoformat()
+        plan = dict(writer_run_id=binding['run_id'], writer_package_sha256=binding['package_sha256'],
+                    execute_at=then, expires_at=later, order_type='market')
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=later, reconciliation='PASS', new_entries_allowed=False,
+                       live_retirement=plan, account_gate={'live_enabled': True})
+        atomic(path, control)
+        self.assertEqual(guard.active_retirement(), plan)
+        for changed in (dict(valid_until=then), dict(account_gate={'live_enabled': False}),
+                        dict(live_retirement=dict(plan, writer_run_id='foreign'))):
+            atomic(path, dict(control, **changed))
+            self.assertIsNone(guard.active_retirement())
+
+    def test_real_sdk_retirement_exit_reaches_the_same_wire_as_a_market_reduction(self):
+        from executor.freqtrade_bootstrap import (EntryGuard, LIVE_RETIREMENT_RUNTIME_SCHEMA,
+                                                   execute_native_exit, install_signed_retirement)
+        from freqtrade.enums import TradingMode
+        from freqtrade.freqtradebot import FreqtradeBot
+        import pandas as pd
+
+        binding = dict(BIND, package_sha256='d' * 64, strategy_class='RetirementFixture', pairs=[PAIR],
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='1' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        guard = EntryGuard(binding, self.j.control_path, self.root,
+                           maintenance={'schema': LIVE_RETIREMENT_RUNTIME_SCHEMA})
+        guard.control_owner = self.root.stat().st_uid
+        del self.j.entry_allowed
+        self.j.entries_disabled = True
+        now = datetime.now(timezone.utc)
+        then = (now - timedelta(seconds=2)).isoformat().replace('+00:00', 'Z')
+        later = (now + timedelta(seconds=12)).isoformat().replace('+00:00', 'Z')
+        plan = dict(writer_run_id=binding['run_id'], writer_package_sha256=binding['package_sha256'],
+                    execute_at=then, expires_at=later, order_type='market', retirement_sha256='c' * 64)
+        atomic(self.j.control_path, dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+               observed_at=then, valid_until=later, reconciliation='PASS', new_entries_allowed=False,
+               live_retirement=plan, account_gate={'live_enabled': True}))
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
+               package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
+        self.assertFalse(self.j.entry_allowed())
+        self.assertEqual(guard.allow(), (False, 'native_live_maintenance_entries_closed'))
+        original_fill = NS(ft_trade_id=7, ft_pair=PAIR, ft_is_open=False, status='closed',
+                           ft_order_side='buy', filled=.01)
+        trade = NS(id=7, pair=PAIR, strategy=binding['strategy_class'], amount=.01, leverage=1,
+                   is_open=True, is_short=False, entry_side='buy', exit_side='sell', orders=[original_fill],
+                   has_open_orders=False, has_open_sl_orders=False,
+                   date_last_filled_utc=now, set_funding_fees=Mock())
+        strategy = NS(should_exit=Mock(return_value=[]), order_types={'exit': 'limit'},
+                      order_time_in_force={'exit': 'GTC'}, confirm_trade_exit=Mock(return_value=True), timeframe='1h')
+        previous_candle = pd.Timestamp(now).floor('h') - pd.Timedelta(hours=1)
+        bot = NS(strategy=strategy, trading_mode=TradingMode.FUTURES, _qf_live_wire=self.j, _qf_binding=binding,
+                 _exit_reason_cache={}, _notify_exit=Mock(), update_trade_state=Mock(),
+                 get_valid_price=Mock(return_value=2000), cancel_stoploss_on_exchange=Mock(return_value=trade),
+                 _safe_exit_amount=Mock(return_value=.01),
+                 dataprovider=NS(get_analyzed_dataframe=Mock(return_value=(pd.DataFrame({'date': [previous_candle]}), None))))
+
+        def create_order(**order):
+            self.assertEqual(guard.validate_order(order, exchange=bot.exchange), (True, 'REDUCING_ORDER'))
+            client, seed = seed_for(bot, order, guard.context.get())
+            with self.j.operation(client, seed):
+                return self.api.create_order(order['pair'], order['ordertype'], order['side'],
+                                             order['amount'], order['rate'], {'reduceOnly': order['reduceOnly']})
+
+        bot.exchange = NS(create_order=create_order, get_funding_fees=Mock(return_value=0))
+        install_signed_retirement(bot, guard)
+        check, = bot.strategy.should_exit(trade)
+        with (patch('freqtrade.persistence.Trade.get_open_trades', return_value=[trade]),
+              patch('freqtrade.persistence.Trade.commit')):
+            self.assertTrue(execute_native_exit(bot, trade, 2000, check, guard, None, FreqtradeBot.execute_trade_exit))
+        self.assertEqual(self.api.calls, 1)
+        self.assertEqual(strategy.confirm_trade_exit.call_args.kwargs['order_type'], 'market')
+        with self.j.tx() as connection:
+            client, body, seed = connection.execute('SELECT client_id,body,seed FROM live_wire_v1').fetchone()
+        self.assertTrue(client.startswith('qf-x-'))
+        self.assertEqual(json.loads(seed)['retirement_sha256'], plan['retirement_sha256'])
+        self.assertIs(json.loads(body)['params']['reduceOnly'], True)
+
     def test_admission_expired_before_wire_call_makes_no_vendor_call(self):
         guard = copy.deepcopy(BIND)
         guard['expires_at'] = '2026-11-07T00:00:00Z'
@@ -805,6 +967,7 @@ class StatusCounts(unittest.TestCase):
 class OwnerTransition(unittest.TestCase):
     def test_on_cannot_start_from_off_with_a_maintenance_configuration(self):
         from executor import live_ctl
+        from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             command, reader, intake=Mock(),Mock(),Mock()
@@ -814,7 +977,7 @@ class OwnerTransition(unittest.TestCase):
                    'run_id':'live-'+'a'*32,'package_sha256':'b'*64,'source_commit':'c'*40}
             path=controller.cfg/'native_live_runtime.json'
             configuration={'selected_package_sha256':prior['package_sha256'],
-                           'preflight':{'schema':live_ctl.LIVE_MAINTENANCE_SCHEMA,
+                           'preflight':{'schema':LIVE_MAINTENANCE_SCHEMA,
                                         'generation_sha256':'d'*64,'run_id':prior['run_id'],
                                         'package_sha256':prior['package_sha256']}}
             original=json.dumps(configuration).encode()

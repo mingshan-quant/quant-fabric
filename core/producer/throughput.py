@@ -6,6 +6,7 @@ telemetry never admits a peer. Each child retains its own output and identity.
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -48,7 +49,7 @@ def history_limit():
     return history_policy()[0]
 
 
-def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None):
+def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None, peer_commitments=None):
     if type(max_history_children) is not int or max_history_children < 1:
         raise ValueError("throughput_child_limit_invalid")
     if level not in LEVELS:
@@ -122,6 +123,55 @@ def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, chil
                   temperature="UNKNOWN", checked_at=S.now())
     if child_resources:
         result["history_child_nano_cpus"] = child_resources["nano_cpus"]
+    if child_resources and peer_commitments is not None:
+        # The original journal freezes one logical cohort budget. It is not a
+        # kernel reservation and grants no credit for a prior child's usage.
+        active = peer_commitments.get("active", 0)
+        result.update(history_active_children=active, history_additional_children=0)
+        try:
+            identity = dict(boot=sources["system_boot_id"], os_domain=sources["os_domain"],
+                parent_cpu=parent_cpu, parent_memory=group["memory_max_bytes"],
+                vm_cpu=cpus, vm_memory=sources["system_memory_total_bytes"],
+                child_cpu=child_resources["nano_cpus"], child_memory=per_child)
+            if (identity["os_domain"] != "linux_psutil"
+                    or not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", str(identity["boot"]))
+                    or any(type(identity[k]) not in (int,float) or not math.isfinite(identity[k])
+                           or identity[k] <= 0 for k in identity if k not in ("boot","os_domain"))):
+                raise ValueError("history_budget_identity_unknown")
+            physical = max(0, min(math.floor((cpus-parent_cpu)/quota),
+                int((identity["vm_memory"]-identity["parent_memory"])//per_child)))
+            if peer_commitments.get("state") != "BOUND":
+                raise ValueError("history_budget_unbound")
+            if active:
+                envelope = peer_commitments["envelope"]
+                body = {k:v for k,v in envelope.items() if k != "sha256"}
+                if (set(body) != {"schema","identity","slots","created_at","source_manifest_sha256"}
+                        or body["schema"] != "HISTORY_COHORT_BUDGET_V1"
+                        or envelope["sha256"] != S.digest(S.canonical(body))
+                        or body["identity"] != identity
+                        or type(body["slots"]) is not int or body["slots"] < active
+                        or body["source_manifest_sha256"] != peer_commitments["source_manifest_sha256"]):
+                    raise ValueError("history_budget_identity_changed")
+                total_budget = min(body["slots"], max_history_children, physical)
+                # Without contemporaneous child working-set evidence, reserve
+                # complete RAM commitments. This intentionally conservative
+                # bound can count charged RAM twice, but cannot mint stale credit.
+                ram_additional = max(0, int((vm_free-identity["parent_memory"])//per_child)-active)
+                cpu_additional = max(0, math.floor((cpus*(1-vm_cpu/100)
+                    - parent_cpu*(1-parent_load/100))/quota))
+                additional = min(max(0,total_budget-active), ram_additional, cpu_additional)
+                if effective == "低" or pressure or not cool: additional = 0
+            else:
+                additional = min(capacity, physical, max(0,
+                    int((vm_free-identity["parent_memory"])//per_child)))
+                body = dict(schema="HISTORY_COHORT_BUDGET_V1",identity=identity,
+                    slots=additional,created_at=sample.get("sample_ended_epoch"),
+                    source_manifest_sha256=peer_commitments["source_manifest_sha256"])
+                envelope = dict(body,sha256=S.digest(S.canonical(body)))
+            result.update(safe_concurrency=active+additional, history_additional_children=additional,
+                history_cohort_budget=envelope, history_ram_accounting="FULL_COMMITMENTS_NO_OLD_USAGE_CREDIT")
+        except (KeyError,TypeError,ValueError,ZeroDivisionError):
+            result.update(ok=False,reason="HISTORY_COHORT_BUDGET_UNKNOWN",safe_concurrency=active)
     return result
 
 
@@ -202,7 +252,8 @@ def sample(root):
               "disk_free_bytes": disk.free, "disk_total_bytes": disk.total,
               "sample_started_epoch": started, "sample_ended_epoch": time.time(),
               "sampler_pid": os.getpid(), "cpu_capacity": capacity,
-              "resource_sources": {"os_domain": sys.platform+"_psutil", "cpu": cpu_sources,
+              "resource_sources": {"os_domain": sys.platform+"_psutil",
+                  "system_boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip() if sys.platform == "linux" else "UNKNOWN", "cpu": cpu_sources,
                   "system_cpu_pct": vm_cpu, "system_memory_available_bytes": mem.available,
                   "system_memory_total_bytes": mem.total, "container": container,
                   "macos_host": "OBSERVED" if sys.platform == 'darwin' else "UNKNOWN",
@@ -217,7 +268,13 @@ def guard(root):
     try:
         prior = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
         maximum, child = history_policy()
-        return decide(sample(root), prior, requested(root), max_history_children=maximum, child_resources=child)
+        observed = sample(root)
+        peers = None
+        if child is not None:
+            from producer import freqai_historical_run as history
+            if history._host_mode(): peers = history.cohort_commitments(root)
+        return decide(observed, prior, requested(root), max_history_children=maximum,
+                      child_resources=child, peer_commitments=peers)
     except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
         return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "error": type(exc).__name__,
                 "requested_level": "UNKNOWN", "effective_level": "低", "batch_size": 1,
@@ -253,4 +310,5 @@ def child_environment(root, cpu_count=None, *, admission=None, history_container
     threads = max(1, math.ceil(target) if level == "满" else int(target))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
+
 

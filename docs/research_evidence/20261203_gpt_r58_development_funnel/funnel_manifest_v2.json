@@ -1,0 +1,22 @@
+{
+  "baseline": "25e028f08be389aaa9bd9f0a2354fb02833223fa",
+  "files": [
+    {
+      "path": "core/producer/development_funnel.py",
+      "bytes": 15243,
+      "sha256": "8bde89ff99dee4ad3cf47b52aa101407d353cdd2e5da64f6249e6ea9090bc636"
+    },
+    {
+      "path": "tools/vec_panel_screen.py",
+      "bytes": 41853,
+      "sha256": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40"
+    },
+    {
+      "path": "tests/test_development_funnel.py",
+      "bytes": 12430,
+      "sha256": "47b6bb852b6684eae3c6834680bca99644f997da6eba68d3e76c796e90015787"
+    }
+  ],
+  "original_panel_git_blob": "a32b80be3fdc731d7c2b2ed55290c3ba68e67287",
+  "scope": "producer research only; actual exporter/Host consumer adoption remains Main"
+}

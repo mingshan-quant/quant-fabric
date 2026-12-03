@@ -117,6 +117,16 @@ def configuration_probe(c):
     and declared['filename']==filename and type(declared['bytes'])is int
     and 0<declared['bytes']<=32768 and type(declared['sha256'])is str and re.fullmatch('[0-9a-f]{64}',declared['sha256']),'fixed_'+key)
    expected[filename]={k:declared[k]for k in('bytes','sha256')}
+ retirement=c.get('live_retirement_request')
+ if 'live_retirement_request' in c:
+  need(signed_ft11(c) and type(retirement)is dict and set(retirement)=={'filename','bytes','sha256'}
+   and retirement['filename']=='live_retirement_request.json' and type(retirement['bytes'])is int
+   and 0<retirement['bytes']<=8192 and type(retirement['sha256'])is str
+   and re.fullmatch(r'[a-f0-9]{64}',retirement['sha256']),'fixed_live_retirement_request')
+  mount='/qf/runtime/config'
+  need(c['mount_contract'].get(mount)==[dependency['volume'],False]
+   and c['mount_subpaths'].get(mount)=='','fixed_live_retirement_config_mount')
+  expected[retirement['filename']]={k:retirement[k]for k in ('bytes','sha256')}
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
  if signed_ft11(c):
   need('forward_prepare.json' in expected,'fixed_ft11_forward_prepare')
@@ -134,6 +144,13 @@ def configuration_probe(c):
          "\n node_runtime_v1._local_source_contract(runtime)"
          "\n forward=json.loads((d/'forward_prepare.json').read_bytes())"
          "\n node_runtime_v1.native_signer_profile(runtime,forward=forward)\n")
+  if retirement is not None:
+   paper+=("\n import os"
+           "\n from producer import live_retirement_signer_v1 as retirement"
+           "\n info=d.stat()"
+           "\n ok=(info.st_uid==0 and not info.st_mode&0o022 and bool(os.statvfs(d).f_flag&os.ST_RDONLY))"
+           "\n if ok:"
+           "\n  retirement._check_payload(retirement._document(d/retirement.REQUEST_NAME,0))\n")
   probe=probe.replace(marker,paper+marker[1:],1)
  return dependency,probe
 
@@ -360,8 +377,9 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   else:
    need(policy['research_config_source']=='PINNED_BUNDLE','coarse_research_config_source')
   self.pins=policy['files']
-  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py'}==self.files and all(
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py','core/producer/development_funnel.py'}==self.files and all(
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
+  self.development_fine='core/producer/development_funnel.py' in self.pins
   self.bundle=HERE/'pit-coarse'
   self.state_root=root/'coarse-blocks'
   self.identity=sha(wire(policy))
@@ -567,24 +585,27 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   return strict_json(raw)['current']
 
  @staticmethod
- def fine_failure(work,question,receipt):
-  marker=work/(question+'.retry.json')
+ def fine_failure(work,question,receipt,*,development=False):
+  scope='.development' if development else ''
+  marker=work/(question+scope+'.retry.json')
   if not marker.exists():return {}
   need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,
        'fine_host_retry_marker')
   prior=strict_json(marker.read_bytes())
   return prior if prior.get('receipt_sha256')==receipt else {}
 
- def defer_fine(self,work,question,receipt,reason,now):
-  old=self.fine_failure(work,question,receipt)
+ def defer_fine(self,work,question,receipt,reason,now,*,development=False):
+  old=self.fine_failure(work,question,receipt,development=development)
   failures=min(old.get('failures',0)+1,4)
   evidence=dict(question=question,receipt_sha256=receipt,reason=reason,failures=failures,
                 retry_at=now+self.interval*2**failures)
-  atomic(work/(question+'.retry.json'),evidence)
+  scope='.development' if development else ''
+  atomic(work/(question+scope+'.retry.json'),evidence)
   return dict(state='FINE_CANDIDATE_DEFERRED',**evidence)
 
  @staticmethod
- def fine_directory(work,question,receipt):
+ def fine_directory(work,question,receipt,*,development=False):
+  if development:return work/sha((question+receipt+'DEVELOPMENT_FINE_ONLY').encode('ascii'))
   legacy=work/(question+'-'+receipt)
   try:
    legacy.lstat()
@@ -616,15 +637,30 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     self.fine_output.close();self.fine_errors.close()
    if code!=0 or self.fine_cancelled:
     reason=error.decode(errors='replace').strip().splitlines()
+    if self.fine_question is None:
+     return dict(state='WAIT_FINE_DEVELOPMENT_PLAN',next_at=now+self.interval,
+                 reason=(reason or [str(code)])[-1][:160])
     return self.defer_fine(work,self.fine_question,self.fine_receipt,
-                           'fine_export_budget' if self.fine_cancelled else (reason or [str(code)])[-1][:160],now)
+                           'fine_export_budget' if self.fine_cancelled else (reason or [str(code)])[-1][:160],now,
+                           development=self.fine_development_export)
    try:
     exported=strict_json(raw)
+    if self.fine_question is None:
+     plan=exported.get('current')
+     need(0<len(raw)<=8192 and exported.get('state')=='FINE_DEVELOPMENT_PLANNED'
+          and type(plan)is list and len(plan)<=16 and re.fullmatch('[a-f0-9]{64}',exported.get('blocks_sha256',''))
+          and type(exported.get('unavailable_receipts'))is int and exported['unavailable_receipts']>=0,
+          'fine_host_development_plan')
+     return dict(exported,next_at=now if plan else now+self.interval)
     need(0<len(raw)<=8192 and exported.get('state')=='FINE_BOOK_EXPORTED'
-         and exported['question']==self.fine_question and exported['receipt_sha256']==self.fine_receipt,
+         and exported['question']==self.fine_question and exported['receipt_sha256']==self.fine_receipt
+         and (exported.get('selection_scope')=='DEVELOPMENT_FINE_ONLY')==self.fine_development_export,
          'fine_host_export_identity')
    except (ValueError,KeyError,TypeError) as error:
-    return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now)
+    if self.fine_question is None:
+     return dict(state='WAIT_FINE_DEVELOPMENT_PLAN',reason=str(error)[:160],next_at=now+self.interval)
+    return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now,
+                           development=self.fine_development_export)
    return dict(state='FINE_BOOK_READY',question=self.fine_question,exported=exported)
   previous_exits=prior.get('observed_history_exits',history_exits)
   completed_since_wait=(prior.get('state')=='FINE_BOOK_READY'
@@ -639,22 +675,38 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    receipt_sha=exported['receipt_sha256']
    need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt_sha)),
         'fine_host_question_or_receipt')
-   directory=self.fine_directory(work,question,receipt_sha)
-   marker=work/(question+'.json')
+   development=exported.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+   scope='.development' if development else ''
+   directory=self.fine_directory(work,question,receipt_sha,development=development)
+   marker=work/(question+scope+'.json')
    if marker.exists():
     need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,'fine_host_marker')
     receipt=strict_json(marker.read_bytes())
     need(receipt['question']==question and receipt['packet_sha256']==exported['packet_sha256']
          and receipt['state']=='FINE_COARSE_BOOK_DELIVERED','fine_host_marker_identity')
    else:
-    if not any(row.get('question_id')==question and row.get('receipt_sha256')==receipt_sha
-               for row in self.fine_handoff(self.state_root/'handoff.json')):
+    handoff=self.fine_handoff(self.state_root/'handoff.json')
+    if development:
+     need(self.development_fine,'fine_host_development_source_not_pinned')
+     if self.child is not None:return None
+     if any(row.get('question_id')==question for row in handoff):
+      return dict(state='FINE_DEVELOPMENT_PROMOTED_TO_BY',question=question,next_at=now)
+     packet=directory/'PACKET.json'
+     need(packet.resolve()==packet and packet.is_file() and packet.stat().st_size<=500_000,
+          'fine_host_development_packet')
+     raw=packet.read_bytes()
+     body=strict_json(raw)
+     need(sha(raw)==exported['packet_sha256'] and body.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+          and body.get('question_id')==question and body.get('coarse_original_receipt')==receipt_sha,
+          'fine_host_development_packet_identity')
+    elif not any(row.get('question_id')==question and row.get('receipt_sha256')==receipt_sha
+                 for row in handoff):
      return self.defer_fine(work,question,receipt_sha,'fine_host_candidate_left_handoff',now)
     try:reply=self.fine_publish(directory,exported)
     except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
      # The receiver may already hold this request. Retain the same bytes;
      # its campaign lock and terminal check still gate any later book.
-     return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
+     return self.defer_fine(work,question,receipt_sha,str(error)[:160],now,development=development)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
      lock_busy=reply['state']=='WAIT_FINE_PUBLICATION_CONTROL' and reply.get('retry_cause')=='LOCK_BUSY'
      retry_interval=min(self.interval,60) if lock_busy else self.interval
@@ -666,19 +718,33 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    return receipt
   if self.child is not None:return None
   questions=[]
-  for row in self.fine_handoff(self.state_root/'handoff.json'):
-   question,receipt=row.get('question_id'),row.get('receipt_sha256')
-   need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt)),
-        'fine_host_question_or_receipt')
-   deferred=self.fine_failure(work,question,receipt)
-   if row.get('expr') and now>=deferred.get('retry_at',0) and not (work/(question+'.json')).exists():
-    questions.append((row['p'],question,receipt))
-  if not questions:return None
-  _,question,receipt=min(questions)
+  handoff=self.fine_handoff(self.state_root/'handoff.json')
+  by={row.get('question_id') for row in handoff}
+  planned=prior.get('current',[]) if self.development_fine and prior.get('state')=='FINE_DEVELOPMENT_PLANNED' else []
+  for rows,development in ((handoff,False),(planned,True)):
+   scope='.development' if development else ''
+   for row in rows:
+    question,receipt=row.get('question_id'),row.get('receipt_sha256')
+    need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt)),
+         'fine_host_question_or_receipt')
+    if development and question in by:continue
+    deferred=self.fine_failure(work,question,receipt,development=development)
+    if (development or row.get('expr')) and now>=deferred.get('retry_at',0) and not (work/(question+scope+'.json')).exists():
+     questions.append((row['fine_priority'] if development else row['p'],question,receipt))
+   if questions:break
+  if not questions and not self.development_fine:return None
   args,budget=self.arguments()
   need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
   work.mkdir(exist_ok=True)
-  args+=['--fine-export',question,'--fine-destination',str(self.fine_directory(work,question,receipt))]
+  question=receipt=None
+  if questions:
+   _,question,receipt=min(questions)
+   directory=self.fine_directory(work,question,receipt,development=development)
+   args+=['--fine-export',question,'--fine-destination',str(directory)]
+   if development:
+    args+=['--fine-development-receipt',receipt]
+  else:
+   args+=['--fine-development-list']
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
@@ -686,13 +752,14 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb')as manifest:
    need(stat.S_ISREG(os.fstat(manifest.fileno()).st_mode),'fine_host_manifest')
    self.fine_question,self.fine_receipt=question,receipt
+   self.fine_development_export=development and question is not None
    self.fine_cancelled=False
    self.fine_deadline=time.monotonic()+budget
    self.fine_output=tempfile.TemporaryFile()
    self.fine_errors=tempfile.TemporaryFile()
    try:
     self.fine_child=subprocess.Popen([sys.executable,'-I','-B','-c',self.evaluate,
-      'qf-fine-'+question,str(manifest.fileno()),config_pin if self.volume is None else '-',*args],
+      'qf-fine-'+(question or 'plan'),str(manifest.fileno()),config_pin if self.volume is None else '-',*args],
       cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.fine_output,stderr=self.fine_errors,
       pass_fds=(manifest.fileno(),),env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
    except OSError:
@@ -701,7 +768,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    with self.fine_child.stdin as release:
     try:os.write(release.fileno(),b'1')
     except BrokenPipeError:pass
-  return dict(state='FINE_EXPORT_RUNNING',question=question)
+  return dict(state='FINE_EXPORT_RUNNING',question=question) if question else dict(state='FINE_DEVELOPMENT_PLANNING')
 
 
 BOOK_QUOTE_LEAD_SECONDS=3
@@ -1276,7 +1343,8 @@ def run(pin):
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
    trial_volume=ft11_paper_volume(c,value)
   except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):return hold('container_or_Main_adoption_unknown')
-  dependency,probe=configuration_probe(c)
+  try:dependency,probe=configuration_probe(c)
+  except (ValueError,KeyError,TypeError):return hold('public_config_declaration_changed_no_key_read')
   name=c['container_name']+'-cfg-'+str(state.get('generation',0)+1)
   policy_mount=[]
   try:

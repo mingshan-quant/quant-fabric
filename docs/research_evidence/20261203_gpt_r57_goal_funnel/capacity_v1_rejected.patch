@@ -1,0 +1,277 @@
+--- a/core/producer/throughput.py
++++ b/core/producer/throughput.py
+@@ -48,7 +48,8 @@
+     return history_policy()[0]
+ 
+ 
+-def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None):
++def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None,
++           history_peers=None):
+     if type(max_history_children) is not int or max_history_children < 1:
+         raise ValueError("throughput_child_limit_invalid")
+     if level not in LEVELS:
+@@ -102,23 +103,56 @@
+     parent_cpu = sample.get("cpu_capacity")
+     parent_load = group.get("cpu_pct") if vm_observed else None
+     parent_ram = group.get("memory_headroom_bytes") if vm_observed else None
++    active = 0
++    unused_cpu = unused_memory = 0
++    peer_state = "NOT_REQUESTED" if history_peers is None else history_peers.get('state')
++    if history_peers is not None:
++        active = history_peers.get('active')
++        if type(active) is not int or active < 0:
++            raise ValueError('throughput_peer_count_invalid')
++        if peer_state == 'OBSERVED':
++            peers = history_peers.get('peers')
++            if type(peers) is not list or len(peers) != active:
++                raise ValueError('throughput_peer_count_invalid')
++            for peer in peers:
++                quota_used, quota_limit = peer['cpu_used_cores'], peer['cpu_limit_cores']
++                memory_used, memory_limit = peer['memory_working_set_bytes'], peer['memory_limit_bytes']
++                if (any(type(v) not in (int, float) or not math.isfinite(v) for v in (quota_used, quota_limit))
++                        or not 0 <= quota_used <= quota_limit or quota_limit <= 0
++                        or type(memory_used) is not int or type(memory_limit) is not int
++                        or not 0 <= memory_used <= memory_limit or memory_limit <= 0):
++                    raise ValueError('throughput_peer_resources_invalid')
++                # VM available/idle already excludes measured use. Reserve only
++                # the unused part of each original child's full frozen budget.
++                unused_cpu += quota_limit - quota_used
++                unused_memory += memory_limit - memory_used
++        else:
++            pressure.append('HISTORY_PEER_RESOURCES_UNKNOWN')
++            effective, safe = '低', 0
++    additional = 0
+     if child_resources:
+         # VM available already includes reclaimable cache. Reserve the parent's
+         # unused finite cgroup budget, measured on this sample, before siblings.
+-        capacity = 0
++        capacity = active
+         if (vm_observed and type(parent_ram) is int and parent_ram >= 0
+                 and type(parent_load) in (int,float) and 0 <= parent_load <= 100
++                and peer_state in ('NOT_REQUESTED', 'OBSERVED')
+                 and all(type(v) in (int,float) and math.isfinite(v) and v > 0
+                         for v in (cpus,parent_cpu,quota,vm_free,per_child))):
+-            free_cores = cpus*(1-vm_cpu/100) - parent_cpu*(1-parent_load/100)
+-            capacity = max(0, min(max_history_children, math.floor(free_cores/quota),
+-                                  int((vm_free-parent_ram)//per_child)))
++            free_cores = cpus*(1-vm_cpu/100) - parent_cpu*(1-parent_load/100) - unused_cpu
++            free_memory = vm_free - parent_ram - unused_memory
++            additional = max(0, min(max_history_children-active, math.floor(free_cores/quota),
++                                    int(free_memory//per_child)))
+             if effective == "低" or pressure or not cool:
+-                capacity = min(1,capacity)
++                additional = min(max(0, 1-active), additional)
++            capacity = active + additional
+     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
+                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),
+                   cpu_target_pct=limits["cpu_target_pct"], batch_size=LEVELS[effective]["batch_size"],
+                   safe_concurrency=capacity, configured_history_children=max_history_children,
++                  history_active_children=active, history_additional_children=additional,
++                  history_unused_cpu_cores=unused_cpu, history_unused_memory_bytes=unused_memory,
++                  history_peer_observation=peer_state,
+                   temperature="UNKNOWN", checked_at=S.now())
+     if child_resources:
+         result["history_child_nano_cpus"] = child_resources["nano_cpus"]
+@@ -198,6 +232,8 @@
+                              memory_working_set_estimate_bytes=working, memory_headroom_bytes=headroom)
+     try: frequency = psutil.cpu_freq()
+     except (OSError, RuntimeError, NotImplementedError, SystemError): frequency = None
++    boot_id = (Path('/proc/sys/kernel/random/boot_id').read_text().strip()
++               if sys.platform == 'linux' else None)
+     result = {"cpu_pct": cpu, "memory_available_fraction": fraction,
+               "disk_free_bytes": disk.free, "disk_total_bytes": disk.total,
+               "sample_started_epoch": started, "sample_ended_epoch": time.time(),
+@@ -205,6 +241,7 @@
+               "resource_sources": {"os_domain": sys.platform+"_psutil", "cpu": cpu_sources,
+                   "system_cpu_pct": vm_cpu, "system_memory_available_bytes": mem.available,
+                   "system_memory_total_bytes": mem.total, "container": container,
++                  "system_boot_id": boot_id,
+                   "macos_host": "OBSERVED" if sys.platform == 'darwin' else "UNKNOWN",
+                   "disk_path": str(Path(root).resolve())},
+               "frequency_mhz": frequency.current if frequency else "UNKNOWN",
+@@ -215,9 +252,16 @@
+ 
+ def guard(root):
+     try:
+-        prior = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
++        state = S.load(Path(root)/"state/continuation.json", {})
++        prior = state.get("guardrails", {})
+         maximum, child = history_policy()
+-        return decide(sample(root), prior, requested(root), max_history_children=maximum, child_resources=child)
++        observed = sample(root)
++        peers = None
++        if child is not None:
++            from producer import freqai_historical_run as history
++            peers = history.resource_commitments(root, state, observed, child)
++        return decide(observed, prior, requested(root), max_history_children=maximum,
++                      child_resources=child, history_peers=peers)
+     except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
+         return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "error": type(exc).__name__,
+                 "requested_level": "UNKNOWN", "effective_level": "低", "batch_size": 1,
+--- a/producer/freqai_historical_run.py
++++ b/producer/freqai_historical_run.py
+@@ -1236,6 +1236,115 @@
+     return control
+ 
+ 
++RESOURCE_SCHEMA = 'QF_NATIVE_HISTORY_RESOURCES_V1'
++RESOURCE_STATE = 'research_resource_observations'
++# The existing resident checks waiting work every 30 s; this adds no timer.
++RESOURCE_MAX_AGE_SECONDS = 30
++
++
++def _resource_observation(value):
++    fields = {'schema', 'request_sha256', 'running_record_id', 'source_manifest_sha256',
++              'container_id', 'limits', 'sample'}
++    if (type(value) is not dict or set(value) != fields or value['schema'] != RESOURCE_SCHEMA
++            or any(not re.fullmatch('[a-f0-9]{64}', str(value[k])) for k in
++                   ('request_sha256', 'running_record_id', 'source_manifest_sha256', 'container_id'))):
++        raise ValueError('historical_resource_observation_identity')
++    limits, sampled = value['limits'], value['sample']
++    if (type(limits) is not dict or set(limits) != {'memory_bytes', 'nano_cpus'}
++            or any(type(v) is not int or v <= 0 for v in limits.values()) or type(sampled) is not dict):
++        raise ValueError('historical_resource_observation_limits')
++    source = sampled.get('resource_sources', {})
++    group = source.get('container', {})
++    begin, end, cpu, cores = (sampled.get('sample_started_epoch'), sampled.get('sample_ended_epoch'),
++                              group.get('cpu_pct'), sampled.get('cpu_capacity'))
++    working = group.get('memory_working_set_estimate_bytes')
++    if (any(type(v) not in (int, float) or not math.isfinite(v) for v in (begin, end, cpu, cores))
++            or not 0 < begin <= end or not 0 <= cpu <= 100 or not 0 < cores <= limits['nano_cpus']/1e9
++            or source.get('os_domain') != 'linux_psutil' or group.get('state') != 'OBSERVED'
++            or not re.fullmatch('[a-f0-9-]{36}', str(source.get('system_boot_id')))
++            or group.get('memory_max_bytes') != limits['memory_bytes']
++            or type(working) is not int or not 0 <= working <= limits['memory_bytes']):
++        raise ValueError('historical_resource_observation_sample')
++    return value
++
++
++def host_resource_observe(root, request_sha256, observation):
++    """Original Host writes one bound resource observation, not another claim."""
++    import throughput
++    value = _resource_observation(observation)
++    S = F._core_supply(root); root = Path(root).resolve()
++    try:
++        with S.lock(root/'state/.core-research.lock', wait=False), S.snapshot_writes(root, wait=False), \
++                S.lock(root/'state/.core-write.lock', wait=False):
++            state = S.state_locked(root)
++            key = _slot(state, sha=request_sha256)
++            pointer = state.get(key)
++            if type(pointer) is not dict or pointer.get('phase') != 'REQUESTED':
++                raise ValueError('historical_resource_observation_original')
++            _request(root, pointer, expected_slot=key)
++            _, limits = throughput.history_policy()
++            if (limits is None or value['limits'] != {k: limits[k] for k in ('memory_bytes', 'nano_cpus')}
++                    or value['request_sha256'] != request_sha256
++                    or any(value[k] != pointer[k] for k in ('running_record_id', 'source_manifest_sha256'))):
++                raise ValueError('historical_resource_observation_binding')
++            current = {state[_slot_key(i)]['request']['sha256'] for i in _slot_numbers(state)
++                       if type(state.get(_slot_key(i))) is dict and state[_slot_key(i)].get('phase') == 'REQUESTED'}
++            saved = {k: v for k, v in state.get(RESOURCE_STATE, {}).items() if k in current}
++            previous = saved.get(request_sha256)
++            if previous is not None:
++                _resource_observation(previous)
++                if (previous['container_id'] != value['container_id']
++                        or previous['limits'] != value['limits']
++                        or value['sample']['sample_ended_epoch'] < previous['sample']['sample_ended_epoch']):
++                    raise ValueError('historical_resource_observation_changed')
++            saved[request_sha256] = value
++            state[RESOURCE_STATE] = saved
++            S.save_state(root, state)
++    except S.LockBusy:
++        return {'state': 'WAIT_RESOURCE_PUBLICATION', 'request_sha256': request_sha256}
++    return {'state': 'HOST_RESOURCES_OBSERVED', 'request_sha256': request_sha256,
++            'sample_ended_epoch': value['sample']['sample_ended_epoch']}
++
++
++def resource_commitments(root, state, sampled, child_limits):
++    """Separate current peer use from its still-unconsumed frozen commitment."""
++    pointers = [state[_slot_key(i)] for i in _slot_numbers(state)
++                if type(state.get(_slot_key(i))) is dict and state[_slot_key(i)].get('phase') == 'REQUESTED']
++    active = len(pointers)
++    result = {'state': 'OBSERVED', 'active': active, 'peers': []}
++    if not active:
++        return result
++    try:
++        parent_end = sampled['sample_ended_epoch']
++        parent_boot = sampled['resource_sources']['system_boot_id']
++        names, identities = set(), set()
++        for pointer in pointers:
++            identity = pointer['request']['sha256']
++            if identity in identities or pointer['experiment_id'] in names:
++                raise ValueError('historical_resource_observation_duplicate')
++            identities.add(identity); names.add(pointer['experiment_id'])
++            value = _resource_observation(state.get(RESOURCE_STATE, {})[identity])
++            if (value['request_sha256'] != identity
++                    or any(value[k] != pointer[k] for k in ('running_record_id', 'source_manifest_sha256'))
++                    or value['limits'] != {k: child_limits[k] for k in ('memory_bytes', 'nano_cpus')}):
++                raise ValueError('historical_resource_observation_binding')
++            child = value['sample']; source = child['resource_sources']; group = source['container']
++            if (parent_boot != source['system_boot_id']
++                    or not 0 <= parent_end-child['sample_ended_epoch'] <= RESOURCE_MAX_AGE_SECONDS):
++                raise ValueError('historical_resource_observation_stale_or_foreign')
++            # The current original request still binds the peer; a changed
++            # source or unsettled/unknown request cannot free any commitment.
++            _request(Path(root), pointer)
++            result['peers'].append({'request_sha256': identity,
++                'cpu_limit_cores': value['limits']['nano_cpus']/1e9,
++                'cpu_used_cores': child['cpu_capacity']*group['cpu_pct']/100,
++                'memory_limit_bytes': value['limits']['memory_bytes'],
++                'memory_working_set_bytes': group['memory_working_set_estimate_bytes']})
++    except (OSError, ValueError, KeyError, TypeError, InspectRunning) as error:
++        return {'state': 'UNKNOWN', 'active': active, 'peers': [], 'reason': str(error)[:160]}
++    return result
++
++
+ def _slot_key(index):
+     if type(index) is not int or index < 1:raise ValueError('historical_host_slot_number')
+     return HOST_POINTER if index==1 else HOST_POINTER+'_'+str(index)
+--- a/producer/native_history_host.py
++++ b/producer/native_history_host.py
+@@ -39,6 +39,12 @@
+     "from producer import generated_history_supply as S;"
+     "print(json.dumps(S.receive_coarse_panel(Path('/qf/runtime'),sys.stdin.buffer,"
+     "sys.argv[1],sys.argv[2]),sort_keys=True))")
++RESOURCE_SAMPLE_CODE = (PYTHON_BOOTSTRAP+
++    "import throughput;print(json.dumps(throughput.sample(Path('/qf/runtime')),sort_keys=True))")
++RESOURCE_OBSERVE_CODE = (PYTHON_BOOTSTRAP+
++    "from producer import freqai_historical_run as N;"
++    "print(json.dumps(N.host_resource_observe(Path('/qf/runtime'),sys.argv[1],"
++    "json.loads(sys.argv[2])),sort_keys=True))")
+ 
+ 
+ def need(value, reason):
+@@ -435,6 +441,10 @@
+             return
+         if observed['Running']:
+             self._save(observation='EXACT_CHILD_RUNNING')
++            try:
++                self._observe_resources(request, cid, expected)
++            except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
++                self._save(resource_observation={'state': 'UNKNOWN', 'reason': str(error)[:160]})
+             return
+         need(observed['Status'] == 'exited' and not observed['Restarting']
+              and not observed['Dead'], 'history_child_exit_unknown')
+@@ -448,3 +458,22 @@
+              'history_original_completion_unknown')
+         self._save(phase='EXITED_PUBLISHED', observation='EXACT_CHILD_EXIT_PUBLISHED')
+ 
++    def _observe_resources(self, request, cid, expected):
++        # Inspect above already bound this exact CID and frozen descriptor.
++        # Read the child's own cgroup in the same VM; no Docker socket or new
++        # capability enters the resident/child. Existing monitor cadence owns it.
++        result = self.call(['exec', cid, '/usr/local/bin/python3.14', '-I', '-B', '-c',
++                            RESOURCE_SAMPLE_CODE], timeout=5)
++        need(result.returncode == 0 and 0 < len(result.stdout) <= 16384,
++             'history_child_resource_source_unknown')
++        sampled = json.loads(result.stdout)
++        host = expected['HostConfig']
++        value = dict(schema='QF_NATIVE_HISTORY_RESOURCES_V1', request_sha256=request['request']['sha256'],
++            running_record_id=request['running_record_id'], source_manifest_sha256=request['source_manifest_sha256'],
++            container_id=cid, limits=dict(memory_bytes=host['Memory'], nano_cpus=host['NanoCpus']), sample=sampled)
++        reply = self._reader(RESOURCE_OBSERVE_CODE, request['request']['sha256'], json.dumps(value, sort_keys=True))
++        need(reply.get('request_sha256') == request['request']['sha256']
++             and reply.get('state') in ('HOST_RESOURCES_OBSERVED', 'WAIT_RESOURCE_PUBLICATION'),
++             'history_child_resource_publication_unknown')
++        self._save(resource_observation=reply)
++

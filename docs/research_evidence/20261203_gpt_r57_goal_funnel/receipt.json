@@ -1,0 +1,16 @@
+{
+  "base_ref": "739d5800c535570402d8f4c8f6ed92b3207fce7e",
+  "independent_source_ref": "58f0998ba4594731c9d840a39555badee8ec766a",
+  "actual_seat": "GPT cloud research/review; not Main",
+  "comments": {
+    "freeze": 7373033686,
+    "self_goal": 7373306444,
+    "comparison_merged": 7373337364,
+    "sprint233": 7373389453,
+    "sprint949": 7373390019,
+    "capacity_claim233": 7373219810
+  },
+  "node_originals_status": "Not read directly; Main comments retain paths and sha256. No production access or deployment claimed.",
+  "root_attribution_strong_rerun": "PASS",
+  "root_resources_baseline_probe": "Reproduced with synthetic inputs; no claim of Main slot2 causal explanation"
+}

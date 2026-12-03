@@ -16,6 +16,32 @@ from producer import freqai_historical_run as history, freqai_research as resear
 
 
 class FinePublicationControl(unittest.TestCase):
+    def test_development_delivery_requires_explicit_resident_scope(self):
+        scope = "DEVELOPMENT_FINE_ONLY"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / 'state').mkdir()
+            (root / 'freeze').mkdir()
+            originals = {'PACKET.json': json.dumps({'selection_scope': scope}).encode(),
+                         'RECEIPT.json': b'{"receipt":1}'}
+            payload = BytesIO()
+            with tarfile.open(fileobj=payload, mode='w:') as archive:
+                for name, data in originals.items():
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, BytesIO(data))
+            packet, receipt = (sha256(data).hexdigest() for data in originals.values())
+            with patch.dict(os.environ, QF_LOCAL_RESEARCH_ONLY='1'), patch.object(
+                    history, '_host_mode', return_value=True), patch.object(
+                    history, 'coarse_panel_inputs', return_value={'data_files': {}}):
+                with self.assertRaisesRegex(ValueError, 'coarse_panel_delivery_selection_scope'):
+                    supply.receive_coarse_panel(root, BytesIO(payload.getvalue()), packet, receipt)
+                self.assertFalse((root / supply.REQUEST).exists())
+                delivered = supply.receive_coarse_panel(
+                    root, BytesIO(payload.getvalue()), packet, receipt, selection_scope=scope)
+                self.assertEqual(delivered['selection_scope'], scope)
+                self.assertTrue((root / supply.REQUEST).is_file())
+
     def test_contention_and_pause_keep_the_same_book_pending(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()

@@ -446,6 +446,62 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 4)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
 
+
+    def test_signed_retirement_retains_the_exact_successor_and_respects_schedule(self):
+        from executor.account_native_client import atomic
+        from executor.live_retirement_v1 import (RETIREMENT_SCHEMA, live_scope_sha256,
+                                                 retirement_control, verify_retirement)
+        from producer.contract_v1 import sign
+
+        configured = self.release / 'live-profile.json'
+        self.consumer.prepare(self.digest, native_profile=configured, execution_mode='LIVE')
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+            before = c.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        now = datetime.now(timezone.utc)
+        start = now + timedelta(minutes=1)
+        stamp = lambda time: time.isoformat().replace('+00:00', 'Z')
+        signed = sign(dict(schema=RETIREMENT_SCHEMA, revision=1, previous_retirement_sha256='', order_type='market',
+                           producer_id=self.oldrec['producer_id'], writer_run_id=self.oldrec['run_id'],
+                           writer_package_sha256=self.old, live_scope_sha256=live_scope_sha256(self.oldrec),
+                           successor_package_sha256=self.digest,
+                           successor_admission_sha256=self.consumer.check_live_selection(self.digest, now=now,
+                                                                                       predecessor=self.old),
+                           issued_at=stamp(now), execute_at=stamp(start), expires_at=stamp(start + timedelta(hours=1))),
+                      self.signing_key)
+        with self.assertRaisesRegex(ContractError, 'signature_invalid'):
+            verify_retirement(self.consumer, self.oldrec, dict(signed, execute_at=stamp(now)), now=now)
+        with self.assertRaisesRegex(ContractError, 'successor_admission_changed'):
+            wrong = sign(dict(signed, successor_admission_sha256='b' * 64), self.signing_key)
+            verify_retirement(self.consumer, self.oldrec, wrong, now=now)
+        folder = self.consumer.directory / self.old / 'control'
+        folder.mkdir()
+        path = folder / 'signed_retirement.json'
+        atomic(path, signed)
+        baseline = dict(new_entries_allowed=True, reconciliation='PASS')
+        early = retirement_control(self.consumer, self.oldrec, baseline, now=now)
+        self.assertTrue(early['new_entries_allowed'])
+        self.assertEqual(early['live_retirement']['successor_package_sha256'], self.digest)
+        with patch.object(self.consumer, 'check_live_selection', side_effect=ContractError('fixture_changed_admission')):
+            waiting = retirement_control(self.consumer, self.oldrec, baseline, now=now)
+            self.assertTrue(waiting['live_retirement_hold'])
+            self.assertNotIn('live_retirement', waiting)
+        path.unlink()
+        due = retirement_control(self.consumer, self.oldrec, baseline, now=start)
+        self.assertFalse(due['new_entries_allowed'])
+        self.assertEqual(early['live_retirement'], due['live_retirement'])
+        newer = sign(dict(signed, revision=2, previous_retirement_sha256='b' * 64), self.signing_key)
+        atomic(path, newer)
+        fallback = retirement_control(self.consumer, self.oldrec, baseline, now=start)
+        self.assertEqual(fallback['live_retirement_error'], 'live_retirement_revision_changed')
+        self.assertEqual(fallback['live_retirement'], due['live_retirement'])
+        expired = retirement_control(self.consumer, self.oldrec, baseline, now=start + timedelta(hours=1))
+        self.assertFalse(expired['new_entries_allowed'])
+        self.assertNotIn('live_retirement', expired)
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT * FROM runs ORDER BY digest').fetchall(), before)
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM live_retirement_revisions').fetchone()[0], 1)
+
     def test_observer_upgrade_selects_existing_worker_profile_and_prepared_record(self):
         approved = self.release / 'live-profile.json'
         ordinary = 'executor/account_native_ordinary.py'

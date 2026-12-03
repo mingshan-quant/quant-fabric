@@ -255,6 +255,73 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
   self.assertIsNone(coarse.tick_fine(waiting,1006))
   self.assertFalse((work/'fine-books'/(('3'*64)+'.retry.json')).exists())
 
+ def test_development_fine_plan_dispatch_survives_host_restart_without_by_membership(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[]})
+  module=self.bundle/'core/producer/development_funnel.py'
+  module.write_bytes(b'')
+  self.policy['files']['core/producer/development_funnel.py']=H.sha(module.read_bytes())
+  worker=self.bundle/'tools/run_research_block.py'
+  worker.write_text("""
+import hashlib,json,sys
+from pathlib import Path
+if '--fine-development-list' in sys.argv:
+    print(json.dumps(dict(state='FINE_DEVELOPMENT_PLANNED',blocks_sha256='1'*64,unavailable_receipts=0,current=[dict(
+        question_id='3'*64,receipt_sha256='c'*64,fine_priority=1)])))
+else:
+    assert sys.argv[sys.argv.index('--fine-development-receipt')+1]=='c'*64
+    folder=Path(sys.argv[sys.argv.index('--fine-destination')+1])
+    folder.mkdir()
+    packet=json.dumps(dict(question_id='3'*64,coarse_original_receipt='c'*64,selection_scope='DEVELOPMENT_FINE_ONLY')).encode()
+    (folder/'PACKET.json').write_bytes(packet)
+    print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question='3'*64,block_id='b'*64,
+        packet_sha256=hashlib.sha256(packet).hexdigest(),receipt_sha256='c'*64,selection_scope='DEVELOPMENT_FINE_ONLY')))
+""")
+  self.policy['files']['tools/run_research_block.py']=H.sha(worker.read_bytes())
+  sends=[]
+  def publish(folder,exported):
+   sends.append((folder,exported['receipt_sha256']))
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256=exported['packet_sha256'],receipt_sha256='c'*64)
+  coarse=self.monitor();coarse.fine_publish=publish
+  planning=coarse.tick_fine({},1000)
+  self.assertEqual(planning['state'],'FINE_DEVELOPMENT_PLANNING')
+  planned=self.fine_finished(coarse,planning,1001)
+  restarted=self.monitor();restarted.fine_publish=publish
+  compiling=restarted.tick_fine(planned,1002)
+  ready=self.fine_finished(restarted,compiling,1003)
+  dispatcher=self.monitor();dispatcher.fine_publish=publish
+  delivered=dispatcher.tick_fine(ready,1004)
+  self.assertEqual(dispatcher.tick_fine(ready,1005),delivered)
+  self.assertEqual(delivered['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(delivered['question'],'3'*64)
+  self.assertEqual(len(sends),1)
+
+ def test_development_ready_rechecks_by_and_keeps_its_legacy_export_available(self):
+  work=self.fine_fixture()
+  coarse=self.monitor()
+  coarse.development_fine=True
+  sent=[]
+  coarse.fine_publish=lambda folder,exported:sent.append(folder)
+  question,receipt='2'*64,'b'*64
+  H.atomic(work/'handoff.json',{'current':[dict(question_id=question,receipt_sha256=receipt,expr='y',p=.02)]})
+  future=coarse.fine_directory(work/'fine-books',question,receipt,development=True)
+  future.mkdir(parents=True)
+  body=dict(question_id=question,coarse_original_receipt=receipt,selection_scope='DEVELOPMENT_FINE_ONLY')
+  raw=H.wire(body)
+  (future/'PACKET.json').write_bytes(raw)
+  exported=dict(question=question,receipt_sha256=receipt,block_id='4'*64,
+                packet_sha256=H.sha(raw),selection_scope='DEVELOPMENT_FINE_ONLY')
+  ready=dict(state='FINE_BOOK_READY',question=question,exported=exported)
+  promoted=coarse.tick_fine(ready,1000)
+  self.assertEqual(promoted['state'],'FINE_DEVELOPMENT_PROMOTED_TO_BY')
+  self.assertEqual(sent,[])
+  (work/'fine-books'/(question+'.development.json')).write_bytes(H.wire(
+      dict(question=question,state='FINE_COARSE_BOOK_DELIVERED')))
+  compiling=coarse.tick_fine(promoted,1001)
+  self.assertEqual(compiling,dict(state='FINE_EXPORT_RUNNING',question=question))
+  by_ready=self.fine_finished(coarse,compiling,1002)
+  self.assertNotIn('selection_scope',by_ready['exported'])
+
  def test_fine_directory_fits_long_mac_archive_and_reuses_legacy_bytes(self):
   work=self.fine_fixture()/'fine-books'
   work.mkdir()
@@ -1184,6 +1251,38 @@ class Recovery(unittest.TestCase):
    else:
     target=root/'other-forward.json';target.write_bytes(forward);source.unlink();source.symlink_to(target)
    with self.subTest(defect=defect):self.assertEqual(execute().returncode,1)
+
+ def test_retirement_request_requires_exact_pin_on_signed_ft11_host(self):
+  _,c,_=self.fixture()
+  c.update(research_only=False,native_paper={'policy_sha256':'a'*64},
+           forward_prepare={'filename':'forward_prepare.json','bytes':10,'sha256':'b'*64})
+  request={'filename':'live_retirement_request.json','bytes':700,'sha256':'c'*64}
+  mount='/qf/runtime/config'
+  c['mount_contract'][mount]=[c['config_dependency']['volume'],False]
+  c['mount_subpaths'][mount]=''
+  with self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
+   H.configuration_probe(dict(c,live_retirement_request=request))
+  with patch.object(H,'IMAGE',H.FT11_IMAGE):
+   _,without=H.configuration_probe(c)
+   self.assertNotIn(request['filename'],without)
+   _,with_request=H.configuration_probe(dict(c,live_retirement_request=request))
+   compile(with_request,'fixed_config_probe','exec')
+   self.assertIn(request['filename'],with_request)
+   self.assertIn(request['sha256'],with_request)
+   self.assertIn('os.ST_RDONLY',with_request)
+   self.assertIn('retirement._check_payload',with_request)
+   for invalid in (None,dict(request,filename='../request.json'),dict(request,bytes=8193),
+                   dict(request,bytes=True),dict(request,sha256='invalid')):
+    with self.subTest(invalid=invalid),self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
+     H.configuration_probe(dict(c,live_retirement_request=invalid))
+   for volume,writable,subpath in (('qf-r55-other',False,''),
+                                    (c['config_dependency']['volume'],True,''),
+                                    (c['config_dependency']['volume'],False,'other')):
+    changed=dict(c,live_retirement_request=request,
+                 mount_contract={mount:[volume,writable]},mount_subpaths={mount:subpath})
+    with self.subTest(volume=volume,writable=writable,subpath=subpath),\
+         self.assertRaisesRegex(ValueError,'fixed_live_retirement_config_mount'):
+     H.configuration_probe(changed)
 
  def fixture(self,failures=0):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)

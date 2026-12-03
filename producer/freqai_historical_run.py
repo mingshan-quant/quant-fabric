@@ -100,17 +100,35 @@ def coarse_panel_inputs(origin):
         raise ValueError('historical_coarse_origin')
     packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
     receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    if 'selection_scope' in packet and packet['selection_scope'] != 'DEVELOPMENT_FINE_ONLY':
+        raise ValueError('historical_coarse_selection_scope')
+    development = packet.get('selection_scope') == 'DEVELOPMENT_FINE_ONLY'
+    output = receipt.get('output', {})
+    statistical_wait = (development and receipt.get('status') == 'WAIT'
+                        and receipt.get('wait_reason') == 'VERDICT_UNKNOWN'
+                        and output.get('schema') == 'QF_ALPHA_FACTORY_V1'
+                        and any(family.get('status') == 'SCREENED' for family in output.get('families', [])))
     if (packet.get('scope') != 'NEW_CANDIDATE_DEVELOPMENT_SDK_REPLAY'
             or packet.get('coarse_original_receipt') != origin['receipt']['sha256']
-            or receipt.get('status') != 'DONE' or receipt.get('qualification') != 'NOT_GRANTED'
+            or (receipt.get('status') != 'DONE' and not statistical_wait)
+            or receipt.get('qualification') != 'NOT_GRANTED'
             or packet.get('coarse_original_block') != receipt.get('block_id')):
         raise ValueError('historical_coarse_receipt')
     source = receipt['spec']
     question = packet['question_id']
-    winners = [row['best'] for row in receipt['output']['families']
-               if isinstance(row.get('best'), dict) and row['best'].get('id') == question]
-    if (len(winners) != 1 or question not in receipt['effective_ids']
-            or (winners[0]['expr'], winners[0]['rebalance']) != (packet['expression'], packet['period_hours'])
+    if development:
+        families = {row['family'] for row in output['families']}
+        selected = [row for row in output['rows'] if row.get('id') == question and row.get('status') == 'COMPLETE'
+                    and row.get('redundancy') == 'NEW' and row.get('family') in families]
+        if (source.get('funding_mark_source') != 'EXACT_SETTLEMENT_INDEX'
+                or packet.get('input_source') != receipt.get('input_fingerprint')):
+            raise ValueError('historical_coarse_development_source')
+    else:
+        selected = [row['best'] for row in output['families']
+                    if isinstance(row.get('best'), dict) and row['best'].get('id') == question
+                    and question in receipt['effective_ids']]
+    if (len(selected) != 1
+            or (selected[0]['expr'], selected[0]['rebalance']) != (packet['expression'], packet['period_hours'])
             or source['pool'] != packet['pool'] or source['capital'] != packet['capital']):
         raise ValueError('historical_coarse_question')
     pool = source['pool']
@@ -164,6 +182,8 @@ def coarse_panel_inputs(origin):
                     capital=capital, stake_amount=capital*.8/maximum,
                     fee_per_side=float(fee*origin['fee_multiplier']), engine_version='2026.11',
                     coarse_replay_sha256=_generated_digest(settings))
+    if development:
+        identity['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
     data = packet['path_members']
     expected = {pair.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
                 for pair in pairs for kind in ('futures','mark','funding_rate')}
@@ -184,6 +204,7 @@ def coarse_panel_replay(plan):
     coarse = coarse_panel_inputs(plan['coarse_replay'])
     identity = plan['recipe_identity']
     if (any(identity.get(k) != value for k, value in coarse['recipe'].items())
+            or identity.get('selection_scope') != coarse['recipe'].get('selection_scope')
             or 'backtest_valuation_grid' in plan or plan.get('raw_funding_manifest') is not None
             or plan.get('counts_as_new_hypothesis') is not False):
         raise ValueError('historical_coarse_recipe')
@@ -623,6 +644,31 @@ def paired_conflicts(root, name):
     return [peer for peer in peers if not _has_host_request(root,peer)]
 
 
+def cohort_commitments(root):
+    """Read the same immutable RUNNING claims used by the original claim lock.
+
+    Includes unpublished requests: a crash after RUNNING cannot free a budget.
+    Existing legacy claims recover normally, but cannot lend an invented lease.
+    """
+    names = other_running(root, None)
+    source = _source_manifest(Path(__file__).resolve().parents[1])
+    result = dict(state='BOUND', active=len(names), source_manifest_sha256=source)
+    if not names:return result
+    rows, _ = F._offline_records(root, names)
+    envelopes = []
+    for name in names:
+        row = rows[name]
+        spec = row['origin']['result']['spec']
+        try: _, running = _running(root, name, spec)
+        except InspectRunning:return dict(result,state='UNKNOWN')
+        budget = running['result'].get('resource_admission',{}).get('history_cohort_budget')
+        if not isinstance(budget,dict) or budget.get('source_manifest_sha256') != source:
+            return dict(result,state='UNKNOWN')
+        envelopes.append(budget)
+    if any(item != envelopes[0] for item in envelopes[1:]):return dict(result,state='UNKNOWN')
+    return dict(result,envelope=envelopes[0])
+
+
 def can_share(root, peers, admission):
     """Check the admission of this claim against its current original Host peers."""
     capacity = (admission or {}).get('safe_concurrency')
@@ -986,6 +1032,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     if coarse:
         binding['coarse_replay'] = dict(packet_sha256=coarse['packet_sha256'],
             fee_multiplier=coarse['fee_multiplier'], book=coarse['settings']['frozen_book'])
+        if 'selection_scope' in coarse['recipe']:
+            binding['coarse_replay']['selection_scope'] = coarse['recipe']['selection_scope']
     else:
         binding['backtest_valuation_grid'] = plan['backtest_valuation_grid']
     if declared_engine == '2026.11':
@@ -1602,6 +1650,8 @@ def collect(root, pointer):
 
 def execute(root, experiment_id, spec):
     if not _host_mode():
+        if other_running(root, experiment_id):
+            raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
         _, running = _running(root, experiment_id, spec)
         context = _build(root, experiment_id, spec, direct_admission=running['result'].get('resource_admission'))
         return _output(context, _run(context))
@@ -1630,3 +1680,4 @@ def execute(root, experiment_id, spec):
         if current['phase'] == 'EXITED':return collect(root, pointer)
         if time.monotonic() >= deadline:raise InspectRunning('historical_host_wait_timeout')
         time.sleep(.25)
+

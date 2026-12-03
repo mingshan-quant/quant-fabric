@@ -21,6 +21,7 @@ import subprocess
 import urllib.request
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
+from executor.account_gate_v1 import stamp
 from executor.live_first_entry_v1 import LiveEntryReceiptPending
 
 
@@ -32,6 +33,14 @@ MARKET_RECHECK_SECONDS = 300
 def need(value, reason):
     if not value:
         raise ContractError('native_rotation_' + reason)
+
+
+def check_retirement_cutover(event, admission, now):
+    retirement = event['signed_retirement']
+    need(utc(retirement['execute_at']) <= utc(now) < utc(retirement['expires_at'])
+         and event['old'] == retirement['writer_package_sha256']
+         and event['next'] == retirement['successor_package_sha256']
+         and admission == retirement['successor_admission_sha256'], 'retirement_cutover_authority_expired')
 
 
 def timestamp(value):
@@ -133,10 +142,13 @@ def ranked_packages(consumer,*,live=False):
 
 
 def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
-               minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None):
+               minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None,
+               selected_digest=None):
     """Active intake slots are bounded; history is not loaded or truncated."""
     live = execution_mode == 'LIVE'
     candidates=ranked_packages(consumer,live=live)
+    if selected_digest is not None:
+        candidates = [item for item in candidates if item == selected_digest]
     active = set(candidates)
     market_info = cache(_market_info)
     for digest in list(rejected):
@@ -386,13 +398,16 @@ def retain_failed_start_retirement(consumer,event):
     else:atomic(path,body)
 
 
-def finish_committed_selection(consumer):
+def finish_committed_selection(consumer, *, retiring_digest=None):
     """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
     from executor import freqtrade_native_supervisor as N
     path = transition_path(consumer.directory)
     if not path.exists():
         return
     event = json.loads(N._read(path))
+    if retiring_digest is not None and (event.get('old') != retiring_digest
+            or event.get('reason') != 'SIGNED_RETIREMENT_FLAT'):
+        return
     if event.get('phase') in ('STOP_INTENT', 'OLD_NEEDS_SAME_RUN_MANAGEMENT'):
         need(N._read(N.CONFIG) == base64.b64decode(event['before'], validate=True), 'old_selection_changed')
         save(path, dict(event, phase='WAIT_PACKAGE', stop_intent_recovered_to_same_run=True))
@@ -410,6 +425,8 @@ def finish_committed_selection(consumer):
         old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
         new = c.execute('SELECT status FROM runs WHERE digest=?', (event['next'],)).fetchone()
         need(actual in (before, after), 'selection_unknown_changed')
+        if live and old == ('STOPPED',) and event.get('reason') == 'SIGNED_RETIREMENT_FLAT':
+            check_retirement_cutover(event, committed_proof, event['retirement_committed_at'])
         if actual == before:
             if old == ('STOPPED',) and new == ('PREPARED',):
                 if live:
@@ -715,6 +732,15 @@ def consider(supervisor, record, observed, *, now=None):
     need(clock['run_id'] == record['run_id'], 'clock_run_changed')
     reason = due(observed['native_snapshot'], clock['started_at'], now, record.get('expires_at'))
     snapshot = observed['native_snapshot']
+    retirement = observed['control'].get('live_retirement') if record.get('mode') == 'LIVE' else None
+    if record.get('mode') == 'LIVE' and retirement is None and observed['control'].get('live_retirement_hold') is True:
+        return None
+    if retirement:
+        if (not utc(retirement['execute_at']) <= now < utc(retirement['expires_at'])
+                or any(t['is_open'] for t in snapshot['trades'])
+                or any(o['ft_is_open'] for o in snapshot['orders'])):
+            return None
+        reason = 'SIGNED_RETIREMENT_FLAT'
     first_multi = (reason is None and len(record.get('pairs', [])) == 1
         and not any(t['is_open'] for t in snapshot['trades'])
         and not any(o['ft_is_open'] for o in snapshot['orders']))
@@ -753,7 +779,8 @@ def consider(supervisor, record, observed, *, now=None):
         return None
     prepared = _candidate(supervisor.consumer, profile, now, rejected, execution_mode=record['mode'],
                           minimum_pairs=2 if first_multi else 1, previous_profile=previous_profile,
-                          profile_sha256=profile_sha256, predecessor=record['package_sha256'] if live else None)
+                          profile_sha256=profile_sha256, predecessor=record['package_sha256'] if live else None,
+                          selected_digest=retirement['successor_package_sha256'] if reason == 'SIGNED_RETIREMENT_FLAT' else None)
     if prepared is None:
         waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                    'rejected': rejected}
@@ -796,7 +823,8 @@ def consider(supervisor, record, observed, *, now=None):
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
         fresh = collect_native(base/'state', record)
-        if ((not first_multi and due(fresh, clock['started_at'], now, record.get('expires_at')) is None)
+        if ((not first_multi and reason != 'SIGNED_RETIREMENT_FLAT'
+             and due(fresh, clock['started_at'], now, record.get('expires_at')) is None)
                 or any(t['is_open'] for t in fresh['trades'])
                 or any(o['ft_is_open'] for o in fresh['orders'])):
             return None
@@ -848,8 +876,11 @@ def consider(supervisor, record, observed, *, now=None):
                     return None
                 supervisor._conditional_rotation_wait = None
                 commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
-                supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
-                                                          predecessor=record['package_sha256'])
+                admission = supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
+                                                                     predecessor=record['package_sha256'])
+                if reason == 'SIGNED_RETIREMENT_FLAT':
+                    check_retirement_cutover({'old': record['package_sha256'], 'next': following['package_sha256'],
+                                              'signed_retirement': retirement}, admission, stamp(commit_by))
             except ContractError as error:
                 rejected[following['package_sha256']] = (PENDING_LIVE_RECEIPT if isinstance(error, LiveEntryReceiptPending)
                                                          else type(error).__name__ + ':' + str(error)[:120])
@@ -861,6 +892,8 @@ def consider(supervisor, record, observed, *, now=None):
                  'before': base64.b64encode(cfgraw).decode(),
                  'after': base64.b64encode(_json(nextcfg)).decode()}
         if live:event['conditional_orders_source'] = conditional
+        if reason == 'SIGNED_RETIREMENT_FLAT':
+            event['signed_retirement'] = retirement
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
         command(['/usr/bin/systemctl', 'stop', unit], timeout=stop_timeout)
@@ -904,8 +937,21 @@ def consider(supervisor, record, observed, *, now=None):
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             if live:
-                event['live_entry_admission_sha256'] = supervisor.consumer.check_live_selection(
-                    following['package_sha256'], predecessor=record['package_sha256'], connection=c)
+                try:
+                    admission = supervisor.consumer.check_live_selection(following['package_sha256'],
+                        predecessor=record['package_sha256'], connection=c)
+                    if reason == 'SIGNED_RETIREMENT_FLAT':
+                        # Preserve the exact checked decision timestamp for SQL/rename recovery.
+                        committed_at = stamp(datetime.now(timezone.utc))
+                        check_retirement_cutover(event, admission, committed_at)
+                        event['retirement_committed_at'] = committed_at
+                except ContractError:
+                    if reason != 'SIGNED_RETIREMENT_FLAT':
+                        raise
+                    supervisor._rotation_retry_at = datetime.now(timezone.utc).timestamp() + 30
+                    save(path, dict(event, phase='WAIT_PACKAGE', signed_retirement_commit_refused=True))
+                    return None
+                event['live_entry_admission_sha256'] = admission
             save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
             changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status=?",
                                 (record['package_sha256'],old_status[0])).rowcount

@@ -39,6 +39,15 @@ COARSE_PANEL_CODE = (PYTHON_BOOTSTRAP+
     "from producer import generated_history_supply as S;"
     "print(json.dumps(S.receive_coarse_panel(Path('/qf/runtime'),sys.stdin.buffer,"
     "sys.argv[1],sys.argv[2]),sort_keys=True))")
+DEVELOPMENT_COARSE_PANEL_CODE = (PYTHON_BOOTSTRAP+
+    "from inspect import signature;"
+    "from producer import generated_history_supply as S;"
+    "scope='DEVELOPMENT_FINE_ONLY';"
+    "f=S.receive_coarse_panel;"
+    "reply=f(Path('/qf/runtime'),sys.stdin.buffer,sys.argv[1],sys.argv[2],selection_scope=scope)"
+    " if 'selection_scope' in signature(f).parameters else "
+    "dict(state='WAIT_FINE_DEVELOPMENT_RESIDENT',packet_sha256=sys.argv[1]);"
+    "print(json.dumps(reply,sort_keys=True))")
 
 
 def need(value, reason):
@@ -305,18 +314,24 @@ class Monitor:
                 archive.add(path, arcname=name, recursive=False)
         raw = payload.getvalue()
         need(len(raw) <= limit, 'history_coarse_book_bound')
+        development = exported.get('selection_scope') == 'DEVELOPMENT_FINE_ONLY'
+        code = DEVELOPMENT_COARSE_PANEL_CODE if development else COARSE_PANEL_CODE
         result = self.call(['exec', '-i', self.parent['Id'], '/usr/local/bin/python3.14',
-                            '-I', '-B', '-c', COARSE_PANEL_CODE, exported['packet_sha256'],
+                            '-I', '-B', '-c', code, exported['packet_sha256'],
                             exported['receipt_sha256']], input=raw, timeout=35)
         need(result.returncode == 0 and 0 < len(result.stdout) <= 4096,
              'history_coarse_book_publish_unknown')
         reply = json.loads(result.stdout)
         need(reply.get('packet_sha256') == exported['packet_sha256']
-             and reply.get('state') in ('FINE_COARSE_BOOK_DELIVERED', 'WAIT_EXISTING_FINE_CAMPAIGN',
-                                        'WAIT_FINE_PUBLICATION_CONTROL'), 'history_coarse_book_reply')
+             and (reply.get('state') in ('FINE_COARSE_BOOK_DELIVERED', 'WAIT_EXISTING_FINE_CAMPAIGN',
+                                         'WAIT_FINE_PUBLICATION_CONTROL')
+                  or development and reply.get('state') == 'WAIT_FINE_DEVELOPMENT_RESIDENT'),
+             'history_coarse_book_reply')
         if reply['state'] == 'FINE_COARSE_BOOK_DELIVERED':
             need(reply.get('receipt_sha256') == exported['receipt_sha256']
-                 and reply.get('members') == len(files), 'history_coarse_book_reply_binding')
+                 and reply.get('members') == len(files)
+                 and (not development or reply.get('selection_scope') == exported['selection_scope']),
+                 'history_coarse_book_reply_binding')
         return reply
 
     def tick(self):

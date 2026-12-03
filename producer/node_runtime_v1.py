@@ -24,6 +24,7 @@ SOURCE_FILES += (
     'core/producer/generated_return_risk.py',
     'producer/generated_return_probe.py',
     'producer/contract_v1.py',
+    'producer/live_retirement_signer_v1.py',
 )
 
 def _need(ok,reason):
