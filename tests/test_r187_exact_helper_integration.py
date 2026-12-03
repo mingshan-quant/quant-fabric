@@ -471,6 +471,15 @@ class ExactHelperIntegration(unittest.TestCase):
             root_unknown = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
                                                              target_trade_ids=set())
             self.assertEqual(root_unknown, uncertain)
+            with self.consumer.connect() as db:
+                db.execute('INSERT INTO account_gate_intents VALUES (?,?,?,?,?,?,?,?,?,?)',
+                           (root.gate.scope, 'known-fill', json.dumps({'pair': original}), 'ORDER_KNOWN',
+                            'AWAITING_RECONCILIATION', root.scoped_order_id('12', original), None,
+                            'qf-filled', 'original', 'filled-signal'))
+            managed = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                        target_trade_ids={7})
+            self.assertEqual(managed['pairs'][original]['state'], 'CLOSE')
+            self.assertEqual(managed['pairs'][other]['state'], 'UNKNOWN')
 
             held_control = dict(control, live_retirement_hold=True)
             guard.control.write_bytes(canonical(held_control))
