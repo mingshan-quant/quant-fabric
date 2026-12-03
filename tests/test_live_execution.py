@@ -590,6 +590,50 @@ class LivePreparation(unittest.TestCase):
 
 
 class RealFillFeedback(unittest.TestCase):
+    def test_duplicate_fill_ids_leave_original_order_incomplete_until_reconciled(self):
+        from executor.freqtrade_consumer import _ClosingConnection
+        from executor.live_account_v1 import LiveAccountRoot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            database = Path(tmp) / 'consumer.sqlite3'
+            def connect():
+                return sqlite3.connect(database, factory=_ClosingConnection)
+
+            with connect() as connection:
+                connection.execute(
+                    'CREATE TABLE live_venue_orders_v1 '
+                    '(pair TEXT, order_id TEXT, body TEXT NOT NULL, PRIMARY KEY(pair, order_id))'
+                )
+            account = LiveAccountRoot.__new__(LiveAccountRoot)
+            account.consumer = NS(connect=connect)
+            original = {'ft_pair': PAIR, 'order_id': '71'}
+            venue_order = {'orderId': 71, 'symbol': 'ETHUSDT', 'status': 'FILLED', 'executedQty': '2'}
+            first = {'id': 101, 'orderId': 71, 'symbol': 'ETHUSDT', 'qty': '1'}
+            second = dict(first, id=102)
+            reader = NS(sources=[], read=Mock(side_effect=[
+                venue_order, [first, first],
+                venue_order, [first, dict(first, id=None)],
+                venue_order, [first, second],
+            ]))
+
+            duplicate = account._order(reader, original)
+            self.assertFalse(duplicate['complete'])
+            self.assertEqual(duplicate['fills'], [first, first])
+            with connect() as connection:
+                # Simulate recovery from a receipt marked complete by an older reader.
+                connection.execute(
+                    'UPDATE live_venue_orders_v1 SET body=? WHERE pair=? AND order_id=?',
+                    (encoded(dict(duplicate, complete=True)), PAIR, '71'),
+                )
+            self.assertFalse(account._order(reader, original)['complete'])
+            repaired = account._order(reader, original)
+            self.assertTrue(repaired['complete'])
+            self.assertEqual(repaired['fills'], [first, second])
+            self.assertEqual(account._order(reader, original), repaired)
+            self.assertEqual(reader.read.call_count, 6)
+            for call in reader.read.call_args_list:
+                self.assertEqual(call.args[1]['orderId'], '71')
+
     def test_round_costs_use_original_exchange_fills_not_config_estimates(self):
         from test_r55_feedback_delivery import native_execution
         from executor.feedback_v1 import rounds,round_execution,native_bytes
