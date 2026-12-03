@@ -109,10 +109,16 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
         need((baseline[policy], updated[policy]) == REVIEWED_WORKER_POLICY_TRANSITION,
              'native_rotation_worker_unreviewed_policy')
     else:
-        need(changed == {ordinary} and updated[ordinary] == release_files.get(ordinary),
+        need(ordinary in updated and updated[ordinary] == release_files.get(ordinary),
              'native_rotation_worker_profile_support_scope')
-        need((baseline[ordinary], updated[ordinary]) == REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION,
-             'native_rotation_worker_unreviewed_ordinary')
+        if configured == candidate:
+            # The publisher and this rotation use the already approved profile.
+            need(release_files.get('live-profile.json') == pin,
+                 'native_rotation_worker_profile_manifest_pin')
+        else:
+            need(changed == {ordinary}, 'native_rotation_worker_profile_support_scope')
+            need((baseline[ordinary], updated[ordinary]) == REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION,
+                 'native_rotation_worker_unreviewed_ordinary')
         for path in (runtime_release / ordinary, runtime_release / 'live-input-support' / ordinary):
             need(sha256(protected(path, owner=owner, maximum=100000)) == updated[ordinary],
                  'native_rotation_worker_ordinary_source_mismatch')
