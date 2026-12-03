@@ -651,6 +651,116 @@ def install_entry_book_observer(exchange, entry_book_scope, *, clock=stamp):
         pass  # Unsupported SDKs continue without this observation.
 
 
+def install_public_candle_hedge(exchange, pairs, signal_window_seconds, *, clock_ms=None, delay=3.5):
+    """Bound redundant public reads within the existing one-hour candle refresh."""
+    import asyncio
+    import time
+    from urllib.parse import parse_qs, urlsplit
+    from freqtrade.enums import CandleType
+
+    api = exchange._api_async
+    endpoint = api.urls["api"]["fapiPublic"].rstrip("/") + "/klines"
+    original_fetch = api.fetch
+    original_refresh = exchange.refresh_latest_ohlcv
+    symbols = {pair.split("/")[0] + "USDT": pair for pair in pairs}
+    clock_ms = clock_ms or (lambda: time.time_ns() // 1_000_000)
+    hour = 3_600_000
+    refresh_clock = ContextVar("qf_candle_refresh_clock", default=None)
+    current_boundary = -1
+    retried = set()
+
+    def refresh(pair_list, **kwargs):
+        nonlocal current_boundary
+        started = clock_ms()
+        boundary = started - started % hour
+        if boundary > current_boundary:
+            current_boundary = boundary
+            retried.clear()
+        active = (kwargs.get("cache", True) and kwargs.get("since_ms") is None
+                  and kwargs.get("drop_incomplete") is None and boundary == current_boundary
+                  and started - boundary < signal_window_seconds * 1000)
+        eligible = {pair for pair, timeframe, kind in pair_list
+                    if timeframe == "1h" and kind == CandleType.FUTURES} if active else set()
+        token = refresh_clock.set((started, boundary, eligible) if eligible else None)
+        try:
+            return original_refresh(pair_list, **kwargs)
+        finally:
+            refresh_clock.reset(token)
+
+    def complete(rows, started, boundary, limit):
+        if not isinstance(rows, list) or len(rows) != limit:
+            return False
+        timestamps = [row[0] for row in rows
+                      if isinstance(row, list) and len(row) >= 6 and type(row[0]) is int]
+        if len(timestamps) != limit or timestamps[-1] not in (boundary, boundary - hour):
+            return False
+        if (not all(later - earlier == hour for earlier, later in zip(timestamps, timestamps[1:]))
+                or (timestamps[-1] != boundary
+                    and not exchange._candle_is_final(timestamps[-1], "1h", boundary, started))):
+            return False
+        try:
+            for row in rows:
+                opening, high, low, closing, volume = map(float, row[1:6])
+                if (not all(isfinite(value) for value in (opening, high, low, closing, volume))
+                        or not 0 < low <= min(opening, closing) <= max(opening, closing) <= high
+                        or volume < 0):
+                    return False
+        except (TypeError, ValueError, OverflowError):
+            return False
+        return True
+
+    async def fetch(url, method="GET", headers=None, body=None):
+        context = refresh_clock.get()
+        query = None
+        if (context is not None and method == "GET" and body is None
+                and not {"authorization", "x-mbx-apikey"}.intersection(k.lower() for k in (headers or {}))
+                and url.partition("?")[0] == endpoint and len(retried) < 3):
+            try:
+                query = parse_qs(urlsplit(url).query, strict_parsing=True, max_num_fields=3)
+            except ValueError:
+                pass
+        if (query is None or set(query) != {"symbol", "interval", "limit"} or query["interval"] != ["1h"]
+                or len(query["symbol"]) != 1 or len(query["limit"]) != 1
+                or not re.fullmatch(r"[0-9]{1,3}", query["limit"][0])):
+            return await original_fetch(url, method, headers, body)
+        started, boundary, eligible = context
+        symbol, limit = query["symbol"][0], int(query["limit"][0])
+        if symbols.get(symbol) not in eligible or symbol in retried or limit < 3:
+            return await original_fetch(url, method, headers, body)
+
+        first = asyncio.create_task(original_fetch(url, method, headers, body))
+        tasks = [first]
+        try:
+            ready, _ = await asyncio.wait(tasks, timeout=delay)
+            if (ready or len(retried) >= 3 or symbol in retried
+                    or clock_ms() - boundary >= signal_window_seconds * 1000):
+                return await first
+            retried.add(symbol)
+            # Re-enter CCXT's public route so the extra request pays its normal
+            # weight. The claimed symbol prevents recursive hedging.
+            second = asyncio.create_task(api.fapiPublicGetKlines(
+                {"symbol": symbol, "interval": "1h", "limit": limit}))
+            tasks.append(second)
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            if first in done:
+                return await first
+            try:
+                faster = second.result()
+            except Exception:
+                return await first
+            if complete(faster, started, boundary, limit):
+                return faster
+            return await first
+        finally:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    exchange.refresh_latest_ohlcv = refresh
+    api.fetch = fetch
+
+
 def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
     if observed is None:
         return price if price is not None else exchange.get_rate(pair, side="entry", is_short=is_short, refresh=True)
@@ -939,6 +1049,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             bot._qf_live_wire.install()
         if observe_entries:
             install_entry_book_observer(bot.exchange, entry_book_scope)
+        candle_hedge = (live and ordinary is not None and freqtrade.__version__ == "2026.11"
+                        and config["timeframe"] == "1h" and len(binding["pairs"]) > 1
+                        and credentials.get("name") == "binance")
+        if candle_hedge:
+            install_public_candle_hedge(bot.exchange, binding["pairs"],
+                                        ordinary.account.cfg["signal_ttl_seconds"])
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -959,6 +1075,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     raise RuntimeError('loaded_paper_rule_mismatch')
                 receipt['paper_rule_sha256'] = h(binding['paper_rule'])
                 receipt['paper_rule_commission_sha256'] = h(bot._qf_paper_fees.policy)
+        if candle_hedge:receipt["public_candle_hedge_v1"]=True
         if commission_reader:receipt['runtime_current_commission_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
