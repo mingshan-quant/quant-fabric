@@ -246,8 +246,16 @@ os._exit(47)
         self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
 
     def test_B_permit_requires_its_current_entry_source_before_A_expires(self):
-        f=self.f;choice=self.select()
+        f=self.f
         self.assertLess(f.now,datetime.fromisoformat(f.record['expires_at'].replace('Z','+00:00')))
+        self.assert_permit_matches_selected_source()
+
+    def test_expired_writer_B_permit_requires_both_source_projections(self):
+        self.advance_writer_past_expiry()
+        self.assert_permit_matches_selected_source()
+
+    def assert_permit_matches_selected_source(self):
+        f=self.f;choice=self.select()
         self.assertFalse(f.enter(sdk.SOL));f.poll()
         local,root=self.journal(sdk.SOL)
         body=json.loads(local[3])
@@ -267,12 +275,15 @@ os._exit(47)
         request=dict(pair=sdk.SOL,side='buy',amount=plan['amount'],rate=plan['price'],
                      ordertype=plan['ordertype'],leverage=body['leverage'],initial_order=True)
         changed=dict(choice,package_sha256=self.changed['package_sha256'])
-        for variant in (
+        variants=[
             dict(projection,entry_authority=changed),
             dict(projection,account_gate=dict(projection['account_gate'],entry_source=changed)),
             dict(projection,account_gate={key:value for key,value in projection['account_gate'].items()
                                          if key!='entry_source'}),
-        ):
+        ]
+        if 'entry_authority' in projection:
+            variants.append({key:value for key,value in projection.items() if key!='entry_authority'})
+        for variant in variants:
             with self.subTest(projection=variant.get('entry_authority')):
                 sdk.atomic(gate,variant,mode=0o444)
                 with self.assertRaisesRegex(Blocked,'account_entry_source_not_current'):

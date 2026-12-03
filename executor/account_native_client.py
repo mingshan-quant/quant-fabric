@@ -269,8 +269,7 @@ class WorkerPermit:
         except FileNotFoundError:return False
         except Blocked as e:
             if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired',
-                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound',
-                          'account_entry_source_not_current'):
+                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound'):
                 c.execute('UPDATE account_native_requests SET reason=? WHERE client_id=?',(str(e),client_id))
                 return False
             raise
