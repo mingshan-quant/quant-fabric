@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "scope": "SYNTHETIC_ORIGINAL_PURE_FUNCTIONS_NO_FILES_NO_FORMAL_LOOKAHEAD_OR_RECURSIVE_EVIDENCE",
+  "positive_best_net": 1.0,
+  "positive_best_p": 0.0001,
+  "full_denominator_m": 100,
+  "full_handoff_current": [],
+  "single_family_control_count": 1,
+  "proof": "Global BY membership is a hard coarse-to-fine handoff gate, not only a ranking metric"
+}

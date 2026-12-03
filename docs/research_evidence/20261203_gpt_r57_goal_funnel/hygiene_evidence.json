@@ -1,0 +1,288 @@
+{
+  "baseline": "58f0998ba4594731c9d840a39555badee8ec766a",
+  "observed_date_utc": "2026-12-03",
+  "note": "Only GitHub readback; no direct node/Drive observation.",
+  "issues": [
+    {
+      "number": 228,
+      "state": "open",
+      "updated_at": "2026-12-03T08:14:12Z",
+      "comments": 1793,
+      "url": "https://github.com/aba415319ming/quant-fabric/issues/228"
+    },
+    {
+      "number": 949,
+      "state": "open",
+      "updated_at": "2026-12-03T09:00:05Z",
+      "comments": 185,
+      "url": "https://github.com/aba415319ming/quant-fabric/issues/949"
+    }
+  ],
+  "branches": [
+    {
+      "name": "claude/alpha-fields",
+      "sha": "af80b714f6aed170648f3590d442c9774870e7be"
+    },
+    {
+      "name": "claude/alpha-grammar",
+      "sha": "5cbba7babdb64128694600d551f30ce4b0303393"
+    },
+    {
+      "name": "claude/audit-live-first-and-gates",
+      "sha": "7b7ae58e7f6af285e3ea9373c04da64d4f6b33fa"
+    },
+    {
+      "name": "claude/audit-manual-pointer-fixes",
+      "sha": "278230bc5dd1f93bb41e9847c280154c79008a4d"
+    },
+    {
+      "name": "claude/audit-program-durations",
+      "sha": "cce641bc469ce55edd0233626457eb9b535396ff"
+    },
+    {
+      "name": "claude/docs-all",
+      "sha": "e74053d36c4f47d97c2e21d0ea730be973053095"
+    },
+    {
+      "name": "claude/docs-lint",
+      "sha": "07411a7e10aea59fbf3a2825a0eb89c210475859"
+    },
+    {
+      "name": "claude/docs-pipeline",
+      "sha": "72e3d60a434b90244c596cf716d7e5e7791f5ddc"
+    },
+    {
+      "name": "claude/journal-index-prototype",
+      "sha": "1ce03e20af8b31a5f017a6dc867299cac408e079"
+    },
+    {
+      "name": "claude/panel-screen-prototype",
+      "sha": "996f0980a01f15a17482e4f96697f5016218ede7"
+    },
+    {
+      "name": "claude/pipeline-live-first-order",
+      "sha": "5b8d91d755107099c71c2c40176c2078964a6fad"
+    },
+    {
+      "name": "claude/roles-review4-after-min-live",
+      "sha": "c698fe1fcc4c52dbeca9850082e7b3a5f50d2619"
+    },
+    {
+      "name": "claude/vec-coarse-screen",
+      "sha": "05163a32fd6d01fb2a7f2eaee8c5781a67863bed"
+    },
+    {
+      "name": "codex/a0-preserved-source-20261028",
+      "sha": "b0587e6542154516270652ee54870f3f06916ab9"
+    },
+    {
+      "name": "codex/alpha-exact-attempt-r1822",
+      "sha": "a75b778f80fa247d81a94874f3345603c0839e7e"
+    },
+    {
+      "name": "codex/audit4-original-fill-identity",
+      "sha": "4edbea32d805d6d120712befd723f1eadc97d956"
+    },
+    {
+      "name": "codex/audit4-signed-rule-replay",
+      "sha": "2d48f925cfbdd5b20eb06baec70cfca054d85582"
+    },
+    {
+      "name": "codex/audit10-coarse-durable-worker-pilot-20261125",
+      "sha": "23143d562e29db1b4830115588538b39fb9a3434"
+    },
+    {
+      "name": "codex/audit10-measured-coarse-allocation-r1682",
+      "sha": "406c5fc60a5fc416d880fb86fb220fe70f3b2e55"
+    },
+    {
+      "name": "codex/pr825-resource-observer-bounds",
+      "sha": "0577e731e15e2eaf3458043be7ae7f6874d44bc7"
+    },
+    {
+      "name": "codex/preserve-paper-custody-on-development-signing",
+      "sha": "3fbd0e40fe91cd3d937388f3d3fba922012b2438"
+    },
+    {
+      "name": "codex/r46-preserved-candidates-20261028",
+      "sha": "32e40cb488ea6537ef7606a99c50ac1045f5fb27"
+    },
+    {
+      "name": "codex/r53-hub-proc-eof",
+      "sha": "c6aa9e8d7a3832bb35492460461ddfa4fb74aefb"
+    },
+    {
+      "name": "codex/r1588-fine-archive-equivalence",
+      "sha": "4682755c0b8d06c807a0ed4b197dc014105aee10"
+    },
+    {
+      "name": "codex/r1996-959-period-and-null-alignment",
+      "sha": "2faa11f8ab33c81c1366978998d54b67ac12eed1"
+    },
+    {
+      "name": "codex/r1997-959-verified-settlement-marks",
+      "sha": "b13528f1ec552bb9b2ecf5b5853c3fe15a4d6975"
+    },
+    {
+      "name": "codex/registered-receipt-image-runtime",
+      "sha": "bcc91213a177c2a237958651450762ca4ab78f3e"
+    },
+    {
+      "name": "codex/research-block-receipt-readback-r1901",
+      "sha": "e2564dcd0f509332bd107c674cc7cdf53f203af2"
+    },
+    {
+      "name": "codex/source24-loader-offline-20261003",
+      "sha": "4e0370c9d5a6ee700daf9ba2055e6908458662f6"
+    },
+    {
+      "name": "gpt/r24-evolution-coverage-notice",
+      "sha": "e5f0cacd27c2af7a314ce3a619efafaf83ea8cde"
+    },
+    {
+      "name": "gpt/r40-rank-hold-development-evidence",
+      "sha": "8165f6f7009225b3843203402844e4c9d9158858"
+    },
+    {
+      "name": "gpt/r41-pr981-preflight-binding",
+      "sha": "d81a0eb4742fb434a89252a3208cec8e614ca1f6"
+    },
+    {
+      "name": "gpt/r42-backup-reader-order",
+      "sha": "3a22c0dad7563764e05aec1ab9ab399d9d99245d"
+    },
+    {
+      "name": "gpt/r42-research-evidence",
+      "sha": "ba3f91adfe8a71b301ca490efa448e08ff792135"
+    },
+    {
+      "name": "gpt/r49-net-target-and-public-evidence",
+      "sha": "5fdb69cf24aeab14a6a02a3f03feb2053bf6606a"
+    },
+    {
+      "name": "gpt/r52-six-item-evidence-and-review-manual",
+      "sha": "29fa104680eff97e295d440c2f75ecef375e3e06"
+    },
+    {
+      "name": "gpt/r53-execution-selection-evidence-20261203",
+      "sha": "7cbedde8a916f354b11b695ecd4203a9fea221b1"
+    },
+    {
+      "name": "gpt/r54-live-research-loop-20261203",
+      "sha": "5d7f2685766a8e070ea1274a391331f30c8e96bf"
+    },
+    {
+      "name": "gpt/r55-held-positions-opportunity-revalidation-20261203",
+      "sha": "7da7d038f8d1685e3843cc5e1961c4898997ee66"
+    },
+    {
+      "name": "main",
+      "sha": "58f0998ba4594731c9d840a39555badee8ec766a"
+    }
+  ],
+  "prs": [
+    {
+      "branch": "claude/roles-review4-after-min-live",
+      "prs": [
+        {
+          "number": 1024,
+          "state": "open",
+          "merged_at": null,
+          "head_sha": "c698fe1fcc4c52dbeca9850082e7b3a5f50d2619",
+          "merge_commit_sha": "12457dece3893255f0fd591de58c1917d7152fdd",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/1024"
+        }
+      ]
+    },
+    {
+      "branch": "claude/audit-manual-pointer-fixes",
+      "prs": [
+        {
+          "number": 1020,
+          "state": "open",
+          "merged_at": null,
+          "head_sha": "278230bc5dd1f93bb41e9847c280154c79008a4d",
+          "merge_commit_sha": "8e7a89a15eda3816fa2d0a9279c5112ddf4dec63",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/1020"
+        }
+      ]
+    },
+    {
+      "branch": "gpt/r24-evolution-coverage-notice",
+      "prs": [
+        {
+          "number": 899,
+          "state": "closed",
+          "merged_at": null,
+          "head_sha": "e5f0cacd27c2af7a314ce3a619efafaf83ea8cde",
+          "merge_commit_sha": "ea7f6f3e6f9a47692f8533f249d56a60fa494d79",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/899"
+        }
+      ]
+    },
+    {
+      "branch": "gpt/r41-pr981-preflight-binding",
+      "prs": []
+    },
+    {
+      "branch": "claude/alpha-fields",
+      "prs": [
+        {
+          "number": 954,
+          "state": "closed",
+          "merged_at": null,
+          "head_sha": "af80b714f6aed170648f3590d442c9774870e7be",
+          "merge_commit_sha": "ab8f4557be2aceeebb378adb7bff4d0bb5501fd0",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/954"
+        }
+      ]
+    },
+    {
+      "branch": "claude/alpha-grammar",
+      "prs": [
+        {
+          "number": 946,
+          "state": "closed",
+          "merged_at": "2026-11-30T16:02:10Z",
+          "head_sha": "eabfff828becf8180b817512877bc4168f96ee1f",
+          "merge_commit_sha": "0a99a9a06275116c6b5be499040ed40399a7e415",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/946"
+        }
+      ]
+    },
+    {
+      "branch": "claude/docs-lint",
+      "prs": [
+        {
+          "number": 1039,
+          "state": "closed",
+          "merged_at": null,
+          "head_sha": "07411a7e10aea59fbf3a2825a0eb89c210475859",
+          "merge_commit_sha": "4f4509c4b14b837fb9b4c8dfcd262c500027b768",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/1039"
+        }
+      ]
+    },
+    {
+      "branch": "gpt/r42-backup-reader-order",
+      "prs": []
+    },
+    {
+      "branch": "gpt/r42-research-evidence",
+      "prs": []
+    },
+    {
+      "branch": "codex/audit10-coarse-durable-worker-pilot-20261125",
+      "prs": [
+        {
+          "number": 721,
+          "state": "closed",
+          "merged_at": null,
+          "head_sha": "23143d562e29db1b4830115588538b39fb9a3434",
+          "merge_commit_sha": "9ed3afefe77fb45d2cbafc6292ce38ac84366fd6",
+          "url": "https://github.com/aba415319ming/quant-fabric/pull/721"
+        }
+      ]
+    }
+  ]
+}

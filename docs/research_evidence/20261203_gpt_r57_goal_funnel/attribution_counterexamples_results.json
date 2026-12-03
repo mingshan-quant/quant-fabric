@@ -1,0 +1,185 @@
+{
+  "schema": "r57_attribution_counterexamples/v1",
+  "source": "DECLARED_SYNTHETIC_EXACT_DECIMAL_FIXTURES",
+  "first_minimum_live_gate_changed": false,
+  "passed": 12,
+  "total": 12,
+  "cases": [
+    {
+      "case": "frozen_capital_budget_pro_rata_fee_conservation",
+      "passed": true,
+      "expected": "6",
+      "actual": "6"
+    },
+    {
+      "case": "frozen_capital_budget_pro_rata_net_conservation",
+      "passed": true,
+      "expected": "4",
+      "actual": "4"
+    },
+    {
+      "case": "frozen_capital_budget_pro_rata_nonnegative_single_count_costs",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "case": "frozen_assigned_external_turnover_pro_rata_fee_conservation",
+      "passed": true,
+      "expected": "6",
+      "actual": "6"
+    },
+    {
+      "case": "frozen_assigned_external_turnover_pro_rata_net_conservation",
+      "passed": true,
+      "expected": "4",
+      "actual": "4"
+    },
+    {
+      "case": "frozen_assigned_external_turnover_pro_rata_nonnegative_single_count_costs",
+      "passed": true,
+      "expected": true,
+      "actual": true
+    },
+    {
+      "case": "two_conserving_cost_allocations_reverse_rule_ranking",
+      "passed": true,
+      "expected": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "actual": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "same_actual_net": "4",
+      "policies": {
+        "frozen_capital_budget_pro_rata": {
+          "fee_split": {
+            "A": "3",
+            "B": "3"
+          },
+          "rule_net": {
+            "A": "3",
+            "B": "1"
+          },
+          "ranking": [
+            "A",
+            "B"
+          ],
+          "classification": "DECLARED_ACCOUNTING_NOT_CAUSAL_MARGINAL"
+        },
+        "frozen_assigned_external_turnover_pro_rata": {
+          "fee_split": {
+            "A": "5",
+            "B": "1"
+          },
+          "rule_net": {
+            "A": "1",
+            "B": "3"
+          },
+          "ranking": [
+            "B",
+            "A"
+          ],
+          "classification": "DECLARED_ACCOUNTING_NOT_CAUSAL_MARGINAL"
+        }
+      },
+      "implication": "RECONCILIATION_IS_NECESSARY_BUT_NOT_SUFFICIENT_FOR_RANKING_IDENTIFICATION"
+    },
+    {
+      "case": "negative_standalone_shadow_is_not_automatically_useless",
+      "passed": true,
+      "expected": "-2",
+      "actual": "-2",
+      "standalone_B": {
+        "path": [
+          "100",
+          "95",
+          "90",
+          "108",
+          "103",
+          "98"
+        ],
+        "final": "98",
+        "net": "-2",
+        "maximum_drawdown": "10"
+      }
+    },
+    {
+      "case": "same_capital_portfolio_with_negative_rule_has_less_drawdown",
+      "passed": true,
+      "expected": "20.4",
+      "actual": "20.4",
+      "baseline_A": {
+        "path": [
+          "100",
+          "115",
+          "130",
+          "100",
+          "115",
+          "130"
+        ],
+        "final": "130",
+        "net": "30",
+        "maximum_drawdown": "30"
+      },
+      "expanded_A80_B20": {
+        "path": [
+          "100",
+          "111.0",
+          "122.0",
+          "101.6",
+          "112.6",
+          "123.6"
+        ],
+        "final": "123.6",
+        "net": "23.6",
+        "maximum_drawdown": "20.4"
+      },
+      "same_capital": "100",
+      "capital_weights": {
+        "A": ".8",
+        "B": ".2"
+      }
+    },
+    {
+      "case": "negative_rule_can_improve_return_per_max_drawdown",
+      "passed": true,
+      "expected": true,
+      "actual": true,
+      "baseline_ratio": "1",
+      "expanded_ratio": "1.156862745098039215686274510",
+      "classification": "SYNTHETIC_RISK_TRADEOFF_NOT_LIVE_IMPROVEMENT_OR_ENTRY_GATE"
+    },
+    {
+      "case": "positive_shadow_can_reduce_common_capital_profit",
+      "passed": true,
+      "expected": "-2",
+      "actual": "-2.000",
+      "same_capital": "100",
+      "baseline_A": "10.00",
+      "standalone_B": "6.00",
+      "expanded_A50_B50": "8.000",
+      "implication": "CAPITAL_DISPLACEMENT_MUST_BE_INCLUDED"
+    },
+    {
+      "case": "standalone_shadow_is_not_observed_live_marginal",
+      "passed": true,
+      "expected": false,
+      "actual": false
+    }
+  ]
+}

@@ -623,6 +623,31 @@ def paired_conflicts(root, name):
     return [peer for peer in peers if not _has_host_request(root,peer)]
 
 
+def cohort_commitments(root):
+    """Read the same immutable RUNNING claims used by the original claim lock.
+
+    Includes unpublished requests: a crash after RUNNING cannot free a budget.
+    Existing legacy claims recover normally, but cannot lend an invented lease.
+    """
+    names = other_running(root, None)
+    source = _source_manifest(Path(__file__).resolve().parents[1])
+    result = dict(state='BOUND', active=len(names), source_manifest_sha256=source)
+    if not names:return result
+    rows, _ = F._offline_records(root, names)
+    envelopes = []
+    for name in names:
+        row = rows[name]
+        spec = row['origin']['result']['spec']
+        try: _, running = _running(root, name, spec)
+        except InspectRunning:return dict(result,state='UNKNOWN')
+        budget = running['result'].get('resource_admission',{}).get('history_cohort_budget')
+        if not isinstance(budget,dict) or budget.get('source_manifest_sha256') != source:
+            return dict(result,state='UNKNOWN')
+        envelopes.append(budget)
+    if any(item != envelopes[0] for item in envelopes[1:]):return dict(result,state='UNKNOWN')
+    return dict(result,envelope=envelopes[0])
+
+
 def can_share(root, peers, admission):
     """Check the admission of this claim against its current original Host peers."""
     capacity = (admission or {}).get('safe_concurrency')
@@ -1630,3 +1655,4 @@ def execute(root, experiment_id, spec):
         if current['phase'] == 'EXITED':return collect(root, pointer)
         if time.monotonic() >= deadline:raise InspectRunning('historical_host_wait_timeout')
         time.sleep(.25)
+
