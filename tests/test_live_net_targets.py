@@ -152,19 +152,19 @@ class LiveNetTargets(unittest.TestCase):
             self.assertEqual((row['state'],row['target_quantity']), ('CLOSE','0'))
 
     def test_whole_signed_exit_does_not_consume_an_independent_opposite_grant(self):
-        third = 'f'*64
+        third, fourth = 'f'*64, '3'*64
         for held_side, next_side, direction in (('long','short',1),('short','long',-1)):
-            published = revision(1, [A,B,third])
+            published = revision(1, [A,B,third,fourth])
             published['rules'][0]['expires_at'] = stamp(NOW+timedelta(minutes=1))
-            held = apply_rule_decision(published, receipt(published, NOW, [signal(held_side),signal(),signal()]),
+            held = apply_rule_decision(published, receipt(published, NOW, [signal(held_side),signal(),signal(),signal()]),
                                        {A:{PAIR:'10'}}, None, now=NOW)
             later = NOW+timedelta(hours=1)
-            offset = apply_rule_decision(published, receipt(published, later, {B:signal(next_side),third:signal()}),
+            offset = apply_rule_decision(published, receipt(published, later, {B:signal(next_side),third:signal(),fourth:signal()}),
                                          {B:{PAIR:'2'}}, held, now=later)
             _, frozen = self.expiry_row(offset, str(direction*6))
             later += timedelta(hours=1)
             released = receipt(published, later, {A:signal(**{'exit_'+held_side:True}),
-                B:signal(**{'exit_'+next_side:True}),third:signal(next_side)}, exit_only={A})
+                B:signal(**{'exit_'+next_side:True}),third:signal(next_side),fourth:signal()}, exit_only={A})
             next_target = apply_rule_decision(published, released, {third:{PAIR:'1'}},
                                               offset, now=later, exit_only_packages={A})
             for remaining in (6,5,4):
@@ -173,6 +173,14 @@ class LiveNetTargets(unittest.TestCase):
                     self.assertEqual((row['state'],row['effective_target_quantity']),('CLOSE','0'))
                     row, _ = self.expiry_row(next_target, '0', current=next_frozen, closed=(1,))
                     self.assertEqual((row['state'],row['target_quantity']), ('OPEN',str(-direction)))
+            opposite_and_same = receipt(published, later, {A:signal(**{'exit_'+held_side:True}),
+                B:signal(**{'exit_'+next_side:True}),third:signal(next_side),fourth:signal(held_side)}, exit_only={A})
+            for same, state, target in (('1','CLOSE','0'),('1.4','REDUCE','0.4')):
+                net = apply_rule_decision(published, opposite_and_same, {third:{PAIR:'1'},fourth:{PAIR:same}},
+                                          offset, now=later, exit_only_packages={A})
+                row, _ = self.expiry_row(net,str(direction*6),preceding=frozen)
+                self.assertEqual((row['state'],row['target_quantity']),
+                                 (state, '-'+target if target!='0' and direction<0 else target))
 
     def test_expiry_only_signal_closes_backed_old_stock_and_preserves_new_live_stock(self):
         published = revision(1, [A,B])

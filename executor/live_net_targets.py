@@ -314,13 +314,12 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
             increase = {sign: sum(max(ZERO, sign * number(q)) for q in inputs['fresh'].values()) for sign in (1,-1)}
         target = min(max(base + movement, min(ZERO, base) - increase[-1]), max(ZERO, base) + increase[1])
         if holding and direction * retired_stock >= abs(holding):
-            # Once a signed exit releases the whole original holding, net a
-            # fresh opposite grant against remaining active rules. An old
-            # virtual offset being withdrawn cannot consume that grant.
-            active_net = direction * sum(after.values(), ZERO)
-            fresh_opposite = sum(max(ZERO, -direction * number(q)) for q in inputs['fresh'].values())
-            if active_net < 0 and fresh_opposite:
-                target = -direction * min(-active_net, fresh_opposite)
+            # A signed release of the entire original holding leaves only
+            # net active intent supported by fresh authority in that direction.
+            active_net = sum(after.values(), ZERO)
+            active_direction = -1 if active_net < 0 else 1
+            fresh_authority = sum(max(ZERO, active_direction * number(q)) for q in inputs['fresh'].values())
+            target = active_direction * min(abs(active_net), fresh_authority)
         pending_exit = max(ZERO, abs(holding) - max(ZERO, direction * target))
         yield symbol, {'targets_sha256': targets['targets_sha256'], 'pair': symbol, 'trade_id': trade_id,
                        'latest_trade_id': latest, 'holding': _quantity(holding),
