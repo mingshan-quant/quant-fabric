@@ -356,7 +356,8 @@ class Controller:
                 writer = consumer._authoritative(json.loads(row[1]))
                 need(writer['account_gate_scope']['source_commit'] == selected['source_commit'],
                      'rule_original_source_changed')
-                supervisor = NativeSupervisor(consumer, NativeLimits(**runtime['limits']))
+                supervisor = NativeSupervisor(consumer,NativeLimits(**runtime['limits']),
+                    net_worker=proof.get('live_net_worker_sha256'))
                 plan = supervisor.plan(writer)
                 supervisor._verify_unit(supervisor._inspect(plan['unit']), plan)
                 base = live / digest

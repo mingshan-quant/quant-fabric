@@ -40,7 +40,8 @@ from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
 from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _decimal, _host_memory
 from executor.freqtrade_bootstrap import (LIVE_GENERATION_SCHEMAS, LIVE_MAINTENANCE_SCHEMA,
-                                          LIVE_RETIREMENT_RUNTIME_SCHEMA, NATIVE_BOOTSTRAP_BYTES)
+                                          LIVE_NET_WORKER_OVERLAY_FILES, LIVE_RETIREMENT_RUNTIME_SCHEMA,
+                                          NATIVE_BOOTSTRAP_BYTES)
 
 ROOT = Path("/opt/quant-fabric")
 EXECUTION_ENVIRONMENT=os.environ.get('QF_EXECUTION_ENVIRONMENT','TEST')
@@ -409,10 +410,45 @@ class NativeSupervisor:
     """Only start transport differs. Native observation/risk/bootstrap are reused."""
 
     def __init__(self, consumer: Consumer, limits: NativeLimits, *, runner=subprocess.run,
-                 maintenance=None, maintenance_schema=LIVE_MAINTENANCE_SCHEMA):
+                 maintenance=None, maintenance_schema=LIVE_MAINTENANCE_SCHEMA, net_worker=None):
         self.consumer, self.limits, self.runner = consumer, limits, runner
         self.maintenance = maintenance
         self.maintenance_schema = maintenance_schema
+        self.net_worker = net_worker
+
+    def _net_worker_directory(self, record):
+        return (self.consumer.directory/record['package_sha256']/'control'/
+                ('live-net-worker-'+self.net_worker))
+
+    def _net_worker_artifacts(self, record):
+        """Bind a reviewed worker generation to the existing prepared run."""
+        _need(self.maintenance is None and record.get('mode')=='LIVE'
+              and record.get('freqtrade_version_required')=='2026.11'
+              and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+              and type(self.net_worker) is str and HEX.fullmatch(self.net_worker),
+              'native_live_net_worker_scope')
+        base = self.consumer.directory/record['package_sha256']
+        identity = _physical(self._net_worker_directory(record),directory=True)/'runtime.json'
+        raw = _read(identity,maximum=4000)
+        release = Path(self.limits.release_root)
+        manifest = json.loads(_read(release/'SOURCE_MANIFEST.json'))
+        pins = manifest.get('files',manifest.get('file_sha256'))
+        bootstrap = release/'executor/freqtrade_bootstrap.py'
+        artifacts = {name: _read(release/name,maximum=100_000) for name in LIVE_NET_WORKER_OVERLAY_FILES}
+        artifacts['executor/freqtrade_bootstrap.py'] = _read(bootstrap,maximum=NATIVE_BOOTSTRAP_BYTES)
+        hashes = {name:sha256(value) for name,value in artifacts.items()}
+        _need(type(pins) is dict and all(pins.get(name) in (value,{'sha256':value,'bytes':len(artifacts[name])})
+              for name,value in hashes.items())
+              and all((release/name).stat().st_mode&0o004 for name in artifacts)
+              and identity.stat().st_mode&0o004 and sha256(raw)==self.net_worker,
+              'native_live_net_worker_release_pin')
+        bootstrap_pin = hashes.pop('executor/freqtrade_bootstrap.py')
+        _need(set(hashes) <= record.get('daily_support_sha256',{}).keys()
+              and json.loads(raw)=={'schema':'native_live_net_worker_v1','run_id':record['run_id'],
+                  'package_sha256':record['package_sha256'],'binding_sha256':sha256(_read(base/'input/binding.json')),
+                  'bootstrap_sha256':bootstrap_pin,'support_sha256':hashes},
+              'native_live_net_worker_prepared_binding')
+        return identity, bootstrap
 
     def _maintenance_artifacts(self, record):
         """Original account/strategy binding plus a fixed, exit-only SDK overlay."""
@@ -536,6 +572,13 @@ class NativeSupervisor:
         for source, target in l.readonly_runtime_mounts:
             bw += ["--ro-bind", source, target]
         bw += ["--ro-bind", str(inp), "/input", "--ro-bind", str(control), "/control"]
+        if self.net_worker is not None:
+            identity, bootstrap = self._net_worker_artifacts(record)
+            bw += ['--ro-bind',str(identity),'/qf-live-net-worker.json',
+                   '--ro-bind',str(bootstrap),'/input/qf_runtime_bootstrap.py']
+            release = Path(l.release_root)
+            for name in LIVE_NET_WORKER_OVERLAY_FILES:
+                bw += ['--ro-bind',str(release/name),'/input/qf_daily_support/'+name]
         if self.maintenance is not None:
             target = ('/input/qf_daily_support/executor/live_orders_v1.py'
                       if self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA else '/control/owner_live_switch.json')
@@ -579,6 +622,8 @@ class NativeSupervisor:
         payload['mode']=record['mode']
         if self.maintenance is not None:
             payload['live_maintenance_sha256'] = self.maintenance
+        if self.net_worker is not None:
+            payload['live_net_worker_sha256'] = self.net_worker
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
@@ -764,6 +809,9 @@ class NativeSupervisor:
               "native_reviewed_collector_pin_mismatch")
         if self.maintenance is not None:
             return self._start_live_maintenance(record, plan, local_preflight)
+        if self.net_worker is not None:
+            self._net_worker_artifacts(record)
+            return self._start_current_test(record,plan,local_preflight)
         bootstrap_path = collector.with_name("freqtrade_bootstrap.py")
         release = Path(self.limits.release_root)
         selected_bootstrap = release/"executor/freqtrade_bootstrap.py"
@@ -937,7 +985,8 @@ class NativeSupervisor:
                 _need(_configuration()['preflight'].get('schema') not in LIVE_GENERATION_SCHEMAS,
                       'native_live_maintenance_predecessor_fenced')
             self._preflight(record, plan, local_preflight)
-            attempt = base / 'control/native_current_start_attempt.json'
+            attempt = (base/'control/native_current_start_attempt.json' if self.net_worker is None
+                       else self._net_worker_directory(record)/'start.json')
             raw = _json({'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
                          'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
                          'plan_sha256': plan['plan_sha256'],
@@ -1175,6 +1224,7 @@ class NativeSupervisor:
         _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
               "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == runtime_version
               and loaded.get("live_maintenance_sha256") == self.maintenance
+              and loaded.get('live_net_worker_sha256') == self.net_worker
               and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
               and heartbeat.get("run_id") == record["run_id"]
               and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
@@ -1776,7 +1826,11 @@ def _configured_supervisor(consumer, cfg):
     proof = cfg['preflight']
     schema = proof.get('schema')
     if schema not in LIVE_GENERATION_SCHEMAS:
-        return NativeSupervisor(consumer, limits)
+        net_worker = proof.get('live_net_worker_sha256')
+        if net_worker is not None:
+            _need(EXECUTION_ENVIRONMENT=='LIVE' and schema=='native_current_LIVE_runtime_v1',
+                  'native_live_net_worker_configuration_scope')
+        return NativeSupervisor(consumer,limits,net_worker=net_worker)
     pin = proof.get('generation_sha256')
     _need(EXECUTION_ENVIRONMENT == 'LIVE' and type(pin) is str and HEX.fullmatch(pin),
           'native_live_maintenance_start_scope')

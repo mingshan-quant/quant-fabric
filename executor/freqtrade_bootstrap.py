@@ -27,6 +27,12 @@ LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
 LIVE_RETIREMENT_RUNTIME_SCHEMA = "native_live_retirement_ft11_v1"
 LIVE_GENERATION_SCHEMAS = (LIVE_MAINTENANCE_SCHEMA, LIVE_RETIREMENT_RUNTIME_SCHEMA)
 NATIVE_BOOTSTRAP_BYTES = 110_000
+LIVE_NET_WORKER_OVERLAY_FILES = (
+    'executor/account_native_client.py',
+    'executor/account_native_ordinary.py',
+    'executor/live_orders_v1.py',
+    'executor/position_policy.py',
+)
 
 
 def execution_environment(binding):
@@ -1458,6 +1464,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['live_rule_input_reader_v1'] = True
             receipt['live_target_native_permit_v1'] = True
             receipt['live_rule_native_validation_v1'] = True
+        if getattr(guard,'net_worker_sha256',None):
+            receipt['live_net_worker_sha256'] = guard.net_worker_sha256
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic(state_root / "loaded_runtime.json", receipt)
@@ -1869,12 +1877,27 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
 
 
 
-def native_support(binding, *, maintenance=None):
+def native_support(binding, *, maintenance=None, guard=None):
     """Check only fixed trusted code; no strategy import or state mutation."""
     import stat
     control_owner = native_control_owner()
     support = Path('/input/qf_daily_support')
     manifest = dict(binding['daily_support_sha256'])
+    overlay = Path('/qf-live-net-worker.json')
+    if overlay.exists():
+        info = overlay.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_uid!=control_owner
+                or info.st_mode&0o022 or not 0<info.st_size<=4000):
+            raise RuntimeError('native_live_net_worker_overlay_changed')
+        raw = overlay.read_bytes()
+        net = json.loads(raw)
+        if (len(raw)!=info.st_size or maintenance is not None or guard is None or binding['mode']!='LIVE'
+                or net.get('binding_sha256') != hashlib.sha256(Path('/input/binding.json').read_bytes()).hexdigest()
+                or set(net['support_sha256']) != set(LIVE_NET_WORKER_OVERLAY_FILES)
+                or not net['support_sha256'].keys() <= manifest.keys()):
+            raise RuntimeError('native_live_net_worker_overlay_changed')
+        manifest.update(net['support_sha256'])
+        guard.net_worker_sha256 = hashlib.sha256(raw).hexdigest()
     if maintenance is not None and maintenance.get('schema') == LIVE_RETIREMENT_RUNTIME_SCHEMA:
         if 'executor/live_orders_v1.py' not in manifest:
             raise RuntimeError('native_live_retirement_original_wire_missing')
@@ -1919,7 +1942,7 @@ def main():
         # This opt-in requires a newly reviewed prepared run. Never inject it
         # into the healthy current A1 run or alter a producer's signed bytes.
         import sys
-        support,control_owner = native_support(binding, maintenance=maintenance)
+        support,control_owner = native_support(binding, maintenance=maintenance, guard=guard)
         sys.path.insert(0,str(support))
         from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
         from freqtrade.freqtradebot import FreqtradeBot

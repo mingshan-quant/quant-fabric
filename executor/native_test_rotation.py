@@ -72,9 +72,12 @@ def due(snapshot, started_at, now, expires_at=None):
 def runtime_configuration(record, plan, limits):
     """Protected local runtime data, not a renewed canary or producer claim."""
     live=record.get('mode')=='LIVE'
-    return {'schema': 'native_current_LIVE_runtime_v1'if live else'native_current_TEST_runtime_v1',
+    value = {'schema': 'native_current_LIVE_runtime_v1'if live else'native_current_TEST_runtime_v1',
             'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
             'plan_sha256': plan['plan_sha256'], 'uid': limits.uid, 'live': live}
+    if 'live_net_worker_sha256' in plan:
+        value['live_net_worker_sha256'] = plan['live_net_worker_sha256']
+    return value
 
 
 def atomic(path, raw, *, before=None, mode=0o600):

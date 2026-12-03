@@ -836,6 +836,46 @@ class Receipts(Fixture):
         self.assertEqual(self.bootstrap_launches, 0)
         self.assertEqual(attempt.read_bytes(), b'original start identity')
 
+    @unittest.skipUnless(os.geteuid() == 0, 'protected Hub file ownership')
+    def test_net_worker_generation_is_bound_to_the_unchanged_original_binding(self):
+        release = self.root/'net-release'
+        (release/'executor').mkdir(parents=True)
+        overlay_files = n.LIVE_NET_WORKER_OVERLAY_FILES
+        files = {name:(name+'\n').encode() for name in (*overlay_files,'executor/freqtrade_bootstrap.py')}
+        for name, raw in files.items():
+            (release/name).write_bytes(raw)
+        pins = {name:n.sha256(raw) for name,raw in files.items()}
+        (release/'SOURCE_MANIFEST.json').write_bytes(n._json({'files':pins}))
+        owner = dict(self.record,mode='LIVE',run_id='live-'+'a'*32,freqtrade_version_required='2026.11',
+            account_execution_role='ORIGINAL_STRATEGY',daily_support_sha256={name:'a'*64 for name in overlay_files})
+        binding_path = self.base/'input/binding.json'
+        binding_raw = n._json(owner)
+        binding_path.write_bytes(binding_raw)
+        identity = n._json(dict(schema='native_live_net_worker_v1',run_id=owner['run_id'],
+            package_sha256=owner['package_sha256'],binding_sha256=n.sha256(binding_raw),
+            bootstrap_sha256=pins['executor/freqtrade_bootstrap.py'],
+            support_sha256={name:pins[name] for name in overlay_files}))
+        self.supervisor.net_worker = n.sha256(identity)
+        self.supervisor.limits = replace(self.supervisor.limits,release_root=str(release))
+        directory = self.supervisor._net_worker_directory(owner)
+        directory.mkdir()
+        (directory/'runtime.json').write_bytes(identity)
+        self.assertEqual(self.supervisor._net_worker_artifacts(owner),
+            (directory/'runtime.json',release/'executor/freqtrade_bootstrap.py'))
+        self.assertEqual(binding_path.read_bytes(),binding_raw)
+        from executor.native_test_rotation import runtime_configuration
+
+        self.assertEqual(runtime_configuration(owner,{
+            'plan_sha256':'b'*64,'live_net_worker_sha256':self.supervisor.net_worker},
+            self.supervisor.limits)['live_net_worker_sha256'],self.supervisor.net_worker)
+        (release/overlay_files[0]).write_bytes(b'not the reviewed file')
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_release_pin'):
+            self.supervisor._net_worker_artifacts(owner)
+        (release/overlay_files[0]).write_bytes(files[overlay_files[0]])
+        binding_path.write_bytes(binding_raw+b'\n')
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_prepared_binding'):
+            self.supervisor._net_worker_artifacts(owner)
+
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")
         link = self.root/"link"; link.symlink_to(regular)
@@ -1245,7 +1285,13 @@ class Receipts(Fixture):
             path.write_bytes(b'# trusted synthetic support\n'); path.chmod(0o444)
             manifest[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'native_support')
-        namespace = dict(Path=lambda _: support, hashlib=hashlib, native_control_owner=os.getuid)
+        def sandbox_path(path):
+            if path == '/input/qf_daily_support':
+                return support
+            return self.root / Path(path).name
+
+        namespace = dict(Path=sandbox_path, hashlib=hashlib, native_control_owner=os.getuid,
+                         json=json,LIVE_NET_WORKER_OVERLAY_FILES=n.LIVE_NET_WORKER_OVERLAY_FILES)
         exec(compile(ast.Module(body=[fn], type_ignores=[]), '<real native_support>', 'exec'), namespace)
         binding = {'daily_support_sha256': manifest}
         self.assertEqual(namespace['native_support'](binding), (support, os.getuid()))
