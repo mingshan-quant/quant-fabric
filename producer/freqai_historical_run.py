@@ -100,17 +100,33 @@ def coarse_panel_inputs(origin):
         raise ValueError('historical_coarse_origin')
     packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
     receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    development = packet.get('selection_scope') == 'DEVELOPMENT_FINE_ONLY'
+    output = receipt.get('output', {})
+    statistical_wait = (development and receipt.get('status') == 'WAIT'
+                        and receipt.get('wait_reason') == 'VERDICT_UNKNOWN'
+                        and output.get('schema') == 'QF_ALPHA_FACTORY_V1'
+                        and any(family.get('status') == 'SCREENED' for family in output.get('families', [])))
     if (packet.get('scope') != 'NEW_CANDIDATE_DEVELOPMENT_SDK_REPLAY'
             or packet.get('coarse_original_receipt') != origin['receipt']['sha256']
-            or receipt.get('status') != 'DONE' or receipt.get('qualification') != 'NOT_GRANTED'
+            or (receipt.get('status') != 'DONE' and not statistical_wait)
+            or receipt.get('qualification') != 'NOT_GRANTED'
             or packet.get('coarse_original_block') != receipt.get('block_id')):
         raise ValueError('historical_coarse_receipt')
     source = receipt['spec']
     question = packet['question_id']
-    winners = [row['best'] for row in receipt['output']['families']
-               if isinstance(row.get('best'), dict) and row['best'].get('id') == question]
-    if (len(winners) != 1 or question not in receipt['effective_ids']
-            or (winners[0]['expr'], winners[0]['rebalance']) != (packet['expression'], packet['period_hours'])
+    if development:
+        families = {row['family'] for row in output['families']}
+        selected = [row for row in output['rows'] if row.get('id') == question and row.get('status') == 'COMPLETE'
+                    and row.get('redundancy') == 'NEW' and row.get('family') in families]
+        if (source.get('funding_mark_source') != 'EXACT_SETTLEMENT_INDEX'
+                or packet.get('input_source') != receipt.get('input_fingerprint')):
+            raise ValueError('historical_coarse_development_source')
+    else:
+        selected = [row['best'] for row in output['families']
+                    if isinstance(row.get('best'), dict) and row['best'].get('id') == question
+                    and question in receipt['effective_ids']]
+    if (len(selected) != 1
+            or (selected[0]['expr'], selected[0]['rebalance']) != (packet['expression'], packet['period_hours'])
             or source['pool'] != packet['pool'] or source['capital'] != packet['capital']):
         raise ValueError('historical_coarse_question')
     pool = source['pool']
