@@ -146,6 +146,26 @@ class DevelopmentSample(unittest.TestCase):
         self.assertEqual(archive.read_bytes(), b'incomplete zip before the queue receipt was written')
         self.assertEqual(len(transport._native_package_rows(self.root)), 1)
 
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned nomination fixture')
+    def test_outbox_reserves_existing_work_and_counts_unreadable_rows(self):
+        damaged = self.request()
+        healthy = self.request(gross='5.00', net='3.10')
+        package.publish_development_sample(self.root, damaged, signer=self.signer)
+        damaged_path = self.originals / (damaged + '.json')
+        damaged_registration = supply.load(damaged_path)['registration_sha256']
+        (self.originals / (damaged_registration + '.json')).unlink()
+        registrations = {healthy: supply.load(self.originals / (healthy + '.json'))['registration_sha256']}
+        path = self.root / 'development_nominations.json'
+        supply.atomic(path, dict(schema='qf.native.development-nominations.v1', registrations=registrations))
+        with patch.object(transport, '_NATIVE_PENDING_PACKAGE_LIMIT', 4):
+            result = transport.native_prepare_nominated_development(self.root, signer=self.signer)
+            self.assertEqual(result['results'][healthy], 'WAIT_PACKAGE_OUTBOX_CAPACITY')
+            candidates = list(transport._queued_package_paths(self.root / 'outbox'))
+            self.assertEqual([p.name for p in candidates], ['research-01-dev-' + damaged + '.queued'])
+            report = transport.native_reconcile_packages(self.root, signer=self.signer, opener_factory=None)
+            self.assertTrue(report['complete'])
+            self.assertEqual(len(report['development_inspect']), 1)
+
     def test_parallel_development_waits_for_its_own_paper_while_registered_path_continues(self):
         from producer.native_paper_host import selection_view
         pin = self.request()

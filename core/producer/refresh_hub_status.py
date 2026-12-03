@@ -9,7 +9,6 @@ import stat
 import time
 import urllib.error
 import urllib.request
-import zipfile
 import zlib
 from pathlib import Path
 from datetime import datetime, timezone
@@ -1406,11 +1405,15 @@ def native_prepare_nominated_development(root, *, signer):
     except (OSError, ValueError):
         return {'state': 'DEVELOPMENT_NOMINATIONS_INSPECT'}
 
+    inspection = []
     try:
-        pending = _native_package_rows(root, development_inspect=[])
-    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, zlib.error):
+        pending = _native_package_rows(root, development_inspect=inspection)
+    except Exception:
         return {'state': 'DEVELOPMENT_NOMINATIONS_OUTBOX_INSPECT'}
-    remaining = _NATIVE_PENDING_PACKAGE_LIMIT - len(pending)
+    # A native cycle may still produce one configured development package,
+    # one forward package and one H9 package before its next outbox scan.
+    legacy_cycle_slots = 3
+    remaining = _NATIVE_PENDING_PACKAGE_LIMIT - len(pending) - len(inspection) - legacy_cycle_slots
     results = {}
     for request, registration in nominations['registrations'].items():
         if (not re.fullmatch('[0-9a-f]{64}', request)
@@ -1430,7 +1433,7 @@ def native_prepare_nominated_development(root, *, signer):
                 remaining -= 1
         except S.LockBusy:
             results[request] = 'WAIT_PACKAGE_LOCK'
-        except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, zlib.error) as error:
+        except Exception as error:
             reason = str(error)
             results[request] = reason if re.fullmatch(r'development_[a-z_]{1,96}', reason) else type(error).__name__
     return {'state': 'DEVELOPMENT_NOMINATIONS_READ', 'results': results}
