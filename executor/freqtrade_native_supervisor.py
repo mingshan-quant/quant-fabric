@@ -90,7 +90,7 @@ def _committed_live_entry_slot(state, record, owner, previous_slot, answered_int
             ).fetchone()
         if row is not None and row[0] == intent["client_order_id"] and json.loads(row[1]) == intent:
             return slot
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, sqlite3.Error):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, sqlite3.Error):
         pass  # A missing, corrupt or locked hint never alters the base cadence.
     return None
 

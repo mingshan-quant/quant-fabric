@@ -125,6 +125,8 @@ class LiveEntryWake(Fixture):
         self.publish(self.intent)
         self.add_request(dict(later, client_order_id="pending-order"), phase="UNKNOWN")
         self.assertIsNone(self.read_slot())  # An ambiguous outstanding order keeps normal cadence.
+        (self.state / "account_request.json").write_bytes(b"["*3000 + b"]"*3000)
+        self.assertIsNone(self.read_slot())  # A bounded but deeply nested hint is also ignored.
 
     @unittest.skipUnless(sys.platform == "linux", "Linux file event")
     def test_original_atomic_request_rename_ends_existing_wait(self):
