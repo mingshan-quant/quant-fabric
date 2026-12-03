@@ -102,7 +102,8 @@ class Wire(unittest.TestCase):
 
     def test_target_revision_is_rechecked_before_create_but_not_used_to_repost(self):
         pin = 'c' * 64
-        binding = dict(BIND, package_sha256='d' * 64)
+        binding = dict(BIND, package_sha256='d' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='a' * 40))
         self.j.binding = binding
         self.j.control_path = self.root / 'entry_gate.json'
         instant = datetime.now(timezone.utc)
@@ -116,6 +117,8 @@ class Wire(unittest.TestCase):
                        observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
                        live_rule_revision_sha256=pin, live_target_order=plan)
         atomic(self.j.control_path, control)
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
+               source_commit=binding['account_gate_scope']['source_commit']))
         with self.j.tx() as connection:
             connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
             connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
@@ -170,6 +173,45 @@ class Wire(unittest.TestCase):
         with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
             self.submit('qf-overshoot', dict(current, live_target_order=too_much))
         self.assertEqual(self.api.calls, 1)
+
+    def test_target_entry_checks_the_latest_gate_after_reading_the_owner_switch(self):
+        from executor.account_native_client import read_fixed
+
+        pin = 'c' * 64
+        binding = dict(BIND, package_sha256='d' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='a' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        switch = self.root / 'owner_live_switch.json'
+        del self.j.entry_allowed
+        instant = datetime.now(timezone.utc)
+        then = (instant - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (instant + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        plan = dict(revision_sha256=pin, decision_sha256='e' * 64, client_order_id='qf-revoked', pair=PAIR,
+                    side='buy', amount='0.01', order_type='limit', limit_price='2000', reduce_only=False,
+                    position_quantity='0', target_quantity='0.01', in_flight_quantity='0',
+                    signal_at=then, valid_until=end)
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                       observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
+                       live_rule_revision_sha256=pin, live_target_order=plan)
+        atomic(self.j.control_path, control)
+        atomic(switch, dict(enabled=True, run_id=binding['run_id'],
+                            source_commit=binding['account_gate_scope']['source_commit']))
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
+
+        def revoke_at_owner_read(path, *args):
+            if path == switch:
+                atomic(self.j.control_path, dict(control, new_entries_allowed=False, live_target_order=None,
+                                                live_rule_revision_sha256='f' * 64))
+            return read_fixed(path, *args)
+
+        seed = dict(self.seed, signal_at=then, live_target_order=plan)
+        with patch('executor.account_native_client.read_fixed', side_effect=revoke_at_owner_read), \
+             self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit(plan['client_order_id'], seed)
+        self.assertEqual(self.api.calls, 0)
 
     def test_mixed_exit_authority_cannot_create_and_an_original_order_still_recovers(self):
         now = datetime.now(timezone.utc)

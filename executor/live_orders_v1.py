@@ -47,26 +47,34 @@ class WireJournal:
     def milliseconds(self):
         return int(self.api.milliseconds())-int(self.api.options.get('timeDifference',0))
 
+    def _owner_entry_allowed(self, owner):
+        from executor.account_native_client import read_fixed
+        from executor.execution_environment import entry_deadline
+
+        if self.entries_disabled:
+            return False
+        if (self.binding.get('live_entry_admission') is not None
+                and datetime.now(timezone.utc) >= entry_deadline(self.binding)):
+            return False
+        value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
+        return (value.get('enabled') is True and value.get('run_id') == self.binding['run_id']
+                and value.get('source_commit') == self.binding['account_gate_scope']['source_commit'])
+
     def entry_allowed(self):
         from executor.account_native_client import read_fixed
         from executor.daily_probe_ctl import utc
-        from executor.execution_environment import entry_deadline
 
         if self.entries_disabled:
             return False
         try:
             now = datetime.now(timezone.utc)
-            if self.binding.get('live_entry_admission') is not None and now >= entry_deadline(self.binding):
-                return False
             owner = self.control_path.parent.stat().st_uid
             control = read_fixed(self.control_path, owner, 50_000)
             plan = control.get('live_retirement')
             if type(plan) is dict and utc(plan['execute_at']) <= now:
                 return False
-            value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
+            return self._owner_entry_allowed(owner)
         except(OSError,ValueError,KeyError,TypeError,AttributeError):return False
-        return(value.get('enabled')is True and value.get('run_id')==self.binding['run_id']
-               and value.get('source_commit')==self.binding['account_gate_scope']['source_commit'])
 
     def target_order_allowed(self, client, seed, body):
         """Recheck the protected exact net order at the single vendor-create boundary."""
@@ -83,10 +91,17 @@ class WireJournal:
                     AND json_extract(body,'$.symbol')=? LIMIT 1''', (client, body['symbol'])).fetchone()
             if unresolved or cursor != (plan['revision_sha256'],):
                 return False
-            # SQLite can wait for another writer while Root replaces the gate.
-            control = read_fixed(self.control_path, self.control_path.parent.stat().st_uid, 50_000)
+            # Both reads follow the SQLite wait. Root's latest decision is the
+            # final authority even if it changed while reading the Owner switch.
+            owner = self.control_path.parent.stat().st_uid
+            if seed['kind'] == 'ENTRY' and not self._owner_entry_allowed(owner):
+                return False
+            control = read_fixed(self.control_path, owner, 50_000)
             now = datetime.now(timezone.utc)
             check_entry_control(self.binding, control, now=now)
+            retirement = control.get('live_retirement')
+            if type(retirement) is dict and utc(retirement['execute_at']) <= now and seed['kind'] == 'ENTRY':
+                return False
             holding = Decimal(plan['position_quantity'])
             target = Decimal(plan['target_quantity'])
             pending = Decimal(plan['in_flight_quantity'])
@@ -259,7 +274,7 @@ class WireJournal:
             if self.no_order(client,body,'TARGET_AUTHORITY_CHANGED_BEFORE_POST'):
                 raise WireRejected('live_wire_target_authority_changed_no_order')
             first=False
-        if first and seed['kind']=='ENTRY' and not self.entry_allowed():
+        if first and seed['kind']=='ENTRY' and 'live_target_order' not in seed and not self.entry_allowed():
             # SQLite can wait on a writer. Read authority after the commit, at
             # the last boundary before the one possible vendor create.
             if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
