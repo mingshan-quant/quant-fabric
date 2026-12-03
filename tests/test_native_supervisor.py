@@ -129,27 +129,40 @@ class LiveEntryWake(Fixture):
         self.assertIsNone(self.read_slot())  # A bounded but deeply nested hint is also ignored.
 
     @unittest.skipUnless(sys.platform == "linux", "Linux file event")
-    def test_original_atomic_request_rename_ends_existing_wait(self):
-        self.add_request(self.intent)
+    def test_atomic_request_ends_wait_after_the_original_commit(self):
         started = threading.Event()
+        read_before_commit = threading.Event()
         stop = threading.Event()
         real_select = n.select.select
+        real_hint = n._committed_live_entry_slot
 
         def select_and_mark(*args):
             started.set()
             return real_select(*args)
 
-        def publish_after_watch():
-            if started.wait(2):
-                self.publish(self.intent)
+        def inspect_and_mark(state, *args):
+            slot = real_hint(state, *args)
+            if slot is None and (state / n._ENTRY_REQUEST).exists():
+                read_before_commit.set()
+            return slot
 
-        publisher = threading.Thread(target=publish_after_watch)
+        def publish_then_commit():
+            if started.wait(2):
+                with closing(sqlite3.connect(self.db)) as c, c:
+                    c.execute("INSERT INTO account_native_requests VALUES(?,?,?)",
+                              (self.intent["client_order_id"], json.dumps(self.intent), "REQUESTED"))
+                    self.publish(self.intent)
+                    read_before_commit.wait(2)
+
+        publisher = threading.Thread(target=publish_then_commit)
         publisher.start()
         try:
             began = time.monotonic()
-            with patch.object(n.select, "select", side_effect=select_and_mark):
+            with (patch.object(n.select, "select", side_effect=select_and_mark),
+                  patch.object(n, "_committed_live_entry_slot", side_effect=inspect_and_mark)):
                 got = n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None)
             self.assertEqual(got, self.slot)
+            self.assertTrue(read_before_commit.is_set())
             self.assertLess(time.monotonic() - began, 4)
         finally:
             publisher.join(5)
@@ -157,6 +170,16 @@ class LiveEntryWake(Fixture):
     def test_missing_watch_leaves_original_wait(self):
         stop = Mock()
         with patch.object(n.ctypes, "CDLL", side_effect=OSError):
+            self.assertIsNone(n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None))
+        delay, = stop.wait.call_args.args
+        self.assertLessEqual(delay, 5)
+        self.assertGreater(delay, 4)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux file event")
+    def test_unexpected_hint_error_returns_to_normal_deadline(self):
+        stop = Mock()
+        stop.is_set.return_value = False
+        with patch.object(n, "_committed_live_entry_slot", side_effect=RuntimeError):
             self.assertIsNone(n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None))
         delay, = stop.wait.call_args.args
         self.assertLessEqual(delay, 5)
