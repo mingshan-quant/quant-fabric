@@ -100,6 +100,8 @@ def coarse_panel_inputs(origin):
         raise ValueError('historical_coarse_origin')
     packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
     receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    if 'selection_scope' in packet and packet['selection_scope'] != 'DEVELOPMENT_FINE_ONLY':
+        raise ValueError('historical_coarse_selection_scope')
     development = packet.get('selection_scope') == 'DEVELOPMENT_FINE_ONLY'
     output = receipt.get('output', {})
     statistical_wait = (development and receipt.get('status') == 'WAIT'
@@ -180,6 +182,8 @@ def coarse_panel_inputs(origin):
                     capital=capital, stake_amount=capital*.8/maximum,
                     fee_per_side=float(fee*origin['fee_multiplier']), engine_version='2026.11',
                     coarse_replay_sha256=_generated_digest(settings))
+    if development:
+        identity['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
     data = packet['path_members']
     expected = {pair.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
                 for pair in pairs for kind in ('futures','mark','funding_rate')}
@@ -200,6 +204,7 @@ def coarse_panel_replay(plan):
     coarse = coarse_panel_inputs(plan['coarse_replay'])
     identity = plan['recipe_identity']
     if (any(identity.get(k) != value for k, value in coarse['recipe'].items())
+            or identity.get('selection_scope') != coarse['recipe'].get('selection_scope')
             or 'backtest_valuation_grid' in plan or plan.get('raw_funding_manifest') is not None
             or plan.get('counts_as_new_hypothesis') is not False):
         raise ValueError('historical_coarse_recipe')
@@ -797,7 +802,7 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
     return pins, metadata
 
 
-def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, direct_admission=None):
+def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     # Resolve installed runner dependencies before creating immutable stage
     # files; a missing import is not a partially prepared execution.
     import research_item
@@ -811,6 +816,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         raise ValueError('historical_experiment_id')
     if not host and other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
+    origin, running = _running(root, experiment_id, spec)
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     if 'prediction_cache' in plan and spec['backend'] != 'NATIVE_FREQAI_BACKTEST':
         raise ValueError('rule_prediction_cache_not_applicable')
@@ -818,7 +824,6 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         raise ValueError('historical_host_freqai_dependencies_unavailable')
     source = Path(__file__).resolve().parents[1]
     if host:
-        origin, running = _running(root, experiment_id, spec)
         manifest = _source_manifest(source)
     freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
     identity = plan['recipe_identity']
@@ -950,7 +955,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         raise ValueError('historical_engine')
     # The original RUNNING binds the admission made before claiming. Both
     # prepare and the finite child retain its effective thread/CPU decision.
-    guard = running['result'].get('resource_admission') if host else direct_admission
+    guard = running['result'].get('resource_admission')
     if guard is None and admit:guard=R.execution_guard(root)
     if guard is not None and guard['ok'] is not True:
         raise BlockingIOError('historical_resource_wait')
@@ -1027,6 +1032,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     if coarse:
         binding['coarse_replay'] = dict(packet_sha256=coarse['packet_sha256'],
             fee_multiplier=coarse['fee_multiplier'], book=coarse['settings']['frozen_book'])
+        if 'selection_scope' in coarse['recipe']:
+            binding['coarse_replay']['selection_scope'] = coarse['recipe']['selection_scope']
     else:
         binding['backtest_valuation_grid'] = plan['backtest_valuation_grid']
     if declared_engine == '2026.11':
@@ -1643,8 +1650,7 @@ def collect(root, pointer):
 
 def execute(root, experiment_id, spec):
     if not _host_mode():
-        _, running = _running(root, experiment_id, spec)
-        context = _build(root, experiment_id, spec, direct_admission=running['result'].get('resource_admission'))
+        context = _build(root, experiment_id, spec)
         return _output(context, _run(context))
     S = F._core_supply(root); root = Path(root).resolve()
     if str(root) in getattr(S._snapshot_scopes, 'active', set()):

@@ -568,24 +568,27 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   return strict_json(raw)['current']
 
  @staticmethod
- def fine_failure(work,question,receipt):
-  marker=work/(question+'.retry.json')
+ def fine_failure(work,question,receipt,*,development=False):
+  scope='.development' if development else ''
+  marker=work/(question+scope+'.retry.json')
   if not marker.exists():return {}
   need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,
        'fine_host_retry_marker')
   prior=strict_json(marker.read_bytes())
   return prior if prior.get('receipt_sha256')==receipt else {}
 
- def defer_fine(self,work,question,receipt,reason,now):
-  old=self.fine_failure(work,question,receipt)
+ def defer_fine(self,work,question,receipt,reason,now,*,development=False):
+  old=self.fine_failure(work,question,receipt,development=development)
   failures=min(old.get('failures',0)+1,4)
   evidence=dict(question=question,receipt_sha256=receipt,reason=reason,failures=failures,
                 retry_at=now+self.interval*2**failures)
-  atomic(work/(question+'.retry.json'),evidence)
+  scope='.development' if development else ''
+  atomic(work/(question+scope+'.retry.json'),evidence)
   return dict(state='FINE_CANDIDATE_DEFERRED',**evidence)
 
  @staticmethod
- def fine_directory(work,question,receipt):
+ def fine_directory(work,question,receipt,*,development=False):
+  if development:return work/sha((question+receipt+'DEVELOPMENT_FINE_ONLY').encode('ascii'))
   legacy=work/(question+'-'+receipt)
   try:
    legacy.lstat()
@@ -621,7 +624,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
      return dict(state='WAIT_FINE_DEVELOPMENT_PLAN',next_at=now+self.interval,
                  reason=(reason or [str(code)])[-1][:160])
     return self.defer_fine(work,self.fine_question,self.fine_receipt,
-                           'fine_export_budget' if self.fine_cancelled else (reason or [str(code)])[-1][:160],now)
+                           'fine_export_budget' if self.fine_cancelled else (reason or [str(code)])[-1][:160],now,
+                           development=self.fine_development_export)
    try:
     exported=strict_json(raw)
     if self.fine_question is None:
@@ -638,7 +642,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    except (ValueError,KeyError,TypeError) as error:
     if self.fine_question is None:
      return dict(state='WAIT_FINE_DEVELOPMENT_PLAN',reason=str(error)[:160],next_at=now+self.interval)
-    return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now)
+    return self.defer_fine(work,self.fine_question,self.fine_receipt,str(error)[:160],now,
+                           development=self.fine_development_export)
    return dict(state='FINE_BOOK_READY',question=self.fine_question,exported=exported)
   previous_exits=prior.get('observed_history_exits',history_exits)
   completed_since_wait=(prior.get('state')=='FINE_BOOK_READY'
@@ -653,17 +658,22 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    receipt_sha=exported['receipt_sha256']
    need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt_sha)),
         'fine_host_question_or_receipt')
-   directory=self.fine_directory(work,question,receipt_sha)
-   marker=work/(question+'.json')
+   development=exported.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+   scope='.development' if development else ''
+   directory=self.fine_directory(work,question,receipt_sha,development=development)
+   marker=work/(question+scope+'.json')
    if marker.exists():
     need(marker.resolve()==marker and marker.is_file() and marker.stat().st_size<=8192,'fine_host_marker')
     receipt=strict_json(marker.read_bytes())
     need(receipt['question']==question and receipt['packet_sha256']==exported['packet_sha256']
          and receipt['state']=='FINE_COARSE_BOOK_DELIVERED','fine_host_marker_identity')
    else:
-    development=exported.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+    handoff=self.fine_handoff(self.state_root/'handoff.json')
     if development:
      need(self.development_fine,'fine_host_development_source_not_pinned')
+     if self.child is not None:return None
+     if any(row.get('question_id')==question for row in handoff):
+      return dict(state='FINE_DEVELOPMENT_PROMOTED_TO_BY',question=question,next_at=now)
      packet=directory/'PACKET.json'
      need(packet.resolve()==packet and packet.is_file() and packet.stat().st_size<=500_000,
           'fine_host_development_packet')
@@ -673,13 +683,13 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
           and body.get('question_id')==question and body.get('coarse_original_receipt')==receipt_sha,
           'fine_host_development_packet_identity')
     elif not any(row.get('question_id')==question and row.get('receipt_sha256')==receipt_sha
-                 for row in self.fine_handoff(self.state_root/'handoff.json')):
+                 for row in handoff):
      return self.defer_fine(work,question,receipt_sha,'fine_host_candidate_left_handoff',now)
     try:reply=self.fine_publish(directory,exported)
     except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
      # The receiver may already hold this request. Retain the same bytes;
      # its campaign lock and terminal check still gate any later book.
-     return self.defer_fine(work,question,receipt_sha,str(error)[:160],now)
+     return self.defer_fine(work,question,receipt_sha,str(error)[:160],now,development=development)
     if reply['state']!='FINE_COARSE_BOOK_DELIVERED':
      lock_busy=reply['state']=='WAIT_FINE_PUBLICATION_CONTROL' and reply.get('retry_cause')=='LOCK_BUSY'
      retry_interval=min(self.interval,60) if lock_busy else self.interval
@@ -691,15 +701,20 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    return receipt
   if self.child is not None:return None
   questions=[]
-  development=self.development_fine and prior.get('state')=='FINE_DEVELOPMENT_PLANNED'
-  rows=prior.get('current',[]) if development else self.fine_handoff(self.state_root/'handoff.json')
-  for row in rows:
-   question,receipt=row.get('question_id'),row.get('receipt_sha256')
-   need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt)),
-        'fine_host_question_or_receipt')
-   deferred=self.fine_failure(work,question,receipt)
-   if (development or row.get('expr')) and now>=deferred.get('retry_at',0) and not (work/(question+'.json')).exists():
-    questions.append((row['fine_priority'] if development else row['p'],question,receipt))
+  handoff=self.fine_handoff(self.state_root/'handoff.json')
+  by={row.get('question_id') for row in handoff}
+  planned=prior.get('current',[]) if self.development_fine and prior.get('state')=='FINE_DEVELOPMENT_PLANNED' else []
+  for rows,development in ((handoff,False),(planned,True)):
+   scope='.development' if development else ''
+   for row in rows:
+    question,receipt=row.get('question_id'),row.get('receipt_sha256')
+    need(all(type(x)is str and re.fullmatch('[a-f0-9]{64}',x) for x in (question,receipt)),
+         'fine_host_question_or_receipt')
+    if development and question in by:continue
+    deferred=self.fine_failure(work,question,receipt,development=development)
+    if (development or row.get('expr')) and now>=deferred.get('retry_at',0) and not (work/(question+scope+'.json')).exists():
+     questions.append((row['fine_priority'] if development else row['p'],question,receipt))
+   if questions:break
   if not questions and not self.development_fine:return None
   args,budget=self.arguments()
   need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
@@ -707,7 +722,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   question=receipt=None
   if questions:
    _,question,receipt=min(questions)
-   args+=['--fine-export',question,'--fine-destination',str(self.fine_directory(work,question,receipt))]
+   directory=self.fine_directory(work,question,receipt,development=development)
+   args+=['--fine-export',question,'--fine-destination',str(directory)]
    if development:
     args+=['--fine-development-receipt',receipt]
   else:

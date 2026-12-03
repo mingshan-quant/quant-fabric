@@ -1347,6 +1347,8 @@ def fine_book_source(state, question, development_receipt=None):
 
         if not re.fullmatch('[a-f0-9]{64}', development_receipt):
             raise ValueError('fine_development_receipt_identity')
+        if any(row['question_id'] == question for row in handoff_of(state, raw=raw)['current']):
+            raise ValueError('fine_development_question_promoted_to_by')
         matching = [row for row in rows.values() if row.get('receipt_sha256') == development_receipt and screened(row)]
         if len(matching) != 1:
             raise ValueError('fine_development_receipt_not_selected')

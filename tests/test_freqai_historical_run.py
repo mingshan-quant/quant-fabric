@@ -403,6 +403,24 @@ class CoarseReplay(unittest.TestCase):
         self.assertEqual((result['span'][0].isoformat(),result['span'][1].isoformat()),
                          ('2026-01-12T19:00:00+00:00','2026-01-16T01:00:00+00:00'))
 
+    def test_development_scope_cannot_take_the_legacy_recipe_id(self):
+        from producer.generated_history_supply import _coarse_panel_recipes
+
+        legacy = N.coarse_panel_replay(self.plan())
+        scope = 'DEVELOPMENT_FINE_ONLY'
+        self.packet.update(selection_scope=scope, input_source='coarse-original')
+        self.receipt['input_fingerprint'] = self.packet['input_source']
+        self.spec['funding_mark_source'] = 'EXACT_SETTLEMENT_INDEX'
+        self.receipt['output']['families'][0]['family'] = 'returns'
+        self.receipt['output']['rows'][0].update(family='returns', redundancy='NEW')
+        with self.assertRaisesRegex(ValueError, 'historical_coarse_recipe'):
+            N.coarse_panel_replay(self.plan())
+        self.body['recipe_identity']['selection_scope'] = scope
+        development = N.coarse_panel_replay(self.plan())
+        self.assertEqual(development['recipe']['selection_scope'], scope)
+        with patch.dict(os.environ, QF_PUBLIC_METADATA_SHA256='a'*64):
+            self.assertFalse(set(_coarse_panel_recipes(legacy)) & set(_coarse_panel_recipes(development)))
+
     def test_refuses_receipt_reselection_or_retimed_executable_open(self):
         self.receipt['effective_ids'] = []
         with self.assertRaisesRegex(ValueError,'historical_coarse_question'):

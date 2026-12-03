@@ -296,6 +296,32 @@ else:
   self.assertEqual(delivered['question'],'3'*64)
   self.assertEqual(len(sends),1)
 
+ def test_development_ready_rechecks_by_and_keeps_its_legacy_export_available(self):
+  work=self.fine_fixture()
+  coarse=self.monitor()
+  coarse.development_fine=True
+  sent=[]
+  coarse.fine_publish=lambda folder,exported:sent.append(folder)
+  question,receipt='2'*64,'b'*64
+  H.atomic(work/'handoff.json',{'current':[dict(question_id=question,receipt_sha256=receipt,expr='y',p=.02)]})
+  future=coarse.fine_directory(work/'fine-books',question,receipt,development=True)
+  future.mkdir(parents=True)
+  body=dict(question_id=question,coarse_original_receipt=receipt,selection_scope='DEVELOPMENT_FINE_ONLY')
+  raw=H.wire(body)
+  (future/'PACKET.json').write_bytes(raw)
+  exported=dict(question=question,receipt_sha256=receipt,block_id='4'*64,
+                packet_sha256=H.sha(raw),selection_scope='DEVELOPMENT_FINE_ONLY')
+  ready=dict(state='FINE_BOOK_READY',question=question,exported=exported)
+  promoted=coarse.tick_fine(ready,1000)
+  self.assertEqual(promoted['state'],'FINE_DEVELOPMENT_PROMOTED_TO_BY')
+  self.assertEqual(sent,[])
+  (work/'fine-books'/(question+'.development.json')).write_bytes(H.wire(
+      dict(question=question,state='FINE_COARSE_BOOK_DELIVERED')))
+  compiling=coarse.tick_fine(promoted,1001)
+  self.assertEqual(compiling,dict(state='FINE_EXPORT_RUNNING',question=question))
+  by_ready=self.fine_finished(coarse,compiling,1002)
+  self.assertNotIn('selection_scope',by_ready['exported'])
+
  def test_fine_directory_fits_long_mac_archive_and_reuses_legacy_bytes(self):
   work=self.fine_fixture()/'fine-books'
   work.mkdir()
