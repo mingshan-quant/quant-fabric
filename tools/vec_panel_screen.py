@@ -148,6 +148,9 @@ def signal(kind, L, skip, ms, close, funding, cost_known=None):
     return out
 
 
+TIE_REL = 1e-9   # cross-sectional spread at or below this share of max |score| is a tie, not a signal
+
+
 def eligible(opn, qvol):
     T, N = opn.shape
     act = np.isfinite(qvol) & (qvol > 0)
@@ -162,7 +165,8 @@ def book(sig_r, ok_r, q, min_n):
     if idx.size < max(min_n, 2):
         return None
     v = sig_r[idx]
-    if v.max() == v.min():                     # native: no target when every score ties
+    hi, lo = v.max(), v.min()
+    if hi - lo <= TIE_REL * max(abs(hi), abs(lo)):   # every score ties, incl. float noise of an exact tie
         return None
     k = max(1, int(np.floor(idx.size * q)))
     if 2 * k > idx.size:                       # the two sides could not be disjoint

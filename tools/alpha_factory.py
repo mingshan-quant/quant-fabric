@@ -97,6 +97,7 @@ SCOPE = dict(scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 FAMILIES = ("momentum", "reversal", "volume_price", "volatility", "funding", "liquidity")
 EXTRA_FAMILIES = ("order_flow", "activity")        # read panel extras; never in the default enumeration
 ALL_FAMILIES = FAMILIES + EXTRA_FAMILIES
+TIE_REL = 1e-9  # same relative tie as vec_panel_screen.book
 TOL = 1e-10                            # relative variance below which a rolling window is flat
 
 
@@ -651,7 +652,8 @@ def _book_layout(S, valid, q, min_n):
     k = np.maximum(1, np.floor(n * q).astype(np.int64))
     hi = np.where(valid, S, -np.inf).max(-1)
     lo = np.where(valid, S, np.inf).min(-1)
-    booked = (n >= max(min_n, 2)) & (2 * k <= n) & (hi != lo)
+    spread_ok = (hi - lo) > TIE_REL * np.maximum(np.abs(hi), np.abs(lo))   # float-noise ties are ties
+    booked = (n >= max(min_n, 2)) & (2 * k <= n) & spread_ok
     return n, k, booked
 
 
