@@ -4,6 +4,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 from time import monotonic
@@ -21,16 +22,14 @@ def poll_development(supervisor):
     pending = getattr(supervisor, '_development_prepare', None)
     if pending is None:
         return
-    process, started_at, package = pending
+    process, package = pending
     status = process.poll()
     if status is None:
-        if now - started_at > PREPARE_TIMEOUT_SECONDS:
-            process.kill()
         return
     supervisor._development_prepare = None
     if status:
         supervisor._development_prepare_retry_after[package] = now + RETRY_AFTER_SECONDS
-        logging.getLogger(__name__).warning('native development preparation ended with status=%s', status)
+        logging.getLogger(__name__).warning('native development preparation package=%s status=%s', package, status)
 
 
 def schedule_development(supervisor, controller, writer, package, profile):
@@ -43,23 +42,27 @@ def schedule_development(supervisor, controller, writer, package, profile):
     if (getattr(supervisor, '_development_prepare', None) is not None
             or package in getattr(supervisor, '_development_prepare_retry_after', {})
             or os.path.lexists(consumer.directory / package)):
-        return
+        return False
     deployment = controller.deployment()
     release = Path(deployment['release_root'])
     if profile != release / 'live-profile.json':
-        return
+        return False
     owner = consumer.db.stat().st_uid
-    consumer._receipt_directory(owner)
-    raw = protected(consumer.live_entry_receipt_path(package), owner=owner, maximum=8192)
-    receipt = strict_json(raw)
+    try:
+        consumer._receipt_directory(owner)
+        raw = protected(consumer.live_entry_receipt_path(package), owner=owner, maximum=8192)
+        receipt = strict_json(raw)
+    except (OSError, ValueError):
+        return False
     if type(receipt) is not dict or receipt.get('kind') != DEVELOPMENT:
-        return
+        return False
     manifest = strict_json(protected(release / 'SOURCE_MANIFEST.json', owner=owner, maximum=50000))
     source = manifest.get('component_sources', {}).get('executor/live_ctl.py', deployment['source_commit'])
     command = [sys.executable, '-IB', str(Path(__file__).resolve()), str(release), source,
                writer['package_sha256'], writer['run_id'], package, sha256(raw)]
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    supervisor._development_prepare = (process, monotonic(), package)
+    supervisor._development_prepare = (process, package)
+    return True
 
 
 def prepare_from_publisher(release, source, writer, run_id, package, receipt_pin):
@@ -98,6 +101,9 @@ def prepare_from_publisher(release, source, writer, run_id, package, receipt_pin
         consumer.directory = original.directory
         consumer.db = original.db
         consumer.intake = original.intake
+        # The precheck has a deadline. Let the bounded SQLite/filesystem
+        # transaction finish without an asynchronous kill between its writes.
+        signal.alarm(0)
         record = consumer.prepare(package, now=controller.clock(), native_profile=profile, execution_mode='LIVE')
         if record['live_entry_admission']['receipt_sha256'] != receipt_pin:
             raise ContractError('native_development_prepare_unknown_inspect')
@@ -117,6 +123,7 @@ def main(args):
 
 
 if __name__ == '__main__':
+    signal.alarm(PREPARE_TIMEOUT_SECONDS)
     try:
         print(json.dumps(main(sys.argv[1:])))
     except (ValueError, OSError, TypeError, KeyError) as error:

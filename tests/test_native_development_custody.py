@@ -1,4 +1,5 @@
 """The existing net writer can delegate preparation without becoming a second writer."""
+from datetime import datetime, timezone
 import json
 import tempfile
 import unittest
@@ -55,15 +56,12 @@ class NativeDevelopmentCustodyTest(unittest.TestCase):
             self.schedule()
         start.assert_not_called()
 
-    def test_poll_terminates_stuck_preparer_and_preserves_pending_until_exit(self):
+    def test_poll_keeps_running_process_pending_and_backs_off_its_failure(self):
         process = Mock()
-        process.poll.side_effect = [None, None, -9]
-        self.supervisor._development_prepare = (process, 20, self.candidate)
-        with patch.object(custody, 'monotonic', side_effect=[30, 36, 37]):
+        process.poll.side_effect = [None, -14]
+        self.supervisor._development_prepare = (process, self.candidate)
+        with patch.object(custody, 'monotonic', side_effect=[30, 37]):
             custody.poll_development(self.supervisor)
-            process.kill.assert_not_called()
-            custody.poll_development(self.supervisor)
-            process.kill.assert_called_once()
             self.assertIsNotNone(self.supervisor._development_prepare)
             with self.assertLogs(custody.__name__, level='WARNING'):
                 custody.poll_development(self.supervisor)
@@ -75,6 +73,17 @@ class NativeDevelopmentCustodyTest(unittest.TestCase):
                 custody.poll_development(self.supervisor)
             self.schedule()
             start.assert_called_once()
+
+    def test_replenishment_leaves_account_loop_free_while_preparation_is_running(self):
+        from executor import native_test_rotation as rotation
+
+        process = Mock()
+        process.poll.return_value = None
+        self.supervisor._development_prepare = (process, self.candidate)
+        with patch.object(rotation, '_candidates') as candidates:
+            rotation._replenish_signed_net(self.supervisor, self.writer, self.root, datetime.now(timezone.utc))
+        process.poll.assert_not_called()
+        candidates.assert_not_called()
 
 
 if __name__ == '__main__':

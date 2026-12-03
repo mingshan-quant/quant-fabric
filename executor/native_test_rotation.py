@@ -776,11 +776,11 @@ def _replenish_signed_net(supervisor, record, base, now):
     from executor.account_native_client import read_fixed
     from executor.live_account_v1 import LiveAccountRoot
     from executor.live_ctl import Controller
-    from executor.native_development_custody import poll_development, schedule_development
+    from executor.native_development_custody import schedule_development
     from executor.live_selection_v1 import selection_lock
 
-    poll_development(supervisor)
-    if now.timestamp() < getattr(supervisor,'_rule_replenish_at',0):
+    if (getattr(supervisor, '_development_prepare', None) is not None
+            or now.timestamp() < getattr(supervisor, '_rule_replenish_at', 0)):
         return
     supervisor._rule_replenish_at = now.timestamp()+30
     consumer = supervisor.consumer
@@ -790,12 +790,16 @@ def _replenish_signed_net(supervisor, record, base, now):
     skip = account.previously_published_rules() | {record['package_sha256']}
     profile, previous, pin = _live_profiles(N.ROOT,Path(__file__).resolve().parent.parent)
     controller = Controller(root=N.ROOT)
+    deferred = []
     candidates = [prepared['package_sha256'] for prepared in _candidates(consumer,profile,now,{},
         execution_mode='LIVE',previous_profile=previous,profile_sha256=pin,
         predecessor=record['package_sha256'],skip=skip,
-        prepare_custodied=lambda package, selected:
-            schedule_development(supervisor, controller, record, package, selected))]
+        prepare_custodied=lambda package, selected: deferred.append((package, selected)))]
     if not candidates:
+        if deferred and read_fixed(base/'control/entry_gate.json',os.geteuid(),50_000).get('new_entries_allowed') is True:
+            for package, selected in deferred:
+                if schedule_development(supervisor, controller, record, package, selected):
+                    break
         return
     lock_fd = os.open(consumer.directory/'single_bot.lock',os.O_RDONLY|os.O_NOFOLLOW)
     with os.fdopen(lock_fd,'rb') as lock, controller.lock(blocking=False), selection_lock(N.ROOT):
