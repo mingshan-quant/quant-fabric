@@ -242,6 +242,15 @@ class CommissionProvider:
         self.thread.start();return 'READ_STARTED'
 
 
+def _distinct_fill_ids(fills):
+    if type(fills) is not list:
+        return False
+    ids = [fill.get('id') for fill in fills if type(fill) is dict]
+    return (len(ids) == len(fills)
+            and all(type(fill_id) is int and fill_id >= 0 for fill_id in ids)
+            and len(set(ids)) == len(ids))
+
+
 class LiveAccountRoot(NativeAccountRoot):
     def __init__(self,consumer,record,*,worker_uid=65532,clock=None,reader_factory=BinanceReads,
                  manage_only=False):
@@ -275,7 +284,7 @@ class LiveAccountRoot(NativeAccountRoot):
             row=c.execute('SELECT body FROM live_venue_orders_v1 WHERE pair=? AND order_id=?',(name,oid)).fetchone()
         if row:
             prior=json.loads(row[0])
-            if prior['complete']:return prior
+            if prior['complete'] and _distinct_fill_ids(prior.get('fills')):return prior
         symbol=name.split('/')[0]+'USDT';before=len(reader.sources)
         order=reader.read('/fapi/v1/order',{'symbol':symbol,'orderId':oid})
         if type(order)is not dict or str(order.get('orderId'))!=oid or order.get('symbol')!=symbol:
@@ -284,8 +293,11 @@ class LiveAccountRoot(NativeAccountRoot):
         if type(fills)is not list or len(fills)>1000:raise ReadError('live_venue_fills_schema')
         if any(str(f.get('orderId'))!=oid or f.get('symbol')!=symbol for f in fills):raise ReadError('live_venue_fill_binding')
         quantity=sum((number(f['qty'])for f in fills),Decimal(0));expected=number(order['executedQty'])
+        # Matching the total quantity cannot detect a repeated fill replacing
+        # another fill of the same size. Retain the receipt but keep costs pending.
         complete=(order['status']in('FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')
-                  and len(fills)<1000 and abs(quantity-expected)<=Decimal('.00000001'))
+                  and len(fills)<1000 and _distinct_fill_ids(fills)
+                  and abs(quantity-expected)<=Decimal('.00000001'))
         result={'order':order,'fills':fills,'complete':complete,'sources':reader.sources[before:]}
         with self.consumer.connect()as c:
             c.execute('INSERT OR REPLACE INTO live_venue_orders_v1 VALUES(?,?,?)',(name,oid,encoded(result)))
