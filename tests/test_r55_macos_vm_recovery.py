@@ -1257,6 +1257,9 @@ class Recovery(unittest.TestCase):
   c.update(research_only=False,native_paper={'policy_sha256':'a'*64},
            forward_prepare={'filename':'forward_prepare.json','bytes':10,'sha256':'b'*64})
   request={'filename':'live_retirement_request.json','bytes':700,'sha256':'c'*64}
+  mount='/qf/runtime/config'
+  c['mount_contract'][mount]=[c['config_dependency']['volume'],False]
+  c['mount_subpaths'][mount]=''
   with self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
    H.configuration_probe(dict(c,live_retirement_request=request))
   with patch.object(H,'IMAGE',H.FT11_IMAGE):
@@ -1272,6 +1275,14 @@ class Recovery(unittest.TestCase):
                    dict(request,bytes=True),dict(request,sha256='invalid')):
     with self.subTest(invalid=invalid),self.assertRaisesRegex(ValueError,'fixed_live_retirement_request'):
      H.configuration_probe(dict(c,live_retirement_request=invalid))
+   for volume,writable,subpath in (('qf-r55-other',False,''),
+                                    (c['config_dependency']['volume'],True,''),
+                                    (c['config_dependency']['volume'],False,'other')):
+    changed=dict(c,live_retirement_request=request,
+                 mount_contract={mount:[volume,writable]},mount_subpaths={mount:subpath})
+    with self.subTest(volume=volume,writable=writable,subpath=subpath),\
+         self.assertRaisesRegex(ValueError,'fixed_live_retirement_config_mount'):
+     H.configuration_probe(changed)
 
  def fixture(self,failures=0):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)

@@ -123,6 +123,9 @@ def configuration_probe(c):
    and retirement['filename']=='live_retirement_request.json' and type(retirement['bytes'])is int
    and 0<retirement['bytes']<=8192 and type(retirement['sha256'])is str
    and re.fullmatch(r'[a-f0-9]{64}',retirement['sha256']),'fixed_live_retirement_request')
+  mount='/qf/runtime/config'
+  need(c['mount_contract'].get(mount)==[dependency['volume'],False]
+   and c['mount_subpaths'].get(mount)=='','fixed_live_retirement_config_mount')
   expected[retirement['filename']]={k:retirement[k]for k in ('bytes','sha256')}
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
  if signed_ft11(c):
