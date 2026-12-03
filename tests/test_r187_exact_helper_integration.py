@@ -386,6 +386,84 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(dict(db.execute('SELECT digest,status FROM runs WHERE digest IN (?,?)',
                                              (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
 
+    def test_net_plan_is_reused_after_root_restart_without_rotating_or_claiming_existing_trade(self):
+        from executor.account_gate_v1 import digest, stamp
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+
+        profile = self.release / 'live-profile.json'
+        self.consumer.prepare(self.digest, native_profile=profile, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        now = datetime.now(timezone.utc)
+        owner = os.geteuid()
+        root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+        controls = root.base / 'control'
+        controls.mkdir()
+        state = root.base / 'state'
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', state)
+        run = self.oldrec['run_id']
+        original, other = self.oldrec['pairs']
+        snapshot = {
+            'trades': [dict(id=7, is_open=True, is_short=False, pair=original)],
+            'orders': [dict(ft_trade_id=7, ft_pair=original, order_id='12', ft_order_side='buy',
+                            ft_is_open=False, filled='0.004')],
+        }
+        snapshot['snapshot_sha256'] = sha256(C._json(snapshot))
+        observed_at = stamp(now)
+        venue = dict(modes_ok=True, quantities={original: '0.004'}, open_orders=[], observed_at=observed_at)
+        control = dict(run_id=run, package_sha256=self.old, observed_at=observed_at,
+                       valid_until=stamp(now+timedelta(seconds=15)), reconciliation='PASS',
+                       snapshot_sha256=snapshot['snapshot_sha256'],
+                       live_venue=dict(source_sha256='f' * 64, observed_at=observed_at,
+                                       reconciliation=dict(reconciled=True)))
+        revision = root.stage_rule_revision([self.digest], expected_previous=None)
+        projection = root.publish_rule_inputs(control, revision)
+        guard.control.write_bytes(canonical(projection))
+        loaded = dict(run_id=run, process_start_ticks=20)
+        member, = revision['rules']
+        decision = dict(schema_version=1, run_id=run, writer_package_sha256=self.old,
+                        revision=revision['revision'], revision_sha256=revision['revision_sha256'],
+                        boundary=observed_at, valid_until=control['valid_until'], market_sha256='1' * 64,
+                        rules=[dict(package_sha256=member['package_sha256'],
+                                    source_sha256=member['strategy_sha256'], params_sha256=member['params_sha256'],
+                                    config_sha256=member['config_fragment_sha256'],
+                                    signals={original: dict(entry='short', exit_long=True, exit_short=False),
+                                             other: dict(entry='long', exit_long=False, exit_short=True)})])
+        decision['decision_sha256'] = digest(decision)
+        (state / 'live_rule_decision.json').write_bytes(canonical(decision))
+        receipt = dict(state='SIGNALS_EVALUATED', decision_sha256=decision['decision_sha256'], boundary=observed_at)
+        heartbeat = dict(loaded, at=observed_at, live_rule_inputs=dict(
+            revision_sha256=revision['revision_sha256'], decision=receipt))
+        (state / 'guardian_heartbeat.json').write_bytes(canonical(heartbeat))
+        sizes = {self.digest: {original: '0.006', other: '0.003'}}
+        with (state / 'worker.lock').open('a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
+            with worker.tx() as db:
+                worker.account.live_rule_payloads(db)
+                db.execute('CREATE TABLE live_wire_v1 (client_id TEXT PRIMARY KEY, body TEXT, state TEXT)')
+            root.venue, root.venue_source_sha256 = venue, 'f' * 64
+            plan = root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes, target_trade_ids=set())
+            self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
+            self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
+            new_root = LiveAccountRoot(self.consumer, self.oldrec, worker_uid=owner, clock=lambda: now)
+            new_root.venue, new_root.venue_source_sha256 = venue, root.venue_source_sha256
+            self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                               target_trade_ids=set()), plan)
+            with worker.tx() as db:
+                db.execute('INSERT INTO live_wire_v1 VALUES (?,?,?)',
+                           ('qf-unreturned', json.dumps({'symbol': other}), 'UNKNOWN'))
+            uncertain = new_root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes,
+                                                          target_trade_ids=set())
+            self.assertEqual(uncertain['pairs'][other]['state'], 'UNKNOWN')
+            self.assertEqual(uncertain['targets_sha256'], plan['targets_sha256'])
+            self.assertNotEqual(uncertain['net_plan_sha256'], plan['net_plan_sha256'])
+        with self.consumer.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (1,))
+            self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?', (self.old,)).fetchone(), ('RUNNING',))
+
     def test_live_rule_revision_uses_original_book_and_signed_admission(self):
         from executor.account_native_client import WorkerPermit, h
         from executor.account_native_ordinary import OrdinaryAccount

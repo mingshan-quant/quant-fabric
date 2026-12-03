@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import stat
 import threading
+from contextlib import closing
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
@@ -265,6 +266,7 @@ class LiveAccountRoot(NativeAccountRoot):
             account_id=self.cfg['account_id'],policy=policy_for(self.cfg),clock=self.clock,
             commission_quote_check=self._commission_quote_check)
         self.reader_factory=reader_factory;self.venue_orders={};self.venue=None;self.no_order_proofs=[]
+        self.venue_source_sha256 = None
         self.manage_only = manage_only
         with consumer.connect()as c:
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
@@ -471,6 +473,94 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_published_file_changed')
         return dict(control, live_rule_revision_sha256=pin)
 
+    def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes, target_trade_ids):
+        """Record desired quantities and return a fresh reconciled net plan.
+
+        The caller supplies approved entry sizes and established target-owned
+        Trade IDs. This method produces account evidence before order pricing.
+        """
+        from executor.account_native_client import check_entry_control
+        from executor.account_native_root import connect_ro
+        from executor.freqtrade_consumer import _json
+        from executor.live_net_targets import apply_rule_decision, reconcile_rule_targets
+
+        now = self.clock()
+        check_entry_control(self.record, control, now=now)
+        source = control['live_venue']
+        if (self.venue is None or source['source_sha256'] != self.venue_source_sha256
+                or source['observed_at'] != self.venue['observed_at']
+                or not timedelta(0) <= now - utc(source['observed_at']) <= timedelta(seconds=20)
+                or control['reconciliation'] != 'PASS' or source['reconciliation']['reconciled'] is not True
+                or snapshot['snapshot_sha256'] != control['snapshot_sha256']
+                or snapshot['snapshot_sha256'] != sha256(_json({'trades': snapshot['trades'], 'orders': snapshot['orders']}))):
+            raise ContractError('live_net_original_account_basis_changed')
+        pin = self.published_rule_control(control).get('live_rule_revision_sha256')
+        if pin is None:
+            raise ContractError('live_net_rule_revision_unavailable')
+        state = self.base / 'state'
+        heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
+        inputs = heartbeat.get('live_rule_inputs') or {}
+        status = inputs.get('decision') or {}
+        if (loaded['run_id'] != self.record['run_id'] or heartbeat['run_id'] != loaded['run_id']
+                or heartbeat['process_start_ticks'] != loaded['process_start_ticks']
+                or not timedelta(0) <= now - utc(heartbeat['at']) <= timedelta(seconds=20)
+                or inputs.get('revision_sha256') != pin or status.get('state') != 'SIGNALS_EVALUATED'):
+            raise ContractError('live_net_worker_decision_unavailable')
+        decision = read_fixed(state / 'live_rule_decision.json', self.uid, LIVE_SOURCE_BYTES)
+        if decision['decision_sha256'] != status['decision_sha256'] or decision['boundary'] != status['boundary']:
+            raise ContractError('live_net_worker_decision_changed')
+
+        with closing(connect_ro(state / 'entry_attempts.sqlite3', self.uid)) as worker:
+            worker.execute('BEGIN')
+            cursor = worker.execute('SELECT revision_sha256 FROM live_rule_cursor WHERE run_id=?',
+                                    (self.record['run_id'],)).fetchone()
+            if cursor != (pin,):
+                raise ContractError('live_net_worker_cursor_changed')
+            # Include original submit/lookup states that may be absent from the
+            # open-order index, including a response awaiting native attachment.
+            unknown = {row[0] for row in worker.execute('''SELECT json_extract(body,'$.symbol')
+                FROM live_wire_v1 WHERE state IN ('PREPARED','SUBMITTING','UNKNOWN','RETURNED')
+                UNION SELECT json_extract(body,'$.pair') FROM account_native_requests
+                WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')''')}
+        if not unknown <= set(self.record['pairs']):
+            raise ContractError('live_net_unresolved_order_pair_unknown')
+        run = self.record['run_id']
+        with self.gate.tx() as connection:
+            now = self.clock()
+            check_entry_control(self.record, control, now=now)
+            current = connection.execute('''SELECT p.revision_sha256,r.body
+                FROM live_rule_publications p JOIN live_rule_revisions r
+                ON r.scope=p.scope AND r.revision=p.revision AND r.revision_sha256=p.revision_sha256
+                WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',
+                                         (self.gate.scope, run)).fetchone()
+            if current is None or current[0] != pin:
+                raise ContractError('live_net_rule_revision_changed')
+            if connection.execute('SELECT status FROM runs WHERE run_id=?', (run,)).fetchone() != ('RUNNING',):
+                raise ContractError('live_net_original_writer_changed')
+            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_targets (
+                scope TEXT NOT NULL, run_id TEXT NOT NULL, boundary TEXT NOT NULL, revision INTEGER NOT NULL,
+                targets_sha256 TEXT NOT NULL, body TEXT NOT NULL,
+                PRIMARY KEY (scope,run_id,boundary,revision))''')
+            prior = connection.execute('''SELECT targets_sha256,body FROM live_rule_net_targets
+                WHERE scope=? AND run_id=? ORDER BY revision DESC,boundary DESC LIMIT 1''',
+                                       (self.gate.scope, run)).fetchone()
+            previous = json.loads(prior[1]) if prior else None
+            if prior is not None and (prior[0] != previous['targets_sha256'] or prior[1] != encoded(previous)):
+                raise ContractError('live_net_previous_target_changed')
+            targets = apply_rule_decision(json.loads(current[1]), decision, sizes, previous, now=now)
+            rows = reconcile_rule_targets(targets, snapshot, self.venue,
+                                          target_trade_ids=target_trade_ids, unknown_pairs=unknown)
+            if targets is not previous:
+                connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
+                                   (self.gate.scope, run, targets['boundary'], targets['revision'],
+                                    targets['targets_sha256'], encoded(targets)))
+        basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
+                 'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
+                 'boundary': decision['boundary'], 'valid_until': decision['valid_until'],
+                 'native_snapshot_sha256': snapshot['snapshot_sha256'], 'venue_source_sha256': source['source_sha256'],
+                 'pairs': rows}
+        return dict(basis, net_plan_sha256=digest(basis))
+
     def enabled(self):
         if self.manage_only:
             return False
@@ -602,6 +692,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 'no_order_queries':queries,
                 'no_order_proofs':self.no_order_proofs}
         source_sha=digest(source)
+        self.venue_source_sha256 = source_sha
         source_dir=Path(self.consumer.directory)/'live_sources';source_dir.mkdir(mode=0o700,exist_ok=True)
         source_path=source_dir/(source_sha+'.json')
         prior=self.gate.snapshot()['account']
