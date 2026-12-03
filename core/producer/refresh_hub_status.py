@@ -5,6 +5,7 @@ import json
 import os
 import re
 import ssl
+import stat
 import time
 import urllib.error
 import urllib.request
@@ -1382,6 +1383,46 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
     return report
 
 
+def native_prepare_nominated_development(root, *, signer):
+    """Consume Root's S24 decisions through the existing signer and outbox."""
+    from executor.account_native_client import read_fixed
+    from pack_new import publish_development_sample
+
+    if signer is None:
+        return {'state': 'WAIT_DEVELOPMENT_SIGNER'}
+    root = Path(root)
+    try:
+        nominations = read_fixed(root / 'development_nominations.json', 0, MAX_RESPONSE)
+        directory = root.lstat()
+        if directory.st_uid != 0 or not stat.S_ISDIR(directory.st_mode) or directory.st_mode & 0o022:
+            raise ValueError('development_nomination_directory')
+        if (type(nominations) is not dict or set(nominations) != {'schema', 'registrations'}
+                or nominations['schema'] != 'qf.native.development-nominations.v1'
+                or type(nominations['registrations']) is not dict):
+            raise ValueError('development_nomination_shape')
+    except FileNotFoundError:
+        return {'state': 'NO_DEVELOPMENT_NOMINATIONS'}
+    except (OSError, ValueError):
+        return {'state': 'DEVELOPMENT_NOMINATIONS_INSPECT'}
+
+    results = {}
+    for request, registration in nominations['registrations'].items():
+        if (not re.fullmatch('[0-9a-f]{64}', request)
+                or type(registration) is not str or not re.fullmatch('[0-9a-f]{64}', registration)):
+            results[request[:64]] = 'DEVELOPMENT_NOMINATION_IDENTITY'
+            continue
+        try:
+            result = publish_development_sample(root, request, signer=signer,
+                                                nominated_registration=registration)
+            results[request] = result['state']
+        except S.LockBusy:
+            results[request] = 'WAIT_PACKAGE_LOCK'
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            reason = str(error)
+            results[request] = reason if re.fullmatch(r'development_[a-z_]{1,96}', reason) else type(error).__name__
+    return {'state': 'DEVELOPMENT_NOMINATIONS_READ', 'results': results}
+
+
 def native_cycle(root, *, signer, opener_factory):
     """Receipt GET -> all durable feedback/ACK -> bounded original outbox.
 
@@ -1424,6 +1465,11 @@ def native_cycle(root, *, signer, opener_factory):
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
         forward_prepare=native_prepare_forward_paper(root,signer=None if S.control(root)['pause_upload']else signer,
             opener_factory=opener_factory)
+        nominations = (
+            native_prepare_nominated_development(root, signer=signer)
+            if packages['complete'] and not S.control(root)['pause_upload']
+            else {'state': 'DEVELOPMENT_NOMINATIONS_HELD'}
+        )
         package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
@@ -1443,7 +1489,7 @@ def native_cycle(root, *, signer, opener_factory):
             summary = {'state': 'DAILY_SUMMARY_RECEIPT_UNKNOWN', 'reason': type(exc).__name__}
         return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
             'package_receipts':packages,'package':package,'package_upload':package_upload,
-            'forward_prepare':forward_prepare,'daily_summary':summary}
+            'forward_prepare':forward_prepare,'development_nominations':nominations,'daily_summary':summary}
     except S.LockBusy as exc:
         # Only acquisition failed. Keep network uncertainty and exact saved
         # requests intact; the existing SideWork tick starts with receipt GET.

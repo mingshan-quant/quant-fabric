@@ -1,6 +1,7 @@
 """Resident packaging and original receipt recovery with an isolated TEST key."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -79,6 +80,50 @@ class DevelopmentSample(unittest.TestCase):
         self.assertTrue(manifest['test'])
         self.assertEqual(row['manifest_sha256'], supply.digest(package.C.canonical_bytes(
             {key:value for key,value in manifest.items() if key != 'signature'})))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned nomination fixture')
+    def test_root_nominations_keep_fixed_config_and_sign_each_request_once(self):
+        first = self.request()
+        second = self.request(gross='5.00', net='3.10')
+        expired = self.request(cutoff=-1)
+        zero_net = self.request(gross='1.90', net='0.00')
+        wrong_registration = self.request(gross='6.00', net='4.10')
+        fixed = self.root / 'config/forward_prepare.json'
+        supply.atomic(fixed, dict(development_sample_sha256=first, paper_engine='2026.11',
+                                  generated_return_selection=None))
+        original_config = fixed.read_bytes()
+        baseline = transport.native_prepare_forward_paper(self.root, signer=self.signer)
+        self.assertEqual(baseline['development_sample']['state'], 'DEVELOPMENT_PACKAGE_QUEUED')
+        self.assertEqual(len(transport._native_package_rows(self.root)), 1)
+        registrations = {}
+        for request in (first, second, expired, zero_net):
+            request_path = self.originals / (request + '.json')
+            registrations[request] = supply.load(request_path)['registration_sha256']
+        registrations[wrong_registration] = 'f' * 64
+        registrations['not-a-pin'] = 'f' * 64
+        path = self.root / 'development_nominations.json'
+        supply.atomic(path, dict(schema='qf.native.development-nominations.v1', registrations=registrations))
+        path.chmod(0o644)
+        self.assertEqual(transport.native_prepare_nominated_development(self.root, signer=None)['state'],
+                         'WAIT_DEVELOPMENT_SIGNER')
+        path.chmod(0o666)
+        self.assertEqual(transport.native_prepare_nominated_development(self.root, signer=self.signer)['state'],
+                         'DEVELOPMENT_NOMINATIONS_INSPECT')
+        self.assertEqual(len(transport._native_package_rows(self.root)), 1)
+        path.chmod(0o644)
+        result = transport.native_prepare_nominated_development(self.root, signer=self.signer)
+        self.assertEqual(result['results'], {
+            first: 'DEVELOPMENT_PACKAGE_QUEUED', second: 'DEVELOPMENT_PACKAGE_QUEUED',
+            expired: 'DEVELOPMENT_REQUEST_EXPIRED', zero_net: 'development_package_cost_net',
+            wrong_registration: 'development_nomination_registration_changed',
+            'not-a-pin': 'DEVELOPMENT_NOMINATION_IDENTITY',
+        })
+        rows = transport._native_package_rows(self.root)
+        self.assertEqual(len(rows), 2)
+        before = {archive: archive.read_bytes() for _, _, archive, _ in rows}
+        self.assertEqual(transport.native_prepare_nominated_development(self.root, signer=self.signer), result)
+        self.assertEqual({archive: archive.read_bytes() for _, _, archive, _ in rows}, before)
+        self.assertEqual(fixed.read_bytes(), original_config)
 
     def test_parallel_development_waits_for_its_own_paper_while_registered_path_continues(self):
         from producer.native_paper_host import selection_view
