@@ -1216,6 +1216,8 @@ class NativeSupervisor:
     def observe_once(self, record, *, quote_source=public_quotes, collector=collect_native,
                      controller=risk_control):
         """No unbounded JSON read; a fresh file alone cannot sign RUNNING."""
+        from executor.account_native_client import net_activation_enabled
+
         self._warm_health_pending=None
         record = self.consumer._authoritative(record)
         base = self.consumer.directory/record["package_sha256"]
@@ -1294,6 +1296,20 @@ class NativeSupervisor:
                     kwargs = {'manage_only': True} if (self.maintenance is not None
                               and self.maintenance_schema != LIVE_RETIREMENT_RUNTIME_SCHEMA) else {}
                     account_adapter=LiveAccountRoot(self.consumer,record,worker_uid=self.limits.uid,**kwargs)
+                    net_activated = (self.maintenance is None and net_activation_enabled(gate,os.geteuid(),record))
+                    if net_activated:
+                        value['live_rule_execution'] = 'SIGNED_NET_TARGET_V1'
+                        value['live_candidate_entry_eligible'] = False
+                        if (loaded.get('live_target_native_permit_v1') is True
+                                and loaded.get('live_rule_native_validation_v1') is True):
+                            try:
+                                value = account_adapter.published_rule_control(value)
+                                if value.get('live_rule_entry_until'):
+                                    value['live_candidate_entry_eligible'] = True
+                                    value['valid_until'] = (utc(value['observed_at'])+
+                                        timedelta(seconds=15)).isoformat().replace('+00:00','Z')
+                            except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
+                                value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
                 elif account_adapter is None:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
@@ -1311,17 +1327,13 @@ class NativeSupervisor:
                     and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
-            value.pop('live_rule_revision_sha256', None)
-            value.pop('live_rule_exit_only_packages', None)
-            value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)
-            from executor.account_native_client import net_activation_enabled
-            if (record['mode']=='LIVE' and
-                    (net_activation_enabled(gate,os.geteuid(),record)
-                     or (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1')):
+            net_enabled = record['mode']=='LIVE' and net_activation_enabled(gate,os.geteuid(),record)
+            if record['mode']=='LIVE' and (net_enabled or (prior or {}).get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'):
                 value['live_rule_execution'] = 'SIGNED_NET_TARGET_V1'
-                if loaded.get('live_target_native_permit_v1') is not True:
+                if (loaded.get('live_target_native_permit_v1') is not True
+                        or (net_enabled and not value.get('live_rule_entry_until'))):
                     value['new_entries_allowed'] = False
             if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
                     and (self.maintenance is None or self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA)):
@@ -1342,12 +1354,17 @@ class NativeSupervisor:
                   and not any(value.get(key) for key in ('live_retirement', 'live_retirement_hold',
                                                          'live_retirement_error'))):
                 try:
+                    accounted_revision = value.get('live_rule_revision_sha256')
                     value = account_adapter.published_rule_control(value)
+                    if accounted_revision is not None and accounted_revision != value.get('live_rule_revision_sha256'):
+                        value['new_entries_allowed'] = False
                     if (value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
                             and loaded.get('live_target_native_permit_v1') is True):
                         value = account_adapter.project_rule_net_order(snapshot, value, prior)
                 except Exception:
                     value['live_rule_publication_error'] = 'live_rule_publication_unavailable'
+                    if value.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+                        value['new_entries_allowed'] = False
         except Exception as exc:
             if stage == "original_account_scope" and record["mode"] == "LIVE":
                 account_read_error = exc
@@ -1363,6 +1380,7 @@ class NativeSupervisor:
             value.pop('live_maintenance_reserved_at', None)
             value.pop('live_rule_revision_sha256', None)
             value.pop('live_rule_exit_only_packages', None)
+            value.pop('live_rule_entry_until', None)
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
             value.pop('live_target_entry', None)

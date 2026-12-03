@@ -104,6 +104,7 @@ class Wire(unittest.TestCase):
     def test_target_revision_is_rechecked_before_create_but_not_used_to_repost(self):
         pin = 'c' * 64
         binding = dict(BIND, package_sha256='d' * 64,
+                       expires_at=(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat(),
                        account_gate_scope=dict(BIND['account_gate_scope'], source_commit='a' * 40))
         self.j.binding = binding
         self.j.control_path = self.root / 'entry_gate.json'
@@ -934,12 +935,15 @@ class OfficialOrmRecovery(unittest.TestCase):
                     target_quantity='0.01', in_flight_quantity='0', signal_at=stamp(now),
                     valid_until=stamp(now + timedelta(seconds=15)))
         self.j.binding = dict(self.j.binding, package_sha256='c' * 64,
+                              expires_at=stamp(now-timedelta(seconds=1)),
                               account_gate_scope=dict(self.j.binding['account_gate_scope'], source_commit='b' * 40))
         self.j.control_path = self.root / 'entry_gate.json'
         control = dict(run_id=run, package_sha256=self.j.binding['package_sha256'],
                        observed_at=note['signal_at'], valid_until=note['valid_until'],
                        reconciliation='PASS', new_entries_allowed=True, live_rule_revision_sha256=pin,
-                       live_rule_execution='SIGNED_NET_TARGET_V1')
+                       live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_entry_until=note['valid_until'])
+        atomic(self.root / 'live_rule_net_activation.json', dict(schema_version=1,run_id=run,
+               package_sha256=self.j.binding['package_sha256'],source_commit='b' * 40))
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=run, source_commit='b' * 40))
         atomic(self.j.control_path, dict(control, live_target_order=note))
         with self.j.tx() as db:

@@ -77,6 +77,20 @@ def net_activation_enabled(control_path, owner, binding):
     return True
 
 
+def net_entry_deadline(binding, control, control_path, owner):
+    """Return the lifetime of the protected signed-net publication."""
+    from executor.execution_environment import entry_deadline
+
+    if not net_activation_enabled(control_path, owner, binding):
+        return entry_deadline(binding)
+    pin = control.get('live_rule_revision_sha256')
+    need(binding['mode'] == 'LIVE' and control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+         and type(pin) is str and re.fullmatch(r'[0-9a-f]{64}',pin)
+         and type(control.get('live_rule_entry_until')) is str,
+         'account_live_net_entry_authority_unavailable')
+    return utc(control['live_rule_entry_until'])
+
+
 def check_entry_control(binding,control,*,now):
     need(type(control) is dict and control.get('run_id')==binding['run_id']
          and control.get('package_sha256')==binding['package_sha256']
@@ -293,7 +307,7 @@ class WorkerPermit:
 
     def _check_live_target_control(self,body,target,control,*,now):
         """Check the original offer, separate from the permission to consume it."""
-        from executor.execution_environment import entry_deadline, order_id_valid
+        from executor.execution_environment import order_id_valid
 
         try:
             need(self.environment == 'LIVE' and is_dynamic(self.cfg)
@@ -316,7 +330,8 @@ class WorkerPermit:
                  and body['signal_at'] == target['signal_at'],
                  'account_live_target_offer_changed')
             signal = utc(body['signal_at'])
-            need(signal <= now < min(utc(target['valid_until']), entry_deadline(self.binding),
+            need(signal <= now < min(utc(target['valid_until']),
+                                     net_entry_deadline(self.binding,control,self.guard.control,self.owner),
                                      signal+timedelta(seconds=self.cfg['signal_ttl_seconds'])),
                  'account_live_target_offer_expired')
 

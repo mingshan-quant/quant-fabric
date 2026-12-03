@@ -921,6 +921,39 @@ class Receipts(Fixture):
                     self.assertEqual(current['live_rule_publication_error'], 'live_rule_publication_unavailable')
                     self.assertEqual(current['reconciliation'], 'PASS')
 
+            from datetime import timedelta
+            from executor.daily_probe_ctl import stamp, utc
+
+            now = datetime.now(timezone.utc)
+            deadline = stamp(now+timedelta(minutes=1))
+            self.record['expires_at'] = stamp(now-timedelta(seconds=1))
+            loaded = self.base/'state/loaded_runtime.json'
+            loaded.write_bytes(n._json(dict(json.loads(loaded.read_bytes()),
+                live_rule_native_validation_v1=True,live_target_native_permit_v1=True)))
+            activation = dict(schema_version=1,run_id=self.record['run_id'],
+                              package_sha256=self.record['package_sha256'],source_commit='b'*40)
+            gate.with_name('live_rule_net_activation.json').write_bytes(n._json(activation))
+            adapter.return_value.project_rule_net_order.side_effect = lambda _,control,__:control
+            adapter.return_value.stage_rule_net_pricing.return_value = None
+            observed = []
+            def observe_scope(_,control,*args,**kwargs):
+                observed.append(dict(control))
+                control.update(reconciliation='PASS',new_entries_allowed=control['live_candidate_entry_eligible'])
+                return dict(day_halt=False,drawdown_halt=False)
+            adapter.return_value.update.side_effect = observe_scope
+            arguments['controller'] = lambda *_:dict(run_id=self.record['run_id'],
+                package_sha256=self.record['package_sha256'],observed_at=stamp(now),
+                valid_until=stamp(now+timedelta(seconds=4)),live_candidate_entry_eligible=False)
+            for active in (True,False):
+                publication = {'live_rule_entry_until':deadline} if active else {}
+                adapter.return_value.published_rule_control.side_effect = lambda control:dict(
+                    control,live_rule_revision_sha256='1'*64,**publication)
+                current = self.supervisor.observe_once(self.record,**arguments)['control']
+                self.assertEqual(observed[-1]['live_candidate_entry_eligible'],active)
+                self.assertEqual(current['new_entries_allowed'],active)
+                expected = 15 if active else 4
+                self.assertEqual(utc(current['valid_until']),now+timedelta(seconds=expected))
+
     def test_live_account_failure_reports_only_the_fixed_read_source_after_closing(self):
         import io
         from urllib.error import HTTPError

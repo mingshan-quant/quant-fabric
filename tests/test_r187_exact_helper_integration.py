@@ -634,8 +634,32 @@ class ExactHelperIntegration(unittest.TestCase):
                 self.assertEqual(root.gate._reserve_intent_in(connection,ordinary_intent)['state'],'RESERVED')
                 self.assertTrue(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
                 self.assertFalse(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                frozen_intent = root.gate._row(connection,ordinary_intent['intent_id'])['body']
                 connection.execute('ROLLBACK TO first_open')
                 connection.execute('RELEASE first_open')
+                connection.execute('SAVEPOINT after_initial_expiry')
+                expired = dict(self.oldrec,expires_at=stamp(now-timedelta(seconds=1)))
+                connection.execute('UPDATE runs SET record=? WHERE digest=?',(C._json(expired),self.old))
+                self.assertEqual(root.gate._entry_reason(connection,frozen_intent,
+                    Decimal(order_plan['notional']),Decimal(order['leverage'])),'LIVE_TARGET_OPEN_UNVERIFIED')
+                marker = controls/'live_rule_net_activation.json'
+                marker.write_bytes(C._json(dict(schema_version=1,run_id=run,
+                    package_sha256=self.old,source_commit=root.cfg['source_commit'])))
+                signed_issued = root.published_rule_control(issued)
+                self.assertEqual(signed_issued['live_rule_entry_until'],member['expires_at'])
+                guard.control.write_bytes(C._json(signed_issued))
+                root._current_entry_control = signed_issued
+                plain = {key:value for key,value in frozen_intent.items() if key != 'position_plan'}
+                self.assertEqual(root.gate._entry_reason(connection,plain,
+                    Decimal(order_plan['notional']),Decimal(order['leverage'])),'RUN_BINDING_OR_EXPIRY_CHANGED')
+                self.assertEqual(root.gate._reserve_intent_in(connection,ordinary_intent)['state'],'RESERVED')
+                self.assertTrue(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                self.assertFalse(root.gate._begin_submit_in(connection,ordinary_intent['intent_id'])['submit_once'])
+                connection.execute('ROLLBACK TO after_initial_expiry')
+                connection.execute('RELEASE after_initial_expiry')
+                marker.unlink()
+                root._current_entry_control = issued
+                guard.control.write_bytes(C._json(issued))
                 observation = {'source_sha256': root.venue_source_sha256}
                 check = root._target_order_check
                 proof = check(connection, self.oldrec, intent, observation, now)

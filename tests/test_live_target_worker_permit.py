@@ -180,6 +180,35 @@ class LiveTargetWorkerPermit(unittest.TestCase):
             self.worker.before_create(CLIENT, self.native(offer), target_trade=self.trade(offer))
         self.assertEqual(self.row()['phase'], 'ARMED')
 
+    def test_fixed_writer_uses_current_signed_revision_after_its_initial_package_expires(self):
+        from executor.freqtrade_bootstrap import EntryGuard
+
+        offer = self.offer('OPEN', 'limit')
+        self.binding['expires_at'] = stamp(NOW-timedelta(seconds=1))
+        self.worker = self.reopen()
+        guard = EntryGuard(self.binding,self.control,self.guard.state)
+        guard.control_owner = self.worker.owner
+        deadline = stamp(NOW+timedelta(seconds=8))
+        risk = dict(equity='100',day_start_equity='100',peak_equity='100')
+        self.publish(offer, live_rule_entry_until=deadline, **risk)
+        self.assertFalse(guard.allow(now=self.now,target=offer)[0])
+        with self.assertRaisesRegex(Blocked, 'live_target_offer_expired'):
+            self.request(offer)
+        marker = self.control.with_name('live_rule_net_activation.json')
+        atomic(marker,dict(schema_version=1,run_id=self.binding['run_id'],
+              package_sha256=self.binding['package_sha256'],source_commit=self.scope['source_commit']))
+        self.assertFalse(guard.allow(now=self.now)[0])
+        self.assertTrue(guard.allow(now=self.now,target=offer)[0])
+        self.assertFalse(self.request(offer))
+        self.grant()
+        self.assertTrue(self.request(offer))
+        self.now += timedelta(seconds=8)
+        self.publish(offer, live_rule_entry_until=deadline, **risk)
+        self.assertFalse(guard.allow(now=self.now,target=offer)[0])
+        with self.assertRaisesRegex(Blocked, 'live_target_offer_expired'):
+            self.worker.before_create(CLIENT,self.native(offer))
+        self.assertEqual(self.row()['phase'],'ARMED')
+
     def test_add_refuses_native_field_or_original_trade_changes(self):
         offer = self.offer()
         self.arm(offer)

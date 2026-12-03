@@ -208,7 +208,7 @@ class EntryGuard:
         finally:
             c.close()
 
-    def allow(self, *, now=None):
+    def allow(self, *, now=None, target=None):
         if self.maintenance is not None:
             return False, "native_live_maintenance_entries_closed"
         from executor.position_policy import is_dynamic, LEGACY_POLICY
@@ -226,6 +226,13 @@ class EntryGuard:
                 from executor.execution_environment import entry_deadline
 
                 expiry = entry_deadline(self.binding)
+            if target is not None:
+                from executor.account_native_client import net_entry_deadline
+
+                if c.get('live_target_order') != target or c.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1':
+                    return False, 'entry_control_closed'
+                expiry = min(net_entry_deadline(self.binding,c,self.control,self.control_owner),
+                             parsed(target['valid_until']))
             if source is not None:
                 if (self.binding.get('mode')!='DRYRUN' or source.get('entry_authority_version')!=1
                         or source.get('writer_run_id')!=self.binding['run_id']
@@ -368,12 +375,13 @@ class EntryGuard:
                         or any(switch.get(k)!=self.binding[k]for k in('run_id','package_sha256'))):
                     return False,'owner_live_switch_OFF'
             except(OSError,ValueError,KeyError):return False,'owner_live_switch_unknown'
+        context = self.context.get() or {}
+        target = context.get('live_target_order')
         if kwargs.get("initial_order") is False:
             from executor.account_native_ordinary import target_add_trade
-            context = self.context.get() or {}
-            if self.binding.get('mode') != 'LIVE' or not target_add_trade(self, context.get('live_target_order')):
+            if self.binding.get('mode') != 'LIVE' or not target_add_trade(self, target):
                 return False, "position_addition_not_enabled"
-        allowed, reason = self.allow(now=now)
+        allowed, reason = self.allow(now=now, target=target) if target is not None else self.allow(now=now)
         if not allowed:
             return False, reason
         try:

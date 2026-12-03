@@ -828,11 +828,22 @@ class NativeAccountRoot:
         if 'commission_quote' in body:
             permit['commission_quote']=body['commission_quote']
         protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
+        target = (body.get('position_plan') or {}).get('live_target_order') if self.record['mode'] == 'LIVE' else None
+        net_deadline = None
         if local['phase']=='REQUESTED' and native is None:
-            if self.record['mode']=='LIVE' and not (body.get('position_plan') or {}).get('live_target_order'):
-                from executor.account_native_client import net_activation_enabled
+            if self.record['mode']=='LIVE':
+                from executor.account_native_client import net_activation_enabled, net_entry_deadline
 
-                if net_activation_enabled(self.base/'control/entry_gate.json',self.owner,self.record):
+                control_path = self.base/'control/entry_gate.json'
+                if target is not None:
+                    try:
+                        net_deadline = min(utc(target['valid_until']),net_entry_deadline(
+                            self.record,current_control,control_path,self.owner))
+                    except (OSError, ValueError, KeyError, TypeError):
+                        permit['reason'] = 'SIGNED_NET_AUTHORITY_UNAVAILABLE'
+                        atomic(self.base/'control/account_permit.json',permit,mode=0o444)
+                        return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
+                elif net_activation_enabled(control_path,self.owner,self.record):
                     permit.update(state='REJECTED',reason='ORIGINAL_ENTRY_REPLACED_BY_SIGNED_NET')
                     atomic(self.base/'control/account_permit.json',permit,mode=0o444)
                     return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
@@ -849,7 +860,8 @@ class NativeAccountRoot:
                     return {**state,'last_intent_id':body['intent_id'],'permit_state':permit['state']}
                 permit['paper_portfolio_control']=plan_control
             if (current_control['new_entries_allowed'] and
-                    (not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
+                    (now < net_deadline if net_deadline is not None else
+                     not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
                     (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])
                      or (body.get('entry_source') is not None and
                          body['entry_source']==current_control.get('entry_authority')==state.get('entry_source')))):
@@ -873,7 +885,9 @@ class NativeAccountRoot:
             effective_expiry=(utc(source['expires_at']) if source.get('entry_authority_version')==1
                               else min(utc(self.record['expires_at']),utc(source.get('expires_at',self.record['expires_at']))))
             permit['valid_until']=stamp(min(utc(permit['valid_until']),effective_expiry))
-        if permit['state'] == 'AUTHORIZED' and protected_live:
+        if permit['state'] == 'AUTHORIZED' and net_deadline is not None:
+            permit['valid_until'] = stamp(min(utc(permit['valid_until']),net_deadline))
+        elif permit['state'] == 'AUTHORIZED' and protected_live:
             from executor.execution_environment import entry_deadline
 
             permit['valid_until'] = stamp(min(utc(permit['valid_until']), entry_deadline(self.record)))

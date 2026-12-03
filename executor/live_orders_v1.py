@@ -79,15 +79,21 @@ class WireJournal:
                 and plan.get('side') == ('sell' if identity['is_short'] else 'buy')
                 and plan.get('reduce_only') is False)
 
-    def _owner_entry_allowed(self, owner):
+    def _owner_entry_allowed(self, owner, *, control=None, now=None):
         from executor.account_native_client import read_fixed
         from executor.execution_environment import entry_deadline
 
         if self.entries_disabled:
             return False
-        if (self.binding.get('live_entry_admission') is not None
-                and datetime.now(timezone.utc) >= entry_deadline(self.binding)):
-            return False
+        if control is None:
+            if (self.binding.get('live_entry_admission') is not None
+                    and datetime.now(timezone.utc) >= entry_deadline(self.binding)):
+                return False
+        else:
+            from executor.account_native_client import net_entry_deadline
+
+            if now >= net_entry_deadline(self.binding,control,self.control_path,owner):
+                return False
         value = read_fixed(self.control_path.with_name('owner_live_switch.json'), owner)
         return (value.get('enabled') is True and value.get('run_id') == self.binding['run_id']
                 and value.get('source_commit') == self.binding['account_gate_scope']['source_commit'])
@@ -126,12 +132,13 @@ class WireJournal:
                     AND json_extract(body,'$.symbol')=? LIMIT 1''', (client, body['symbol'])).fetchone()
             if unresolved or cursor != (plan['revision_sha256'],):
                 return False
-            # Both reads follow the SQLite wait. Root's latest decision is the
-            # final authority even if it changed while reading the Owner switch.
+            # Protected reads follow the SQLite wait.
             owner = self.control_path.parent.stat().st_uid
-            if seed['kind'] == 'ENTRY' and not self._owner_entry_allowed(owner):
-                return False
             control = read_fixed(self.control_path, owner, 50_000)
+            if seed['kind'] == 'ENTRY' and (not self._owner_entry_allowed(
+                    owner,control=control,now=datetime.now(timezone.utc))
+                    or read_fixed(self.control_path, owner, 50_000) != control):
+                return False
             now = datetime.now(timezone.utc)
             check_entry_control(self.binding, control, now=now)
             if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'

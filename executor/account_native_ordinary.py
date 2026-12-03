@@ -687,11 +687,11 @@ class OrdinaryAccount:
         if direction not in ('long','short') or (direction=='short'
                 and self.binding['mode']!='LIVE' and not is_dynamic(self.binding)):
             return False,'ordinary_direction_not_authorized',None
-        allowed,reason=self.guard.allow()
+        target=position_plan.get('live_target_order') if isinstance(position_plan,dict) else None
+        allowed,reason=self.guard.allow(target=target) if target is not None else self.guard.allow()
         if not allowed:return False,reason,None
         try:entry_source=self._incident_request_filter(pair,signal_at)
         except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
-        target=position_plan.get('live_target_order') if isinstance(position_plan,dict) else None
         if target is not None:
             client=target['client_order_id']
             key=h(['LIVE_NET_TARGET',self.binding['run_id'],client,signal_at,pair,direction])

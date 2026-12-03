@@ -356,6 +356,10 @@ class AccountGate:
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        plan=body.get('position_plan')
+        target=plan.get('live_target_order') if isinstance(plan,dict) else None
+        protected_net = (self.mode == 'LIVE' and isinstance(target,dict)
+                         and target.get('action') in ('OPEN','ADD') and self.live_target_order_check is not None)
         choice=state.get('entry_source')
         use_choice=choice and choice['writer_run_id']==body['run_id']
         if 'entry_source' in body or use_choice:
@@ -367,7 +371,7 @@ class AccountGate:
             if utc(r['expires_at'])<=now:
                 if choice.get('entry_authority_version')!=1:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
                 if not obs or number(obs['position_margin'])<=0:return 'HELD_TEST_POSITION_NOT_OBSERVED'
-        elif utc(r['expires_at'])<=now:
+        elif utc(r['expires_at'])<=now and not protected_net:
             return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if r.get('execution_commission_read') is not None or 'commission_quote' in body:
             if self.commission_quote_check is None:return 'COMMISSION_QUOTE_READER_NOT_INSTALLED'
@@ -410,8 +414,6 @@ class AccountGate:
         if sum(status!='ORDER_KNOWN' for _,status,_,_ in held)>=self.policy['max_pending_intents']:
             return 'EXECUTION_SLOT_FULL'
         same_pair=[row for row in held if row[0]['pair']==body['pair']]
-        plan=body.get('position_plan')
-        target=plan.get('live_target_order') if isinstance(plan,dict) else None
         if self.mode=='LIVE' and isinstance(target,dict) and target.get('action')=='ADD':
             reason=self._live_target_add_reason(c,r,body,obs,same_pair,target,notional,leverage,now)
             if reason:return reason

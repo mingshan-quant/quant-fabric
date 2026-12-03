@@ -540,8 +540,15 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_published_file_changed')
         projected = dict(control, live_rule_revision_sha256=pin)
         projected.pop('live_rule_exit_only_packages', None)
+        projected.pop('live_rule_entry_until', None)
+        now = self.clock()
+        if control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+            active_deadlines = [utc(rule['expires_at']) for rule in body['rules']
+                                if rule.get('exit_only_carry') is not True
+                                and utc(rule['source_at']) <= now < utc(rule['expires_at'])]
+            if active_deadlines:
+                projected['live_rule_entry_until'] = stamp(min(active_deadlines))
         if targets:
-            now = self.clock()
             accepted = targets['contributions']
             continuing = set()
             if (targets['revision_sha256'] == pin and targets.get('exit_only_valid_until')
@@ -1243,6 +1250,8 @@ class LiveAccountRoot(NativeAccountRoot):
 
     def project_rule_net_order(self, snapshot, control, proposal):
         """One protected publication (or withdrawal) of a durable exact order."""
+        from executor.account_native_client import net_entry_deadline
+
         projected = dict(control, live_rule_execution='SIGNED_NET_TARGET_V1')
         projected.pop('live_target_order', None)
         projected.pop('live_target_entry', None)
@@ -1268,7 +1277,8 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_net_offer_original_bytes_changed')
         entry = json.loads(stored[2])['entry']
         if not order['reduce_only']:
-            if entry is None or entry != proposal.get('live_target_entry'):
+            if (entry is None or entry != proposal.get('live_target_entry')
+                    or now >= net_entry_deadline(self.record,projected,self.base/'control/entry_gate.json',self.owner)):
                 return projected
             projected['live_target_entry'] = entry
         projected['live_target_order'] = order
@@ -1340,7 +1350,7 @@ class LiveAccountRoot(NativeAccountRoot):
 
     def _target_order_check(self, connection, record, body, observation, now):
         """Recheck the original offer, current signed holding and combined risk."""
-        from executor.account_native_client import check_entry_control
+        from executor.account_native_client import check_entry_control, net_entry_deadline
         from executor.account_native_root import connect_ro
 
         order = body['position_plan']['live_target_order']
@@ -1353,6 +1363,9 @@ class LiveAccountRoot(NativeAccountRoot):
                 or not current['new_entries_allowed'] or current['reconciliation'] != 'PASS'
                 or any(protected.get(k) for k in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
                 or not utc(order['signal_at']) <= now < utc(order['valid_until'])
+                or not now < net_entry_deadline(record,protected,self.base/'control/entry_gate.json',self.owner)
+                or not now < net_entry_deadline(record,current,self.base/'control/entry_gate.json',self.owner)
+                or current.get('live_rule_revision_sha256') != protected.get('live_rule_revision_sha256')
                 or protected.get('live_rule_revision_sha256') != order['revision_sha256']
                 or self.venue_source_sha256 != observation['source_sha256']
                 or not self.reconciled):
@@ -1662,8 +1675,17 @@ class LiveAccountRoot(NativeAccountRoot):
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
         account=self.gate.observe_account(observation)
-        proven = (self.record.get('live_entry_admission') is None
-                  or self.consumer.live_entry_authorized(self.record, self.clock()))
+        if current_control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
+            from executor.account_native_client import net_entry_deadline
+
+            try:
+                proven = self.clock() < net_entry_deadline(
+                    self.record,current_control,self.base/'control/entry_gate.json',self.owner)
+            except (OSError, ValueError, KeyError, TypeError):
+                proven = False
+        else:
+            proven = (self.record.get('live_entry_admission') is None
+                      or self.consumer.live_entry_authorized(self.record, self.clock()))
         current_control.update(equity=venue['equity'],day_start_equity=account['day_start_equity'],
             peak_equity=account['peak_equity'],day_halt=account['day_halt'],drawdown_halt=account['drawdown_halt'],
             reconciliation='PASS'if checked['reconciled']else'UNKNOWN_OR_FAILED',
