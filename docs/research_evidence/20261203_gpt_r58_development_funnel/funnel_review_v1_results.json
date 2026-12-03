@@ -1,0 +1,254 @@
+{
+  "scope": "SYNTHETIC_REPLAY_NOT_FIELD_OR_PROFIT",
+  "checks": [
+    {
+      "name": "original_main_complete_rows_can_wait_on_unknown_null",
+      "pass": true,
+      "observed": [
+        "wrapped-input",
+        "WAIT",
+        "VERDICT_UNKNOWN",
+        null
+      ]
+    },
+    {
+      "name": "statistical_wait_does_not_recreate_dev_gate",
+      "pass": false,
+      "observed": {
+        "schema": "QF_DEVELOPMENT_FINE_ALLOCATION_V1",
+        "per_dispatch_k": 3,
+        "qualification": "NOT_GRANTED",
+        "current": [],
+        "remaining": 0,
+        "candidates_per_family": {},
+        "counts": {},
+        "receipt_errors": [
+          {
+            "reason": "receipt_not_done"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected_dev_is_not_economic_qualification",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_missing_inputs_not_treated_as_completed",
+      "pass": true,
+      "observed": {
+        "schema": "QF_DEVELOPMENT_FINE_ALLOCATION_V1",
+        "per_dispatch_k": 3,
+        "qualification": "NOT_GRANTED",
+        "current": [],
+        "remaining": 0,
+        "candidates_per_family": {},
+        "counts": {},
+        "receipt_errors": [
+          {
+            "reason": "receipt_not_done"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upper_p_bound_not_collapsed_to_exact",
+      "pass": false,
+      "observed": {
+        "status": "BOUNDED",
+        "method": "original_best_family_tail",
+        "p_lower": 0.1,
+        "p_upper": 0.1,
+        "score": 0.9,
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "best_family_p_not_inherited_by_other_coordinate",
+      "pass": true,
+      "observed": {
+        "status": "UNKNOWN",
+        "reason": "family_null_not_retained_for_coordinate",
+        "fallback": "net_over_original_capital_order_only",
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "unseen_draws_count_as_possible_exceedances",
+      "pass": true,
+      "observed": {
+        "status": "BOUNDED",
+        "method": "coordinate_against_family_maximum",
+        "p_lower": 0.1,
+        "p_upper": 0.9,
+        "score": 0.09999999999999998,
+        "planned_draws": 9,
+        "observed_draws": 2,
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "k_is_dispatch_size_not_lifetime_cutoff",
+      "pass": true,
+      "observed": [
+        "d3ce504ccd1d3a700dad9f4cd0dd44a6fdddfc83662ac02e6718e3542cb84d92",
+        "68874022ac543e9c893f1479363716ff465f4777befc3cc2d25afd27a330626a",
+        "dc309a9b21116336f4678575601757348438d8798f1da08f63ad3deba3bc4d46",
+        "6aadc08ce04ba7579bf028ba285b3581213fa5343985e3b4eee01fba82d93267",
+        "8ad16530b0e53f8d1bedcac801fee4a11522892a9b916daddd458a616081c6a2",
+        "9b3cece80c394557ea2449f90dec9d068613fd860cdff6e231cc932349701591"
+      ]
+    },
+    {
+      "name": "repeat_receipt_does_not_create_new_question",
+      "pass": true,
+      "observed": {
+        "observed_coordinates": 6,
+        "duplicate_scientific_question": 3
+      }
+    },
+    {
+      "name": "bad_binding_isolated_from_valid_family",
+      "pass": true,
+      "observed": [
+        {
+          "reason": "receipt_binding:input_fingerprint"
+        }
+      ]
+    },
+    {
+      "name": "charged_close_reopen_legs_not_erased_before_filter_audit",
+      "pass": false,
+      "observed": {
+        "status": "PASS_MODEL_AMOUNTS",
+        "checked_orders": 0,
+        "net_zero_boundaries": 1,
+        "modeled_trade_legs": 2,
+        "problems": [],
+        "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "true_zero_delta_needs_no_order",
+      "pass": true,
+      "observed": {
+        "status": "PASS_MODEL_AMOUNTS",
+        "checked_orders": 0,
+        "net_zero_boundaries": 1,
+        "modeled_trade_legs": 1,
+        "problems": [],
+        "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "does_not_round_target_up_to_force_order",
+      "pass": true,
+      "observed": {
+        "status": "UNKNOWN",
+        "checked_orders": 0,
+        "net_zero_boundaries": 0,
+        "modeled_trade_legs": 1,
+        "problems": [
+          {
+            "symbol": "A",
+            "time_ms": 1,
+            "reason": "quantity_precision_requires_native_replay"
+          }
+        ],
+        "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "future_exchange_filter_not_reused_in_past",
+      "pass": true,
+      "observed": {
+        "status": "UNKNOWN",
+        "checked_orders": 0,
+        "net_zero_boundaries": 0,
+        "modeled_trade_legs": 1,
+        "problems": [
+          {
+            "symbol": "A",
+            "time_ms": 1,
+            "reason": "filter_point_in_time"
+          }
+        ],
+        "source": "POINT_IN_TIME_EXCHANGE_FILTERS",
+        "qualification": "NOT_GRANTED"
+      }
+    },
+    {
+      "name": "trace_preserves_original_trendFalse_fee0.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendFalse_fee0.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "trace_preserves_original_trendFalse_fee10.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendFalse_fee10.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "trace_preserves_original_trendFalse_fee30.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendFalse_fee30.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "trace_preserves_original_trendTrue_fee0.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendTrue_fee0.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "trace_preserves_original_trendTrue_fee10.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendTrue_fee10.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "trace_preserves_original_trendTrue_fee30.0",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "name": "actual_model_trace_cost_conserves_trendTrue_fee30.0",
+      "pass": true,
+      "observed": null
+    }
+  ],
+  "sources": {
+    "candidate/core/producer/development_funnel.py": "a8a0f49ff9196f30fea9120ce446fa360d3b4d1af400232fecb18eab143ab63b",
+    "candidate/tools/vec_panel_screen.py": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+    "original/tools/vec_panel_screen.py": "156a7bb42d9afa1df56a02bdb3f4d031b1b3418b2ac1c09523abbb7d3d18d5d5",
+    "original/tools/run_research_block.py": "a906f61dd36b0b52e7d44264b654594bcc8ab1636eb2dc7299acea85c80c2b42"
+  },
+  "passed": 23,
+  "total": 26,
+  "status": "FAIL"
+}
