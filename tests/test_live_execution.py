@@ -198,7 +198,8 @@ class Wire(unittest.TestCase):
             self.assertIsNone(guard.active_retirement())
 
     def test_real_sdk_retirement_exit_reaches_the_same_wire_as_a_market_reduction(self):
-        from executor.freqtrade_bootstrap import EntryGuard, execute_native_exit, install_signed_retirement
+        from executor.freqtrade_bootstrap import (EntryGuard, LIVE_RETIREMENT_RUNTIME_SCHEMA,
+                                                   execute_native_exit, install_signed_retirement)
         from freqtrade.enums import TradingMode
         from freqtrade.freqtradebot import FreqtradeBot
         import pandas as pd
@@ -207,8 +208,11 @@ class Wire(unittest.TestCase):
                        account_gate_scope=dict(BIND['account_gate_scope'], source_commit='1' * 40))
         self.j.binding = binding
         self.j.control_path = self.root / 'entry_gate.json'
-        guard = EntryGuard(binding, self.j.control_path, self.root)
+        guard = EntryGuard(binding, self.j.control_path, self.root,
+                           maintenance={'schema': LIVE_RETIREMENT_RUNTIME_SCHEMA})
         guard.control_owner = self.root.stat().st_uid
+        del self.j.entry_allowed
+        self.j.entries_disabled = True
         now = datetime.now(timezone.utc)
         then = (now - timedelta(seconds=2)).isoformat().replace('+00:00', 'Z')
         later = (now + timedelta(seconds=12)).isoformat().replace('+00:00', 'Z')
@@ -219,6 +223,8 @@ class Wire(unittest.TestCase):
                live_retirement=plan, account_gate={'live_enabled': True}))
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
                package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
+        self.assertFalse(self.j.entry_allowed())
+        self.assertEqual(guard.allow(), (False, 'native_live_maintenance_entries_closed'))
         original_fill = NS(ft_trade_id=7, ft_pair=PAIR, ft_is_open=False, status='closed',
                            ft_order_side='buy', filled=.01)
         trade = NS(id=7, pair=PAIR, strategy=binding['strategy_class'], amount=.01, leverage=1,
@@ -909,6 +915,7 @@ class StatusCounts(unittest.TestCase):
 class OwnerTransition(unittest.TestCase):
     def test_on_cannot_start_from_off_with_a_maintenance_configuration(self):
         from executor import live_ctl
+        from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             command, reader, intake=Mock(),Mock(),Mock()
@@ -918,7 +925,7 @@ class OwnerTransition(unittest.TestCase):
                    'run_id':'live-'+'a'*32,'package_sha256':'b'*64,'source_commit':'c'*40}
             path=controller.cfg/'native_live_runtime.json'
             configuration={'selected_package_sha256':prior['package_sha256'],
-                           'preflight':{'schema':live_ctl.LIVE_MAINTENANCE_SCHEMA,
+                           'preflight':{'schema':LIVE_MAINTENANCE_SCHEMA,
                                         'generation_sha256':'d'*64,'run_id':prior['run_id'],
                                         'package_sha256':prior['package_sha256']}}
             original=json.dumps(configuration).encode()

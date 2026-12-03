@@ -25,7 +25,7 @@ from executor.freqtrade_consumer import Consumer
 from executor.live_first_entry_v1 import DEVELOPMENT, HOLDOUT
 from executor.freqtrade_supervisor import collect_native,_atomic
 from executor.freqtrade_native_supervisor import NativeSupervisor,NativeLimits
-from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
+from executor.freqtrade_bootstrap import LIVE_GENERATION_SCHEMAS
 from executor.native_test_rotation import _prepare_state,runtime_configuration,_candidate,atomic as publish
 from executor.native_prepare_profile import LIVE_SUPPORT
 from executor.live_selection_v1 import selection_lock
@@ -251,7 +251,7 @@ class Controller:
             return None
         selected = read_fixed(config,0,50000)
         proof = selected.get('preflight',{})
-        if proof.get('schema') != LIVE_MAINTENANCE_SCHEMA:
+        if proof.get('schema') not in LIVE_GENERATION_SCHEMAS:
             return None
         pin = proof.get('generation_sha256')
         need(type(pin) is str and re.fullmatch('[0-9a-f]{64}',pin)

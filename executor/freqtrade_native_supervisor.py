@@ -38,7 +38,8 @@ from contextlib import contextmanager, closing
 from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
 from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _decimal, _host_memory
-from executor.freqtrade_bootstrap import LIVE_MAINTENANCE_SCHEMA
+from executor.freqtrade_bootstrap import (LIVE_GENERATION_SCHEMAS, LIVE_MAINTENANCE_SCHEMA,
+                                          LIVE_RETIREMENT_RUNTIME_SCHEMA, NATIVE_BOOTSTRAP_BYTES)
 
 ROOT = Path("/opt/quant-fabric")
 EXECUTION_ENVIRONMENT=os.environ.get('QF_EXECUTION_ENVIRONMENT','TEST')
@@ -407,19 +408,23 @@ class NativeSupervisor:
     """Only start transport differs. Native observation/risk/bootstrap are reused."""
 
     def __init__(self, consumer: Consumer, limits: NativeLimits, *, runner=subprocess.run,
-                 maintenance=None):
+                 maintenance=None, maintenance_schema=LIVE_MAINTENANCE_SCHEMA):
         self.consumer, self.limits, self.runner = consumer, limits, runner
         self.maintenance = maintenance
+        self.maintenance_schema = maintenance_schema
 
     def _maintenance_artifacts(self, record):
         """Original account/strategy binding plus a fixed, exit-only SDK overlay."""
         from executor.native_prepare_profile import validate_execution_profile
         pin = self.maintenance
-        _need(type(pin) is str and HEX.fullmatch(pin)
-              and record.get('mode') == 'LIVE' and record.get('freqtrade_version_required') == '2026.10'
+        schema = self.maintenance_schema
+        retirement = schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
+        _need(type(pin) is str and HEX.fullmatch(pin) and schema in LIVE_GENERATION_SCHEMAS
+              and record.get('mode') == 'LIVE'
+              and record.get('freqtrade_version_required') == ('2026.11' if retirement else '2026.10')
               and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
               and 'daily_config_sha256' not in record
-              and not record.get('account_gate_scope', {}).get('terminal_model_delete_v2'),
+              and (retirement or not record.get('account_gate_scope', {}).get('terminal_model_delete_v2')),
               'native_live_maintenance_original_binding')
         profile = validate_execution_profile(self.limits.execution_profile, version='2026.11')
         base = self.consumer.directory / record['package_sha256']
@@ -427,28 +432,46 @@ class NativeSupervisor:
         identity_path = generation / 'runtime.json'
         switch_path = generation / 'owner_live_switch.json'
         bootstrap_path = Path(self.limits.release_root) / 'executor/freqtrade_bootstrap.py'
-        identity_raw, switch_raw = _read(identity_path), _read(switch_path)
-        bootstrap = _read(bootstrap_path, maximum=100000)
+        identity_raw = _read(identity_path)
+        bootstrap = _read(bootstrap_path, maximum=NATIVE_BOOTSTRAP_BYTES)
         digest = sha256(bootstrap)
         identity = json.loads(identity_raw)
         binding_raw = _read(base / 'input/binding.json')
+        if retirement:
+            path = 'executor/live_orders_v1.py'
+            original_wire = _read(base/'input/qf_daily_support'/path, maximum=50000)
+            _need(profile == record.get('execution_profile')
+                  and sha256(original_wire) == record.get('daily_support_sha256', {}).get(path),
+                  'native_live_retirement_original_wire')
+            worker_path = Path(self.limits.release_root)/path
+            change = _read(worker_path, maximum=50000)
+            overlay = {'wire_sha256': sha256(change)}
+        else:
+            worker_path = switch_path
+            switch_raw = _read(switch_path)
+            overlay = {'entry_switch_sha256': sha256(switch_raw)}
         _need(sha256(identity_raw) == pin and json.loads(binding_raw) == record
-              and identity == {'schema': LIVE_MAINTENANCE_SCHEMA, 'profile': profile,
+              and identity == {'schema': schema, 'profile': profile,
                           'profile_sha256': sha256(canonical(profile)),
                           'original_binding_sha256': sha256(binding_raw),
-                          'entry_switch_sha256': sha256(switch_raw), 'bootstrap_sha256':digest},
+                          'bootstrap_sha256':digest, **overlay},
               'native_live_maintenance_artifact_pin')
-        switch = {'schema_version':1, 'enabled':False, 'manage_existing':True,
-                  'source_commit':record['account_gate_scope']['source_commit'],
-                  'run_id':record['run_id'], 'package_sha256':record['package_sha256']}
-        _need(json.loads(switch_raw) == switch, 'native_live_maintenance_entries_closed')
-        for path in (identity_path, switch_path, bootstrap_path):
-            _need(path.stat().st_mode & 0o004, 'native_live_maintenance_worker_read_required')
+        if not retirement:
+            switch = {'schema_version':1, 'enabled':False, 'manage_existing':True,
+                      'source_commit':record['account_gate_scope']['source_commit'],
+                      'run_id':record['run_id'], 'package_sha256':record['package_sha256']}
+            _need(json.loads(switch_raw) == switch, 'native_live_maintenance_entries_closed')
+        for artifact in (identity_path, worker_path, bootstrap_path):
+            _need(artifact.stat().st_mode & 0o004, 'native_live_maintenance_worker_read_required')
         manifest = json.loads(_read(bootstrap_path.parent.parent / 'SOURCE_MANIFEST.json'))
         files = manifest.get('files', manifest.get('file_sha256'))
         _need(type(files) is dict and files.get('executor/freqtrade_bootstrap.py') in
                 (digest, {'sha256': digest, 'bytes':len(bootstrap)}), 'native_live_maintenance_bootstrap_pin')
-        return identity_path, switch_path, bootstrap_path
+        if retirement:
+            wire_pin = overlay['wire_sha256']
+            _need(files.get(path) in (wire_pin, {'sha256': wire_pin, 'bytes': len(change)}),
+                  'native_live_retirement_wire_release_pin')
+        return identity_path, worker_path, bootstrap_path
 
     def _command(self, argv):
         result = self.runner(argv, check=False, capture_output=True, timeout=30,
@@ -483,7 +506,7 @@ class NativeSupervisor:
         record = self.consumer._authoritative(record)
         version=record.get('freqtrade_version_required','2026.9')
         if self.maintenance is not None:
-            identity, closed_switch, bootstrap = self._maintenance_artifacts(record)
+            identity, overlay, bootstrap = self._maintenance_artifacts(record)
         else:
             _need((version=='2026.9' and l.execution_profile is None) or
                   (hub_engine_for(version) is not None and l.execution_profile is not None
@@ -513,8 +536,10 @@ class NativeSupervisor:
             bw += ["--ro-bind", source, target]
         bw += ["--ro-bind", str(inp), "/input", "--ro-bind", str(control), "/control"]
         if self.maintenance is not None:
+            target = ('/input/qf_daily_support/executor/live_orders_v1.py'
+                      if self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA else '/control/owner_live_switch.json')
             bw += ["--ro-bind", str(identity), "/qf-live-maintenance.json",
-                   "--ro-bind", str(closed_switch), "/control/owner_live_switch.json",
+                   "--ro-bind", str(overlay), target,
                    "--ro-bind", str(bootstrap), "/input/qf_runtime_bootstrap.py"]
         bw += ["--bind", str(state), "/state", "--ro-bind", l.hosts_path, "/etc/hosts",
                "--ro-bind", l.resolv_path, "/etc/resolv.conf", "--ro-bind", l.ca_path, ca_target,
@@ -561,7 +586,7 @@ class NativeSupervisor:
             previous_attempt = proof.get('previous_start_attempt_sha256')
             _need(type(previous) is str and HEX.fullmatch(previous)
                   and type(previous_attempt) is str and HEX.fullmatch(previous_attempt)
-                  and proof == {'schema':LIVE_MAINTENANCE_SCHEMA, 'live':True,
+                  and proof == {'schema':self.maintenance_schema, 'live':True,
                             'run_id':record['run_id'], 'package_sha256':record['package_sha256'],
                             'plan_sha256':plan['plan_sha256'], 'uid':self.limits.uid,
                             'generation_sha256':self.maintenance, 'previous_config_sha256':previous,
@@ -744,7 +769,7 @@ class NativeSupervisor:
         split_release = (local_preflight.get('schema') in ('native_current_TEST_runtime_v1', 'native_current_LIVE_runtime_v1')
                          and selected_bootstrap != bootstrap_path)
         # The existing start plan pins the child release independently of the parent.
-        bootstrap = _read(selected_bootstrap if split_release else bootstrap_path, maximum=100000)
+        bootstrap = _read(selected_bootstrap if split_release else bootstrap_path, maximum=NATIVE_BOOTSTRAP_BYTES)
         if split_release:
             manifest = json.loads(_read(release/"SOURCE_MANIFEST.json"))
             files = manifest.get('files', manifest.get('file_sha256'))
@@ -758,7 +783,7 @@ class NativeSupervisor:
         target = base/"input/qf_runtime_bootstrap.py"
         if split_release or target.exists():
             _need(target.exists() and not target.is_symlink(), "native_trusted_bootstrap_changed")
-            prepared = _read(target, maximum=100000) if split_release else target.read_bytes()
+            prepared = _read(target, maximum=NATIVE_BOOTSTRAP_BYTES) if split_release else target.read_bytes()
             legacy = (not split_release and record.get('freqtrade_version_required', '2026.9') == '2026.9'
                       and sha256(prepared) == '726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a')
             _need(prepared == bootstrap or legacy, "native_trusted_bootstrap_changed")
@@ -908,7 +933,7 @@ class NativeSupervisor:
         with open(self.consumer.directory / 'single_bot.lock', 'a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
             if record['mode'] == 'LIVE' and CONFIG.exists():
-                _need(_configuration()['preflight'].get('schema') != LIVE_MAINTENANCE_SCHEMA,
+                _need(_configuration()['preflight'].get('schema') not in LIVE_GENERATION_SCHEMAS,
                       'native_live_maintenance_predecessor_fenced')
             self._preflight(record, plan, local_preflight)
             attempt = base / 'control/native_current_start_attempt.json'
@@ -937,24 +962,7 @@ class NativeSupervisor:
                                         (record['package_sha256'],)).rowcount
                     _need(changed == 1, 'native_current_start_reservation_CAS')
                 if record['mode']=='LIVE':
-                    try:self._firewall()
-                    except ContractError:
-                        # Reuse original UID policy reconstruction after a quiet
-                        # boot. Never flush changed rules or start a second writer.
-                        from executor.native_recovery_v1 import UUID, market_firewall, restore_firewall, restore_market_firewall
-                        boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-                        _need(UUID.fullmatch(boot),'native_live_firewall_boot_identity')
-                        history=base/'control/native_boot_recovery'
-                        history.mkdir(mode=0o700,exist_ok=True);_physical(history,directory=True)
-                        work=history/('live-firewall-'+boot)
-                        if market_firewall(self.limits):
-                            work.mkdir(mode=0o700, exist_ok=True)
-                            _physical(work, directory=True)
-                            restore_market_firewall(self, work)
-                        else:
-                            _need(not os.path.lexists(work),'native_live_firewall_recovery_unknown_inspect')
-                            work.mkdir(mode=0o700)
-                            restore_firewall(self,work)
+                    self._live_firewall_for_quiet_start(base)
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
@@ -981,6 +989,26 @@ class NativeSupervisor:
                 ordinary_slot(self.consumer, record, c)
             return result
 
+    def _live_firewall_for_quiet_start(self, base):
+        try:
+            self._firewall()
+        except ContractError:
+            from executor.native_recovery_v1 import UUID, market_firewall, restore_firewall, restore_market_firewall
+            boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+            _need(UUID.fullmatch(boot), 'native_live_firewall_boot_identity')
+            history = base/'control/native_boot_recovery'
+            history.mkdir(mode=0o700, exist_ok=True)
+            _physical(history, directory=True)
+            work = history/('live-firewall-'+boot)
+            if market_firewall(self.limits):
+                work.mkdir(mode=0o700, exist_ok=True)
+                _physical(work, directory=True)
+                restore_market_firewall(self, work)
+            else:
+                _need(not os.path.lexists(work), 'native_live_firewall_recovery_unknown_inspect')
+                work.mkdir(mode=0o700)
+                restore_firewall(self, work)
+
     def _wait_for_verified_unit(self, plan):
         deadline = time.monotonic() + 10
         while True:
@@ -992,7 +1020,7 @@ class NativeSupervisor:
                 time.sleep(.25)
 
     def _maintenance_start_identity(self, record, plan):
-        return {'schema':LIVE_MAINTENANCE_SCHEMA, 'run_id':record['run_id'],
+        return {'schema':self.maintenance_schema, 'run_id':record['run_id'],
                 'package_sha256':record['package_sha256'], 'plan_sha256':plan['plan_sha256'],
                 'generation_sha256':self.maintenance}
 
@@ -1016,6 +1044,46 @@ class NativeSupervisor:
               and all(switch.get(key) == record[key] for key in ('run_id', 'package_sha256')),
               'native_live_maintenance_owner_switch')
 
+    def _retain_retirement_observation(self, record, plan, loaded):
+        from executor.native_recovery_v1 import save
+
+        path = self.consumer.directory / record['package_sha256'] / 'control'
+        path = path / ('live-maintenance-' + self.maintenance) / 'verified_loaded.json'
+        if not os.path.lexists(path):
+            save(path, {'identity':self._maintenance_start_identity(record, plan),
+                        'reserved_at':self._maintenance_reservation(record, plan),
+                        'process_start_ticks':loaded['process_start_ticks']})
+
+    def _resume_live_retirement(self, record, plan, base, attempt):
+        from executor.account_native_root import ordinary_slot
+        from executor.native_recovery_v1 import UUID, _quiet, _retire_dead_definition, save
+
+        verified = json.loads(_read(attempt.with_name('verified_loaded.json')))
+        identity = self._maintenance_start_identity(record, plan)
+        _need(verified.keys() == {'identity', 'reserved_at', 'process_start_ticks'}
+              and verified['identity'] == identity
+              and verified['reserved_at'] == self._maintenance_reservation(record, plan)
+              and type(verified['process_start_ticks']) is int and verified['process_start_ticks'] > 0,
+              'native_live_retirement_previous_load_required')
+        boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        _need(UUID.fullmatch(boot), 'native_live_retirement_boot_identity')
+        work = attempt.with_name('resume-'+boot)
+        _need(not os.path.lexists(work), 'native_live_retirement_resume_inspect_only')
+        _quiet(self, record)
+        with self.consumer.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            ordinary_slot(self.consumer, record, c)
+        work.mkdir(mode=0o700)
+        save(work/'intent.json', dict(identity, boot_id=boot))
+        _retire_dead_definition(self, record, work)
+        self._live_firewall_for_quiet_start(base)
+        _quiet(self, record)
+        started = self._command(plan['argv'])
+        _need(started.returncode == 0, 'native_live_retirement_resume_unknown')
+        result = self._wait_for_verified_unit(plan)
+        save(work/'result.json', {'runtime_verified':True})
+        return result
+
     def _start_live_maintenance(self, record, plan, proof):
         from executor.account_native_client import read_fixed
         from executor.account_native_root import ordinary_slot
@@ -1034,6 +1102,10 @@ class NativeSupervisor:
             switch = read_fixed(record['account_gate_scope']['live_switch_file'], 0)
             self._maintenance_owner(record, switch)
             row = self._inspect(plan['unit'])
+            if ((row is None or row.get('ActiveState') in ('failed', 'inactive'))
+                    and self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
+                    and os.path.lexists(attempt.with_name('verified_loaded.json'))):
+                return self._resume_live_retirement(record, plan, base, attempt)
             if row is None:
                 _need(not os.path.lexists(attempt), 'native_live_maintenance_start_unknown')
                 _quiet(self, record)
@@ -1218,7 +1290,8 @@ class NativeSupervisor:
                 from executor.account_native_root import NativeAccountRoot
                 if record['mode']=='LIVE':
                     from executor.live_account_v1 import LiveAccountRoot
-                    kwargs = {'manage_only':True} if self.maintenance is not None else {}
+                    kwargs = {'manage_only': True} if (self.maintenance is not None
+                              and self.maintenance_schema != LIVE_RETIREMENT_RUNTIME_SCHEMA) else {}
                     account_adapter=LiveAccountRoot(self.consumer,record,worker_uid=self.limits.uid,**kwargs)
                 elif account_adapter is None:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
@@ -1237,7 +1310,8 @@ class NativeSupervisor:
                     and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
-            if record['mode'] == 'LIVE' and self.maintenance is None and value['reconciliation'] == 'PASS':
+            if (record['mode'] == 'LIVE' and value['reconciliation'] == 'PASS'
+                    and self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA):
                 from executor.live_retirement_v1 import retirement_control
 
                 value = retirement_control(self.consumer, record, value, now=datetime.now(timezone.utc))
@@ -1245,6 +1319,9 @@ class NativeSupervisor:
                 value.update(new_entries_allowed=False, live_maintenance_sha256=self.maintenance,
                              live_maintenance_process_start_ticks=loaded['process_start_ticks'],
                              live_maintenance_reserved_at=self._maintenance_reservation(record, runtime_plan))
+                if (self.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
+                        and value['reconciliation'] == 'PASS'):
+                    self._retain_retirement_observation(record, runtime_plan, loaded)
         except Exception as exc:
             if stage == "original_account_scope" and record["mode"] == "LIVE":
                 account_read_error = exc
@@ -1492,7 +1569,11 @@ class NativeSupervisor:
                         # A clean rotation stop cannot use failed-unit recovery. Keep the
                         # live writer until the health check restores its restart budget.
                         can_resume_current = record['mode'] != 'LIVE' or failures < 2
-                        if can_resume_current and local_preflight.get('schema') in ('native_current_TEST_runtime_v1','native_current_LIVE_runtime_v1'):
+                        selector = local_preflight.get('schema')
+                        rotation_ready = selector in ('native_current_TEST_runtime_v1', 'native_current_LIVE_runtime_v1')
+                        if selector == LIVE_RETIREMENT_RUNTIME_SCHEMA:
+                            rotation_ready = bool(result['control'].get('live_retirement'))
+                        if can_resume_current and rotation_ready:
                             # Candidate preparation errors are local to rotation;
                             # the already reconciled current run stays healthy.
                             try:
@@ -1503,6 +1584,8 @@ class NativeSupervisor:
                                     record, nextcfg = selected
                                     self.limits = NativeLimits(**nextcfg['limits'])
                                     local_preflight = nextcfg['preflight']
+                                    self.maintenance = None
+                                    self.maintenance_schema = LIVE_MAINTENANCE_SCHEMA
                                     base = self.consumer.directory/record['package_sha256']
                                     fault = base/'control/native_supervisor_fault.json'
                                     proof_hash = sha256(_json(local_preflight))
@@ -1520,12 +1603,16 @@ class NativeSupervisor:
                                 # stop/start. Complete only a known SQL/rename
                                 # boundary, or resume the original run.
                                 from executor.native_test_rotation import finish_committed_selection
-                                finish_committed_selection(self.consumer)
+                                retiring = (record['package_sha256']
+                                            if selector == LIVE_RETIREMENT_RUNTIME_SCHEMA else None)
+                                finish_committed_selection(self.consumer, retiring_digest=retiring)
                                 actual = _configuration()
                                 if actual['selected_package_sha256'] != record['package_sha256']:
                                     record = self.consumer._authoritative(self.consumer.prepare(actual['selected_package_sha256'],execution_mode=record['mode']))
                                     self.limits = NativeLimits(**actual['limits'])
                                     local_preflight = actual['preflight']
+                                    self.maintenance = None
+                                    self.maintenance_schema = LIVE_MAINTENANCE_SCHEMA
                                     base = self.consumer.directory/record['package_sha256']
                                     fault = base/'control/native_supervisor_fault.json'
                                     proof_hash = sha256(_json(local_preflight))
@@ -1613,12 +1700,13 @@ def _configuration():
 def _configured_supervisor(consumer, cfg):
     limits = NativeLimits(**cfg["limits"])
     proof = cfg['preflight']
-    if proof.get('schema') != LIVE_MAINTENANCE_SCHEMA:
+    schema = proof.get('schema')
+    if schema not in LIVE_GENERATION_SCHEMAS:
         return NativeSupervisor(consumer, limits)
     pin = proof.get('generation_sha256')
     _need(EXECUTION_ENVIRONMENT == 'LIVE' and type(pin) is str and HEX.fullmatch(pin),
           'native_live_maintenance_start_scope')
-    return NativeSupervisor(consumer, limits, maintenance=pin)
+    return NativeSupervisor(consumer, limits, maintenance=pin, maintenance_schema=schema)
 
 
 def _maintenance_previous_runtime(consumer, cfg, maintenance):
@@ -1664,6 +1752,13 @@ def _load_maintenance_record(consumer, cfg):
             if event.get('phase') == 'SELECTED':
                 _need(event.get('next') == digest and base64.b64decode(event['after'],validate=True) == original_raw
                       and c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone() == ('STOPPED',),
+                      'native_live_maintenance_rotation_not_settled')
+            elif (supervisor.maintenance_schema == LIVE_RETIREMENT_RUNTIME_SCHEMA
+                  and event.get('reason') == 'SIGNED_RETIREMENT_FLAT'):
+                _need(event.get('old') == digest
+                      and event.get('phase') in ('WAIT_PACKAGE', 'CANDIDATE_REJECTED')
+                      and ('before' not in event
+                           or base64.b64decode(event['before'], validate=True) == _read(CONFIG)),
                       'native_live_maintenance_rotation_not_settled')
             else:
                 # A flat expiry can be waiting for a package with no pending publication.
@@ -1804,7 +1899,11 @@ def main():
     consumer = Consumer(Intake(ROOT/"14_ledgers/research_intake_v1"),
         ROOT/('14_ledgers/research_live_consumer_v1'if EXECUTION_ENVIRONMENT=='LIVE'else'14_ledgers/research_consumer_v1'))
     cfg = _configuration()
-    if cfg['preflight'].get('schema') == LIVE_MAINTENANCE_SCHEMA:
+    if cfg['preflight'].get('schema') == LIVE_RETIREMENT_RUNTIME_SCHEMA:
+        from executor.native_test_rotation import finish_committed_selection
+        finish_committed_selection(consumer, retiring_digest=cfg['selected_package_sha256'])
+        cfg = _configuration()
+    if cfg['preflight'].get('schema') in LIVE_GENERATION_SCHEMAS:
         record = _load_maintenance_record(consumer, cfg)
     else:
         from executor.native_test_rotation import finish_committed_selection

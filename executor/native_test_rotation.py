@@ -398,13 +398,16 @@ def retain_failed_start_retirement(consumer,event):
     else:atomic(path,body)
 
 
-def finish_committed_selection(consumer):
+def finish_committed_selection(consumer, *, retiring_digest=None):
     """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
     from executor import freqtrade_native_supervisor as N
     path = transition_path(consumer.directory)
     if not path.exists():
         return
     event = json.loads(N._read(path))
+    if retiring_digest is not None and (event.get('old') != retiring_digest
+            or event.get('reason') != 'SIGNED_RETIREMENT_FLAT'):
+        return
     if event.get('phase') in ('STOP_INTENT', 'OLD_NEEDS_SAME_RUN_MANAGEMENT'):
         need(N._read(N.CONFIG) == base64.b64decode(event['before'], validate=True), 'old_selection_changed')
         save(path, dict(event, phase='WAIT_PACKAGE', stop_intent_recovered_to_same_run=True))

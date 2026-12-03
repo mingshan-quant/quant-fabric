@@ -176,7 +176,8 @@ class NativeAccountRoot:
             compiled = writer['native_prepared_files'].get('qf_daily_support/executor/'+name)
             need(compiled == sha256(Path(__file__).with_name(name).read_bytes()), 'held_TEST_writer_support_changed')
         from executor.account_native_client import read_fixed_bytes
-        bootstrap=read_fixed_bytes(self.base/'input/qf_runtime_bootstrap.py',self.owner,100_000)
+        from executor.freqtrade_bootstrap import NATIVE_BOOTSTRAP_BYTES
+        bootstrap=read_fixed_bytes(self.base/'input/qf_runtime_bootstrap.py',self.owner,NATIVE_BOOTSTRAP_BYTES)
         need(bootstrap==Path(__file__).with_name('freqtrade_bootstrap.py').read_bytes(),
              'held_TEST_writer_support_changed')
         with self.gate.tx() as c:

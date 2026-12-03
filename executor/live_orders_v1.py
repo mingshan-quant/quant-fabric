@@ -33,9 +33,10 @@ def amount(value):
 
 
 class WireJournal:
-    def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json')):
+    def __init__(self,db,binding,api,*,control_path=Path('/control/entry_gate.json'),entries_disabled=False):
         if environment(binding)!='LIVE':raise WireError('live_wire_scope')
         self.db=Path(db);self.binding=binding;self.api=api;self.control_path=Path(control_path)
+        self.entries_disabled=entries_disabled
         if not self.db.is_file()or self.db.is_symlink():raise WireError('live_existing_guard_db')
         self.context=ContextVar('qf_live_wire',default=None)
         self.create=api.create_order
@@ -51,6 +52,8 @@ class WireJournal:
         from executor.daily_probe_ctl import utc
         from executor.execution_environment import entry_deadline
 
+        if self.entries_disabled:
+            return False
         try:
             now = datetime.now(timezone.utc)
             if self.binding.get('live_entry_admission') is not None and now >= entry_deadline(self.binding):
