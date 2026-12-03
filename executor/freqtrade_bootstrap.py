@@ -19,6 +19,7 @@ from math import isfinite
 import os
 import re
 from pathlib import Path
+from types import MappingProxyType
 import sqlite3
 
 FREQTRADE_LOG = "/state/freqtrade.log"
@@ -795,6 +796,143 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
     return False
 
 
+CLOSED_FLOW_WINDOW = 96
+CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
+
+
+def _closed_flow_rows(raw, native, boundary):
+    hour = 3_600_000
+    begin = boundary - CLOSED_FLOW_WINDOW * hour
+    rows = [row for row in raw if isinstance(row, list) and len(row) >= 11
+            and type(row[0]) is int and begin <= row[0] < boundary]
+    if [row[0] for row in rows] != list(range(begin, boundary, hour)):
+        return None
+    if not isinstance(native, list):
+        return None
+    closes = {row[0]: row[4] for row in native if isinstance(row, list) and len(row) == 6
+              and type(row[0]) is int}
+    if len(closes) != len(native):
+        return None
+    result = []
+    for row in rows:
+        opened = row[0]
+        values = row[4], row[7], row[10]
+        if any(type(value) not in (int, float, str) for value in values):
+            return None
+        try:
+            close, quote, taker_buy = map(float, values)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (type(row[6]) is not int or row[6] != opened + hour - 1
+                or not all(map(isfinite, (close, quote, taker_buy)))
+                or close <= 0 or not 0 <= taker_buy <= quote or closes.get(opened) != close):
+            return None
+        result.append((opened, close, quote, taker_buy))
+    return tuple(result)
+
+
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
+    """Expose the raw fields of the selected CCXT candle response, within its own hour."""
+    from freqtrade.enums import CandleType
+
+    if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
+        raise RuntimeError("closed_flow_ttl")
+    api = exchange._api_async
+    markets = {}
+    for pair in pairs:
+        market = api.markets.get(pair) or {}
+        if (market.get("symbol") != pair or type(market.get("id")) is not str
+                or market.get("linear") is not True or market.get("swap") is not True
+                or market.get("settle") != "USDT"):
+            raise RuntimeError("closed_flow_market")
+        markets[pair] = market["id"]
+    if not markets or len(set(markets.values())) != len(pairs):
+        raise RuntimeError("closed_flow_pairs")
+
+    parse = api.parse_ohlcvs
+    history = exchange._async_get_candle_history
+    request = ContextVar("qf_closed_flow_request", default=None)
+    views, conflicts = {}, set()
+    active_hour = -1
+
+    def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
+        native = parse(ohlcvs, market, timeframe, since, limit, tail)
+        pending = request.get()
+        if (pending is not None and timeframe == "1h" and since is None and isinstance(market, dict)
+                and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
+            pending["raw"] = ohlcvs
+        return native
+
+    async def history_with_flow(pair, timeframe, candle_type, since_ms=None):
+        nonlocal active_hour
+        now = clock_ms()
+        hour = now - now % 3_600_000
+        if hour > active_hour:
+            views.clear()
+            conflicts.clear()
+            active_hour = hour
+        deadline = hour + ttl_seconds * 1000
+        if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
+                or since_ms is not None or hour != active_hour or now >= deadline):
+            return await history(pair, timeframe, candle_type, since_ms)
+        pending = {"pair": pair}
+        token = request.set(pending)
+        try:
+            native = await history(pair, timeframe, candle_type, since_ms)
+        finally:
+            request.reset(token)
+
+        raw = pending.get("raw")
+        if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
+                and hour == active_hour and hour <= clock_ms() < deadline):
+            rows = _closed_flow_rows(raw, native[3], hour)
+            if pair in views and views[pair] != rows:
+                conflicts.add(pair)
+                del views[pair]
+            elif rows is not None and pair not in conflicts:
+                views[pair] = rows
+        return native
+
+    def snapshot(boundary):
+        deadline = boundary + ttl_seconds * 1000
+        if (boundary != active_hour or not boundary <= clock_ms() < deadline or views.keys() != markets.keys()):
+            return None
+        for pair, rows in views.items():
+            # Freqtrade may have dropped or retained an older candle after parsing.
+            frame = exchange.klines((pair, "1h", CandleType.FUTURES), copy=False)
+            if frame.empty:
+                return None
+            latest = frame.iloc[-1]
+            opened, close, _, _ = rows[-1]
+            if int(latest["date"].timestamp() * 1000) != opened or latest["close"] != close:
+                return None
+        snapshot = MappingProxyType(dict(views))
+        if boundary != active_hour or not boundary <= clock_ms() < deadline:
+            return None
+        return snapshot
+
+    api.parse_ohlcvs = parse_with_flow
+    exchange._async_get_candle_history = history_with_flow
+    return snapshot
+
+
+def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None):
+    if binding["strategy_class"] != CLOSED_FLOW_STRATEGY:
+        return False
+    import ccxt
+    import time
+
+    attach = getattr(bot.strategy, "bind_closed_market", None)
+    if (engine_version != "2026.11" or ccxt.__version__ != "4.5.94" or not callable(attach)
+            or getattr(bot.strategy, "process_only_new_candles", None) is not False
+            or config.get("timeframe") != "1h" or config["exchange"].get("name") != "binance"):
+        raise RuntimeError("closed_flow_runtime")
+    scope = binding.get("account_gate_scope") or {}
+    clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
+    attach(_observe_closed_flow(bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock))
+    return True
+
+
 def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
     if observed is None:
         return price if price is not None else exchange.get_rate(pair, side="entry", is_short=is_short, refresh=True)
@@ -1085,6 +1223,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
+        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -1106,6 +1245,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 receipt['paper_rule_sha256'] = h(binding['paper_rule'])
                 receipt['paper_rule_commission_sha256'] = h(bot._qf_paper_fees.policy)
         if candle_hedge:receipt["public_candle_hedge_v1"]=True
+        if closed_flow:receipt["public_closed_flow_v1"]=True
         if commission_reader:receipt['runtime_current_commission_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
