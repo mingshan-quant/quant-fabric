@@ -3,7 +3,7 @@
 Wait before the old signal INSERT, not after execute_entry or create_order.
 No second order client, loop, account database, signal mutation or trade tag.
 """
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
 import hashlib,json,re,sqlite3
@@ -62,7 +62,8 @@ class OrdinaryAccount:
     def frozen_request(self,pair,signal_at,direction):
         self.lease.verify();self.expire_precreate()
         _,client=self.entry_identity(pair,signal_at,direction)
-        with sqlite3.connect(self.guard.db) as c:return self.account.row(c,client)
+        with closing(sqlite3.connect(self.guard.db)) as c, c:
+            return self.account.row(c,client)
     def begin_entry(self,pair,signal_at,direction,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         self.lease.verify();self.expire_precreate()
         if direction not in ('long','short') or (direction=='short'
