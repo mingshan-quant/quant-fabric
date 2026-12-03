@@ -15,9 +15,10 @@ import threading
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import read_fixed,read_fixed_bytes,atomic_bytes
-from executor.account_native_root import NativeAccountRoot
-from executor.execution_environment import environment
+from executor.account_native_root import NativeAccountRoot,ordinary_slot
+from executor.execution_environment import entry_deadline,environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
+from producer.contract_v1 import ContractError,canonical,sha256,strict_json,utc
 
 
 LIVE_SOURCE_BYTES = 4_000_000
@@ -268,6 +269,120 @@ class LiveAccountRoot(NativeAccountRoot):
         with consumer.connect()as c:
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
             c.execute('CREATE TABLE IF NOT EXISTS live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT NOT NULL,PRIMARY KEY(run_id,trade_id))')
+
+    def stage_rule_revision(self, package_digests, *, expected_previous):
+        """Pin verified rule inputs in the original account book before publishing them.
+
+        Rule data can advance without replacing the running writer or any of its
+        pending orders. Promotion to a Worker control is a separate operation.
+        """
+        if (type(package_digests) not in (list, tuple)
+                or any(type(item) is not str or not re.fullmatch(r'[0-9a-f]{64}', item)
+                       for item in package_digests)
+                or len(set(package_digests)) != len(package_digests)):
+            raise ContractError('live_rule_package_set')
+        writer = self.consumer._authoritative(self.record)
+        now = self.clock()
+        with self.gate.tx() as connection:
+            row = connection.execute('SELECT status,record FROM runs WHERE digest=?',
+                                     (writer['package_sha256'],)).fetchone()
+            if row is None or row[0] != 'RUNNING' or json.loads(row[1]) != writer:
+                raise ContractError('live_rule_original_writer_changed')
+            ordinary_slot(self.consumer, writer, connection)
+            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_revisions (
+                scope TEXT NOT NULL, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL,
+                body TEXT NOT NULL, PRIMARY KEY(scope,revision))''')
+            prior = connection.execute('''SELECT revision,revision_sha256,body FROM live_rule_revisions
+                WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
+            previous = json.loads(prior[2]) if prior else None
+            if prior and (type(previous) is not dict or prior[0] != previous.get('revision')
+                          or prior[2] != encoded(previous) or prior[1] != digest(previous)):
+                raise ContractError('live_rule_revision_binding_changed')
+            sources = [self._rule_member(connection, item, writer, now) for item in sorted(package_digests)]
+            if any(self.clock() >= utc(source['expires_at']) for source in sources):
+                raise ContractError('live_rule_member_expired')
+            payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
+                       'writer_package_sha256': writer['package_sha256'], 'rules': sources}
+            if prior:
+                if all(previous[key] == value for key, value in payload.items()):
+                    return {'revision_sha256': prior[1], **previous}
+                if now < utc(previous['staged_at']):
+                    raise ContractError('live_rule_revision_clock_regressed')
+            prior_pin = prior[1] if prior else None
+            if expected_previous != prior_pin:
+                raise ContractError('live_rule_previous_revision_changed')
+            body = dict(payload, revision=prior[0] + 1 if prior else 1,
+                        previous_revision_sha256=prior_pin, staged_at=stamp(now))
+            pin = digest(body)
+            connection.execute('INSERT INTO live_rule_revisions VALUES (?,?,?,?)',
+                               (self.gate.scope, body['revision'], pin, encoded(body)))
+            return {'revision_sha256': pin, **body}
+
+    def _rule_member(self, connection, package, writer, now):
+        if package == writer['package_sha256']:
+            (prepared_at,) = connection.execute('SELECT prepared_at FROM runs WHERE digest=?', (package,)).fetchone()
+            record = writer
+            manifest, files = self.consumer._verified_package(package, utc(prepared_at))
+            if not self.consumer.live_entry_authorized(record, now):
+                raise ContractError('live_rule_original_entry_closed')
+            proof = record.get('live_entry_admission')
+        else:
+            record, manifest, files, proof = self.consumer._verified_live_selection(
+                connection, package, now=now, predecessor=writer['package_sha256'])
+        scope = record['account_gate_scope']
+        # A different prepared Worker profile can authorize rule data only for
+        # the same account, engine and financial policy as the running writer.
+        scope_keys = ('environment', 'exchange', 'account_id', 'credentials_file',
+                      'credentials_identity', 'live_switch_file', 'source_commit')
+        if (any(scope[key] != self.cfg[key] for key in scope_keys)
+                or policy_for(scope) != self.gate.policy
+                or record['execution_profile']['engine'] != writer['execution_profile']['engine']):
+            raise ContractError('live_rule_account_or_engine_changed')
+        fragment = strict_json(files['config_fragment.json'])
+        strategy_pin, params_pin = sha256(files['strategy.py']), sha256(files['params.json'])
+        if (record['producer_id'] != manifest['producer_id']
+                or record['strategy_class'] != manifest['strategy_class']
+                or record['expires_at'] != manifest['expires_at']
+                or record['pairs'] != fragment['pairs']
+                or record['strategy_sha256'] != strategy_pin or record['params_sha256'] != params_pin
+                or not utc(manifest['generated_at']) <= now < entry_deadline(record)):
+            raise ContractError('live_rule_signed_member_binding')
+        return {'package_sha256': package, 'prepared_sha256': digest(record),
+                'admission_sha256': None if proof is None else sha256(canonical(proof)),
+                'strategy_class': manifest['strategy_class'], 'strategy_sha256': strategy_pin,
+                'params_sha256': params_pin, 'timeframe': fragment['timeframe'], 'pairs': fragment['pairs'],
+                'source_at': manifest['generated_at'], 'expires_at': stamp(entry_deadline(record))}
+
+    def publish_rule_inputs(self, control, revision):
+        """Keep a protected Root revision separate from the short-lived order gate."""
+        pin = revision['revision_sha256']
+        if (control['run_id'] != self.record['run_id'] or control['package_sha256'] != self.record['package_sha256']
+                or revision['writer_run_id'] != control['run_id']
+                or revision['writer_package_sha256'] != control['package_sha256']
+                or type(pin) is not str or not re.fullmatch(r'[0-9a-f]{64}', pin)):
+            raise ContractError('live_rule_publication_writer_changed')
+        with self.gate.tx() as connection:
+            latest = connection.execute('''SELECT revision_sha256,body FROM live_rule_revisions
+                WHERE scope=? ORDER BY revision DESC LIMIT 1''', (self.gate.scope,)).fetchone()
+            body = {key: value for key, value in revision.items() if key != 'revision_sha256'}
+            if latest != (pin, encoded(body)) or digest(body) != pin:
+                raise ContractError('live_rule_publication_revision_changed')
+            directory = self.base / 'control' / 'rule-revisions'
+            directory.mkdir(mode=0o755, exist_ok=True)
+            info = directory.lstat()
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != self.owner or info.st_mode & 0o022
+                    or directory.resolve() != directory):
+                raise ContractError('live_rule_publication_directory')
+            path = directory / (pin + '.json')
+            raw = latest[1].encode()
+            try:
+                previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+            except FileNotFoundError:
+                atomic_bytes(path, raw, mode=0o644, maximum=LIVE_SOURCE_BYTES)
+                previous = read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES)
+            if raw != previous:
+                raise ContractError('live_rule_publication_content_changed')
+            return dict(control, live_rule_revision_sha256=pin)
 
     def enabled(self):
         if self.manage_only:

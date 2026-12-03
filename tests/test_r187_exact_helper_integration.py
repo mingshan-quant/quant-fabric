@@ -4,7 +4,7 @@ Fixtures use ephemeral Ed25519 signing and actual signature verification.
 Root/official-engine isolation, ext4, systemd, firewall, venue and LIVE loading
 remain inert. The helper, support builder and profile/manifest checks run.
 """
-from contextlib import contextmanager, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 import importlib.util
@@ -333,6 +333,79 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertEqual(receipt.read_bytes(), original)
         self.assertFalse(rejected)
         self.consumer._authoritative(prepared)
+
+    def test_live_rule_revision_uses_original_book_and_signed_admission(self):
+        from executor.account_native_client import WorkerPermit
+        from executor.daily_probe_ctl import Blocked
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+
+        configured = self.release / 'live-profile.json'
+        self.consumer.prepare(self.digest, native_profile=configured, execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+            initial_runs = db.execute('SELECT * FROM runs ORDER BY digest').fetchall()
+        now = datetime.now(timezone.utc)
+        root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        expected_admission = self.consumer.check_live_selection(self.digest, now=now, predecessor=self.old)
+        first = root.stage_rule_revision([self.old], expected_previous=None)
+        controls = root.base / 'control'
+        controls.mkdir()
+        guard = EntryGuard(self.oldrec, controls / 'entry_gate.json', root.base / 'state')
+        worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
+
+        def protected_control(revision):
+            return root.publish_rule_inputs(dict(run_id=self.oldrec['run_id'], package_sha256=self.old,
+                observed_at=now.isoformat().replace('+00:00', 'Z'),
+                valid_until=(now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')), revision)
+
+        first_control = protected_control(first)
+        guard.control.write_bytes(canonical(first_control))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, eligible = worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], len(eligible)), (1, 1))
+
+        second = root.stage_rule_revision([self.digest, self.old], expected_previous=first['revision_sha256'])
+        self.assertEqual((first['revision'], second['revision']), (1, 2))
+        self.assertEqual(second['writer_package_sha256'], self.old)
+        self.assertEqual(second['writer_run_id'], first['writer_run_id'])
+        member = next(rule for rule in second['rules'] if rule['package_sha256'] == self.digest)
+        self.assertEqual(member['admission_sha256'], expected_admission)
+        self.assertEqual(member['strategy_sha256'], self.signed['files']['strategy.py']['sha256'])
+
+        second_control = protected_control(second)
+        guard.control.write_bytes(canonical(second_control))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, eligible = worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], len(eligible)), (2, 2))
+        new_worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda: now)
+        guard.control.write_bytes(canonical(first_control))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked, 'worker_revision_regressed'):
+                new_worker.live_rule_inputs(db)
+        with self.assertRaisesRegex(ContractError, 'publication_revision_changed'):
+            protected_control(first)
+        restarted = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda: now)
+        self.assertEqual(restarted.stage_rule_revision([self.old, self.digest], expected_previous=first['revision_sha256']), second)
+        with self.assertRaisesRegex(ContractError, 'previous_revision_changed'):
+            restarted.stage_rule_revision([self.old], expected_previous=first['revision_sha256'])
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_expired'):
+            now += timedelta(days=3)
+            restarted.stage_rule_revision([self.digest], expected_previous=second['revision_sha256'])
+        guard.control.write_bytes(canonical(protected_control(second)))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            body, eligible = new_worker.live_rule_inputs(db)
+            self.assertEqual((body['revision'], eligible), (2, []))
+            self.assertIsNone(db.execute('SELECT client_id FROM account_native_requests').fetchone())
+
+        with self.consumer.connect() as db:
+            self.assertEqual(db.execute('SELECT * FROM runs ORDER BY digest').fetchall(), initial_runs)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_revisions').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM order_events').fetchone()[0], 0)
 
     def test_observer_upgrade_selects_existing_worker_profile_and_prepared_record(self):
         approved = self.release / 'live-profile.json'

@@ -128,6 +128,44 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
+
+    def live_rule_inputs(self, connection):
+        """Read the Root-published rule inputs inside the original Worker transaction."""
+        need(self.environment == 'LIVE' and connection.in_transaction, 'live_rule_worker_transaction_required')
+        path = Path(self.guard.control)
+        control = read_fixed(path, self.owner, 50_000)
+        now = self.clock()
+        check_entry_control(self.binding, control, now=now)
+        pin = control.get('live_rule_revision_sha256')
+        need(type(pin) is str and re.fullmatch(r'[0-9a-f]{64}', pin), 'live_rule_worker_revision_missing')
+        raw = read_fixed_bytes(path.parent / 'rule-revisions' / (pin + '.json'), self.owner, 4_000_000)
+        revision = _protected_document(raw)
+        need(type(revision) is dict and type(revision.get('schema_version')) is int
+             and revision['schema_version'] == 1 and type(revision.get('revision')) is int
+             and revision['revision'] > 0 and revision['writer_run_id'] == self.binding['run_id']
+             and revision['writer_package_sha256'] == self.binding['package_sha256']
+             and utc(revision['staged_at']) <= utc(now) and hashlib.sha256(raw).hexdigest() == pin
+             and h(revision) == pin and type(revision.get('rules')) is list,
+             'live_rule_worker_revision_binding')
+        eligible = [source for source in revision['rules']
+                    if utc(source['source_at']) <= utc(now) < utc(source['expires_at'])]
+        connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_cursor (
+            run_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL)''')
+        cursor = connection.execute('SELECT revision,revision_sha256 FROM live_rule_cursor WHERE run_id=?',
+                                    (self.binding['run_id'],)).fetchone()
+        if cursor:
+            number, previous_pin = cursor
+            need(revision['revision'] >= number, 'live_rule_worker_revision_regressed')
+            if revision['revision'] == number:
+                need(pin == previous_pin, 'live_rule_worker_revision_conflict')
+                return revision, eligible
+            if revision['revision'] == number + 1:
+                need(revision['previous_revision_sha256'] == previous_pin, 'live_rule_worker_revision_gap_changed')
+        connection.execute('''INSERT INTO live_rule_cursor VALUES (?,?,?)
+            ON CONFLICT(run_id) DO UPDATE SET revision=excluded.revision,revision_sha256=excluded.revision_sha256''',
+                           (self.binding['run_id'], revision['revision'], pin))
+        return revision, eligible
+
     def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
