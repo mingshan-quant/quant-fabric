@@ -12,6 +12,7 @@ import re
 import time
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
@@ -145,8 +146,21 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     return result
 
 
-def minimum_entry_quantity(filters, ordertype, price, engine_floor):
-    """Use both Binance lot grids for market entries and the engine's own floor."""
+class _OrderQuantityLimits(NamedTuple):
+    step: Decimal
+    minimum_quantity: Decimal
+    maximum_quantity: Decimal
+    minimum_notional: Decimal
+    maximum_notional: Decimal
+
+
+def _common_step(steps):
+    steps = [step.normalize() for step in steps]
+    scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
+    return Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
+
+
+def _order_quantity_limits(filters, ordertype):
     if ordertype not in ('market', 'limit') or type(filters) is not list:
         raise ValueError('dynamic_minimum_entry_filters')
     lots = {'LOT_SIZE', 'MARKET_LOT_SIZE'} if ordertype == 'market' else {'LOT_SIZE'}
@@ -160,23 +174,20 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
             rows[kind] = row
     if not lots <= rows.keys() or not {'MIN_NOTIONAL', 'NOTIONAL'} & rows.keys():
         raise ValueError('dynamic_minimum_entry_filters')
-    price, floor = decimal(price), decimal(engine_floor)
-    if price <= 0 or floor <= 0:
-        raise ValueError('dynamic_minimum_entry_reference')
-    steps, ceilings = [], []
+    steps, minimums, maximums = [], [], []
     for kind in lots:
         row = rows[kind]
         low, high, step = map(decimal, (row['minQty'], row['maxQty'], row['stepSize']))
         if not 0 <= low <= high or step < 0 or (step and low % step):
             raise ValueError('dynamic_minimum_entry_lot_grid')
-        floor = max(floor, low)
-        ceilings.append(high)
+        minimums.append(low)
+        maximums.append(high)
         if step:
-            steps.append(step.normalize())
+            steps.append(step)
     if not steps:
         raise ValueError('dynamic_minimum_entry_lot_grid')
-    scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
-    tick = Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
+    minimum_notional = Decimal(0)
+    maximum_notional = Decimal('Infinity')
     for kind in ('MIN_NOTIONAL', 'NOTIONAL'):
         if kind not in rows:
             continue
@@ -184,11 +195,22 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
         minimum = decimal(row.get('notional', row.get('minNotional')))
         if minimum < 0:
             raise ValueError('dynamic_minimum_entry_notional_filter')
-        floor = max(floor, minimum / price)
+        minimum_notional = max(minimum_notional, minimum)
         if 'maxNotional' in row:
-            ceilings.append(decimal(row['maxNotional']) / price)
-    amount = (floor / tick).to_integral_value(rounding=ROUND_CEILING) * tick
-    if amount > min(ceilings):
+            maximum_notional = min(maximum_notional, decimal(row['maxNotional']))
+    return _OrderQuantityLimits(_common_step(steps), max(minimums), min(maximums),
+                                minimum_notional, maximum_notional)
+
+
+def minimum_entry_quantity(filters, ordertype, price, engine_floor):
+    """Use both Binance lot grids for market entries and the engine's own floor."""
+    limits = _order_quantity_limits(filters, ordertype)
+    price, floor = decimal(price), decimal(engine_floor)
+    if price <= 0 or floor <= 0:
+        raise ValueError('dynamic_minimum_entry_reference')
+    floor = max(floor, limits.minimum_quantity, limits.minimum_notional / price)
+    amount = (floor / limits.step).to_integral_value(rounding=ROUND_CEILING) * limits.step
+    if amount > min(limits.maximum_quantity, limits.maximum_notional / price):
         raise ValueError('dynamic_minimum_entry_filter_ceiling')
     return amount
 
@@ -223,6 +245,92 @@ def check_minimum_at_submit(bot, policy, order):
                                     decimal(minimum) * leverage / rate)
     if amount != decimal(order['amount']):
         raise ValueError('dynamic_minimum_entry_quantity_changed')
+
+
+def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
+    """Size one reconciled net delta using cached Binance books and native precision.
+
+    The caller supplies the current executable rate and freshly witnessed market
+    mark. A quote or quantity in this receipt carries no submission authority.
+    """
+    from ccxt import TICK_SIZE
+
+    state = delta['state']
+    if state not in ('OPEN', 'ADD', 'REDUCE', 'CLOSE'):
+        return {'state': state}
+    if delta['order_ids'] or decimal(delta['in_flight_quantity']) != 0:
+        raise ValueError('live_net_quantity_working_order')
+    residual, position, target = (decimal(delta[key]) for key in (
+        'residual_quantity', 'position_quantity', 'effective_target_quantity'))
+    increasing = state in ('OPEN', 'ADD')
+    if (not residual or target - position != residual or position * target < 0
+            or increasing != (position * residual >= 0)
+            or (state == 'OPEN') != (position == 0) or (state == 'CLOSE') != (target == 0)):
+        raise ValueError('live_net_quantity_direction')
+
+    rate, leverage = decimal(rate), decimal(leverage)
+    if rate <= 0 or leverage < 1:
+        raise ValueError('live_net_quantity_price_or_leverage')
+    market = exchange.markets[pair]
+    if (exchange.id != 'binance' or market.get('active') is not True or market.get('linear') is not True
+            or market.get('swap') is not True or market.get('settle') != 'USDT'
+            or exchange.get_contract_size(pair) != 1 or exchange.precisionMode != TICK_SIZE):
+        raise ValueError('live_net_quantity_market')
+    if ordertype == 'limit' and decimal(exchange.price_to_precision(pair, float(rate))) != rate:
+        raise ValueError('live_net_quantity_limit_price_precision')
+    limits = _order_quantity_limits(market['info']['filters'], ordertype)
+    native_tick = decimal(exchange.get_precision_amount(pair))
+    if native_tick <= 0:
+        raise ValueError('live_net_quantity_native_tick')
+    step = _common_step([limits.step, native_tick])
+    requested = residual.copy_abs()
+    held = position.copy_abs()
+    candidate = (requested // step) * step
+    amount = decimal(exchange.amount_to_contract_precision(pair, float(candidate)))
+    if amount != candidate or amount > requested:
+        raise ValueError('live_net_quantity_native_precision_changed')
+
+    reference = rate
+    if ordertype == 'market' and (increasing or limits.maximum_notional.is_finite()):
+        if market_mark is None:
+            raise ValueError('live_net_quantity_market_mark')
+        reference = decimal(market_mark)
+        if reference <= 0:
+            raise ValueError('live_net_quantity_market_mark')
+    floor = limits.minimum_quantity
+    minimum_stake = None
+    if state != 'CLOSE':
+        native_stop = 0.0 if state == 'ADD' else float(stoploss)
+        minimum = exchange.get_min_pair_stake_amount(pair, float(rate), native_stop, float(leverage))
+        if minimum is None:
+            raise ValueError('live_net_quantity_native_minimum')
+        minimum_stake = decimal(minimum)
+        if increasing:
+            floor = max(floor, limits.minimum_notional / reference, minimum_stake * leverage / rate)
+    minimum_amount = max(step, (floor / step).to_integral_value(rounding=ROUND_CEILING) * step)
+
+    def fixed(value):
+        return format(value.normalize(), 'f') if value else '0'
+
+    evidence = {'pair': pair, 'side': 'buy' if residual > 0 else 'sell',
+                'reduce_only': not increasing, 'order_type': ordertype,
+                'limit_price': fixed(rate) if ordertype == 'limit' else None,
+                'requested_amount': fixed(requested), 'rounded_amount': fixed(amount),
+                'lot_step': fixed(step), 'minimum_amount': fixed(minimum_amount),
+                'notional_reference_price': fixed(reference),
+                'native_minimum_stake': None if minimum_stake is None else fixed(minimum_stake)}
+    if state == 'CLOSE' and amount != held:
+        return dict(evidence, state='FULL_CLOSE_QUANTITY_NOT_REPRESENTABLE')
+    if amount < minimum_amount:
+        return dict(evidence, state='BELOW_MINIMUM')
+    if amount > limits.maximum_quantity or amount * reference > limits.maximum_notional:
+        return dict(evidence, state='ABOVE_MAXIMUM')
+    if state == 'REDUCE':
+        remaining = (float(held) - float(amount)) * float(rate)
+        if remaining != 0 and remaining < float(minimum_stake):
+            return dict(evidence, state='NATIVE_REMAINING_BELOW_MINIMUM',
+                        remaining_quantity=fixed(held - amount))
+    return dict(evidence, state='READY', amount=fixed(amount), notional=fixed(amount * rate))
 
 
 def _nr_peer_input(row, strategy, binding, pair, opened):
