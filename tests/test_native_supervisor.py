@@ -783,6 +783,46 @@ class Receipts(Fixture):
         untrusted.endpoint = "/fapi/v3/account?signature=fixture-secret"
         self.assertEqual(untrusted.diagnostic(), ("unknown", "-", "-"))
 
+    def test_live_symbol_timestamp_failure_reobserves_only_after_publishing_closed_gate(self):
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.live_venue_v1 import ReadError
+
+        self.record.update(mode="LIVE", run_id="live-"+"2"*32, account_execution_role="ORIGINAL_STRATEGY",
+                           account_gate_scope={"source_commit": "b"*40},
+                           account_gate_config_sha256="c"*64, daily_support_sha256={})
+        (self.base/"state/loaded_runtime.json").write_bytes(n._json({
+            "account_gate_source_commit": "b"*40, "account_gate_config_sha256": "c"*64,
+            "daily_support_sha256": {}, "account_execution_role": "ORIGINAL_STRATEGY"}))
+        gate = self.base/"control/entry_gate.json"
+        original_read = n._read
+        stop = self.Stop(2)
+        observed = []
+
+        def fail_scope(*args, **kwargs):
+            observed.append(stop.count)
+            if len(observed) > 1:
+                self.assertFalse(json.loads(gate.read_bytes())["new_entries_allowed"])
+            error = ReadError("live_read_http_400", venue_code=-1021)
+            error.endpoint = "/fapi/v1/symbolConfig"
+            raise error
+
+        observe = self.supervisor.observe_once
+        with patch.object(self.supervisor,"_inspect",return_value={"ActiveState":"active"}), \
+             patch.object(self.supervisor,"plan"), patch.object(self.supervisor,"_verify_unit"), \
+             patch.object(self.supervisor,"check_loaded_process"), \
+             patch.object(self.supervisor,"start_or_resume") as start, \
+             patch.object(n,"_read",side_effect=lambda path, **_:original_read(path,owner=os.getuid())), \
+             patch.object(n,"_host_memory",return_value=(1<<40,1<<39)), \
+             patch("executor.live_account_v1.LiveAccountRoot",spec=LiveAccountRoot) as adapter, \
+             patch.object(self.supervisor,"observe_once",side_effect=lambda record:observe(
+                 record,quote_source=lambda _: {},collector=lambda *_: {"events":[]},
+                 controller=lambda *_: {"new_entries_allowed":True,"reconciliation":"PASS"})):
+            adapter.return_value.update.side_effect = fail_scope
+            self.supervisor.serve(self.record,stop,local_preflight={})
+        start.assert_not_called()
+        self.assertEqual(observed,[0,0,1])
+        self.assertFalse(json.loads(gate.read_bytes())["new_entries_allowed"])
+
     def test_attempt_identity_is_stable_and_changes_only_with_deployment_or_proof(self):
         lim=limits();proof={'observed_at':'actual-old'}
         old=n._start_identity(lim,proof)

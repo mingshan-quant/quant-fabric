@@ -1262,6 +1262,7 @@ class NativeSupervisor:
         _atomic(gate, value)
         # Diagnose a closed gate after the original risk decision is durable.
         previous_read_failure, self._account_read_failure = getattr(self, "_account_read_failure", None), None
+        failure = None
         if account_read_error is not None:
             try:
                 from executor.live_venue_v1 import ReadError
@@ -1311,6 +1312,8 @@ class NativeSupervisor:
                 pass  # Cost cap/corruption cannot change the already saved risk gate.
         result = {"control": value, "native_snapshot": snapshot, "live": record['mode']=='LIVE',
                   "stage_promotion": "NOT_PERFORMED"}
+        if failure == ("live_read_http_400", "/fapi/v1/symbolConfig", -1021):
+            result["retry_account_timestamp"] = True
         if feedback is not None:
             result['feedback'] = feedback
         return result
@@ -1354,8 +1357,11 @@ class NativeSupervisor:
                 logging.getLogger(__name__).error('optional_commission_source_policy_unavailable error_type=%s',type(error).__name__)
         last_entry_wake_slot = None
         next_entry_wake = 0.0
+        retried_account_timestamp = False
+        next_account_timestamp_retry = 0.0
         while not stop_event.is_set():
             result = None
+            observed_active_child = False
             if provider is not None:
                 try:
                     provider.tick(record,stop_event)
@@ -1445,6 +1451,7 @@ class NativeSupervisor:
                         raise
                 else:
                     self._verify_unit(row, self.plan(record))
+                    observed_active_child = True
                 result = self.observe_once(record)
                 if (result["native_snapshot"] is not None
                         and result["control"]["reconciliation"] == "PASS"):
@@ -1555,6 +1562,17 @@ class NativeSupervisor:
                     "reconciliation": "UNKNOWN_OR_FAILED", "new_entries_allowed": False}))
             control = result.get("control", {}) if result is not None else {}
             account = control.get("account_gate")
+            if control.get("reconciliation") == "PASS":
+                retried_account_timestamp = False
+            if (result is not None and result.get("retry_account_timestamp") is True
+                    and observed_active_child and self.maintenance is None
+                    and record["mode"] == "LIVE" and record.get("account_execution_role") == "ORIGINAL_STRATEGY"
+                    and not retried_account_timestamp and time.monotonic() >= next_account_timestamp_retry):
+                # The rejected observation is already closed. Re-run all original
+                # checks once with fresh inputs instead of reusing a snapshot.
+                retried_account_timestamp = True
+                next_account_timestamp_retry = time.monotonic() + 15
+                continue
             if (record["mode"] == "LIVE" and self.maintenance is None
                     and record.get("account_execution_role") == "ORIGINAL_STRATEGY"
                     and control.get("run_id") == record["run_id"]
