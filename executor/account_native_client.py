@@ -200,9 +200,10 @@ class WorkerPermit:
     def iter_live_rule_payloads(self, connection):
         """Stream one member at a time inside the original Worker transaction."""
         revision, eligible = self.live_rule_inputs(connection)
-        return revision, self._verified_rule_members(eligible)
+        return revision, self.verified_rule_members(eligible)
 
-    def _verified_rule_members(self, eligible):
+    def verified_rule_members(self, eligible):
+        """Read immutable, content-addressed members selected by a verified revision."""
         directory = Path(self.guard.control).parent / 'rule-sources'
         try:
             for source in eligible:

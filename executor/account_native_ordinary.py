@@ -6,10 +6,11 @@ No second order client, loop, account database, signal mutation or trade tag.
 from contextlib import closing, contextmanager
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
-import hashlib,json,re,sqlite3
+import hashlib,json,os,re,sqlite3
 from pathlib import Path
-from executor.account_native_client import WorkerPermit,need,h,read_fixed
-from executor.daily_probe_ctl import Blocked,utc,stamp
+from tempfile import TemporaryDirectory
+from executor.account_native_client import WorkerPermit,atomic_bytes,check_entry_control,need,h,read_fixed,read_fixed_bytes
+from executor.daily_probe_ctl import Blocked,encoded,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
 from executor.position_policy import is_dynamic
 
@@ -26,6 +27,202 @@ def fixed_incident_target(binding):
     package_match=binding['package_sha256']==package;run_match=binding['run_id']==run
     need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
     return package_match
+
+class ClosedRuleMarket:
+    """Snapshot of the original Worker's public candles at one common close."""
+
+    columns = ('date', 'open', 'high', 'low', 'close', 'volume')
+
+    def __init__(self, provider, pairs, timeframe, boundary, interval, candle_type):
+        import numpy as np
+        import pandas as pd
+
+        frames = {}
+        for pair in pairs:
+            raw = provider.ohlcv(pair, timeframe, candle_type=candle_type)
+            frame = raw.loc[raw['date'] < boundary, list(self.columns)].reset_index(drop=True)
+            need(not frame.empty and frame['date'].iloc[-1] == boundary - interval,
+                 'live_rule_candle_missing')
+            frames[pair] = frame
+        first = max(frame['date'].iloc[0] for frame in frames.values())
+        timeline = pd.date_range(first, boundary - interval, freq=interval, tz=timezone.utc)
+        pins = {}
+        self.frames = {}
+        for pair, frame in frames.items():
+            frame = frame.loc[frame['date'] >= first].reset_index(drop=True)
+            values = frame[list(self.columns[1:])].to_numpy(dtype='<f8')
+            need(pd.DatetimeIndex(frame['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                 and np.isfinite(values).all(),
+                 'live_rule_candle_grid')
+            pins[pair] = hashlib.sha256(values.tobytes()).hexdigest()
+            self.frames[pair] = frame
+        self.sha256 = h({'timeframe': timeframe, 'first': stamp(first), 'boundary': stamp(boundary),
+                         'rows': len(timeline), 'pairs': pins})
+        self.rows = len(timeline)
+        self.timeframe = timeframe
+        self.candle_type = candle_type
+
+
+class RuleDataProvider:
+    """The SDK's analysis cache and copies of public data for one rule."""
+
+    def __init__(self, market, pairs, runmode):
+        self.market, self.pairs, self.runmode = market, tuple(pairs), runmode
+        self.analyzed = {}
+
+    def current_whitelist(self):
+        return list(self.pairs)
+
+    def ohlcv(self, pair, timeframe=None, copy=True, candle_type=None):
+        need(pair in self.pairs and timeframe in (None, self.market.timeframe)
+             and candle_type in (None, '', self.market.candle_type), 'live_rule_public_market_scope')
+        return self.market.frames[pair].copy(deep=True)
+
+    get_pair_dataframe = ohlcv
+
+    def _set_cached_df(self, pair, timeframe, dataframe, candle_type):
+        need(pair in self.pairs and timeframe == self.market.timeframe
+             and candle_type == self.market.candle_type, 'live_rule_public_market_scope')
+        self.analyzed[pair] = dataframe
+
+    def _emit_df(self, key, dataframe, new_candle):
+        pass
+
+
+class LiveRuleEvaluator:
+    """Run the official strategy signal hooks over a coherent, closed public snapshot."""
+
+    receipt_limit = 4_000_000
+
+    def __init__(self, ordinary, source_check):
+        self.account = ordinary.account
+        self.source_check = source_check
+        self.last = None
+
+    def evaluate(self, bot, revision, pin, sources):
+        from freqtrade.enums import CandleType
+        from freqtrade.exchange import timeframe_to_prev_date, timeframe_to_seconds
+
+        account = self.account
+        binding = account.binding
+        timeframe = bot.strategy.timeframe
+        now = utc(account.clock())
+        boundary = timeframe_to_prev_date(timeframe, now)
+        interval = timedelta(seconds=timeframe_to_seconds(timeframe))
+        deadline = boundary + min(interval, timedelta(seconds=account.cfg['signal_ttl_seconds']))
+        deadline = min([deadline, *(utc(source['expires_at']) for source in sources)])
+        need(boundary <= now < deadline, 'live_rule_outside_decision_window')
+        key = pin, boundary, tuple(source['package_sha256'] for source in sources)
+        decision_path = Path(account.guard.state) / 'live_rule_decision.json'
+        if self.last is None or self.last[0] != key:
+            needed = {pair for source in sources for pair in source['pairs']}
+            need(needed <= set(binding['pairs'])
+                 and all(source['timeframe'] == timeframe for source in sources),
+                 'live_rule_market_scope_unavailable')
+            pairs = [pair for pair in binding['pairs'] if pair in needed]
+            market = (ClosedRuleMarket(bot.dataprovider, pairs, timeframe, boundary, interval, CandleType.FUTURES)
+                      if pairs else None)
+            flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+            results = [self._signals(source, files, market, now, boundary, interval, flow)
+                       for source, files in account.verified_rule_members(sources)]
+            self._check_current(pin, sources, boundary, deadline)
+            receipt = {'schema_version': 1, 'run_id': binding['run_id'],
+                       'writer_package_sha256': binding['package_sha256'],
+                       'revision': revision['revision'], 'revision_sha256': pin,
+                       'boundary': stamp(boundary), 'valid_until': stamp(deadline),
+                       'market_sha256': None if market is None else market.sha256, 'rules': results}
+            decision_sha256 = h(receipt)
+            raw = encoded(dict(receipt, decision_sha256=decision_sha256)).encode()
+            atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
+            summary = {'state': 'SIGNALS_EVALUATED', 'boundary': receipt['boundary'],
+                       'decision_sha256': decision_sha256, 'rule_count': len(results)}
+            self.last = key, summary, raw
+        else:
+            self._check_current(pin, sources, boundary, deadline)
+            need(read_fixed_bytes(decision_path, os.geteuid(), self.receipt_limit) == self.last[2],
+                 'live_rule_decision_receipt_changed')
+        return self.last[1]
+
+    def _check_current(self, pin, sources, boundary, deadline):
+        account = self.account
+        control = read_fixed(account.guard.control, account.owner, 50_000)
+        now = utc(account.clock())
+        check_entry_control(account.binding, control, now=now)
+        need(control.get('live_rule_revision_sha256') == pin and boundary <= now < deadline
+             and all(utc(source['source_at']) <= now < utc(source['expires_at']) for source in sources),
+             'live_rule_decision_input_changed')
+
+    def _signals(self, source, files, market, now, boundary, interval, flow):
+        from freqtrade.enums import RunMode
+        from freqtrade.resolvers import StrategyResolver
+
+        fragment = json.loads(files['config_fragment.json'])
+        pairs, timeframe = source['pairs'], source['timeframe']
+        need(fragment['pairs'] == pairs and fragment['timeframe'] == timeframe
+             and fragment['trading_mode'] == 'futures' and fragment['margin_mode'] == 'isolated',
+             'live_rule_signed_market_scope')
+        with TemporaryDirectory(prefix='.live-rule-', dir=self.account.guard.state) as directory:
+            input_root = Path(directory)
+            strategies = input_root / 'strategies'
+            strategies.mkdir()
+            (strategies / 'strategy.py').write_bytes(files['strategy.py'])
+            mode = source['params_mode']
+            if mode == 'OFFICIAL_SIDECAR':
+                (strategies / 'strategy.json').write_bytes(files['params.json'])
+            else:
+                need(mode == 'SOURCE_FROZEN_METADATA' or
+                     (mode == 'DEFAULTS' and json.loads(files['params.json']) == {}),
+                     'live_rule_parameter_mode')
+            config = {'user_data_dir': input_root, 'strategy': source['strategy_class'],
+                      'timeframe': timeframe, 'trading_mode': 'futures', 'margin_mode': 'isolated',
+                      'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
+                      'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
+            strategy = StrategyResolver.load_strategy(config)
+            need(market.rows > strategy.startup_candle_count, 'live_rule_candle_warmup')
+            provider = RuleDataProvider(market, pairs, config['runmode'])
+            strategy.dp = provider
+            selected_flow = None
+            flow_missing = False
+
+            def closed_market(requested):
+                nonlocal selected_flow, flow_missing
+                if requested != int(boundary.timestamp() * 1000) or not callable(flow):
+                    flow_missing = True
+                    return None
+                if selected_flow is None:
+                    snapshot = flow(requested)
+                    if snapshot is None or not set(pairs) <= snapshot.keys():
+                        flow_missing = True
+                        return None
+                    selected_flow = {pair: snapshot[pair] for pair in pairs}
+                return dict(selected_flow)
+
+            attach = getattr(strategy, 'bind_closed_market', None)
+            if callable(attach):
+                attach(closed_market)
+            strategy.ft_bot_start()
+            self.source_check(source, strategy, input_root=input_root)
+            strategy.bot_loop_start(current_time=now)
+            strategy.analyze(list(pairs))
+            need(not flow_missing, 'live_rule_closed_flow_unavailable')
+            signals = {}
+            for pair in pairs:
+                frame = provider.analyzed.get(pair)
+                need(frame is not None, 'live_rule_analysis_missing')
+                latest, opened = strategy.get_latest_candle(pair, timeframe, frame)
+                need(latest is not None and opened == boundary - interval, 'live_rule_analysis_stale')
+                if selected_flow is not None:
+                    need(bool(latest.get('flow_complete', False)), 'live_rule_closed_flow_incomplete')
+                direction, _ = strategy.get_entry_signal(pair, timeframe, frame)
+                _, exit_long, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=False)
+                _, exit_short, _ = strategy.get_exit_signal(pair, timeframe, frame, is_short=True)
+                signals[pair] = {'entry': None if direction is None else direction.value,
+                                 'exit_long': bool(exit_long), 'exit_short': bool(exit_short)}
+        return {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
+                'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                'closed_flow_sha256': None if selected_flow is None else h(selected_flow),
+                'signals': signals}
+
 
 class OrdinaryAccount:
     def __init__(self,binding,guard,worker_lock,*,control_owner=0,clock=None):

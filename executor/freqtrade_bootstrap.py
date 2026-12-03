@@ -954,21 +954,34 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
     return snapshot
 
 
-def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None):
-    if binding["strategy_class"] != CLOSED_FLOW_STRATEGY:
+def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
+    native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
+    if not native and not rule_inputs:
         return False
     import ccxt
     import time
 
     attach = getattr(bot.strategy, "bind_closed_market", None)
-    if (engine_version != "2026.11" or ccxt.__version__ != "4.5.94" or not callable(attach)
-            or getattr(bot.strategy, "process_only_new_candles", None) is not False
-            or config.get("timeframe") != "1h" or config["exchange"].get("name") != "binance"):
+    compatible = (engine_version == "2026.11" and ccxt.__version__ == "4.5.94"
+                  and config.get("timeframe") == "1h" and config["exchange"].get("name") == "binance")
+    if native and (not compatible or not callable(attach)
+                   or getattr(bot.strategy, "process_only_new_candles", None) is not False):
         raise RuntimeError("closed_flow_runtime")
+    if not compatible:
+        return False
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
-    attach(_observe_closed_flow(bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock))
-    return True
+    try:
+        snapshot = _observe_closed_flow(bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock)
+    except (AttributeError, RuntimeError):
+        if native:
+            raise
+        return False
+    if rule_inputs:
+        bot._qf_closed_flow_snapshot = snapshot
+    if native:
+        attach(snapshot)
+    return native
 
 
 def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
@@ -1181,9 +1194,18 @@ def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_ex
         guard.context.reset(token)
 
 
-def observe_live_rule_inputs(ordinary):
-    """Read Root's published rule bytes in the writer's existing transaction."""
-    pin = None
+def verify_evaluated_rule_source(member, strategy, *, input_root):
+    source = loaded_strategy_source(member, strategy, input_root=input_root)
+    if member['params_mode'] == 'SOURCE_FROZEN_METADATA':
+        # Root already validated the signed source-frozen metadata against the code.
+        member = dict(member, params_mode='DEFAULTS')
+    verify_loaded_parameters(dict(member, freqtrade_version_required='2026.11'),
+                             strategy, source, input_root=input_root)
+
+
+def observe_live_rule_inputs(ordinary, bot=None, evaluator=None):
+    """Verify published bytes under the original lease, then evaluate outside SQLite."""
+    pin, receipt = None, None
     try:
         from executor.account_native_client import h, read_fixed
 
@@ -1196,15 +1218,20 @@ def observe_live_rule_inputs(ordinary):
             revision, members = account.iter_live_rule_payloads(connection)
             if h(revision) != pin:
                 raise ValueError('live_rule_publication_changed_during_read')
-            packages = [source['package_sha256'] for source, _ in members]
+            sources = [source for source, _ in members]
+            packages = [source['package_sha256'] for source in sources]
             receipt = {'state': 'VERIFIED_INPUTS', 'revision': revision['revision'],
                        'revision_sha256': pin, 'eligible_count': len(packages),
                        'eligible_packages_sha256': h(packages)}
+        if evaluator is not None:
+            receipt['decision'] = evaluator.evaluate(bot, revision, pin, sources)
         return receipt
     except Exception as error:
         code = error.args[0] if isinstance(error, ValueError) and error.args else None
         reason = (code if type(code) is str and re.fullmatch(r'live_rule_[a-z_]{1,80}', code)
                   else type(error).__name__)
+        if receipt is not None:
+            return dict(receipt, decision={'state': 'SIGNALS_UNAVAILABLE', 'reason': reason})
         return {'state': 'INPUTS_UNAVAILABLE', 'revision_sha256': pin, 'reason': reason}
 
 
@@ -1250,6 +1277,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
     live_rule_reader = (binding['mode'] == 'LIVE' and ordinary is not None
                         and getattr(guard, 'maintenance', None) is None
                         and callable(getattr(getattr(ordinary, 'account', None), 'iter_live_rule_payloads', None)))
+    rule_evaluator = None
+    if live_rule_reader:
+        from executor.account_native_ordinary import LiveRuleEvaluator
+        rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -1352,7 +1383,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
-        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__)
+        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -1489,7 +1520,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     atomic(state_root / 'daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
                            'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
             if live_rule_reader:
-                rule_inputs = observe_live_rule_inputs(ordinary)
+                rule_inputs = observe_live_rule_inputs(ordinary, bot, rule_evaluator)
             return result
         finally:
             pending_observations.reset(observation_token)
