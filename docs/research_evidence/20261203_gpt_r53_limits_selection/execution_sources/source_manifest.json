@@ -1,0 +1,149 @@
+[
+  {
+    "path": "AGENTS.md",
+    "sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+    "verified": true
+  },
+  {
+    "path": "SOP.md",
+    "sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "verified": true
+  },
+  {
+    "path": "executor/position_policy.py",
+    "sha": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "e1cb2a1870ab6bd61fec84f600f55180ee60b1b5",
+    "verified": true
+  },
+  {
+    "path": "executor/freqtrade_consumer.py",
+    "sha": "f9f136b3b122445471c90b75910270a3ea8199d9",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "f9f136b3b122445471c90b75910270a3ea8199d9",
+    "verified": true
+  },
+  {
+    "path": "executor/source_frozen_parameters.py",
+    "sha": "ff5869d1ff633c84a265a089db7c1b3e2aadf2b8",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "ff5869d1ff633c84a265a089db7c1b3e2aadf2b8",
+    "verified": true
+  },
+  {
+    "path": "third_party/freqtrade/project.patch",
+    "sha": "20de6ffbc05ac9914f617c9897ff717e408da289",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "20de6ffbc05ac9914f617c9897ff717e408da289",
+    "verified": true
+  },
+  {
+    "path": "runtime/hub/qf_native_execution_contract.py",
+    "sha": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9",
+    "verified": true
+  },
+  {
+    "path": "runtime/hub/qf_native_execution_artifact.py",
+    "sha": "4db94d9a56133bb6e1362d557e667d78c4fe1013",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "4db94d9a56133bb6e1362d557e667d78c4fe1013",
+    "verified": true
+  },
+  {
+    "path": "docs/ENGINEERING_CORE.md",
+    "sha": "63401f1438ff95376b38cb45171343ba14db5a75",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "63401f1438ff95376b38cb45171343ba14db5a75",
+    "verified": true
+  },
+  {
+    "path": "PIPELINE.md",
+    "sha": "7e16e83006f005bae97b97014ed9002053ac8618",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "7e16e83006f005bae97b97014ed9002053ac8618",
+    "verified": true
+  },
+  {
+    "path": "ROLES_SCOREBOARD.md",
+    "sha": "b1a9062e65715b11b95054bc8953345c46566004",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "b1a9062e65715b11b95054bc8953345c46566004",
+    "verified": true
+  },
+  {
+    "path": "executor/freqtrade_bootstrap.py",
+    "sha": "900ebe7c47063f47764ed1e369573f989991837a",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "900ebe7c47063f47764ed1e369573f989991837a",
+    "verified": true
+  },
+  {
+    "path": "executor/account_native_ordinary.py",
+    "sha": "7cd5d68218bf8115fb0785d2ca3b698b0a17eadd",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "7cd5d68218bf8115fb0785d2ca3b698b0a17eadd",
+    "verified": true
+  },
+  {
+    "path": "executor/account_gate_v1.py",
+    "sha": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "8cbd3b3fb8cae574f66fb3fa3c5ca469eee7fb74",
+    "verified": true
+  },
+  {
+    "path": "executor/native_prepare_profile.py",
+    "sha": "24ad3f152f0400f845bb578c75b3a7e46bb4b980",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "24ad3f152f0400f845bb578c75b3a7e46bb4b980",
+    "verified": true
+  },
+  {
+    "path": "executor/freqtrade_native_supervisor.py",
+    "sha": "33718a8d6d85488c2e85644279fe2b364046e0a4",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "33718a8d6d85488c2e85644279fe2b364046e0a4",
+    "verified": true
+  },
+  {
+    "path": "executor/live_orders_v1.py",
+    "sha": "893e351784062f42eda7bbd041a5256893d5d290",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "893e351784062f42eda7bbd041a5256893d5d290",
+    "verified": true
+  },
+  {
+    "path": "executor/execution_environment.py",
+    "sha": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+    "verified": true
+  },
+  {
+    "path": "tests/test_dynamic_position_policy.py",
+    "sha": "63c81b42d0c2b8c4858eddff26386dbf3e97cb07",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "63c81b42d0c2b8c4858eddff26386dbf3e97cb07",
+    "verified": true
+  },
+  {
+    "path": "tests/test_registered_rule_position_policy.py",
+    "sha": "03b04f474e4f3ced74bac0c18847f6b4fecd2937",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "03b04f474e4f3ced74bac0c18847f6b4fecd2937",
+    "verified": true
+  },
+  {
+    "path": "producer/contract_v1.py",
+    "sha": "c1009887f741ed4d14d51fffb59137952e2da50b",
+    "ref": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+    "actual_sha": "c1009887f741ed4d14d51fffb59137952e2da50b",
+    "verified": true
+  }
+]

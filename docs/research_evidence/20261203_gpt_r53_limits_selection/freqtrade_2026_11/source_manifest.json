@@ -1,0 +1,50 @@
+[
+  {
+    "path": "freqtrade/freqtradebot.py",
+    "sha": "1087e90854d4b3233e05f23c9b80098538626b57",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "1087e90854d4b3233e05f23c9b80098538626b57",
+    "verified": true
+  },
+  {
+    "path": "freqtrade/strategy/interface.py",
+    "sha": "2df5679398681559754b74559aae5154630f1149",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "2df5679398681559754b74559aae5154630f1149",
+    "verified": true
+  },
+  {
+    "path": "freqtrade/configuration/config_validation.py",
+    "sha": "76f73ba06b619485193c4a15769e75bf9cbda450",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "76f73ba06b619485193c4a15769e75bf9cbda450",
+    "verified": true
+  },
+  {
+    "path": "docs/strategy-callbacks.md",
+    "sha": "8ade6103b9cef5d8e7be39b0ed22153fd349fb6a",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "8ade6103b9cef5d8e7be39b0ed22153fd349fb6a",
+    "verified": true
+  },
+  {
+    "path": "docs/configuration.md",
+    "sha": "78042e25bbeff640ea9a02cd3a199f7339435fa1",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "78042e25bbeff640ea9a02cd3a199f7339435fa1",
+    "verified": true
+  },
+  {
+    "path": "docs/leverage.md",
+    "sha": "4eccf21ef1411a8155c76c378f46d2571caa6ea5",
+    "ref": "2026.11",
+    "commit": "5defb92b6064de80c19c197f7d7668015118f4ba",
+    "actual_sha": "4eccf21ef1411a8155c76c378f46d2571caa6ea5",
+    "verified": true
+  }
+]
