@@ -148,6 +148,7 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         await f.fetch(first, "1h", FUTURES)
         self.assertEqual(view(BOUNDARY)[first][-1][4], 2.0)
         self.assertIn(first, f.bot._qf_closed_panel_snapshot(BOUNDARY))
+        self.assertEqual(f.bot._qf_closed_flow_snapshot(BOUNDARY)[first][-1][1], 2.0)
 
     async def test_sdk_grace_can_confirm_a_tail_without_a_forming_bar(self):
         f = Fixture()
