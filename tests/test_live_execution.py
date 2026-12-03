@@ -152,10 +152,36 @@ class Wire(unittest.TestCase):
         self.assertEqual(self.api.calls, 1)
 
     def test_mixed_exit_authority_cannot_create_and_an_original_order_still_recovers(self):
+        now = datetime.now(timezone.utc)
+        then = (now - timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')
+        end = (now + timedelta(seconds=15)).isoformat().replace('+00:00', 'Z')
+        binding = dict(BIND, package_sha256='a' * 64,
+                       account_gate_scope=dict(BIND['account_gate_scope'], source_commit='b' * 40))
+        self.j.binding = binding
+        self.j.control_path = self.root / 'entry_gate.json'
+        target = dict(revision_sha256='c' * 64, decision_sha256='e' * 64, client_order_id='qf-mixed',
+                      pair=PAIR, side='sell', amount='0.01', order_type='market', limit_price='2000',
+                      reduce_only=True, position_quantity='0.01', target_quantity='0',
+                      in_flight_quantity='0', signal_at=then, valid_until=end)
+        retirement = dict(retirement_sha256='d' * 64, writer_run_id=binding['run_id'],
+                          writer_package_sha256=binding['package_sha256'], execute_at=then,
+                          expires_at=end, order_type='market')
+        atomic(self.j.control_path, dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+               observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
+               live_rule_revision_sha256=target['revision_sha256'], live_target_order=target,
+               live_retirement=retirement))
+        atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
+               package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)',
+                               (binding['run_id'], 1, target['revision_sha256']))
         mixed = dict(kind='EXIT', pair=PAIR, trade_id=7, rate='2000',
-                     signal_at='2026-11-06T09:00:00Z',
-                     live_target_order={'revision_sha256': 'c' * 64}, retirement_sha256='d' * 64)
+                     signal_at=then, live_target_order=target, retirement_sha256=retirement['retirement_sha256'])
         params = {'reduceOnly': True}
+        order = dict(symbol=PAIR, type='market', side='sell', amount='0.01', price='2000', params=params)
+        self.assertTrue(self.j.target_order_allowed('qf-mixed', mixed, order))
+        self.assertTrue(self.j.retirement_allowed(mixed, order))
         with self.j.operation('qf-mixed', mixed), self.assertRaisesRegex(WireRejected, 'mixed_order_authority'):
             self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)
         self.assertEqual(self.api.calls, 0)
@@ -171,7 +197,7 @@ class Wire(unittest.TestCase):
 
         reopened = FakeApi()
         reopened.orders = self.api.orders
-        journal = WireJournal(self.db, BIND, reopened)
+        journal = WireJournal(self.db, binding, reopened)
         journal.install()
         with journal.operation('qf-already-submitted', mixed):
             result = reopened.create_order(PAIR, 'market', 'sell', .01, 2000, params)
