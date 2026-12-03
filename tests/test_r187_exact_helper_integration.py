@@ -417,11 +417,16 @@ class ExactHelperIntegration(unittest.TestCase):
         snapshot['snapshot_sha256'] = sha256(C._json(snapshot))
         observed_at = stamp(now)
         venue = dict(modes_ok=True, quantities={original: '0.004'}, open_orders=[], observed_at=observed_at)
+        account_original = canonical({'venue':venue,'reconciliation':{'reconciled':True}})
+        account_pin = sha256(account_original)
+        account_dir = root.consumer.directory/'live_sources'
+        account_dir.mkdir(mode=0o700)
+        (account_dir/'LATEST.json').write_bytes(account_original)
         control = dict(run_id=run, package_sha256=self.old, observed_at=observed_at,
                        valid_until=stamp(now+timedelta(seconds=15)), reconciliation='PASS',
                        new_entries_allowed=True,
                        snapshot_sha256=snapshot['snapshot_sha256'],
-                       live_venue=dict(source_sha256='f' * 64, observed_at=observed_at,
+                       live_venue=dict(source_sha256=account_pin, observed_at=observed_at,
                                        reconciliation=dict(reconciled=True)))
         revision = root.stage_rule_revision([self.digest], expected_previous=None)
         projection = root.publish_rule_inputs(control, revision)
@@ -449,7 +454,7 @@ class ExactHelperIntegration(unittest.TestCase):
             with worker.tx() as db:
                 worker.account.live_rule_payloads(db)
                 db.execute('CREATE TABLE live_wire_v1 (client_id TEXT PRIMARY KEY, body TEXT, state TEXT)')
-            root.venue, root.venue_source_sha256 = venue, 'f' * 64
+            root.venue, root.venue_source_sha256 = venue, account_pin
             root.reconciled = True
             envelopes = sizes[self.digest] if 'validation_weights' in revision else None
             plan = root.prepare_rule_net_targets(snapshot, projection, loaded, sizes=sizes, target_trade_ids=set(),
@@ -473,6 +478,7 @@ class ExactHelperIntegration(unittest.TestCase):
                     quote=None, market_metadata=metadata, leverage='1', stoploss='-.2', entry=entry)
             self.assertEqual(proposal['state'], 'READY')
             self.assertEqual(proposal['order']['amount'], '0.003')
+            self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)
             for source in (metadata, book):
                 self.assertEqual((root.consumer.directory/'live_sources'/(source['raw_sha256']+'.limit-market.json')).read_bytes(),
                                  source['raw'])

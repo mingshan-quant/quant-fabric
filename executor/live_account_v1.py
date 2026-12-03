@@ -806,9 +806,19 @@ class LiveAccountRoot(NativeAccountRoot):
             if entry is not None:
                 entry = dict(entry, position_plan=dict(entry['position_plan'], live_target_order=offer))
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
+            directory = Path(self.consumer.directory) / 'live_sources'
+            account_pin = self.venue_source_sha256
+            if not re.fullmatch(r'[0-9a-f]{64}', account_pin or ''):
+                raise ContractError('live_net_offer_original_account_changed')
+            account_file = directory / (account_pin + '.json')
+            if not account_file.exists():
+                original = read_fixed_bytes(directory / 'LATEST.json', self.owner, LIVE_SOURCE_BYTES)
+                if sha256(original) != account_pin:
+                    raise ContractError('live_net_offer_original_account_changed')
+                atomic_bytes(account_file, original, maximum=LIVE_SOURCE_BYTES)
+            if sha256(read_fixed_bytes(account_file, self.owner, LIVE_SOURCE_BYTES)) != account_pin:
+                raise ContractError('live_net_offer_original_account_changed')
             if originals:
-                directory = Path(self.consumer.directory) / 'live_sources'
-                directory.mkdir(mode=0o700, exist_ok=True)
                 source['limit_market_originals'] = []
                 for receipt in originals:
                     body = receipt['raw']

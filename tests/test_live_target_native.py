@@ -2,7 +2,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from executor.account_native_ordinary import execute_target_order
+from executor.account_native_ordinary import _native_target_open_allowed, execute_target_order
 
 
 PAIR = 'ETH/USDT:USDT'
@@ -50,6 +50,32 @@ class LiveTargetNative(unittest.TestCase):
             enter_tag='signed-target', trade=None, mode='initial', leverage_=3.0,
         )
         self.bot.execute_trade_exit.assert_not_called()
+
+    def test_new_target_position_keeps_native_slot_lock_whitelist_and_depth_guards(self):
+        from freqtrade.enums import SignalDirection
+
+        plan = order('OPEN', side='sell')
+        native = self.bot
+        native.active_pair_whitelist = [PAIR]
+        native.get_free_open_trades = Mock(return_value=1)
+        native.strategy = SimpleNamespace(is_pair_locked=Mock(return_value=False))
+        native.config = {}
+        self.assertTrue(_native_target_open_allowed(native, plan))
+        native.strategy.is_pair_locked.assert_called_once_with(PAIR, side=SignalDirection.SHORT)
+        native.get_free_open_trades.return_value = 0
+        self.assertFalse(_native_target_open_allowed(native, plan))
+        native.get_free_open_trades.return_value = 1
+        native.strategy.is_pair_locked.return_value = True
+        self.assertFalse(_native_target_open_allowed(native, plan))
+        native.strategy.is_pair_locked.return_value = False
+        native.active_pair_whitelist = []
+        self.assertFalse(_native_target_open_allowed(native, plan))
+        native.active_pair_whitelist = [PAIR]
+        depth = dict(enabled=True, bids_to_ask_delta=1)
+        native.config['entry_pricing'] = {'check_depth_of_market': depth}
+        native._check_depth_of_market = Mock(return_value=False)
+        self.assertFalse(_native_target_open_allowed(native, plan))
+        native._check_depth_of_market.assert_called_once_with(PAIR, depth, side=SignalDirection.SHORT)
 
     def test_add_uses_the_original_trade_and_native_position_adjustment_mode(self):
         self.assertTrue(execute_target_order(self.bot, order('ADD'), self.trade))

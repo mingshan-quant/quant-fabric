@@ -445,6 +445,19 @@ def target_add_trade(guard, plan):
     return None
 
 
+def _native_target_open_allowed(bot, plan):
+    from freqtrade.enums import SignalDirection
+
+    pair = plan['pair']
+    side = SignalDirection.SHORT if plan['side'] == 'sell' else SignalDirection.LONG
+    if (pair not in bot.active_pair_whitelist or not bot.get_free_open_trades()
+            or bot.strategy.is_pair_locked(pair, side=side)):
+        return False
+    depth = bot.config.get('entry_pricing', {}).get('check_depth_of_market', {})
+    return (not depth.get('enabled') or depth.get('bids_to_ask_delta', 0) <= 0
+            or bot._check_depth_of_market(pair, depth, side=side))
+
+
 def enter_published_target(bot, guard, ordinary, rule_inputs):
     """Use the original request and SDK for one explicitly offered net entry."""
     from freqtrade.persistence import Trade
@@ -479,6 +492,8 @@ def enter_published_target(bot, guard, ordinary, rule_inputs):
                 trade = local[0]
             elif local:
                 return {'state': 'TARGET_ENTRY_ORIGINAL_TRADE_UNAVAILABLE'}
+            elif not _native_target_open_allowed(bot, plan):
+                return {'state': 'TARGET_ENTRY_NATIVE_PROTECTION'}
             entry = control['live_target_entry']
             position_plan = entry['position_plan']
             if position_plan['live_target_order'] != plan:

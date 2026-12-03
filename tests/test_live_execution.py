@@ -858,17 +858,23 @@ class CommissionRead(unittest.TestCase):
     def test_truncated_fee_response_is_a_classified_read_failure(self):
         from http.client import HTTPResponse
         from io import BytesIO
+        from urllib.error import HTTPError
 
         reader,_=self.reader([])
-        body = BytesIO(b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n'
-                       b'20\r\n{"symbol":"ETH')
-        response = HTTPResponse(NS(makefile=lambda *a,**k: body))
-        response.begin()
-        reader.opener = NS(open=Mock(return_value=response))
-        with self.assertRaisesRegex(ReadError,'live_read_network') as error:
-            reader.commission('ETHUSDT',timeout=3)
-        self.assertEqual(error.exception.diagnostic()[:2],('live_read_network','/fapi/v1/commissionRate'))
-        self.assertEqual(reader.opener.open.call_args.kwargs['timeout'],3)
+        for status, code in (('200 OK','live_read_network'),('429 Too Many Requests','live_read_http_429')):
+            with self.subTest(status=status):
+                body = BytesIO(f'HTTP/1.1 {status}\r\nTransfer-Encoding: chunked\r\n\r\n'.encode()
+                               + b'20\r\n{"symbol":"ETH')
+                response = HTTPResponse(NS(makefile=lambda *a,**k: body))
+                response.begin()
+                reply = Mock(return_value=response)
+                if response.status == 429:
+                    reply.side_effect = HTTPError('https://fixture.invalid', 429, 'quota', response.headers, response)
+                reader.opener = NS(open=reply)
+                with self.assertRaisesRegex(ReadError,code) as error:
+                    reader.commission('ETHUSDT',timeout=3)
+                self.assertEqual(error.exception.diagnostic(),(code,'/fapi/v1/commissionRate','-'))
+                self.assertEqual(reply.call_args.kwargs['timeout'],3)
         self.assertEqual(reader.sources,[])
 
 

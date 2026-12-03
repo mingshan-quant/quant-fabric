@@ -124,10 +124,13 @@ class BinanceReads:
                 raw=response.read(2_000_001)
         except urllib.error.HTTPError as e:
             status=e.code
-            try:raw=e.read(16385)
-            finally:e.close()
+            try:
+                with e:
+                    raw=e.read(16385)
+            except (OSError,HTTPException):
+                raw=None
             code=None
-            if len(raw)<=16384:
+            if raw is not None and len(raw)<=16384:
                 self.sources.append({'endpoint':path,'http_status':status,
                     'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
                     'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
