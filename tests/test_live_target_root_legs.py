@@ -10,10 +10,10 @@ import tempfile
 import unittest
 
 from executor.account_gate_v1 import AccountGate, GateError, POLICY, digest, encoded, stamp
-from executor.account_native_root import NativeAccountRoot
-from executor.freqtrade_consumer import _json
+from executor.account_native_root import NativeAccountRoot, native_target_trade_identity
+from executor.freqtrade_consumer import _ClosingConnection, _json
 from executor.live_account_v1 import LiveAccountRoot, save_source
-from executor.live_venue_v1 import reconcile
+from executor.live_venue_v1 import ReadError, reconcile
 from producer.contract_v1 import ContractError, sha256
 
 
@@ -37,6 +37,7 @@ class LiveTargetRootLegs(unittest.TestCase):
                     (client_id TEXT PRIMARY KEY,body TEXT,phase TEXT,order_id TEXT);
                 CREATE TABLE live_wire_v1
                     (client_id TEXT PRIMARY KEY,body TEXT,seed TEXT,state TEXT,returned TEXT);
+                CREATE TABLE live_wire_no_orders_v1 (client_id TEXT PRIMARY KEY,proof TEXT);
                 CREATE TABLE order_bindings
                     (pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT,PRIMARY KEY(pair,order_id));
             ''')
@@ -56,22 +57,26 @@ class LiveTargetRootLegs(unittest.TestCase):
         self.root.gate = self.gate
         self.root.record = dict(mode='LIVE', run_id=RUN, package_sha256=PACKAGE,
                                 account_gate_scope={'entry_mode': 'STRATEGY'})
-        self.trade = dict(id=TRADE_ID, pair=PAIR, is_open=True, is_short=False, strategy='Fixture')
+        self.trade = dict(id=TRADE_ID, pair=PAIR, is_open=True, is_short=False, strategy='Fixture',
+                          open_date=NOW.isoformat(),exchange='binance',leverage=1.0)
         self.snapshot = dict(snapshot_sha256='e' * 64, trades=[self.trade], orders=[])
         self.item = dict(record=self.root.record, state_path=path, snapshot=self.snapshot)
 
     def leg(self, client, oid, *, action, amount, filled, price, status, side='buy', trade_id=TRADE_ID):
         target = dict(action=action, client_order_id=client, pair=PAIR, side=side, reduce_only=False,
-                      amount=amount, signal_at=SIGNAL, trade_id=trade_id if action=='ADD' else None)
+                      amount=amount, signal_at=SIGNAL, trade_id=trade_id if action=='ADD' else None,
+                      order_type='market',limit_price=None)
         notional = str(Decimal(amount)*Decimal(price))
         body = dict(intent_id=client, client_order_id=client, signal_id='sig-'+client, signal_at=SIGNAL,
                     run_id=RUN, package_sha256=PACKAGE, execution_version='d'*40,
                     strategy_id='Fixture', pair=PAIR, notional=notional, leverage='1',
                     position_plan={'live_target_order': target})
-        wire = dict(run_id=RUN, symbol=PAIR, side=side, amount=amount, params={'newClientOrderId':client})
+        wire = dict(run_id=RUN, symbol=PAIR, side=side, amount=amount, type='market',price=None,
+                    params={'newClientOrderId':client,'timestamp':int(NOW.timestamp()*1000),'recvWindow':5000})
         seed = dict(kind='ENTRY', pair=PAIR, signal_at=SIGNAL, live_target_order=target)
         if action=='ADD':
             seed['trade_id']=trade_id
+            seed['target_trade']=native_target_trade_identity(self.trade,self.snapshot['orders'][0])
         returned = dict(id=oid, clientOrderId=client, symbol=PAIR, side=side, amount=amount,
                         status=status, filled=filled)
         with closing(sqlite3.connect(self.worker)) as c, c:
@@ -87,7 +92,7 @@ class LiveTargetRootLegs(unittest.TestCase):
                       (self.gate.scope,client,encoded(body),'SUBMITTING','FIXTURE_ACCEPTED_BEFORE_READ',
                        client,body['strategy_id'],body['signal_id']))
         self.snapshot['orders'].append(dict(
-            ft_trade_id=TRADE_ID,ft_pair=PAIR,order_id=oid,ft_order_side=side,
+            id=len(self.snapshot['orders'])+1,ft_trade_id=TRADE_ID,ft_pair=PAIR,order_id=oid,ft_order_side=side,
             amount=amount,filled=filled,ft_is_open=status=='open'))
 
     def fill_legs(self):
@@ -134,6 +139,18 @@ class LiveTargetRootLegs(unittest.TestCase):
         self.assertIsNone(self.row('qf-open')['order_id'])
         self.assertIsNone(self.row('qf-add')['order_id'])
 
+    def test_positive_add_rejects_the_same_trade_id_with_a_different_frozen_birth(self):
+        self.fill_legs()
+        with closing(sqlite3.connect(self.worker)) as c, c:
+            raw=c.execute("SELECT seed FROM live_wire_v1 WHERE client_id='qf-add'").fetchone()[0]
+            seed=json.loads(raw)
+            seed['target_trade']['entry_order_id']='900'
+            c.execute("UPDATE live_wire_v1 SET seed=? WHERE client_id='qf-add'",(encoded(seed),))
+        with self.assertRaisesRegex(ContractError,'account_original_target_entry_leg_binding'):
+            self.root.reconcile({RUN:self.item})
+        self.assertIsNone(self.row('qf-open')['order_id'])
+        self.assertIsNone(self.row('qf-add')['order_id'])
+
     def test_extra_native_leg_without_original_wire_fails_closed(self):
         self.fill_legs()
         with closing(sqlite3.connect(self.worker)) as c, c:
@@ -175,18 +192,11 @@ class LiveTargetRootLegs(unittest.TestCase):
 
     def zero_add(self, *, short=False):
         side='sell' if short else 'buy'
+        self.trade['is_short']=short
         self.leg('qf-open','101',action='OPEN',amount='.007',filled='.007',price='1000',status='closed',side=side)
         self.leg('qf-add','102',action='ADD',amount='.006',filled='0',price='2000',status='expired',side=side)
         # Official execute_entry can return before creating a native Order here.
         self.snapshot['orders'].pop()
-        self.snapshot['orders'][0]['id']=1
-        self.trade.update(open_date=NOW.isoformat(),exchange='binance',leverage=1.0,is_short=short)
-        identity=dict(id=TRADE_ID,pair=PAIR,is_short=short,open_date=NOW.isoformat(),entry_order_id='101',
-                      strategy='Fixture',exchange='binance',leverage='1')
-        with closing(sqlite3.connect(self.worker)) as c, c:
-            raw=c.execute("SELECT seed FROM live_wire_v1 WHERE client_id='qf-add'").fetchone()[0]
-            c.execute("UPDATE live_wire_v1 SET seed=? WHERE client_id='qf-add'",
-                      (encoded(dict(json.loads(raw),target_trade=identity)),))
         live=LiveAccountRoot.__new__(LiveAccountRoot)
         live.__dict__.update(self.root.__dict__)
         self.root=live
@@ -288,6 +298,119 @@ class LiveTargetRootLegs(unittest.TestCase):
         with self.assertRaisesRegex(GateError,'zero_fill_add_current_held_exposure_required'):
             self.gate.settle_zero_fill_target_add('qf-add',proof)
         self.assertEqual(self.row('qf-add')['state'],'SUBMITTING')
+
+    def reader_fixture(self):
+        live=self.root
+        live.base=self.worker.parent
+        live.manage_only=True
+        directory=live.base/'state'
+        directory.mkdir()
+        self.worker=self.worker.rename(directory/self.worker.name)
+        consumer=live.base/'consumer.sqlite3'
+        live.consumer.connect=lambda: sqlite3.connect(consumer,factory=_ClosingConnection)
+        with live.consumer.connect() as c:
+            c.execute('CREATE TABLE live_venue_orders_v1 (pair TEXT,order_id TEXT,body TEXT,PRIMARY KEY(pair,order_id))')
+        live.cfg=dict(credentials_file='fixture',credentials_identity='fixture',exchange='binance',
+                      account_id='fixture',source_commit='d'*40)
+        self.orders={'101':dict(orderId=101,symbol='ETHUSDT',clientOrderId='qf-open',origQty='.007',
+            executedQty='.007',status='FILLED',side='SELL' if self.trade['is_short'] else 'BUY',reduceOnly=False),
+            '102':live.venue_orders[(PAIR,'102')]['order']}
+        fills={'101':[dict(id=1001,orderId=101,symbol='ETHUSDT',qty='.007')],'102':[]}
+        live.venue_orders={}
+        venue=dict(live.venue,equity='500',position_margin='11',available_balance='489',
+                   positions=[{'symbol':'ETHUSDT'}])
+        self.calls=[]
+        self.lookup_code=None
+
+        class SignedReaderFixture:
+            def __init__(self,*args,**kwargs):
+                self.sources=[]
+            def snapshot(reader,*,combined_account_modes):
+                self.assertTrue(combined_account_modes)
+                reader.sources.append({'endpoint':'/fapi/v3/account','received_at':stamp(self.now)})
+                return dict(venue,observed_at=stamp(self.now),sources=reader.sources.copy())
+            def permissions(reader):
+                reader.sources.append({'endpoint':'/sapi/v1/account/apiRestrictions'})
+                return {'withdrawals_disabled':True,'ip_restricted':True,'futures_enabled':True,'reading_enabled':True}
+            def read(reader,endpoint,params):
+                self.assertEqual(params['symbol'],'ETHUSDT')
+                self.calls.append((endpoint,params))
+                source={'endpoint':endpoint,'received_at':stamp(self.now)}
+                if 'origClientOrderId' in params and self.lookup_code is not None:
+                    source.update(http_status=400,body={'code':self.lookup_code})
+                    reader.sources.append(source)
+                    raise ReadError('live_read_http_400',venue_code=self.lookup_code)
+                reader.sources.append(source)
+                oid=params.get('orderId','102')
+                return self.orders[oid] if endpoint=='/fapi/v1/order' else fills[oid]
+        live.reader_factory=SignedReaderFixture
+
+    def reconcile_with_reader(self,root=None,seconds=1):
+        root=root or self.root
+        self.now+=timedelta(seconds=seconds)
+        observation,_,bundle=root.full_scope(self.snapshot,{'snapshot_sha256':self.snapshot['snapshot_sha256']},
+                                             None,collector=None)
+        self.assertTrue(observation['reconciled'])
+        root.reconcile(bundle)
+        return observation
+
+    def test_held_add_requires_exact_independent_minus_2013_then_restarts_without_requery(self):
+        self.zero_add(short=True)
+        self.reader_fixture()
+        worker_proof=dict(kind='VENUE_DEFINITE_REJECTION',terminal=True,recvWindow=5000,
+                          request_timestamp=int(NOW.timestamp()*1000),observations_ms=[],venue_error_code=-2019)
+        body=self.row('qf-add')['body']
+        with closing(sqlite3.connect(self.worker)) as c, c:
+            c.execute("UPDATE account_native_requests SET phase='REJECTED_NO_ORDER',order_id=NULL WHERE client_id='qf-add'")
+            c.execute("UPDATE live_wire_v1 SET state='ADOPTED_NO_ORDER',returned=NULL WHERE client_id='qf-add'")
+            c.execute("DELETE FROM order_bindings WHERE order_id='102'")
+            c.execute('INSERT INTO live_wire_no_orders_v1 VALUES (?,?)',('qf-add',encoded(worker_proof)))
+        self.lookup_code=-2013
+        self.reconcile_with_reader()
+        lookup=('/fapi/v1/order',{'symbol':'ETHUSDT','origClientOrderId':'qf-add'})
+        self.assertNotIn(lookup,self.calls)
+        self.assertEqual(self.row('qf-add')['state'],'UNKNOWN')
+        self.lookup_code=-1021
+        self.reconcile_with_reader(seconds=10)
+        self.assertIn(lookup,self.calls)
+        self.assertEqual(self.row('qf-add')['state'],'UNKNOWN')
+        self.lookup_code=None
+        self.reconcile_with_reader()
+        self.assertEqual(self.row('qf-add')['state'],'UNKNOWN')
+        self.lookup_code=-2013
+        observation=self.reconcile_with_reader()
+        settled=self.row('qf-add')
+        self.assertEqual((settled['state'],settled['order_id']),('NO_CREATE',None))
+        proof=settled['receipt']
+        self.assertEqual((proof['pair_flat'],proof['held_quantity'],proof['trade_id']), (False,'-0.007',TRADE_ID))
+        source=self.root.base/'live_sources'/(observation['source_sha256']+'.json')
+        evidence=json.loads(source.read_bytes())['no_order_queries'][-1]
+        self.assertEqual(proof['venue_query_sha256'],digest(dict(params=lookup[1],response=evidence)))
+        self.assertEqual(self.row('qf-open')['state'],'ORDER_KNOWN')
+        self.assertEqual(self.gate.settle_venue_no_order(body['intent_id'],proof),settled)
+        restart=LiveAccountRoot.__new__(LiveAccountRoot)
+        restart.__dict__.update(self.root.__dict__)
+        restart.venue_orders={}
+        call_count=len(self.calls)
+        self.assertEqual(self.reconcile_with_reader(restart)['pair_notionals'],{PAIR:'11'})
+        self.assertEqual(self.row('qf-add'),settled)
+        self.assertEqual(len(self.calls),call_count)
+
+    def test_cached_incomplete_order_missing_from_native_is_refreshed_until_zero_fill(self):
+        self.zero_add()
+        self.reader_fixture()
+        self.orders['102']['status']='NEW'
+        self.reconcile_with_reader()
+        self.assertFalse(self.root.venue_orders[(PAIR,'102')]['complete'])
+        self.assertEqual(self.row('qf-add')['state'],'UNKNOWN')
+        self.orders['102']['status']='CANCELED'
+        self.reconcile_with_reader()
+        self.assertTrue(self.root.venue_orders[(PAIR,'102')]['complete'])
+        self.assertEqual(self.row('qf-add')['state'],'SETTLED')
+        lookup=('/fapi/v1/order',{'symbol':'ETHUSDT','orderId':'102'})
+        self.assertEqual(self.calls.count(lookup),2)
+        self.reconcile_with_reader()
+        self.assertEqual(self.calls.count(lookup),2)
 
 
 if __name__=='__main__':

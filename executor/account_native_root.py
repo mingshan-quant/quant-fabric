@@ -31,6 +31,15 @@ def native_time(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+def native_target_trade_identity(trade,birth):
+    need(birth['ft_trade_id']==trade['id'] and birth['ft_pair']==trade['pair'],
+         'account_original_target_entry_leg_binding')
+    return dict(id=trade['id'],pair=trade['pair'],is_short=bool(trade['is_short']),
+        open_date=native_time(trade['open_date']).isoformat(),entry_order_id=str(birth['order_id']),
+        strategy=trade['strategy'],exchange=trade['exchange'],
+        leverage=format(number(str(trade['leverage'])).normalize(),'f'))
+
+
 def _pending_paper_entry_cash(order, intent):
     plan=intent['order_plan']
     amount, filled=number(str(order['amount'])), number(str(order['filled']))
@@ -542,13 +551,17 @@ class NativeAccountRoot:
         legs={}
         births=0
         side='sell' if trade['is_short'] else 'buy'
+        birth=min(entries,key=lambda entry:entry['id'])
+        identity=native_target_trade_identity(trade,birth)
         with self.gate.tx() as root, closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as worker:
             worker.execute('BEGIN')
             for entry in entries:
                 oid=str(entry['order_id'])
                 need(oid not in legs and entry['ft_pair']==trade['pair'] and entry['ft_order_side']==side,require)
                 proof=self._target_entry_leg(item,trade,oid,number(str(entry['amount'])),root,worker)
-                births+=proof['seed']['live_target_order']['action']=='OPEN'
+                is_birth=proof['seed']['live_target_order']['action']=='OPEN'
+                need(is_birth is (entry is birth) and (is_birth or proof['seed'].get('target_trade')==identity),require)
+                births+=is_birth
                 legs[oid]=proof['client']
         need(births==1 and len(set(legs.values()))==len(legs),require)
         return legs

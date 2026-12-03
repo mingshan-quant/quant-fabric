@@ -131,8 +131,7 @@ class WireJournal:
             control = read_fixed(self.control_path, owner, 50_000)
             now = datetime.now(timezone.utc)
             check_entry_control(self.binding, control, now=now)
-            retirement = control.get('live_retirement')
-            if type(retirement) is dict and utc(retirement['execute_at']) <= now and seed['kind'] == 'ENTRY':
+            if any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error')):
                 return False
             holding = Decimal(plan['position_quantity'])
             target = Decimal(plan['target_quantity'])

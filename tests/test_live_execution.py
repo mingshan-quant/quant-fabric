@@ -229,10 +229,10 @@ class Wire(unittest.TestCase):
         retirement = dict(retirement_sha256='d' * 64, writer_run_id=binding['run_id'],
                           writer_package_sha256=binding['package_sha256'], execute_at=then,
                           expires_at=end, order_type='market')
-        atomic(self.j.control_path, dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+        control = dict(run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=False,
-               live_rule_revision_sha256=target['revision_sha256'], live_target_order=target,
-               live_retirement=retirement))
+               live_rule_revision_sha256=target['revision_sha256'], live_target_order=target)
+        atomic(self.j.control_path, control)
         atomic(self.root / 'owner_live_switch.json', dict(enabled=True, run_id=binding['run_id'],
                package_sha256=binding['package_sha256'], source_commit=binding['account_gate_scope']['source_commit']))
         with self.j.tx() as connection:
@@ -245,6 +245,18 @@ class Wire(unittest.TestCase):
         params = {'reduceOnly': True}
         order = dict(symbol=PAIR, type='market', side='sell', amount='0.01', price='2000', params=params)
         self.assertTrue(self.j.target_order_allowed('qf-mixed', mixed, order))
+        for index, (key, value) in enumerate((('live_retirement', retirement), ('live_retirement_hold', True),
+                                              ('live_retirement_error', 'FIXTURE')), start=1):
+            client = f'qf-reduction-revoked-{index}'
+            plan = dict(target, client_order_id=client)
+            seed = dict(mixed, live_target_order=plan)
+            del seed['retirement_sha256']
+            atomic(self.j.control_path, dict(control, live_target_order=plan, **{key: value}))
+            with self.subTest(key=key), self.j.operation(client, seed), \
+                    self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+                self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        atomic(self.j.control_path, dict(control, live_retirement=retirement))
+        self.assertFalse(self.j.target_order_allowed('qf-mixed', mixed, order))
         self.assertTrue(self.j.retirement_allowed(mixed, order))
         with self.j.operation('qf-mixed', mixed), self.assertRaisesRegex(WireRejected, 'mixed_order_authority'):
             self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)

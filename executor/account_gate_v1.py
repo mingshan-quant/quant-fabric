@@ -545,9 +545,17 @@ class AccountGate:
         need(self.mode=='LIVE'and type(proof)is dict,'live_no_order_scope')
         fields={'scope','intent_id','client_order_id','run_id','package_sha256','observed_at','source_sha256',
                 'request_timestamp','recvWindow','venue_code','pair_flat','pair','native_order_absent'}
+        held_add=proof.get('pair_flat') is False
+        if held_add:
+            fields|={'trade_id','held_quantity','native_snapshot_sha256','worker_wire_sha256','venue_query_sha256'}
         need(set(proof)==fields and proof['scope']==self.scope and proof['intent_id']==intent_id
              and sha(proof['source_sha256'])and proof['venue_code']==-2013
-             and proof['pair_flat']is True and proof['native_order_absent']is True,'independent_venue_no_order_required')
+             and (proof['pair_flat'] is True or held_add) and proof['native_order_absent'] is True,
+             'independent_venue_no_order_required')
+        if held_add:
+            need(type(proof['trade_id']) is int and proof['trade_id']>0 and number(proof['held_quantity'])!=0
+                 and all(sha(proof[k]) for k in ('native_snapshot_sha256','worker_wire_sha256','venue_query_sha256')),
+                 'independent_held_add_no_order_required')
         need(type(proof['request_timestamp'])is int and proof['recvWindow']==5000,'frozen_request_window_required')
         now=self.clock();age=int(now.timestamp()*1000)-proof['request_timestamp']
         need(2*proof['recvWindow']<=age<3*86400000
@@ -556,6 +564,22 @@ class AccountGate:
             row=self._row(c,intent_id)
             need(row and row['order_id']is None and row['state']in('SUBMITTING','UNKNOWN','NO_CREATE')
                  and all(row['body'][k]==proof[k]for k in('client_order_id','run_id','package_sha256','pair')),'original_no_order_intent')
+            if held_add:
+                target=(row['body'].get('position_plan') or {}).get('live_target_order') or {}
+                need(target.get('action')=='ADD' and target.get('trade_id')==proof['trade_id']
+                     and target.get('client_order_id')==proof['client_order_id'] and target.get('pair')==proof['pair']
+                     and target.get('side')==('buy' if number(proof['held_quantity'])>0 else 'sell')
+                     and target.get('reduce_only') is False,'original_held_add_no_order_intent')
+                if row['state']=='NO_CREATE':
+                    need(row['receipt']==proof,'held_add_already_settled_differently')
+                    return row
+                obs=self._state(c)['observation']
+                need(obs and obs['reconciled'] is True and obs['unknown_orders']==0
+                     and obs['source_sha256']==proof['source_sha256']
+                     and obs['execution_version']==row['body']['execution_version']
+                     and number(obs['pair_notionals'].get(proof['pair'],'0'))>0
+                     and 0<=(now-utc(obs['observed_at'])).total_seconds()<=20,
+                     'held_add_no_order_current_exposure_required')
             if row['state']=='NO_CREATE':return row
             c.execute("UPDATE account_gate_intents SET state='NO_CREATE',reason='VENUE_CONFIRMED_NO_ORDER_AFTER_REQUEST_WINDOW',receipt=? WHERE scope=? AND intent_id=?",(encoded(proof),self.scope,intent_id))
             return self._row(c,intent_id)

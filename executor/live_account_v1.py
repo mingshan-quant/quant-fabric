@@ -16,7 +16,7 @@ from contextlib import closing
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
-from executor.account_native_root import NativeAccountRoot,ordinary_slot
+from executor.account_native_root import NativeAccountRoot,native_target_trade_identity,ordinary_slot
 from executor.execution_environment import entry_deadline,environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
 from producer.contract_v1 import ContractError,canonical,sha256,strict_json,utc
@@ -649,8 +649,10 @@ class LiveAccountRoot(NativeAccountRoot):
         checked['reconciled'] &= all(permissions.values())
         # Query every new or unresolved native order. Terminal complete receipts
         # remain in the same protected consumer DB and are not refetched per tick.
+        native_keys=set()
         for native in current_snapshot['orders']:
-            value=self._order(reader,native);self.venue_orders[(native['ft_pair'],str(native['order_id']))]=value
+            key=(native['ft_pair'],str(native['order_id']));native_keys.add(key)
+            value=self.venue_orders[key]=self._order(reader,native)
             actual=value['order'];native_filled=number(str(native.get('filled')or 0))
             if (native_filled!=number(actual['executedQty'])or
                     str(native.get('ft_order_side')).upper()!=actual.get('side')):
@@ -660,7 +662,8 @@ class LiveAccountRoot(NativeAccountRoot):
         from executor.account_native_root import connect_ro
         with self.gate.tx()as c:
             held=[r[0]for r in c.execute("SELECT client_order_id FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.gate.scope,))]
-        with connect_ro(worker,self.uid)as c:
+        with closing(connect_ro(worker,self.uid)) as c:
+            c.execute('BEGIN')
             pending=[r for client in held for r in c.execute('SELECT body,order_id FROM account_native_requests WHERE client_id=? AND order_id IS NOT NULL',(client,))]
             requesting=False
             request_path=self.base/'state/account_request.json'
@@ -670,25 +673,44 @@ class LiveAccountRoot(NativeAccountRoot):
                 requesting=row==('REQUESTED',)
             terminal=[]
             for client in held:
-                row=c.execute("SELECT r.body,w.body,n.proof FROM account_native_requests r JOIN live_wire_v1 w ON w.client_id=r.client_id JOIN live_wire_no_orders_v1 n ON n.client_id=r.client_id WHERE r.client_id=? AND r.phase='REJECTED_NO_ORDER' AND r.order_id IS NULL AND w.returned IS NULL",(client,)).fetchone()
+                row=c.execute('''SELECT r.body,w.body,w.seed,n.proof FROM account_native_requests r
+                    JOIN live_wire_v1 w ON w.client_id=r.client_id JOIN live_wire_no_orders_v1 n ON n.client_id=r.client_id
+                    WHERE r.client_id=? AND r.phase='REJECTED_NO_ORDER' AND r.order_id IS NULL AND w.returned IS NULL
+                    AND w.state IN ('REJECTED_NO_ORDER','ADOPTED_NO_ORDER')''',(client,)).fetchone()
                 if row:terminal.append((client,)+tuple(json.loads(x)for x in row))
         self.no_order_proofs=[]
-        for client,intent,wire,proof in terminal:
-            elapsed=int(self.clock().timestamp()*1000)-wire['params']['timestamp']
-            if not(proof.get('terminal')is True and wire['params']['recvWindow']==5000
-                   and 10000<=elapsed<3*86400000 and checked['reconciled']
-                   and not any(pair(p['symbol'])==intent['pair'] for p in venue['positions'])
-                   and not any(pair(o['symbol'])==intent['pair'] for o in venue['open_orders'])):continue
-            try:reader.read('/fapi/v1/order',{'symbol':intent['pair'].split('/')[0]+'USDT','origClientOrderId':client})
+        for client,intent,wire,seed,worker_proof in terminal:
+            params=wire['params'];sent=params['timestamp'];name=intent['pair']
+            if (worker_proof.get('terminal') is not True or type(sent) is not int or params['recvWindow']!=5000
+                    or not 10000<=int(self.clock().timestamp()*1000)-sent<3*86400000 or not checked['reconciled']):
+                continue
+            pair_flat=(not any(pair(p['symbol'])==name for p in venue['positions'])
+                       and not any(pair(o['symbol'])==name for o in venue['open_orders']))
+            attachment={}
+            if not pair_flat:
+                attachment=self._held_add_no_order_attachment(current_snapshot,venue,checked,
+                    worker,client,intent,wire,seed,worker_proof)
+                if attachment is None:
+                    continue
+            lookup={'symbol':name.split('/')[0]+'USDT','origClientOrderId':client}
+            before=len(reader.sources)
+            try:reader.read('/fapi/v1/order',lookup)
             except ReadError as error:
                 if error.venue_code==-2013:
+                    if attachment:
+                        negative=reader.sources[before:]
+                        if (len(negative)!=1 or negative[0]['endpoint']!='/fapi/v1/order'
+                                or negative[0].get('http_status')!=400):
+                            continue
+                        attachment['venue_query_sha256']=digest({'params':lookup,'response':negative[0]})
                     self.no_order_proofs.append({'scope':self.gate.scope,'intent_id':intent['intent_id'],
                         'client_order_id':client,'run_id':intent['run_id'],'package_sha256':intent['package_sha256'],
-                        'request_timestamp':wire['params']['timestamp'],'recvWindow':5000,'venue_code':-2013,
-                        'pair_flat':True,'pair':intent['pair'],'native_order_absent':True,'observed_at':stamp(self.clock())})
+                        'request_timestamp':sent,'recvWindow':5000,'venue_code':-2013,'pair_flat':pair_flat,
+                        'pair':name,'native_order_absent':True,'observed_at':stamp(self.clock()),**attachment})
         for body,oid in pending:
             body=json.loads(body);key=(body['pair'],str(oid))
-            if key not in self.venue_orders:self.venue_orders[key]=self._order(reader,{'ft_pair':body['pair'],'order_id':str(oid)})
+            if key not in native_keys and not self.venue_orders.get(key,{}).get('complete'):
+                self.venue_orders[key]=self._order(reader,{'ft_pair':body['pair'],'order_id':str(oid)})
         rounds={}
         for trade in current_snapshot['trades']:
             if trade['is_open']:continue
@@ -763,6 +785,70 @@ class LiveAccountRoot(NativeAccountRoot):
                 self.gate.settle_venue_no_order(proof['intent_id'],proof)
             return super().reconcile(bundle)
 
+    def _held_add_no_order_attachment(self,snapshot,venue,checked,worker_path,client,intent,wire,seed,proof):
+        from executor.account_native_root import connect_ro
+        from executor.freqtrade_consumer import _json
+
+        target=(intent.get('position_plan') or {}).get('live_target_order') or {}
+        params=wire['params'];name=intent['pair']
+        if (target.get('action')!='ADD' or target!=seed.get('live_target_order') or seed.get('kind')!='ENTRY'
+                or self.record.get('account_gate_scope',{}).get('entry_mode')!='STRATEGY'
+                or intent.get('run_id')!=wire.get('run_id') or intent['run_id']!=self.record['run_id']
+                or intent.get('package_sha256')!=self.record['package_sha256']
+                or target.get('client_order_id')!=client or intent.get('client_order_id')!=client
+                or params.get('newClientOrderId')!=client or target.get('reduce_only') is not False
+                or params.get('reduceOnly') not in (None,False)
+                or proof.get('request_timestamp')!=params['timestamp'] or proof.get('recvWindow')!=params['recvWindow']
+                or name!=target.get('pair') or name!=seed.get('pair') or name!=wire.get('symbol')
+                or intent.get('signal_at')!=target.get('signal_at') or intent['signal_at']!=seed.get('signal_at')
+                or target.get('side')!=wire.get('side') or target.get('order_type')!=wire.get('type')
+                or target.get('limit_price')!=wire.get('price') or target.get('amount')!=wire.get('amount')):
+            return None
+        if (any(o.get('clientOrderId')==client for o in venue['open_orders'])
+                or any(v['order'].get('clientOrderId')==client for v in self.venue_orders.values())
+                or snapshot['snapshot_sha256']!=sha256(_json({'trades':snapshot['trades'],'orders':snapshot['orders']}))):
+            return None
+        held_trade=self._held_target_add_trade(snapshot,venue,checked,intent,target)
+        if held_trade is None:
+            return None
+        trade,birth,identity,held=held_trade
+        if (type(seed.get('trade_id')) is not int or seed['trade_id']!=trade['id']
+                or seed.get('target_trade')!=identity):
+            return None
+        try:
+            with self.gate.tx() as root, closing(connect_ro(worker_path,self.uid)) as worker:
+                worker.execute('BEGIN')
+                row=self.gate._row(root,intent['intent_id'])
+                if (not row or row['state'] not in ('SUBMITTING','UNKNOWN') or row['order_id'] is not None
+                        or any(row['body'].get(k)!=v for k,v in intent.items())):
+                    return None
+                original=self._target_entry_leg(item={'record':self.record},trade=trade,
+                    oid=identity['entry_order_id'],quantity=number(str(birth['amount'])),root=root,worker=worker)
+        except ContractError:
+            return None
+        if original['state']!='ADOPTED' or original['seed']['live_target_order']['action']!='OPEN':
+            return None
+        return dict(trade_id=trade['id'],held_quantity=str(held),native_snapshot_sha256=snapshot['snapshot_sha256'],
+            worker_wire_sha256=digest({'intent':intent,'wire':wire,'seed':seed,'no_order':proof}))
+
+    def _held_target_add_trade(self,snapshot,venue,checked,body,target):
+        name=body['pair']
+        trades=[t for t in snapshot['trades'] if t['is_open'] and t['pair']==name]
+        if (len(trades)!=1 or type(target.get('trade_id')) is not int
+                or trades[0]['id']!=target['trade_id'] or trades[0]['strategy']!=body['strategy_id']):
+            return None
+        trade=trades[0];side='sell' if trade['is_short'] else 'buy'
+        held=number(venue['quantities'].get(name,'0'))
+        expected=number(checked['expected_quantities'].get(name,'0'))
+        direction=-1 if trade['is_short'] else 1
+        if held*direction<=0 or expected*direction<=0 or target.get('side')!=side:
+            return None
+        entries=[o for o in snapshot['orders'] if o['ft_trade_id']==trade['id'] and o['ft_order_side']==side]
+        if not entries:
+            return None
+        birth=min(entries,key=lambda o:o['id'])
+        return trade,birth,native_target_trade_identity(trade,birth),held
+
     def terminal_cancel(self,item,local,native):
         if local['order_id']is None:return None
         body=local['body'];value=self.venue_orders.get((body['pair'],str(local['order_id'])))
@@ -772,7 +858,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 'venue_receipt_sha256':digest(value),'source':'EXCHANGE_TERMINAL_ZERO_FILL'}
 
     def terminal_target_add(self,item,local,native):
-        from executor.account_native_root import connect_ro,native_time
+        from executor.account_native_root import connect_ro
         from executor.freqtrade_consumer import _json
 
         oid=local['order_id']
@@ -800,22 +886,10 @@ class LiveAccountRoot(NativeAccountRoot):
                 or any(o['symbol']==order['symbol'] and (str(o.get('orderId'))==str(oid)
                            or o.get('clientOrderId')==client) for o in venue['open_orders'])):
             return None
-        trades=[t for t in snapshot['trades'] if t['is_open'] and t['pair']==name]
-        if len(trades)!=1 or trades[0]['id']!=target.get('trade_id') or trades[0]['strategy']!=body['strategy_id']:
+        held_trade=self._held_target_add_trade(snapshot,venue,source['reconciliation'],body,target)
+        if held_trade is None:
             return None
-        trade=trades[0];side='sell' if trade['is_short'] else 'buy'
-        held=number(venue['quantities'].get(name,'0'))
-        expected=number(source['reconciliation']['expected_quantities'].get(name,'0'))
-        direction=-1 if trade['is_short'] else 1
-        if held*direction<=0 or expected*direction<=0 or target.get('side')!=side:
-            return None
-        entries=[o for o in snapshot['orders'] if o['ft_trade_id']==trade['id'] and o['ft_order_side']==side]
-        if not entries:
-            return None
-        birth=min(entries,key=lambda o:o['id'])
-        identity=dict(id=trade['id'],pair=name,is_short=bool(trade['is_short']),
-            open_date=native_time(trade['open_date']).isoformat(),entry_order_id=str(birth['order_id']),
-            strategy=trade['strategy'],exchange=trade['exchange'],leverage=format(number(str(trade['leverage'])).normalize(),'f'))
+        trade,birth,identity,held=held_trade
         try:
             with self.gate.tx() as root, closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as worker:
                 worker.execute('BEGIN')
