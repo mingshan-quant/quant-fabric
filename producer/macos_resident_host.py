@@ -1172,6 +1172,15 @@ class PublicPIT:
    self.save(**{key:dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180])})
    return False
 
+ def tick_fine_delivery(self,now):
+  waiting=self.state.get('pit_archive',{}).get('fine_delivery',{})
+  try:
+   hints=self.settled_exit_hints(now) if waiting.get('state')=='FINE_BOOK_READY' else ()
+   fine=self.coarse.tick_fine(waiting,now,hints)
+  except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+   fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
+  if fine is not None:self.save(fine_delivery=fine)
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
@@ -1198,21 +1207,19 @@ class PublicPIT:
     self.next_weekly_check=min(deadlines,default=math.inf)
     if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
   if self.coarse is not None:
+   coarse_prior=prior.get('coarse_blocks',{})
+   publish_first=(prior.get('fine_delivery',{}).get('state')=='FINE_BOOK_READY'
+                  and coarse_prior.get('status')!='RUNNING')
+   # Publish an exported book during the gap between coarse children.
+   if publish_first:self.tick_fine_delivery(now)
    try:
     exporting=self.coarse.fine_child is not None and not self.coarse.fine_cancelled
-    coarse=None if exporting else self.coarse.tick(prior.get('coarse_blocks',{}),now)
+    coarse=None if exporting else self.coarse.tick(coarse_prior,now)
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
     coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
    if coarse is not None:self.save(coarse_blocks=coarse)
-   prior=self.state.get('pit_archive',{})
-   waiting=prior.get('fine_delivery',{})
-   try:
-    hints=self.settled_exit_hints(now) if waiting.get('state')=='FINE_BOOK_READY' else ()
-    fine=self.coarse.tick_fine(waiting,now,hints)
-   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
-    fine=dict(prior.get('fine_delivery',{}),last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
-   if fine is not None:self.save(fine_delivery=fine)
+   if not publish_first:self.tick_fine_delivery(now)
    prior=self.state.get('pit_archive',{})
   if self.child is not None:
    code=self.child.poll()
