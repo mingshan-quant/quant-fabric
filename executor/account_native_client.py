@@ -145,9 +145,9 @@ class WorkerPermit:
             raise
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise Blocked('live_rule_worker_revision_unreadable') from error
-        connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_cursor (
+        connection.execute('''CREATE TABLE IF NOT EXISTS main.live_rule_cursor (
             run_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL)''')
-        cursor = connection.execute('SELECT revision,revision_sha256 FROM live_rule_cursor WHERE run_id=?',
+        cursor = connection.execute('SELECT revision,revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
                                     (self.binding['run_id'],)).fetchone()
         if cursor:
             number, previous_pin = cursor
@@ -169,7 +169,7 @@ class WorkerPermit:
         except (ValueError, KeyError, TypeError) as error:
             raise Blocked('live_rule_worker_revision_unreadable') from error
         if not cursor or cursor != (revision['revision'], pin):
-            connection.execute('''INSERT INTO live_rule_cursor VALUES (?,?,?)
+            connection.execute('''INSERT INTO main.live_rule_cursor VALUES (?,?,?)
                 ON CONFLICT(run_id) DO UPDATE SET revision=excluded.revision,revision_sha256=excluded.revision_sha256''',
                                (self.binding['run_id'], revision['revision'], pin))
         return revision, eligible

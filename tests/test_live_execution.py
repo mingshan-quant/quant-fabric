@@ -116,15 +116,30 @@ class Wire(unittest.TestCase):
                        observed_at=then, valid_until=end, reconciliation='PASS', new_entries_allowed=True,
                        live_rule_revision_sha256=pin, live_target_order=plan)
         atomic(self.j.control_path, control)
+        with self.j.tx() as connection:
+            connection.execute('CREATE TABLE live_rule_cursor (run_id TEXT PRIMARY KEY, revision INTEGER, revision_sha256 TEXT)')
+            connection.execute('INSERT INTO live_rule_cursor VALUES (?,?,?)', (binding['run_id'], 1, pin))
         current = dict(self.seed, signal_at=then, live_target_order=plan)
         self.api.timeout = True
         self.api.missing = True
         with self.assertRaisesRegex(WireError, 'no_resubmit'):
             self.submit('qf-current', current)
         self.assertEqual(self.api.calls, 1)
+        second = dict(plan, client_order_id='qf-second')
+        atomic(self.j.control_path, dict(control, live_target_order=second))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-second', dict(current, live_target_order=second))
+        self.assertEqual(self.api.calls, 1)
         atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64))
         self.api.missing = False
         self.assertEqual(self.submit('qf-current', current)['id'], '1')
+        with self.j.tx() as connection:
+            connection.execute("UPDATE live_wire_v1 SET state='ADOPTED' WHERE client_id='qf-current'")
+        different_cursor = dict(plan, client_order_id='qf-worker-stale', revision_sha256='f' * 64)
+        atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64,
+                                        live_target_order=different_cursor))
+        with self.assertRaisesRegex(WireRejected, 'target_authority_changed'):
+            self.submit('qf-worker-stale', dict(current, live_target_order=different_cursor))
         stale = dict(current, live_target_order=dict(plan, client_order_id='qf-stale'))
         atomic(self.j.control_path, dict(control, live_rule_revision_sha256='f' * 64,
                                         live_target_order=stale['live_target_order']))

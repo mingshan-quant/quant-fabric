@@ -68,6 +68,14 @@ class WireJournal:
             control = read_fixed(self.control_path, self.control_path.parent.stat().st_uid, 50_000)
             now = datetime.now(timezone.utc)
             check_entry_control(self.binding, control, now=now)
+            with self.tx() as connection:
+                cursor = connection.execute('SELECT revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
+                                            (self.binding['run_id'],)).fetchone()
+                unresolved = connection.execute('''SELECT 1 FROM main.live_wire_v1 WHERE client_id<>?
+                    AND state IN ('PREPARED','SUBMITTING','UNKNOWN','RETURNED')
+                    AND json_extract(body,'$.symbol')=? LIMIT 1''', (client, body['symbol'])).fetchone()
+            if unresolved or cursor != (plan['revision_sha256'],):
+                return False
             holding = Decimal(plan['position_quantity'])
             target = Decimal(plan['target_quantity'])
             pending = Decimal(plan['in_flight_quantity'])
@@ -94,7 +102,7 @@ class WireJournal:
                     and utc(plan['signal_at']) <= now < utc(plan['valid_until'])
                     and control['reconciliation'] == 'PASS'
                     and (plan['reduce_only'] or control['new_entries_allowed'] is True))
-        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError):
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError,sqlite3.Error):
             return False
 
     def no_order(self,client,body,kind,*,code=None,times=None,prepared=False):
