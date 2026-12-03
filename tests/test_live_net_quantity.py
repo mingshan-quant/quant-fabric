@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import unittest
 
 from executor.live_net_targets import reconcile_rule_targets
-from executor.position_policy import live_net_order_quantity
+from executor.position_policy import live_net_order_quantity, live_validation_envelope, replay_live_validation_envelope
 
 
 PAIR = 'ETH/USDT:USDT'
@@ -111,6 +111,18 @@ class LiveNetQuantity(unittest.TestCase):
         verify_target_limit(owner, plan)
         with self.assertRaisesRegex(ValueError, 'limit_native_lot_changed'):
             verify_target_limit(owner, dict(plan, amount='0.006'))
+
+    def test_worker_validation_basis_comes_from_the_loaded_official_grid(self):
+        exchange = self.CachedExchange(.002, '.003', '.005', None)
+        evidence = live_validation_envelope(exchange, PAIR, '1000', '-0.1')
+        self.assertEqual((replay_live_validation_envelope(evidence), evidence['step']), ('0.006','0.006'))
+        native = self.plan(change('OPEN', '0', evidence['amount']), exchange=exchange, ordertype='limit')
+        self.assertEqual((native['state'],native['amount'],native['minimum_amount']), ('READY','0.006','0.006'))
+        with self.assertRaisesRegex(ValueError, 'validation_row'):
+            replay_live_validation_envelope(dict(evidence, amount='0.012'))
+        exchange._markets = {}
+        with self.assertRaisesRegex(ValueError,'cached_market'):
+            live_validation_envelope(exchange, PAIR, '1000', '-0.1')
 
     def test_exact_reduce_only_full_close_ignores_entry_notional_floor(self):
         for position, side in (('.003', 'sell'), ('-.003', 'buy')):

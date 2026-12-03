@@ -163,6 +163,54 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual([rule['package_sha256'] for rule in json.loads(self.receipt.read_bytes())['rules']],
                          [ACTIVE])
 
+    def test_worker_retains_cached_sdk_validation_without_rewriting_original_decision(self):
+        from executor.live_net_targets import validation_weights
+        from executor.position_policy import replay_live_validation_envelope
+        from test_live_net_quantity import LiveNetQuantity
+
+        LiveNetQuantity.setUpClass()
+        self.bot.exchange = LiveNetQuantity.CachedExchange(.001,'.001','.001',None)
+        self.bot.strategy.stoploss = -.1
+        self.worker.cfg['source_commit'] = '7'*40
+        self.evaluator.process_ticks = lambda: 55
+        self.active['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        self.revision['validation_weights'] = {'method':'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
+                                               'shares':validation_weights(self.revision['rules'])}
+        self.publish([OLD])
+        status = self.evaluate()
+        original_decision = self.receipt.read_bytes()
+        basis_path = self.state/'live_rule_validation.json'
+        original_basis = basis_path.read_bytes()
+        basis = json.loads(original_basis)
+        self.assertEqual(basis['decision_sha256'], status['decision_sha256'])
+        self.assertEqual(basis['validation_sha256'],status['native_validation']['validation_sha256'])
+        self.assertEqual(basis['process_start_ticks'],55)
+        self.assertEqual(basis['pairs'][PAIR]['reference_price'],'100')
+        self.assertEqual(replay_live_validation_envelope(basis['pairs'][PAIR]),'0.056')
+        self.bot.exchange._markets = {}
+        self.assertEqual(self.evaluate(),status)
+        self.assertEqual((self.receipt.read_bytes(),basis_path.read_bytes()),(original_decision,original_basis))
+        self.bot.exchange = LiveNetQuantity.CachedExchange(.001,'.001','.001',None)
+        decision = json.loads(original_decision)
+        challenge = {key:decision[key] for key in ('run_id','writer_package_sha256','revision_sha256',
+                                                  'decision_sha256','boundary','valid_until')}
+        challenge.update(pair=PAIR, leverage='1', delta={'state':'OPEN', 'position_quantity':'0',
+            'effective_target_quantity':'0.056','residual_quantity':'0.056','order_ids':[],'in_flight_quantity':'0'},
+            quote={'pair':PAIR,'side':'buy','order_type':'limit','rate':'100','observed_at':stamp(self.now),
+                   'valid_until':challenge['valid_until']})
+        challenge['pricing_sha256'] = h(challenge)
+        control = dict(json.loads(self.guard.control.read_bytes()), live_rule_execution='SIGNED_NET_TARGET_V1',
+                       reconciliation='PASS', new_entries_allowed=True, live_target_pricing=challenge)
+        atomic(self.guard.control,control,mode=0o444)
+        result = self.evaluate()['native_target_pricing']
+        priced = json.loads((self.state/'live_rule_priced_target.json').read_bytes())
+        self.assertEqual(result,dict(state='READY',quantity_sha256=priced['quantity_sha256']))
+        self.assertEqual((priced['pricing_sha256'],priced['quantity']['amount']),(challenge['pricing_sha256'],'0.056'))
+        control['live_target_pricing']['decision_sha256'] = 'f'*64
+        atomic(self.guard.control,control,mode=0o444)
+        self.assertEqual(self.evaluate()['native_target_pricing'],{'state':'NATIVE_TARGET_PRICING_UNAVAILABLE'})
+        self.assertEqual(json.loads((self.state/'live_rule_priced_target.json').read_bytes()),priced)
+
     def test_exit_only_receipt_lives_through_the_current_candle_ttl(self):
         self.now = BOUNDARY+timedelta(seconds=31)
         self.publish([OLD])

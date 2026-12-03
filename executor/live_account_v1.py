@@ -541,7 +541,76 @@ class LiveAccountRoot(NativeAccountRoot):
                 current[symbol] = body
         return current
 
-    def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes=None, target_trade_ids, validation_envelopes=None):
+    def _native_rule_validation(self, loaded, decision, status, revision):
+        from executor.position_policy import live_validation_pairs, replay_live_validation_envelope
+
+        evidence = status.get('native_validation') or {}
+        if evidence.get('state') != 'NATIVE_VALIDATION_RETAINED':
+            raise ContractError('live_net_worker_validation_unavailable')
+        raw = read_fixed_bytes(self.base / 'state' / 'live_rule_validation.json', self.uid, LIVE_SOURCE_BYTES)
+        value = json.loads(raw)
+        scope = {key: decision[key] for key in ('run_id', 'writer_package_sha256', 'revision_sha256',
+                                                'decision_sha256', 'boundary', 'valid_until', 'market_sha256')}
+        scope.update(schema_version=1, process_start_ticks=loaded['process_start_ticks'],
+                     writer_source_commit=self.cfg['source_commit'])
+        pin = value['validation_sha256']
+        bound = {key: value[key] for key in value if key != 'validation_sha256'}
+        if (set(value) != {*scope, 'validation_sha256', 'pairs'}
+                or any(value[key] != original for key, original in scope.items())
+                or raw != encoded(value).encode() or pin != digest(bound) or pin != evidence.get('validation_sha256')
+                or type(value['pairs']) is not dict or sorted(value['pairs']) != live_validation_pairs(revision, decision)):
+            raise ContractError('live_net_worker_validation_changed')
+        amounts = {}
+        for pair, row in value['pairs'].items():
+            amounts[pair] = (None if row == {'state': 'NATIVE_VALIDATION_UNAVAILABLE'}
+                             else replay_live_validation_envelope(row))
+        return pin, raw, amounts
+
+    def _target_owned_trades(self, snapshot, root, worker):
+        target_trades, uncertain = set(), set()
+        for trade in snapshot['trades']:
+            if not trade['is_open']:
+                continue
+            symbol = trade['pair']
+            side = 'sell' if trade['is_short'] else 'buy'
+            entries = [order for order in snapshot['orders'] if order['ft_trade_id'] == trade['id']
+                       and order['ft_pair'] == symbol and order['ft_order_side'] == side]
+            if not entries:
+                uncertain.add(symbol)
+                continue
+            birth = min(entries, key=lambda row: row['id'])
+            order_id = str(birth['order_id'])
+            retained_target = root.execute('''SELECT 1 FROM account_gate_intents WHERE scope=? AND order_id=?
+                AND json_type(body,'$.position_plan.live_target_order')='object' LIMIT 1''',
+                (self.gate.scope,self.scoped_order_id(order_id,symbol))).fetchone()
+            candidates = worker.execute('''SELECT r.body,w.seed FROM account_native_requests r
+                LEFT JOIN live_wire_v1 w ON w.client_id=r.client_id
+                WHERE r.order_id=? AND json_extract(r.body,'$.pair')=? LIMIT 2''', (order_id, symbol)).fetchall()
+            if not candidates:
+                if retained_target:
+                    uncertain.add(symbol)
+                continue
+            try:
+                request, seed = candidates[0]
+                is_target = (retained_target is not None
+                             or (json.loads(request).get('position_plan') or {}).get('live_target_order') is not None
+                             or (seed is not None and json.loads(seed).get('live_target_order') is not None))
+                if len(candidates) != 1:
+                    raise ContractError('live_net_ambiguous_original_trade')
+                if not is_target:
+                    continue
+                proof = self._target_entry_leg({'record':self.record}, trade, order_id,
+                                                number(str(birth['amount'])), root, worker)
+                if proof['state'] != 'ADOPTED' or proof['seed']['live_target_order']['action'] != 'OPEN':
+                    raise ContractError('live_net_ambiguous_original_trade')
+            except (ValueError, KeyError, TypeError, ArithmeticError):
+                uncertain.add(symbol)
+            else:
+                target_trades.add(trade['id'])
+        return target_trades, uncertain
+
+    def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes=None, target_trade_ids=None,
+                                 validation_envelopes=None):
         """Record desired quantities and return a fresh reconciled net plan.
 
         The new weighted path takes one sourced quantity envelope per pair.
@@ -572,14 +641,14 @@ class LiveAccountRoot(NativeAccountRoot):
         state = self.base / 'state'
         heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
         inputs = heartbeat.get('live_rule_inputs') or {}
-        status = inputs.get('decision') or {}
+        decision_status = inputs.get('decision') or {}
         if (loaded['run_id'] != self.record['run_id'] or heartbeat['run_id'] != loaded['run_id']
                 or heartbeat['process_start_ticks'] != loaded['process_start_ticks']
                 or not timedelta(0) <= now - utc(heartbeat['at']) <= timedelta(seconds=20)
-                or inputs.get('revision_sha256') != pin or status.get('state') != 'SIGNALS_EVALUATED'):
+                or inputs.get('revision_sha256') != pin or decision_status.get('state') != 'SIGNALS_EVALUATED'):
             raise ContractError('live_net_worker_decision_unavailable')
         decision = read_fixed(state / 'live_rule_decision.json', self.uid, LIVE_SOURCE_BYTES)
-        if decision['decision_sha256'] != status['decision_sha256'] or decision['boundary'] != status['boundary']:
+        if decision['decision_sha256'] != decision_status['decision_sha256'] or decision['boundary'] != decision_status['boundary']:
             raise ContractError('live_net_worker_decision_changed')
 
         existing_offer = (control.get('live_target_order') or {}) if control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1' else {}
@@ -624,6 +693,11 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_rule_revision_changed')
             if connection.execute('SELECT status FROM runs WHERE run_id=?', (run,)).fetchone() != ('RUNNING',):
                 raise ContractError('live_net_original_writer_changed')
+            if target_trade_ids is None:
+                with closing(connect_ro(state / 'entry_attempts.sqlite3', self.uid)) as worker:
+                    worker.execute('BEGIN')
+                    target_trade_ids, uncertain_trades = self._target_owned_trades(snapshot, connection, worker)
+                unknown.update(uncertain_trades)
             open_trades = {(trade['pair'], trade['id']) for trade in snapshot['trades'] if trade['is_open']}
             accounted = {(order['ft_pair'], self.scoped_order_id(order['order_id'], order['ft_pair']))
                          for order in snapshot['orders']
@@ -652,6 +726,30 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_previous_target_changed')
             revision = json.loads(current[1])
             same = previous is not None and previous['decision_sha256'] == decision['decision_sha256']
+            validation_pin = None
+            if 'validation_weights' in revision and loaded.get('live_rule_native_validation_v1') is True:
+                receipt_pin, raw, amounts = self._native_rule_validation(loaded, decision, decision_status, revision)
+                if validation_envelopes is not None and validation_envelopes != amounts:
+                    raise ContractError('live_net_worker_validation_changed')
+                validation_envelopes = amounts
+                validation_pin = previous.get('validation_basis_sha256') if same else receipt_pin
+                if same and (not validation_pin or previous.get('validation_envelopes') != amounts):
+                    raise ContractError('live_net_worker_validation_changed')
+                connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_validation_inputs (
+                    scope TEXT NOT NULL, run_id TEXT NOT NULL, validation_sha256 TEXT NOT NULL, body BLOB NOT NULL,
+                    PRIMARY KEY (scope,run_id,validation_sha256))''')
+                if not same:
+                    connection.execute('INSERT INTO live_rule_validation_inputs VALUES (?,?,?,?)',
+                                       (self.gate.scope, run, receipt_pin, raw))
+                original = connection.execute('''SELECT body FROM live_rule_validation_inputs
+                    WHERE scope=? AND run_id=? AND validation_sha256=?''',
+                    (self.gate.scope, run, validation_pin)).fetchone()
+                if original is None:
+                    raise ContractError('live_net_worker_validation_original_missing')
+                archived = json.loads(original[0])
+                if (archived['validation_sha256'] != validation_pin
+                        or digest({k: v for k, v in archived.items() if k != 'validation_sha256'}) != validation_pin):
+                    raise ContractError('live_net_worker_validation_original_changed')
             if 'validation_weights' in revision and validation_envelopes is None and same:
                 validation_envelopes = previous.get('validation_envelopes')
             if sizes is None and 'validation_weights' not in revision:
@@ -659,7 +757,8 @@ class LiveAccountRoot(NativeAccountRoot):
                     raise ContractError('live_net_new_entry_sizes_required')
                 sizes = previous['sizes']
             targets = apply_rule_decision(revision, decision, sizes, previous, now=now,
-                                          exit_only_packages=exit_only, validation_envelopes=validation_envelopes)
+                                          exit_only_packages=exit_only, validation_envelopes=validation_envelopes,
+                                          validation_basis_sha256=validation_pin)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
@@ -673,7 +772,155 @@ class LiveAccountRoot(NativeAccountRoot):
                  'boundary': decision['boundary'], 'valid_until': stamp(valid_until),
                  'native_snapshot_sha256': snapshot['snapshot_sha256'], 'venue_source_sha256': source['source_sha256'],
                  'pairs': rows}
+        if validation_pin is not None:
+            basis['validation_basis_sha256'] = validation_pin
         return dict(basis, net_plan_sha256=digest(basis))
+
+    def _rule_limit_quote(self, symbol, side, market_metadata=None):
+        from executor.freqtrade_supervisor import live_limit_market, live_limit_market_metadata
+
+        metadata = market_metadata if market_metadata is not None else live_limit_market_metadata(clock=self.clock)
+        market = live_limit_market(symbol, metadata, clock=self.clock)
+        book = market['book_source']
+        return ({'pair': symbol, 'side': side, 'order_type': 'limit',
+                 'rate': market['bid'] if side == 'buy' else market['ask'],
+                 'source_sha256': book['raw_sha256'], 'observed_at': market['observed_at'],
+                 'valid_until': market['valid_until'], 'metadata_sha256': market['metadata_sha256'],
+                 'market': market['market']}, (metadata,book))
+
+    def _retain_rule_limit_originals(self, originals):
+        directory = Path(self.consumer.directory) / 'live_sources'
+        written = []
+        for receipt in originals:
+            body = receipt['raw']
+            pin = receipt['raw_sha256']
+            if sha256(body) != pin or len(body) > LIVE_SOURCE_BYTES:
+                raise ContractError('live_net_offer_market_source')
+            path = directory / (pin + '.limit-market.json')
+            if not path.exists():
+                atomic_bytes(path, body, maximum=LIVE_SOURCE_BYTES)
+            if read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES) != body:
+                raise ContractError('live_net_offer_market_source')
+            written.append({key:value for key,value in receipt.items() if key != 'raw'})
+        return written
+
+    def stage_rule_net_pricing(self, snapshot, control, loaded):
+        """Send one frozen public limit and net difference to the same SDK for calculation."""
+        if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or control.get('live_target_order')
+                or loaded.get('live_rule_native_validation_v1') is not True):
+            return None
+        plan = self.prepare_rule_net_targets(snapshot, control, loaded)
+        for action in ('CLOSE','REDUCE','ADD','OPEN'):
+            for symbol, delta in sorted(plan['pairs'].items()):
+                if delta['state'] != action or (action in ('ADD','OPEN') and not control['new_entries_allowed']):
+                    continue
+                trade = next((t for t in snapshot['trades'] if t['id'] == delta['trade_id']), None)
+                leverage = '1' if trade is None else str(number(str(trade['leverage'])))
+                if trade is None and action != 'OPEN':
+                    continue
+                with self.gate.tx() as connection:
+                    connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_pricing_requests (
+                        scope TEXT NOT NULL, run_id TEXT NOT NULL, decision_sha256 TEXT NOT NULL,
+                        body TEXT NOT NULL, PRIMARY KEY (scope,run_id,decision_sha256))''')
+                    key = (self.gate.scope, plan['run_id'], plan['decision_sha256'])
+                    existing = connection.execute('''SELECT body FROM live_rule_pricing_requests
+                        WHERE scope=? AND run_id=? AND decision_sha256=?''', key).fetchone()
+                if existing:
+                    request = json.loads(existing[0])
+                    body = {k:v for k,v in request.items() if k != 'pricing_sha256'}
+                    if (request['pricing_sha256'] != digest(body)
+                            or encoded(request) != existing[0]):
+                        raise ContractError('live_net_pricing_original_changed')
+                    return request if (request['delta'] == delta and request['pair'] == symbol
+                        and request['leverage'] == leverage
+                        and request['targets_sha256'] == plan['targets_sha256']
+                        and request['validation_basis_sha256'] == plan['validation_basis_sha256']
+                        and self.clock() < utc(request['valid_until'])) else None
+                direction = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
+                quote, originals = self._rule_limit_quote(symbol,direction)
+                deadline = min(utc(plan['valid_until']),utc(quote['valid_until']))
+                body = {key: plan[key] for key in ('run_id','writer_package_sha256','revision_sha256',
+                                                  'decision_sha256','boundary','targets_sha256')}
+                body.update(pair=symbol, delta=delta, quote=quote, leverage=leverage, valid_until=stamp(deadline),
+                            validation_basis_sha256=plan['validation_basis_sha256'])
+                request = dict(body, pricing_sha256=digest(body))
+                with self.gate.tx() as connection:
+                    protected = read_fixed(self.base/'control'/'entry_gate.json',self.owner,50_000)
+                    if protected != control or self.clock() >= deadline:
+                        raise ContractError('live_net_pricing_original_changed')
+                    self._retain_rule_limit_originals(originals)
+                    connection.execute('INSERT INTO live_rule_pricing_requests VALUES (?,?,?,?)',
+                                       (*key, encoded(request)))
+                return request
+        return None
+
+    def verify_rule_net_pricing(self, control, loaded, request):
+        """Read the original Worker geometry and verify it against the retained public limit."""
+        state = self.base/'state'
+        heartbeat = read_fixed(state/'guardian_heartbeat.json',self.uid,50_000)
+        now = self.clock()
+        if (heartbeat['run_id'] != loaded['run_id']
+                or heartbeat['process_start_ticks'] != loaded['process_start_ticks']
+                or not timedelta(0) <= now - utc(heartbeat['at']) <= timedelta(seconds=20)
+                or not now < utc(request['valid_until'])):
+            return None
+        decision = (heartbeat.get('live_rule_inputs') or {}).get('decision') or {}
+        receipt = decision.get('native_target_pricing') or {}
+        if receipt.get('state') != 'READY' or decision.get('decision_sha256') != request['decision_sha256']:
+            return None
+        raw = read_fixed_bytes(state/'live_rule_priced_target.json',self.uid,LIVE_SOURCE_BYTES)
+        proof = json.loads(raw)
+        if (proof.get('pricing_sha256') != request['pricing_sha256']
+                or proof.get('quantity_sha256') != receipt.get('quantity_sha256')):
+            return None  # The Worker may still be completing or overwriting a different observation.
+        scope = {key: request[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
+        scope['process_start_ticks'] = loaded['process_start_ticks']
+        lot = proof['quantity']
+        pin = proof['quantity_sha256']
+        quote, delta = request['quote'], request['delta']
+        market = quote['market']
+        amount, rate, step = (number(v) for v in (lot['amount'],quote['rate'],market['amount_step']))
+        reduce_only = delta['state'] in ('REDUCE','CLOSE')
+        maximum_notional = market['maximum_notional']
+        if (proof != dict(scope, quantity=lot, quantity_sha256=pin) or raw != encoded(proof).encode()
+                or pin != digest(dict(scope, quantity=lot))
+                or lot['state'] != 'READY' or lot['pair'] != request['pair'] or lot['side'] != quote['side']
+                or lot['order_type'] != 'limit' or lot['reduce_only'] is not reduce_only
+                or not number(market['minimum_quantity']) <= amount <= number(market['maximum_quantity'])
+                or amount % step or rate != number(lot['limit_price'])
+                or amount > abs(number(delta['residual_quantity'])) or amount*rate != number(lot['notional'])
+                or (maximum_notional is not None and amount*rate > number(maximum_notional))
+                or (not reduce_only and amount*rate < number(market['minimum_notional']))
+                or (delta['state'] == 'CLOSE' and amount != abs(number(delta['position_quantity'])))):
+            raise ContractError('live_net_pricing_quantity_changed')
+        for source_pin in (quote['source_sha256'], quote['metadata_sha256']):
+            if not re.fullmatch(r'[0-9a-f]{64}',source_pin):
+                raise ContractError('live_net_offer_market_source')
+            path = Path(self.consumer.directory)/'live_sources'/(source_pin+'.limit-market.json')
+            if sha256(read_fixed_bytes(path,self.owner,LIVE_SOURCE_BYTES)) != source_pin:
+                raise ContractError('live_net_offer_market_source')
+        with self.gate.tx() as connection:
+            protected = read_fixed(self.base/'control'/'entry_gate.json',self.owner,50_000)
+            if protected != control or not self.clock() < utc(request['valid_until']):
+                return None
+            key = (self.gate.scope,request['run_id'],request['decision_sha256'])
+            frozen = connection.execute('''SELECT body FROM live_rule_pricing_requests
+                WHERE scope=? AND run_id=? AND decision_sha256=?''',key).fetchone()
+            if frozen != (encoded(request),):
+                raise ContractError('live_net_pricing_original_changed')
+            connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_pricing_results (
+                scope TEXT NOT NULL, run_id TEXT NOT NULL, decision_sha256 TEXT NOT NULL, body BLOB NOT NULL,
+                PRIMARY KEY (scope,run_id,decision_sha256))''')
+            connection.execute('INSERT OR IGNORE INTO live_rule_pricing_results VALUES (?,?,?,?)',(*key,raw))
+            archived, = connection.execute('''SELECT body FROM live_rule_pricing_results
+                WHERE scope=? AND run_id=? AND decision_sha256=?''',key).fetchone()
+            retained = json.loads(archived)
+            pin = retained.pop('quantity_sha256')
+            expected = dict(scope, quantity=lot, process_start_ticks=retained['process_start_ticks'])
+            if (retained != expected or digest(retained) != pin
+                    or encoded(dict(retained,quantity_sha256=pin)).encode() != archived):
+                raise ContractError('live_net_pricing_quantity_changed')
+        return {'state':'SDK_QUANTITY_VERIFIED','quantity_sha256':pin}
 
     def retain_rule_net_order(self, snapshot, control, plan, symbol, *, exchange, quote, leverage, stoploss,
                               entry=None, market_metadata=None):
@@ -712,17 +959,7 @@ class LiveAccountRoot(NativeAccountRoot):
         expected_side = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
         originals = ()
         if quote is None:
-            from executor.freqtrade_supervisor import live_limit_market, live_limit_market_metadata
-
-            metadata = market_metadata if market_metadata is not None else live_limit_market_metadata(clock=self.clock)
-            market = live_limit_market(symbol, metadata, clock=self.clock)
-            book = market['book_source']
-            originals = (metadata, book)
-            quote = {'pair': symbol, 'side': expected_side, 'order_type': 'limit',
-                     'rate': market['bid'] if expected_side == 'buy' else market['ask'],
-                     'source_sha256': book['raw_sha256'], 'observed_at': market['observed_at'],
-                     'valid_until': market['valid_until'], 'metadata_sha256': market['metadata_sha256'],
-                     'market': market['market']}
+            quote, originals = self._rule_limit_quote(symbol, expected_side, market_metadata)
             now = self.clock()
         if (quote.get('pair') != symbol or quote.get('side') != expected_side
                 or not re.fullmatch(r'[0-9a-f]{64}', quote.get('source_sha256') or '')
@@ -752,7 +989,8 @@ class LiveAccountRoot(NativeAccountRoot):
             targets = json.loads(pin[2])
             payload = {key: value for key, value in targets.items() if key != 'targets_sha256'}
             if (pin[2] != encoded(targets) or targets['targets_sha256'] != pin[1] or digest(payload) != pin[1]
-                    or targets['decision_sha256'] != offer['decision_sha256']):
+                    or targets['decision_sha256'] != offer['decision_sha256']
+                    or targets.get('validation_basis_sha256') != plan.get('validation_basis_sha256')):
                 raise ContractError('live_net_offer_decision_changed')
             approved_client = offer['client_order_id'] if (control.get('live_target_order') or {}).get(
                 'client_order_id') == offer['client_order_id'] else None
@@ -817,18 +1055,7 @@ class LiveAccountRoot(NativeAccountRoot):
             if sha256(read_fixed_bytes(account_file, self.owner, LIVE_SOURCE_BYTES)) != account_pin:
                 raise ContractError('live_net_offer_original_account_changed')
             if originals:
-                source['limit_market_originals'] = []
-                for receipt in originals:
-                    body = receipt['raw']
-                    pin = receipt['raw_sha256']
-                    if sha256(body) != pin or len(body) > LIVE_SOURCE_BYTES:
-                        raise ContractError('live_net_offer_market_source')
-                    path = directory / (pin + '.limit-market.json')
-                    if not path.exists():
-                        atomic_bytes(path, body, maximum=LIVE_SOURCE_BYTES)
-                    if read_fixed_bytes(path, self.owner, LIVE_SOURCE_BYTES) != body:
-                        raise ContractError('live_net_offer_market_source')
-                    source['limit_market_originals'].append({key:value for key,value in receipt.items() if key != 'raw'})
+                source['limit_market_originals'] = self._retain_rule_limit_originals(originals)
             connection.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
                 (self.gate.scope, offer['client_order_id'], digest(offer), encoded(offer), encoded(source)))
         return {'state': 'READY', 'order': offer, 'entry': entry}

@@ -102,9 +102,10 @@ class LiveRuleEvaluator:
 
     receipt_limit = 4_000_000
 
-    def __init__(self, ordinary, source_check):
+    def __init__(self, ordinary, source_check, *, process_ticks=None):
         self.account = ordinary.account
         self.source_check = source_check
+        self.process_ticks = process_ticks
 
     def evaluate(self, bot, revision, pin, sources):
         from freqtrade.enums import CandleType
@@ -166,18 +167,106 @@ class LiveRuleEvaluator:
                          and h({pair: current_flow[pair] for pair in source['pairs']}) == flow_pin,
                          'live_rule_decision_flow_changed')
             self._check_current(pin, members, exit_only, boundary, deadline)
-            decision_sha256 = existing['decision_sha256']
+            decision = existing
         else:
             results = [self._signals(source, files, market, now, boundary, interval, flow,
                                      exit_only=source['package_sha256'] in exit_only)
                        for source, files in account.verified_rule_members(members)]
             self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
-            decision_sha256 = h(receipt)
-            raw = encoded(dict(receipt, decision_sha256=decision_sha256)).encode()
-            atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
-        return {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
-                'decision_sha256': decision_sha256, 'rule_count': len(members)}
+            decision = dict(receipt, decision_sha256=h(receipt))
+            atomic_bytes(decision_path, encoded(decision).encode(), maximum=self.receipt_limit)
+        state = {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
+                 'decision_sha256': decision['decision_sha256'], 'rule_count': len(members)}
+        if self.process_ticks is not None and 'validation_weights' in revision:
+            state['native_validation'] = self._native_validation(bot, decision, revision, market)
+            pricing = self._price_net_target(bot, decision)
+            if pricing is not None:
+                state['native_target_pricing'] = pricing
+        return state
+
+    def _native_validation(self, bot, decision, revision, market):
+        from executor.position_policy import live_validation_envelope, live_validation_pairs
+
+        account = self.account
+        scope = {key: decision[key] for key in ('run_id', 'writer_package_sha256', 'revision_sha256',
+                                                'decision_sha256', 'boundary', 'valid_until', 'market_sha256')}
+        scope.update(schema_version=1, process_start_ticks=self.process_ticks(),
+                     writer_source_commit=account.cfg['source_commit'])
+        pairs = live_validation_pairs(revision, decision)
+        path = Path(account.guard.state) / 'live_rule_validation.json'
+        try:
+            original = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
+        except FileNotFoundError:
+            original = None
+        if original is not None:
+            previous = json.loads(original)
+            if all(previous.get(key) == val for key, val in scope.items()):
+                payload = {key: value for key, value in previous.items() if key != 'validation_sha256'}
+                need(encoded(previous).encode() == original and previous['validation_sha256'] == h(payload)
+                     and sorted(previous['pairs']) == pairs, 'live_rule_validation_receipt_changed')
+                return {'state': 'NATIVE_VALIDATION_RETAINED', 'validation_sha256': previous['validation_sha256']}
+        rows = {}
+        for pair in pairs:
+            try:
+                reference = market.frames[pair]['close'].iloc[-1]
+                rows[pair] = live_validation_envelope(bot.exchange, pair, reference, bot.strategy.stoploss)
+            except (AttributeError, ValueError, KeyError, TypeError, ArithmeticError):
+                rows[pair] = {'state': 'NATIVE_VALIDATION_UNAVAILABLE'}
+        body = dict(scope, pairs=rows)
+        pin = h(body)
+        latest = read_fixed(account.guard.control, account.owner, 50_000)
+        now = utc(account.clock())
+        check_entry_control(account.binding, latest, now=now)
+        need(latest.get('live_rule_revision_sha256') == decision['revision_sha256'] and now < utc(decision['valid_until']),
+             'live_rule_validation_source_changed')
+        atomic_bytes(path, encoded(dict(body, validation_sha256=pin)).encode(), maximum=self.receipt_limit)
+        return {'state': 'NATIVE_VALIDATION_RETAINED', 'validation_sha256': pin}
+
+    def _price_net_target(self, bot, decision):
+        from executor.position_policy import live_net_order_quantity
+
+        account = self.account
+        control_path = account.guard.control
+        control = read_fixed(control_path, account.owner, 50_000)
+        request = control.get('live_target_pricing')
+        if control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or request is None:
+            return None
+        try:
+            now = utc(account.clock())
+            check_entry_control(account.binding, control, now=now)
+            pricing_hash = request['pricing_sha256']
+            pair = request['pair']
+            delta, quote = request['delta'], request['quote']
+            need(control['reconciliation'] == 'PASS' and 'live_target_order' not in control
+                 and not any(control.get(k) for k in ('live_retirement','live_retirement_hold','live_retirement_error'))
+                 and all(request[key] == decision[key] for key in ('run_id','writer_package_sha256',
+                                                                  'revision_sha256','decision_sha256','boundary'))
+                 and request['revision_sha256'] == control.get('live_rule_revision_sha256')
+                 and h({key:value for key,value in request.items() if key!='pricing_sha256'}) == pricing_hash
+                 and utc(decision['boundary']) <= now < utc(request['valid_until']) <= utc(decision['valid_until'])
+                 and pair == quote['pair'] and pair in account.binding['pairs']
+                 and pair in (getattr(bot.exchange, '_markets', None) or {})
+                 and quote['order_type'] == 'limit' and utc(quote['observed_at']) <= now < utc(quote['valid_until'])
+                 and (delta['state'] in ('REDUCE','CLOSE') or control['new_entries_allowed'] is True),
+                 'live_rule_pricing_original_changed')
+            lot = live_net_order_quantity(bot.exchange, pair, delta, ordertype='limit', rate=quote['rate'],
+                                           leverage=request['leverage'], stoploss=bot.strategy.stoploss)
+            need(lot['side'] == quote['side'], 'live_rule_pricing_original_changed')
+            body = {'run_id': decision['run_id'], 'revision_sha256': decision['revision_sha256'],
+                    'decision_sha256': decision['decision_sha256'], 'pricing_sha256': pricing_hash,
+                    'process_start_ticks': self.process_ticks(), 'quantity': lot}
+            latest = read_fixed(control_path, account.owner, 50_000)
+            now = utc(account.clock())
+            check_entry_control(account.binding, latest, now=now)
+            need(latest.get('live_target_pricing') == request and now < utc(request['valid_until']),
+                 'live_rule_pricing_original_changed')
+            pin = h(body)
+            atomic_bytes(Path(account.guard.state) / 'live_rule_priced_target.json',
+                         encoded(dict(body, quantity_sha256=pin)).encode(), maximum=self.receipt_limit)
+            return {'state': lot['state'], 'quantity_sha256': pin}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
+            return {'state': 'NATIVE_TARGET_PRICING_UNAVAILABLE'}
 
     def _evaluation_sources(self, revision, pin, active, now):
         account = self.account

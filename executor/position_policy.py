@@ -247,14 +247,80 @@ def check_minimum_at_submit(bot, policy, order):
         raise ValueError('dynamic_minimum_entry_quantity_changed')
 
 
+def _live_net_grid(exchange, pair, ordertype, rate):
+    from ccxt import TICK_SIZE
+
+    market = exchange.markets[pair]
+    if (exchange.id != 'binance' or market.get('active') is not True or market.get('linear') is not True
+            or market.get('swap') is not True or market.get('settle') != 'USDT'
+            or exchange.get_contract_size(pair) != 1 or exchange.precisionMode != TICK_SIZE):
+        raise ValueError('live_net_quantity_market')
+    if ordertype == 'limit' and decimal(exchange.price_to_precision(pair, float(rate))) != rate:
+        raise ValueError('live_net_quantity_limit_price_precision')
+    limits = _order_quantity_limits(market['info']['filters'], ordertype)
+    native_tick = decimal(exchange.get_precision_amount(pair))
+    if native_tick <= 0:
+        raise ValueError('live_net_quantity_native_tick')
+    return limits, _common_step([limits.step, native_tick])
+
+
+def _live_net_minimum(step, minimum_quantity, minimum_notional, reference, rate, leverage, minimum_stake):
+    # The SDK reports floating margin after dividing by leverage. Test the
+    # lower tick in those same units before rounding up.
+    native_amount = (minimum_stake * leverage / rate // step) * step
+    if float(native_amount * rate / leverage) < float(minimum_stake):
+        native_amount += step
+    floor = max(minimum_quantity, minimum_notional / reference, native_amount)
+    return max(step, (floor / step).to_integral_value(rounding=ROUND_CEILING) * step)
+
+
+def live_validation_pairs(revision, decision):
+    """Only authorized, actually signaled pairs need a new validation basis."""
+    shares = revision['validation_weights']['shares']
+    return sorted({pair for rule in decision['rules'] for pair, signal in rule['signals'].items()
+                   if signal['entry'] is not None and rule['package_sha256'] in shares.get(pair, {})})
+
+
+def live_validation_envelope(exchange, pair, reference, stoploss):
+    """Read the loaded SDK at the original close without issuing a quote or order."""
+    rate, stoploss = decimal(reference), decimal(stoploss)
+    if rate <= 0 or not -1 < stoploss < 0 or pair not in (getattr(exchange, '_markets', None) or {}):
+        raise ValueError('live_net_validation_cached_market')
+    limits, step = _live_net_grid(exchange, pair, 'limit', rate)
+    minimum = exchange.get_min_pair_stake_amount(pair, float(rate), float(stoploss), 1.0)
+    stake = decimal(minimum) if minimum is not None else Decimal(0)
+    if stake <= 0:
+        raise ValueError('live_net_quantity_native_minimum')
+    amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional, rate, rate, Decimal(1), stake)
+    if (amount > limits.maximum_quantity or amount * rate > limits.maximum_notional
+            or decimal(exchange.amount_to_contract_precision(pair, float(amount))) != amount):
+        raise ValueError('live_net_validation_amount')
+    return {'state': 'READY', 'reference_price': str(rate), 'native_minimum_stake': str(stake),
+            'step': str(step), 'venue_minimum_quantity': str(limits.minimum_quantity),
+            'venue_minimum_notional': str(limits.minimum_notional), 'amount': str(amount), 'stoploss': str(stoploss)}
+
+
+def replay_live_validation_envelope(row):
+    """Recompute the amount from the canonical SDK witness on Root, without an SDK."""
+    fields = ('reference_price', 'native_minimum_stake', 'step', 'venue_minimum_quantity',
+              'venue_minimum_notional', 'amount', 'stoploss')
+    if type(row) is not dict or set(row) != {'state', *fields} or row['state'] != 'READY':
+        raise ValueError('live_net_validation_row')
+    if any(type(row[key]) is not str or len(row[key]) > 48 for key in fields):
+        raise ValueError('live_net_validation_row')
+    rate, stake, step, quantity, notional, amount, stop = (decimal(row[key]) for key in fields)
+    if (min(rate, stake, step, quantity, amount) <= 0 or notional < 0 or not -1 < stop < 0
+            or _live_net_minimum(step, quantity, notional, rate, rate, Decimal(1), stake) != amount):
+        raise ValueError('live_net_validation_row')
+    return row['amount']
+
+
 def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
     """Size one reconciled net delta using cached Binance books and native precision.
 
     The caller supplies the current executable rate and freshly witnessed market
     mark. A quote or quantity in this receipt carries no submission authority.
     """
-    from ccxt import TICK_SIZE
-
     state = delta['state']
     if state not in ('OPEN', 'ADD', 'REDUCE', 'CLOSE'):
         return {'state': state}
@@ -271,18 +337,7 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
     rate, leverage = decimal(rate), decimal(leverage)
     if rate <= 0 or leverage < 1:
         raise ValueError('live_net_quantity_price_or_leverage')
-    market = exchange.markets[pair]
-    if (exchange.id != 'binance' or market.get('active') is not True or market.get('linear') is not True
-            or market.get('swap') is not True or market.get('settle') != 'USDT'
-            or exchange.get_contract_size(pair) != 1 or exchange.precisionMode != TICK_SIZE):
-        raise ValueError('live_net_quantity_market')
-    if ordertype == 'limit' and decimal(exchange.price_to_precision(pair, float(rate))) != rate:
-        raise ValueError('live_net_quantity_limit_price_precision')
-    limits = _order_quantity_limits(market['info']['filters'], ordertype)
-    native_tick = decimal(exchange.get_precision_amount(pair))
-    if native_tick <= 0:
-        raise ValueError('live_net_quantity_native_tick')
-    step = _common_step([limits.step, native_tick])
+    limits, step = _live_net_grid(exchange, pair, ordertype, rate)
     requested = residual.copy_abs()
     held = position.copy_abs()
     candidate = (requested // step) * step
@@ -297,8 +352,8 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
         reference = decimal(market_mark)
         if reference <= 0:
             raise ValueError('live_net_quantity_market_mark')
-    floor = limits.minimum_quantity
     minimum_stake = None
+    minimum_amount = max(step, (limits.minimum_quantity / step).to_integral_value(rounding=ROUND_CEILING) * step)
     if state != 'CLOSE':
         native_stop = 0.0 if state == 'ADD' else float(stoploss)
         minimum = exchange.get_min_pair_stake_amount(pair, float(rate), native_stop, float(leverage))
@@ -306,14 +361,8 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
             raise ValueError('live_net_quantity_native_minimum')
         minimum_stake = decimal(minimum)
         if increasing:
-            # The engine reports a floating stake after dividing by leverage.
-            # Converting it back to a base amount can land just above a tick.
-            # Test that lower tick in the same floating stake units as the SDK.
-            native_amount = (minimum_stake * leverage / rate // step) * step
-            if float(native_amount * rate / leverage) < float(minimum_stake):
-                native_amount += step
-            floor = max(floor, limits.minimum_notional / reference, native_amount)
-    minimum_amount = max(step, (floor / step).to_integral_value(rounding=ROUND_CEILING) * step)
+            minimum_amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional,
+                                               reference, rate, leverage, minimum_stake)
 
     def fixed(value):
         return format(value.normalize(), 'f') if value else '0'

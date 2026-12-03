@@ -49,6 +49,8 @@ def _validation_sizes(revision, decision, envelopes):
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     quantities = {}
     for symbol in sorted(selected):
+        if envelopes[symbol] is None:
+            continue
         quantity = number(envelopes[symbol])
         _, digits, exponent = quantity.as_tuple()
         _require(quantity > 0 and -18 <= exponent <= 12 and len(digits) <= 18,
@@ -69,7 +71,8 @@ def _validation_sizes(revision, decision, envelopes):
     return sizes
 
 
-def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None):
+def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None,
+                        validation_basis_sha256=None):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -110,6 +113,9 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
              'decision_sha256': decision_pin, 'sizes_sha256': digest(sizes)}
     if 'validation_weights' in revision:
         scope['validation_envelopes'] = validation_envelopes
+    if validation_basis_sha256 is not None:
+        _require(sha(validation_basis_sha256) and 'validation_weights' in revision, 'live_net_validation_basis')
+        scope['validation_basis_sha256'] = validation_basis_sha256
     if exit_scope:
         scope.update(exit_only_packages=sorted(exit_scope), exit_only_valid_until=decision['valid_until'])
     if previous is not None:

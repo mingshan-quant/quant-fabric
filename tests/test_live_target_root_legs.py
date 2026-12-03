@@ -120,6 +120,21 @@ class LiveTargetRootLegs(unittest.TestCase):
         self.assertEqual(self.row('qf-open')['order_id'],'ETHUSDT:101')
         self.assertEqual(self.row('qf-add')['order_id'],'ETHUSDT:102')
 
+    def test_net_planner_only_claims_a_proven_original_open(self):
+        self.fill_legs()
+        self.root.reconcile({RUN:self.item})
+        planner = LiveAccountRoot.__new__(LiveAccountRoot)
+        planner.gate,planner.record = self.gate,self.root.record
+        legacy_pair = 'SOL/USDT:USDT'
+        legacy = dict(self.trade,id=8,pair=legacy_pair)
+        snapshot = dict(trades=[self.trade,legacy],orders=[
+            *self.snapshot['orders'],
+            dict(self.snapshot['orders'][0],id=3,ft_trade_id=8,ft_pair=legacy_pair)])
+        with self.gate.tx() as root, closing(sqlite3.connect(self.worker)) as worker:
+            self.assertEqual(planner._target_owned_trades(snapshot,root,worker),({TRADE_ID},set()))
+            worker.execute("DELETE FROM account_native_requests WHERE client_id='qf-open'")
+            self.assertEqual(planner._target_owned_trades(snapshot,root,worker),(set(),{PAIR}))
+
     def test_requested_add_does_not_claim_another_order_at_the_same_slot(self):
         self.fill_legs()
         with closing(sqlite3.connect(self.worker)) as c, c:

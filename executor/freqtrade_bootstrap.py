@@ -1316,7 +1316,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
     rule_evaluator = None
     if live_rule_reader:
         from executor.account_native_ordinary import LiveRuleEvaluator, enter_published_target, reduce_published_target
-        rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source)
+        rule_evaluator = LiveRuleEvaluator(ordinary, verify_evaluated_rule_source, process_ticks=process_start_ticks)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -1465,6 +1465,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         if live_rule_reader:
             receipt['live_rule_input_reader_v1'] = True
             receipt['live_target_native_permit_v1'] = True
+            receipt['live_rule_native_validation_v1'] = True
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic(state_root / "loaded_runtime.json", receipt)
