@@ -884,7 +884,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
         native = parse(ohlcvs, market, timeframe, since, limit, tail)
         pending = request.get()
-        if (pending is not None and timeframe == "1h" and since is None and isinstance(market, dict)
+        if (pending is not None and timeframe == "1h" and since == pending["since"] and isinstance(market, dict)
                 and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
             pending["raw"] = ohlcvs
         return native
@@ -901,9 +901,9 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
         if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
-                or since_ms is not None or hour != active_hour or now >= deadline):
+                or (since_ms is not None and not capture_candles) or hour != active_hour or now >= deadline):
             return await history(pair, timeframe, candle_type, since_ms)
-        pending = {"pair": pair}
+        pending = {"pair": pair, "since": since_ms}
         token = request.set(pending)
         try:
             native = await history(pair, timeframe, candle_type, since_ms)
@@ -913,20 +913,23 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
         raw = pending.get("raw")
         if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
-            rows = closed_flow_rows(raw, native[3], hour)
-            if pair in views and views[pair] != rows:
-                conflicts.add(pair)
-                del views[pair]
-            elif rows is not None and pair not in conflicts:
-                views[pair] = rows
+            if since_ms is None:
+                rows = closed_flow_rows(raw, native[3], hour)
+                if pair in views and views[pair] != rows:
+                    conflicts.add(pair)
+                    del views[pair]
+                elif rows is not None and pair not in conflicts:
+                    views[pair] = rows
             if capture_candles:
-                panel.capture(pair,hour,raw,native[3])
-                # Freqtrade fills missing bars later. Keep the actual selected
-                # parsed response for provenance before the cache is normalized.
+                # A paginated prefix cannot attest the close or replace a retained
+                # tail. The Worker still compares the selected rows to its official cache.
                 try:
                     selected = tuple(tuple(row[:6]) for row in native[3] if row[0] < hour)
                 except (TypeError, IndexError, ValueError):
-                    selected = ()
+                    return native
+                if not selected or selected[-1][0] != hour - 3_600_000:
+                    return native
+                panel.capture(pair, hour, raw, native[3])
                 previous = candles.get(pair)
                 if pair not in candle_conflicts and previous != selected:
                     seen = {row[0]: row for row in previous or ()}

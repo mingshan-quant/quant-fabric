@@ -117,6 +117,24 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         await f.exchange._async_get_candle_history(second, "1h", FUTURES)
         self.assertIsNone(capture(BOUNDARY))
 
+    async def test_rule_candles_allow_official_dated_tail_only(self):
+        f = Fixture()
+        f.binding["strategy_class"] = "OtherStrategy"
+        f.bind(rule_inputs=True)
+        first, second = PAIRS
+        await f.exchange._async_get_candle_history(first, "1h", FUTURES)
+        original = f.raw[second]
+        f.raw[second] = original[:-2]
+        await f.exchange._async_get_candle_history(second, "1h", FUTURES, BOUNDARY - 96 * HOUR)
+        self.assertIsNone(f.bot._qf_closed_candle_snapshot(BOUNDARY))
+        f.raw[second] = original
+        result = await f.exchange._async_get_candle_history(second, "1h", FUTURES, BOUNDARY - 96 * HOUR)
+        self.assertIs(result, f.wire[second])
+        candle_view = f.bot._qf_closed_candle_snapshot(BOUNDARY)
+        self.assertEqual(candle_view[second][-1][0], BOUNDARY - HOUR)
+        self.assertIsNone(f.bot._qf_closed_flow_snapshot(BOUNDARY))
+        self.assertIn(second, f.bot._qf_closed_panel_snapshot(BOUNDARY))
+
     async def test_waits_for_all_peers_and_actual_native_caches(self):
         f = Fixture()
         self.assertTrue(f.bind())
