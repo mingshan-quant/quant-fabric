@@ -34,6 +34,14 @@ def need(value, reason):
         raise ContractError('native_rotation_' + reason)
 
 
+def check_retirement_cutover(event, admission, now):
+    retirement = event['signed_retirement']
+    need(utc(retirement['execute_at']) <= utc(now) < utc(retirement['expires_at'])
+         and event['old'] == retirement['writer_package_sha256']
+         and event['next'] == retirement['successor_package_sha256']
+         and admission == retirement['successor_admission_sha256'], 'retirement_cutover_authority_expired')
+
+
 def timestamp(value):
     t = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
     return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
@@ -408,6 +416,8 @@ def finish_committed_selection(consumer):
     from executor.live_selection_v1 import selection_lock
     live = N.EXECUTION_ENVIRONMENT == 'LIVE'
     committed_proof = event.get('live_entry_admission_sha256')
+    if live and event.get('reason') == 'SIGNED_RETIREMENT_FLAT':
+        check_retirement_cutover(event, committed_proof, event['retirement_committed_at'])
     with (selection_lock(N.ROOT)if live else nullcontext()),consumer.connect() as c:
         c.execute('BEGIN IMMEDIATE')
         old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
@@ -719,9 +729,11 @@ def consider(supervisor, record, observed, *, now=None):
     reason = due(observed['native_snapshot'], clock['started_at'], now, record.get('expires_at'))
     snapshot = observed['native_snapshot']
     retirement = observed['control'].get('live_retirement') if record.get('mode') == 'LIVE' else None
-    if (retirement and utc(retirement['execute_at']) <= now < utc(retirement['expires_at'])
-            and not any(t['is_open'] for t in snapshot['trades'])
-            and not any(o['ft_is_open'] for o in snapshot['orders'])):
+    if retirement:
+        if (not utc(retirement['execute_at']) <= now < utc(retirement['expires_at'])
+                or any(t['is_open'] for t in snapshot['trades'])
+                or any(o['ft_is_open'] for o in snapshot['orders'])):
+            return None
         reason = 'SIGNED_RETIREMENT_FLAT'
     first_multi = (reason is None and len(record.get('pairs', [])) == 1
         and not any(t['is_open'] for t in snapshot['trades'])
@@ -874,6 +886,8 @@ def consider(supervisor, record, observed, *, now=None):
                  'before': base64.b64encode(cfgraw).decode(),
                  'after': base64.b64encode(_json(nextcfg)).decode()}
         if live:event['conditional_orders_source'] = conditional
+        if reason == 'SIGNED_RETIREMENT_FLAT':
+            event['signed_retirement'] = retirement
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
         command(['/usr/bin/systemctl', 'stop', unit], timeout=stop_timeout)
@@ -917,8 +931,19 @@ def consider(supervisor, record, observed, *, now=None):
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             if live:
-                event['live_entry_admission_sha256'] = supervisor.consumer.check_live_selection(
-                    following['package_sha256'], predecessor=record['package_sha256'], connection=c)
+                try:
+                    admission = supervisor.consumer.check_live_selection(following['package_sha256'],
+                        predecessor=record['package_sha256'], connection=c)
+                    if reason == 'SIGNED_RETIREMENT_FLAT':
+                        committed_at = datetime.now(timezone.utc)
+                        check_retirement_cutover(event, admission, committed_at)
+                        event['retirement_committed_at'] = committed_at.isoformat().replace('+00:00', 'Z')
+                except ContractError:
+                    if reason != 'SIGNED_RETIREMENT_FLAT':
+                        raise
+                    save(path, dict(event, phase='WAIT_PACKAGE', signed_retirement_commit_refused=True))
+                    return None
+                event['live_entry_admission_sha256'] = admission
             save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
             changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status=?",
                                 (record['package_sha256'],old_status[0])).rowcount

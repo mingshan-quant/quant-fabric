@@ -1114,6 +1114,18 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
 SIGNED_RETIREMENT_EXIT_REASON = 'qf_signed_retirement'
 
 
+def signed_retirement_ready(bot, trade, guard):
+    plan = guard.active_retirement()
+    if plan is None or trade.has_open_orders or trade.has_open_sl_orders:
+        return None
+    try:
+        with closing(sqlite3.connect(bot._qf_live_wire.db.as_uri() + '?mode=ro', uri=True, timeout=.2)) as connection:
+            pending = connection.execute("SELECT 1 FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER') LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return None
+    return plan if pending is None else None
+
+
 def install_signed_retirement(bot, guard):
     """Add a close-only reason to the existing Freqtrade trade handling."""
     from freqtrade.enums import ExitCheckTuple, ExitType
@@ -1122,15 +1134,34 @@ def install_signed_retirement(bot, guard):
 
     def should_exit(trade, *args, **kwargs):
         exits = original(trade, *args, **kwargs)
-        if not guard.active_retirement() or trade.has_open_orders or trade.has_open_sl_orders:
-            return exits
-        with bot._qf_live_wire.tx() as connection:
-            pending = connection.execute("SELECT 1 FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER') LIMIT 1").fetchone()
-        if pending:
+        if signed_retirement_ready(bot, trade, guard) is None:
             return exits
         return [*exits, ExitCheckTuple(exit_type=ExitType.FORCE_EXIT, exit_reason=SIGNED_RETIREMENT_EXIT_REASON)]
 
     bot.strategy.should_exit = should_exit
+
+
+def execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kwargs):
+    from freqtrade.enums import ExitType
+    from freqtrade.exchange import timeframe_to_seconds
+
+    frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
+    signal_at = ((frame.iloc[-1]['date'].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace('+00:00', 'Z')
+                 if frame is not None and not frame.empty else 'UNKNOWN')
+    context = {'signal_at': signal_at, 'kind': 'EXIT', 'trade': trade, 'trade_id': getattr(trade, 'id', None),
+               'pair': trade.pair, 'exchange': bot.exchange,
+               'daily_request_id': daily.journal.context.get() if daily is not None else None}
+    if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON and exit_check.exit_type == ExitType.FORCE_EXIT:
+        plan = signed_retirement_ready(bot, trade, guard)
+        if plan is None:
+            return False
+        context['retirement_sha256'] = plan['retirement_sha256']
+        kwargs['ordertype'] = plan['order_type']
+    token = guard.context.set(context)
+    try:
+        return original_exit(bot, trade, limit, exit_check, **kwargs)
+    finally:
+        guard.context.reset(token)
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
@@ -1588,23 +1619,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             finally:guard.context.reset(token)
 
     def exit_trade(bot, trade, limit, exit_check, **kw):
-        frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
-        signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
-                     if frame is not None and not frame.empty else "UNKNOWN")
-        context = {"signal_at": signal_at, "kind": "EXIT", "trade": trade,
-            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange,
-            "daily_request_id": daily.journal.context.get() if daily is not None else None}
-        if exit_check.exit_reason == SIGNED_RETIREMENT_EXIT_REASON:
-            plan = guard.active_retirement()
-            if plan is None:
-                return False
-            context['retirement_sha256'] = plan['retirement_sha256']
-            kw['ordertype'] = plan['order_type']
-        token = guard.context.set(context)
-        try:
-            return original_exit(bot, trade, limit, exit_check, **kw)
-        finally:
-            guard.context.reset(token)
+        return execute_native_exit(bot, trade, limit, exit_check, guard, daily, original_exit, **kw)
 
     def price(bot, *args, **kw):
         rate, stake, leverage = original_price(bot, *args, **kw)

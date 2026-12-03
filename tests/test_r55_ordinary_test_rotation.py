@@ -428,6 +428,33 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
         with self.c.connect()as c:self.assertEqual(c.execute('SELECT digest,status FROM runs ORDER BY digest').fetchall(),[('next','PREPARED'),('old','STOPPED')])
 
+    def test_signed_retirement_recovery_needs_the_original_in_window_commit(self):
+        from contextlib import nullcontext
+
+        path = self.T.transition_path(self.root)
+        authority = {'writer_package_sha256': 'old', 'successor_package_sha256': 'next',
+                     'successor_admission_sha256': 'a' * 64,
+                     'execute_at': '2026-11-04T01:00:00Z', 'expires_at': '2026-11-04T02:00:00Z'}
+        event = dict(self.event, reason='SIGNED_RETIREMENT_FLAT', signed_retirement=authority,
+                     live_entry_admission_sha256='a' * 64)
+        with self.c.connect() as c:
+            c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")
+        self.c.check_live_selection = Mock(return_value='a' * 64)
+        with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'),
+              patch.object(self.T, 'sync_live_selection') as sync,
+              patch('executor.live_selection_v1.selection_lock', return_value=nullcontext())):
+            for changed in (dict(retirement_committed_at=authority['expires_at']),
+                            dict(retirement_committed_at='2026-11-04T01:59:59Z', live_entry_admission_sha256='b' * 64)):
+                self.T.save(path, dict(event, **changed))
+                with self.assertRaisesRegex(ContractError, 'retirement_cutover_authority_expired'):
+                    self.resume()
+                self.assertEqual(self.cfg.read_bytes(), self.before)
+            sync.assert_not_called()
+            self.T.save(path, dict(event, retirement_committed_at='2026-11-04T01:59:59Z'))
+            self.resume()
+            self.assertEqual(self.cfg.read_bytes(), self.after)
+            sync.assert_called_once_with(self.c, 'next')
+
     def test_live_upgrade_preserves_already_running_legacy_selection(self):
         from contextlib import nullcontext
 
@@ -489,6 +516,36 @@ class AutomaticTurnover(unittest.TestCase):
             self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
         self.assertEqual(self.cfg.read_bytes(),self.before)
         self.assertEqual(json.loads((base/'control/native_rotation_clock.json').read_bytes())['started_at'],self.now.isoformat())
+
+    def test_accepted_signed_retirement_pins_the_only_candidate_after_due(self):
+        from datetime import timedelta
+
+        old = 'a' * 64
+        successor = 'c' * 64
+        record = dict(package_sha256=old, run_id='live-' + 'b' * 32, mode='LIVE',
+                      account_execution_role='ORIGINAL_STRATEGY', pairs=['ONE','TWO'])
+        base = self.root / old
+        (base / 'control').mkdir(parents=True)
+        self.T.save(base / 'control/native_rotation_clock.json', dict(run_id=record['run_id'],
+                         started_at=(self.now - timedelta(days=4)).isoformat()))
+        stamp = lambda when: when.isoformat().replace('+00:00', 'Z')
+        start = self.now + timedelta(minutes=1)
+        planned = dict(execute_at=stamp(start), expires_at=stamp(start + timedelta(hours=1)),
+                       successor_package_sha256=successor)
+        observed = dict(control=dict(reconciliation='PASS', live_retirement=planned),
+                        native_snapshot=dict(trades=[], orders=[], completed_rounds=0))
+        supervisor = NS(consumer=self.c, limits=NS(uid=1000, state_bytes=1))
+        self.cfg.write_bytes(canonical(dict(selected_package_sha256=old)))
+        with (patch.object(N, 'CONFIG', self.cfg), patch.object(N, '_read', side_effect=lambda p: Path(p).read_bytes()),
+              patch.object(self.T, '_live_profiles', return_value=(None, None, None)),
+              patch.object(self.T, '_next_market_network', return_value=None),
+              patch.object(self.T, '_candidate', return_value=None) as candidate):
+            self.assertIsNone(self.T.consider(supervisor, record, observed, now=self.now))
+            candidate.assert_not_called()
+            self.assertIsNone(self.T.consider(supervisor, record, observed, now=start))
+            self.assertEqual(candidate.call_args.kwargs['selected_digest'], successor)
+            event = json.loads(self.T.transition_path(self.root).read_bytes())
+            self.assertEqual(event['reason'], 'SIGNED_RETIREMENT_FLAT')
     def test_latest_active_package_skips_executed_bad_and_expired_candidates(self):
         from test_freqtrade_consumer import IntakeFixture
         from producer.contract_v1 import identity_hash
