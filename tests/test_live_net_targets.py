@@ -60,6 +60,22 @@ class LiveNetTargets(unittest.TestCase):
         rows = reconcile_rule_targets(target, native, venue, target_trade_ids={1}, unknown_pairs=set())
         self.assertEqual(rows[other_pair]['state'], 'CLOSE')
 
+    def test_native_stop_requires_a_fresh_signed_entry_before_reopening(self):
+        published = revision(1, [A])
+        opened = receipt(published, NOW, [signal('long')])
+        prior = apply_rule_decision(published, opened, {A: {PAIR: '2'}}, None, now=NOW)
+        native, venue = self.stock('0', closed=(1,), closed_entered='2')
+        native['trades'][0].update(exit_reason='stop_loss', close_date='2026-12-04 00:20:00')
+        later = NOW + timedelta(hours=2)
+        desired = apply_rule_decision(published, receipt(published, later, [signal()]), {}, prior, now=later)
+        self.assertEqual(reconcile_rule_targets(desired, native, venue, target_trade_ids=set(),
+                                                unknown_pairs=set())[PAIR]['state'],
+                         'WAIT_FRESH_RULE_AFTER_PROTECTION')
+        fresh = apply_rule_decision(published, receipt(published, later, [signal('long')]),
+                                    {A: {PAIR: '1'}}, prior, now=later)
+        self.assertEqual(reconcile_rule_targets(fresh, native, venue, target_trade_ids=set(),
+                                                unknown_pairs=set())[PAIR]['state'], 'OPEN')
+
     def stock(self, holding, *, entered=None, closed=(), closed_entered=None, working=None):
         from decimal import Decimal
         held = Decimal(holding)

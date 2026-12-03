@@ -1,5 +1,6 @@
 """Derive signed rule targets and reconcile them against one native account."""
 
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from executor.account_gate_v1 import digest, number, sha, stamp
@@ -8,6 +9,7 @@ from producer.contract_v1 import ContractError, utc
 
 
 ZERO = Decimal(0)
+PROTECTIVE_EXITS = {'stop_loss', 'stoploss_on_exchange', 'trailing_stop_loss', 'liquidation', 'emergency_exit'}
 
 
 def _require(condition, code):
@@ -96,6 +98,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     expired_packages = {member['package_sha256'] for member in revision['rules'] if utc(member['expires_at']) <= now}
     exit_scope = set(exit_only_packages)
     prior_targets = previous['contributions'] if previous else {}
+    prior_entries = previous.get('entry_boundaries', {}) if previous else {}
     _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
     members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
     if 'validation_weights' in revision:
@@ -135,6 +138,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     _require(all(prior_targets.get(package) for package in exit_scope), 'live_net_rule_exit_only_scope_changed')
     expired_before = {package: prior_targets[package] for package in expired_packages & prior_targets.keys()}
     contributions = {package: prior_targets[package] for package in (published - set(packages)) & prior_targets.keys()}
+    entry_boundaries = {package: prior_entries.get(package, {}) for package in contributions}
     fresh = {}
     for member, rule in zip(members, decision['rules']):
         package = member['package_sha256']
@@ -151,7 +155,9 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
         _require(set(package_sizes) == {symbol for symbol, item in signals.items() if item['entry'] is not None},
                  'live_net_entry_sizing_missing')
         before = prior_targets.get(package, {})
+        previous_boundaries = prior_entries.get(package, {})
         wanted = {}
+        held_boundaries = {}
         for symbol, signal in signals.items():
             entry = signal['entry']
             _require(entry in (None, 'long', 'short') and type(signal['exit_long']) is bool
@@ -159,6 +165,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
             old = number(before.get(symbol, '0'))
             exits_held = (old > 0 and signal['exit_long']) or (old < 0 and signal['exit_short'])
             quantity = ZERO if exits_held else old
+            entered_at = previous_boundaries.get(symbol)
             size = package_sizes.get(symbol)
             if size is not None:
                 amount = number(size)
@@ -166,17 +173,21 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
                 signed = amount if entry == 'long' else -amount
                 if quantity * signed >= 0:
                     quantity = signed
+                    entered_at = decision['boundary']
                     fresh.setdefault(symbol, {})[package] = _quantity(signed)
             if quantity:
                 wanted[symbol] = _quantity(quantity)
+                if entered_at is not None:
+                    held_boundaries[symbol] = entered_at
         contributions[package] = wanted
+        entry_boundaries[package] = held_boundaries
     # Include previous pairs even if all their rules retired, so the account
     # planner can distinguish their new zero target from untouched instruments.
     targets = _sum_targets(contributions)
     for symbol in _sum_targets(prior_targets):
         targets.setdefault(symbol, '0')
     expired = {package: contributions[package] for package in expired_packages & contributions.keys()}
-    body = dict(scope, sizes=sizes, contributions=contributions, targets=targets,
+    body = dict(scope, sizes=sizes, contributions=contributions, targets=targets, entry_boundaries=entry_boundaries,
                 entry_expired_targets=_sum_targets(expired),
                 retired_packages=sorted(set(prior_targets) - published))
     old_inputs = (previous or {}).get('expiry_inputs', {})
@@ -335,14 +346,35 @@ def project_rule_expiry(targets, snapshot, venue, *, target_trade_ids, unknown_p
                        'expired_packages': sorted(expired_packages)}
 
 
+def _protective_close_time(trade):
+    # Freqtrade stores UTC in SQLite, including timestamps without a zone suffix.
+    try:
+        closed = datetime.fromisoformat(trade['close_date'])
+    except (KeyError, TypeError, ValueError):
+        return datetime.max.replace(tzinfo=timezone.utc)
+    return closed.replace(tzinfo=timezone.utc) if closed.tzinfo is None else closed.astimezone(timezone.utc)
+
+
+def _fresh_entry_after_protection(targets, symbol, direction, protected_at):
+    entries = targets.get('entry_boundaries', {})
+    return any(number(cells.get(symbol, '0')) * direction > 0 and symbol in entries.get(package, {})
+               and utc(entries[package][symbol]) > protected_at
+               for package, cells in targets.get('contributions', {}).items())
+
+
 def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, expiry_projections=None):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
     trades = {}
+    protections = {}
     for trade in snapshot['trades']:
         if trade['is_open']:
             trades.setdefault(trade['pair'], []).append(trade['id'])
+        elif trade.get('exit_reason') in PROTECTIVE_EXITS:
+            symbol = trade['pair']
+            closed_at = _protective_close_time(trade)
+            protections[symbol] = max(protections.get(symbol, closed_at), closed_at)
     native_orders = {(order['ft_pair'], str(order['order_id'])): order
                      for order in snapshot['orders'] if order['ft_is_open']}
     open_orders = {}
@@ -406,6 +438,9 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
             if projection is None and state in ('OPEN', 'ADD') and expired * change > 0:
                 state = 'WAIT_RULE_ENTRY_AUTHORITY'
+            if (state in ('OPEN', 'ADD') and symbol in protections
+                    and not _fresh_entry_after_protection(targets, symbol, change, protections[symbol])):
+                state = 'WAIT_FRESH_RULE_AFTER_PROTECTION'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result
