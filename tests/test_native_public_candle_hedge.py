@@ -5,7 +5,7 @@ import asyncio
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from executor.freqtrade_bootstrap import install_public_candle_hedge
+from executor.freqtrade_bootstrap import install_public_candle_hedge, maybe_install_public_candle_hedge
 
 
 HOUR = 3_600_000
@@ -28,9 +28,11 @@ class CandleRefreshFixture:
         self.cancelled = []
         self.responses = responses
         self.api = SimpleNamespace(urls={"api":{"fapiPublic":BASE.rsplit("/", 1)[0]}},
-                                   fetch=self.fetch, fapiPublicGetKlines=self.duplicate)
+                                   fetch=self.fetch, fapiPublicGetKlines=self.duplicate,
+                                   markets={pair: {"id": symbol+"USDT", "linear": True, "swap": True, "settle": "USDT"}
+                                            for pair, symbol in zip(PAIRS, PAIR_SYMBOLS)})
         self.exchange = SimpleNamespace(_api_async=self.api, _candle_is_final=self.final,
-                                        refresh_latest_ohlcv=self.refresh)
+                                        refresh_latest_ohlcv=self.refresh, ohlcv_candle_limit=lambda tf, kind: 3)
 
     def final(self, timestamp, timeframe, boundary, started):
         return timestamp == boundary - HOUR and started >= boundary + 15000
@@ -68,7 +70,7 @@ class PublicCandleHedge(TestCase):
     def fixture(self, responses):
         f = CandleRefreshFixture(responses)
         with patch.dict(sys.modules, {"freqtrade.enums":SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}):
-            install_public_candle_hedge(f.exchange, PAIRS, 60, clock_ms=lambda:f.clock, delay=.02)
+            self.assertTrue(install_public_candle_hedge(f.exchange, PAIRS, 60, clock_ms=lambda:f.clock, delay=.02))
         return f
 
     def test_budget_is_shared_across_peers_and_retries_at_same_boundary(self):
@@ -102,3 +104,25 @@ class PublicCandleHedge(TestCase):
         with self.assertRaisesRegex(RuntimeError,"original read error"):
             f.exchange.refresh_latest_ohlcv(pair)
         self.assertEqual(f.calls,["BTCUSDT"])
+
+    def test_unsupported_optional_startup_does_not_change_original_methods(self):
+        f = CandleRefreshFixture(lambda _, n:(0,candles()))
+        for config, account, version in (
+            ({}, {"signal_ttl_seconds": 60}, "4.5.94"),
+            ({"timeframe": "1h"}, {}, "4.5.94"),
+            ({"timeframe": "1h"}, {"signal_ttl_seconds": 60}, "4.5.95"),
+        ):
+            with self.subTest(config=config, account=account, version=version):
+                with patch.dict(sys.modules, {"ccxt": SimpleNamespace(__version__=version)}):
+                    self.assertFalse(maybe_install_public_candle_hedge(
+                        f.exchange, config, PAIRS, SimpleNamespace(account=SimpleNamespace(cfg=account)),
+                        "binance", "2026.11"))
+                self.assertEqual(f.exchange.refresh_latest_ohlcv, f.refresh)
+                self.assertEqual(f.api.fetch, f.fetch)
+
+    def test_read_or_validation_exception_keeps_primary(self):
+        pair = [(PAIRS[0], "1h", FUTURES)]
+        f = self.fixture(lambda _, n:(.07,candles()) if n==0 else (0,candles(BOUNDARY-HOUR)))
+        with patch.object(f.exchange, "_candle_is_final", side_effect=RuntimeError("optional check")):
+            self.assertEqual(f.exchange.refresh_latest_ohlcv(pair), [candles()])
+        self.assertEqual(f.cancelled, [])

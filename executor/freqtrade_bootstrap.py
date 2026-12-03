@@ -658,11 +658,26 @@ def install_public_candle_hedge(exchange, pairs, signal_window_seconds, *, clock
     from urllib.parse import parse_qs, urlsplit
     from freqtrade.enums import CandleType
 
+    if type(signal_window_seconds) is not int or not 1 <= signal_window_seconds <= 120:
+        return False
     api = exchange._api_async
     endpoint = api.urls["api"]["fapiPublic"].rstrip("/") + "/klines"
     original_fetch = api.fetch
     original_refresh = exchange.refresh_latest_ohlcv
-    symbols = {pair.split("/")[0] + "USDT": pair for pair in pairs}
+    repeat = api.fapiPublicGetKlines
+    candle_limit = exchange.ohlcv_candle_limit("1h", CandleType.FUTURES)
+    if not callable(repeat) or type(candle_limit) is not int or candle_limit < 3:
+        return False
+    limit_parameter = [str(candle_limit)]
+    symbols = {}
+    for pair in pairs:
+        market = api.markets.get(pair)
+        if (market and market.get("linear") is True and market.get("swap") is True
+                and market.get("settle") == "USDT" and market.get("id")):
+            symbol = market["id"]
+            symbols[symbol] = pair if symbol not in symbols else None
+    if not any(symbols.values()):
+        return False
     clock_ms = clock_ms or (lambda: time.time_ns() // 1_000_000)
     hour = 3_600_000
     refresh_clock = ContextVar("qf_candle_refresh_clock", default=None)
@@ -720,12 +735,11 @@ def install_public_candle_hedge(exchange, pairs, signal_window_seconds, *, clock
             except ValueError:
                 pass
         if (query is None or set(query) != {"symbol", "interval", "limit"} or query["interval"] != ["1h"]
-                or len(query["symbol"]) != 1 or len(query["limit"]) != 1
-                or not re.fullmatch(r"[0-9]{1,3}", query["limit"][0])):
+                or len(query["symbol"]) != 1 or query["limit"] != limit_parameter):
             return await original_fetch(url, method, headers, body)
         started, boundary, eligible = context
-        symbol, limit = query["symbol"][0], int(query["limit"][0])
-        if symbols.get(symbol) not in eligible or symbol in retried or limit < 3:
+        symbol = query["symbol"][0]
+        if symbols.get(symbol) not in eligible or symbol in retried:
             return await original_fetch(url, method, headers, body)
 
         first = asyncio.create_task(original_fetch(url, method, headers, body))
@@ -738,18 +752,21 @@ def install_public_candle_hedge(exchange, pairs, signal_window_seconds, *, clock
             retried.add(symbol)
             # Re-enter CCXT's public route so the extra request pays its normal
             # weight. The claimed symbol prevents recursive hedging.
-            second = asyncio.create_task(api.fapiPublicGetKlines(
-                {"symbol": symbol, "interval": "1h", "limit": limit}))
+            try:
+                second = asyncio.create_task(repeat(
+                    {"symbol": symbol, "interval": "1h", "limit": candle_limit}))
+            except Exception:
+                return await first
             tasks.append(second)
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             if first in done:
                 return await first
             try:
                 faster = second.result()
+                if complete(faster, started, boundary, candle_limit):
+                    return faster
             except Exception:
-                return await first
-            if complete(faster, started, boundary, limit):
-                return faster
+                pass  # Failed optional read or validation preserves the primary.
             return await first
         finally:
             for task in tasks:
@@ -757,8 +774,24 @@ def install_public_candle_hedge(exchange, pairs, signal_window_seconds, *, clock
                     task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
 
-    exchange.refresh_latest_ohlcv = refresh
-    api.fetch = fetch
+    # Resolve both instance stores before publishing either wrapper.
+    exchange_attrs, api_attrs = vars(exchange), vars(api)
+    exchange_attrs["refresh_latest_ohlcv"] = refresh
+    api_attrs["fetch"] = fetch
+    return True
+
+
+def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchange_name, engine_version):
+    if ordinary is None or exchange_name != "binance" or engine_version != "2026.11":
+        return False
+    try:
+        import ccxt
+
+        if ccxt.__version__ == "4.5.94" and config.get("timeframe") == "1h" and len(pairs) > 1:
+            return install_public_candle_hedge(exchange, pairs, ordinary.account.cfg.get("signal_ttl_seconds"))
+    except Exception:
+        return False  # Optional public optimization must never prevent engine startup.
+    return False
 
 
 def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
@@ -1049,12 +1082,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             bot._qf_live_wire.install()
         if observe_entries:
             install_entry_book_observer(bot.exchange, entry_book_scope)
-        candle_hedge = (live and ordinary is not None and freqtrade.__version__ == "2026.11"
-                        and config["timeframe"] == "1h" and len(binding["pairs"]) > 1
-                        and credentials.get("name") == "binance")
-        if candle_hedge:
-            install_public_candle_hedge(bot.exchange, binding["pairs"],
-                                        ordinary.account.cfg["signal_ttl_seconds"])
+        candle_hedge = live and maybe_install_public_candle_hedge(
+            bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
