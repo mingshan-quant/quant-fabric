@@ -410,6 +410,40 @@ def retain_failed_start_retirement(consumer,event):
     else:atomic(path,body)
 
 
+def _completed_selection_has_same_net_writer(consumer, connection, event, after, actual):
+    """Recognize a protected worker generation on the already-selected live run."""
+    from executor import freqtrade_native_supervisor as N
+
+    previous, current = strict_json(after), strict_json(actual)
+    if not isinstance(previous, dict) or not isinstance(current, dict):
+        return False
+    if {k: v for k, v in previous.items() if k not in ('limits', 'preflight')} != {
+            k: v for k, v in current.items() if k not in ('limits', 'preflight')}:
+        return False
+    original_proof, proof = previous.get('preflight', {}), current.get('preflight', {})
+    if (not isinstance(original_proof, dict) or not isinstance(proof, dict)
+            or not isinstance(proof.get('live_net_worker_sha256'), str)
+            or not N.HEX.fullmatch(proof['live_net_worker_sha256'])
+            or previous.get('selected_package_sha256') != event['next']
+            or original_proof.get('schema') != 'native_current_LIVE_runtime_v1'
+            or any(proof.get(key) != original_proof.get(key) for key in ('schema', 'run_id', 'package_sha256'))
+            or proof.get('package_sha256') != event['next']):
+        return False
+    original_limits, limits = previous.get('limits', {}), current.get('limits', {})
+    changed = {'release_root', 'collector_source_sha256', 'local_preflight_sha256'}
+    if (not isinstance(original_limits, dict) or not isinstance(limits, dict)
+            or {k: v for k, v in original_limits.items() if k not in changed}
+            != {k: v for k, v in limits.items() if k not in changed}):
+        return False
+    row = connection.execute('SELECT record FROM runs WHERE digest=?', (event['next'],)).fetchone()
+    record = consumer._authoritative(json.loads(row[0]))
+    if (record.get('run_id') != proof['run_id'] or record.get('package_sha256') != event['next']):
+        return False
+    supervisor = N._configured_supervisor(consumer, current)
+    supervisor._preflight(record, supervisor.plan(record), proof)
+    return True
+
+
 def finish_committed_selection(consumer, *, retiring_digest=None):
     """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
     from executor import freqtrade_native_supervisor as N
@@ -436,6 +470,12 @@ def finish_committed_selection(consumer, *, retiring_digest=None):
         c.execute('BEGIN IMMEDIATE')
         old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
         new = c.execute('SELECT status FROM runs WHERE digest=?', (event['next'],)).fetchone()
+        if (live and actual not in (before, after) and event['phase'] == 'SELECTED' and old == ('STOPPED',)
+                and new is not None and new[0] in ('STARTING', 'RUNNING', 'UNVERIFIED')
+                and _completed_selection_has_same_net_writer(consumer, c, event, after, actual)):
+            if event.get('reason') == 'SIGNED_RETIREMENT_FLAT':
+                check_retirement_cutover(event, committed_proof, event['retirement_committed_at'])
+            return
         need(actual in (before, after), 'selection_unknown_changed')
         if live and old == ('STOPPED',) and event.get('reason') == 'SIGNED_RETIREMENT_FLAT':
             check_retirement_cutover(event, committed_proof, event['retirement_committed_at'])
