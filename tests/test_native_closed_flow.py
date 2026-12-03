@@ -72,6 +72,28 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_panel_retains_exact_closed_activity_without_changing_native_flow(self):
+        f = Fixture()
+        f.binding["strategy_class"] = "OtherStrategy"
+        f.bind(rule_inputs=True)
+        first, second = PAIRS
+        f.raw[first][-2][7:9] = ["30.000000000000000001",11]
+        f.raw[first][-1][7:9] = ["forbidden-forming-candle","ignored"]
+        for pair in PAIRS:
+            await f.exchange._async_get_candle_history(pair,"1h",FUTURES)
+        capture = f.bot._qf_closed_panel_snapshot
+        panel = capture(BOUNDARY)
+        self.assertEqual(panel[first][-1],(BOUNDARY-HOUR,"30.000000000000000001",11,"7"))
+        self.assertEqual(len(panel[second]),96)
+        self.assertIsNone(capture(BOUNDARY+HOUR))
+        f.raw[first][-2][8] = "11.00000000000000001"
+        await f.exchange._async_get_candle_history(first,"1h",FUTURES)
+        self.assertNotIn(first,capture(BOUNDARY))
+        self.assertEqual(f.bot._qf_closed_flow_snapshot(BOUNDARY)[first][-1],(BOUNDARY-HOUR,2.,30.,7.))
+        f.raw[first][-2][8] = 11
+        await f.exchange._async_get_candle_history(first,"1h",FUTURES)
+        self.assertNotIn(first,capture(BOUNDARY))
+
     async def test_rule_candles_have_selected_native_provenance_with_an_unmodified_feed(self):
         f = Fixture()
         f.binding["strategy_class"] = "OtherStrategy"

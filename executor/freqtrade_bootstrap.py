@@ -845,44 +845,13 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
     return False
 
 
-CLOSED_FLOW_WINDOW = 96
 CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
-
-
-def _closed_flow_rows(raw, native, boundary):
-    hour = 3_600_000
-    begin = boundary - CLOSED_FLOW_WINDOW * hour
-    rows = [row for row in raw if isinstance(row, list) and len(row) >= 11
-            and type(row[0]) is int and begin <= row[0] < boundary]
-    if [row[0] for row in rows] != list(range(begin, boundary, hour)):
-        return None
-    if not isinstance(native, list):
-        return None
-    closes = {row[0]: row[4] for row in native if isinstance(row, list) and len(row) == 6
-              and type(row[0]) is int}
-    if len(closes) != len(native):
-        return None
-    result = []
-    for row in rows:
-        opened = row[0]
-        values = row[4], row[7], row[10]
-        if any(type(value) not in (int, float, str) for value in values):
-            return None
-        try:
-            close, quote, taker_buy = map(float, values)
-        except (TypeError, ValueError, OverflowError):
-            return None
-        if (type(row[6]) is not int or row[6] != opened + hour - 1
-                or not all(map(isfinite, (close, quote, taker_buy)))
-                or close <= 0 or not 0 <= taker_buy <= quote or closes.get(opened) != close):
-            return None
-        result.append((opened, close, quote, taker_buy))
-    return tuple(result)
 
 
 def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
+    from executor.account_native_ordinary import ClosedPanelWitness, closed_flow_rows
 
     if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
         raise RuntimeError("closed_flow_ttl")
@@ -903,6 +872,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     request = ContextVar("qf_closed_flow_request", default=None)
     views, conflicts = {}, set()
     candles, candle_conflicts = {}, set()
+    panel = ClosedPanelWitness() if capture_candles else None
     active_hour = -1
 
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
@@ -937,13 +907,14 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
         raw = pending.get("raw")
         if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
-            rows = _closed_flow_rows(raw, native[3], hour)
+            rows = closed_flow_rows(raw, native[3], hour)
             if pair in views and views[pair] != rows:
                 conflicts.add(pair)
                 del views[pair]
             elif rows is not None and pair not in conflicts:
                 views[pair] = rows
             if capture_candles:
+                panel.capture(pair,hour,raw,native[3])
                 # Freqtrade fills missing bars later. Keep the actual selected
                 # parsed response for provenance before the cache is normalized.
                 try:
@@ -986,9 +957,14 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             return None
         return snapshot
 
+    def panel_snapshot(boundary):
+        if panel is not None and panel.hour == boundary and candle_snapshot(boundary) is not None:
+            return MappingProxyType(dict(panel.rows))
+        return None
+
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
-    return snapshot, candle_snapshot
+    return snapshot, candle_snapshot, panel_snapshot
 
 
 def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
@@ -1009,7 +985,7 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
     try:
-        snapshot, candle_snapshot = _observe_closed_flow(
+        snapshot, candle_snapshot, panel_snapshot = _observe_closed_flow(
             bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs)
     except (AttributeError, RuntimeError):
         if native:
@@ -1018,6 +994,7 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
     if rule_inputs:
         bot._qf_closed_flow_snapshot = snapshot
         bot._qf_closed_candle_snapshot = candle_snapshot
+        bot._qf_closed_panel_snapshot = panel_snapshot
     if native:
         attach(snapshot)
     return native

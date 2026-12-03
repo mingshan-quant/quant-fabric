@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
 import hashlib,json,os,re,sqlite3
+from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from executor.account_native_client import WorkerPermit,atomic_bytes,check_entry_control,need,h,read_fixed,read_fixed_bytes
@@ -27,6 +28,94 @@ def fixed_incident_target(binding):
     package_match=binding['package_sha256']==package;run_match=binding['run_id']==run
     need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
     return package_match
+
+def closed_flow_rows(raw, native, boundary):
+    hour = 3_600_000
+    begin = boundary - 96 * hour
+    rows = [row for row in raw if isinstance(row, list) and len(row) >= 11
+            and type(row[0]) is int and begin <= row[0] < boundary]
+    if [row[0] for row in rows] != list(range(begin, boundary, hour)):
+        return None
+    if not isinstance(native, list):
+        return None
+    closes = {row[0]: row[4] for row in native if isinstance(row, list) and len(row) == 6
+              and type(row[0]) is int}
+    if len(closes) != len(native):
+        return None
+    result = []
+    for row in rows:
+        opened = row[0]
+        values = row[4], row[7], row[10]
+        if any(type(value) not in (int, float, str) for value in values):
+            return None
+        try:
+            close, quote, taker_buy = map(float, values)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (type(row[6]) is not int or row[6] != opened + hour - 1
+                or not all(map(isfinite, (close, quote, taker_buy)))
+                or close <= 0 or not 0 <= taker_buy <= quote or closes.get(opened) != close):
+            return None
+        result.append((opened, close, quote, taker_buy))
+    return tuple(result)
+
+
+def closed_panel_rows(raw, native, boundary):
+    """Prove the extra fields of the same selected native hourly candles."""
+    hour = 3_600_000
+    if not isinstance(native, list):
+        return None
+    closed = [row for row in raw if type(row) is list and row and type(row[0]) is int and row[0] < boundary]
+    selected = [row for row in native if type(row) is list and row and type(row[0]) is int and row[0] < boundary]
+    if not closed or len(closed) != len(selected) or len(closed) > 1500:
+        return None
+    timeline = range(boundary-hour*len(closed),boundary,hour)
+    result = []
+    for opened, original, candle in zip(timeline,closed,selected):
+        if (len(original) < 11 or len(candle) != 6 or original[0] != opened or candle[0] != opened
+                or type(original[6]) is not int or original[6] != opened+hour-1):
+            return None
+        try:
+            prices = tuple(float(raw_value) for raw_value in original[1:6])
+            quote, count, taker = (Decimal(str(original[index])) for index in (7,8,10))
+            if (prices != tuple(candle[1:]) or not all(isfinite(value) for value in prices)
+                    or min(prices[:4]) <= 0 or prices[2] > prices[1] or prices[4] < 0
+                    or not all(value.is_finite() and 0 <= value < 10**24 for value in (quote,count,taker))
+                    or count != count.to_integral_value() or taker > quote or (not count and quote)):
+                return None
+            # Preserve exchange decimal precision through hashing and producer replay.
+            result.append((opened,str(quote),int(count),str(taker)))
+        except (TypeError,ValueError,ArithmeticError):
+            return None
+    return tuple(result)
+
+
+class ClosedPanelWitness:
+    """Keep original feature data per hour and quarantine differing overlap."""
+
+    def __init__(self):
+        self.hour = None
+        self.rows = {}
+        self.conflicts = set()
+
+    def capture(self, pair, boundary, raw, native):
+        if self.hour != boundary:
+            self.hour = boundary
+            self.rows.clear()
+            self.conflicts.clear()
+        if pair in self.conflicts:
+            return
+        rows = closed_panel_rows(raw,native,boundary)
+        old = self.rows.get(pair)
+        if rows is None and old is None:
+            return
+        overlap = min(len(old or ()),len(rows or ()))
+        if rows is None or (overlap and old[-overlap:] != rows[-overlap:]):
+            self.rows.pop(pair,None)
+            self.conflicts.add(pair)
+        elif old is None or len(rows) > len(old):
+            self.rows[pair] = rows
+
 
 class ClosedRuleMarket:
     """Snapshot of the original Worker's public candles at one common close."""
@@ -77,6 +166,7 @@ class RuleDataProvider:
     def __init__(self, market, pairs, runmode):
         self.market, self.pairs, self.runmode = market, tuple(pairs), runmode
         self.analyzed = {}
+        self.panel_rows = {}
 
     def current_whitelist(self):
         return list(self.pairs)
@@ -84,7 +174,15 @@ class RuleDataProvider:
     def ohlcv(self, pair, timeframe=None, copy=True, candle_type=None):
         need(pair in self.pairs and timeframe in (None, self.market.timeframe)
              and candle_type in (None, '', self.market.candle_type), 'live_rule_public_market_scope')
-        return self.market.frames[pair].copy(deep=True)
+        frame = self.market.frames[pair].copy(deep=True)
+        rows = self.panel_rows.get(pair)
+        if rows:
+            import pandas as pd
+
+            fields = pd.DataFrame(rows,columns=('date','quote_volume','count','taker_quote'))
+            fields['date'] = pd.to_datetime(fields['date'],unit='ms',utc=True)
+            return frame.join(fields.set_index('date'),on='date')
+        return frame
 
     get_pair_dataframe = ohlcv
 
@@ -95,6 +193,12 @@ class RuleDataProvider:
 
     def _emit_df(self, key, dataframe, new_candle):
         pass
+
+
+def closed_panel_snapshot(capture, pairs, boundary_ms):
+    original = capture(boundary_ms) if callable(capture) else None
+    need(original is not None and set(pairs) <= original.keys(),'live_rule_closed_panel_unavailable')
+    return {pair:original[pair] for pair in pairs}
 
 
 class LiveRuleEvaluator:
@@ -136,6 +240,7 @@ class LiveRuleEvaluator:
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
                                       CandleType.FUTURES)
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+        panel = getattr(bot, '_qf_closed_panel_snapshot', None)
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
@@ -160,6 +265,10 @@ class LiveRuleEvaluator:
             for _ in account.verified_rule_members(source for source in members if source['package_sha256'] in exit_only):
                 pass
             for source, result in zip(members, existing['rules']):
+                panel_pin = result.get('closed_panel_sha256')
+                if panel_pin is not None:
+                    need(h(closed_panel_snapshot(panel,source['pairs'],boundary_ms)) == panel_pin,
+                         'live_rule_decision_panel_changed')
                 flow_pin = result['closed_flow_sha256']
                 if flow_pin is not None:
                     current_flow = flow(boundary_ms) if callable(flow) else None
@@ -169,7 +278,7 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             decision = existing
         else:
-            results = [self._signals(source, files, market, now, boundary, interval, flow,
+            results = [self._signals(source, files, market, now, boundary, interval, flow,panel=panel,
                                      exit_only=source['package_sha256'] in exit_only)
                        for source, files in account.verified_rule_members(members)]
             self._check_current(pin, members, exit_only, boundary, deadline)
@@ -327,7 +436,7 @@ class LiveRuleEvaluator:
         need(control.get('live_rule_exit_only_packages', []) == exit_only,
              'live_rule_exit_only_scope_changed')
 
-    def _signals(self, source, files, market, now, boundary, interval, flow, *, exit_only):
+    def _signals(self, source, files, market, now, boundary, interval, flow, *, exit_only, panel=None):
         from freqtrade.enums import RunMode
         from freqtrade.resolvers import StrategyResolver
 
@@ -357,6 +466,7 @@ class LiveRuleEvaluator:
             provider = RuleDataProvider(market, pairs, config['runmode'])
             strategy.dp = provider
             selected_flow = None
+            selected_panel = None
             flow_missing = False
 
             def closed_market(requested):
@@ -375,6 +485,17 @@ class LiveRuleEvaluator:
             attach = getattr(strategy, 'bind_closed_market', None)
             if callable(attach):
                 attach(closed_market)
+            attach_panel = getattr(strategy,'bind_closed_panel',None)
+            if callable(attach_panel):
+                boundary_ms = int(boundary.timestamp()*1000)
+                selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                provider.panel_rows = selected_panel
+
+                def panel_fields(requested):
+                    need(requested == boundary_ms,'live_rule_closed_panel_boundary')
+                    return dict(selected_panel)
+
+                attach_panel(panel_fields)
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
             strategy.bot_loop_start(current_time=now)
@@ -399,6 +520,8 @@ class LiveRuleEvaluator:
                   'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
                   'closed_flow_sha256': None if selected_flow is None else h(selected_flow),
                   'signals': signals}
+        if selected_panel is not None:
+            result['closed_panel_sha256'] = h(selected_panel)
         if exit_only:
             result['exit_only'] = True
         return result

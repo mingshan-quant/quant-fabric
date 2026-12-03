@@ -95,9 +95,9 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                                    dataprovider=SimpleNamespace(ohlcv=lambda *a, **kw:frame),
                                    _qf_closed_candle_snapshot=lambda _: {PAIR:witness})
 
-    def member(self, package, name, exit_signal, expiry):
+    def member(self, package, name, exit_signal, expiry, *, strategy=STRATEGY):
         fragment = dict(pairs=[PAIR], timeframe='1h', trading_mode='futures', margin_mode='isolated')
-        body = dict(strategy_sha256=STRATEGY.format(name=name, exit_signal=int(exit_signal)).encode(),
+        body = dict(strategy_sha256=strategy.format(name=name, exit_signal=int(exit_signal)).encode(),
                     config_fragment_sha256=json.dumps(fragment).encode(), params_sha256=b'{}')
         member = dict(package_sha256=package, strategy_class=name, params_mode='DEFAULTS',
                       pairs=[PAIR], timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
@@ -162,6 +162,34 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(self.evaluate()['rule_count'],1)
         self.assertEqual([rule['package_sha256'] for rule in json.loads(self.receipt.read_bytes())['rules']],
                          [ACTIVE])
+
+    def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
+        from executor.daily_probe_ctl import utc
+
+        strategy = STRATEGY.replace("    def populate_indicators", """
+    def bind_closed_panel(self, panel):
+        self.panel = panel
+
+    def populate_indicators""").replace("        return dataframe", """
+        boundary = int(dataframe.iloc[-1]['date'].timestamp()*1000) + 3600000
+        assert self.panel(boundary)[metadata['pair']][-1][2] == 19
+        peer = self.dp.get_pair_dataframe(metadata['pair'])
+        assert peer.iloc[-1]['quote_volume'] == '123.5'
+        assert peer.iloc[0]['count'] != peer.iloc[0]['count']
+        return dataframe""",1)
+        self.active = self.member(ACTIVE,'ActiveRule',False,utc(self.active['expires_at']),strategy=strategy)
+        self.revision['rules'] = [self.old,self.active]
+        self.publish(None)
+        original = {PAIR:((int(BOUNDARY.timestamp()*1000)-3_600_000,'123.5',19,'41.0'),)}
+        self.bot._qf_closed_panel_snapshot = lambda _:original
+        status = self.evaluate()
+        saved = self.receipt.read_bytes()
+        self.assertEqual(json.loads(saved)['rules'][0]['closed_panel_sha256'],h(original))
+        self.assertEqual(self.evaluate(),status)
+        self.bot._qf_closed_panel_snapshot = lambda _:{PAIR:()}
+        with self.assertRaisesRegex(Blocked,'decision_panel_changed'):
+            self.evaluate()
+        self.assertEqual(self.receipt.read_bytes(),saved)
 
     def test_worker_retains_cached_sdk_validation_without_rewriting_original_decision(self):
         from executor.live_net_targets import validation_weights
