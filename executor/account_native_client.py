@@ -189,22 +189,28 @@ class WorkerPermit:
         now=utc(self.clock())
         if self.environment=='TEST' and 'entry_source' not in body and self.binding.get('expires_at'):
             need(now<utc(self.binding['expires_at']),'account_original_writer_expired')
-        if self.environment=='TEST' and 'entry_source' in body and now>=utc(self.binding['expires_at']):
-            control=read_fixed(self.guard.control,self.owner,50_000)
-            now=utc(self.clock())
-            check_entry_control(self.binding,control,now=now)
-            choice=body.get('entry_source')
-            need(choice and choice==control.get('entry_authority')==control.get('account_gate',{}).get('entry_source')
-                 and control.get('new_entries_allowed') is True and control.get('reconciliation')=='PASS'
-                 and now<utc(choice['expires_at']),'account_expired_writer_requires_bound_TEST_source')
-        if self.binding.get('execution_commission_read') is not None or 'commission_quote' in body:
-            from executor.current_commission import check_quote,base_quote
-            # Final protected control read, then one final clock after all I/O.
+        source_bound=self.environment=='TEST' and 'entry_source' in body
+        commission_bound=self.binding.get('execution_commission_read') is not None or 'commission_quote' in body
+        if source_bound or commission_bound:
+            # Permits persist the decision made by Root. At consumption time the
+            # projected source must still be selected, even before A expires.
             control=read_fixed(self.guard.control,self.owner,50_000)
             now=utc(self.clock())
             check_entry_control(self.binding,control,now=now)
             need(control.get('reconciliation')=='PASS' and control.get('new_entries_allowed')is True,
                  'account_current_entry_control_closed')
+        if source_bound:
+            source=body['entry_source']
+            account=control.get('account_gate')
+            authority=control.get('entry_authority')
+            need(type(source) is dict and type(account) is dict
+                 and source==account.get('entry_source')
+                 and (authority==source or (authority is None and now<utc(self.binding['expires_at'])))
+                 and source.get('writer_run_id')==self.binding['run_id']
+                 and utc(source['selected_at'])<=utc(body['signal_at'])<=now<utc(source['expires_at']),
+                 'account_entry_source_not_current')
+        if commission_bound:
+            from executor.current_commission import check_quote,base_quote
             check_quote(self.binding,body.get('commission_quote'),body['pair'],body['signal_at'],
                 now=now,fee_rate=body.get('fee_rate'))
             need(control.get('commission_quotes',{}).get(body['pair'])==base_quote(body['commission_quote']),
@@ -263,7 +269,8 @@ class WorkerPermit:
         except FileNotFoundError:return False
         except Blocked as e:
             if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired',
-                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound'):
+                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound',
+                          'account_entry_source_not_current'):
                 c.execute('UPDATE account_native_requests SET reason=? WHERE client_id=?',(str(e),client_id))
                 return False
             raise
