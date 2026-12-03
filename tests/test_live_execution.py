@@ -151,6 +151,33 @@ class Wire(unittest.TestCase):
             self.submit('qf-overshoot', dict(current, live_target_order=too_much))
         self.assertEqual(self.api.calls, 1)
 
+    def test_mixed_exit_authority_cannot_create_and_an_original_order_still_recovers(self):
+        mixed = dict(kind='EXIT', pair=PAIR, trade_id=7, rate='2000',
+                     signal_at='2026-11-06T09:00:00Z',
+                     live_target_order={'revision_sha256': 'c' * 64}, retirement_sha256='d' * 64)
+        params = {'reduceOnly': True}
+        with self.j.operation('qf-mixed', mixed), self.assertRaisesRegex(WireRejected, 'mixed_order_authority'):
+            self.api.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        self.assertEqual(self.api.calls, 0)
+        self.assertEqual(self.api.lookups, 0)
+        with self.j.tx() as connection:
+            rejected = self.j.row(connection, 'qf-mixed')
+            self.assertEqual(rejected['state'], 'REJECTED_NO_ORDER')
+            body = rejected['body']
+            body['params']['newClientOrderId'] = 'qf-already-submitted'
+            connection.execute("INSERT INTO live_wire_v1 VALUES (?,?,?,'UNKNOWN',NULL,?)",
+                               ('qf-already-submitted', encoded(body), encoded(mixed), mixed['signal_at']))
+        self.j.create(PAIR, 'market', 'sell', .01, 2000, body['params'])
+
+        reopened = FakeApi()
+        reopened.orders = self.api.orders
+        journal = WireJournal(self.db, BIND, reopened)
+        journal.install()
+        with journal.operation('qf-already-submitted', mixed):
+            result = reopened.create_order(PAIR, 'market', 'sell', .01, 2000, params)
+        self.assertEqual(result['id'], '1')
+        self.assertEqual(reopened.calls, 0)
+        self.assertEqual(reopened.lookups, 1)
 
     def test_signed_retirement_wire_uses_original_reduce_and_recovers_without_repost(self):
         binding = dict(BIND, package_sha256='d' * 64,

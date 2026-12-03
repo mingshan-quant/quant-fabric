@@ -250,6 +250,10 @@ class WireJournal:
         if first:
             with self.tx()as c:
                 first=c.execute("UPDATE live_wire_v1 SET state='SUBMITTING' WHERE client_id=? AND state='PREPARED'",(client,)).rowcount==1
+        if first and 'live_target_order' in seed and 'retirement_sha256' in seed:
+            if self.no_order(client,body,'MIXED_ORDER_AUTHORITY_BEFORE_POST'):
+                raise WireRejected('live_wire_mixed_order_authority_no_order')
+            first=False
         if first and seed['kind']=='ENTRY' and not self.entry_allowed():
             # SQLite can wait on a writer. Read authority after the commit, at
             # the last boundary before the one possible vendor create.
