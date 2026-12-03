@@ -76,10 +76,26 @@ class LiveNetTargets(unittest.TestCase):
         self.assertEqual(reconcile_rule_targets(fresh, native, venue, target_trade_ids=set(),
                                                 unknown_pairs=set())[PAIR]['state'], 'OPEN')
 
+    def test_fresh_weight_does_not_restore_other_stopped_rule_weights(self):
+        published = revision(1, [A, B])
+        opened = receipt(published, NOW, [signal('long'), signal('long')])
+        prior = apply_rule_decision(published, opened, {A: {PAIR: '2'}, B: {PAIR: '1'}}, None, now=NOW)
+        later = NOW + timedelta(hours=2)
+        rebalance = receipt(published, later, [signal(), signal('long')])
+        fresh = apply_rule_decision(published, rebalance, {B: {PAIR: '1'}}, prior, now=later)
+        self.assertEqual(fresh['targets'][PAIR], '3')
+        for reason in ('stop_loss', 'force_exit', 'sold_on_exchange', None):
+            with self.subTest(reason=reason):
+                native, venue = self.stock('0', closed=(1,), closed_entered='3')
+                native['trades'][0].update(exit_reason=reason, close_date='2026-12-04 00:20:00')
+                row = reconcile_rule_targets(fresh, native, venue, target_trade_ids=set(), unknown_pairs=set())[PAIR]
+                self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
+                                 ('OPEN', '1', '1'))
+
     def stock(self, holding, *, entered=None, closed=(), closed_entered=None, working=None):
         from decimal import Decimal
         held = Decimal(holding)
-        trades = [dict(id=trade_id, pair=PAIR, is_open=False) for trade_id in closed]
+        trades = [dict(id=trade_id, pair=PAIR, is_open=False, exit_reason='exit_signal') for trade_id in closed]
         orders, pending = [], []
         if closed_entered is not None:
             trades[0]['is_short'] = False

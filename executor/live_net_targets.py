@@ -9,7 +9,7 @@ from producer.contract_v1 import ContractError, utc
 
 
 ZERO = Decimal(0)
-PROTECTIVE_EXITS = {'stop_loss', 'stoploss_on_exchange', 'trailing_stop_loss', 'liquidation', 'emergency_exit'}
+RULE_CLOSE_REASONS = {'exit_signal', 'qf_signed_retirement'}
 
 
 def _require(condition, code):
@@ -355,11 +355,15 @@ def _protective_close_time(trade):
     return closed.replace(tzinfo=timezone.utc) if closed.tzinfo is None else closed.astimezone(timezone.utc)
 
 
-def _fresh_entry_after_protection(targets, symbol, direction, protected_at):
+def _fresh_quantity_after_protection(targets, symbol, direction, protected_at):
     entries = targets.get('entry_boundaries', {})
-    return any(number(cells.get(symbol, '0')) * direction > 0 and symbol in entries.get(package, {})
-               and utc(entries[package][symbol]) > protected_at
-               for package, cells in targets.get('contributions', {}).items())
+    total = ZERO
+    for package, cells in targets.get('contributions', {}).items():
+        quantity = number(cells.get(symbol, '0'))
+        boundary = entries.get(package, {}).get(symbol)
+        if quantity * direction > 0 and boundary is not None and utc(boundary) > protected_at:
+            total += abs(quantity)
+    return total
 
 
 def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, expiry_projections=None):
@@ -371,7 +375,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
     for trade in snapshot['trades']:
         if trade['is_open']:
             trades.setdefault(trade['pair'], []).append(trade['id'])
-        elif trade.get('exit_reason') in PROTECTIVE_EXITS:
+        elif trade.get('exit_reason') not in RULE_CLOSE_REASONS:
             symbol = trade['pair']
             closed_at = _protective_close_time(trade)
             protections[symbol] = max(protections.get(symbol, closed_at), closed_at)
@@ -409,6 +413,13 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             _, exits = _trade_fills(snapshot, symbol, trade_id)
             target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
         effective = ZERO if holding * target < 0 else target
+        protection_limited = False
+        if symbol in protections and abs(effective) > abs(holding):
+            fresh = _fresh_quantity_after_protection(targets, symbol, effective, protections[symbol])
+            capped = max(abs(holding), fresh)
+            if capped < abs(effective):
+                effective = capped if effective > ZERO else -capped
+                protection_limited = True
         change = effective - holding
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),
                'effective_target_quantity': _quantity(effective), 'trade_id': ids[0] if len(ids) == 1 else None,
@@ -428,7 +439,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
                        residual_quantity=_quantity(change - quantity))
         else:
             if not change:
-                state = 'AT_TARGET'
+                state = 'WAIT_FRESH_RULE_AFTER_PROTECTION' if protection_limited else 'AT_TARGET'
             elif not holding:
                 state = 'OPEN'
             elif holding * change > 0:
@@ -438,9 +449,6 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
             if projection is None and state in ('OPEN', 'ADD') and expired * change > 0:
                 state = 'WAIT_RULE_ENTRY_AUTHORITY'
-            if (state in ('OPEN', 'ADD') and symbol in protections
-                    and not _fresh_entry_after_protection(targets, symbol, change, protections[symbol])):
-                state = 'WAIT_FRESH_RULE_AFTER_PROTECTION'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result
