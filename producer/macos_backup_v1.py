@@ -3119,10 +3119,16 @@ def hub_once(directory,ssh_config,runner=None):
    previous=decode(read_file(directory/old['receipt'],LIMITS['manifest']))
    need(previous.get('state')=='RESTORE_VERIFIED'and previous.get('archive_sha256')==old['sha256']
     and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
-  prior=decode(read_file(state,524288))if state.exists()else{}
+  prior_raw=read_file(state,524288)if state.exists()else None
+  prior=decode(prior_raw)if prior_raw is not None else{}
   refusal_retry=hub_source_refusal_retry(directory,prior)
   schema=prior.get('transfer_schema')
-  resumed=schema in (1,2) and prior.get('state')in('CAPTURING','TRANSFERRING')or bool(refusal_retry)
+  retained_full=(type(schema)is int and schema in (1,2) and prior.get('state')=='INSPECT_REQUIRED'
+   and prior.get('reason')=='HUB_SOURCE_REGRESSED_INSPECT' and old is not None
+   and prior.get('previous_verified_retained')is True and prior.get('remote')is not None
+   and not prior.get('remote_cleanup_pending'))
+  resumed=(schema in (1,2) and prior.get('state')in('CAPTURING','TRANSFERRING')
+           or bool(refusal_retry) or retained_full)
   if resumed:
    need((schema==2)==(prior.get('reuse_hermes')is not None),'HUB_REUSED_MEMBER_SCOPE')
   need(resumed or prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
@@ -3137,6 +3143,7 @@ def hub_once(directory,ssh_config,runner=None):
    prior['remote_cleanup_pending']=False;cas(state,wire(prior),sha(read_file(state,524288)))
   run=prior['run_id']if resumed else uuid.uuid4().hex
   need(hexval(run,32),'HUB_RUN_SCOPE');partial=directory/(run+'.partial');final=directory/(run+'.tar.gz')
+  receipt_path=directory/(run+'.verified.json')
   remote=prior.get('remote')if resumed else None
   reusable=prior.get('reuse_hermes')if resumed else None
   if old:
@@ -3152,7 +3159,9 @@ def hub_once(directory,ssh_config,runner=None):
    if refusal_retry:row['source_refusal_retry_of']=refusal_retry
    if remote is not None:row['remote']=remote
    if reusable is not None and value!='VERIFIED':row['reuse_hermes']=reusable
-   cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
+   expected=sha(prior_raw)if retained_full and value=='PROMOTING'else (
+    sha(read_file(state,524288))if state.exists()else None)
+   cas(state,wire(row),expected)
   def pending(received):
    status('TRANSFERRING',received_bytes=received)
    return dict(state='TRANSFER_PENDING',run_id=run,received_bytes=received,total_bytes=remote['bytes'],previous_verified_retained=bool(old))
@@ -3164,9 +3173,21 @@ def hub_once(directory,ssh_config,runner=None):
    need(type(remote)is dict and set(remote)=={'schema','run_id','bytes','sha256'}and type(remote['schema'])is int and remote['schema']==1
     and remote['run_id']==run and type(remote['bytes'])is int and 0<remote['bytes']<=LIMITS['archive']
     and hexval(remote['sha256']),'HUB_REMOTE_DESCRIPTOR')
-   status('TRANSFERRING')
-   if not partial.exists():exclusive(partial,b'')
-   while True:
+   if retained_full:
+    # This refusal happened after a complete cold readback. Recheck the
+    # original descriptor and bytes without reopening transfer or capture.
+    need(remote['bytes']<=HUB_LIMITS['archive']and os.path.lexists(partial)
+     and not any(os.path.lexists(path)for path in (final,index.with_name(index.name+'.tmp'),
+                                                  state.with_name(state.name+'.tmp'))),
+     'HUB_RETAINED_ARCHIVE_SCOPE')
+    partial_stat=partial.lstat()
+    partial_identity=ident(partial_stat)
+    need(partial_stat.st_size==remote['bytes']and archive_pin(partial,hub=True)
+     =={k:remote[k]for k in ('bytes','sha256')},'HUB_PARTIAL_CHANGED')
+   else:
+    status('TRANSFERRING')
+    if not partial.exists():exclusive(partial,b'')
+   while not retained_full:
     prefix=hub_archive_pin(partial);offset=partial.stat().st_size
     need(offset<=remote['bytes'],'HUB_PARTIAL_CHANGED')
     if offset==remote['bytes']:break
@@ -3190,9 +3211,10 @@ def hub_once(directory,ssh_config,runner=None):
      finally:out.flush();os.fsync(out.fileno())
     need(partial.stat().st_size==offset+min(16*1048576,remote['bytes']-offset),'HUB_TRANSFER_SIZE')
     status('TRANSFERRING',received_bytes=partial.stat().st_size)
-   archive_sha=hub_archive_pin(partial);need(archive_sha==remote['sha256'],'HUB_PARTIAL_CHANGED')
+   archive_sha=remote['sha256']if retained_full else hub_archive_pin(partial)
+   need(archive_sha==remote['sha256'],'HUB_PARTIAL_CHANGED')
    complete=partial
-   if reusable is not None:
+   if reusable is not None and not retained_full:
     rebuilt=Path(scratch.enter_context(tempfile.TemporaryDirectory(prefix='.hub-complete-',dir=directory)))/'archive.tar.gz'
     with partial.open('rb')as raw:
      proof=hub_restore(raw,directory,reuse_hermes=reusable,previous_archive=directory/old['archive'],complete=rebuilt)
@@ -3201,7 +3223,11 @@ def hub_once(directory,ssh_config,runner=None):
       need(hub_restore(raw,directory)==proof,'HUB_REUSED_RESTORE_CHANGED')
      complete=rebuilt
    else:
-    with partial.open('rb')as raw:proof=hub_restore(raw,directory)
+    # A reuse offer in the old receipt does not allow rebuilding a compact
+    # archive after inspection. The ordinary restore requires every member.
+    with archive_reader(partial,hub=True)as raw:
+     if retained_full:need(ident(os.fstat(raw.fileno()))==partial_identity,'HUB_ARCHIVE_CHANGED')
+     proof=hub_restore(raw,directory)
    need(hub_archive_pin(partial)==archive_sha,'HUB_ARCHIVE_CHANGED')
    if complete!=partial:archive_sha=hub_archive_pin(complete)
    if old:
@@ -3217,11 +3243,38 @@ def hub_once(directory,ssh_config,runner=None):
      need(after_db['bytes']>=before_db['bytes']and not any(before_db['tables'].get(k,0)>0 and after_db['tables'].get(k,0)==0 for k in keys),'HUB_SOURCE_REGRESSED_INSPECT')
    transfer=dict(bytes=remote['bytes'],sha256=remote['sha256'],reused_members=['hermes.sqlite3']if complete!=partial else [])
    receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run,transfer=transfer)
-   rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
+   if retained_full:
+    need(read_file(index,524288)==old_raw and read_file(state,524288)==prior_raw
+     and ident(partial.lstat())==partial_identity and not os.path.lexists(final),'HUB_RETAINED_ARCHIVE_CHANGED')
+    receipt['source_regression_inspect_sha256']=sha(prior_raw)
+   receipt_raw=wire(receipt)
+   if retained_full and os.path.lexists(receipt_path):
+    # A failed attempt can leave its exact receipt before the state CAS.
+    need(read_file(receipt_path,LIMITS['manifest'])==receipt_raw,'HUB_RETAINED_RECEIPT_CHANGED')
+   else:exclusive(receipt_path,receipt_raw)
    status('PROMOTING')
-   if complete!=partial:os.replace(complete,partial)
-   os.rename(partial,final);fsync_dir(directory)
-   row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
+   if retained_full:
+    # Claim the final name without replacing a late arrival. Make the new
+    # name durable before dropping the source name of this exact inode.
+    try:os.link(partial,final,follow_symlinks=False)
+    except FileExistsError as error:raise Refusal('HUB_RETAINED_FINAL_CONFLICT')from error
+    fsync_dir(directory)
+    source_stat, linked_stat=partial.lstat(),final.lstat()
+    linked=ident(linked_stat)
+    need(ident(source_stat)==linked and linked[:2]==partial_identity[:2]
+     and source_stat.st_nlink==linked_stat.st_nlink==2,'HUB_RETAINED_ARCHIVE_CHANGED')
+    partial.unlink()
+   else:
+    if complete!=partial:os.replace(complete,partial)
+    os.rename(partial,final)
+   fsync_dir(directory)
+   if retained_full:
+    promoted=ident(final.lstat())
+    need(promoted[:2]==partial_identity[:2] and archive_pin(final,hub=True)
+     =={k:remote[k]for k in ('bytes','sha256')},'HUB_RETAINED_ARCHIVE_CHANGED')
+    need(read_file(receipt_path,LIMITS['manifest'])==receipt_raw,'HUB_RETAINED_RECEIPT_CHANGED')
+    need(ident(final.lstat())==promoted,'HUB_RETAINED_ARCHIVE_CHANGED')
+   row=dict(archive=final.name,receipt=receipt_path.name,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
    cas(index,wire(row),sha(old_raw)if old_raw else None);status('VERIFIED',remote_cleanup_pending=True)
    if old:
     for key in ('archive','receipt'):
@@ -3233,6 +3286,7 @@ def hub_once(directory,ssh_config,runner=None):
    return dict(state='VERIFIED',**row,restore=proof)
   except Exception as error:
    error.backup_run_id=run
+   if retained_full:raise
    current=decode(read_file(state,524288))
    # Transport failures preserve every received byte. A restart revalidates the
    # same remote object and prefix; it never starts a replacement snapshot.
