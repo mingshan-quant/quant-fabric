@@ -1,0 +1,40 @@
+[
+  {
+    "path": "executor/account_native_client.py",
+    "same_file": true,
+    "differing_functions": [],
+    "hash_verified": true
+  },
+  {
+    "path": "executor/account_gate_v1.py",
+    "same_file": true,
+    "differing_functions": [],
+    "hash_verified": true
+  },
+  {
+    "path": "executor/account_native_ordinary.py",
+    "same_file": false,
+    "differing_functions": [
+      "frozen_request"
+    ],
+    "hash_verified": true
+  },
+  {
+    "path": "executor/position_policy.py",
+    "same_file": true,
+    "differing_functions": [],
+    "hash_verified": true
+  },
+  {
+    "path": "executor/daily_probe_ctl.py",
+    "same_file": true,
+    "differing_functions": [],
+    "hash_verified": true
+  },
+  {
+    "path": "executor/execution_environment.py",
+    "same_file": true,
+    "differing_functions": [],
+    "hash_verified": true
+  }
+]

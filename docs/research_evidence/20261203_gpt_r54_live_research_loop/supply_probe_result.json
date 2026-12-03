@@ -1,0 +1,36 @@
+{
+  "scope": "SYNTHETIC_NO_MARKET_RESULT_NO_REGISTRATION",
+  "frozen_git_commit": "25b0892a8f83fc2995da01687f7d5190e7de3a33",
+  "source_git_blob_sha1": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+  "raw_grid": [
+    "6h",
+    "360m",
+    "1d"
+  ],
+  "symbols": 2,
+  "first": {
+    "space_size": 6,
+    "counts": {
+      "proposed": 6,
+      "invalid": 0,
+      "duplicate_reused": 2,
+      "emitted": 4,
+      "registered_unique": 0
+    },
+    "registration_status": "NOT_REGISTERED",
+    "evaluation_status": "NOT_EVALUATED"
+  },
+  "renamed_after_failed_history": {
+    "space_size": 6,
+    "counts": {
+      "proposed": 6,
+      "invalid": 0,
+      "duplicate_reused": 6,
+      "emitted": 0,
+      "registered_unique": 0
+    },
+    "registration_status": "NOT_REGISTERED",
+    "evaluation_status": "NOT_EVALUATED"
+  },
+  "interpretation": "6 theoretical coordinates -> 4 distinct proposals, 0 READY; renamed failed history -> 0 new proposals"
+}
