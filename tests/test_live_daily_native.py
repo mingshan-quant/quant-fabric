@@ -369,7 +369,13 @@ class SharedBootstrap(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         guard.db = Path(temporary.name).resolve()/'entry_attempts.sqlite3'
         with closing(sqlite3.connect(guard.db)): pass
-        account = NS(cfg={}, owner=os.getuid(), row=lambda connection, client: None)
+        connections = []
+        def lookup(connection, client):
+            self.assertEqual(client, 'qf-dp-fixture')
+            connections.append(connection)
+            self.addCleanup(connection.close)
+            return {'body': {'order_plan': {'price': connection.execute('SELECT 2000').fetchone()[0]}}}
+        account = NS(cfg={}, owner=os.getuid(), row=lookup)
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
             writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},
@@ -389,6 +395,10 @@ class SharedBootstrap(unittest.TestCase):
             try: bot.execute_entry(PAIR, 20, 2000, enter_tag='qf-dp-fixture')
             finally: request.reset(token)
             self.assertEqual(bot.seen['client_id'], 'qf-dp-fixture')
+            self.assertEqual(bot.seen['order_plan'], {'price': 2000})
+            self.assertEqual(len(connections), 1)
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connections[0].execute('SELECT 1')
             self.assertEqual(bot.seen['signal_at'], '2026-11-06T09:00:00Z')
             ordinary.begin_entry=Mock()
             self.assertFalse(bot.execute_entry(PAIR,20,2000))

@@ -6,6 +6,7 @@ This is not a Python security boundary; the external OS sandbox is mandatory.
 """
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from contextlib import closing
 from contextvars import ContextVar
 import fcntl
 import hashlib
@@ -1378,7 +1379,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
         if position_plan is not None:context['position_plan']=position_plan
         if daily_request is not None:
             context['daily_request_id'] = daily_request
-            with sqlite3.connect(guard.db) as c:
+            with closing(sqlite3.connect(guard.db)) as c, c:
                 row=daily.account.row(c,daily_request) if daily.account is not None else None
             if row and row['body'].get('order_plan') is not None:
                 context['order_plan']=row['body']['order_plan']
