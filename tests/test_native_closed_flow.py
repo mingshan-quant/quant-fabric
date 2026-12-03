@@ -111,6 +111,20 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         await f.exchange._async_get_candle_history(second, "1h", FUTURES)
         self.assertIsNotNone(f.view(BOUNDARY))
 
+    async def test_snapshot_expires_while_checking_native_caches(self):
+        f = Fixture()
+        self.assertTrue(f.bind())
+        for pair in PAIRS:
+            await f.exchange._async_get_candle_history(pair, "1h", FUTURES)
+
+        def cache_after_deadline(candle_key, *, copy):
+            f.clock = BOUNDARY + 60_000
+            return f.klines(candle_key, copy=copy)
+
+        f.exchange.klines = cache_after_deadline
+        f.clock = BOUNDARY + 59_999
+        self.assertIsNone(f.view(BOUNDARY))
+
     async def test_incomplete_peer_recovers_but_conflicting_complete_rows_fail_closed(self):
         f = Fixture()
         self.assertTrue(f.bind())

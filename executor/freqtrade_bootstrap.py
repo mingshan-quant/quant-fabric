@@ -894,8 +894,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
         return native
 
     def snapshot(boundary):
-        if (boundary != active_hour or not boundary <= clock_ms() < boundary + ttl_seconds * 1000
-                or views.keys() != markets.keys()):
+        deadline = boundary + ttl_seconds * 1000
+        if (boundary != active_hour or not boundary <= clock_ms() < deadline or views.keys() != markets.keys()):
             return None
         for pair, rows in views.items():
             # Freqtrade may have dropped or retained an older candle after parsing.
@@ -906,7 +906,10 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms):
             opened, close, _, _ = rows[-1]
             if int(latest["date"].timestamp() * 1000) != opened or latest["close"] != close:
                 return None
-        return MappingProxyType(dict(views))
+        snapshot = MappingProxyType(dict(views))
+        if boundary != active_hour or not boundary <= clock_ms() < deadline:
+            return None
+        return snapshot
 
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
