@@ -130,6 +130,13 @@ class LiveNetQuantity(unittest.TestCase):
         self.assertEqual((added['state'], added['amount']), ('READY', '0.005'))
         self.assertEqual((opened['state'], opened['minimum_amount']), ('BELOW_MINIMUM', '0.007'))
 
+    def test_native_minimum_stake_division_does_not_raise_exact_venue_floor(self):
+        ready = self.plan(change('ADD', '.020', '.025'), leverage='3', mark='1000')
+        self.assertEqual((ready['state'], ready['amount'], ready['minimum_amount']),
+                         ('READY', '0.005', '0.005'))
+        below = self.plan(change('ADD', '.020', '.024'), leverage='3', mark='1000')
+        self.assertEqual((below['state'], below['minimum_amount']), ('BELOW_MINIMUM', '0.005'))
+
     def test_market_notional_maximum_is_respected_without_substituting_quantity(self):
         exchange = self.CachedExchange(.001, '.001', '.001', '10')
         reply = self.plan(change('OPEN', '0', '.011'), exchange=exchange)

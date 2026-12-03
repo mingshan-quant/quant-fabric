@@ -306,7 +306,13 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
             raise ValueError('live_net_quantity_native_minimum')
         minimum_stake = decimal(minimum)
         if increasing:
-            floor = max(floor, limits.minimum_notional / reference, minimum_stake * leverage / rate)
+            # The engine reports a floating stake after dividing by leverage.
+            # Converting it back to a base amount can land just above a tick.
+            # Test that lower tick in the same floating stake units as the SDK.
+            native_amount = (minimum_stake * leverage / rate // step) * step
+            if float(native_amount * rate / leverage) < float(minimum_stake):
+                native_amount += step
+            floor = max(floor, limits.minimum_notional / reference, native_amount)
     minimum_amount = max(step, (floor / step).to_integral_value(rounding=ROUND_CEILING) * step)
 
     def fixed(value):
@@ -321,7 +327,8 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
                 'native_minimum_stake': None if minimum_stake is None else fixed(minimum_stake)}
     if state == 'CLOSE' and amount != held:
         return dict(evidence, state='FULL_CLOSE_QUANTITY_NOT_REPRESENTABLE')
-    if amount < minimum_amount:
+    if (amount < minimum_amount
+            or (increasing and float(amount * rate / leverage) < float(minimum_stake))):
         return dict(evidence, state='BELOW_MINIMUM')
     if amount > limits.maximum_quantity or amount * reference > limits.maximum_notional:
         return dict(evidence, state='ABOVE_MAXIMUM')
