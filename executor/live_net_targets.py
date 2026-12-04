@@ -107,21 +107,26 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
         _require(quantity > 0 and -18 <= exponent <= 12 and len(digits) <= 18,
                  'live_net_validation_envelope_quantity')
         packages = weights[symbol]
-        if netted:
-            if symbol not in idle_symbols:
-                continue
-            longs = [package for package in packages if entries.get((package, symbol)) == 'long']
-            shorts = [package for package in packages if entries.get((package, symbol)) == 'short']
-            if len(longs) == len(shorts):
-                continue
-            packages = longs if len(longs) > len(shorts) else shorts
         # Split exact integer subunits. The tiny remainders keep the cohort's
         # total exact even when a rational share is a repeating decimal.
         decimals = min(12, 27-len(digits))
         units = int(''.join(str(digit) for digit in digits)) * 10**decimals
         whole, remainder = divmod(units, len(packages))
-        for index, package in enumerate(packages):
-            digits_at_share = Decimal(whole + (index < remainder)).as_tuple().digits
+        if netted and symbol in idle_symbols:
+            longs = [package for package in packages if entries.get((package, symbol)) == 'long']
+            shorts = [package for package in packages if entries.get((package, symbol)) == 'short']
+            excess = abs(len(longs)-len(shorts))
+            leading = longs if len(longs)>len(shorts) else shorts
+            allocations = dict.fromkeys(longs+shorts, whole)
+            if excess:
+                top_up, rest = divmod(units-excess*whole, len(leading))
+                for index, package in enumerate(leading):
+                    allocations[package] += top_up + (index < rest)
+        else:
+            allocations = {package: whole + (index < remainder) for index, package in enumerate(packages)
+                           if (package, symbol) in entries}
+        for package, allocation in allocations.items():
+            digits_at_share = Decimal(allocation).as_tuple().digits
             share = Decimal((0, digits_at_share, exponent-decimals)).normalize()
             quantities[package, symbol] = _quantity(share)
     sizes = {}

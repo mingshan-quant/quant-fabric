@@ -514,8 +514,6 @@ class ExactHelperIntegration(unittest.TestCase):
         (state / 'guardian_heartbeat.json').write_bytes(canonical(heartbeat))
         envelopes = {original: '0.006', other: '0.003'}
         sizes = {self.digest: dict(envelopes)}
-        if validation_method:
-            sizes[self.digest][original] = None
         with (state / 'worker.lock').open('a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
@@ -541,13 +539,12 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.assertRaisesRegex(ContractError,'worker_validation_changed'):
                 root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
                                               validation_envelopes=dict(envelopes, **{other:'1.000'}))
+            self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             if validation_method:
-                self.assertNotIn(original, plan['pairs'])
                 with self.consumer.connect() as db:
                     stored = json.loads(db.execute('SELECT body FROM live_rule_net_targets').fetchone()[0])
                 self.assertEqual(stored['idle_validation_pairs'], [other])
-            else:
-                self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
+                self.assertEqual(stored['contributions'][self.digest][original], '-0.006')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
             lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
                        limit_price='2000', amount='0.003', notional='6', requested_amount='0.003',

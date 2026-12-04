@@ -937,6 +937,7 @@ class LiveAccountRoot(NativeAccountRoot):
             order_quotes = None
             expired_quote_resets = ()
             if netted:
+                from executor.live_net_targets import validation_vote_sides
                 from executor.position_policy import replay_live_validation_envelope
 
                 if same:
@@ -952,6 +953,9 @@ class LiveAccountRoot(NativeAccountRoot):
                     if existing_offer:
                         occupied.add(existing_offer['pair'])
                     order_quotes = dict((previous or {}).get('initial_order_quotes', {}))
+                    for symbol, trade_id in open_trades:
+                        if trade_id in target_trade_ids and symbol not in unknown:
+                            order_quotes.pop(symbol, None)
                     witnessed = {}
                     for symbol in (initial_quotes.keys() & (archived or {}).get('pairs', {}).keys()) - occupied:
                         quote, originals = initial_quotes[symbol]
@@ -967,10 +971,17 @@ class LiveAccountRoot(NativeAccountRoot):
                     expired_quote_resets = sorted(symbol for symbol in witnessed.keys() & order_quotes.keys()
                                                   if utc(order_quotes[symbol]['valid_until']) <= utc(decision['boundary']))
                     cleared = set(protection_resets) | set(expired_quote_resets)
-                    idle_validation_pairs = sorted(_idle_validation_symbols(previous, witnessed, cleared))
-                    validation_envelopes = {symbol: None for symbol in (validation_envelopes or {})}
+                    validation_envelopes = dict(validation_envelopes or {})
+                    initial_sides = validation_vote_sides(revision, decision)
+                    idle_validation_pairs = sorted(_idle_validation_symbols(
+                        previous, validation_envelopes.keys() - occupied, cleared))
                     retained_sources = {}
                     for symbol in idle_validation_pairs:
+                        if symbol not in initial_sides:
+                            continue
+                        if symbol not in witnessed:
+                            validation_envelopes[symbol] = None
+                            continue
                         amount, quote, originals = witnessed[symbol]
                         retained_sources.update((item['raw_sha256'], item) for item in originals)
                         validation_envelopes[symbol] = amount
@@ -1087,9 +1098,9 @@ class LiveAccountRoot(NativeAccountRoot):
             if symbol not in clients:
                 continue
             initial = None
-            if delta['state'] == 'OPEN' and 'initial_order_quotes' in plan:
-                initial = plan['initial_order_quotes'].get(symbol)
-                if initial is None or self.clock() >= utc(initial['valid_until']):
+            if delta['state'] == 'OPEN':
+                initial = plan.get('initial_order_quotes', {}).get(symbol)
+                if initial is not None and self.clock() >= utc(initial['valid_until']):
                     continue
             trade = trades.get(delta['trade_id'])
             if trade is None and delta['state'] != 'OPEN':
@@ -1262,11 +1273,12 @@ class LiveAccountRoot(NativeAccountRoot):
         expected_side = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
         originals = ()
         initial = None
-        if delta['state'] == 'OPEN' and 'initial_order_quotes' in plan:
-            initial = plan['initial_order_quotes'].get(symbol)
-            if initial is None or (quote is not None and quote != initial):
-                raise ContractError('live_net_offer_initial_quote_changed')
-            quote = initial
+        if delta['state'] == 'OPEN':
+            initial = plan.get('initial_order_quotes', {}).get(symbol)
+            if initial is not None:
+                if quote is not None and quote != initial:
+                    raise ContractError('live_net_offer_initial_quote_changed')
+                quote = initial
         if quote is None:
             quote, originals = self._rule_limit_quote(symbol, expected_side, market_metadata)
             now = self.clock()
