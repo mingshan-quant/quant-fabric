@@ -420,6 +420,14 @@ class ExactHelperIntegration(unittest.TestCase):
                                              (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
 
     def test_net_plan_is_reused_after_root_restart_without_rotating_or_claiming_existing_trade(self):
+        self._check_restarted_net_plan()
+
+    def test_netted_minimum_keeps_the_original_trade_and_reuses_the_first_order_identity(self):
+        from executor.live_net_targets import NET_VALIDATION_ENVELOPE
+
+        self._check_restarted_net_plan(validation_method=NET_VALIDATION_ENVELOPE)
+
+    def _check_restarted_net_plan(self, *, validation_method=None):
         from base64 import b64encode
         from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
         from executor.account_native_ordinary import OrdinaryAccount
@@ -461,7 +469,8 @@ class ExactHelperIntegration(unittest.TestCase):
                        snapshot_sha256=snapshot['snapshot_sha256'],
                        live_venue=dict(source_sha256=account_pin, observed_at=observed_at,
                                        reconciliation=dict(reconciled=True)))
-        revision = root.stage_rule_revision([self.digest], expected_previous=None)
+        revision = root.stage_rule_revision([self.digest], expected_previous=None,
+                                            validation_method=validation_method)
         projection = root.publish_rule_inputs(control, revision)
         guard.control.write_bytes(canonical(projection))
         loaded = dict(run_id=run, process_start_ticks=20, live_rule_native_validation_v1=True)
@@ -483,6 +492,19 @@ class ExactHelperIntegration(unittest.TestCase):
                         pairs={pair:dict(state='READY', reference_price='1000', native_minimum_stake=stake, step='.001',
                                     venue_minimum_quantity='.001', venue_minimum_notional='0', amount=amount, stoploss='-.2')
                                for pair, stake, amount in ((original,'6','0.006'),(other,'3','0.003'))})
+        if validation_method:
+            for row in evidence['pairs'].values():
+                row['sdk_minimum'] = {'cost': '0', 'quantity': row['amount'], 'reserve': '0'}
+        metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
+        book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
+        for source in (metadata, book):
+            source['raw_sha256'] = sha256(source['raw'])
+        limits = dict(symbol=other, amount_step='0.001', minimum_quantity='0.001',
+                      maximum_quantity='10', minimum_notional='0' if validation_method else '5',
+                      maximum_notional=None, price_tick='0.1')
+        market = dict(bid='2000', ask='2001', book_source=book, market=limits,
+                      metadata_sha256=metadata['raw_sha256'], observed_at=observed_at,
+                      valid_until=stamp(now+timedelta(seconds=3)))
         evidence['validation_sha256'] = digest(evidence)
         proof_bytes = canonical(evidence)
         receipt['native_validation'] = dict(state='NATIVE_VALIDATION_RETAINED', validation_sha256=evidence['validation_sha256'])
@@ -490,7 +512,8 @@ class ExactHelperIntegration(unittest.TestCase):
         heartbeat = dict(loaded, at=observed_at, live_rule_inputs=dict(
             revision_sha256=revision['revision_sha256'], decision=receipt))
         (state / 'guardian_heartbeat.json').write_bytes(canonical(heartbeat))
-        sizes = {self.digest: {original: '0.006', other: '0.003'}}
+        envelopes = {original: '0.006', other: '0.003'}
+        sizes = {self.digest: dict(envelopes)}
         with (state / 'worker.lock').open('a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
@@ -500,8 +523,16 @@ class ExactHelperIntegration(unittest.TestCase):
             root.venue, root.venue_source_sha256 = venue, account_pin
             root.reconciled = True
             self.assertIn(self.digest,revision['validation_weights']['shares'][other])
-            envelopes = sizes[self.digest] if 'validation_weights' in revision else None
-            plan = root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set())
+            if validation_method:
+                # The final offer read can race a new Worker decision. It
+                # must leave that decision for the pricing path to freeze.
+                with self.assertRaisesRegex(ContractError, 'live_net_initial_quote_required'):
+                    root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set())
+            with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                  patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as initial):
+                plan = root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
+                                                     price_initial=bool(validation_method), batch_book=book)
+                self.assertEqual(initial.call_count, int(bool(validation_method)))
             self.assertEqual(plan['validation_basis_sha256'], evidence['validation_sha256'])
             with self.consumer.connect() as db:
                 self.assertEqual(db.execute('SELECT body FROM live_rule_validation_inputs').fetchone(),(proof_bytes,))
@@ -509,47 +540,52 @@ class ExactHelperIntegration(unittest.TestCase):
                 root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
                                               validation_envelopes=dict(envelopes, **{other:'1.000'}))
             self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
+            if validation_method:
+                with self.consumer.connect() as db:
+                    stored = json.loads(db.execute('SELECT body FROM live_rule_net_targets').fetchone()[0])
+                self.assertEqual(stored['idle_validation_pairs'], [other])
+                self.assertEqual(stored['contributions'][self.digest][original], '-0.006')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
             lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
                        limit_price='2000', amount='0.003', notional='6', requested_amount='0.003',
                        rounded_amount='0.003', lot_step='0.001', minimum_amount='0.003',
-                       notional_reference_price='2000', native_minimum_stake='5.6')
+                       notional_reference_price='2000', native_minimum_stake='6' if validation_method else '5.6')
             quote = dict(pair=other, side='buy', order_type='limit', rate='2000', source_sha256='8' * 64,
                          observed_at=observed_at, valid_until=control['valid_until'])
-            metadata = dict(raw=b'{"symbols":[]}', source='fixture exchange metadata')
-            book = dict(raw=b'{"bidPrice":"2000","askPrice":"2001"}', source='fixture book')
-            for source in (metadata, book):
-                source['raw_sha256'] = sha256(source['raw'])
-            limits = dict(symbol=other, amount_step='0.001', minimum_quantity='0.001',
-                          maximum_quantity='10', minimum_notional='5', maximum_notional=None, price_tick='0.1')
-            market = dict(bid='2000', ask='2001', book_source=book, market=limits,
-                          metadata_sha256=metadata['raw_sha256'], observed_at=observed_at,
-                          valid_until=stamp(now+timedelta(seconds=3)))
             signed = dict(projection, live_rule_execution='SIGNED_NET_TARGET_V1')
             guard.control.write_bytes(C._json(signed))
             def advance_publication(*args, **kwargs):
                 with self.consumer.connect() as db:
                     db.execute("UPDATE live_rule_publications SET revision_sha256=?", ('a'*64,))
                 return market
-            try:
-                with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
-                      patch('executor.freqtrade_supervisor.live_limit_market', side_effect=advance_publication),
-                      self.assertRaisesRegex(ContractError,'pricing_original_changed')):
-                    root.stage_rule_net_pricing(snapshot,signed,loaded)
-                with self.consumer.connect() as db:
-                    self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(),(0,))
-            finally:
-                with self.consumer.connect() as db:
-                    db.execute("UPDATE live_rule_publications SET revision_sha256=?", (revision['revision_sha256'],))
+            if not validation_method:
+                try:
+                    with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                          patch('executor.freqtrade_supervisor.live_limit_market', side_effect=advance_publication),
+                          self.assertRaisesRegex(ContractError,'pricing_original_changed')):
+                        root.stage_rule_net_pricing(snapshot,signed,loaded)
+                    with self.consumer.connect() as db:
+                        self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(),(0,))
+                finally:
+                    with self.consumer.connect() as db:
+                        db.execute("UPDATE live_rule_publications SET revision_sha256=?", (revision['revision_sha256'],))
             with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
                   patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as price):
                 challenge = root.stage_rule_net_pricing(snapshot, signed, loaded, batch_book=book)
                 self.assertEqual((challenge['pair'],challenge['leverage']), (other,'1'))
                 self.assertEqual(challenge['delta'],plan['pairs'][other])
                 self.assertEqual(root.stage_rule_net_pricing(snapshot,signed,loaded), challenge)
-                price.assert_called_once_with(other, metadata, clock=root.clock, batch_book=book)
+                if validation_method:
+                    price.assert_not_called()
+                    self.assertIs(challenge['initial_minimum'], True)
+                    self.assertEqual(challenge['quote'], plan['initial_order_quotes'][other])
+                    quote = challenge['quote']
+                else:
+                    price.assert_called_once_with(other, metadata, clock=root.clock, batch_book=book)
             priced = {key:challenge[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
             priced.update(process_start_ticks=loaded['process_start_ticks'],quantity=lot)
+            if validation_method:
+                priced['initial_stoploss'] = '-.2'
             priced['quantity_sha256'] = digest(priced)
             price_path = state/'live_rule_priced_target.json'
             price_path.write_bytes(canonical(priced))
@@ -698,8 +734,13 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(new_root.prepare_rule_net_targets(snapshot, projection, loaded,
                                                                target_trade_ids=set()), plan)
             with patch('executor.position_policy.live_net_order_quantity', return_value=lot):
+                if validation_method:
+                    with self.assertRaisesRegex(ContractError, 'live_net_offer_initial_quote_changed'):
+                        new_root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
+                            quote=dict(quote, source_sha256='9' * 64), leverage='1', stoploss='-.2', entry=entry)
                 retained = new_root.retain_rule_net_order(snapshot, projection, plan, other, exchange=None,
-                    quote=dict(quote, source_sha256='9' * 64), leverage='1', stoploss='-.2', entry=entry)
+                    quote=quote if validation_method else dict(quote, source_sha256='9' * 64),
+                    leverage='1', stoploss='-.2', entry=entry)
             self.assertEqual(retained, proposal)
             client = proposal['order']['client_order_id']
             guard.control.write_bytes(C._json(issued))

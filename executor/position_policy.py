@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
+NET_VALIDATION_ENVELOPE = 'NET_PER_IDLE_PAIR_VALIDATION_ENVELOPE_V2'
 RULE_PROBE = 'REGISTERED_RETURN_RULE_MINIMUM_V1'
 DAILY_PROBE_EXPOSURE = 'PROTECTED_DAILY_VENUE_MINIMUM'
 
@@ -281,7 +282,23 @@ def live_validation_pairs(revision, decision):
                    if signal['entry'] is not None and rule['package_sha256'] in shares.get(pair, {})})
 
 
-def live_validation_envelope(exchange, pair, reference, stoploss):
+def _validation_sdk_stake(model, rate, stoploss):
+    if type(model) is not dict or set(model) != {'cost', 'quantity', 'reserve'}:
+        raise ValueError('live_net_validation_sdk_minimum')
+    cost, quantity = (float(decimal(model[key])) for key in ('cost', 'quantity'))
+    reserve = 1.0 + float(decimal(model['reserve']))
+    price, stop = float(rate), abs(float(stoploss))
+    if not (math.isfinite(reserve) and reserve >= 1 and 0 <= stop < 1 and math.isfinite(price)):
+        raise ValueError('live_net_validation_sdk_minimum')
+    if any(not math.isfinite(item) or item < 0 for item in (cost, quantity)):
+        raise ValueError('live_net_validation_sdk_minimum')
+    stake = max(cost * max(min(reserve / (1.0 - stop), 1.5), 1.0), quantity * price * reserve)
+    if not math.isfinite(stake) or stake <= 0:
+        raise ValueError('live_net_validation_sdk_minimum')
+    return decimal(stake)
+
+
+def live_validation_envelope(exchange, pair, reference, stoploss, *, quote_basis=False):
     """Read the loaded SDK at the original close without issuing a quote or order."""
     rate, stoploss = decimal(reference), decimal(stoploss)
     if rate <= 0 or not -1 < stoploss < 0 or pair not in (getattr(exchange, '_markets', None) or {}):
@@ -295,16 +312,27 @@ def live_validation_envelope(exchange, pair, reference, stoploss):
     if (amount > limits.maximum_quantity or amount * rate > limits.maximum_notional
             or decimal(exchange.amount_to_contract_precision(pair, float(amount))) != amount):
         raise ValueError('live_net_validation_amount')
-    return {'state': 'READY', 'reference_price': str(rate), 'native_minimum_stake': str(stake),
+    row = {'state': 'READY', 'reference_price': str(rate), 'native_minimum_stake': str(stake),
             'step': str(step), 'venue_minimum_quantity': str(limits.minimum_quantity),
             'venue_minimum_notional': str(limits.minimum_notional), 'amount': str(amount), 'stoploss': str(stoploss)}
+    if quote_basis:
+        from freqtrade.constants import DEFAULT_AMOUNT_RESERVE_PERCENT
+
+        sdk_limits = exchange.markets[pair]['limits']
+        model = {'cost': sdk_limits['cost']['min'], 'quantity': sdk_limits['amount']['min'],
+                 'reserve': exchange._config.get('amount_reserve_percent', DEFAULT_AMOUNT_RESERVE_PERCENT)}
+        row['sdk_minimum'] = {key: str(decimal(0 if value is None else value)) for key, value in model.items()}
+        if _validation_sdk_stake(row['sdk_minimum'], rate, stoploss) != stake:
+            raise ValueError('live_net_validation_sdk_minimum')
+    return row
 
 
-def replay_live_validation_envelope(row):
+def replay_live_validation_envelope(row, *, quote=None):
     """Recompute the amount from the canonical SDK witness on Root, without an SDK."""
     fields = ('reference_price', 'native_minimum_stake', 'step', 'venue_minimum_quantity',
               'venue_minimum_notional', 'amount', 'stoploss')
-    if type(row) is not dict or set(row) != {'state', *fields} or row['state'] != 'READY':
+    if (type(row) is not dict or set(row) - {'sdk_minimum'} != {'state', *fields}
+            or row['state'] != 'READY'):
         raise ValueError('live_net_validation_row')
     if any(type(row[key]) is not str or len(row[key]) > 48 for key in fields):
         raise ValueError('live_net_validation_row')
@@ -312,6 +340,22 @@ def replay_live_validation_envelope(row):
     if (min(rate, stake, step, quantity, amount) <= 0 or notional < 0 or not -1 < stop < 0
             or _live_net_minimum(step, quantity, notional, rate, rate, Decimal(1), stake) != amount):
         raise ValueError('live_net_validation_row')
+    model = row.get('sdk_minimum')
+    if 'sdk_minimum' in row and _validation_sdk_stake(model, rate, stop) != stake:
+        raise ValueError('live_net_validation_sdk_minimum')
+    if quote is not None:
+        rate = decimal(quote['rate'])
+        limits = quote['market']
+        if (quote['order_type'] != 'limit' or rate <= 0 or rate % decimal(limits['price_tick'])
+                or step % decimal(limits['amount_step']) or quantity != decimal(limits['minimum_quantity'])
+                or notional != decimal(limits['minimum_notional'])):
+            raise ValueError('live_net_validation_quote_market_changed')
+        amount = _live_net_minimum(step, quantity, notional, rate, rate, Decimal(1),
+                                   _validation_sdk_stake(model, rate, stop))
+        ceiling = limits['maximum_notional']
+        if amount > decimal(limits['maximum_quantity']) or (ceiling is not None and amount * rate > decimal(ceiling)):
+            raise ValueError('live_net_validation_quote_market_changed')
+        return format(amount, 'f')
     return row['amount']
 
 
@@ -352,7 +396,7 @@ def _live_net_executable_quantity(action, held, amount, minimum, maximum, ceilin
     return (upper * step, 'READY') if upper >= first else (amount, status)
 
 
-def replay_live_limit_lot(lot, delta, quote, leverage):
+def replay_live_limit_lot(lot, delta, quote, leverage, *, initial_minimum=False):
     """Recompute the Worker quantity and disposition against the original LIMIT grid."""
     action = delta['state']
     leverage, rate = decimal(leverage), decimal(quote['rate'])
@@ -378,6 +422,8 @@ def replay_live_limit_lot(lot, delta, quote, leverage):
     minimum = max(step, (minimum_qty/step).to_integral_value(rounding=ROUND_CEILING)*step)
     if not reducing:
         minimum = _live_net_minimum(step, minimum_qty, minimum_notional, rate, rate, leverage, stake)
+    if action == 'OPEN' and initial_minimum:
+        rounded = min(rounded, minimum)
     rounded, state = _live_net_executable_quantity(action, abs(held), rounded, minimum, maximum, ceiling,
                                                   rate, leverage, rate, stake, step)
     if (decimal(lot['requested_amount']) != requested or decimal(lot['rounded_amount']) != rounded
@@ -389,7 +435,8 @@ def replay_live_limit_lot(lot, delta, quote, leverage):
     return state
 
 
-def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
+def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None,
+                            initial_minimum=False):
     """Size one reconciled net delta using cached Binance books and native precision.
 
     The caller supplies the current executable rate and freshly witnessed market
@@ -434,6 +481,8 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
         if increasing:
             minimum_amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional,
                                                reference, rate, leverage, minimum_stake)
+    if state == 'OPEN' and initial_minimum:
+        candidate = min(candidate, minimum_amount)
 
     candidate, disposition = _live_net_executable_quantity(state, held, candidate, minimum_amount,
                                                           limits.maximum_quantity, limits.maximum_notional,
