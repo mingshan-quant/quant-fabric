@@ -842,6 +842,9 @@ class Receipts(Fixture):
         (release/'executor').mkdir(parents=True)
         overlay_files = n.LIVE_NET_WORKER_OVERLAY_FILES
         files = {name:(name+'\n').encode() for name in (*overlay_files,'executor/freqtrade_bootstrap.py')}
+        for name in ('executor/account_native_ordinary.py','executor/freqtrade_bootstrap.py'):
+            files[name] = Path(n.__file__).with_name(Path(name).name).read_bytes()
+        self.assertGreater(len(files['executor/account_native_ordinary.py']),100_000)
         for name, raw in files.items():
             (release/name).write_bytes(raw)
         pins = {name:n.sha256(raw) for name,raw in files.items()}
@@ -863,6 +866,21 @@ class Receipts(Fixture):
         self.assertEqual(self.supervisor._net_worker_artifacts(owner),
             (directory/'runtime.json',release/'executor/freqtrade_bootstrap.py'))
         self.assertEqual(binding_path.read_bytes(),binding_raw)
+        ordinary = release/'executor/account_native_ordinary.py'
+        other_name = next(name for name in overlay_files if name != 'executor/account_native_ordinary.py')
+        other = release/other_name
+        ordinary.write_bytes(b'x'*200001)
+        with self.assertRaisesRegex(n.ContractError,'native_read_changed_or_large'):
+            self.supervisor._net_worker_artifacts(owner)
+        ordinary.write_bytes(files['executor/account_native_ordinary.py'])
+        other.write_bytes(b'x'*100001)
+        with self.assertRaisesRegex(n.ContractError,'native_read_changed_or_large'):
+            self.supervisor._net_worker_artifacts(owner)
+        other.write_bytes(files[other_name])
+        ordinary.unlink();ordinary.symlink_to(other)
+        with self.assertRaisesRegex(n.ContractError,'native_read_physical_required'):
+            self.supervisor._net_worker_artifacts(owner)
+        ordinary.unlink();ordinary.write_bytes(files['executor/account_native_ordinary.py'])
         from executor.native_test_rotation import runtime_configuration
 
         self.assertEqual(runtime_configuration(owner,{

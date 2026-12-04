@@ -441,7 +441,8 @@ class NativeSupervisor:
         manifest = json.loads(_read(release/'SOURCE_MANIFEST.json'))
         pins = manifest.get('files',manifest.get('file_sha256'))
         bootstrap = release/'executor/freqtrade_bootstrap.py'
-        artifacts = {name: _read(release/name,maximum=100_000) for name in LIVE_NET_WORKER_OVERLAY_FILES}
+        artifacts = {name: _read(release/name,maximum=200_000 if name == 'executor/account_native_ordinary.py' else 100_000)
+                     for name in LIVE_NET_WORKER_OVERLAY_FILES}
         artifacts['executor/freqtrade_bootstrap.py'] = _read(bootstrap,maximum=NATIVE_BOOTSTRAP_BYTES)
         hashes = {name:sha256(value) for name,value in artifacts.items()}
         _need(type(pins) is dict and all(pins.get(name) in (value,{'sha256':value,'bytes':len(artifacts[name])})
