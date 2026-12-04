@@ -67,6 +67,9 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.blobs.mkdir()
         self.receipt = self.state/'live_rule_decision.json'
         self.now = BOUNDARY+timedelta(seconds=5)
+        sdk_clock = patch('freqtrade.strategy.interface.dt_now', side_effect=lambda: self.now)
+        sdk_clock.start()
+        self.addCleanup(sdk_clock.stop)
         dbpath = self.state/'entry_attempts.sqlite3'
         with closing(sqlite3.connect(dbpath)) as db, db:
             db.executescript('''
