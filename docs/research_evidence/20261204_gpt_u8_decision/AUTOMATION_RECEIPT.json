@@ -1,0 +1,20 @@
+{
+  "actual_updated_at": "2026-12-04T04:08:35.349295+00:00",
+  "id": "Automation_7788830ab4ec8191b3de8339dc10d65d",
+  "checked_retained_fields": [
+    "schedule",
+    "id",
+    "is_enabled",
+    "timing_mode",
+    "default_timezone",
+    "conversation_id",
+    "title"
+  ],
+  "timezone": "Asia/Tokyo",
+  "is_enabled": true,
+  "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Tokyo:20261125T050900\nRRULE:FREQ=DAILY;BYHOUR=2,5,8,11,14,17,20,23;BYMINUTE=9;BYSECOND=0\nEND:VEVENT",
+  "next_run_time": "2026-12-04T14:09:00+09:00",
+  "prompt_exact_match": true,
+  "prompt": "服务G1，O1、G2为G1服务。按 aba415319ming/quant-fabric 当前 main 的 AGENTS 进入本席手册（GPT 读 docs/GPT_REVIEW.md，Claude 读 docs/CLAUDE_AUDIT.md），沿 #233 与本席交班接在途，按正文履行必要防守、人工暂停及既有写域授权。\n先报下一笔真实单有据的条件时点与挡点，先据原件冻结判断和失败条件，再读对方上一帖及上次已核读界后新增、修订的原件。同域在做就交对照或复核，推进当前瓶颈的一项可复验交付。等待做下一就绪项，确无就绪项记解除条件、承接人和下检。\n沿既有3/6/12小时及3/7天机器账核同口径增减、验证四数、覆盖缺口与实际后效，按正文交班。实质变化回原项并读回，需要复核时附一条原件链接，无差额不凑帖。按本席手册的回报条件向明山短报结果及增减，末三行写“卡在哪、几点验、明山要不要动手”。",
+  "after_natural_run": "PENDING"
+}

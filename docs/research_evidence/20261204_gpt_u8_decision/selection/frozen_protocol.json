@@ -1,0 +1,26 @@
+{
+  "experiment": "S24 unit counting under two known dependence extremes",
+  "design": "Analytic counterfactuals under the global null, plus a deterministic decision fixture. No market data.",
+  "as_of_utc": "2026-12-04T00:00:00Z",
+  "per_test_alpha": "0.05",
+  "family_alpha": "0.05",
+  "rules": {
+    "leaderboard_only": "Consider only the minimum p value among mature completed executions. Assume k=1.",
+    "execution_count": "Use the same minimum p value. Set k to every mature completed execution, including retries.",
+    "known_null_dependence": "Use the same minimum p value. In these two deliberately constructed models, each prespecified distinct null unit supplies an independent continuous uniform p value. Re-executing a unit on the same data without new information returns the identical p value. Count units.",
+    "null_family_false_positive_probability": "At the unadjusted per-test threshold a, for k independent uniform null p values P(min<=a)=1-(1-a)^k.",
+    "winner_adjustment": "For these endpoint models only, use 1-(1-minimum_observed_p)^k, then compare to family_alpha. This is a Sidak familywise calculation, not DSR or a project gate.",
+    "wait": "An observation maturing after the as-of time is pending and has no score. Preserve it in the ledger. Exclude it from the completed denominator and failure count.",
+    "dependency_limit": "Actual candidate identities cannot establish statistical independence. Partial or unknown dependence would require additional assumptions or joint estimation. No interpolation by pairwise correlation."
+  },
+  "data_recipe": {
+    "repeated_100": "100 completed executions of the same frozen candidate, input and evidence; the first is the original and the next 99 are operational retries. The illustrative p value is 0.012 on each execution.",
+    "independent_100": "100 completed distinct null units, independent by construction of the null model. Unit 1 has illustrative p=0.012 and units 2..100 have p=(100+i)/1000. These are fixed, illustrative realized values, not Monte Carlo.",
+    "both": "Each scenario includes one extra future-due candidate, maturing 2026-12-05T00:00:00Z, with empty p value. All rules consume the same raw CSV."
+  },
+  "expected_before_run": {
+    "both": "100 scored rows, one pending, minimum p=0.012, 0 confirmed technical or strategy failure events.",
+    "repeated_100": "Correct k=1, exact family false positive probability 5%, 99 retries. Leaderboard-only agrees; raw execution-count overcorrects.",
+    "independent_100": "Correct k=100, exact family false positive probability >99%. Raw execution-count agrees; leaderboard-only undercorrects."
+  }
+}

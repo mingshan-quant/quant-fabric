@@ -1,0 +1,70 @@
+{
+  "design": "Analytic counterfactuals under the global null, plus a deterministic decision fixture. No market data.",
+  "protocol_sha256": "3cb10aa7f18f821adf64308f3aad601be7f2a4e010112828e6790d16e8a8a244",
+  "raw_sha256": "ea23b6ff7e631404189ed6184345bf14976122b6c92dfd18024e0cda3eec1d12",
+  "exact_formula": "1-(1-p)^k",
+  "numeric_display": "rounded to 12 decimal places",
+  "cases": {
+    "repeated_100": {
+      "ledger_rows": 101,
+      "completed_scored": 100,
+      "future_due_pending": 1,
+      "pending_counted_as_failures": 0,
+      "operational_retries": 99,
+      "prespecified_null_units_observed": 1,
+      "minimum_p_fixture": "0.012",
+      "actual_FWER_unadjusted_under_frozen_model": "0.050000000000",
+      "methods": {
+        "leaderboard_only": {
+          "assumed_independent_units": 1,
+          "implied_FWER_at_unadjusted_0_05": "0.050000000000",
+          "minimum_p_adjusted_for_assumed_units": "0.012000000000",
+          "reject_global_null_at_demonstration_family_alpha": true
+        },
+        "execution_count": {
+          "assumed_independent_units": 100,
+          "implied_FWER_at_unadjusted_0_05": "0.994079470780",
+          "minimum_p_adjusted_for_assumed_units": "0.700983978504",
+          "reject_global_null_at_demonstration_family_alpha": false
+        },
+        "known_null_dependence": {
+          "assumed_independent_units": 1,
+          "implied_FWER_at_unadjusted_0_05": "0.050000000000",
+          "minimum_p_adjusted_for_assumed_units": "0.012000000000",
+          "reject_global_null_at_demonstration_family_alpha": true
+        }
+      }
+    },
+    "independent_100": {
+      "ledger_rows": 101,
+      "completed_scored": 100,
+      "future_due_pending": 1,
+      "pending_counted_as_failures": 0,
+      "operational_retries": 0,
+      "prespecified_null_units_observed": 100,
+      "minimum_p_fixture": "0.012",
+      "actual_FWER_unadjusted_under_frozen_model": "0.994079470780",
+      "methods": {
+        "leaderboard_only": {
+          "assumed_independent_units": 1,
+          "implied_FWER_at_unadjusted_0_05": "0.050000000000",
+          "minimum_p_adjusted_for_assumed_units": "0.012000000000",
+          "reject_global_null_at_demonstration_family_alpha": true
+        },
+        "execution_count": {
+          "assumed_independent_units": 100,
+          "implied_FWER_at_unadjusted_0_05": "0.994079470780",
+          "minimum_p_adjusted_for_assumed_units": "0.700983978504",
+          "reject_global_null_at_demonstration_family_alpha": false
+        },
+        "known_null_dependence": {
+          "assumed_independent_units": 100,
+          "implied_FWER_at_unadjusted_0_05": "0.994079470780",
+          "minimum_p_adjusted_for_assumed_units": "0.700983978504",
+          "reject_global_null_at_demonstration_family_alpha": false
+        }
+      }
+    }
+  },
+  "frozen_checks": "pass"
+}
