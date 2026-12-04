@@ -99,3 +99,39 @@ def persist_request(root, experiment_id, *, minimum_trades):
             return {'state': 'EXISTING', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
         S.atomic(path, original)
         return {'state': 'CREATED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+
+
+def discover_candidates(root, *, minimum_trades):
+    """Find possible terminal IDs; request_for_terminal remains the authority.
+
+    This read-only prefilter does not validate a chain or claim an experiment.
+    A later caller must revalidate each name against the original journal.
+    """
+    if type(minimum_trades) is not int or minimum_trades <= 0:
+        raise ValueError('fine_bridge_minimum_trades')
+    S = F._core_supply(root)
+    results, candidates, seen = {}, [], set()
+    for row in S.journal_rows(Path(root)/'records/qfthin_research.jsonl'):
+        if type(row) is not dict or type(row.get('result')) is not dict:
+            continue
+        body = row['result']; name = row.get('experiment_id')
+        if body.get('kind') != F.OFFLINE_BATCH_KIND or type(name) is not str:
+            continue
+        if body.get('state') == 'RESULT':
+            output=body.get('output');output=output if type(output) is dict else {}
+            coarse=output.get('coarse_replay');coarse=coarse if type(coarse) is dict else {}
+            metrics=output.get('metrics');metrics=metrics if type(metrics) is dict else {}
+            net,trades=metrics.get('Absolute profit'),metrics.get('trades')
+            eligible=(output.get('scope')=='NATIVE_RULE_COST_SCENARIO'
+                      and coarse.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+                      and type(coarse.get('fee_multiplier')) is int and coarse['fee_multiplier']==2
+                      and type(trades) is int and trades>=minimum_trades
+                      and type(net) in (int,float) and math.isfinite(net) and net>0)
+            results[name]=row.get('record_id') if eligible else None
+        elif body.get('state') == 'DECIDED':
+            decision=body.get('decision');decision=decision if type(decision) is dict else {}
+            if (results.get(name) is not None and body.get('result_record_id')==results[name]
+                    and decision.get('action')=='CONTINUE_NEXT_READY'
+                    and decision.get('economic_qualification')=='NOT_GRANTED' and name not in seen):
+                candidates.append(name);seen.add(name)
+    return candidates

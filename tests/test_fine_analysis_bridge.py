@@ -71,3 +71,21 @@ class FineBridgePersistenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'fine_bridge_request_identity'):
             bridge.persist_request(self.root,'trial',minimum_trades=30)
         self.assertFalse((self.root/'freeze/fine-analysis-requests').exists())
+
+class FineBridgeDiscoveryTest(unittest.TestCase):
+    def test_discovery_is_a_prefilter_not_an_authority(self):
+        from types import SimpleNamespace
+        from producer import freqai_research as F
+        kind=F.OFFLINE_BATCH_KIND
+        def result(name,fee,net,trades,scope='DEVELOPMENT_FINE_ONLY'):
+            return {'experiment_id':name,'record_id':'result-'+name,'result':{'kind':kind,'state':'RESULT','output':{
+                'scope':'NATIVE_RULE_COST_SCENARIO','coarse_replay':{'fee_multiplier':fee,'selection_scope':scope},
+                'metrics':{'Absolute profit':net,'trades':trades}}}}
+        def decided(name,linked=None):
+            return {'experiment_id':name,'result':{'kind':kind,'state':'DECIDED',
+                'result_record_id':linked or 'result-'+name,'decision':{'action':'CONTINUE_NEXT_READY','economic_qualification':'NOT_GRANTED'}}}
+        rows=[result('good',2,3,31),decided('good'),decided('good'),result('fee',1,3,31),decided('fee'),
+              result('badprofit',2,-1,31),decided('badprofit'),result('few',2,3,29),decided('few'),
+              result('wronglink',2,3,31),decided('wronglink','other'),result('wrongscope',2,3,31,'OTHER'),decided('wrongscope')]
+        with patch.object(bridge.F,'_core_supply',return_value=SimpleNamespace(journal_rows=lambda _: iter(rows))):
+            self.assertEqual(bridge.discover_candidates('/root',minimum_trades=30),['good'])
