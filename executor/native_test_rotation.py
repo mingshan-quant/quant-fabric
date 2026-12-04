@@ -437,7 +437,7 @@ def _completed_selection_has_same_net_writer(consumer, connection, event, after,
             or proof.get('package_sha256') != event['next']):
         return False
     original_limits, limits = previous.get('limits', {}), current.get('limits', {})
-    changed = {'release_root', 'collector_source_sha256', 'local_preflight_sha256'}
+    changed = {'release_root', 'collector_source_sha256', 'local_preflight_sha256', 'cpu_millis'}
     if (not isinstance(original_limits, dict) or not isinstance(limits, dict)
             or {k: v for k, v in original_limits.items() if k not in changed}
             != {k: v for k, v in limits.items() if k not in changed}):
@@ -447,6 +447,8 @@ def _completed_selection_has_same_net_writer(consumer, connection, event, after,
     if (record.get('run_id') != proof['run_id'] or record.get('package_sha256') != event['next']):
         return False
     supervisor = N._configured_supervisor(consumer, current)
+    if original_limits.get('cpu_millis') != limits.get('cpu_millis'):
+        supervisor._net_worker_artifacts(record, require_cpu_binding=True)
     supervisor._preflight(record, supervisor.plan(record), proof)
     return True
 

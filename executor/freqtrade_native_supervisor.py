@@ -420,7 +420,7 @@ class NativeSupervisor:
         return (self.consumer.directory/record['package_sha256']/'control'/
                 ('live-net-worker-'+self.net_worker))
 
-    def _net_worker_artifacts(self, record):
+    def _net_worker_artifacts(self, record, *, require_cpu_binding=False):
         """Bind a reviewed worker generation to the existing prepared run."""
         _need(self.maintenance is None and record.get('mode')=='LIVE'
               and record.get('freqtrade_version_required')=='2026.11'
@@ -443,10 +443,16 @@ class NativeSupervisor:
               and identity.stat().st_mode&0o004 and sha256(raw)==self.net_worker,
               'native_live_net_worker_release_pin')
         bootstrap_pin = hashes.pop('executor/freqtrade_bootstrap.py')
-        _need(set(hashes) <= record.get('daily_support_sha256',{}).keys()
-              and json.loads(raw)=={'schema':'native_live_net_worker_v1','run_id':record['run_id'],
-                  'package_sha256':record['package_sha256'],'binding_sha256':sha256(_read(base/'input/binding.json')),
-                  'bootstrap_sha256':bootstrap_pin,'support_sha256':hashes},
+        generation = json.loads(raw)
+        expected = {'schema':'native_live_net_worker_v1','run_id':record['run_id'],
+                    'package_sha256':record['package_sha256'],'binding_sha256':sha256(_read(base/'input/binding.json')),
+                    'bootstrap_sha256':bootstrap_pin,'support_sha256':hashes}
+        cpu_bound = isinstance(generation, dict) and generation.get('schema') == 'native_live_net_worker_v2'
+        if cpu_bound:
+            _need(type(generation.get('cpu_millis')) is int, 'native_live_net_worker_cpu_binding')
+            expected.update(schema='native_live_net_worker_v2', cpu_millis=self.limits.cpu_millis)
+        _need(not require_cpu_binding or cpu_bound, 'native_live_net_worker_cpu_binding')
+        _need(set(hashes) <= record.get('daily_support_sha256',{}).keys() and generation==expected,
               'native_live_net_worker_prepared_binding')
         return identity, bootstrap
 

@@ -868,6 +868,20 @@ class Receipts(Fixture):
         self.assertEqual(runtime_configuration(owner,{
             'plan_sha256':'b'*64,'live_net_worker_sha256':self.supervisor.net_worker},
             self.supervisor.limits)['live_net_worker_sha256'],self.supervisor.net_worker)
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_cpu_binding'):
+            self.supervisor._net_worker_artifacts(owner, require_cpu_binding=True)
+        capacity = n._json(dict(json.loads(identity), schema='native_live_net_worker_v2', cpu_millis=1000))
+        self.supervisor.net_worker = n.sha256(capacity)
+        newer = self.supervisor._net_worker_directory(owner)
+        newer.mkdir()
+        (newer/'runtime.json').write_bytes(capacity)
+        with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_prepared_binding'):
+            self.supervisor._net_worker_artifacts(owner)
+        self.supervisor.limits = replace(self.supervisor.limits,cpu_millis=1000)
+        self.assertEqual(self.supervisor._net_worker_artifacts(owner, require_cpu_binding=True),
+            (newer/'runtime.json',release/'executor/freqtrade_bootstrap.py'))
+        self.assertEqual((directory/'runtime.json').read_bytes(),identity)
+        self.assertEqual(binding_path.read_bytes(),binding_raw)
         (release/overlay_files[0]).write_bytes(b'not the reviewed file')
         with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_release_pin'):
             self.supervisor._net_worker_artifacts(owner)

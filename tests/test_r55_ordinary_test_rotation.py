@@ -479,9 +479,9 @@ class AutomaticTurnover(unittest.TestCase):
 
         proof = dict(schema='native_current_LIVE_runtime_v1', run_id='same-live-run', package_sha256='next')
         previous = dict(selected_package_sha256='next', preflight=dict(proof, plan_sha256='old'),
-                        limits=dict(uid=65532, release_root='old'))
+                        limits=dict(uid=65532, release_root='old', cpu_millis=500))
         current = dict(previous, preflight=dict(proof, plan_sha256='new', live_net_worker_sha256='a'*64),
-                       limits=dict(uid=65532, release_root='new'))
+                       limits=dict(previous['limits'], release_root='new'))
         path = self.T.transition_path(self.root)
         event = dict(self.event, phase='SELECTED', after=base64.b64encode(canonical(previous)).decode())
         self.T.save(path, event)
@@ -500,6 +500,7 @@ class AutomaticTurnover(unittest.TestCase):
               patch('executor.live_selection_v1.selection_lock', return_value=nullcontext())):
             self.resume()
             supervisor._preflight.assert_called_once_with(record, supervisor.plan.return_value, current['preflight'])
+            supervisor._net_worker_artifacts.assert_not_called()
             sync.assert_not_called()
             self.assertEqual(path.read_bytes(), original)
             self.assertEqual(self.cfg.read_bytes(), canonical(current))
@@ -510,6 +511,18 @@ class AutomaticTurnover(unittest.TestCase):
             self.cfg.write_bytes(canonical(dict(current, preflight=dict(current['preflight'], run_id='different'))))
             with self.assertRaisesRegex(ContractError, 'selection_unknown_changed'):
                 self.resume()
+            faster = dict(current, limits=dict(current['limits'], cpu_millis=1000))
+            self.cfg.write_bytes(canonical(faster))
+            self.resume()
+            supervisor._net_worker_artifacts.assert_called_once_with(record, require_cpu_binding=True)
+            supervisor._net_worker_artifacts.side_effect = ContractError('missing_cpu_generation')
+            with self.assertRaisesRegex(ContractError, 'missing_cpu_generation'):
+                self.resume()
+            self.cfg.write_bytes(canonical(dict(faster, limits=dict(faster['limits'], uid=65531))))
+            with self.assertRaisesRegex(ContractError, 'selection_unknown_changed'):
+                self.resume()
+            self.assertEqual(path.read_bytes(), original)
+            sync.assert_not_called()
 
     def test_live_upgrade_blocks_unadmitted_legacy_prepare_on_either_side_of_rename(self):
         from contextlib import nullcontext
