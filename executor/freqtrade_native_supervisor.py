@@ -1587,8 +1587,11 @@ class NativeSupervisor:
 
             try:
                 from executor.live_account_v1 import paper_incumbent_commission_provider
+                # The protected adapter accompanies the observer's release. The
+                # running worker keeps its separately pinned launch release.
+                parent_release=Path(__file__).resolve().parents[1]
                 fee_providers['paper_incumbent_commission']=paper_incumbent_commission_provider(
-                    self.consumer.directory,self.limits.release_root,paper_incumbent_commission,
+                    self.consumer.directory,parent_release,paper_incumbent_commission,
                     primary_policy=commission_source,current_descriptor=current_paper_descriptor)
             except Exception as error:
                 logging.getLogger(__name__).error('paper_incumbent_commission_policy_unavailable error_type=%s',type(error).__name__)

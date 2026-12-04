@@ -227,7 +227,7 @@ class CurrentCommission(unittest.TestCase):
 
     def test_supervisor_routes_paper_descriptor_and_keeps_observing_after_failure(self):
         consumer=NS(directory=self.root,_authoritative=lambda record:record)
-        release=str(self.root/'release')
+        release=self.root/'parent-release'
         descriptor={'fixture':'paper'}
         config=self.root/'native_config.json'
         live={'selected_package_sha256':self.record['package_sha256'],'limits':{},'preflight':{},
@@ -246,7 +246,7 @@ class CurrentCommission(unittest.TestCase):
         for include_primary in (True,False):
             with self.subTest(include_primary=include_primary):
                 stop=threading.Event()
-                supervisor=N.NativeSupervisor(consumer,NS(release_root=release))
+                supervisor=N.NativeSupervisor(consumer,NS(release_root=str(self.root/'worker-release')))
                 supervisor._inspect=Mock(return_value={'ActiveState':'active'})
                 supervisor.plan=Mock(return_value={})
                 supervisor._verify_unit=Mock()
@@ -271,6 +271,7 @@ class CurrentCommission(unittest.TestCase):
                 with patch('executor.keyless_test_incident_v1.load_optional',return_value=None), \
                      patch.object(N,'_start_identity',return_value='f'*64), \
                      patch.object(N,'_configuration',return_value=configured), \
+                     patch.object(N,'__file__',str(release/'executor/freqtrade_native_supervisor.py')), \
                      patch('executor.live_account_v1.CommissionProvider',return_value=primary), \
                      patch('executor.live_account_v1.paper_incumbent_commission_provider',side_effect=paper_provider) as build, \
                      patch.object(N.logging,'getLogger') as logger:
