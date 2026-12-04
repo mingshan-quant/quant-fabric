@@ -456,18 +456,36 @@ class LiveRuleEvaluator:
         pairs = [pair for pair in binding['pairs'] if pair in needed]
         boundary_ms = int(boundary.timestamp() * 1000)
         market = None
+        rule_markets = {}
+        market_pin = None
         if pairs:
             capture = getattr(bot, '_qf_closed_candle_snapshot', None)
             witnessed = capture(boundary_ms) if callable(capture) else None
             need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
                                       CandleType.FUTURES)
+            # A short-history peer outside a rule's own scope must not truncate
+            # that rule.  Keep each rule's peers together on one closed grid.
+            scoped = {}
+            for source in members:
+                scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
+                if scope_pairs not in scoped:
+                    scoped[scope_pairs] = (market if scope_pairs == tuple(pairs) else
+                        ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
+                                         CandleType.FUTURES))
+                rule_markets[source['package_sha256']] = scoped[scope_pairs]
+            if all(selected is market for selected in rule_markets.values()):
+                market_pin = market.sha256
+            else:
+                market_pin = h({'schema_version': 2, 'common': market.sha256,
+                                'rules': {package: selected.sha256
+                                          for package, selected in rule_markets.items()}})
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
-                 'valid_until': stamp(deadline), 'market_sha256': None if market is None else market.sha256}
+                 'valid_until': stamp(deadline), 'market_sha256': market_pin}
         existing = self._prior_decision(decision_path)
         packages = [source['package_sha256'] for source in members]
         writer_keys = ('run_id', 'writer_package_sha256')
@@ -501,7 +519,7 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             decision = existing
         else:
-            results = [self._signals(source, files, market, now, boundary, interval, flow,panel=panel,
+            results = [self._signals(source, files, rule_markets[source['package_sha256']], now, boundary, interval, flow,panel=panel,
                                      exit_only=source['package_sha256'] in exit_only)
                        for source, files in account.verified_rule_members(members)]
             self._check_current(pin, members, exit_only, boundary, deadline)

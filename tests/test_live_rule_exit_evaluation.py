@@ -98,12 +98,13 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                                    dataprovider=SimpleNamespace(ohlcv=lambda *a, **kw:frame),
                                    _qf_closed_candle_snapshot=lambda _: {PAIR:witness})
 
-    def member(self, package, name, exit_signal, expiry, *, strategy=STRATEGY):
-        fragment = dict(pairs=[PAIR], timeframe='1h', trading_mode='futures', margin_mode='isolated')
+    def member(self, package, name, exit_signal, expiry, *, strategy=STRATEGY, pairs=None):
+        pairs = [PAIR] if pairs is None else pairs
+        fragment = dict(pairs=pairs, timeframe='1h', trading_mode='futures', margin_mode='isolated')
         body = dict(strategy_sha256=strategy.format(name=name, exit_signal=int(exit_signal)).encode(),
                     config_fragment_sha256=json.dumps(fragment).encode(), params_sha256=b'{}')
         member = dict(package_sha256=package, strategy_class=name, params_mode='DEFAULTS',
-                      pairs=[PAIR], timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
+                      pairs=pairs, timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
                       expires_at=stamp(expiry))
         for key, raw in body.items():
             pin = hashlib.sha256(raw).hexdigest()
@@ -165,6 +166,38 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(self.evaluate()['rule_count'],1)
         self.assertEqual([rule['package_sha256'] for rule in json.loads(self.receipt.read_bytes())['rules']],
                          [ACTIVE])
+
+    def test_rule_scope_keeps_long_history_and_binds_its_full_window(self):
+        long_pair = 'BTC/USDT:USDT'
+        self.binding['pairs'] = [PAIR, long_pair]
+        self.worker.binding['pairs'] = self.binding['pairs']
+        long_rule = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+                                strategy=STRATEGY.replace('startup_candle_count = 1',
+                                                          'startup_candle_count = 4'),
+                                pairs=[long_pair])
+        self.revision['rules'] = [self.active, long_rule]
+        original = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=offset), 100+offset, 102+offset, 98+offset, 101+offset, 5)
+                for offset in range(-6, 0)]
+        extended = self.pd.DataFrame(rows, columns=['date','open','high','low','close','volume'])
+        frames = {PAIR: original, long_pair: extended}
+        witness = {pair: [[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False, name=None)]
+                   for pair, frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair, *args, **kwargs: frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _: witness
+        self.publish(None)
+        status = self.evaluate([self.active, long_rule])
+        self.assertEqual(status['rule_count'], 2)
+        self.assertEqual(self.evaluate([self.active, long_rule]), status)
+        saved = self.receipt.read_bytes()
+        # Change a long-only candle outside the common short window; both its
+        # cache and witness change, so only the scoped receipt pin detects it.
+        frames[long_pair].loc[0, 'close'] += 1
+        witness[long_pair][0][4] += 1
+        with self.assertRaisesRegex(Blocked, 'live_rule_decision_market_changed'):
+            self.evaluate([self.active, long_rule])
+        self.assertEqual(self.receipt.read_bytes(), saved)
 
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
