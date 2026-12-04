@@ -1,6 +1,7 @@
 """Synthetic protected-reader/Parent lifecycle only; no venue, keys or orders."""
+from contextlib import nullcontext
 from datetime import datetime,timedelta,timezone
-import copy,hashlib,json,sqlite3,tempfile,threading,time,unittest
+import base64,copy,hashlib,json,sqlite3,tempfile,threading,time,unittest
 from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
@@ -231,16 +232,26 @@ class CurrentCommission(unittest.TestCase):
         descriptor={'fixture':'paper'}
         config=self.root/'native_config.json'
         live={'selected_package_sha256':self.record['package_sha256'],'limits':{},'preflight':{},
-              'commission_source':self.policy,'paper_incumbent_commission':descriptor}
-        config.write_text(json.dumps(live))
+              'commission_source':self.policy}
+        original=json.dumps(live).encode()
+        config.write_bytes(original)
         config.chmod(0o600)
+        sidecar=config.with_name('native_paper_incumbent_commission.json')
+        packet={'package_sha256':self.record['package_sha256'],
+                'primary_policy_sha256':N.sha256(N._json(self.policy)),'descriptor':descriptor}
+        sidecar.write_text(json.dumps(packet))
+        sidecar.chmod(0o600)
         with patch.object(N,'CONFIG',config),patch.object(N.os,'geteuid',return_value=0), \
              patch.object(N,'_read',side_effect=lambda path:path.read_bytes()):
             with patch.object(N,'EXECUTION_ENVIRONMENT','TEST'):
-                with self.assertRaisesRegex(N.ContractError,'native_paper_incumbent_commission_live_required'):
-                    N._configuration()
+                self.assertIsNone(N._paper_incumbent_configuration(N._configuration()))
             with patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'):
                 configured=N._configuration()
+                self.assertEqual(N._paper_incumbent_configuration(configured),descriptor)
+                self.assertIsNone(N._paper_incumbent_configuration(dict(configured,selected_package_sha256='e'*64)))
+                other_policy=dict(self.policy,max_age_seconds=90)
+                self.assertIsNone(N._paper_incumbent_configuration(dict(configured,commission_source=other_policy)))
+                self.assertEqual(config.read_bytes(),original)
         self.assertEqual(configured,live)
 
         for include_primary in (True,False):
@@ -262,33 +273,107 @@ class CurrentCommission(unittest.TestCase):
                     self.assertEqual(current_descriptor(),descriptor)
                     with patch.object(N,'_configuration',return_value=dict(live,selected_package_sha256='e'*64)):
                         self.assertIsNone(current_descriptor())
+                    def reload_paper_policy(*_):
+                        with patch.object(N,'_paper_incumbent_configuration',
+                                          side_effect=N.ContractError('SYNTHETIC_PROTECTED_FILE_REJECTED')):
+                            current_descriptor()
+                    paper.tick.side_effect=reload_paper_policy
                     return paper
 
                 supervisor.observe_once=Mock(side_effect=observed)
                 primary=Mock()
                 paper=Mock()
-                paper.tick.side_effect=ReadError('SYNTHETIC_PAPER_READ_FAILED')
                 with patch('executor.keyless_test_incident_v1.load_optional',return_value=None), \
                      patch.object(N,'_start_identity',return_value='f'*64), \
                      patch.object(N,'_configuration',return_value=configured), \
+                     patch.object(N,'_paper_incumbent_configuration',return_value=descriptor), \
                      patch.object(N,'__file__',str(release/'executor/freqtrade_native_supervisor.py')), \
                      patch('executor.live_account_v1.CommissionProvider',return_value=primary), \
                      patch('executor.live_account_v1.paper_incumbent_commission_provider',side_effect=paper_provider) as build, \
                      patch.object(N.logging,'getLogger') as logger:
                     supervisor.serve(self.record,stop,local_preflight=configured['preflight'],
                         commission_source=configured['commission_source'] if include_primary else None,
-                        paper_incumbent_commission=configured['paper_incumbent_commission'])
+                        paper_incumbent_commission=descriptor)
                 supervisor.observe_once.assert_called_once_with(self.record)
                 if include_primary:
                     build.assert_called_once()
                     primary.tick.assert_called_once_with(self.record,stop)
                     paper.tick.assert_called_once_with(self.record,stop)
                     logger.return_value.error.assert_called_once_with('%s_unavailable error_type=%s',
-                        'paper_incumbent_commission','ReadError')
+                        'paper_incumbent_commission','ContractError')
                 else:
                     build.assert_not_called()
                     primary.tick.assert_not_called()
                     paper.tick.assert_not_called()
+
+    def test_main_observes_existing_worker_when_paper_file_is_unprotected_or_malformed(self):
+        from tests.test_native_supervisor import limits
+
+        config=self.root/'native_live_runtime.json'
+        paper=config.with_name('native_paper_incumbent_commission.json')
+        cfg={'selected_package_sha256':self.record['package_sha256'],'limits':{},'preflight':{},
+             'commission_source':self.policy}
+        receiver=Mock()
+        receiver.prepare.return_value=self.record
+        observer=Mock()
+        observer.limits=limits()
+        for raw,mode in ((b'{}',0o644),(b'{malformed',0o600)):
+            with self.subTest(mode=mode):
+                paper.write_bytes(raw)
+                paper.chmod(mode)
+                observer.serve.reset_mock()
+                with patch.object(N,'CONFIG',config),patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'), \
+                     patch.object(N,'_configuration',return_value=cfg), \
+                     patch.object(N,'_read',side_effect=lambda path:path.read_bytes()), \
+                     patch.object(N,'_configured_supervisor',return_value=observer), \
+                     patch.object(N,'NativeSupervisor'),patch.object(N.signal,'signal'), \
+                     patch.object(N,'Consumer',return_value=receiver), \
+                     patch('executor.intake_v1.Intake'),patch('executor.native_test_rotation.finish_committed_selection'), \
+                     patch.object(N.logging,'getLogger') as logger:
+                    N.main()
+                observer.serve.assert_called_once()
+                self.assertEqual(observer.serve.call_args.args[0],self.record)
+                self.assertEqual(observer.serve.call_args.kwargs['commission_source'],self.policy)
+                self.assertIsNone(observer.serve.call_args.kwargs['paper_incumbent_commission'])
+                logger.return_value.error.assert_called_once()
+
+    def test_paper_configuration_keeps_committed_selection_recoverable(self):
+        from executor import native_test_rotation as rotation
+
+        old='e'*64
+        selected=self.record['package_sha256']
+        config=self.root/'native_live_runtime.json'
+        doc={'selected_package_sha256':selected,'limits':{},'preflight':{},'commission_source':self.policy}
+        committed=N._json(doc)
+        config.write_bytes(committed)
+        config.chmod(0o600)
+        sidecar=config.with_name('native_paper_incumbent_commission.json')
+        descriptor={'fixture':'paper'}
+        sidecar.write_text(json.dumps({'package_sha256':selected,'primary_policy_sha256':N.sha256(N._json(self.policy)),
+                                      'descriptor':descriptor}))
+        sidecar.chmod(0o600)
+        event=rotation.transition_path(self.root)
+        event.parent.mkdir(parents=True,exist_ok=True)
+        encode=lambda raw:base64.b64encode(raw).decode()
+        event.write_text(json.dumps({'phase':'SELECTED','old':old,'next':selected,
+            'before':encode(N._json(dict(doc,selected_package_sha256=old))),'after':encode(committed)}))
+        db=self.root/'runs.sqlite'
+        with sqlite3.connect(db) as sql:
+            sql.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, status TEXT)')
+            sql.executemany('INSERT INTO runs VALUES (?,?)',((old,'STOPPED'),(selected,'RUNNING')))
+        consumer=NS(directory=self.root,connect=lambda:sqlite3.connect(db))
+        with patch.object(N,'CONFIG',config), patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'), \
+             patch.object(N,'_read',side_effect=lambda path:path.read_bytes()), \
+             patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()), \
+             patch.object(rotation,'sync_live_selection') as sync, \
+             patch.object(rotation,'retain_failed_start_retirement'):
+            rotation.finish_committed_selection(consumer)
+            sync.assert_called_once_with(consumer,selected)
+            self.assertEqual(N._paper_incumbent_configuration(doc),descriptor)
+            self.assertEqual(config.read_bytes(),committed)
+            config.write_bytes(N._json(dict(doc,paper_incumbent_commission=descriptor)))
+            with self.assertRaisesRegex(N.ContractError,'selection_unknown_changed'):
+                rotation.finish_committed_selection(consumer)
 
 
 class NSResponse:
