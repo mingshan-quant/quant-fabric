@@ -313,7 +313,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
                 for offset in range(-6,0)]
         extended = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:extended}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:extended}
         self.publish(None)
         status = self.evaluate([self.active,candidate])
         self.assertEqual(status['rule_count'],2)
@@ -341,7 +341,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
                 for offset in range(-6,0)]
         long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
         self.publish(None)
         result = self.evaluate([self.active,candidate])
         self.assertEqual(result['rule_count'],2)
@@ -349,10 +349,10 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertNotIn('data_unavailable',receipt['rules'][1])
         altered = list(long)
         last = list(altered[-1]); last[4] += 1; altered[-1] = tuple(last)
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:tuple(altered)}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:tuple(altered)}
         with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
             self.evaluate([self.active,candidate])
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
         original = self.bot.dataprovider.ohlcv()
         broken = original.copy(); broken.loc[broken.index[-1],'close'] += 1
         self.bot.dataprovider.ohlcv = lambda *args,**kwargs:broken
@@ -374,13 +374,30 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
                 for offset in range(-6,0)]
         long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
         self.publish(None)
         self.evaluate([self.active,candidate])
         active, extended = json.loads(self.receipt.read_bytes())['rules']
         self.assertIsNone(active['signals'][PAIR]['entry'])
         self.assertEqual(extended['signals'][PAIR]['entry'],'long')
         self.assertTrue(extended['used_extended_history'])
+        self.assertEqual((active['frozen_market_rows'],extended['frozen_market_rows']),(3,5))
+
+    def test_extended_rules_use_their_own_frozen_warmup_windows(self):
+        short = self.member('d'*64,'ShortWarmup',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        long = self.member('e'*64,'LongWarmup',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 5'))
+        self.revision['rules'] = [self.active,short,long]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history}
+        self.publish(None)
+        status = self.evaluate([self.active,short,long])
+        rules = json.loads(self.receipt.read_bytes())['rules']
+        self.assertEqual([rule['frozen_market_rows'] for rule in rules],[3,5,6])
+        self.assertEqual(self.evaluate([self.active,short,long]),status)
 
     def test_bad_optional_history_does_not_block_other_rules_first_decision(self):
         candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
@@ -390,7 +407,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                 for offset in range(-6,0)]
         extra = [(int(at.timestamp()*1000),*values) for at,*values in rows]
         changed = list(extra[-1]); changed[4] += 1; extra[-1] = tuple(changed)
-        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:tuple(extra)}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:tuple(extra)}
         self.publish(None)
         self.evaluate([self.active,candidate])
         active, missing = json.loads(self.receipt.read_bytes())['rules']

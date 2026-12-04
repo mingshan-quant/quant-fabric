@@ -178,8 +178,120 @@ class ClosedPanelWitness:
             self.rows[pair] = rows
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False,
-                         history_requirements=None):
+class ClosedHistoryPrefetch:
+    """Fetch only old public candles before the next native decision window."""
+
+    lead_ms = 120_000
+
+    def __init__(self, markets, candle_limit, clock_ms, plan, *, fetch=None):
+        import threading
+        self.markets = dict(markets)
+        self.limit = candle_limit
+        self.clock_ms, self.plan = clock_ms, plan
+        self.fetch = fetch or self._public_fetch
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._entries, self._attempted = {}, {}
+
+    @staticmethod
+    def _public_fetch(symbol, since, limit):
+        import urllib.parse
+        import urllib.request
+        from urllib.error import HTTPError
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                raise HTTPError(req.full_url, code, 'redirect disallowed', headers, fp)
+
+        query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
+        request = urllib.request.Request('https://fapi.binance.com/fapi/v1/klines?' + query,
+                                         headers={'Accept':'application/json'})
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=2) as response:
+            need(response.status == 200, 'live_rule_history_prefetch_http')
+            raw = response.read(2_000_001)
+        need(len(raw) <= 2_000_000, 'live_rule_history_prefetch_size')
+        return json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite')))
+
+    def collect(self, boundary):
+        """Called off the trading loop; each result stays bound to its plan."""
+        hour = 3_600_000
+        now = self.clock_ms()
+        if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
+                or type(self.limit) is not int or self.limit < 3):
+            return
+        try:
+            initial = self.plan()
+        except Exception:
+            return
+        if type(initial) is not tuple or len(initial) != 2:
+            return
+        pin, requirements = initial
+        if type(pin) is not str or not re.fullmatch('[0-9a-f]{64}',pin) or type(requirements) is not dict:
+            return
+        with self._lock:
+            self._entries = {key:value for key,value in self._entries.items() if key[0] >= boundary}
+            self._attempted = {key:value for key,value in self._attempted.items() if key[0] >= boundary}
+        for pair, required in sorted(requirements.items()):
+            symbol = self.markets.get(pair)
+            if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
+                    or type(required) is not int or required <= self.limit-1):
+                continue
+            since = boundary - (required+1)*hour
+            if since < 0:
+                continue
+            key = (boundary,pair,pin,required)
+            now = self.clock_ms()
+            with self._lock:
+                if key in self._entries or now-self._attempted.get(key,-10_000) < 10_000:
+                    continue
+                self._attempted[key] = now
+            if now >= boundary:
+                break
+            try:
+                raw = self.fetch(symbol,since,self.limit)
+                observed = self.clock_ms()
+                if (not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
+                        or not raw or self.plan() != initial or self.clock_ms() >= boundary):
+                    continue
+                frozen = tuple(tuple(row) for row in raw if type(row) is list)
+                if len(frozen) != len(raw):
+                    continue
+                record = {'pair':pair,'market_id':symbol,'boundary':boundary,'revision_sha256':pin,
+                          'required':required,'since':since,'observed_ms':observed,'raw':frozen}
+                with self._lock:
+                    self._entries[key] = record
+            except Exception:
+                continue  # Optional public data never blocks the writer.
+
+    def get(self, pair, boundary):
+        with self._lock:
+            matches = [value for (at,p,_,_),value in self._entries.items() if at == boundary and p == pair]
+            return dict(matches[-1]) if matches else None
+
+    def start(self):
+        import threading
+        def run():
+            while not self._stop.is_set():
+                now = self.clock_ms()
+                boundary = (now//3_600_000+1)*3_600_000
+                if boundary-self.lead_ms <= now < boundary:
+                    try:
+                        self.collect(boundary)
+                    except Exception:
+                        pass
+                    delay = 10
+                else:
+                    delay = min(30, max(0.1,(boundary-self.lead_ms-now)/1000))
+                self._stop.wait(delay)
+        thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)
+        thread.start()
+        return thread
+
+    def stop(self):
+        self._stop.set()
+
+
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False, history_prefetch=None):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
 
@@ -245,24 +357,18 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 and hour == active_hour and hour <= clock_ms() < deadline):
             if capture_candles:
                 older = None
-                if callable(history_requirements):
+                if history_prefetch is not None:
                     try:
-                        required = history_requirements().get(pair)
-                        closed = sum(type(row) is list and row and type(row[0]) is int and row[0] < hour
-                                     for row in native[3])
-                        if type(required) is int and required > closed:
-                            import asyncio
-                            since = hour - (required + 1) * 3_600_000
-                            prior = {"pair": pair, "since": since}
-                            token = request.set(prior)
-                            try:
-                                old = await asyncio.wait_for(history(pair, timeframe, candle_type, since), timeout=2.0)
-                            finally:
-                                request.reset(token)
-                            if old[:3] == (pair, timeframe, candle_type) and isinstance(prior.get('raw'), list):
-                                older = (prior['raw'], old[3])
+                        item = history_prefetch.get(pair,hour)
+                        if (item is not None and item['pair'] == pair and item['market_id'] == markets[pair]
+                                and item['boundary'] == hour and type(item['required']) is int
+                                and item['since'] == hour-(item['required']+1)*3_600_000
+                                and hour-history_prefetch.lead_ms <= item['observed_ms'] < hour):
+                            old_raw = [list(row) for row in item['raw']]
+                            old_native = parse(old_raw, api.markets[pair], timeframe, item['since'], None, False)
+                            older = (old_raw, old_native, item['revision_sha256'])
                     except Exception:
-                        older = None  # Optional public history must not delay or replace the native feed.
+                        older = None  # Optional prefetched data cannot replace the native feed.
                 # Bind the native response to the SDK cache call for that list.
                 pending_candles[pair] = (native[3], raw, older)
             else:
@@ -303,17 +409,18 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             panel.capture(pair, hour, witnessed[1], ticks)
             if witnessed[2] is not None:
                 try:
-                    extra = merge_closed_candle_pages(*witnessed[2], witnessed[1], ticks, hour)
+                    extra = merge_closed_candle_pages(witnessed[2][0], witnessed[2][1], witnessed[1], ticks, hour)
                 except Blocked:
                     extended.pop(pair, None)
                     extended_conflicts.add(pair)
                 else:
+                    record = (witnessed[2][2],extra)
                     previous_extra = extended.get(pair)
-                    if previous_extra is not None and previous_extra != extra:
+                    if previous_extra is not None and previous_extra != record:
                         extended.pop(pair, None)
                         extended_conflicts.add(pair)
                     elif pair not in extended_conflicts:
-                        extended[pair] = extra
+                        extended[pair] = record
             previous = candles.get(pair)
             if pair not in candle_conflicts and previous != selected:
                 seen = {row[0]: row for row in previous or ()}
@@ -356,9 +463,9 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             return MappingProxyType(dict(panel.rows))
         return None
 
-    def history_snapshot(boundary):
+    def history_snapshot(boundary, revision_sha256):
         if boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000:
-            return MappingProxyType(dict(extended))
+            return MappingProxyType({pair:rows for pair,(pin,rows) in extended.items() if pin == revision_sha256})
         return None
 
     api.parse_ohlcvs = parse_with_flow
@@ -595,6 +702,7 @@ class LiveRuleEvaluator:
                               if rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'}
                              if reuse else set())
         prior_results = {rule['package_sha256']:rule for rule in existing['rules']} if reuse else {}
+        prior_extended = any(rule.get('used_extended_history') is True for rule in prior_results.values())
         market = None
         rule_markets = {}
         market_pin = None
@@ -603,7 +711,7 @@ class LiveRuleEvaluator:
             witnessed = capture(boundary_ms) if callable(capture) else None
             need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
             capture_history = getattr(bot, '_qf_closed_history_snapshot', None)
-            extended = capture_history(boundary_ms) if callable(capture_history) else None
+            extended = capture_history(boundary_ms, pin) if callable(capture_history) else None
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
                                       CandleType.FUTURES)
             # A short-history peer outside a rule's own scope must not truncate
@@ -614,7 +722,7 @@ class LiveRuleEvaluator:
                     continue
                 scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
                 prior = prior_results.get(source['package_sha256'], {})
-                rows = prior.get('frozen_market_rows') if prior_unavailable else None
+                rows = prior.get('frozen_market_rows') if prior_unavailable or prior_extended else None
                 use_extra = prior.get('used_extended_history') is True
                 scope_key = (scope_pairs, rows, use_extra)
                 if scope_key not in scoped:
@@ -638,7 +746,8 @@ class LiveRuleEvaluator:
                     if extended and any(pair in extended for pair in source['pairs']):
                         try:
                             extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
-                                                            boundary, interval, CandleType.FUTURES, extended=extended)
+                                boundary, interval, CandleType.FUTURES, extended=extended,
+                                window_rows=error.evidence['startup_candle_count']+1)
                             result = self._signals(source, files, extra_market, now, boundary, interval, flow,
                                                    panel=panel, exit_only=source['package_sha256'] in exit_only)
                         except RuleWarmupUnavailable as still_short:
@@ -662,23 +771,25 @@ class LiveRuleEvaluator:
                     if source['package_sha256'] in exit_only:
                         result['exit_only'] = True
                 results.append(result)
-            if unavailable:
+            if unavailable or any(result.get('used_extended_history') is True for result in results):
                 for result in results:
                     if result['package_sha256'] not in unavailable and result['signals']:
                         result['frozen_market_rows'] = rule_markets[result['package_sha256']].rows
         if market is not None:
-            if not unavailable and all(selected is market for selected in rule_markets.values()):
+            scoped_history = bool(unavailable) or (prior_extended if reuse else
+                any(result.get('used_extended_history') is True for result in results))
+            if not scoped_history and all(selected is market for selected in rule_markets.values()):
                 market_pin = market.sha256
             else:
                 available_pairs = [pair for pair in pairs if any(
                     source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
-                common = (None if unavailable else market if available_pairs == pairs else
+                common = (None if scoped_history else market if available_pairs == pairs else
                           ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
                                            CandleType.FUTURES) if available_pairs else None)
                 market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
                     'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
                               if source['package_sha256'] in unavailable
-                              else 'EMPTY_SCOPE' if unavailable and not source['pairs']
+                              else 'EMPTY_SCOPE' if scoped_history and not source['pairs']
                               else rule_markets[source['package_sha256']].sha256) for source in members}})
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],

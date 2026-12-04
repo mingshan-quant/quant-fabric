@@ -942,14 +942,14 @@ def signed_rule_history_requirements(ordinary):
 
 
 def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False,
-                     history_requirements=None):
+                     history_plan=None, history_prefetch=None):
     native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
     if not native and not rule_inputs:
         return False
     import ccxt
     import time
 
-    from executor.account_native_ordinary import _observe_closed_flow
+    from executor.account_native_ordinary import _observe_closed_flow, ClosedHistoryPrefetch
 
     attach = getattr(bot.strategy, "bind_closed_market", None)
     compatible = (engine_version == "2026.11" and ccxt.__version__ == "4.5.94"
@@ -961,10 +961,17 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         return False
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
+    created_prefetch = False
+    if rule_inputs and history_prefetch is None and callable(history_plan):
+        from freqtrade.enums import CandleType
+        markets = {pair:(bot.exchange._api_async.markets.get(pair) or {}).get('id') for pair in binding['pairs']}
+        limit = bot.exchange.ohlcv_candle_limit('1h',CandleType.FUTURES)
+        history_prefetch = ClosedHistoryPrefetch(markets,limit,clock,history_plan)
+        created_prefetch = True
     try:
         snapshot, candle_snapshot, panel_snapshot, history_snapshot = _observe_closed_flow(
             bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs,
-            history_requirements=history_requirements)
+            history_prefetch=history_prefetch)
     except (AttributeError, RuntimeError):
         if native:
             raise
@@ -974,6 +981,9 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         bot._qf_closed_candle_snapshot = candle_snapshot
         bot._qf_closed_panel_snapshot = panel_snapshot
         bot._qf_closed_history_snapshot = history_snapshot
+        if created_prefetch:
+            bot._qf_closed_history_prefetch = history_prefetch
+            history_prefetch.start()
     if native:
         attach(snapshot)
     return native
@@ -1392,8 +1402,23 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
         history_requirements = (signed_rule_history_requirements(ordinary)
                                 if live_rule_reader and ordinary is not None else None)
+        history_plan = None
+        if history_requirements is not None:
+            def history_plan():
+                from executor.account_native_client import read_fixed
+                try:
+                    account = ordinary.account
+                    before = read_fixed(account.guard.control,account.owner,50_000)
+                    requirements = history_requirements()
+                    after = read_fixed(account.guard.control,account.owner,50_000)
+                    pin = before.get('live_rule_revision_sha256')
+                    if pin is not None and pin == after.get('live_rule_revision_sha256'):
+                        return pin, requirements
+                except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                    pass
+                return None
         closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader,
-                                       history_requirements=history_requirements)
+                                       history_plan=history_plan)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],

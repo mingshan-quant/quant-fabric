@@ -6,7 +6,7 @@ import asyncio
 import sys
 
 from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow, signed_rule_history_requirements
-from executor.account_native_ordinary import merge_closed_candle_pages
+from executor.account_native_ordinary import merge_closed_candle_pages, ClosedHistoryPrefetch
 from executor.daily_probe_ctl import Blocked
 
 
@@ -49,13 +49,22 @@ class Fixture:
         self.view = view
 
     def bind(self, engine_version="2026.11", ccxt_version="4.5.94", *, rule_inputs=False,
-             history_requirements=None):
+             history_prefetch=None):
         modules = {"ccxt": SimpleNamespace(__version__=ccxt_version),
                    "freqtrade.enums": SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
         with patch.dict(sys.modules, modules):
             return bind_closed_flow(self.bot, self.binding, self.config, engine_version,
                                     clock_ms=lambda: self.clock, rule_inputs=rule_inputs,
-                                    history_requirements=history_requirements)
+                                    history_prefetch=history_prefetch)
+
+    def prefetch(self, older, *, pin='a'*64, fetch=None):
+        self.clock = BOUNDARY-2000
+        markets = {pair:value['id'] for pair,value in self.api.markets.items()}
+        bank = ClosedHistoryPrefetch(markets,60,lambda:self.clock,lambda:(pin,{PAIRS[0]:96}),
+                                     fetch=fetch or (lambda symbol,since,limit:older))
+        bank.collect(BOUNDARY)
+        self.clock = BOUNDARY+2000
+        return bank
 
     @staticmethod
     def parse(raw, market, timeframe, since, limit, tail):
@@ -161,18 +170,31 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         f = Fixture()
         f.binding['strategy_class'] = 'OtherStrategy'
         full = f.raw[PAIRS[0]]
-        f.older[PAIRS[0]] = full[:60]
+        bank = f.prefetch(full[:60])
         f.raw[PAIRS[0]] = full[40:]
-        f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+        f.bind(rule_inputs=True, history_prefetch=bank)
         result = await f.fetch(PAIRS[0], '1h', FUTURES)
         await f.fetch(PAIRS[1], '1h', FUTURES)
         self.assertEqual(len(result[3]),57)  # The native page is unchanged.
         snapshot = f.bot._qf_closed_history_snapshot
-        self.assertEqual(len(snapshot(BOUNDARY)[PAIRS[0]]),96)
-        self.assertNotIn(PAIRS[1],snapshot(BOUNDARY))
+        self.assertEqual(len(snapshot(BOUNDARY,'a'*64)[PAIRS[0]]),96)
+        self.assertNotIn(PAIRS[1],snapshot(BOUNDARY,'a'*64))
+        self.assertEqual(dict(snapshot(BOUNDARY,'b'*64)),{})
         self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
         f.clock = BOUNDARY+60_000
-        self.assertIsNone(snapshot(BOUNDARY))
+        self.assertIsNone(snapshot(BOUNDARY,'a'*64))
+
+    async def test_prefetch_is_discarded_if_signed_revision_changes_during_fetch(self):
+        f = Fixture()
+        f.clock = BOUNDARY-2000
+        pin = ['a'*64]
+        markets = {pair:value['id'] for pair,value in f.api.markets.items()}
+        def fetch(*args):
+            pin[0] = 'b'*64
+            return f.raw[PAIRS[0]][:60]
+        bank = ClosedHistoryPrefetch(markets,60,lambda:f.clock,lambda:(pin[0],{PAIRS[0]:96}),fetch=fetch)
+        bank.collect(BOUNDARY)
+        self.assertIsNone(bank.get(PAIRS[0],BOUNDARY))
 
     async def test_optional_backfill_failure_and_conflict_leave_native_page_usable(self):
         for mode in ('failure','conflict'):
@@ -180,32 +202,48 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
                 f = Fixture()
                 f.binding['strategy_class'] = 'OtherStrategy'
                 full = f.raw[PAIRS[0]]
-                f.older[PAIRS[0]] = [row[:] for row in full[:60]]
+                older = [row[:] for row in full[:60]]
                 f.raw[PAIRS[0]] = full[40:]
                 if mode == 'failure':
-                    f.older_error = RuntimeError('public backfill failed')
+                    def fail(*args): raise RuntimeError('public backfill failed')
+                    bank = f.prefetch(older,fetch=fail)
                 else:
-                    f.older[PAIRS[0]][-1][7] = '31'
-                f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+                    older[-1][7] = '31'
+                    bank = f.prefetch(older)
+                f.bind(rule_inputs=True, history_prefetch=bank)
                 native = await f.fetch(PAIRS[0], '1h', FUTURES)
                 await f.fetch(PAIRS[1], '1h', FUTURES)
                 self.assertEqual(len(native[3]),57)
                 self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
-                self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY))
+                self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,'a'*64))
 
-    async def test_slow_optional_backfill_times_out_without_replacing_native_feed(self):
+    async def test_slow_prefetch_cannot_delay_native_feed_or_arrive_after_boundary(self):
+        import threading
+        import time
         f = Fixture()
         f.binding['strategy_class'] = 'OtherStrategy'
         full = f.raw[PAIRS[0]]
-        f.older[PAIRS[0]] = full[:60]
         f.raw[PAIRS[0]] = full[40:]
-        f.older_delay = 3
-        f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+        entered, release = threading.Event(), threading.Event()
+        def slow(*args):
+            entered.set(); release.wait(3); return full[:60]
+        f.clock = BOUNDARY-2000
+        markets = {pair:value['id'] for pair,value in f.api.markets.items()}
+        bank = ClosedHistoryPrefetch(markets,60,lambda:f.clock,lambda:('a'*64,{PAIRS[0]:96}),fetch=slow)
+        thread = threading.Thread(target=lambda:bank.collect(BOUNDARY),daemon=True)
+        thread.start()
+        self.assertTrue(entered.wait(1))
+        f.clock = BOUNDARY+2000
+        f.bind(rule_inputs=True, history_prefetch=bank)
+        started = time.monotonic()
         native = await f.fetch(PAIRS[0], '1h', FUTURES)
         await f.fetch(PAIRS[1], '1h', FUTURES)
+        self.assertLess(time.monotonic()-started,1)
+        release.set(); thread.join(1)
         self.assertEqual(len(native[3]),57)
         self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
-        self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY))
+        self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,'a'*64))
+        self.assertIsNone(bank.get(PAIRS[0],BOUNDARY))
 
     async def test_closed_history_pages_reject_conflicts_gaps_and_parse_changes(self):
         raw = raw_bars(2,30,7)
