@@ -1,0 +1,118 @@
+# R297 C方案独立对抗审查
+
+**结论：NO GO。** 依据是你们自己设的门槛：未发送证据和签名链都没有绑定。另外，限流兼容和吞吐两项目标没有实测，并发互斥也没有验证。
+
+**审查范围：** 按要求未使用工具，只读了贴入的补丁、两个脚本和输出，没有读 #1101 原文。凡是结论依赖原实现语义的，都列在"缺证"里，不当成已核实。
+
+---
+
+## 一、已由本次输出直接证实的反例
+
+### 1. 守卫信任任何未发送声明，假证明会被放行（本组输出自证）
+
+- 变体 D 加载的就是 `candidate` 模块（`mod = ... else candidate`）。
+- `D.sent` 这一项，请求实际已发送（事件里有 `/drop`，transport 返回 `sent:true, state:UNKNOWN`）。harness 却抛出 `DefinitelyNotSent`。
+- C 的代码随后写入 proof、恢复 claim、清除 marker，第二次请求被放行：`tries:2`，`second: CLEAR`。
+- 结论：C 的"证明"只是 fetch 抛出的异常类型，再加上一个对自身取的 `intent_sha256 = h(intent)`。它没有绑定 transport 的任何原始证据（阶段记录、request_id 的发前落盘、哈希或签名）。守卫本身没有判别能力，安全性完全取决于调用方的分类。
+- 这直接违反"绝不因假证明放行"。
+
+### 2. 同 uid 伪造 proof 可以清除"已发送未知"的 marker
+
+- 条件：现场处于 `sent` 状态，即 marker 等于 I，claim 等于 `{pair, boundary}`。
+- 操作：同 euid 写入 `closed_history_not_sent.json = {intent: I, intent_sha256: h(I), prior: null}`。
+- 结果：下一次 `collect` 的 `_recover_not_sent_proof` 会删除 claim，`_finish_uncertain(I)` 清除 marker，然后重新发送。
+- 同 uid 本来也能直接删 marker，所以这一条单看不算新增攻击面。但它说明 proof 没有增加任何不可伪造性，"签名链"一项不成立。
+
+### 3. 未发送分类用的是黑名单，不是白名单
+
+harness 的判定是：
+
+```python
+sent is False and state not in ('INTENT_MISMATCH', 'INVALID_INPUT')
+```
+
+只要 transport 将来新增一个 `sent:false` 的状态（例如写半截后超时，sent 标志的置位时机不对），就会被自动当作"确定未发送"。
+
+- 应改为白名单：只认 `DNS_FAILED`、明确的 ECONNREFUSED，以及发生在 ClientHello 之后、首个应用数据字节之前的 TLS 校验失败。
+- 另一个问题：refused 和 tls 两例返回的都是 `INTENT_UNRESOLVED`，状态名本身无法区分"连接被拒"和"TLS 失败"。分类所依据的原始信号没有出现在输出里。
+
+### 4. 生产路径根本不会触发 C 的新逻辑
+
+- A 的原 `_public_fetch`（urllib）在 DNS、拒连、TLS 失败时都抛 `URLError`，不会抛 `DefinitelyNotSent`。
+- 所以 C 在 dns、refused、tls 三项上通过，前提是把 fetch 换成研究 transport。
+- 这等于把"原守卫"的放行判断移交给一个尚未审查的新发送路径，与目标"经原 lease/claim/marker 恢复"相悖。
+- 本轮只记录了 transport 的哈希，transport 本身没有进入审查范围。
+
+---
+
+## 二、条件性反例（依赖原实现，列为缺证）
+
+### 5. 并发下误清他人请求（直接冲击第一目标）
+
+如果 collect 入口处的 `_recover_not_sent_proof()` 不在 `_request_lease` 内执行（从补丁位置看，它在 `_recover_uncertain_guard` 之前，很可能是无锁的），可以构造如下序列：
+
+1. X 读到 proof、marker = I1、claim = expected 后被挂起。
+2. Y 完成全部恢复，写入新的 claim 和 marker I2，并已发出请求。
+3. X 恢复执行，按陈旧读数 `unlink(claim)`，删掉了 Y 的 claim。
+4. X 接着调用 `_finish_uncertain(I1)`。如果该函数不做"比较后再删"，就会清掉 Y 的 marker I2。
+
+全过程是"读后写"，没有 CAS，也没有在锁内重读。两套实验都是单进程顺序执行，这条路径完全没被覆盖。
+
+需要的原件：
+- `_request_lease` 的作用域，以及 except 分支是否仍在租约内；
+- `_finish_uncertain` 是否校验 `request_id`；
+- `_finish_uncertain` 在租约内被调用时是否需要可重入。
+
+### 6. 内存态无锁
+
+- `_claim_priors` 的 pop 和写入都没有加 `_lock`，而 `_attempted` 是加锁的。这说明存在同实例多线程调用的可能。
+- `except Exception` 接不住 `BaseException`，此时 prior 会残留，可能被同一键的下一次尝试拿去写 proof。
+- 需要核实：原实现每次领取时是否都会覆盖 prior。
+
+### 7. pop 时机后移改变了原语义
+
+原实现把 pop 放在 fetch 之前，可能是有意为之（参见 commit b598acb0 "release failure leaves stale claim"）。需要对照原文确认：fetch 之后是否还有其他释放路径在读 `_claim_priors`。
+
+---
+
+## 三、宣称的验证矩阵与实际覆盖不符
+
+| 计划项 | 实际情况 |
+|---|---|
+| 418/429/503 限流（第二目标） | **未测** |
+| 领取写失败 | **未测** |
+| proof 写失败 | 已测（writefail），结果是阻断，正确 |
+| `prior` 非 None 路径（`atomic_bytes` 恢复 prior，以及 prior 的校验分支） | **未测**。全部实验都是空目录，prior 恒为 None |
+| 逐关键步骤 SIGKILL | 只覆盖了 3 个点。缺少：unlink claim 到目录 fsync 之间、`atomic_bytes` 中途（临时文件残留）、`path.unlink()` 之后到 fsync 之间、proof 写入中途 |
+| 恢复阶段 `_finish_uncertain` 失败 | `clearfail` 实际是一次**成功**请求，没有经过 proof 路径，也不在 checks 里，等于没测 |
+| SIGKILL 的同窗口 A/B 对照 | 只跑了 C |
+| 分类正确性（SIGKILL 组） | fetch 直接抛 `DefinitelyNotSent`，只验证了恢复机械流程，没有验证分类 |
+| 并发、多进程 | **未测** |
+| 吞吐与成本（第三目标） | 4 个变体共用一个进程，墙钟、CPU、RSS 都是累计值，循环内还 `import ccxt`，无法按变体比较 |
+| 哈希留存 | 只有 transport 的哈希。缺 `r297_candidate.py`、原文件、`r295_candidate`、ccxt 版本和测试证书的哈希 |
+
+---
+
+## 四、可用性副作用
+
+- proof 是全局单文件。只要它存在，`collect` 对**所有 pair** 都提前 return，`_recover_uncertain_guard` 也不会执行。
+- 只要出现 marker 与 proof 不一致、prior 格式不符（写入时未校验、恢复时才校验）或 fsync 异常中的任何一种，就会进入全局永久停摆，对外只表现为 `STATUS_UNAVAILABLE`，没有告警，也没有人工出口。
+- 这种失败方向是闭合的，本身可以接受，但必须量化它对吞吐的影响，并定义人工处置路径。
+
+---
+
+## 五、转为可审候选的最低条件
+
+1. **证据绑定**：transport 在连接之前先按 `request_id` 落盘阶段记录（`PRE_CONNECT`、`CONNECTED`、`FIRST_BYTE_WRITTEN`），并执行 fsync。proof 必须引用该记录的哈希，恢复时重读记录，只接受首字节写出之前的阶段。分类改为白名单。
+2. **互斥与 CAS**：恢复的全过程放在原 lease 内。改动 claim 和 marker 前，在锁内重读并与 `request_id` 比较。`_finish_uncertain` 必须"比较后再删"。
+3. **补测**：
+   - 限流：418、429（带与不带 Retry-After）、503；
+   - 领取写失败；
+   - prior 非 None 的路径；
+   - 第二节所列的全部 SIGKILL 点；
+   - 双进程竞争；
+   - D 类假证明对照，应改为期望"阻断"。
+4. **成本测量**：每个变体单独进程，重复 N 次，报告分位数。
+5. **哈希留存**：保留全部输入哈希。
+
+净收益、回撤和实盘前置时间仍为 **UNKNOWN**。本审查不构成实装许可。
