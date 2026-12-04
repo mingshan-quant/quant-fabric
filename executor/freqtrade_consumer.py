@@ -548,7 +548,8 @@ class Consumer:
                     strategy_sha256=sha256(files['strategy.py']), params_sha256=sha256(files['params.json']),
                     config_fragment_sha256=sha256(files['config_fragment.json']),
                     evidence_sha256=sha256(files['evidence.json']), paper_drawdown_policy_sha256=risk_pin,
-                    valid_until=min(manifest['expires_at'], plan['end'], key=utc), entry_sizing=MINIMUM_ENTRY_SIZING,
+                    package_valid_until=min(manifest['expires_at'], plan['end'], key=utc),
+                    entry_sizing=MINIMUM_ENTRY_SIZING,
                     probe_binding=binding, registered_rule=rule)
 
     def register_live_probe(self, plan_sha256, *, clock, source):

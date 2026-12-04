@@ -230,14 +230,19 @@ class Controller:
 
     def net_probe_data(self, source, digest, plan_sha256, expected_run, expected_revision):
         """Read the probe's data contract using the original writer's fixed inputs."""
-        from executor.account_native_client import check_entry_control, net_activation_enabled
+        from executor.account_gate_v1 import encoded, stamp
+        from executor.account_native_client import (_protected_document, check_entry_control, net_activation_enabled,
+                                                    read_fixed_bytes)
+        from producer.contract_v1 import strict_json, utc
 
         need(re.fullmatch('[0-9a-f]{40}', source)
              and all(re.fullmatch('[0-9a-f]{64}', pin) for pin in (digest, plan_sha256, expected_revision))
              and re.fullmatch('live-[0-9a-f]{32}', expected_run), 'net_probe_identity')
         required = {'producer/contract_v1.py', 'producer/cost_quote_window_v2.py',
                     'executor/intake_v1.py', 'executor/native_prepare_profile.py'}
-        with self.lock(), self._admission_publisher(source, 'probe', required) as (consumer, _):
+        # This read may wait on intake custody. Leave off() free to acquire
+        # its transition lock and close entries throughout the read.
+        with self._admission_publisher(source, 'probe', required) as (consumer, _):
             self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
             selected = self.state()
             writer_package = selected['package_sha256']
@@ -246,38 +251,65 @@ class Controller:
                  and re.fullmatch('[0-9a-f]{64}', writer_package), 'rule_original_live_writer_required')
             runtime = read_fixed(self.cfg / 'native_live_runtime.json', 0, 50000)
             preflight = runtime['preflight']
-            need(runtime['selected_package_sha256'] == preflight['package_sha256'] == writer_package
+            need(preflight['schema'] == 'native_current_LIVE_runtime_v1'
+                 and runtime['selected_package_sha256'] == preflight['package_sha256'] == writer_package
                  and preflight['run_id'] == expected_run, 'rule_original_ordinary_runtime_required')
-            with consumer.connect() as connection:
-                rows = connection.execute("SELECT status,digest,run_id,record FROM runs "
+
+            def writer_rows(connection):
+                return connection.execute("SELECT status,digest,run_id,record FROM runs "
                                           "WHERE status IN ('STARTING','RUNNING')").fetchall()
+
+            with consumer.connect() as connection:
+                rows = writer_rows(connection)
             need(len(rows) == 1 and rows[0][:3] == ('RUNNING', writer_package, expected_run),
                  'rule_original_live_writer_required')
             writer = consumer._authoritative(json.loads(rows[0][3]))
             need(writer['account_gate_scope']['source_commit'] == selected['source_commit'],
                  'rule_original_source_changed')
+            scope = encoded([writer['account_gate_scope'][key] for key in ('environment', 'exchange', 'account_id')])
             base = consumer.directory / writer_package
             control_path = base / 'control/entry_gate.json'
 
-            def checked_gate():
+            def checked_observation():
                 gate = read_fixed(control_path, 0, 50000)
-                check_entry_control(writer, gate, now=self.clock())
+                with consumer.connect() as connection:
+                    connection.execute('BEGIN')
+                    need(writer_rows(connection) == rows, 'net_probe_original_writer_changed')
+                    publication = connection.execute('''SELECT p.revision_sha256, r.body
+                        FROM live_rule_publications p LEFT JOIN live_rule_revisions r USING(scope,revision,revision_sha256)
+                        WHERE p.scope=? AND p.run_id=? ORDER BY p.revision DESC LIMIT 1''',
+                        (scope, expected_run)).fetchone()
+                need(publication is not None and publication[0] == expected_revision and isinstance(publication[1], str),
+                     'net_probe_original_rule_revision_required')
+                raw = read_fixed_bytes(base / 'control' / 'rule-revisions' / (expected_revision + '.json'), 0, 4_000_000)
+                rule = strict_json(raw, limit=4_000_000)
+                need(raw == publication[1].encode() and sha256(raw) == expected_revision
+                     and rule['writer_run_id'] == expected_run and rule['writer_package_sha256'] == writer_package,
+                     'net_probe_original_rule_revision_changed')
+                need(self.state() == selected and read_fixed(self.cfg / 'native_live_runtime.json', 0, 50000) == runtime,
+                     'net_probe_original_writer_changed')
+                at = self.clock()
+                check_entry_control(writer, gate, now=at)
                 need(gate['reconciliation'] == 'PASS' and gate.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
                      and gate.get('live_rule_revision_sha256') == expected_revision
                      and net_activation_enabled(control_path, 0, writer)
-                     and not any(gate.get(key) for key in ('live_retirement', 'live_retirement_hold',
-                                                           'live_retirement_error')),
+                     and not any(gate.get(key) for key in ('live_maintenance_sha256', 'live_retirement',
+                                                           'live_retirement_hold', 'live_retirement_error')),
                      'net_probe_original_rule_revision_required')
+                return gate, at
 
-            checked_gate()
-            revision = read_fixed(base / 'control' / 'rule-revisions' / (expected_revision + '.json'), 0, 4_000_000)
-            need(sha256(canonical(revision)) == expected_revision and revision['writer_run_id'] == expected_run
-                 and revision['writer_package_sha256'] == writer_package, 'net_probe_original_rule_revision_changed')
-            config = read_fixed(base / 'input/config.json', 0, 50000)
+            checked_observation()
+            raw_config = read_fixed_bytes(base / 'input/config.json', 0, 50000)
+            need(sha256(raw_config) == writer['config_sha256'], 'net_probe_original_config_changed')
+            config = _protected_document(raw_config)
             proof = consumer.verify_net_probe_data(digest, plan_sha256, writer, expected_revision,
                                                    timeframe=config['timeframe'], now=self.clock())
-            checked_gate()
-        return dict(state='NET_PROBE_DATA_VERIFIED', data_sha256=sha256(canonical(proof)), data=proof)
+            gate, at = checked_observation()
+            until = min(utc(proof['package_valid_until']), utc(gate['valid_until']),
+                        utc(gate['observed_at']) + timedelta(seconds=20))
+            need(at < until, 'net_probe_observation_expired')
+        return dict(state='NET_PROBE_DATA_VERIFIED', data_sha256=sha256(canonical(proof)), data=proof,
+                    checked_at=stamp(at), observation_valid_until=stamp(until))
 
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
