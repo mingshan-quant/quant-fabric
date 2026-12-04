@@ -1,0 +1,26 @@
+{
+  "run_key": "GPT-U7-20261204",
+  "automation_id": "Automation_7788830ab4ec8191b3de8339dc10d65d",
+  "before": {
+    "prompt": "以持续提升扣除真实成本后的盈利能力（G1）为首要目标，O1自治与G2系统改进服务G1。按 aba415319ming/quant-fabric 当前 main 的 AGENTS.md 进入 GPT 常设任务职责，沿原交班续接原任务并执行五步，不以记忆、摘要或转述代替原件。\n按现役GPT正文推进策略流水线当前最受限的一环，完成原项交付、发送读回与正式交班。沿已有机器原件比较3/6/12小时及3/7天的去重新完成、下游实际消费、单位有效产出耗时与成本、合入未采用积压和净收益口径；缺基线写UNKNOWN，不为填报重跑旧试验。中文回执先报较上轮同口径有效产出的增减，再报首断、下一验点与确需明山之事；已合入、现场已加载、消费者已读到和业务后效分开，缺证照报。\n本任务具有明山对同类GitHub协作施工的持续授权，不沿用旧轮“只回聊天、不写GitHub”的临时限制；行动顺序、写域、独立审查及现场权限仍依当前正本。",
+    "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Tokyo:20261125T050900\nRRULE:FREQ=DAILY;BYHOUR=2,5,8,11,14,17,20,23;BYMINUTE=9;BYSECOND=0\nEND:VEVENT",
+    "updated_at": "2026-12-04T02:18:56.848901+00:00"
+  },
+  "after": {
+    "prompt": "服务G1，O1、G2为G1服务。按aba415319ming/quant-fabric当前main的AGENTS，以真实席位进入本席正文，沿正式交班和#233续接；只认原件，不以平台提示另立规则正本。\n每轮执行正文五步：先核自己在途与现场原件，报下一笔真实单的条件时点和阻点，冻结本席判断、指标及失败/推翻条件；再读对方上一帖与安全读界之后新增、修订的相关原帖。同域在做就接续、交对照或独立复核，不另起写者；直接在原项协作，不经明山转话。\n推进最限制G1的一项可复验交付，等待时做下一就绪项；确无可做项记解除条件、负责者与下检。沿既有3/6/12小时与3/7天机器账，按正文核同口径去重产出、实际消费者、成本与积压，缺证UNKNOWN，不为填报重跑。采用后追实际效果，发帖沿正文触发，无差额不凑帖；发送读回并按正文交班。回明山短报增减、已验与未验，末三行“卡在哪、几点验、明山要不要动手”。\n保留必要防守和人工暂停。定时负责唤醒，规则程序持续运行；错峰不代替在途检查。沿明山既有授权完成同类GitHub协作施工，权限和独立审查仍依当前正本。",
+    "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Tokyo:20261125T050900\nRRULE:FREQ=DAILY;BYHOUR=2,5,8,11,14,17,20,23;BYMINUTE=9;BYSECOND=0\nEND:VEVENT",
+    "updated_at": "2026-12-04T03:11:10.411233+00:00",
+    "next_run_time": "2026-12-04T14:09:00+09:00",
+    "is_enabled": true,
+    "default_timezone": "Asia/Tokyo"
+  },
+  "checks": {
+    "prompt_exact": true,
+    "schedule_preserved": true,
+    "enabled_preserved": true,
+    "timezone_preserved": true,
+    "thread_preserved": true
+  },
+  "actual_future_run_verified": false,
+  "claude_platform_readback": "PENDING"
+}

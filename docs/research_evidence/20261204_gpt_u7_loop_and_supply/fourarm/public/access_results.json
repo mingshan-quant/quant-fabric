@@ -1,0 +1,53 @@
+[
+  {
+    "name": "metrics_old",
+    "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip",
+    "observed_utc": "2026-12-04T03:00:07.659097+00:00",
+    "status": 200,
+    "bytes": 11478,
+    "sha256": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8",
+    "wall_seconds": 5.210612747001505
+  },
+  {
+    "name": "metrics_recent",
+    "url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip",
+    "observed_utc": "2026-12-04T03:00:07.660697+00:00",
+    "status": 200,
+    "bytes": 11579,
+    "sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc",
+    "wall_seconds": 4.995368359001077
+  },
+  {
+    "name": "kline_old",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2025-01.zip",
+    "observed_utc": "2026-12-04T03:00:07.661413+00:00",
+    "status": 200,
+    "bytes": 38915,
+    "sha256": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+    "wall_seconds": 5.058171681999738
+  },
+  {
+    "name": "oi_api",
+    "url": "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=1",
+    "observed_utc": "2026-12-04T03:00:07.661922+00:00",
+    "error": "HTTPError",
+    "message": "HTTP Error 451: Unknown",
+    "wall_seconds": 6.381166429999212
+  },
+  {
+    "name": "ls_api",
+    "url": "https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1",
+    "observed_utc": "2026-12-04T03:00:07.662748+00:00",
+    "error": "HTTPError",
+    "message": "HTTP Error 451: Unknown",
+    "wall_seconds": 6.2960251750009775
+  },
+  {
+    "name": "taker_api",
+    "url": "https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=BTCUSDT&period=1h&limit=1",
+    "observed_utc": "2026-12-04T03:00:07.663580+00:00",
+    "error": "HTTPError",
+    "message": "HTTP Error 451: Unknown",
+    "wall_seconds": 6.204498163000608
+  }
+]

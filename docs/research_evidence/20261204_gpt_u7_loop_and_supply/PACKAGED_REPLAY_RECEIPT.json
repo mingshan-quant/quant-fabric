@@ -1,0 +1,38 @@
+{
+  "scope": "One-off logical/source diagnostics; not an economic backtest or live run",
+  "input_mode": "verified_local_snapshots",
+  "output_directory": "/tmp/qf-u7-replay-2f36kivw",
+  "matches_frozen_outputs": {
+    "prompt/COUNTEREXAMPLES.json": true,
+    "fourarm/RESULT.json": true
+  },
+  "runs": [
+    {
+      "script": "prompt/repro.py",
+      "exit_code": 0,
+      "wall_seconds": 0.05585321900070994,
+      "child_cpu_seconds": 0.055408,
+      "cumulative_child_peak_rss_kib": 11776,
+      "stdout": "{\"cases_verified\": 8, \"output\": \"/tmp/qf-u7-replay-2f36kivw/prompt/COUNTEREXAMPLES.json\"}\n",
+      "stderr": ""
+    },
+    {
+      "script": "fourarm/repro.py",
+      "exit_code": 0,
+      "wall_seconds": 0.36916954899970733,
+      "child_cpu_seconds": 1.3024900000000001,
+      "cumulative_child_peak_rss_kib": 32148,
+      "stdout": "{\"source_files_verified\": 14, \"base\": 112, \"extended\": 144, \"existing_taker_expressions\": 14, \"overlap_days\": 25, \"raw_metric_rows\": 576, \"diagnostic_feature_rows\": 574, \"ready_fine_screen\": [0, 0, 0, 0], \"winner\": \"NONE_UNDETERMINED\"}\n",
+      "stderr": ""
+    },
+    {
+      "script": "pr1065/reproduce_witnesses.py",
+      "exit_code": 0,
+      "wall_seconds": 0.056610835001265514,
+      "child_cpu_seconds": 0.05610399999999996,
+      "cumulative_child_peak_rss_kib": 32148,
+      "stdout": "PASS: all frozen source snapshots match fetched Git blob SHAs\n--- ae0e2599\n+++ da309334579ca91889efa3fd41da38874036d0ab\n@@ -3,2 +3,6 @@\n 云端每3小时:39（06:39为每日首轮），与GPT定时错开约1.5小时（实际以两任务配置与自然回执为准），各读对方上一帖。JST记时，中文白话。铁律、写域与审查流程见[CLAUDE.md](../CLAUDE.md)，共同规则见[SOP总则](../SOP.md#总则)，职责见[ROLES](../ROLES_SCOREBOARD.md)，顺序依[AGENTS⑨](../AGENTS.md)。子代理按需派，额度紧时先保现场核证与代码审查。\n+\n+## 0. 每轮循环（优先于下文各节）\n+\n+每轮只做一件事：先答\"下一笔真实单何时、被什么挡住\"，再只攻当前最限制扣费后实盘净收益的一个问题——复核Main自上轮以来改动的实质差额，或为当前首断补一个对照组（先冻结指标与失败条件，基线对至少两个替代，同数据同成本）。先读GPT定时席上一帖，不重复其已做之事；分歧做成对照组，不辩论、不经明山转达。每轮报指标较上轮增减（扣费后净收益、真实成交、候选到实盘前置时间、研究就绪数，未读到写未读到）；同一首断连续两轮无进展，按下文\"硬期限\"写超期并给换法。下文各节是此循环的细则，与本节冲突时以本节为准。\n \n@@ -20,2 +24,3 @@\n - 硬期限：#233队首写有硬期限的项，每个验点未达，当轮要逐文件缺口、在做者与最近可验时刻；连续两个验点未达，写明原验点与缺口，按S19区分有效等待后，给最小可验兜底与启动时刻（兜底只用已有规则程序与签包通路，不由AI临场买卖），不重置原期限；距硬期限不足48小时仍无可采用头，提请Main启动兜底；硬期限一到未达，即在#233原项写「硬期限超期」，不等验点。文字类分歧（目标、手册措辞）每轮至多一次往返，其后按原件裁决收口，不占关键路径。\n+- 前置时间：每轮先答\"下一笔可能的实盘单在何时、被什么挡住\"，挡点是规则参数或可拆条件的，当轮给拆法与承接；再报两数——合格候选从细筛为正到现场以最小权重参与的前置时间，与正在等前视、递归、签包或Hub接入的候选数；前置时间以天计或在等数增加，即列为当轮首断。关键路径上的施工若一个PR跨两个以上可独立采用的切片，要求先拆出最小可采用切片单独审、单独采用。\n - 到期：未来24小时内（后继从登记到被下游采用的实测总用时更长者取该用时）到期的实验窗、包有效期与期限，后继未就绪按第5节第4类核。\n\nPASS: all cited conflict clauses are present\n{\"case\": \"C1\", \"trace\": [\"read_originals\", \"read_peer_conclusion\", \"freeze_independent_judgment\"], \"upper_rule_order_satisfied\": false, \"issue\": \"literal read-peer-first trace violates the required independent-freeze order\"}\n{\"case\": \"C2\", \"state\": {\"same_first_break\": true, \"rounds_no_progress\": 2, \"valid_wait\": true, \"hard_deadline\": null}, \"S19_change_route\": false, \"section0_literal_change_route\": true, \"real_hard_deadline_overdue\": false, \"issue\": \"strict section0 reading conflicts; incorporating S19 would resolve only by adding the missing qualification\"}\n{\"case\": \"C3\", \"state\": {\"main_delta\": false, \"own_pr_fix_ready\": true, \"adequate_alternatives\": 1}, \"existing_duty\": \"revise own PR this round\", \"section0_closed_action_list\": [\"review Main delta\", \"baseline against at least two alternatives\"], \"issue\": \"own repair requires a broad reading beyond the listed alternatives; fixed quota adds an unnecessary candidate\"}\nLIMIT: these are explicit textual-conflict witnesses, not observed model or production behavior.\n",
+      "stderr": ""
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "run_key": "GPT-U7-20261204",
+  "files": [
+    {
+      "path": "docs/GPT_REVIEW.md",
+      "bytes": 6909,
+      "sha256": "3abcf2c2fc9e889cea1d5c3c6d9d473496a2113950f73a5e1f9c6c717cd0f29f"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/AUTOMATION_RECEIPT.json",
+      "bytes": 3243,
+      "sha256": "4a241c5c3978a4ed7585e1fb6d6c0464467ecc6f87f1df26361cc8b01746ba79"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/CLAUDE_REVIEW.md",
+      "bytes": 6033,
+      "sha256": "323b184b9dcab5c79a8d0991585d20dd64a996f46a21ff30cb7c0b8fde63f81d"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/FINAL_INSTRUCTIONS.md",
+      "bytes": 5506,
+      "sha256": "0abd70e8b5807f564cd8729c43ad709671e69aa0fbb353401d0a922cb9fdfdcc"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/PACKAGED_REPLAY_RECEIPT.json",
+      "bytes": 5296,
+      "sha256": "2193c96cfb91a5bb86ae31b06c6ffaed82b000918c766b523afad95e8ba9d1aa"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/README.md",
+      "bytes": 5517,
+      "sha256": "83d8610cfd277b651b66cbb880974289fcca0b66e5a3c7e804f2aa38af147750"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/ROOT_REPLAY.json",
+      "bytes": 1538,
+      "sha256": "bfaebbd3af4100b38fee927d7c535a8a20add8981d2fc87b8be03619d00bbecb"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/external/primary_source_review.md",
+      "bytes": 10275,
+      "sha256": "52a8716d56599c7033741dc3c2a1a819039f781b8c2a8a91aa906d4cc2c15340"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/final_review.md",
+      "bytes": 6488,
+      "sha256": "aaa783349e5011b5d4ba51171bac7edbd17b350b7edec94d23672f65bfe2f6ce"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/CHECKSUM_VERIFICATION.json",
+      "bytes": 1371,
+      "sha256": "ab4398c3c4570c921ad8aacad72bdd7071f75f5f48997a945d05a71fadd87d81"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/INITIAL_FREEZE.md",
+      "bytes": 715,
+      "sha256": "7fd9f4026b083ed1c1bc088dcac771aa038e2fd62e75fcd11c1047636b242b40"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/README.md",
+      "bytes": 6546,
+      "sha256": "ae7fe244226022dceaab781826c26d5fc00a4de3033d39429fb290a0cbf78baa"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/RESULT.json",
+      "bytes": 11157,
+      "sha256": "c8747da3864c2b024947d34ba26b5624cc9659f57d6fa970df34f1b6950d7e45"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/RESULT_v1_previous24h.json",
+      "bytes": 10839,
+      "sha256": "75a2fd0f858916c65ebf650361f7bbadec8a1c62b7d47731238caf0fa5c0549d"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/candidate_prototypes.json",
+      "bytes": 383,
+      "sha256": "8358dd1b4156d12117dc3afc96c6a2dec9bd4c2ca9f03a55163a6ea7d5de3aac"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/public/access_results.json",
+      "bytes": 1988,
+      "sha256": "209dc75769cb96fce20970a0e9a1bdc28ed3a6b62d91e02aeeeda91f3cf69e21"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/public/urls.json",
+      "bytes": 676,
+      "sha256": "5812840c973821d265117af7c32d3231b6b759eeacad157b03f9c867823e99d6"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/repro.py",
+      "bytes": 8454,
+      "sha256": "a2a456b749bde0c39ab4466512877511ba2ee857ae210eed1db66880f70b115c"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/repro_v1_previous24h.py",
+      "bytes": 8146,
+      "sha256": "0108ff2bdd4bbd88539a927358f6b50569d89895bb0c8dc19fb0e1af638cd12e"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/fourarm/source_pins.json",
+      "bytes": 2192,
+      "sha256": "fbda1624498152fcc647304ea5c9b45fe82f8416cdca2a7b124b8a1460093434"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/pr1065/reproduce_witnesses.py",
+      "bytes": 3186,
+      "sha256": "d4fd892fc17d2a83234da2274660e9f0825d3aa4970df7c68d185935876a126d"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/pr1065/review.md",
+      "bytes": 10136,
+      "sha256": "8e1044961e5a6958f1c225be98cfb35485b7afb7f51b29b9934b8b8dc97c3127"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/pr1065/source_manifest.json",
+      "bytes": 2246,
+      "sha256": "856fe076abce4ce73c8a3c9ef111097763d8b1c053d2a896a35b27b1f1fbca5e"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/prompt/COUNTEREXAMPLES.json",
+      "bytes": 4333,
+      "sha256": "710b51ad8c56cd74e8e9fc7ba95950609d7e4507e807c329699d03e6afec9593"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/prompt/INDEPENDENT_FREEZE.md",
+      "bytes": 3257,
+      "sha256": "bed93d519d9ba6c4c08d8d83f43edcb2d6be51fbc2b17497e0ef4d34292d1a9d"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/prompt/initial_review.md",
+      "bytes": 8229,
+      "sha256": "4596c0d70287c3da568cc32a4f997ce83f8224b80c7911e6f88e54a10b85734e"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/prompt/repro.py",
+      "bytes": 5149,
+      "sha256": "f6910bc2d183e9717fd4a9786de203b652e10cbe9f0a7e124e19ae441fe86619"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/reproduce.py",
+      "bytes": 4330,
+      "sha256": "33f66c516b2b5c19272f92db690a3fa25c342edbd70b48b282e25a2ffd592677"
+    }
+  ],
+  "total_bytes": 144138,
+  "base_head": "29fa104680eff97e295d440c2f75ecef375e3e06",
+  "note": "No copied retrievable source originals; replay restores by frozen Git objects and original PR1042 raw evidence. This manifest excludes itself."
+}

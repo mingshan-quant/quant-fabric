@@ -1,0 +1,15 @@
+{
+  "A": [
+    "rank_mul(delta(log_qvol,24),neg(taker_imb))"
+  ],
+  "D": [
+    {
+      "evaluator_implemented": false,
+      "fields_new_to_factory": true,
+      "formula": "oi_log_change_5m * (-global_account_ls_log)",
+      "hypothesis": "Crowding against marginal position growth",
+      "production_trial_novelty": "UNKNOWN"
+    }
+  ],
+  "scope": "NOT_ADMITTED_NOT_BACKTESTED"
+}

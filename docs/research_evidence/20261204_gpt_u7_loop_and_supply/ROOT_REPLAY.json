@@ -1,0 +1,31 @@
+{
+  "run_key": "GPT-U7-20261204",
+  "observed_utc": "2026-12-04T03:07:20.066798+00:00",
+  "scope": "Root independent replay of local logical/source diagnostics; not four economic backtests or production performance",
+  "checks": [
+    {
+      "name": "prompt_counterexamples",
+      "exit_code": 0,
+      "stdout": "{\"cases_verified\": 8, \"output\": \"/workspace/scratch/48ad96244375/u7/prompt_independent/COUNTEREXAMPLES.json\"}\n",
+      "stderr": "",
+      "sha256_before": "710b51ad8c56cd74e8e9fc7ba95950609d7e4507e807c329699d03e6afec9593",
+      "sha256_after": "710b51ad8c56cd74e8e9fc7ba95950609d7e4507e807c329699d03e6afec9593",
+      "deterministic_output_match": true,
+      "wall_seconds": 0.052496591000817716,
+      "child_cpu_seconds": 0.051659,
+      "cumulative_child_peak_rss_kib": 10112
+    },
+    {
+      "name": "fourarm_discriminator_v2",
+      "exit_code": 0,
+      "stdout": "{\"source_files_verified\": 14, \"base\": 112, \"extended\": 144, \"existing_taker_expressions\": 14, \"overlap_days\": 25, \"raw_metric_rows\": 576, \"diagnostic_feature_rows\": 574, \"ready_fine_screen\": [0, 0, 0, 0], \"winner\": \"NONE_UNDETERMINED\"}\n",
+      "stderr": "",
+      "sha256_before": "c8747da3864c2b024947d34ba26b5624cc9659f57d6fa970df34f1b6950d7e45",
+      "sha256_after": "c8747da3864c2b024947d34ba26b5624cc9659f57d6fa970df34f1b6950d7e45",
+      "deterministic_output_match": true,
+      "wall_seconds": 0.3461995099987689,
+      "child_cpu_seconds": 1.279694,
+      "cumulative_child_peak_rss_kib": 32000
+    }
+  ]
+}

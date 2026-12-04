@@ -1,0 +1,56 @@
+{
+  "base": "1188188389d5e788c1bb2d52c17b133e30f09365",
+  "head": "da309334579ca91889efa3fd41da38874036d0ab",
+  "old_head": "ae0e2599",
+  "current_main": "472d117fc2f7d2ab3ae283508ec415a4517b4026",
+  "sources": [
+    {
+      "key": "agents",
+      "file": "base_AGENTS.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/1188188389d5e788c1bb2d52c17b133e30f09365/AGENTS.md",
+      "blob_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c"
+    },
+    {
+      "key": "sop",
+      "file": "base_SOP.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/1188188389d5e788c1bb2d52c17b133e30f09365/SOP.md",
+      "blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965"
+    },
+    {
+      "key": "base_doc",
+      "file": "base_CLAUDE_AUDIT.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/1188188389d5e788c1bb2d52c17b133e30f09365/docs/CLAUDE_AUDIT.md",
+      "blob_sha": "727fe2835b1249bf8105dbb75d4b9a2c84a2ec5b"
+    },
+    {
+      "key": "head_doc",
+      "file": "head_CLAUDE_AUDIT.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/da309334579ca91889efa3fd41da38874036d0ab/docs/CLAUDE_AUDIT.md",
+      "blob_sha": "347fc5f944d2431d1f6fddbc329900d758bc9919"
+    },
+    {
+      "key": "old_doc",
+      "file": "old_CLAUDE_AUDIT.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/ae0e2599/docs/CLAUDE_AUDIT.md",
+      "blob_sha": "0b075cd8e4c2eab9367242d0645838bca4476d59"
+    },
+    {
+      "key": "current_agents",
+      "file": "current_AGENTS.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/472d117fc2f7d2ab3ae283508ec415a4517b4026/AGENTS.md",
+      "blob_sha": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c"
+    },
+    {
+      "key": "current_sop",
+      "file": "current_SOP.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/472d117fc2f7d2ab3ae283508ec415a4517b4026/SOP.md",
+      "blob_sha": "43a7adade86e5fed06cb91f1d158b932f00eb965"
+    },
+    {
+      "key": "current_doc",
+      "file": "current_CLAUDE_AUDIT.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/472d117fc2f7d2ab3ae283508ec415a4517b4026/docs/CLAUDE_AUDIT.md",
+      "blob_sha": "727fe2835b1249bf8105dbb75d4b9a2c84a2ec5b"
+    }
+  ]
+}

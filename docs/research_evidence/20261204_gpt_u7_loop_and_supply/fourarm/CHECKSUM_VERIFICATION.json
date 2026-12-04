@@ -1,0 +1,29 @@
+[
+  {
+    "name": "metrics_old",
+    "official_checksum": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8",
+    "download_sha256": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8",
+    "matches_official": true,
+    "matches_first_probe": true,
+    "checksum_receipt": "u7/fourarm/public/probe_20261204T030205/metrics_old_checksum.bin",
+    "source_receipt": "u7/fourarm/public/probe_20261204T030205/metrics_old.bin"
+  },
+  {
+    "name": "metrics_recent",
+    "official_checksum": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc",
+    "download_sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc",
+    "matches_official": true,
+    "matches_first_probe": true,
+    "checksum_receipt": "u7/fourarm/public/probe_20261204T030205/metrics_recent_checksum.bin",
+    "source_receipt": "u7/fourarm/public/probe_20261204T030205/metrics_recent.bin"
+  },
+  {
+    "name": "kline_old",
+    "official_checksum": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+    "download_sha256": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+    "matches_official": true,
+    "matches_first_probe": true,
+    "checksum_receipt": "u7/fourarm/public/probe_20261204T030205/kline_old_checksum.bin",
+    "source_receipt": "u7/fourarm/public/probe_20261204T030205/kline_old.bin"
+  }
+]

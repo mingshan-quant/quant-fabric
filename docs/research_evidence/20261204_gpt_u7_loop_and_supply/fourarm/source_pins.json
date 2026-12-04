@@ -1,0 +1,76 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "main": "1188188389d5e788c1bb2d52c17b133e30f09365",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "git_blob_sha1": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+      "size": 7143
+    },
+    {
+      "path": "SOP.md",
+      "git_blob_sha1": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+      "size": 20300
+    },
+    {
+      "path": "core/producer/continuing_plan.py",
+      "git_blob_sha1": "c9b1d175a2e6b82b0c0ffe0d3818668661be784e",
+      "size": 92593
+    },
+    {
+      "path": "core/producer/research_allocation.py",
+      "git_blob_sha1": "b33d70fd6b2966c95e64cb2502a0b28d3df08288",
+      "size": 14260
+    },
+    {
+      "path": "core/producer/research_generator.py",
+      "git_blob_sha1": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+      "size": 45424
+    },
+    {
+      "path": "producer/node_research_current.json",
+      "git_blob_sha1": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "size": 14946
+    },
+    {
+      "path": "producer/pit_history.py",
+      "git_blob_sha1": "4b8ea5f164831f37c0bceb83319c078892d30575",
+      "size": 60969
+    },
+    {
+      "path": "producer/research_profiles/current_closed_day_feedback_v2.json",
+      "git_blob_sha1": "14b0844b074c4f26e30c2d4102eaa20546112505",
+      "size": 2933
+    },
+    {
+      "path": "producer/research_profiles/development_feedback_v1.json",
+      "git_blob_sha1": "b8a76b0d08fa2ce09258dacc7b7854e71380041e",
+      "size": 9534
+    },
+    {
+      "path": "tools/alpha_factory.py",
+      "git_blob_sha1": "f7b5282f2d44d3e37b25173dedea701d178d9f65",
+      "size": 74794
+    },
+    {
+      "path": "tools/generate_research_candidates.py",
+      "git_blob_sha1": "d960c3269c0866f13fd790b2f23e24eb0241d61d",
+      "size": 10756
+    },
+    {
+      "path": "tools/panel_from_pit.py",
+      "git_blob_sha1": "60e40abc8722ba70f8e7af5dd886378cb78d714e",
+      "size": 30151
+    },
+    {
+      "path": "tools/research_batch.py",
+      "git_blob_sha1": "3aac949f955825f61f1e10b83651f01fe746c1c5",
+      "size": 27737
+    },
+    {
+      "path": "tools/vec_panel_screen.py",
+      "git_blob_sha1": "1ff370fb97b4bc137cc091e9cdf829a35ed7e5c2",
+      "size": 41853
+    }
+  ]
+}

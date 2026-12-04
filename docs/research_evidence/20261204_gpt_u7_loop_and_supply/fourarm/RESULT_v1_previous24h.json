@@ -1,0 +1,307 @@
+{
+  "arm_denominator": 4,
+  "arms": [
+    {
+      "arm": "A",
+      "candidate_expression": "rank_mul(delta(log_qvol,24),neg(taker_imb))",
+      "canonical_duplicate_in_current_templates": false,
+      "economic_verdict": "UNKNOWN",
+      "fine_screen_pass_rate": null,
+      "holdout_max_drawdown": null,
+      "holdout_net_return": null,
+      "included_in_denominator": true,
+      "new_ready_fine_screen_observed": 0,
+      "production_trial_novelty": "UNKNOWN_NO_LEDGER",
+      "same_machine_arm_runtime_measured": false,
+      "signed_latency_seconds": null,
+      "status": "PROTOTYPE_ONLY"
+    },
+    {
+      "arm": "B",
+      "clean_holdout_access_history": "UNKNOWN",
+      "economic_verdict": "UNKNOWN",
+      "fine_screen_pass_rate": null,
+      "holdout": [
+        "2026-11-06T00:00:00+00:00",
+        "2026-12-04T00:00:00+00:00"
+      ],
+      "holdout_max_drawdown": null,
+      "holdout_net_return": null,
+      "included_in_denominator": true,
+      "label_horizon_purge_hours": "MUST_BIND_TO_ACTUAL_STRATEGY",
+      "new_ready_fine_screen_observed": 0,
+      "original_development_end_exclusive": "2026-12-01T00:00:00+00:00",
+      "overlap_days": 25,
+      "repair": {
+        "alternative_keep_full_November": "Prospective holdout after final development-dependent label; freeze before reading it",
+        "development_end_exclusive": "2026-11-06T00:00:00+00:00"
+      },
+      "same_machine_arm_runtime_measured": false,
+      "signed_latency_seconds": null,
+      "status": "ORIGINAL_SPEC_OVERLAPS"
+    },
+    {
+      "arm": "C",
+      "economic_verdict": "UNKNOWN",
+      "expression_count_reused": 144,
+      "fine_screen_pass_rate": null,
+      "holdout_max_drawdown": null,
+      "holdout_net_return": null,
+      "included_in_denominator": true,
+      "min_n_is_not_top_n": true,
+      "new_ready_fine_screen_observed": 0,
+      "node_research_configuration_pair_cap": 30,
+      "required": "At each decision rank only closed previous 24h quote volume among historically eligible USD-M symbols; retain delisted/missing symbols in denominator",
+      "same_machine_arm_runtime_measured": false,
+      "signed_latency_seconds": null,
+      "status": "WAIT_PIT_TOP100_UNIVERSE"
+    },
+    {
+      "arm": "D",
+      "economic_verdict": "UNKNOWN",
+      "fine_screen_pass_rate": null,
+      "historical_known_at": "UNKNOWN",
+      "holdout_max_drawdown": null,
+      "holdout_net_return": null,
+      "implemented_taker_expression_count": 14,
+      "included_in_denominator": true,
+      "new_fields": [
+        "oi_log_change_5m",
+        "global_account_ls_log"
+      ],
+      "new_ready_fine_screen_observed": 0,
+      "raw_diagnostic_feature_rows": 574,
+      "retention_note": "A 30-day API limit does not imply a 30-day archive limit; archive samples retained here.",
+      "same_machine_arm_runtime_measured": false,
+      "signed_latency_seconds": null,
+      "status": "HISTORICAL_RAW_AVAILABLE_NOT_SCREEN_READY",
+      "taker_is_new_field": false
+    }
+  ],
+  "common_missing": [
+    "installed research slot and frozen trials",
+    "point-in-time 30/100 selection and historical eligibility",
+    "full market/funding/mark coverage",
+    "real fee observation",
+    "Freqtrade 2026.11 fine screen outputs",
+    "lookahead and recursive actual runs",
+    "unaltered trial ledger and holdout access lineage"
+  ],
+  "date_convention": "Complete UTC days; original proposal did not define intraday boundaries",
+  "effective_source_capture": "2026-12-04 after 11:34 JST; not backdated",
+  "enumeration": {
+    "base": 112,
+    "extended": 144,
+    "fields": [
+      "ret_1h",
+      "ret_24h",
+      "log_qvol",
+      "funding_rate_last",
+      "rvol_24h",
+      "hl_range",
+      "taker_imb",
+      "trade_size",
+      "trades"
+    ],
+    "ledger_deduplication": "UNKNOWN",
+    "taker_expressions": [
+      "rank_mul(ret_24h,ts_mean(taker_imb,24))",
+      "neg(taker_imb)",
+      "neg(ts_rank(taker_imb,72))",
+      "neg(ts_rank(taker_imb,24))",
+      "ts_mean(cs_rank(taker_imb),72)",
+      "ts_corr(ret_1h,taker_imb,72)",
+      "rank_mul(ret_24h,ts_mean(taker_imb,72))",
+      "ts_corr(ret_1h,taker_imb,168)",
+      "ts_mean(taker_imb,72)",
+      "neg(rank_mul(ret_1h,taker_imb))",
+      "ts_mean(taker_imb,24)",
+      "ts_mean(taker_imb,6)",
+      "ts_corr(ret_1h,taker_imb,24)",
+      "ts_mean(cs_rank(taker_imb),24)"
+    ]
+  },
+  "exact_anchor_overlap_seconds": 2150760.0,
+  "prior_evidence_reuse": {
+    "adapter": "docs/research_evidence/20261203_gpt_six_item_review/capacity/metrics_adapter.py",
+    "head": "29fa104680eff97e295d440c2f75ecef375e3e06",
+    "metrics_raw_sha_equal": true,
+    "metrics_rows_reobserved": 576,
+    "net_new_metrics_rows": 0,
+    "new_delta": "Four-arm date overlap, zero-baseline false win, taker deduplication, 30-to-100 interface constraints",
+    "pull_request": 1042
+  },
+  "proposal_freeze_utc": "2026-12-04T02:34:00+00:00",
+  "raw_samples": [
+    {
+      "duplicate_times": 0,
+      "fields": [
+        "create_time",
+        "symbol",
+        "sum_open_interest",
+        "sum_open_interest_value",
+        "count_toptrader_long_short_ratio",
+        "sum_toptrader_long_short_ratio",
+        "count_long_short_ratio",
+        "sum_taker_long_short_vol_ratio"
+      ],
+      "file": "metrics_old.bin",
+      "input_sorted": false,
+      "max_time": "2025-01-01 23:55:00",
+      "min_time": "2025-01-01 00:00:00",
+      "rows": 288,
+      "sha256": "3077a3f3cd3f100fa5822941d66d8e105d914694e347176a3bf2d3a6617567a8"
+    },
+    {
+      "duplicate_times": 0,
+      "fields": [
+        "create_time",
+        "symbol",
+        "sum_open_interest",
+        "sum_open_interest_value",
+        "count_toptrader_long_short_ratio",
+        "sum_toptrader_long_short_ratio",
+        "count_long_short_ratio",
+        "sum_taker_long_short_vol_ratio"
+      ],
+      "file": "metrics_recent.bin",
+      "input_sorted": false,
+      "max_time": "2026-11-01 23:55:00",
+      "min_time": "2026-11-01 00:00:00",
+      "rows": 288,
+      "sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc"
+    }
+  ],
+  "schema": "U7_FOURARM_DISCRIMINATOR_V1",
+  "scope": "REAL_RAW_INPUT_AND_SOURCE_DIAGNOSTICS_ONLY",
+  "source_configuration_inventory": [
+    {
+      "fee_per_side": 0.0007,
+      "installed_status": "UNKNOWN",
+      "pair_count": 12,
+      "path": "producer/node_research_current.json",
+      "reserved_intervals": [
+        "20261110-20261124"
+      ],
+      "training_clock": "EXPANDING_CLOSED_UTC_DAY",
+      "training_interval": "20251101-20261109"
+    },
+    {
+      "fee_per_side": 0.0007,
+      "installed_status": "UNKNOWN",
+      "pair_count": 2,
+      "path": "producer/research_profiles/current_closed_day_feedback_v2.json",
+      "reserved_intervals": [
+        "20261110-20261124"
+      ],
+      "training_clock": "EXPANDING_CLOSED_UTC_DAY",
+      "training_interval": "20251101-20261109"
+    },
+    {
+      "fee_per_side": 0.0005,
+      "installed_status": "UNKNOWN",
+      "pair_count": 3,
+      "path": "producer/research_profiles/development_feedback_v1.json",
+      "reserved_intervals": [
+        "20260301-20260731"
+      ],
+      "training_clock": null,
+      "training_interval": "20240115-20260228"
+    }
+  ],
+  "source_main": "1188188389d5e788c1bb2d52c17b133e30f09365",
+  "source_pins_verified": [
+    {
+      "git_blob_sha1": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+      "path": "AGENTS.md",
+      "sha256": "3286920a78d0c63e2e3287ab03e283a9dccdea1c849763f476d710896b83785d",
+      "size": 7143
+    },
+    {
+      "git_blob_sha1": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+      "path": "SOP.md",
+      "sha256": "76862caf4c3e744730cabf1733ae08735de6a1d8417e5ba40d01d8b987479413",
+      "size": 20300
+    },
+    {
+      "git_blob_sha1": "c9b1d175a2e6b82b0c0ffe0d3818668661be784e",
+      "path": "core/producer/continuing_plan.py",
+      "sha256": "2788cd7d5ac0ec422b2ccc859c1a731605948195f161eb93bb6c93d3736e480f",
+      "size": 92593
+    },
+    {
+      "git_blob_sha1": "b33d70fd6b2966c95e64cb2502a0b28d3df08288",
+      "path": "core/producer/research_allocation.py",
+      "sha256": "160369d5479fabf27a3e1d8bdb9be1290e37ee1bb6869b21da2cf9022361aa0e",
+      "size": 14260
+    },
+    {
+      "git_blob_sha1": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+      "path": "core/producer/research_generator.py",
+      "sha256": "e0867f174167038d119946ecefb85fda3036965572b7051d14d62917352d8e57",
+      "size": 45424
+    },
+    {
+      "git_blob_sha1": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "path": "producer/node_research_current.json",
+      "sha256": "96d694671fd0b4b4ea655d77d8b974eb955fa19b9ff63bb5a423af642cc3d981",
+      "size": 14946
+    },
+    {
+      "git_blob_sha1": "4b8ea5f164831f37c0bceb83319c078892d30575",
+      "path": "producer/pit_history.py",
+      "sha256": "1a061c2df1735a54f1c8aa3665fd4e9ed9ad584d700dde1e59a599e89eda96a8",
+      "size": 60969
+    },
+    {
+      "git_blob_sha1": "14b0844b074c4f26e30c2d4102eaa20546112505",
+      "path": "producer/research_profiles/current_closed_day_feedback_v2.json",
+      "sha256": "e0f899fbb7c0ec93372ada3d7f05160e215f6089f43c5900380b138f585a223a",
+      "size": 2933
+    },
+    {
+      "git_blob_sha1": "b8a76b0d08fa2ce09258dacc7b7854e71380041e",
+      "path": "producer/research_profiles/development_feedback_v1.json",
+      "sha256": "efde553876a30302aee5367029e78e1388efb97b3a63ce7644e8263bd413b643",
+      "size": 9534
+    },
+    {
+      "git_blob_sha1": "f7b5282f2d44d3e37b25173dedea701d178d9f65",
+      "path": "tools/alpha_factory.py",
+      "sha256": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+      "size": 74794
+    },
+    {
+      "git_blob_sha1": "d960c3269c0866f13fd790b2f23e24eb0241d61d",
+      "path": "tools/generate_research_candidates.py",
+      "sha256": "f90251201d98337b1d53f4ec7bcf5e2426e603b03d5bd847e890b7865821f4e7",
+      "size": 10756
+    },
+    {
+      "git_blob_sha1": "60e40abc8722ba70f8e7af5dd886378cb78d714e",
+      "path": "tools/panel_from_pit.py",
+      "sha256": "90f81e42b3ce502e8908a1da1b6997c032a2c7fe0e9d79205c2b71ce4a5e548d",
+      "size": 30151
+    },
+    {
+      "git_blob_sha1": "3aac949f955825f61f1e10b83651f01fe746c1c5",
+      "path": "tools/research_batch.py",
+      "sha256": "2a06d7514b834ef630efbe27075cc1218f0a7738b2e53c1ac4ea7ca66fee9111",
+      "size": 27737
+    },
+    {
+      "git_blob_sha1": "1ff370fb97b4bc137cc091e9cdf829a35ed7e5c2",
+      "path": "tools/vec_panel_screen.py",
+      "sha256": "746d578cf14848c6d34eb4c0b6824be244bf6e1655aa4400aea627c88dab2f40",
+      "size": 41853
+    }
+  ],
+  "vacuous_win_counterexample": {
+    "A_ready": 0,
+    "challenger_ready": 0,
+    "corrected_winner": false,
+    "legacy_3x_test": true,
+    "rule": "Require positive new ready output and comparable non-null economics; A=0 ratio undefined."
+  },
+  "winner": "NONE_UNDETERMINED"
+}
