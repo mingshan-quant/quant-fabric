@@ -541,6 +541,29 @@ def _later_flat_observation(frozen, originals, inputs, original, when):
     return observed, dict(fresh, book=snapshot)
 
 
+def _signing_fee_original(root, deployment, inputs, original, when):
+    frozen, current = deployment['execution_fee_quote'], inputs['execution_fee_quote']
+    if current == frozen:
+        return None
+    # This is still the original unsigned manifest and its original deadline.
+    # A renewed status may carry newer bytes with exactly the same tariff.
+    deadline = deployment.get('signing_fee_valid_until')
+    scope = deployment['execution_commission_read']
+    E._need(scope.get('mode') == 'ROOT_REGISTERED_PROBE_V1'
+            and deadline is not None and when < R._utc(deadline), 'return_prepare_signing_quote_changed')
+    old_raw = original(dict(path=frozen['source_ref'], sha256=frozen['sha256']))
+    new_raw = original(dict(path=current['source_ref'], sha256=current['sha256']))
+    pairs = inputs['pairs']
+    actor = deployment['producer_id']
+    doc, gaps = R.checked_quote(new_raw, scope, actor, pairs, when)
+    E._need(not gaps and doc['valid_until'] == current['valid_until']
+            and R._utc(current['valid_until']) >= R._utc(deadline)
+            and all(R.F._commission_tariff_roles(old_raw,pair) == R.F._commission_tariff_roles(new_raw,pair)
+                    for pair in pairs), 'return_prepare_signing_quote_changed')
+    status_original(root, inputs['policy_status_ref'], new_raw, actor)
+    return new_raw
+
+
 def _save_signing_observation(directory, prepared_sha, status_ref, observed, evidence, when):
     """Pin the additional signing facts separately; the manifest and Root paper retain their original bytes."""
     refs = {}
@@ -789,9 +812,10 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
             observed = validation['paper_risk_window']
             evidence = None
             if independent_paper and _unsigned_expiry_reason(signing_end,observed['last'],when) == 'return_prepare_frozen_paper_observation_expired':
-                E._need(inputs['execution_fee_quote'] == deployment['execution_fee_quote'],
-                        'return_prepare_signing_quote_changed')
+                paired_fee = _signing_fee_original(root,deployment,inputs,original,when)
                 observed, evidence = _later_flat_observation((deployment,validation),originals,inputs,original,when)
+                if paired_fee is not None:
+                    evidence['renewed_fee'] = paired_fee
             checked['observed'] = observed
             check_unsigned(when, renewable=not sealing)
             if evidence is not None and sealing:
