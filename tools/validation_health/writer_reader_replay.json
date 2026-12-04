@@ -1,0 +1,65 @@
+{
+  "block_attempts_by_generator": {
+    "xs_grid": {
+      "DONE": 1,
+      "ERROR": 1,
+      "WAIT": 1,
+      "interrupted": 0,
+      "repeat_block_attempts": 2,
+      "terminal_attempts": 3,
+      "terminals_without_coordinate_breakdown": 1,
+      "unique_block_specs": 1
+    }
+  },
+  "confirmed_or_entered_first_stage": 2,
+  "coverage_gaps": {
+    "missing_or_replaced_original": 1
+  },
+  "first_stage_coordinate_summary_by_family": {
+    "xs:mom": {
+      "coordinate_occurrences": 2,
+      "scored_negative": 2,
+      "status/COMPLETE": 2
+    }
+  },
+  "first_stages_missing_full_coordinate_counts": 0,
+  "in_flight_not_in_terminal_journal": "UNKNOWN",
+  "journal_sha256": "0297fa4a9250afaecea405af513fac90ce3a99809b2e22c0b68305a8a93f2795",
+  "kind": "synthetic integration with candidate native writer; not production",
+  "legacy_terminals_without_attempt_id": 3,
+  "partial_terminal_summaries": 0,
+  "scope": "one pinned coarse journal and supplied receipt bytes",
+  "status": "SCOPED_TERMINAL_JOURNAL",
+  "systemwide_all_trials": "UNKNOWN",
+  "terminal_attempts": 3,
+  "terminal_coordinate_records_by_family": {
+    "xs:carry": {
+      "coordinate_occurrences": 1,
+      "distinct_questions_in_observed_rows": 1,
+      "occurrences_with_question_ids": 1,
+      "redundant_occurrences": 0,
+      "repeat_question_occurrences_in_id_bearing_rows": 0,
+      "scored_negative": 0,
+      "status/NO_REBALANCE": 1,
+      "unscored": 0
+    },
+    "xs:mom": {
+      "coordinate_occurrences": 2,
+      "distinct_questions_in_observed_rows": 1,
+      "occurrences_with_question_ids": 1,
+      "redundant_occurrences": 0,
+      "repeat_question_occurrences_in_id_bearing_rows": 0,
+      "scored_negative": 0,
+      "status/COMPLETE": 1,
+      "status/INCOMPLETE": 1,
+      "unscored": 1
+    }
+  },
+  "terminal_summaries_cross_checked": 1,
+  "terminal_summaries_used_without_rows": 1,
+  "terminals_without_coordinate_breakdown": 1,
+  "window": [
+    "2000-01-01T00:00:00Z",
+    "2099-01-01T00:00:00Z"
+  ]
+}
