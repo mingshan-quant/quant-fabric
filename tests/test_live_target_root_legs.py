@@ -114,6 +114,9 @@ class LiveTargetRootLegs(unittest.TestCase):
             old: {PAIR: '0.006'}, first: {PAIR: '0.004'}, second: {PAIR: '0.004'}},
             entry_boundaries={first: {PAIR: SIGNAL}, second: {PAIR: SIGNAL}})
         current['targets_sha256'] = digest(current)
+        revision = dict(writer_run_id=RUN, rules=[{'package_sha256':first, 'holding_duration_hours':96},
+                                                  {'package_sha256':second}])
+        revision_pin = digest(revision)
         native = self.snapshot['orders'][-1]
         native['order_date'] = (NOW+timedelta(seconds=1)).replace(tzinfo=None).isoformat()
         root = LiveAccountRoot.__new__(LiveAccountRoot)
@@ -125,7 +128,7 @@ class LiveTargetRootLegs(unittest.TestCase):
             request = json.loads(raw)
             offer = request['position_plan']['live_target_order']
             offer.update(run_id=RUN, writer_package_sha256=PACKAGE, position_quantity='0.006', target_quantity='0.014',
-                         targets_sha256=current['targets_sha256'])
+                         targets_sha256=current['targets_sha256'], revision_sha256=revision_pin)
             raw, = worker.execute("SELECT seed FROM live_wire_v1 WHERE client_id='qf-add'").fetchone()
             seed = dict(json.loads(raw), live_target_order=offer)
             worker.execute("UPDATE live_wire_v1 SET seed=? WHERE client_id='qf-add'", (encoded(seed),))
@@ -169,6 +172,52 @@ class LiveTargetRootLegs(unittest.TestCase):
         with self.gate.tx() as db:
             self.assertEqual(db.execute('SELECT proof_sha256,body FROM live_rule_entry_fills').fetchall(),
                              [(digest(proof), encoded(proof))])
+
+        root.record['pairs'] = [PAIR]
+        root.clock = lambda: self.now
+        root.reconciled = True
+        root.venue_source_sha256 = 'a'*64
+        root.venue_orders = {}
+        root.venue = dict(quantities={PAIR:'0.010'},open_orders=[])
+        with self.gate.tx() as db:
+            db.execute('ALTER TABLE runs ADD COLUMN status TEXT')
+            db.execute('ALTER TABLE runs ADD COLUMN run_id TEXT')
+            db.execute("INSERT INTO runs VALUES (?,'RUNNING',?)",(PACKAGE,RUN))
+            db.execute('CREATE TABLE live_rule_revisions(scope TEXT,revision_sha256 TEXT,body TEXT)')
+            db.execute('INSERT INTO live_rule_revisions VALUES (?,?,?)',(self.gate.scope,revision_pin,encoded(revision)))
+            db.execute('CREATE TABLE live_rule_publications(scope TEXT,run_id TEXT,revision INT,revision_sha256 TEXT)')
+            db.execute('INSERT INTO live_rule_publications VALUES (?,?,3,?)',(self.gate.scope,RUN,revision_pin))
+            db.execute("UPDATE account_gate_intents SET state='SETTLED'")
+        with closing(sqlite3.connect(state/self.worker.name)) as db, db:
+            db.execute('CREATE TABLE live_rule_cursor(run_id TEXT,revision_sha256 TEXT)')
+            db.execute('INSERT INTO live_rule_cursor VALUES (?,?)',(RUN,revision_pin))
+        self.now = NOW+timedelta(hours=96)
+        def live_gate():
+            return dict(run_id=RUN,package_sha256=PACKAGE,observed_at=stamp(self.now),
+                        valid_until=stamp(self.now+timedelta(seconds=15)),reconciliation='PASS',
+                        live_rule_execution='SIGNED_NET_TARGET_V1',live_rule_revision_sha256=revision_pin,
+                        snapshot_sha256=self.snapshot['snapshot_sha256'],live_venue={
+                            'source_sha256':root.venue_source_sha256,'observed_at':stamp(self.now)})
+        loaded = dict(run_id=RUN,live_rule_timed_exit_v1=True)
+        with root.consumer.connect() as db:
+            self.assertIsNone(root._timed_rule_plan(db,self.snapshot,live_gate(),loaded))
+            self.now += timedelta(seconds=1)
+            plan = root._timed_rule_plan(db,self.snapshot,live_gate(),loaded)
+            self.assertEqual(plan['timed_exit']['quantity'],'0.002')
+            self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.008'))
+            revised = root._exclude_expired_entry_targets(db,current,self.snapshot,{
+                PAIR:dict(state='ADD',position_quantity='0.009',effective_target_quantity='0.014')},self.now)
+            self.assertEqual(Decimal(revised[PAIR]['effective_target_quantity']),Decimal('0.010'))
+            self.assertEqual(Decimal(revised[PAIR]['residual_quantity']),Decimal('0.001'))
+        new_exit = dict(native,id=3,order_id='103',ft_order_side='sell',filled='0.001')
+        self.snapshot['orders'].append(new_exit)
+        root.venue['quantities'][PAIR] = '0.009'
+        root.venue_orders[(PAIR,'103')] = dict(complete=True,order={'executedQty':'0.001'},fills=[{
+            'time':int(self.now.timestamp()*1000),'qty':'0.001'}])
+        with root.consumer.connect() as db:
+            plan = root._timed_rule_plan(db,self.snapshot,live_gate(),loaded)
+            self.assertEqual(plan['timed_exit']['quantity'],'0.001')
+            self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.008'))
 
     def test_same_slot_legs_each_keep_their_original_order_and_unfilled_reservation(self):
         self.fill_legs()

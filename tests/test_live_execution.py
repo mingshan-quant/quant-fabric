@@ -1036,6 +1036,37 @@ class OfficialOrmRecovery(unittest.TestCase):
         self.assertEqual(self.api.calls, 3)
         bot.cancel_stoploss_on_exchange.assert_not_called()
 
+        # A due-only permit must use the same original exit hooks even when
+        # the signed candle evaluator is outside its decision window.
+        trade.orders.remove(protection)
+        bot.cancel_stoploss_on_exchange = lambda original, **kw: original
+        from executor.account_gate_v1 import digest
+        timed = dict(pair=PAIR, trade_id=trade.id, holding='0.01', target_quantity='0.008', quantity='0.002',
+                     boundary=reduction['signal_at'], due_at=stamp(now-timedelta(seconds=1)))
+        timed_pin = digest(timed)
+        timed_order = dict(reduction, client_order_id='qf-timed-reduce', amount='0.002',
+                           position_quantity='0.01', target_quantity='0.008', timed_exit=timed,
+                           decision_sha256=timed_pin, targets_sha256=timed_pin)
+        timed_inputs = dict(state='VERIFIED_INPUTS', revision_sha256=pin,
+                            decision={'state':'SIGNALS_UNAVAILABLE'})
+        inconsistent = dict(timed_order, timed_exit=dict(timed, quantity='0.009'))
+        atomic(self.j.control_path, dict(control, live_target_order=inconsistent, new_entries_allowed=False))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, timed_inputs)['state'],
+                         'TARGET_REDUCTION_NOT_CURRENT')
+        self.assertEqual(self.api.calls, 3)
+        self.assertEqual(self.j.recover(bot, guard, account), [])
+        with self.j.tx() as connection:
+            self.assertEqual(self.j.row(connection, 'qf-target-reduce')['state'], 'ADOPTED')
+        atomic(self.j.control_path, dict(control, live_target_order=timed_order, new_entries_allowed=False))
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, timed_inputs),
+                         dict(state='TARGET_REDUCTION_NATIVE_RETURNED', accepted=True,
+                              client_order_id='qf-timed-reduce'))
+        self.assertEqual(trade.amount, .008)
+        self.assertEqual(self.api.calls, 4)
+        self.assertEqual(reduce_published_target(bot, guard, ordinary, timed_inputs)['state'],
+                         'TARGET_REDUCTION_ORIGINAL_WIRE_EXISTS')
+        self.assertEqual(self.api.calls, 4)
+
 
 def prepare_legacy_live(consumer, digest, *, now, profile):
     """Reconstruct historical LIVE inputs written before first-entry admission."""

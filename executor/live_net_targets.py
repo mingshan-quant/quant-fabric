@@ -705,7 +705,7 @@ def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until,
     deadline = min(utc(plan['valid_until']), utc(quote_until))
     _require(price > ZERO and multiple >= 1 and number(lot['notional']) == quantity * price
              and utc(plan['boundary']) <= now < deadline, 'live_net_offer_price_or_expiry')
-    return {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
+    offer = {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
             'revision_sha256': plan['revision_sha256'], 'decision_sha256': plan['decision_sha256'],
             'targets_sha256': plan['targets_sha256'], 'client_order_id': target_client_id(plan, symbol),
             'trade_id': delta['trade_id'], 'target_trade': trade, 'pair': symbol,
@@ -714,3 +714,7 @@ def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until,
             'rate': _quantity(price), 'leverage': _quantity(multiple), 'position_quantity': _quantity(position),
             'target_quantity': _quantity(target), 'in_flight_quantity': '0',
             'signal_at': plan['boundary'], 'valid_until': stamp(deadline)}
+    if 'timed_exit' in plan:
+        _require(reduce_only, 'live_timed_reduce_only')
+        offer['timed_exit'] = plan['timed_exit']
+    return offer
