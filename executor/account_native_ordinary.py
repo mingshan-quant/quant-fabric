@@ -200,6 +200,41 @@ class ClosedHistoryPrefetch:
     def _path(self, pair):
         return self.state_dir / ('closed_history_prefetch_' + h(pair) + '.json')
 
+    def _claim_request(self, pair, boundary):
+        """Persist a bounded per-pair attempt before a public request leaves."""
+        if self.state_dir is None:
+            return True  # Isolated injection; live binding provides a state directory.
+        import fcntl, stat
+        fd = None
+        try:
+            if not self.state_dir.is_absolute() or self.state_dir.resolve() != self.state_dir:
+                return False
+            lock = self.state_dir / 'closed_history_attempt.lock'
+            fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+            meta = os.fstat(fd)
+            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.geteuid()
+                    or meta.st_nlink != 1 or meta.st_mode & 0o022):
+                return False
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
+            try:
+                prior = read_fixed(path, os.geteuid(), 4096)
+                if (type(prior) is not dict or set(prior) != {'pair', 'boundary'}
+                        or prior['pair'] != pair or type(prior['boundary']) is not int
+                        or prior['boundary'] <= 0 or prior['boundary'] % 3_600_000):
+                    return False
+                if prior['boundary'] >= boundary:
+                    return False
+            except FileNotFoundError:
+                pass
+            atomic_bytes(path, encoded({'pair': pair, 'boundary': boundary}).encode(), maximum=4096)
+            return True
+        except Exception:
+            return False  # An unknown or unwritable attempt never authorizes another fetch.
+        finally:
+            if fd is not None:
+                os.close(fd)
+
     def _persist(self, record):
         if self.state_dir is None:
             return
@@ -338,8 +373,10 @@ class ClosedHistoryPrefetch:
                     break
                 if key in self._entries or key in self._attempted:
                     continue
+                if not self._claim_request(pair, boundary):
+                    continue
                 self._attempted[key] = now
-            if now >= boundary:
+            if self.clock_ms() >= boundary:
                 break
             try:
                 if self._stop.is_set():

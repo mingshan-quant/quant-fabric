@@ -320,6 +320,98 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             f.clock += 10_000
         self.assertEqual(len(calls), 1)
 
+    async def test_prefetch_crash_attempt_survives_restart_and_is_pair_scoped(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            program = '''import os, sys
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+root, boundary = sys.argv[1], int(sys.argv[2])
+def fetch(*args):
+    with open(os.path.join(root, 'wire'), 'a') as f:
+        f.write('request\\n'); f.flush(); os.fsync(f.fileno())
+    os._exit(17)
+ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
+    lambda:('a'*64, {'BTC/USDT':96}), state_dir=root, fetch=fetch).collect(boundary)
+'''
+            child = subprocess.run([sys.executable, '-c', program, root, str(BOUNDARY)])
+            self.assertEqual(child.returncode, 17)
+            calls = []
+            clock = [BOUNDARY-2000]
+            pairs = {'BTC/USDT':'BTCUSDT', 'ETH/USDT':'ETHUSDT'}
+            def fetch(*args):
+                calls.append(args)
+                return [[1]]
+            def bank(pair):
+                return ClosedHistoryPrefetch(pairs, 60, lambda:clock[0],
+                    lambda:('a'*64, {pair:96}), state_dir=root, fetch=fetch)
+            bank('BTC/USDT').collect(BOUNDARY)
+            self.assertEqual(calls, [])  # Unknown receipt stays unknown.
+            bank('ETH/USDT').collect(BOUNDARY)
+            self.assertEqual(len(calls), 1)
+            clock[0] += HOUR
+            bank('BTC/USDT').collect(BOUNDARY+HOUR)
+            self.assertEqual(len(calls), 2)
+            clock[0] -= HOUR
+            bank('BTC/USDT').collect(BOUNDARY)
+            self.assertEqual(len(calls), 2)  # Clock rollback cannot repeat the old boundary.
+            self.assertEqual((Path(root)/'wire').read_text(), 'request\n')
+            self.assertEqual(len(list(Path(root).glob('closed_history_attempt_*.json'))), 2)
+
+    async def test_prefetch_attempt_corruption_and_competing_instances_fail_closed(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from executor.account_native_ordinary import h
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            calls = []
+            clock = [BOUNDARY-2000]
+            kwargs = dict(markets={'BTC/USDT':'BTCUSDT'}, candle_limit=60,
+                clock_ms=lambda:clock[0], plan=lambda:('a'*64, {'BTC/USDT':96}),
+                state_dir=str(root), fetch=lambda *args:(calls.append(args) or [[1]]))
+            first, second = ClosedHistoryPrefetch(**kwargs), ClosedHistoryPrefetch(**kwargs)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(lambda b:b.collect(BOUNDARY), (first, second)))
+            self.assertEqual(len(calls), 1)
+            path = root/('closed_history_attempt_'+h('BTC/USDT')+'.json')
+            path.write_text('corrupt')
+            clock[0] += HOUR
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+HOUR)
+            self.assertEqual(len(calls), 1)
+            with TemporaryDirectory() as other:
+                kwargs['state_dir'] = str(Path(other).resolve())
+                with patch('executor.account_native_ordinary.atomic_bytes', side_effect=OSError('full')):
+                    ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+HOUR)
+                self.assertEqual(len(calls), 1)
+
+    async def test_prefetch_two_processes_share_attempt_lock(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            program = '''import os, sys, time
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+root, boundary = sys.argv[1], int(sys.argv[2])
+def fetch(*args):
+    with open(os.path.join(root, 'wire'), 'a') as f:
+        f.write('request\\n'); f.flush(); os.fsync(f.fileno())
+    time.sleep(.2)
+    return [[1]]
+ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
+    lambda:('a'*64, {'BTC/USDT':96}), state_dir=root, fetch=fetch).collect(boundary)
+'''
+            args = [sys.executable, '-c', program, root, str(BOUNDARY)]
+            children = [subprocess.Popen(args) for _ in range(2)]
+            self.assertEqual([child.wait(timeout=10) for child in children], [0, 0])
+            self.assertEqual((Path(root)/'wire').read_text(), 'request\n')
+
     async def test_replacing_prefetch_stops_previous_thread(self):
         clock = lambda:BOUNDARY+2000
         plan = lambda:('a'*64, {})
