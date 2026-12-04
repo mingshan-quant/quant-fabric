@@ -832,23 +832,35 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        for case in ('chunked_complete','chunked_short','chunked_bad_terminal','chunked_bad_separator','retry_complete'):
+        for case in ('chunked_complete','chunked_trailer','chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_max','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked','retry_complete','retry_chunked'):
             with self.subTest(case=case), TemporaryDirectory() as directory:
                 class Handler(BaseHTTPRequestHandler):
                     protocol_version = 'HTTP/1.1'
                     def do_GET(self):
-                        self.send_response(503 if case == 'retry_complete' else 500)
+                        if case == 'http10_chunked': self.protocol_version = 'HTTP/1.0'
+                        self.send_response(503 if case.startswith('retry_') else 500)
                         self.send_header('Connection','close')
                         if case == 'retry_complete':
                             self.send_header('Content-Length','2')
                             self.send_header('retry-after','5')
                         else:
                             self.send_header('Transfer-Encoding','chunked')
+                            if case == 'ambiguous_te_cl': self.send_header('Content-Length','2')
+                            if case == 'duplicate_te': self.send_header('Transfer-Encoding','chunked')
+                            if case == 'retry_chunked': self.send_header('Retry-After','5')
                         self.end_headers()
                         self.wfile.write(b'{}' if case == 'retry_complete' else
                             ({'chunked_complete':b'2\r\n{}\r\n0\r\n\r\n',
+                              'chunked_trailer':b'2\r\n{}\r\n0\r\nX-Proof: yes\r\n\r\n',
                               'chunked_short':b'2\r\n{}\r\n',
                               'chunked_bad_terminal':b'2\r\n{}\r\n0',
+                              'chunked_bad_hex':b'+2\r\n{}\r\n0\r\n\r\n',
+                              'chunked_max':b'10000\r\n'+b'x'*65536+b'\r\n0\r\n\r\n',
+                              'chunked_oversize':b'10001\r\n',
+                              'retry_chunked':b'2\r\n{}\r\n0\r\n\r\n',
+                              'ambiguous_te_cl':b'2\r\n{}\r\n0\r\n\r\n',
+                              'duplicate_te':b'2\r\n{}\r\n0\r\n\r\n',
+                              'http10_chunked':b'2\r\n{}\r\n0\r\n\r\n',
                               'chunked_bad_separator':b'2\r\n{}XX0\r\n\r\n'}[case]))
                         self.close_connection = True
                     def log_message(self,*args): pass
@@ -867,9 +879,12 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 try:
                     ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
                     unknown=(root/'closed_history_uncertain.json').exists()
-                    if case in ('chunked_complete','chunked_short','chunked_bad_terminal','chunked_bad_separator'):
+                    if case in ('chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked'):
                         self.assertTrue(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
+                    elif case in ('chunked_complete','chunked_trailer','chunked_max'):
+                        self.assertFalse(unknown)
+                        self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
                     else:
                         self.assertFalse(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
@@ -880,6 +895,165 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                         self.assertEqual(calls,['BTCUSDT','BTCUSDT','ETHUSDT'])
                 finally:
                     server.shutdown();server.server_close();thread.join()
+
+    async def test_chunk_parser_bounds_and_preserves_following_bytes(self):
+        import threading, urllib.error, urllib.request
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from executor.account_native_ordinary import _strict_chunk_error_body
+        cases={
+            'max':b'10000\r\n'+b'x'*65536+b'\r\n0\r\n\r\nHTTP/1.1 200 NEXT',
+            'cumulative':(b'8000\r\n'+b'x'*32768+b'\r\n')*2+b'1\r\nx\r\n0\r\n\r\n',
+            'wire_limit':(b'1\r\nx\r\n')*22000+b'0\r\n\r\n',
+            'trailer_limit':b'0\r\n'+(b'X: '+b'a'*7995+b'\r\n')*20+b'\r\n',
+            'bad_trailer':b'0\r\nX: a\x00b\r\n\r\n',
+            'bad_lf':b'1\nx\r\n0\r\n\r\n',
+        }
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def do_GET(self):
+                self.send_response(500);self.send_header('Transfer-Encoding','chunked')
+                self.send_header('Connection','close');self.end_headers()
+                try:self.wfile.write(cases[self.path[1:]])
+                except OSError:pass
+                self.close_connection=True
+            def log_message(self,*args):pass
+        server=HTTPServer(('127.0.0.1',0),Handler)
+        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);thread.start()
+        try:
+            for name in cases:
+                with self.subTest(case=name):
+                    try:
+                        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                            f'http://127.0.0.1:{server.server_port}/{name}',timeout=2)
+                        self.fail('expected HTTPError')
+                    except urllib.error.HTTPError as error:
+                        try:
+                            if name=='max':
+                                self.assertEqual(len(_strict_chunk_error_body(error.fp)),65536)
+                                self.assertEqual(error.fp.fp.read1(8),b'HTTP/1.1')
+                            else:
+                                with self.assertRaises((ValueError,EOFError)):
+                                    _strict_chunk_error_body(error.fp)
+                        finally:error.close()
+        finally:
+            server.shutdown();server.server_close();thread.join()
+
+    async def test_chunked_slow_body_has_absolute_deadline(self):
+        import threading, time, urllib.request
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def do_GET(self):
+                self.send_response(500);self.send_header('Transfer-Encoding','chunked')
+                self.send_header('Connection','close');self.end_headers()
+                try:
+                    for byte in b'1\r\nZ\r\n0\r\n\r\n':
+                        self.wfile.write(bytes([byte]));self.wfile.flush();time.sleep(.5)
+                except OSError: pass
+                self.close_connection=True
+            def log_message(self,*args): pass
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=True
+        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);thread.start()
+        try:
+            with TemporaryDirectory() as directory:
+                root=Path(directory).resolve();calls=[];pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                        f'http://127.0.0.1:{server.server_port}/',timeout=2).read()
+                bank=ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+                    lambda:('a'*64,{p:96 for p in pairs}),state_dir=str(root),fetch=fetch)
+                start=time.monotonic();bank.collect(BOUNDARY);elapsed=time.monotonic()-start
+                self.assertLess(elapsed,4.0)
+                self.assertGreaterEqual(elapsed,2.5)
+                self.assertEqual(calls,['BTCUSDT'])
+                self.assertTrue((root/'closed_history_uncertain.json').exists())
+        finally:
+            server.shutdown();server.server_close();thread.join()
+
+    async def test_verified_tls_chunk_response_reaches_next_pair(self):
+        import shutil, ssl, subprocess, threading, urllib.request
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        openssl=shutil.which('openssl')
+        if not openssl:self.skipTest('openssl unavailable')
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def do_GET(self):
+                self.send_response(500);self.send_header('Transfer-Encoding','chunked')
+                self.send_header('Connection','close');self.end_headers()
+                self.wfile.write(b'2\r\n{}\r\n0\r\n\r\n');self.close_connection=True
+            def log_message(self,*args):pass
+        with TemporaryDirectory() as directory:
+            root=Path(directory).resolve();key=root/'test-key.pem';cert=root/'test-cert.pem'
+            subprocess.run([openssl,'req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(key),
+                '-out',str(cert),'-days','1','-subj','/CN=localhost'],
+                check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
+            context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.load_cert_chain(cert,key)
+            server=HTTPServer(('127.0.0.1',0),Handler);server.socket=context.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);thread.start()
+            try:
+                calls=[];pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                client=ssl.create_default_context(cafile=str(cert))
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    if symbol=='ETHUSDT':return raw_bars(2,30,7)[:60]
+                    return urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                        urllib.request.HTTPSHandler(context=client)).open(
+                            f'https://localhost:{server.server_port}/',timeout=2).read()
+                bank=ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+                    lambda:('a'*64,{p:96 for p in pairs}),state_dir=str(root),fetch=fetch)
+                bank.collect(BOUNDARY)
+                self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
+                self.assertFalse((root/'closed_history_uncertain.json').exists())
+            finally:
+                server.shutdown();server.server_close();thread.join()
+
+    async def test_chunked_503_guard_survives_actual_process_death(self):
+        import os, subprocess, sys, threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def do_GET(self):
+                self.send_response(503);self.send_header('Transfer-Encoding','chunked')
+                self.send_header('Retry-After','60');self.send_header('Connection','close');self.end_headers()
+                self.wfile.write(b'2\r\n{}\r\n0\r\n\r\n');self.close_connection=True
+            def log_message(self,*args):pass
+        server=HTTPServer(('127.0.0.1',0),Handler)
+        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);thread.start()
+        child="""import os,sys,urllib.request
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+boundary=216*3600000
+pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+def fetch(symbol,*args):
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(sys.argv[2],timeout=2).read()
+bank=ClosedHistoryPrefetch(pairs,60,lambda:boundary-2000,lambda:('a'*64,{p:96 for p in pairs}),state_dir=sys.argv[1],fetch=fetch)
+bank._finish_uncertain=lambda intent:os._exit(17)
+bank.collect(boundary)
+"""
+        try:
+            with TemporaryDirectory() as directory:
+                root=Path(directory).resolve()
+                result=subprocess.run([sys.executable,'-c',child,str(root),
+                    f'http://127.0.0.1:{server.server_port}/'],timeout=10)
+                self.assertEqual(result.returncode,17)
+                self.assertTrue((root/'closed_history_uncertain.json').exists())
+                self.assertTrue((root/'closed_history_rate_guard.json').exists())
+                calls=[];pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):calls.append(symbol);return []
+                second=ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+                    lambda:('a'*64,{p:96 for p in pairs}),state_dir=str(root),fetch=fetch)
+                second.collect(BOUNDARY)
+                self.assertEqual(calls,[])
+                self.assertFalse((root/'closed_history_uncertain.json').exists())
+                self.assertEqual(second.status()['state'],'RATE_LIMITED')
+        finally:
+            server.shutdown();server.server_close();thread.join()
 
     async def test_503_without_state_directory_blocks_same_window(self):
         import io

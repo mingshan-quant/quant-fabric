@@ -907,6 +907,20 @@ class Receipts(Fixture):
         binding_path.write_bytes(binding_raw+b'\n')
         with self.assertRaisesRegex(n.ContractError,'native_live_net_worker_prepared_binding'):
             self.supervisor._net_worker_artifacts(owner)
+        binding_path.write_bytes(binding_raw)
+        ordinary.write_bytes(b'o'*200000);other.write_bytes(b'p'*100000)
+        boundary_pins=dict(pins)
+        boundary_pins['executor/account_native_ordinary.py']=n.sha256(ordinary.read_bytes())
+        boundary_pins[other_name]=n.sha256(other.read_bytes())
+        (release/'SOURCE_MANIFEST.json').write_bytes(n._json({'files':boundary_pins}))
+        boundary_identity=dict(json.loads(identity))
+        boundary_identity['support_sha256']={name:boundary_pins[name] for name in overlay_files}
+        boundary_raw=n._json(boundary_identity)
+        self.supervisor.net_worker=n.sha256(boundary_raw)
+        boundary_dir=self.supervisor._net_worker_directory(owner);boundary_dir.mkdir()
+        (boundary_dir/'runtime.json').write_bytes(boundary_raw)
+        self.assertEqual(self.supervisor._net_worker_artifacts(owner),
+            (boundary_dir/'runtime.json',release/'executor/freqtrade_bootstrap.py'))
 
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")

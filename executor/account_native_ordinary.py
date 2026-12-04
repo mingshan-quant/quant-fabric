@@ -178,6 +178,71 @@ class ClosedPanelWitness:
             self.rows[pair] = rows
 
 
+def _strict_chunk_error_body(response):
+    """Read one bounded HTTP/1.1 chunked body; reject unprovable framing."""
+    from http.client import HTTPResponse
+    import time
+    if not isinstance(response, HTTPResponse) or response.version != 11 or response.chunked is not True:
+        raise ValueError('chunk_transport')
+    raw = response.fp
+    if raw is None or not hasattr(raw, 'read1') or not hasattr(raw, 'raw') or not hasattr(raw.raw, '_sock'):
+        raise ValueError('chunk_transport')
+    sock = raw.raw._sock
+    previous_timeout = sock.gettimeout()
+    deadline = time.monotonic() + 3.0
+    total = 0
+    def read(n):
+        nonlocal total
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('chunk_deadline')
+        if total >= 131_072:
+            raise ValueError('chunk_wire_limit')
+        sock.settimeout(remaining)
+        part = raw.read1(min(n, 131_072-total))
+        if not part:
+            raise EOFError('chunk_truncated')
+        total += len(part)
+        return part
+    def exact(n):
+        result = bytearray()
+        while len(result) < n:
+            result.extend(read(n-len(result)))
+        return bytes(result)
+    def line():
+        result = bytearray()
+        while len(result) <= 8192:
+            result.extend(read(1))
+            if result.endswith(b'\r\n'):
+                return bytes(result[:-2])
+            if result[-1:] == b'\n':
+                raise ValueError('chunk_line')
+        raise ValueError('chunk_line_limit')
+    body = bytearray()
+    try:
+        while True:
+            header = line()
+            if len(header) > 8 or not re.fullmatch(b'[0-9A-Fa-f]+', header):
+                raise ValueError('chunk_size')
+            size = int(header, 16)
+            if size > 65_536-len(body):
+                raise ValueError('chunk_body_limit')
+            if size == 0:
+                while True:
+                    trailer = line()
+                    if not trailer:
+                        return bytes(body)
+                    name, separator, value = trailer.partition(b':')
+                    if (not separator or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name)
+                            or any((byte < 32 and byte != 9) or byte == 127 for byte in value)):
+                        raise ValueError('chunk_trailer')
+            body.extend(exact(size))
+            if exact(2) != b'\r\n':
+                raise ValueError('chunk_separator')
+    finally:
+        sock.settimeout(previous_timeout)
+
+
 class ClosedHistoryPrefetch:
     """Fetch only old public candles before the next native decision window."""
 
@@ -664,16 +729,21 @@ class ClosedHistoryPrefetch:
                                     or len(retries[0]) > 10 or int(retries[0]) < 1):
                                 break
                             retry = retries[0]
-                        # http.client tolerates truncated chunk framing, so a
-                        # decoded body alone cannot prove a complete response.
-                        if (encodings or len(lengths) != 1 or not lengths[0].isascii()
-                                or not lengths[0].isdecimal() or len(lengths[0]) > 5
-                                or int(lengths[0]) > 65_536):
-                            break
-                        expected = int(lengths[0])
-                        body = exc.read(65_537)
-                        if type(body) is not bytes or len(body) != expected:
-                            break
+                        # The standard chunk decoder tolerates malformed
+                        # termination; validate its raw stream before clearing.
+                        if encodings:
+                            if lengths or encodings != ['chunked']:
+                                break
+                            body = _strict_chunk_error_body(exc.fp)
+                        else:
+                            if (len(lengths) != 1 or not lengths[0].isascii()
+                                    or not lengths[0].isdecimal() or len(lengths[0]) > 5
+                                    or int(lengths[0]) > 65_536):
+                                break
+                            expected = int(lengths[0])
+                            body = exc.read(65_537)
+                            if type(body) is not bytes or len(body) != expected:
+                                break
                         if retry is not None:
                             with self._lock:
                                 self._rate_blocked.add(boundary)
