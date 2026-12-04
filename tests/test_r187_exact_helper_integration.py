@@ -966,6 +966,8 @@ class ExactHelperIntegration(unittest.TestCase):
 
     @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
     def test_signed_net_replenishes_a_custodied_package_with_a_holding_and_never_rotates(self):
+        from functools import partial
+
         from executor.account_native_client import atomic, WorkerPermit
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.live_account_v1 import LiveAccountRoot
@@ -974,10 +976,10 @@ class ExactHelperIntegration(unittest.TestCase):
         with self.consumer.connect() as db:
             db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
         (self.consumer.directory/'single_bot.lock').touch(mode=0o600)
-        root = LiveAccountRoot(self.consumer,self.oldrec,worker_uid=os.geteuid())
+        now = datetime.now(timezone.utc)
+        root = LiveAccountRoot(self.consumer,self.oldrec,worker_uid=os.geteuid(),clock=lambda:now)
         controller = live_ctl.Controller(self.home)
         run = self.oldrec['run_id']
-        now = datetime.now(timezone.utc)
         stamp = lambda at:at.isoformat().replace('+00:00','Z')
         base = root.base
         base.joinpath('control').mkdir()
@@ -1001,6 +1003,7 @@ class ExactHelperIntegration(unittest.TestCase):
               patch.object(T,'_live_profiles',return_value=(self.release/'live-profile.json',None,None)),
               patch.object(T,'_market_possible'),
               patch.object(T,'command',side_effect=AssertionError('must keep the original writer')),
+              patch('executor.live_account_v1.LiveAccountRoot', partial(LiveAccountRoot, clock=lambda: now)),
               patch.object(LiveAccountRoot,'enabled',return_value=True)):
             self.consumer.prepare(self.digest,native_profile=self.release/'live-profile.json',execution_mode='LIVE')
             pending = dict(control,live_target_order={'valid_until':control['valid_until']})

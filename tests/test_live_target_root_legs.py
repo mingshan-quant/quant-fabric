@@ -8,6 +8,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from executor.account_gate_v1 import AccountGate, GateError, POLICY, digest, encoded, stamp
 from executor.account_native_root import NativeAccountRoot, native_target_trade_identity
@@ -151,11 +152,14 @@ class LiveTargetRootLegs(unittest.TestCase):
         fills = [dict(common, id=11, qty='0.001', commissionAsset='BNB', commission='0.01'),
                  dict(common, id=12, qty='0.003', commissionAsset='USDT', commission='0.04')]
         receipt = dict(order=order, fills=fills, complete=True)
+        self.assertEqual(root._pending_entry_attributions(), {'qf-add'})
         proof = root._retain_entry_attribution(native, self.trade, receipt)
         owned = {'quantity': [1, 500], 'commissions': {'BNB': [1, 200], 'USDT': [1, 50]}}
         self.assertEqual(proof['rules'], {first: owned, second: owned})
         self.assertEqual(proof['order_created_at'], stamp(NOW+timedelta(seconds=1)))
-        self.assertEqual(root._retain_entry_attribution(native, self.trade, receipt), proof)
+        self.assertEqual(root._pending_entry_attributions(), set())
+        with patch.object(root, '_target_entry_leg', side_effect=AssertionError('sealed order must not reopen')):
+            self.assertEqual(root._retain_entry_attribution(native, self.trade, receipt), proof)
         for edited in (dict(receipt, fills=[fills[0], dict(fills[1], id=11)]),
                        dict(receipt, fills=[fills[0], dict(fills[1], symbol='BTCUSDT')]),
                        dict(receipt, fills=[fills[0], dict(fills[1], commission='0.05')]),
