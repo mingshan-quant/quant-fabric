@@ -46,6 +46,44 @@ def signal(entry=None, *, exit_long=False, exit_short=False):
 
 
 class LiveNetTargets(unittest.TestCase):
+    def test_unavailable_rule_is_capped_to_proven_stock_without_reopening(self):
+        from types import SimpleNamespace
+        from executor.live_account_v1 import LiveAccountRoot
+
+        published = revision(1, [A, B])
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'), signal('long')]),
+                                    {A:{PAIR:'2'}, B:{PAIR:'1'}}, None, now=NOW)
+        later = NOW + timedelta(hours=1)
+        target = apply_rule_decision(published, receipt(published, later, [signal(exit_long=True), signal()]),
+                                     {}, prior, now=later)
+
+        def limited(holding, stock, *, working=None):
+            snapshot, venue = self.stock(holding, working=working)
+            root = SimpleNamespace(venue=venue, _rule_entry_records=lambda *args: {},
+                _expired_entry_packages=lambda *args: {}, _owned_rule_lots=lambda *args: stock)
+            effective, limits, unproved = LiveAccountRoot._timed_target_inputs(
+                root, None, target, snapshot, later, unavailable={PAIR:{B}})
+            row = reconcile_rule_targets(effective, snapshot, venue, target_trade_ids={1},
+                unknown_pairs=unproved, timed_limits=limits, unproved_timed_stock=unproved)[PAIR]
+            return row, limits, unproved
+
+        row, _, _ = limited('0', {})
+        self.assertEqual((row['state'], row['effective_target_quantity']), ('AT_TARGET', '0'))
+        stock = {'a':{'package':A,'quantity':[2,1]}, 'b':{'package':B,'quantity':[2,5]}}
+        row, limits, _ = limited('2.4', stock)
+        self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
+                         ('REDUCE', '0.4', '-2.0'))
+        self.assertEqual(limits, {PAIR:{B:'0.4'}})
+        row, _, _ = limited('2.4', stock, working='0.6')
+        self.assertEqual(row['state'], 'CANCEL_THEN_RECONCILE')
+        row, limits, unproved = limited('2.4', {'b':stock['b']})
+        self.assertEqual((row['state'], limits, unproved), ('UNKNOWN', {}, {PAIR}))
+        short = dict(target, contributions={A:{}, B:{PAIR:'-1'}}, targets={PAIR:'-1'})
+        snapshot, venue = self.stock('-1')
+        root = SimpleNamespace(venue=venue)
+        with self.assertRaisesRegex(ContractError, 'live_rule_unavailable_stock_unsupported'):
+            LiveAccountRoot._timed_target_inputs(root, None, short, snapshot, later, unavailable={PAIR:{B}})
+
     def test_opposite_entry_without_held_exit_does_not_block_other_pair_close(self):
         other_pair = 'BTC/USDT:USDT'
         published = revision(1, [A, B])

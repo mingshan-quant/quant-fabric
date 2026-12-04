@@ -1228,17 +1228,27 @@ class LiveAccountRoot(NativeAccountRoot):
                 expired.setdefault(symbol,set()).add(package)
         return expired
 
-    def _timed_target_inputs(self, connection, targets, snapshot, now):
+    def _timed_target_inputs(self, connection, targets, snapshot, now, *, unavailable=None):
         """Limit old desired contributions to their surviving original stock."""
         from fractions import Fraction
 
         intended = targets['contributions']
+        unavailable = unavailable or {}
+        for symbol, packages in unavailable.items():
+            if not packages or not set(packages) <= intended.keys():
+                raise ContractError('live_rule_unavailable_scope_changed')
+            if any(number(intended[package].get(symbol,'0')) <= 0 for package in packages):
+                raise ContractError('live_rule_unavailable_stock_unsupported')
         watched = {symbol for cells in intended.values() for symbol,value in cells.items() if number(value)>0}
         if not watched:
             return targets, {}, set()
         records = self._rule_entry_records(connection,snapshot,watched)
         trade_ids = {trade['pair']:trade['id'] for trade in snapshot['trades'] if trade['is_open']}
         expired = self._expired_entry_packages(targets,trade_ids,records,now)
+        for symbol, packages in unavailable.items():
+            if symbol not in watched:
+                raise ContractError('live_rule_unavailable_scope_changed')
+            expired.setdefault(symbol,set()).update(packages)
         limits, unproved = {}, set()
         for symbol, packages in expired.items():
             trade_id = trade_ids.get(symbol)
@@ -1255,6 +1265,11 @@ class LiveAccountRoot(NativeAccountRoot):
             for lot in stock.values():
                 member = lot['package']
                 owned[member] = owned.get(member,Fraction(0)) + Fraction(*lot['quantity'])
+            # Unlike an expired clock, unavailable input cannot authorize
+            # assigning unproved existing stock to the unavailable member.
+            if symbol in unavailable and sum(owned.values(), Fraction(0)) != Fraction(holding):
+                unproved.add(symbol)
+                continue
             for member in packages:
                 amount = owned.get(member,Fraction(0))
                 # Round retained stock up before deriving a reduction.
