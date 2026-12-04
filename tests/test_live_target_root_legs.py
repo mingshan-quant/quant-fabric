@@ -356,6 +356,21 @@ class LiveTargetRootLegs(unittest.TestCase):
             self.assertEqual(limits,{PAIR:{timed_rule:'0'}})
             rows = reconcile_rule_targets(effective,shorter,root.venue,timed_limits=limits,unproved_timed_stock=unproved,**kwargs)
             self.assertEqual(rows[PAIR]['state'],'AT_TARGET')
+            offset = dict(opposite,contributions={timed_rule:{PAIR:'0.002'},other_rule:{PAIR:'-0.004'}},targets={PAIR:'-0.002'})
+            effective,limits,unproved = root._timed_target_inputs(db,offset,shorter,self.now)
+            self.assertEqual(Decimal(effective['targets'][PAIR]),Decimal('-0.002'))
+            capped = dict(offset,contributions={timed_rule:{PAIR:'0.002'},other_rule:{PAIR:'-0.006'}},targets={PAIR:'-0.004'})
+            effective,limits,unproved = root._timed_target_inputs(db,capped,shorter,self.now)
+            projection = dict(pair=PAIR,trade_id=replacement,latest_trade_id=replacement,holding='-0.002',
+                              target_quantity='-0.002',entry_filled='0.002',exit_filled='0',carried={})
+            rows = reconcile_rule_targets(effective,shorter,root.venue,timed_limits=limits,unproved_timed_stock=unproved,
+                                          expiry_projections={PAIR:projection},**kwargs)
+            self.assertEqual((rows[PAIR]['state'],rows[PAIR]['effective_target_quantity']),('AT_TARGET','-0.002'))
+            root.venue['quantities'].pop(PAIR)
+            flat = dict(old_snapshot,trades=[earlier])
+            effective,limits,unproved = root._timed_target_inputs(db,opposite,flat,self.now)
+            rows = reconcile_rule_targets(effective,flat,root.venue,timed_limits=limits,unproved_timed_stock=unproved,**kwargs)
+            self.assertEqual(rows[PAIR]['state'],'AT_TARGET')
             root.venue['quantities'][PAIR] = '0.002'
             later = self.now+timedelta(hours=1)
             fresh = dict(raw,entry_boundaries=dict(raw['entry_boundaries'],**{timed_rule:{PAIR:stamp(later)}}))

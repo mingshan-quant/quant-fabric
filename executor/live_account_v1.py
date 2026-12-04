@@ -1269,7 +1269,12 @@ class LiveAccountRoot(NativeAccountRoot):
         for symbol, limited in limits.items():
             for member, maximum in limited.items():
                 contributions[member][symbol] = maximum
-            quantities[symbol] = str(sum((number(cells.get(symbol,'0')) for cells in contributions.values()),Decimal(0)))
+            reduced = sum((number(cells.get(symbol,'0')) for cells in contributions.values()),Decimal(0))
+            holding = number(self.venue['quantities'].get(symbol,'0'))
+            # Retiring a long intent can spare an existing short, but cannot
+            # authorize new short exposure beyond the original net target.
+            floor = min(number(quantities.get(symbol,'0')),holding,Decimal(0))
+            quantities[symbol] = str(max(reduced,floor))
         return dict(targets,contributions=contributions,targets=quantities), limits, unproved
 
     def _entry_inventory(self, connection, snapshot, offer, limits):
