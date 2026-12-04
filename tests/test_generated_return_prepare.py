@@ -44,6 +44,109 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertFalse((self.root/'packages').exists())
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_fee_expired_unsigned_replacement_keeps_one_original_and_resumes_after_restart(self):
+        from generated_return_package import _unsigned_replacement
+
+        checkpoint = '1'*64
+        registration = {'sha256':'2'*64}
+        producer, version = 'research-01', 'cost-probe'
+        package = producer+'-forward-'+checkpoint[:32]
+        directory = self.root/'freeze'/'forward'/('return-'+checkpoint)
+        marker = directory/'PREPARED.json'
+        deadline = '2026-12-04T05:20:14Z'
+        deploy = dict(checkpoint_id=checkpoint, prereg_ref=registration,
+                      freqtrade_version='2026.11', execution_commission_read={'mode':'ROOT_REGISTERED_PROBE_V1'},
+                      signing_fee_valid_until=deadline, prepared_at='2026-12-04T05:14:20Z',
+                      not_after='2026-12-05T05:20:14Z')
+        meta = dict(checkpoint_id=checkpoint, prereg_ref=registration, deployment_ref='deployment', validation_ref='validation')
+        body = dict(schema_version=1, publish_kwargs=dict(package_id=package, producer_id=producer,
+                    package_version=version, outbox_metadata=meta))
+        S.atomic(marker, dict(body, body_sha256=S.digest(body)))
+        before = marker.read_bytes()
+        receipt = directory/'UNSIGNED_REPLACEMENT.json'
+        inputs = dict(prereg_sha256=registration['sha256'], policy_status_ref='new-status')
+
+        def original(ref):
+            return S.canonical(deploy) if ref == 'deployment' else b'{}'
+
+        def read():
+            return _unsigned_replacement(self.root, directory, checkpoint, version, producer, inputs, original)
+
+        with patch.object(S, 'now', return_value='2026-12-04T05:20:13Z') as clock, \
+             patch('generated_return_package.verify_financial_evidence') as verify, \
+             patch('generated_return_package.status_original') as status:
+            self.assertEqual(read(), (None, False))
+            clock.return_value = deadline
+            self.assertEqual(read(), (None, True))
+            inputs['execution_fee_quote'] = dict(valid_until=deadline, source_ref='new-fee', sha256='3'*64)
+            self.assertEqual(read(), (None, False))
+            inputs['execution_fee_quote']['valid_until'] = '2026-12-04T05:28:05Z'
+            unknown = self.root/'freeze'/'forward_signing'/(package+'.json')
+            S.atomic(unknown, {'unsigned_manifest':{}, 'shadow_arm':None})
+            self.assertEqual(read(), (None, False))
+            self.assertFalse(receipt.exists())
+            unknown.unlink()
+            status.side_effect = ValueError('bad authenticated status')
+            with self.assertRaisesRegex(ValueError,'bad authenticated status'):
+                read()
+            self.assertFalse(receipt.exists())
+            status.side_effect = None
+            replacement, needs_quote = read()
+            self.assertFalse(needs_quote)
+            self.assertNotEqual(replacement['next_version'], version)
+            self.assertEqual(replacement['prepared_sha256'], S.digest(before))
+            self.assertEqual(S.load(receipt), replacement)
+            inputs.pop('execution_fee_quote')
+            clock.return_value = '2026-12-05T05:20:14Z'
+            self.assertEqual(read(), (replacement, False))
+            self.assertEqual(marker.read_bytes(), before)
+            self.assertEqual(verify.call_count, 2)
+            self.assertEqual(status.call_count, 2)
+            S.atomic(unknown, {'unsigned_manifest':{}, 'shadow_arm':None})
+            with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
+                read()
+
+    def test_replacement_takes_over_a_selection_written_before_the_signing_request(self):
+        from hashlib import sha256
+
+        prereg, origin = '1'*64, '2'*64
+        old, new = '3'*64, '4'*64
+        producer, version = 'research-01', 'replacement-version'
+
+        def prepared(checkpoint):
+            folder = self.root/'freeze'/'forward'/('return-'+checkpoint)
+            deploy = folder/'deployment.json'
+            marker = folder/'PREPARED.json'
+            S.atomic(deploy, {'checkpoint_id':checkpoint})
+            meta = dict(checkpoint_id=checkpoint, origin_trial_record_id=origin,
+                        prereg_ref=dict(sha256=prereg), deployment_ref=dict(path=str(deploy.relative_to(self.root)),
+                        sha256=sha256(deploy.read_bytes()).hexdigest()))
+            kw = dict(package_id=producer+'-forward-'+checkpoint[:32], producer_id=producer,
+                      package_version=version, outbox_metadata=meta)
+            body = dict(publish_kwargs=kw)
+            S.atomic(marker, dict(body, body_sha256=S.digest(body)))
+            return folder, marker, dict(publish_kwargs=kw)
+
+        folder, marker, older = prepared(old)
+        _, later, newer = prepared(new)
+        older_pin = H._fixed_return_paper_selection(self.root, older, prereg, signed=False)
+        old_package = older['publish_kwargs']['package_id']
+        replacement = dict(package_id=old_package, checkpoint_id=old, next_version=version,
+                           prepared_sha256=sha256(marker.read_bytes()).hexdigest())
+        newer['unsigned_replacement'] = replacement
+        S.atomic(folder/'UNSIGNED_REPLACEMENT.json', replacement)
+        unknown = self.root/'outbox'/(old_package+'.queued')
+        S.atomic(unknown, {'original':'unknown'})
+        with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
+            H._fixed_return_paper_selection(self.root, newer, prereg, signed=False)
+        unknown.unlink()
+        pin = H._fixed_return_paper_selection(self.root, newer, prereg, signed=False)
+        self.assertEqual(pin, sha256(later.read_bytes()).hexdigest())
+        path = self.root/'state'/'native_paper_selections'
+        self.assertEqual(S.load(path/(prereg+'.'+old+'.json'))['prepared_sha256'], older_pin)
+        self.assertEqual(S.load(path/(prereg+'.json'))['checkpoint_id'], new)
+        self.assertEqual(H._fixed_return_paper_selection(self.root, newer, prereg, signed=False), pin)
+
     def test_live_original_requires_ft11_frozen_launch_and_independent_policy(self):
         base=dict(self.inputs['eligibility_inputs'],risk_path='/registered-return/account',
                   risk_original_sha256='9'*64,registered_probe_plan_ref={},risk_scope_proof={},

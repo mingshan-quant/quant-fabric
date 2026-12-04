@@ -1051,8 +1051,21 @@ def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed, predece
         if os.path.lexists(path):
             prior = S.load(path)
             if prior != item:
-                if (signed or predecessor is None or prior['selection_id'] != prereg_sha
-                        or prior['origin_trial_record_id'] != origin or prior['checkpoint_id'] != predecessor['checkpoint_id']
+                if signed or prior['selection_id'] != prereg_sha or prior['origin_trial_record_id'] != origin:
+                    raise ValueError('return_prepare_root_selection_changed')
+                replacement = prepared.get('unsigned_replacement')
+                if replacement is not None and prior['checkpoint_id'] == replacement['checkpoint_id']:
+                    from generated_return_package import _require_absent_delivery
+
+                    old = 'freeze/forward/return-'+prior['checkpoint_id']+'/'
+                    if (prior['package_id'] != replacement['package_id']
+                            or prior['prepared_sha256'] != replacement['prepared_sha256']
+                            or kw['package_version'] != replacement['next_version']
+                            or S.load(_safe(root,old+'UNSIGNED_REPLACEMENT.json')) != replacement
+                            or S.file_hash(_safe(root,old+'PREPARED.json')) != prior['prepared_sha256']):
+                        raise ValueError('return_prepare_root_selection_changed')
+                    _require_absent_delivery(root, prior['package_id'])
+                elif (predecessor is None or prior['checkpoint_id'] != predecessor['checkpoint_id']
                         or prior['prepared_sha256'] != predecessor['prepared_sha256']
                         or S.load(_safe(root,ref['path'])).get('registered_predecessor') != predecessor):
                     raise ValueError('return_prepare_root_selection_changed')
