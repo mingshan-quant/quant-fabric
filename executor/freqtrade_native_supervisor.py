@@ -1583,7 +1583,7 @@ class NativeSupervisor:
                 current=_configuration()
                 if (current.get('commission_source')==commission_source
                         and current['selected_package_sha256']==record['package_sha256']):
-                    return current.get('paper_incumbent_commission')
+                    return _paper_incumbent_configuration(current)
 
             try:
                 from executor.live_account_v1 import paper_incumbent_commission_provider
@@ -1849,15 +1849,31 @@ def _configuration():
           "native_protected_main_config_required")
     cfg = json.loads(_read(CONFIG))
     required = {"selected_package_sha256", "limits", "preflight"}
-    _need(required<=set(cfg)<=required|{'recovery_policy','commission_source','paper_incumbent_commission'}, "native_config_fields")
-    _need(EXECUTION_ENVIRONMENT=='LIVE' or 'paper_incumbent_commission' not in cfg,
-          'native_paper_incumbent_commission_live_required')
+    _need(required<=set(cfg)<=required|{'recovery_policy','commission_source'}, "native_config_fields")
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
     if EXECUTION_ENVIRONMENT=='TEST' and ('recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json'))):
         from executor.native_recovery_v1 import configuration_policy
         configuration_policy(cfg)
     return cfg
+
+
+def _paper_incumbent_configuration(config):
+    """Read optional fee policy outside the committed selection byte stream."""
+    if EXECUTION_ENVIRONMENT!='LIVE' or config.get('commission_source') is None:
+        return None
+    path=CONFIG.with_name('native_paper_incumbent_commission.json')
+    try:
+        packet=json.loads(_read(path))
+    except FileNotFoundError:
+        return None
+    _need(type(packet)is dict and set(packet)=={'package_sha256','primary_policy_sha256','descriptor'},
+          'native_paper_incumbent_commission_config_fields')
+    _need(path.stat().st_mode & 0o077 == 0, 'native_protected_paper_incumbent_commission_required')
+    if (packet['package_sha256']==config['selected_package_sha256']
+            and packet['primary_policy_sha256']==sha256(_json(config['commission_source']))):
+        return packet['descriptor']
+    return None
 
 
 def _configured_supervisor(consumer, cfg):
@@ -2085,8 +2101,13 @@ def main():
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
+    paper_incumbent_commission=None
+    try:
+        paper_incumbent_commission=_paper_incumbent_configuration(cfg)
+    except (OSError,ValueError) as error:
+        logging.getLogger(__name__).error('paper_incumbent_commission_config_unavailable error_type=%s',type(error).__name__)
     supervisor.serve(record, stop, local_preflight=cfg["preflight"],commission_source=cfg.get('commission_source'),
-                     paper_incumbent_commission=cfg.get('paper_incumbent_commission'))
+                     paper_incumbent_commission=paper_incumbent_commission)
 
 
 def supervise_fixed():
