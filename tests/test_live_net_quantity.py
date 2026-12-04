@@ -137,6 +137,26 @@ class LiveNetQuantity(unittest.TestCase):
         small = change('OPEN','0','0.004')
         self.assertEqual(replay_live_limit_lot(self.plan(small,ordertype='limit'),small,quote,'1'),'BELOW_MINIMUM')
 
+    def test_root_derives_the_open_minimum_from_the_same_executable_price(self):
+        exchange = self.CachedExchange(.001, '.001', '.001', None)
+        quote = dict(pair=PAIR, side='buy', order_type='limit', rate='800', market=dict(
+            amount_step='.001', price_tick='.1', minimum_quantity='.001', minimum_notional='5',
+            maximum_quantity='99', maximum_notional=None))
+        for cost, quantity in ((5, .001), (0, .011)):
+            with self.subTest(cost=cost, quantity=quantity):
+                exchange._markets[PAIR]['limits'] = {'cost': {'min': cost}, 'amount': {'min': quantity}}
+                witness = live_validation_envelope(exchange, PAIR, '1000', '-.2', quote_basis=True)
+                actual = live_validation_envelope(exchange, PAIR, '800', '-.2')
+                amount = replay_live_validation_envelope(witness, quote=quote)
+                self.assertEqual(Decimal(amount), Decimal(actual['amount']))
+                lot = self.plan(change('OPEN','0',amount), exchange=exchange, ordertype='limit',
+                                rate='800', stoploss='-.2')
+                self.assertEqual((lot['state'], Decimal(lot['amount'])), ('READY', Decimal(amount)))
+        with self.assertRaisesRegex(ValueError, 'quote_market_changed'):
+            replay_live_validation_envelope(witness, quote=dict(quote, rate='800.01'))
+        with self.assertRaisesRegex(ValueError, 'sdk_minimum'):
+            replay_live_validation_envelope(dict(witness, sdk_minimum=dict(witness['sdk_minimum'], reserve='.1')), quote=quote)
+
     def test_exact_reduce_only_full_close_ignores_entry_notional_floor(self):
         for position, side in (('.003', 'sell'), ('-.003', 'buy')):
             with self.subTest(position=position):

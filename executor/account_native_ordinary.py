@@ -506,7 +506,7 @@ class LiveRuleEvaluator:
         return state
 
     def _native_validation(self, bot, decision, revision, market):
-        from executor.position_policy import live_validation_envelope, live_validation_pairs
+        from executor.position_policy import NET_VALIDATION_ENVELOPE, live_validation_envelope, live_validation_pairs
 
         account = self.account
         scope = {key: decision[key] for key in ('run_id', 'writer_package_sha256', 'revision_sha256',
@@ -514,6 +514,7 @@ class LiveRuleEvaluator:
         scope.update(schema_version=1, process_start_ticks=self.process_ticks(),
                      writer_source_commit=account.cfg['source_commit'])
         pairs = live_validation_pairs(revision, decision)
+        quote_basis = revision['validation_weights'].get('method') == NET_VALIDATION_ENVELOPE
         path = Path(account.guard.state) / 'live_rule_validation.json'
         try:
             original = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
@@ -530,7 +531,8 @@ class LiveRuleEvaluator:
         for pair in pairs:
             try:
                 reference = market.frames[pair]['close'].iloc[-1]
-                rows[pair] = live_validation_envelope(bot.exchange, pair, reference, bot.strategy.stoploss)
+                rows[pair] = live_validation_envelope(bot.exchange, pair, reference, bot.strategy.stoploss,
+                                                      quote_basis=quote_basis)
             except (AttributeError, ValueError, KeyError, TypeError, ArithmeticError):
                 rows[pair] = {'state': 'NATIVE_VALIDATION_UNAVAILABLE'}
         body = dict(scope, pairs=rows)
