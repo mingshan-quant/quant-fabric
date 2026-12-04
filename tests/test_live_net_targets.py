@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import unittest
 
 from executor.account_gate_v1 import digest, stamp
-from executor.live_net_targets import apply_rule_decision, project_rule_expiry, reconcile_rule_targets, validation_weights
+from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, apply_rule_decision, project_rule_expiry,
+                                       reconcile_rule_targets, validation_weights)
 from producer.contract_v1 import ContractError
 
 
@@ -462,7 +464,6 @@ class LiveNetTargets(unittest.TestCase):
         decision = receipt(rules, NOW, [signal('long')]*4)
         envelope = {PAIR: '0.010'}
         first = apply_rule_decision(rules, decision, None, None, now=NOW, validation_envelopes=envelope)
-        from decimal import Decimal
         self.assertEqual(Decimal(first['targets'][PAIR]), Decimal('0.010'))
         self.assertEqual(first['sizes'][other], {PAIR: None})
         self.assertEqual(first['contributions'][other], {})
@@ -474,6 +475,34 @@ class LiveNetTargets(unittest.TestCase):
         only_a = receipt(rules, NOW, [signal('long'), signal(), signal(), signal()])
         partial = apply_rule_decision(rules, only_a, None, None, now=NOW, validation_envelopes=envelope)
         self.assertEqual(partial['contributions'][A], first['contributions'][A])
+
+    def test_netted_envelope_is_frozen_and_keeps_existing_rule_exits(self):
+        third = 'f' * 64
+        published = revision(1, [A, B, third])
+        for member in published['rules']:
+            member['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        published['validation_weights'] = dict(method=NET_VALIDATION_ENVELOPE,
+                                               shares=validation_weights(published['rules']))
+        basis = dict(validation_envelopes={PAIR: '0.010'}, validation_basis_sha256='1' * 64)
+        voted = receipt(published, NOW, [signal('short'), signal('short'), signal('long')])
+        first = apply_rule_decision(published, voted, None, None, now=NOW, idle_validation_pairs=[PAIR], **basis)
+        self.assertEqual(first['contributions'], {A: {PAIR: '-0.005'}, B: {PAIR: '-0.005'}, third: {}})
+        self.assertEqual(Decimal(first['targets'][PAIR]), Decimal('-0.010'))
+        self.assertIs(apply_rule_decision(published, voted, None, first, now=NOW,
+                                          idle_validation_pairs=[PAIR], **basis), first)
+        with self.assertRaisesRegex(ContractError, 'same_decision_changed'):
+            apply_rule_decision(published, voted, None, first, now=NOW, idle_validation_pairs=[], **basis)
+        offset = receipt(published, NOW, [signal('short'), signal(), signal('long')])
+        quiet = apply_rule_decision(published, offset, None, None, now=NOW, idle_validation_pairs=[PAIR], **basis)
+        self.assertEqual(quiet['targets'], {})
+        pending = apply_rule_decision(published, voted, None, None, now=NOW, idle_validation_pairs=[], **basis)
+        self.assertEqual(pending['targets'], {})
+        later = NOW + timedelta(hours=1)
+        exits = receipt(published, later, [signal(exit_short=True), signal(), signal('long')])
+        managed = apply_rule_decision(published, exits, None, first, now=later, idle_validation_pairs=[], **basis)
+        self.assertEqual(managed['contributions'], {A: {}, B: {PAIR: '-0.005'}, third: {}})
+        with self.assertRaisesRegex(ContractError, 'validation_idle_basis'):
+            apply_rule_decision(published, exits, None, first, now=later, idle_validation_pairs=[PAIR], **basis)
 
     def test_partially_filled_original_order_prevents_duplicate_or_counter_order(self):
         def inspect(position, target, *, size=None, filled='0', side='buy', managed=True, unknown=False):

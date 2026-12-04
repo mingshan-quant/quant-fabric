@@ -314,7 +314,8 @@ class Controller:
             path=self.root/'14_ledgers/research_live_consumer_v1'/value['package_sha256']/'control/owner_live_switch.json'
             atomic(path,{k:value[k]for k in('schema_version','enabled','source_commit','run_id','package_sha256')},mode=0o444)
 
-    def publish_rules(self, expected_run, expected_previous, packages, *, activate_net=False):
+    def publish_rules(self, expected_run, expected_previous, packages, *, activate_net=False,
+                      validation_method=None):
         """Publish signed inputs to the verified existing writer through its own Root book."""
         from executor.account_native_client import check_entry_control
         from executor.live_account_v1 import LiveAccountRoot
@@ -364,7 +365,7 @@ class Controller:
                 loaded = read_fixed(base / 'state/loaded_runtime.json', supervisor.limits.uid, 50000)
                 supervisor.check_loaded_process(writer, loaded)
                 need(loaded.get('live_rule_input_reader_v1') is True, 'rule_live_worker_reader_unavailable')
-                if activate_net:
+                if activate_net or validation_method is not None:
                     need(loaded.get('live_rule_native_validation_v1') is True
                          and loaded.get('live_target_native_permit_v1') is True,
                          'rule_live_worker_net_consumer_unavailable')
@@ -381,9 +382,13 @@ class Controller:
                          'rule_signed_retirement_or_reconciliation')
                     return gate
 
-                fresh_gate()
+                gate = fresh_gate()
+                if validation_method is not None and not activate_net:
+                    need(gate.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1',
+                         'rule_live_net_activation_required')
                 adapter = LiveAccountRoot(consumer, writer, worker_uid=supervisor.limits.uid, clock=self.clock)
-                revision = adapter.stage_rule_revision(packages, expected_previous=expected_previous)
+                revision = adapter.stage_rule_revision(packages, expected_previous=expected_previous,
+                                                       validation_method=validation_method)
                 supervisor.check_loaded_process(writer, loaded)
                 adapter.publish_rule_inputs(fresh_gate(), revision)
                 if activate_net:
@@ -555,11 +560,19 @@ def main():
         elif probe_receipt:
             result = c.cost_probe(args[1], args[3], digest=args[2])
         elif rule_publication:
+            from executor.live_net_targets import NET_VALIDATION_ENVELOPE
+
             activate_net = args[3:4] == ['--activate-net']
             selected = args[4:] if activate_net else args[3:]
+            netted_minimum = selected[:1] == ['--netted-minimum']
+            if netted_minimum:
+                selected = selected[1:]
+                need(selected and selected != ['--empty'], 'rule_netted_minimum_packages_required')
             need(not activate_net or selected and selected != ['--empty'],'rule_net_initial_packages_required')
             packages = [] if selected == ['--empty'] else selected
-            result = c.publish_rules(args[1], None if args[2] == '-' else args[2], packages, activate_net=activate_net)
+            result = c.publish_rules(args[1], None if args[2] == '-' else args[2], packages,
+                                     activate_net=activate_net,
+                                     validation_method=NET_VALIDATION_ENVELOPE if netted_minimum else None)
         else:
             result = getattr(c, args[0])()
     except Exception as error:

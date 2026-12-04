@@ -10,6 +10,9 @@ from producer.contract_v1 import ContractError, utc
 
 ZERO = Decimal(0)
 RULE_CLOSE_REASONS = {'exit_signal', 'qf_signed_retirement'}
+EQUAL_VALIDATION_ENVELOPE = 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1'
+NET_VALIDATION_ENVELOPE = 'NET_PER_IDLE_PAIR_VALIDATION_ENVELOPE_V2'
+VALIDATION_ENVELOPE_METHODS = (EQUAL_VALIDATION_ENVELOPE, NET_VALIDATION_ENVELOPE)
 
 
 def _require(condition, code):
@@ -40,15 +43,25 @@ def validation_weights(members):
             for symbol, packages in sorted(by_pair.items())}
 
 
-def _validation_sizes(revision, decision, envelopes):
+def _idle_validation_symbols(previous, symbols):
+    prior = previous or {}
+    committed = set(prior.get('expiry_inputs', {}))
+    for positions in prior.get('contributions', {}).values():
+        committed.update(positions)
+    return set(symbols) - committed
+
+
+def _validation_sizes(revision, decision, envelopes, idle_symbols):
     weights = validation_weights(revision['rules'])
-    _require(revision['validation_weights'] ==
-             {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1', 'shares': weights},
+    method = revision['validation_weights']['method']
+    _require(method in VALIDATION_ENVELOPE_METHODS and revision['validation_weights'] ==
+             {'method': method, 'shares': weights},
              'live_net_validation_weights_changed')
-    entries = {(rule['package_sha256'], symbol) for rule in decision['rules']
+    entries = {(rule['package_sha256'], symbol): signal['entry'] for rule in decision['rules']
                for symbol, signal in rule['signals'].items() if signal['entry'] is not None}
     selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
+    netted = method == NET_VALIDATION_ENVELOPE
     quantities = {}
     for symbol in sorted(selected):
         if envelopes[symbol] is None:
@@ -57,13 +70,21 @@ def _validation_sizes(revision, decision, envelopes):
         _, digits, exponent = quantity.as_tuple()
         _require(quantity > 0 and -18 <= exponent <= 12 and len(digits) <= 18,
                  'live_net_validation_envelope_quantity')
+        packages = weights[symbol]
+        if netted:
+            if symbol not in idle_symbols:
+                continue
+            longs = [package for package in packages if entries.get((package, symbol)) == 'long']
+            shorts = [package for package in packages if entries.get((package, symbol)) == 'short']
+            if len(longs) == len(shorts):
+                continue
+            packages = longs if len(longs) > len(shorts) else shorts
         # Split exact integer subunits. The tiny remainders keep the cohort's
         # total exact even when a rational share is a repeating decimal.
         decimals = min(12, 27-len(digits))
         units = int(''.join(str(digit) for digit in digits)) * 10**decimals
-        whole, remainder = divmod(units, len(weights[symbol]))
-        # Keep all members in the same frozen denominator, even on no signal.
-        for index, package in enumerate(weights[symbol]):
+        whole, remainder = divmod(units, len(packages))
+        for index, package in enumerate(packages):
             digits_at_share = Decimal(whole + (index < remainder)).as_tuple().digits
             share = Decimal((0, digits_at_share, exponent-decimals)).normalize()
             quantities[package, symbol] = _quantity(share)
@@ -74,7 +95,7 @@ def _validation_sizes(revision, decision, envelopes):
 
 
 def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None,
-                        validation_basis_sha256=None):
+                        validation_basis_sha256=None, idle_validation_pairs=None):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -101,10 +122,20 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     prior_entries = previous.get('entry_boundaries', {}) if previous else {}
     _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
     members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
+    weights = revision.get('validation_weights', {})
+    if weights.get('method') == NET_VALIDATION_ENVELOPE:
+        same = previous is not None and previous['decision_sha256'] == decision_pin
+        idle = set(idle_validation_pairs or ())
+        _require(type(idle_validation_pairs) is list and idle_validation_pairs == sorted(idle)
+                 and idle <= set(validation_envelopes or {}) and sha(validation_basis_sha256)
+                 and (same or _idle_validation_symbols(previous, idle) == idle),
+                 'live_net_validation_idle_basis')
+    else:
+        _require(idle_validation_pairs is None, 'live_net_validation_idle_basis')
     if 'validation_weights' in revision:
         if validation_envelopes is None:
             validation_envelopes = {}
-        derived = _validation_sizes(revision, decision, validation_envelopes)
+        derived = _validation_sizes(revision, decision, validation_envelopes, idle_validation_pairs)
         _require(sizes is None or sizes == derived, 'live_net_validation_sizes_changed')
         sizes = derived
     _require(len(packages) == len(set(packages))
@@ -116,6 +147,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
              'decision_sha256': decision_pin, 'sizes_sha256': digest(sizes)}
     if 'validation_weights' in revision:
         scope['validation_envelopes'] = validation_envelopes
+    if idle_validation_pairs is not None:
+        scope['idle_validation_pairs'] = idle_validation_pairs
     if validation_basis_sha256 is not None:
         _require(sha(validation_basis_sha256) and 'validation_weights' in revision, 'live_net_validation_basis')
         scope['validation_basis_sha256'] = validation_basis_sha256

@@ -420,6 +420,14 @@ class ExactHelperIntegration(unittest.TestCase):
                                              (self.old, package))), {self.old: 'RUNNING', package: 'PREPARED'})
 
     def test_net_plan_is_reused_after_root_restart_without_rotating_or_claiming_existing_trade(self):
+        self._check_restarted_net_plan()
+
+    def test_netted_minimum_keeps_the_original_trade_and_reuses_the_first_order_identity(self):
+        from executor.live_net_targets import NET_VALIDATION_ENVELOPE
+
+        self._check_restarted_net_plan(validation_method=NET_VALIDATION_ENVELOPE)
+
+    def _check_restarted_net_plan(self, *, validation_method=None):
         from base64 import b64encode
         from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
         from executor.account_native_ordinary import OrdinaryAccount
@@ -461,7 +469,8 @@ class ExactHelperIntegration(unittest.TestCase):
                        snapshot_sha256=snapshot['snapshot_sha256'],
                        live_venue=dict(source_sha256=account_pin, observed_at=observed_at,
                                        reconciliation=dict(reconciled=True)))
-        revision = root.stage_rule_revision([self.digest], expected_previous=None)
+        revision = root.stage_rule_revision([self.digest], expected_previous=None,
+                                            validation_method=validation_method)
         projection = root.publish_rule_inputs(control, revision)
         guard.control.write_bytes(canonical(projection))
         loaded = dict(run_id=run, process_start_ticks=20, live_rule_native_validation_v1=True)
@@ -490,7 +499,10 @@ class ExactHelperIntegration(unittest.TestCase):
         heartbeat = dict(loaded, at=observed_at, live_rule_inputs=dict(
             revision_sha256=revision['revision_sha256'], decision=receipt))
         (state / 'guardian_heartbeat.json').write_bytes(canonical(heartbeat))
-        sizes = {self.digest: {original: '0.006', other: '0.003'}}
+        envelopes = {original: '0.006', other: '0.003'}
+        sizes = {self.digest: dict(envelopes)}
+        if validation_method:
+            sizes[self.digest][original] = None
         with (state / 'worker.lock').open('a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
@@ -500,7 +512,6 @@ class ExactHelperIntegration(unittest.TestCase):
             root.venue, root.venue_source_sha256 = venue, account_pin
             root.reconciled = True
             self.assertIn(self.digest,revision['validation_weights']['shares'][other])
-            envelopes = sizes[self.digest] if 'validation_weights' in revision else None
             plan = root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set())
             self.assertEqual(plan['validation_basis_sha256'], evidence['validation_sha256'])
             with self.consumer.connect() as db:
@@ -508,7 +519,13 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.assertRaisesRegex(ContractError,'worker_validation_changed'):
                 root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
                                               validation_envelopes=dict(envelopes, **{other:'1.000'}))
-            self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
+            if validation_method:
+                self.assertNotIn(original, plan['pairs'])
+                with self.consumer.connect() as db:
+                    stored = json.loads(db.execute('SELECT body FROM live_rule_net_targets').fetchone()[0])
+                self.assertEqual(stored['idle_validation_pairs'], [other])
+            else:
+                self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
             lot = dict(state='READY', pair=other, side='buy', reduce_only=False, order_type='limit',
                        limit_price='2000', amount='0.003', notional='6', requested_amount='0.003',

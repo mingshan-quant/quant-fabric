@@ -274,7 +274,7 @@ class LiveAccountRoot(NativeAccountRoot):
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
             c.execute('CREATE TABLE IF NOT EXISTS live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT NOT NULL,PRIMARY KEY(run_id,trade_id))')
 
-    def stage_rule_revision(self, package_digests, *, expected_previous):
+    def stage_rule_revision(self, package_digests, *, expected_previous, validation_method=None):
         """Pin verified rule inputs in the original account book before publishing them.
 
         Rule data can advance without replacing the running writer or any of its
@@ -287,10 +287,10 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_package_set')
         writer = self.consumer._authoritative(self.record)
         with self.gate.tx() as connection:
-            return self._stage_rule_revision(connection,writer,package_digests,expected_previous)
+            return self._stage_rule_revision(connection, writer, package_digests, expected_previous, validation_method)
 
-    def _stage_rule_revision(self, connection, writer, package_digests, expected_previous):
-        from executor.live_net_targets import validation_weights
+    def _stage_rule_revision(self, connection, writer, package_digests, expected_previous, validation_method=None):
+        from executor.live_net_targets import EQUAL_VALIDATION_ENVELOPE, VALIDATION_ENVELOPE_METHODS, validation_weights
 
         row = connection.execute('SELECT status,record FROM runs WHERE digest=?',
                                  (writer['package_sha256'],)).fetchone()
@@ -306,6 +306,10 @@ class LiveAccountRoot(NativeAccountRoot):
         if prior and (type(previous) is not dict or prior[0] != previous.get('revision')
                       or prior[2] != encoded(previous) or prior[1] != digest(previous)):
             raise ContractError('live_rule_revision_binding_changed')
+        if validation_method is None:
+            validation_method = (previous or {}).get('validation_weights', {}).get('method', EQUAL_VALIDATION_ENVELOPE)
+        if validation_method not in VALIDATION_ENVELOPE_METHODS:
+            raise ContractError('live_net_validation_weights_changed')
         now = self.clock()
         carried = self._expired_rule_members(connection,writer,now)
         members = [self._rule_member(connection,item,writer,now)
@@ -319,7 +323,7 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_rule_member_expired')
         payload = {'schema_version': 1, 'writer_run_id': writer['run_id'],
                    'writer_package_sha256': writer['package_sha256'], 'rules': sources,
-                   'validation_weights': {'method': 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1',
+                   'validation_weights': {'method': validation_method,
                                           'shares': validation_weights(sources)}}
         if prior:
             if all(previous.get(key) == value for key, value in payload.items()):
@@ -742,7 +746,8 @@ class LiveAccountRoot(NativeAccountRoot):
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
         from executor.freqtrade_consumer import _json
-        from executor.live_net_targets import apply_rule_decision, reconcile_rule_targets
+        from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, _idle_validation_symbols,
+                                              apply_rule_decision, reconcile_rule_targets)
 
         now = self.clock()
         check_entry_control(self.record, control, now=now)
@@ -879,9 +884,22 @@ class LiveAccountRoot(NativeAccountRoot):
                 if not same or 'sizes' not in previous:
                     raise ContractError('live_net_new_entry_sizes_required')
                 sizes = previous['sizes']
+            idle_validation_pairs = None
+            if revision.get('validation_weights', {}).get('method') == NET_VALIDATION_ENVELOPE:
+                if same:
+                    idle_validation_pairs = previous.get('idle_validation_pairs')
+                else:
+                    occupied = (unknown | {symbol for symbol, _ in open_trades}
+                                | {symbol for symbol, holding in self.venue['quantities'].items() if number(holding)}
+                                | {pair(order['symbol']) for order in self.venue['open_orders']})
+                    if existing_offer:
+                        occupied.add(existing_offer['pair'])
+                    idle_validation_pairs = sorted(_idle_validation_symbols(previous, validation_envelopes or {})
+                                                   - occupied)
             targets = apply_rule_decision(revision, decision, sizes, previous, now=now,
                                           exit_only_packages=exit_only, validation_envelopes=validation_envelopes,
-                                          validation_basis_sha256=validation_pin)
+                                          validation_basis_sha256=validation_pin,
+                                          idle_validation_pairs=idle_validation_pairs)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
