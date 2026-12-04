@@ -469,7 +469,8 @@ def _fresh_net_after_protection(targets, symbol, protected_at):
     return total
 
 
-def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, expiry_projections=None):
+def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs,
+                           expiry_projections=None, timed_limits=None, unproved_timed_stock=()):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -515,10 +516,13 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
             _, exits = _trade_fills(snapshot, symbol, trade_id)
             target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
+            if timed_limits and symbol in timed_limits:
+                floor = min(target,ZERO)
+                target = max(floor,min(target,number(wanted.get(symbol,'0'))))
         protection_limited = False
         if symbol in protections:
             refreshed = _fresh_net_after_protection(targets, symbol, protections[symbol])
-            if projection is not None:
+            if projection is not None or (timed_limits and symbol in timed_limits):
                 # Expired-rule stock cannot reappear when fresh authority is smaller.
                 if target * refreshed <= ZERO:
                     refreshed = ZERO
@@ -556,6 +560,8 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
             if projection is None and state in ('OPEN', 'ADD') and expired * change > 0:
                 state = 'WAIT_RULE_ENTRY_AUTHORITY'
+            if state in ('OPEN','ADD') and symbol in unproved_timed_stock:
+                state = 'WAIT_ORIGINAL_TIMED_STOCK'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result
@@ -568,7 +574,7 @@ def target_client_id(plan, symbol):
                            symbol, delta['state'], _quantity(position), _quantity(target)])[:28]
 
 
-def entry_attribution_basis(offer, targets, previous):
+def entry_attribution_basis(offer, targets, previous, *, inventory=None):
     """Freeze which rules contributed to this reconciled entry order."""
     if offer['action'] not in ('OPEN', 'ADD'):
         return None
@@ -580,6 +586,15 @@ def entry_attribution_basis(offer, targets, previous):
                 for member, positions in target.get('contributions', {}).items() if symbol in positions}
 
     before, after = signed_contributions(previous), signed_contributions(targets)
+    if inventory is not None:
+        if direction != 1 or inventory['offer_sha256'] != digest(offer):
+            return None
+        before = {member: Fraction(*quantity) for member,quantity in inventory['shares'].items()}
+        for member, limit in inventory['timed_limits'].items():
+            quantity = Fraction(number(limit))
+            if not 0 <= quantity <= after.get(member,-1):
+                return None
+            after[member] = quantity
     position = direction * Fraction(number(offer['position_quantity']))
     target = direction * Fraction(number(offer['target_quantity']))
     amount = Fraction(number(offer['amount']))
@@ -601,8 +616,11 @@ def entry_attribution_basis(offer, targets, previous):
     for member, weight in weights.items():
         share = weight / total
         shares[member] = [share.numerator, share.denominator]
-    return {'order_sha256': digest(offer), 'prior_targets_sha256': previous.get('targets_sha256'),
-            'targets_sha256': targets['targets_sha256'], 'shares': shares}
+    basis = {'order_sha256': digest(offer), 'prior_targets_sha256': previous.get('targets_sha256'),
+             'targets_sha256': targets['targets_sha256'], 'shares': shares}
+    if inventory is not None:
+        basis['inventory_sha256'] = digest(inventory)
+    return basis
 
 
 def attributed_entry_fill(basis, offer, receipt, native):
@@ -643,9 +661,7 @@ def attributed_entry_fill(basis, offer, receipt, native):
         fees[asset] = fees.get(asset, 0) + fee
     if matched != quantity:
         return None
-    created = datetime.fromisoformat(native['order_date'])
-    # Freqtrade's SQLite Order stores UTC, including timezone-less dates.
-    created = created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+    created = _native_order_created(native)
     if created < utc(offer['signal_at']):
         return None
 
@@ -658,6 +674,25 @@ def attributed_entry_fill(basis, offer, receipt, native):
             'rules': {member: {'quantity': exact(quantity * share),
                                'commissions': {asset: exact(fee * share) for asset, fee in fees.items()}}
                       for member, share in shares.items()}}
+
+
+def _native_order_created(native):
+    created = datetime.fromisoformat(native['order_date'])
+    # Freqtrade stores UTC, including timezone-less SQLite dates.
+    return created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+
+
+def entry_fill_custody(proof, offer, native):
+    """Retain the original fill identity across SDK updates of mutable order metadata."""
+    try:
+        owned = [Fraction(*item['quantity']) for item in proof['rules'].values()]
+        return (str(native['order_id']) == proof['order_id'] and native['ft_trade_id'] == proof['trade_id']
+                and native['ft_pair'] == offer['pair'] and native['ft_order_side'] == offer['side']
+                and native['ft_is_open'] in (False,0) and stamp(_native_order_created(native)) == proof['order_created_at']
+                and number(str(native['amount'])) == number(offer['amount'])
+                and all(q > 0 for q in owned) and 0 < sum(owned) == Fraction(number(str(native['filled']))))
+    except (ValueError, KeyError, TypeError, ArithmeticError):
+        return False
 
 
 def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until, now):
@@ -705,7 +740,7 @@ def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until,
     deadline = min(utc(plan['valid_until']), utc(quote_until))
     _require(price > ZERO and multiple >= 1 and number(lot['notional']) == quantity * price
              and utc(plan['boundary']) <= now < deadline, 'live_net_offer_price_or_expiry')
-    return {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
+    offer = {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
             'revision_sha256': plan['revision_sha256'], 'decision_sha256': plan['decision_sha256'],
             'targets_sha256': plan['targets_sha256'], 'client_order_id': target_client_id(plan, symbol),
             'trade_id': delta['trade_id'], 'target_trade': trade, 'pair': symbol,
@@ -714,3 +749,7 @@ def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until,
             'rate': _quantity(price), 'leverage': _quantity(multiple), 'position_quantity': _quantity(position),
             'target_quantity': _quantity(target), 'in_flight_quantity': '0',
             'signal_at': plan['boundary'], 'valid_until': stamp(deadline)}
+    if 'timed_exit' in plan:
+        _require(reduce_only, 'live_timed_reduce_only')
+        offer['timed_exit'] = plan['timed_exit']
+    return offer

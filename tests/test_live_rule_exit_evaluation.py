@@ -298,6 +298,47 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(self.evaluate()['native_target_pricing'],{'state':'NATIVE_TARGET_PRICING_UNAVAILABLE'})
         self.assertEqual(json.loads((self.state/'live_rule_priced_target.json').read_bytes()),priced)
 
+    def test_worker_prices_due_reduction_outside_the_candle_window(self):
+        from test_live_net_quantity import LiveNetQuantity
+
+        LiveNetQuantity.setUpClass()
+        self.bot.exchange = LiveNetQuantity.CachedExchange(.001,'.001','.001',None)
+        self.bot.strategy.stoploss = -.1
+        self.worker.cfg['source_commit'] = '7'*40
+        self.evaluator.process_ticks = lambda: 55
+        self.now = BOUNDARY + timedelta(minutes=23,seconds=5)
+        self.publish(None)
+        revision = h(self.revision)
+        control = dict(json.loads(self.guard.control.read_bytes()), live_rule_execution='SIGNED_NET_TARGET_V1',
+                       reconciliation='PASS', new_entries_allowed=False)
+        atomic(self.guard.control,control,mode=0o444)
+        boundary = stamp(self.now.replace(second=0))
+        timed = dict(pair=PAIR, trade_id=18, holding='0.01', target_quantity='0.008', quantity='0.002',
+                     boundary=boundary, due_at=stamp(self.now-timedelta(seconds=2)))
+        pin = h(timed)
+        request = dict(run_id=self.binding['run_id'],writer_package_sha256=self.binding['package_sha256'],
+                       revision_sha256=revision,decision_sha256=pin,targets_sha256=pin,
+                       validation_basis_sha256=pin,boundary=boundary,valid_until=control['valid_until'],
+                       pair=PAIR,leverage='1',timed_exit=timed,delta=dict(state='REDUCE',trade_id=18,
+                           position_quantity='0.01',effective_target_quantity='0.008',
+                           residual_quantity='-0.002',order_ids=[],in_flight_quantity='0'),
+                       quote=dict(pair=PAIR,side='sell',order_type='limit',rate='2000',
+                                  observed_at=stamp(self.now),valid_until=control['valid_until']))
+        pricing_path = self.controls/'live_rule_pricing.json'
+        atomic(pricing_path,{'request':dict(request,pricing_sha256=h(request)),'result':None},mode=0o444)
+        self.assertIsNone(self.evaluator._price_net_target(self.bot,None))
+        response = self.evaluator._price_net_target(self.bot,None,timed_revision=revision)
+        priced_path = self.state/'live_rule_priced_target.json'
+        original = priced_path.read_bytes()
+        priced = json.loads(original)
+        self.assertEqual(response,dict(state='READY',quantity_sha256=priced['quantity_sha256']))
+        self.assertEqual((priced['quantity']['side'],priced['quantity']['amount']),('sell','0.002'))
+        request['delta'] = dict(request['delta'],state='ADD')
+        atomic(pricing_path,{'request':dict(request,pricing_sha256=h(request)),'result':None},mode=0o444)
+        self.assertEqual(self.evaluator._price_net_target(self.bot,None,timed_revision=revision),
+                         {'state':'NATIVE_TARGET_PRICING_UNAVAILABLE'})
+        self.assertEqual(priced_path.read_bytes(),original)
+
     def test_exit_only_receipt_lives_through_the_current_candle_ttl(self):
         self.now = BOUNDARY+timedelta(seconds=31)
         self.publish([OLD])

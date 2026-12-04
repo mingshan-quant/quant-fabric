@@ -1346,6 +1346,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             receipt['live_rule_input_reader_v1'] = True
             receipt['live_target_native_permit_v1'] = True
             receipt['live_rule_native_validation_v1'] = True
+            receipt['live_rule_timed_exit_v1'] = True
         if getattr(guard,'net_worker_sha256',None):
             receipt['live_net_worker_sha256'] = guard.net_worker_sha256
         if 'account_execution_role' in binding:
@@ -1445,6 +1446,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             if live_rule_reader:
                 rule_inputs = observe_live_rule_inputs(ordinary, bot, rule_evaluator)
                 if recovered:
+                    if rule_inputs and rule_inputs.get('state') == 'VERIFIED_INPUTS' and rule_evaluator is not None:
+                        priced = rule_evaluator._price_net_target(bot, None, timed_revision=rule_inputs['revision_sha256'])
+                        if priced is not None:
+                            rule_inputs['native_timed_target_pricing'] = priced
                     target_receipt = reduce_published_target(bot, guard, ordinary, rule_inputs)
                     if target_receipt is None:
                         target_receipt = enter_published_target(bot, guard, ordinary, rule_inputs)

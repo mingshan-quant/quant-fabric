@@ -21,6 +21,18 @@ from executor.position_policy import is_dynamic
 # package arrives. Not a request/control/config flag. None enables no incident.
 INCIDENT_TARGET_PACKAGE_SHA256='7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
 
+
+def _timed_exit_matches(authority, pin, pair, trade_id, position, target, boundary, now):
+    """Check only-reduce geometry against the protected timed observation."""
+    return (type(authority) is dict and h(authority) == pin
+            and authority['pair'] == pair and type(trade_id) is int and authority['trade_id'] == trade_id
+            and Decimal(authority['holding']) == Decimal(position)
+            and Decimal(authority['target_quantity']) == Decimal(target)
+            and authority['boundary'] == boundary and utc(authority['due_at']) <= now
+            and 0 <= Decimal(target) < Decimal(position)
+            and Decimal(position)-Decimal(target) == Decimal(authority['quantity']))
+
+
 def fixed_incident_target(binding):
     package=INCIDENT_TARGET_PACKAGE_SHA256
     if package is None:return False
@@ -545,7 +557,7 @@ class LiveRuleEvaluator:
         atomic_bytes(path, encoded(dict(body, validation_sha256=pin)).encode(), maximum=self.receipt_limit)
         return {'state': 'NATIVE_VALIDATION_RETAINED', 'validation_sha256': pin}
 
-    def _price_net_target(self, bot, decision):
+    def _price_net_target(self, bot, decision, *, timed_revision=None):
         from executor.position_policy import live_net_order_quantity
 
         account = self.account
@@ -563,13 +575,30 @@ class LiveRuleEvaluator:
             pricing_hash = request['pricing_sha256']
             pair = request['pair']
             delta, quote = request['delta'], request['quote']
+            timed = request.get('timed_exit')
+            if timed is None:
+                if decision is None:
+                    return None
+                current = (all(request[key] == decision[key] for key in (
+                    'run_id','writer_package_sha256','revision_sha256','decision_sha256','boundary'))
+                    and utc(request['valid_until']) <= utc(decision['valid_until']))
+            else:
+                if timed_revision is None:
+                    return None
+                current = (request['run_id']==account.binding['run_id']
+                    and request['writer_package_sha256']==account.binding['package_sha256']
+                    and request['revision_sha256']==timed_revision
+                    and not request.get('initial_minimum') and delta['state'] in ('REDUCE','CLOSE')
+                    and not delta['order_ids'] and Decimal(delta['in_flight_quantity'])==0
+                    and request['decision_sha256']==request['targets_sha256']==request['validation_basis_sha256']
+                    and _timed_exit_matches(timed,request['decision_sha256'],pair,delta['trade_id'],
+                        delta['position_quantity'],delta['effective_target_quantity'],request['boundary'],now))
             need(control['reconciliation'] == 'PASS' and 'live_target_order' not in control
                  and not any(control.get(k) for k in ('live_retirement','live_retirement_hold','live_retirement_error'))
-                 and all(request[key] == decision[key] for key in ('run_id','writer_package_sha256',
-                                                                  'revision_sha256','decision_sha256','boundary'))
+                 and current
                  and request['revision_sha256'] == control.get('live_rule_revision_sha256')
                  and h({key:value for key,value in request.items() if key!='pricing_sha256'}) == pricing_hash
-                 and utc(decision['boundary']) <= now < utc(request['valid_until']) <= utc(decision['valid_until'])
+                 and utc(request['boundary']) <= now < utc(request['valid_until'])
                  and pair == quote['pair'] and pair in account.binding['pairs']
                  and pair in (getattr(bot.exchange, '_markets', None) or {})
                  and quote['order_type'] == 'limit' and utc(quote['observed_at']) <= now < utc(quote['valid_until'])
@@ -579,8 +608,8 @@ class LiveRuleEvaluator:
                                            leverage=request['leverage'], stoploss=bot.strategy.stoploss,
                                            initial_minimum=request.get('initial_minimum') is True)
             need(lot['side'] == quote['side'], 'live_rule_pricing_original_changed')
-            body = {'run_id': decision['run_id'], 'revision_sha256': decision['revision_sha256'],
-                    'decision_sha256': decision['decision_sha256'], 'pricing_sha256': pricing_hash,
+            body = {'run_id': request['run_id'], 'revision_sha256': request['revision_sha256'],
+                    'decision_sha256': request['decision_sha256'], 'pricing_sha256': pricing_hash,
                     'process_start_ticks': self.process_ticks(), 'quantity': lot}
             if request.get('initial_minimum') is True:
                 body['initial_stoploss'] = str(bot.strategy.stoploss)
@@ -843,7 +872,7 @@ def reduce_published_target(bot, guard, ordinary, rule_inputs):
     from executor.live_orders_v1 import target_trade_identity
 
     approved = (rule_inputs or {}).get('decision') or {}
-    if approved.get('state') != 'SIGNALS_EVALUATED':
+    if not rule_inputs or rule_inputs.get('revision_sha256') is None:
         return None
     with bot._exit_lock:
         try:
@@ -854,12 +883,21 @@ def reduce_published_target(bot, guard, ordinary, rule_inputs):
                 return None
             now = datetime.now(timezone.utc)
             check_entry_control(bot._qf_binding, control, now=now)
+            timed = plan.get('timed_exit')
+            if timed is None:
+                if approved.get('state') != 'SIGNALS_EVALUATED':
+                    return None
+                current = (plan['decision_sha256']==approved['decision_sha256'] and plan['signal_at']==approved['boundary'])
+            else:
+                current = (rule_inputs.get('state')=='VERIFIED_INPUTS'
+                    and plan['decision_sha256']==plan['targets_sha256']
+                    and _timed_exit_matches(timed,plan['decision_sha256'],plan['pair'],plan['trade_id'],
+                        plan['position_quantity'],plan['target_quantity'],plan['signal_at'],now))
             if (control['reconciliation'] != 'PASS'
                     or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
                     or plan['revision_sha256'] != control.get('live_rule_revision_sha256')
                     or plan['revision_sha256'] != rule_inputs['revision_sha256']
-                    or plan['decision_sha256'] != approved['decision_sha256']
-                    or plan['signal_at'] != approved['boundary']
+                    or not current
                     or not utc(plan['signal_at']) <= now < utc(plan['valid_until'])
                     or plan['reduce_only'] is not True or Decimal(plan['in_flight_quantity']) != 0
                     or type(plan['trade_id']) is not int):

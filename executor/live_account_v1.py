@@ -506,6 +506,7 @@ class LiveAccountRoot(NativeAccountRoot):
 
     def _rule_member(self, connection, package, writer, now):
         from executor.live_first_entry_v1 import EVALUATED_MINIMUM, RENEWAL
+        from executor.live_timed_exit import signed_duration_hours
         from executor.position_policy import MINIMUM_ENTRY_SIZING
 
         if package == writer['package_sha256']:
@@ -548,6 +549,11 @@ class LiveAccountRoot(NativeAccountRoot):
                 'source_at': manifest['generated_at'], 'expires_at': stamp(entry_deadline(record))}
         if proof and scope.get('entry_sizing') == MINIMUM_ENTRY_SIZING and proof['kind'] in (*EVALUATED_MINIMUM, RENEWAL):
             source['minimum_validation_authority'] = proof['kind']
+        if (source['params_mode'] == 'SOURCE_FROZEN_METADATA'
+                or (source['params_mode'] == 'DEFAULTS' and strict_json(files['params.json']) == {})):
+            hours = signed_duration_hours(files['strategy.py'], source['strategy_class'])
+            if hours is not None:
+                source['holding_duration_hours'] = hours
         return source, {strategy_pin: files['strategy.py'], params_pin: files['params.json'],
                         config_pin: files['config_fragment.json']}
 
@@ -1053,8 +1059,12 @@ class LiveAccountRoot(NativeAccountRoot):
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
                                     targets['targets_sha256'], encoded(targets)))
             expiry = self._expiry_projections(connection, targets, snapshot, target_trade_ids, unknown, retain=True)
-            rows = reconcile_rule_targets(targets, snapshot, self.venue, target_trade_ids=target_trade_ids,
-                                          unknown_pairs=unknown, expiry_projections=expiry)
+            effective,timed_limits,unproved = targets,{},set()
+            if loaded.get('live_rule_timed_exit_v1') is True:
+                effective,timed_limits,unproved = self._timed_target_inputs(connection,targets,snapshot,now)
+            rows = reconcile_rule_targets(effective, snapshot, self.venue, target_trade_ids=target_trade_ids,
+                                          unknown_pairs=unknown,expiry_projections=expiry,timed_limits=timed_limits,
+                                          unproved_timed_stock=unproved)
         basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
                  'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
                  'decision_sha256': targets['decision_sha256'],
@@ -1111,6 +1121,255 @@ class LiveAccountRoot(NativeAccountRoot):
         return (published == (pin,) and connection.execute('SELECT status FROM runs WHERE run_id=?',
                                                           (run,)).fetchone() == ('RUNNING',))
 
+    def _rule_entry_records(self, connection, snapshot, pairs):
+        from executor.live_net_targets import entry_fill_custody
+        from executor.live_timed_exit import timed_stock
+
+        run = self.record['run_id']
+        if not pairs or not connection.execute("SELECT 1 FROM sqlite_schema WHERE name='live_rule_entry_fills'").fetchone():
+            return {}
+        natives = {(order['ft_pair'],str(order['order_id'])):order for order in snapshot['orders']}
+        records = {}
+        slots = ','.join('?' for _ in pairs)
+        for symbol, fill_pin, raw_fill, offer_pin, raw_offer, raw_revision in connection.execute('''
+            SELECT f.pair,f.proof_sha256,f.body,o.order_sha256,o.body,r.body FROM live_rule_entry_fills f
+            JOIN live_rule_net_order_offers o ON o.scope=f.scope AND o.client_id=f.client_id
+            JOIN live_rule_revisions r ON r.scope=f.scope AND r.revision_sha256=json_extract(o.body,'$.revision_sha256')
+            WHERE f.scope=? AND f.run_id=? AND f.pair IN (''' + slots + ')', (self.gate.scope,run,*sorted(pairs))):
+            proof, offer, original = map(json.loads,(raw_fill,raw_offer,raw_revision))
+            native = natives.get((symbol,proof['order_id']))
+            if native is None:
+                continue
+            if (digest(proof) != fill_pin or digest(offer) != offer_pin or digest(original) != offer['revision_sha256']
+                    or original['writer_run_id'] != run or offer['run_id'] != run or offer['pair'] != symbol
+                    or offer['writer_package_sha256'] != self.record['package_sha256']
+                    or not entry_fill_custody(proof,offer,native)):
+                records[(symbol, native['ft_trade_id'])] = None
+                continue
+            key = (symbol,proof['trade_id'])
+            lots = records.setdefault(key, {})
+            if lots is None:
+                continue
+            members = {member['package_sha256']: member.get('holding_duration_hours') for member in original['rules']}
+            if not proof['rules'].keys() <= members.keys():
+                records[key] = None
+                continue
+            lots[native['id']] = [timed_stock(offer,proof,package,members[package]) for package in proof['rules']]
+        return records
+
+    def _owned_rule_lots(self, connection, snapshot, symbol, trade_id, records):
+        """Reconstruct owned lots from sealed buy fills and original sale offers."""
+        from fractions import Fraction
+        from executor.live_timed_exit import subtract_sale
+
+        available = records.get((symbol,trade_id), {})
+        if available is None:
+            return None
+        stock = {}
+        try:
+            for native in sorted(snapshot['orders'],key=lambda row: row['id']):
+                if native['ft_trade_id'] != trade_id or native['ft_pair'] != symbol:
+                    continue
+                if native['ft_order_side'] == 'buy':
+                    stock.update((lot['source_sha256'],lot) for lot in available.get(native['id'],()))
+                    continue
+                quantity = Fraction(number(str(native['filled'] or 0)))
+                if not stock or not quantity:
+                    continue
+                row = self.venue_orders.get((symbol,str(native['order_id'])))
+                if not row or not row['complete'] or native['ft_is_open']:
+                    return None
+                order = row['order']
+                client = order['clientOrderId']
+                frozen = connection.execute('''SELECT order_sha256,body,source FROM live_rule_net_order_offers
+                    WHERE scope=? AND client_id=?''',(self.gate.scope,client)).fetchone()
+                if not frozen:
+                    return None
+                offer, source = map(json.loads, frozen[1:])
+                basis = source.get('exit_attribution_basis')
+                if (basis is None or frozen != (digest(offer),encoded(offer),encoded(source))
+                        or basis['order_sha256'] != frozen[0] or basis['lots_sha256'] != digest(basis['lots'])
+                        or offer['run_id'] != self.record['run_id'] or offer['writer_package_sha256'] != self.record['package_sha256']
+                        or offer['pair'] != symbol or offer['trade_id'] != trade_id or offer['client_order_id'] != client
+                        or offer['action'] not in ('REDUCE','CLOSE') or offer['reduce_only'] is not True or offer['side'] != 'sell'
+                        or native['ft_order_side'] != 'sell' or order['side'] != 'SELL' or order['reduceOnly'] is not True
+                        or str(order['orderId']) != str(native['order_id']) or pair(order['symbol']) != symbol
+                        or Fraction(number(order['origQty'])) != Fraction(number(offer['amount']))
+                        or not 0 < quantity == Fraction(number(order['executedQty'])) <= Fraction(number(offer['amount']))
+                        or sum((Fraction(number(fill['qty'])) for fill in row['fills']),Fraction(0)) != quantity):
+                    return None
+                subtract_sale(stock,basis['lots'],quantity)
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            return None
+        return stock
+
+    @staticmethod
+    def _expired_entry_packages(targets, trade_ids, records, now):
+        live_signals = {}
+        for symbol, trade_id in trade_ids.items():
+            current = records.get((symbol,trade_id)) or {}
+            live_signals[symbol] = {(lot['package'],lot['signal_at']) for lots in current.values() for lot in lots}
+        expired = {}
+        for (symbol,trade_id), entries in records.items():
+            if entries is None:
+                continue
+            for record in (lot for lots in entries.values() for lot in lots if lot['due_at'] is not None):
+                package = record['package']
+                boundary = targets.get('entry_boundaries',{}).get(package,{}).get(symbol)
+                due = utc(record['due_at'])
+                if not boundary or not utc(record['signal_at']) <= utc(boundary) <= due <= now:
+                    continue
+                # A distinct signal that already bought into the current trade
+                # has its own clock. Closing the old trade alone grants nothing.
+                replacement = trade_ids.get(symbol) not in (None,trade_id)
+                if (replacement and (package,boundary) in live_signals.get(symbol,())
+                        and utc(record['signal_at']) < utc(boundary)):
+                    continue
+                expired.setdefault(symbol,set()).add(package)
+        return expired
+
+    def _timed_target_inputs(self, connection, targets, snapshot, now):
+        """Limit old desired contributions to their surviving original stock."""
+        from fractions import Fraction
+
+        intended = targets['contributions']
+        watched = {symbol for cells in intended.values() for symbol,value in cells.items() if number(value)>0}
+        if not watched:
+            return targets, {}, set()
+        records = self._rule_entry_records(connection,snapshot,watched)
+        trade_ids = {trade['pair']:trade['id'] for trade in snapshot['trades'] if trade['is_open']}
+        expired = self._expired_entry_packages(targets,trade_ids,records,now)
+        limits, unproved = {}, set()
+        for symbol, packages in expired.items():
+            trade_id = trade_ids.get(symbol)
+            holding = number(self.venue['quantities'].get(symbol,'0'))
+            if holding and trade_id is None:
+                unproved.add(symbol)
+                continue
+            stock = (self._owned_rule_lots(connection,snapshot,symbol,trade_id,records)
+                     if trade_id is not None and holding > 0 else {})
+            if stock is None:
+                unproved.add(symbol)
+                continue
+            owned = {}
+            for lot in stock.values():
+                member = lot['package']
+                owned[member] = owned.get(member,Fraction(0)) + Fraction(*lot['quantity'])
+            for member in packages:
+                amount = owned.get(member,Fraction(0))
+                # Round retained stock up before deriving a reduction.
+                units = -(-amount.numerator*10**18//amount.denominator)
+                maximum = Decimal(units).scaleb(-18).normalize()
+                if maximum < number(intended[member].get(symbol,'0')):
+                    limits.setdefault(symbol,{})[member] = format(maximum,'f')
+        if not limits:
+            return targets, limits, unproved
+        contributions = {member:dict(cells) for member,cells in intended.items()}
+        quantities = dict(targets['targets'])
+        for symbol, limited in limits.items():
+            for member, maximum in limited.items():
+                contributions[member][symbol] = maximum
+            reduced = sum((number(cells.get(symbol,'0')) for cells in contributions.values()),Decimal(0))
+            holding = number(self.venue['quantities'].get(symbol,'0'))
+            # Retiring a long intent can spare an existing short, but cannot
+            # authorize new short exposure beyond the original net target.
+            floor = min(number(quantities.get(symbol,'0')),holding,Decimal(0))
+            quantities[symbol] = str(max(reduced,floor))
+        return dict(targets,contributions=contributions,targets=quantities), limits, unproved
+
+    def _entry_inventory(self, connection, snapshot, offer, limits):
+        """Freeze the actual owned position against which an offer increases a rule."""
+        from fractions import Fraction
+
+        if offer['side'] != 'buy':
+            return None
+        symbol, trade_id = offer['pair'], offer['trade_id']
+        records = self._rule_entry_records(connection,snapshot,{symbol})
+        stock = {} if trade_id is None else self._owned_rule_lots(connection,snapshot,symbol,trade_id,records)
+        if stock is None:
+            return None
+        before = {}
+        for lot in stock.values():
+            member = lot['package']
+            before[member] = before.get(member,Fraction(0)) + Fraction(*lot['quantity'])
+        if sum(before.values()) != Fraction(number(offer['position_quantity'])):
+            return None
+        return {'offer_sha256':digest(offer),'snapshot_sha256':snapshot['snapshot_sha256'],
+                'lots_sha256':digest(stock),'timed_limits':limits,
+                'shares':{p:[q.numerator,q.denominator] for p,q in before.items()}}
+
+    def _timed_rule_plan(self, connection, snapshot, control, loaded, *, pair_name=None, refused=()):
+        from executor.account_native_client import check_entry_control
+        from executor.account_native_root import connect_ro
+        from executor.live_timed_exit import due_reduction
+
+        if (loaded.get('live_rule_timed_exit_v1') is not True or control.get('reconciliation') != 'PASS'
+                or not self.reconciled or control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1'
+                or any(control.get(key) for key in ('live_retirement', 'live_retirement_hold', 'live_retirement_error'))
+                or control.get('snapshot_sha256') != snapshot['snapshot_sha256']
+                or control.get('live_venue', {}).get('source_sha256') != self.venue_source_sha256
+                or not any(trade['is_open'] and not trade['is_short'] for trade in snapshot['trades'])):
+            return None
+        active = {row['pair'] for row in snapshot['trades'] if row['is_open'] and not row['is_short']}
+        records = self._rule_entry_records(connection,snapshot,active)
+        if not records:
+            return None
+        now = self.clock()
+        check_entry_control(self.record, control, now=now)
+        run, revision = self.record['run_id'], control.get('live_rule_revision_sha256')
+        if loaded.get('run_id') != run or not self._pricing_revision_current(connection,run,revision):
+            return None
+        source_at = utc(control['live_venue']['observed_at'])
+        until = min(utc(control['valid_until']), source_at+timedelta(seconds=20))
+        if not source_at <= now < until:
+            return None
+        with closing(connect_ro(self.base/'state'/'entry_attempts.sqlite3', self.uid)) as worker:
+            worker.execute('BEGIN')
+            if worker.execute('SELECT revision_sha256 FROM live_rule_cursor WHERE run_id=?',(run,)).fetchone() != (revision,):
+                return None
+            managed, unknown = self._target_owned_trades(snapshot, connection, worker)
+            unknown.update(row[0] for row in worker.execute('''SELECT json_extract(body,'$.symbol') FROM live_wire_v1
+                WHERE state IN ('PREPARED','SUBMITTING','UNKNOWN','RETURNED')'''))
+            unknown.update(row[0] for row in worker.execute('''SELECT json_extract(body,'$.pair') FROM account_native_requests
+                WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')'''))
+        unknown.update(row[0] for row in connection.execute('''SELECT json_extract(body,'$.pair') FROM account_gate_intents
+            WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')''',(self.gate.scope,)))
+        if not unknown <= set(self.record['pairs']):
+            return None
+        open_pairs = {pair(order['symbol']) for order in self.venue['open_orders']}
+        for trade in sorted(snapshot['trades'], key=lambda row: (row['pair'], row['id'])):
+            symbol, trade_id = trade['pair'], trade['id']
+            if ((pair_name is not None and symbol != pair_name) or trade_id not in managed
+                    or trade['is_short'] or symbol in unknown or symbol in open_pairs):
+                continue
+            orders = {str(order['order_id']):order for order in snapshot['orders'] if order['ft_trade_id']==trade_id}
+            if any(order['ft_is_open'] for order in orders.values()):
+                continue
+            stock = self._owned_rule_lots(connection,snapshot,symbol,trade_id,records)
+            if not stock:
+                continue
+            holding = self.venue['quantities'].get(symbol,'0')
+            due = due_reduction(stock, holding, now)
+            if due is None:
+                continue
+            terms, lots = due
+            target = terms['target_quantity']
+            boundary = now.replace(second=0,microsecond=0)
+            proof = dict(terms,pair=symbol,trade_id=trade_id,holding=holding,boundary=stamp(boundary))
+            pin = digest(proof)
+            if pin in refused:
+                continue
+            row = dict(state='CLOSE' if not number(target) else 'REDUCE',trade_id=trade_id,
+                       order_ids=[],position_quantity=holding,target_quantity=target,
+                       effective_target_quantity=target,in_flight_quantity='0',
+                       residual_quantity=str(-number(terms['quantity'])))
+            plan = dict(run_id=run,writer_package_sha256=self.record['package_sha256'],revision_sha256=revision,
+                        decision_sha256=pin,targets_sha256=pin,boundary=stamp(boundary),valid_until=stamp(until),
+                        native_snapshot_sha256=snapshot['snapshot_sha256'],venue_source_sha256=self.venue_source_sha256,
+                        validation_basis_sha256=pin,timed_exit=proof,exit_lots=lots,pairs={symbol:row})
+            return dict(plan,net_plan_sha256=digest(plan))
+        return None
+
     def stage_rule_net_pricing(self, snapshot, control, loaded, *, batch_book=None):
         """Send one frozen public limit and net difference to the same SDK for calculation."""
         from executor.live_net_targets import target_client_id
@@ -1118,7 +1377,19 @@ class LiveAccountRoot(NativeAccountRoot):
         if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or control.get('live_target_order')
                 or loaded.get('live_rule_native_validation_v1') is not True):
             return None
-        plan = self.prepare_rule_net_targets(snapshot, control, loaded, price_initial=True, batch_book=batch_book)
+        with self.consumer.connect() as connection:
+            refused = set()
+            if loaded.get('live_rule_timed_exit_v1') is True and connection.execute(
+                    "SELECT 1 FROM sqlite_schema WHERE name='live_rule_pricing_results'").fetchone():
+                boundary = stamp(self.clock().replace(second=0,microsecond=0))
+                refused = {pin for pin, in connection.execute('''SELECT r.decision_sha256 FROM live_rule_pricing_requests r
+                    JOIN live_rule_pricing_results v USING(scope,run_id,pricing_sha256)
+                    WHERE r.scope=? AND r.run_id=? AND json_extract(r.body,'$.boundary')=?
+                    AND json_type(r.body,'$.timed_exit')='object' AND v.state<>'READY' ''',
+                    (self.gate.scope,self.record['run_id'],boundary))}
+            plan = self._timed_rule_plan(connection,snapshot,control,loaded,refused=refused)
+        if plan is None:
+            plan = self.prepare_rule_net_targets(snapshot, control, loaded, price_initial=True, batch_book=batch_book)
         key = (self.gate.scope,plan['run_id'],plan['decision_sha256'])
         actions = ['CLOSE','REDUCE']
         if control['new_entries_allowed']:
@@ -1213,6 +1484,8 @@ class LiveAccountRoot(NativeAccountRoot):
                                                'decision_sha256','boundary','targets_sha256')}
         body.update(pair=symbol, delta=delta, quote=quote, leverage=leverage, valid_until=stamp(deadline),
                     validation_basis_sha256=plan['validation_basis_sha256'])
+        if 'timed_exit' in plan:
+            body['timed_exit'] = plan['timed_exit']
         if delta['state'] == 'OPEN' and 'initial_order_quotes' in plan:
             body['initial_minimum'] = True
         request = dict(body, pricing_sha256=digest(body))
@@ -1239,9 +1512,15 @@ class LiveAccountRoot(NativeAccountRoot):
                 or not timedelta(0) <= now - utc(heartbeat['at']) <= timedelta(seconds=20)
                 or not now < utc(request['valid_until'])):
             return None
-        decision = (heartbeat.get('live_rule_inputs') or {}).get('decision') or {}
-        receipt = decision.get('native_target_pricing') or {}
-        if not receipt.get('quantity_sha256') or decision.get('decision_sha256') != request['decision_sha256']:
+        inputs = heartbeat.get('live_rule_inputs') or {}
+        if request.get('timed_exit') is not None:
+            receipt = inputs.get('native_timed_target_pricing') or {}
+            current = inputs.get('revision_sha256') == request['revision_sha256']
+        else:
+            decision = inputs.get('decision') or {}
+            receipt = decision.get('native_target_pricing') or {}
+            current = decision.get('decision_sha256') == request['decision_sha256']
+        if not receipt.get('quantity_sha256') or not current:
             return None
         raw = read_fixed_bytes(state/'live_rule_priced_target.json',self.uid,LIVE_SOURCE_BYTES)
         proof = json.loads(raw)
@@ -1297,7 +1576,7 @@ class LiveAccountRoot(NativeAccountRoot):
         return {'state':'SDK_QUANTITY_VERIFIED' if disposition=='READY' else disposition,'quantity_sha256':pin}
 
     def retain_rule_net_order(self, snapshot, control, plan, symbol, *, exchange, quote, leverage, stoploss,
-                              entry=None, market_metadata=None, priced=None, entry_sources=None):
+                              entry=None, market_metadata=None, priced=None, entry_sources=None, timed_loaded=None):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
@@ -1393,20 +1672,27 @@ class LiveAccountRoot(NativeAccountRoot):
             protected = read_fixed(self.base / 'control' / 'entry_gate.json', self.owner, 50_000)
             if protected != control or now >= utc(offer['valid_until']):
                 raise ContractError('live_net_offer_original_account_changed')
-            pin = connection.execute('''SELECT p.revision_sha256,t.targets_sha256,t.body
-                FROM live_rule_net_targets t JOIN live_rule_publications p
-                ON t.scope=p.scope AND t.run_id=p.run_id AND t.revision=p.revision
-                WHERE p.scope=? AND p.run_id=? AND p.revision=(SELECT MAX(revision)
-                    FROM live_rule_publications WHERE scope=p.scope AND run_id=p.run_id)
-                ORDER BY t.boundary DESC LIMIT 1''', (self.gate.scope, offer['run_id'])).fetchone()
-            if not pin or pin[:2] != (offer['revision_sha256'], offer['targets_sha256']):
-                raise ContractError('live_net_offer_decision_changed')
-            targets = json.loads(pin[2])
-            payload = {key: value for key, value in targets.items() if key != 'targets_sha256'}
-            if (pin[2] != encoded(targets) or targets['targets_sha256'] != pin[1] or digest(payload) != pin[1]
-                    or targets['decision_sha256'] != offer['decision_sha256']
-                    or targets.get('validation_basis_sha256') != plan.get('validation_basis_sha256')):
-                raise ContractError('live_net_offer_decision_changed')
+            timed = plan.get('timed_exit')
+            if timed is not None:
+                if not priced or not timed_loaded or request.get('timed_exit') != timed or not offer['reduce_only']:
+                    raise ContractError('live_timed_offer_unbound')
+                if self._timed_rule_plan(connection,snapshot,control,timed_loaded,pair_name=symbol) != plan:
+                    raise ContractError('live_timed_offer_original_changed')
+            else:
+                pin = connection.execute('''SELECT p.revision_sha256,t.targets_sha256,t.body
+                    FROM live_rule_net_targets t JOIN live_rule_publications p
+                    ON t.scope=p.scope AND t.run_id=p.run_id AND t.revision=p.revision
+                    WHERE p.scope=? AND p.run_id=? AND p.revision=(SELECT MAX(revision)
+                        FROM live_rule_publications WHERE scope=p.scope AND run_id=p.run_id)
+                    ORDER BY t.boundary DESC LIMIT 1''', (self.gate.scope, offer['run_id'])).fetchone()
+                if not pin or pin[:2] != (offer['revision_sha256'], offer['targets_sha256']):
+                    raise ContractError('live_net_offer_decision_changed')
+                targets = json.loads(pin[2])
+                payload = {key: value for key, value in targets.items() if key != 'targets_sha256'}
+                if (pin[2] != encoded(targets) or targets['targets_sha256'] != pin[1] or digest(payload) != pin[1]
+                        or targets['decision_sha256'] != offer['decision_sha256']
+                        or targets.get('validation_basis_sha256') != plan.get('validation_basis_sha256')):
+                    raise ContractError('live_net_offer_decision_changed')
             approved_client = offer['client_order_id'] if (control.get('live_target_order') or {}).get(
                 'client_order_id') == offer['client_order_id'] else None
             with closing(connect_ro(self.base / 'state' / 'entry_attempts.sqlite3', self.uid)) as worker:
@@ -1431,12 +1717,17 @@ class LiveAccountRoot(NativeAccountRoot):
                 (self.gate.scope, symbol)).fetchall()
             if any(client != approved_client or phase == 'UNKNOWN' for client, phase in held):
                 raise ContractError('live_net_offer_original_request_pending')
-            managed = {identity['id']} if identity is not None else set()
-            expiry = self._expiry_projections(connection, targets, snapshot, managed, set(), retain=False)
-            proved = reconcile_rule_targets(targets, snapshot, self.venue,
-                target_trade_ids=managed, unknown_pairs=set(), expiry_projections=expiry)
-            if proved.get(symbol) != delta:
-                raise ContractError('live_net_offer_reconciled_delta_changed')
+            if timed is None:
+                managed = {identity['id']} if identity is not None else set()
+                expiry = self._expiry_projections(connection, targets, snapshot, managed, set(), retain=False)
+                effective,timed_limits,unproved = targets,{},set()
+                if timed_loaded and timed_loaded.get('live_rule_timed_exit_v1') is True:
+                    effective,timed_limits,unproved = self._timed_target_inputs(connection,targets,snapshot,now)
+                proved = reconcile_rule_targets(effective, snapshot, self.venue,
+                    target_trade_ids=managed,unknown_pairs=set(),expiry_projections=expiry,timed_limits=timed_limits,
+                    unproved_timed_stock=unproved)
+                if proved.get(symbol) != delta:
+                    raise ContractError('live_net_offer_reconciled_delta_changed')
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers (
                 scope TEXT NOT NULL, client_id TEXT NOT NULL, order_sha256 TEXT NOT NULL,
                 body TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(scope,client_id))''')
@@ -1472,9 +1763,26 @@ class LiveAccountRoot(NativeAccountRoot):
                     entry['position_plan']['live_initial_minimum'] = True
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
             if not offer['reduce_only']:
-                basis = self._entry_attribution_basis(connection, offer, targets)
+                inventory = None
+                if timed_loaded and timed_loaded.get('live_rule_timed_exit_v1') is True:
+                    inventory = self._entry_inventory(connection,snapshot,offer,timed_limits.get(symbol,{}))
+                basis = self._entry_attribution_basis(connection,offer,targets,inventory=inventory)
                 if basis is not None:
                     source['entry_attribution_basis'] = basis
+                    if inventory is not None:
+                        source['entry_inventory'] = inventory
+            elif timed_loaded and timed_loaded.get('live_rule_timed_exit_v1') is True:
+                if timed is not None:
+                    lots = plan['exit_lots']
+                else:
+                    from executor.live_timed_exit import ordinary_sale_lots
+
+                    records = self._rule_entry_records(connection,snapshot,{symbol})
+                    owned = self._owned_rule_lots(connection,snapshot,symbol,offer['trade_id'],records)
+                    desired = {p: cells[symbol] for p,cells in effective['contributions'].items() if symbol in cells}
+                    lots = ordinary_sale_lots(owned,desired,offer) if owned else None
+                if lots:
+                    source['exit_attribution_basis'] = dict(order_sha256=digest(offer),lots_sha256=digest(lots),lots=lots)
             if priced is not None:
                 source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin)
             if entry_sources is not None:
@@ -1569,10 +1877,16 @@ class LiveAccountRoot(NativeAccountRoot):
             commission, = fee['sources']
             reader.read('/fapi/v1/leverageBracket',{'symbol':symbol},timeout=3)
             sources = {'commission':commission,'bracket':reader.sources[-1]}
-        plan = self.prepare_rule_net_targets(snapshot,control,loaded)
+        if request.get('timed_exit') is not None:
+            with self.consumer.connect() as connection:
+                plan = self._timed_rule_plan(connection,snapshot,control,loaded,pair_name=request['pair'])
+            if plan is None:
+                return None
+        else:
+            plan = self.prepare_rule_net_targets(snapshot,control,loaded)
         return self.retain_rule_net_order(snapshot,control,plan,request['pair'],exchange=None,
             quote=request['quote'],leverage=request['leverage'],stoploss=None,
-            priced=(request,result['quantity_sha256']),entry_sources=sources)
+            priced=(request,result['quantity_sha256']),entry_sources=sources,timed_loaded=loaded)
 
     def project_rule_net_order(self, snapshot, control, proposal):
         """One protected publication (or withdrawal) of a durable exact order."""
@@ -1853,7 +2167,7 @@ class LiveAccountRoot(NativeAccountRoot):
             c.execute('INSERT OR REPLACE INTO live_venue_orders_v1 VALUES(?,?,?)',(name,oid,encoded(result)))
         return result
 
-    def _entry_attribution_basis(self, root, offer, targets):
+    def _entry_attribution_basis(self, root, offer, targets, *, inventory=None):
         from executor.live_net_targets import entry_attribution_basis
 
         revision, boundary = targets.get('revision'), targets.get('boundary')
@@ -1869,7 +2183,7 @@ class LiveAccountRoot(NativeAccountRoot):
                           or prior != (digest({key: value for key, value in previous.items()
                                               if key != 'targets_sha256'}), encoded(previous))):
                 return None
-            return entry_attribution_basis(offer, targets, previous)
+            return entry_attribution_basis(offer,targets,previous,inventory=inventory)
         except (ValueError, KeyError, TypeError, ArithmeticError, sqlite3.Error):
             return None
 
@@ -1927,6 +2241,7 @@ class LiveAccountRoot(NativeAccountRoot):
                     return None
                 offer, source = map(json.loads, stored[1:])
                 basis = source.get('entry_attribution_basis')
+                inventory = source.get('entry_inventory')
                 if (basis is None or stored != (digest(offer), encoded(offer), encoded(source))
                         or offer['run_id'] != self.record['run_id']
                         or offer['writer_package_sha256'] != self.record['package_sha256']):
@@ -1939,7 +2254,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 targets = json.loads(saved[0])
                 if (saved[0] != encoded(targets) or targets.get('targets_sha256') != offer['targets_sha256']
                         or digest({key: value for key, value in targets.items() if key != 'targets_sha256'})
-                        != offer['targets_sha256'] or self._entry_attribution_basis(root, offer, targets) != basis):
+                        != offer['targets_sha256'] or self._entry_attribution_basis(root,offer,targets,inventory=inventory) != basis
+                        or (inventory is not None and inventory['snapshot_sha256'] != source['net_plan']['native_snapshot_sha256'])):
                     return None
                 with closing(connect_ro(self.base/'state'/'entry_attempts.sqlite3', self.uid)) as worker:
                     worker.execute('PRAGMA busy_timeout=50')
