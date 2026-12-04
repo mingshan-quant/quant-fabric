@@ -166,13 +166,14 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             def clock():return times.pop(0) if len(times)>1 else times[0]
             _,proof,_,_=_observe_closed_flow(g.exchange,PAIRS,60,clock,capture_candles=True,legacy_limit=60)
             await g.fetch(PAIRS[0],'1h',FUTURES);await g.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(proof.legacy(BOUNDARY,[PAIRS[0]]))
             self.assertIsNone(proof.legacy(BOUNDARY,[['unhashable']]))
             self.assertIsNone(proof.legacy(BOUNDARY,['UNKNOWN']))
             times[:]=[BOUNDARY+10_000,BOUNDARY+60_000]
             self.assertIsNone(proof.legacy(BOUNDARY,[PAIRS[0]]))
             q = Fixture();q.clock=BOUNDARY+10_000;q.exchange.ohlcv_candle_limit=lambda *args:100
             base_parse=q.api.parse_ohlcvs
-            q.api.parse_ohlcvs=lambda raw,*args,**kwargs:base_parse(raw,*args,**kwargs)[:-1]
+            q.api.parse_ohlcvs=lambda raw,*args,**kwargs:base_parse(raw,*args,**kwargs)[1:]
             _,mismatch,_,_=_observe_closed_flow(q.exchange,PAIRS,60,lambda:q.clock,capture_candles=True,legacy_limit=60)
             await q.fetch(PAIRS[0],'1h',FUTURES);await q.fetch(PAIRS[1],'1h',FUTURES)
             self.assertIsNotNone(mismatch(BOUNDARY))
