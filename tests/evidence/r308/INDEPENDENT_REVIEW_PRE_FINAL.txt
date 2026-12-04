@@ -1,0 +1,89 @@
+# Adversarial review: TLS connection preflight draft (`executor/account_native_ordinary.py`)
+
+I read only the pasted diff, harness and output. I ran nothing and did not check `main`; anything outside the diff is listed as missing evidence. This is not a production approval.
+
+The review appended at the end of your paste is an earlier-round review of a draft without the TLS preflight. I re-checked each of its findings against the current diff instead of adopting them. Status is at the end.
+
+## Verdict
+
+**The core change works.** TCP connect and TLS handshake failures now happen before both the per-pair claim and the `closed_history_uncertain.json` marker. Harness case C shows this for `refused` and `badcert` (`claims 0, marker false, CLEAR`), against baseline A (`claims 1, marker true, UNKNOWN_PENDING`). The `killconnect` child (SIGKILL after connect, before claim) shows the crash window leaves no durable state and costs nothing; the next process recovers with exactly one HTTP request.
+
+**Two problems remain.**
+1. Moving connect ahead of the claim lets a denied claim repeat a TLS handshake every cycle (N1).
+2. One pre-send failure is still classified UNKNOWN after the marker is written (N2).
+
+## New findings in this draft
+
+### N1 (medium): A denied claim causes a TLS handshake every cycle
+
+The pre-connect skip checks only in-memory `_entries` and `_attempted`. When `_claim_request` returns False, the code closes the socket and `continue`s without recording `_attempted[key]`. So every 10 s collect cycle opens and drops one TLS connection per such pair, roughly 12 cycles per boundary.
+
+Claim denial is a normal event, so this will happen in practice:
+- A restart where `restore()` did not repopulate the key.
+- A plan revision or a `required` change mid-window. The key includes `pin` and `required`, but the persisted claim is per `(pair, boundary)`, so `prior['boundary'] >= boundary` denies it.
+- An unwritable state dir, or any exception swallowed inside `_claim_request`. This hits every pair, every cycle.
+
+No HTTP bytes are sent, so this costs no API weight. It is still pointless outbound load against the venue edge, and the harness cannot see it because it counts only `do_GET`.
+
+**Fix:** Either record a negative entry on claim denial (`_attempted[key] = now` before `continue`), or do a read-only peek of the attempt file before connecting and keep the authoritative check after. Add a server-side count of accepted TLS connections to the harness and assert it in a claim-denied case.
+
+### N2 (medium, liveness): A send-deadline miss after the marker is written still freezes the bank
+
+The prepared `deadline` starts before connect. The 3 s budget therefore covers the handshake (up to 2 s), `_claim_request` (flock plus fsync'd write) and `_begin_uncertain` (fsync'd write) before `_public_fetch` reaches:
+
+```python
+if remaining <= 0: raise TimeoutError('history_send_deadline')
+```
+
+This fires after the marker exists and before any byte is sent. It falls into the generic `break`. Neither recovery path can clear it: there is no page and no guard. `_rate_guard()` then blocks all pairs at all later boundaries. A slow handshake combined with a slow fsync is enough to trigger it.
+
+**Fix (pick one):**
+- Raise a typed `_HistoryNotIssued` for every pre-`sendall` exit, and have `collect` call `_finish_uncertain(intent)` for it.
+- Before writing the marker, check that enough budget remains (say ≥1 s). If not, close the socket, release the claim and break.
+
+A `sendall` that raises after a partial send must stay UNKNOWN, and both fixes keep that.
+
+### N3 (low): The prepared socket has no single owner
+
+`prepared[0]` is created before the claim block but only covered by the `try/finally` that starts later. An exception in between leaks it to GC, for example `self.clock_ms()` raising inside `with self._lock`. Separately, `_public_fetch`'s `finally` closes a socket the caller also closes. The double close is harmless, but who owns the socket is unclear.
+
+**Fix:** Wrap the socket in `closing(...)` immediately after `_history_connect` returns; `closing` is already imported. Treat the caller as the sole owner and drop the close in `_public_fetch` for the prepared case.
+
+### N4 (low): Dead code and observability
+
+- **Dead path.** `_public_fetch`'s non-prepared branch (resolve plus connect inside the fetch) and its `addresses=` argument are no longer reachable from `collect`. Delete them, or test them, since they still carry the old marker-before-connect ordering if anyone reuses them.
+- **Silent verification failure.** `badcert` now ends in `CLEAR` with nothing recorded. A persistent MITM, captive portal or CA problem looks the same as "nothing to do". The docstring disclaims this, but a non-durable last-connect-error field in `status()` would let an operator see it.
+
+### Verified correct (no action)
+
+- **Handshake failure closes the fd exactly once.** `SSLSocket._create` detaches the plain socket before the handshake and closes itself on failure. The `sock.close()` in `_history_connect`'s `except` then acts on a detached object, so it is a no-op and does not close a reused fd.
+- **Timeouts are bounded.** Connect is bounded per address by `min(2, remaining)` and the deadline is re-checked between addresses. `do_handshake` applies its timeout as a total over the whole handshake. The request is under 1 KB, so `SSLSocket.sendall` is effectively one send. `_HistoryDeadlineReader` re-checks the deadline on every `readinto`.
+- **Cross-process serialization is preserved.** Connect happens inside `_request_lease`'s `closed_history_io.lock` flock. That lock is per open file description, so a second instance in the same process is excluded too.
+- **Crash windows are sound.** Kill after connect leaves nothing durable (tested). Kill after claim but before marker loses only this pair for this boundary (not tested). Kill after marker leaves UNKNOWN, which is correct after send and over-conservative before it (N2).
+- **The TLS context is strict.** `create_default_context()` gives `CERT_REQUIRED` with `check_hostname` and `server_hostname` pinned. Python sends no 0-RTT data, so the handshake carries no application bytes.
+
+## Status of the earlier review's findings in this draft
+
+| Earlier finding | Status |
+|---|---|
+| F1: connect and TLS failures become UNKNOWN | Fixed for connect and handshake (diff plus harness). Residual is N2. |
+| F2: a known status with an unusable body becomes UNKNOWN (gzip 200, `Retry-After: 0`, `plan()` or `_persist` raising) | Unchanged; still needs a decision. |
+| F3: clearing the marker depends on the current plan and revision | Unchanged. After a revision change, a persisted, proven page still cannot clear its marker. Combined with N2 this is the permanent-freeze path. |
+| F4: `_claim_request` file I/O under `self._lock`, which `get()` takes from the SDK loop | Unchanged. |
+| F5, F6: resolver and framing details | Unchanged. |
+| F7: unsynchronized `extended` | Outside this focus; threading model still missing evidence. |
+| Q4: is there a manual or operator path to clear `UNKNOWN_PENDING` outside this diff? | Still unanswered; missing evidence. |
+
+## Harness gaps relevant to this draft
+
+- Claim denied after a successful connect: assert the number of TLS accepts, not just GETs (N1).
+- Send deadline exceeded after the marker is written, for example by stubbing `time.monotonic` or slowing `atomic_bytes` (N2).
+- SIGKILL after the claim but before the marker: expect claim 1, marker absent, and the pair skipped only for this boundary.
+- Connect timeout against a blackholed address (bounded wall time, no durable state), next to the existing RST case.
+- Recovery of a persisted page after a revision change (F3).
+
+## Requested before re-review
+
+1. Fix N1 and N2, with the tests above.
+2. Make the prepared socket single-owner (N3).
+3. Decide F2 and F3, and answer Q4.
