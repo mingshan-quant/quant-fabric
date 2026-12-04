@@ -802,6 +802,15 @@ def _execution_commission_view(path, producer, at):
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError):return unavailable
 
 
+def _separate_fee_readers(primary, incumbent):
+    if primary.get('state')!='AVAILABLE' or incumbent.get('state')!='AVAILABLE':
+        return False
+    current=strict_json(base64.b64decode(primary['body_base64']))
+    previous=strict_json(base64.b64decode(incumbent['body_base64']))
+    return (current['account_scope']==previous['account_scope']
+            and current['reader_source_commit']!=previous['reader_source_commit'])
+
+
 def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
                        producer_id="local-01-qfthin", consumer_db=None, engineering_root=None, clock=None,
                        read_scope_policy=None, execution_commission_path=None):
@@ -918,8 +927,16 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
                 incumbent=path.with_name('COMMISSION_PAPER_INCUMBENT.json')
                 if incumbent.is_file():
                     paper_quote=_execution_commission_view(incumbent,result['producer_id'],projection.clock())
-                    if _fits({**result,'execution_commission_paper_incumbent':paper_quote},use_gzip):
-                        result['execution_commission_paper_incumbent']=paper_quote
+                    paper_fields={'execution_commission_paper_incumbent':paper_quote}
+                    primary=result.get('execution_commission',{})
+                    # The live reader may already be the successor's reader.
+                    # Offer its byte-identical original only with its incumbent.
+                    if not os.path.lexists(candidate) and _separate_fee_readers(primary,paper_quote):
+                        pair={**paper_fields,'execution_commission_candidate':primary}
+                        if _fits({**result,**pair},use_gzip):
+                            paper_fields=pair
+                    if _fits({**result,**paper_fields},use_gzip):
+                        result.update(paper_fields)
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
         if use_gzip:

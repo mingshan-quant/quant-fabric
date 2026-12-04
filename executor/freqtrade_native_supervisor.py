@@ -1538,7 +1538,8 @@ class NativeSupervisor:
             result['feedback'] = feedback
         return result
 
-    def serve(self, record, stop_event, *, local_preflight, commission_source=None):
+    def serve(self, record, stop_event, *, local_preflight, commission_source=None,
+              paper_incumbent_commission=None):
         """Two starts per unchanged proof, except proven failed LIVE management.
 
         LIVE counts the durable intent before start, not equal-cause failures.
@@ -1568,14 +1569,29 @@ class NativeSupervisor:
             if exhausted_fault is not None:
                 value['exhausted_start_fault'] = exhausted_fault
             _atomic(fault, value)
-        provider=None
+        fee_providers={}
+        fee_errors={}
         if commission_source is not None:
             try:
                 from executor.live_account_v1 import CommissionProvider
-                provider=CommissionProvider(self.consumer.directory,commission_source,
+                fee_providers['optional_commission_source']=CommissionProvider(self.consumer.directory,commission_source,
                     current_policy=lambda:_configuration().get('commission_source'))
             except Exception as error:
                 logging.getLogger(__name__).error('optional_commission_source_policy_unavailable error_type=%s',type(error).__name__)
+        if paper_incumbent_commission is not None and commission_source is not None:
+            def current_paper_descriptor():
+                current=_configuration()
+                if (current.get('commission_source')==commission_source
+                        and current['selected_package_sha256']==record['package_sha256']):
+                    return current.get('paper_incumbent_commission')
+
+            try:
+                from executor.live_account_v1 import paper_incumbent_commission_provider
+                fee_providers['paper_incumbent_commission']=paper_incumbent_commission_provider(
+                    self.consumer.directory,self.limits.release_root,paper_incumbent_commission,
+                    primary_policy=commission_source,current_descriptor=current_paper_descriptor)
+            except Exception as error:
+                logging.getLogger(__name__).error('paper_incumbent_commission_policy_unavailable error_type=%s',type(error).__name__)
         last_entry_wake_slot = None
         next_entry_wake = 0.0
         retried_account_timestamp = False
@@ -1585,16 +1601,16 @@ class NativeSupervisor:
                 poll_development(self)
             result = None
             observed_active_child = False
-            if provider is not None:
+            for role,provider in fee_providers.items():
                 try:
                     provider.tick(record,stop_event)
-                    self._commission_error=None
+                    fee_errors.pop(role,None)
                 except Exception as error:
                     # A quote read cannot mark the run UNVERIFIED, close its
                     # gate, delay child exits or enter the start/retry branch.
-                    if getattr(self,'_commission_error',None)!=type(error).__name__:
-                        logging.getLogger(__name__).error('optional_commission_source_unavailable error_type=%s',type(error).__name__)
-                    self._commission_error=type(error).__name__
+                    if fee_errors.get(role)!=type(error).__name__:
+                        logging.getLogger(__name__).error('%s_unavailable error_type=%s',role,type(error).__name__)
+                    fee_errors[role]=type(error).__name__
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
@@ -1830,7 +1846,9 @@ def _configuration():
           "native_protected_main_config_required")
     cfg = json.loads(_read(CONFIG))
     required = {"selected_package_sha256", "limits", "preflight"}
-    _need(required<=set(cfg)<=required|{'recovery_policy','commission_source'}, "native_config_fields")
+    _need(required<=set(cfg)<=required|{'recovery_policy','commission_source','paper_incumbent_commission'}, "native_config_fields")
+    _need(EXECUTION_ENVIRONMENT=='LIVE' or 'paper_incumbent_commission' not in cfg,
+          'native_paper_incumbent_commission_live_required')
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
     if EXECUTION_ENVIRONMENT=='TEST' and ('recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json'))):
@@ -2064,7 +2082,8 @@ def main():
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    supervisor.serve(record, stop, local_preflight=cfg["preflight"],commission_source=cfg.get('commission_source'))
+    supervisor.serve(record, stop, local_preflight=cfg["preflight"],commission_source=cfg.get('commission_source'),
+                     paper_incumbent_commission=cfg.get('paper_incumbent_commission'))
 
 
 def supervise_fixed():

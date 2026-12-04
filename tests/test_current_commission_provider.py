@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 from unittest.mock import Mock,patch
-from executor.live_account_v1 import CommissionProvider,commission_policy
+from executor.live_account_v1 import CommissionProvider,commission_policy,paper_incumbent_commission_provider
 from executor.live_venue_v1 import BinanceReads,ReadError
 from executor import freqtrade_native_supervisor as N
 
@@ -140,6 +140,49 @@ class CurrentCommission(unittest.TestCase):
         with self.assertRaisesRegex(ReadError,'commission_source_candidate_flag'):
             CommissionProvider(self.root,policy,candidate='true')
 
+    def test_paper_incumbent_uses_pinned_reader_and_its_own_carrier(self):
+        import fcntl
+
+        active=self.provider.capture(self.record)
+        self.assertEqual(self.provider.publish(active),'RECEIVED')
+        before=(self.root/'live_sources/COMMISSION_CURRENT.json').read_bytes()
+        release=self.root/'release'
+        adapter=release/'executor/paper_incumbent_commission_venue.py'
+        adapter.parent.mkdir(parents=True)
+        raw=b'from executor.live_venue_v1 import BinanceReads, ReadError\n'
+        adapter.write_bytes(raw)
+        policy=dict(self.policy,reader_source_commit='f'*40)
+        approved=dict(policy=policy,venue_sha256=hashlib.sha256(raw).hexdigest())
+        installed=approved
+
+        def provider(descriptor):
+            return paper_incumbent_commission_provider(
+                self.root,release,descriptor,primary_policy=self.policy,current_descriptor=lambda:installed)
+
+        with self.assertRaisesRegex(ReadError,'paper_incumbent_commission_reader_pin'):
+            provider(dict(approved,venue_sha256='0'*64))
+        with self.assertRaisesRegex(ReadError,'paper_incumbent_commission_reader_scope'):
+            provider(dict(approved,policy=self.policy))
+        with self.assertRaisesRegex(ReadError,'paper_incumbent_commission_reader_scope'):
+            provider(dict(approved,policy=dict(policy,account_scope=['LIVE','binance','FOREIGN'])))
+
+        with patch('executor.live_venue_v1.BinanceReads',self.provider.reader_factory):
+            old=provider(approved)
+            old.clock=lambda:self.now
+            pending=old.capture(self.record)
+        self.assertEqual(pending['packet']['reader_source_commit'],'f'*40)
+        with self.assertRaisesRegex(ReadError,'commission_source_capture_binding'):
+            old.publish(active)
+        with (self.root/'live_sources/COMMISSION_CURRENT.lock').open('rb') as lock:
+            fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+            self.assertEqual(old.publish(pending),'RECEIVED')
+        incumbent=self.root/'live_sources/COMMISSION_PAPER_INCUMBENT.json'
+        self.assertEqual(incumbent.read_bytes(),pending['raw'])
+        self.assertEqual((self.root/'live_sources/COMMISSION_CURRENT.json').read_bytes(),before)
+        installed=None
+        self.assertEqual(old.tick(self.record,self.stop),'DISABLED')
+        self.assertEqual(old.publish(pending),'WAIT_PROVIDER_CONFIGURATION_CHANGED')
+
     def test_invalid_scope_or_missing_explicit_age_never_loads_credentials(self):
         bad=copy.deepcopy(self.policy);bad.pop('max_age_seconds')
         with self.assertRaisesRegex(ReadError,'commission_source_policy'):commission_policy(bad)
@@ -181,6 +224,70 @@ class CurrentCommission(unittest.TestCase):
             self.assertEqual(self.provider.tick(record,self.stop),'STOPPED')
         finally:self.block.set();self.settle()
         self.assertFalse((self.root/'live_sources/COMMISSION_CURRENT.json').exists())
+
+    def test_supervisor_routes_paper_descriptor_and_keeps_observing_after_failure(self):
+        consumer=NS(directory=self.root,_authoritative=lambda record:record)
+        release=str(self.root/'release')
+        descriptor={'fixture':'paper'}
+        config=self.root/'native_config.json'
+        live={'selected_package_sha256':self.record['package_sha256'],'limits':{},'preflight':{},
+              'commission_source':self.policy,'paper_incumbent_commission':descriptor}
+        config.write_text(json.dumps(live))
+        config.chmod(0o600)
+        with patch.object(N,'CONFIG',config),patch.object(N.os,'geteuid',return_value=0), \
+             patch.object(N,'_read',side_effect=lambda path:path.read_bytes()):
+            with patch.object(N,'EXECUTION_ENVIRONMENT','TEST'):
+                with self.assertRaisesRegex(N.ContractError,'native_paper_incumbent_commission_live_required'):
+                    N._configuration()
+            with patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'):
+                configured=N._configuration()
+        self.assertEqual(configured,live)
+
+        for include_primary in (True,False):
+            with self.subTest(include_primary=include_primary):
+                stop=threading.Event()
+                supervisor=N.NativeSupervisor(consumer,NS(release_root=release))
+                supervisor._inspect=Mock(return_value={'ActiveState':'active'})
+                supervisor.plan=Mock(return_value={})
+                supervisor._verify_unit=Mock()
+
+                def observed(record):
+                    self.assertEqual(record,self.record)
+                    stop.set()
+                    return {'native_snapshot':None,'control':{}}
+
+                def paper_provider(directory,root,supplied,*,primary_policy,current_descriptor):
+                    self.assertEqual((directory,root,supplied),(self.root,release,descriptor))
+                    self.assertEqual(primary_policy,self.policy)
+                    self.assertEqual(current_descriptor(),descriptor)
+                    with patch.object(N,'_configuration',return_value=dict(live,selected_package_sha256='e'*64)):
+                        self.assertIsNone(current_descriptor())
+                    return paper
+
+                supervisor.observe_once=Mock(side_effect=observed)
+                primary=Mock()
+                paper=Mock()
+                paper.tick.side_effect=ReadError('SYNTHETIC_PAPER_READ_FAILED')
+                with patch('executor.keyless_test_incident_v1.load_optional',return_value=None), \
+                     patch.object(N,'_start_identity',return_value='f'*64), \
+                     patch.object(N,'_configuration',return_value=configured), \
+                     patch('executor.live_account_v1.CommissionProvider',return_value=primary), \
+                     patch('executor.live_account_v1.paper_incumbent_commission_provider',side_effect=paper_provider) as build, \
+                     patch.object(N.logging,'getLogger') as logger:
+                    supervisor.serve(self.record,stop,local_preflight=configured['preflight'],
+                        commission_source=configured['commission_source'] if include_primary else None,
+                        paper_incumbent_commission=configured['paper_incumbent_commission'])
+                supervisor.observe_once.assert_called_once_with(self.record)
+                if include_primary:
+                    build.assert_called_once()
+                    primary.tick.assert_called_once_with(self.record,stop)
+                    paper.tick.assert_called_once_with(self.record,stop)
+                    logger.return_value.error.assert_called_once_with('%s_unavailable error_type=%s',
+                        'paper_incumbent_commission','ReadError')
+                else:
+                    build.assert_not_called()
+                    primary.tick.assert_not_called()
+                    paper.tick.assert_not_called()
 
 
 class NSResponse:
