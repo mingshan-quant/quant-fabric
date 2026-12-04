@@ -113,6 +113,52 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         bot = SimpleNamespace(_qf_closed_history_prefetch=SimpleNamespace(status=fail))
         self.assertEqual(history_prefetch_status(bot), {'state':'STATUS_UNAVAILABLE'})
 
+    async def test_real_binding_exposes_the_created_prefetch_instance(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        f = Fixture()
+        f.exchange.ohlcv_candle_limit = lambda *args:60
+        modules = {'ccxt':SimpleNamespace(__version__='4.5.94'),
+                   'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with TemporaryDirectory() as directory, patch.dict(sys.modules, modules):
+            bind_closed_flow(f.bot, f.binding, f.config, '2026.11', clock_ms=lambda:f.clock,
+                rule_inputs=True, history_plan=lambda:('a'*64,{PAIRS[0]:96}),
+                history_state_dir=str(Path(directory).resolve()))
+            bank = f.bot._qf_closed_history_prefetch
+            try:
+                self.assertIsInstance(bank, ClosedHistoryPrefetch)
+                self.assertEqual(bank.state_dir, Path(directory).resolve())
+                self.assertEqual(history_prefetch_status(f.bot), {'state':'CLEAR'})
+            finally:
+                bank.stop()
+                bank._thread.join(timeout=3)
+                self.assertFalse(bank._thread.is_alive())
+
+    async def test_prefetch_status_does_not_block_on_fifo_or_follow_symlink(self):
+        import os
+        import subprocess
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        program = '''import json, sys
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+root = sys.argv[1]
+bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'},60,lambda:1,
+    lambda:('a'*64,{'BTC/USDT':96}),state_dir=root)
+print(json.dumps(bank.status()))
+'''
+        for kind in ('fifo','symlink'):
+            with self.subTest(kind=kind), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                marker = root/'closed_history_uncertain.json'
+                if kind == 'fifo':
+                    os.mkfifo(marker)
+                else:
+                    marker.symlink_to(root/'absent')
+                child = subprocess.run([sys.executable,'-c',program,str(root)],
+                    capture_output=True,text=True,timeout=3)
+                self.assertEqual(child.returncode,0)
+                self.assertEqual(json.loads(child.stdout), {'state':'STATUS_UNAVAILABLE'})
+
     async def test_prefetch_status_reports_unknown_and_bad_state_without_requests(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
