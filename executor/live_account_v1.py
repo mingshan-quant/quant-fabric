@@ -897,6 +897,8 @@ class LiveAccountRoot(NativeAccountRoot):
             revision = json.loads(current[1])
             same = previous is not None and previous['decision_sha256'] == decision['decision_sha256']
             netted = revision.get('validation_weights', {}).get('method') == NET_VALIDATION_ENVELOPE
+            if netted and not same and not price_initial:
+                raise ContractError('live_net_initial_quote_required')
             validation_pin = None
             archived = None
             if 'validation_weights' in revision and loaded.get('live_rule_native_validation_v1') is True:

@@ -525,6 +525,11 @@ class ExactHelperIntegration(unittest.TestCase):
             root.venue, root.venue_source_sha256 = venue, account_pin
             root.reconciled = True
             self.assertIn(self.digest,revision['validation_weights']['shares'][other])
+            if validation_method:
+                # The final offer read can race a new Worker decision. It
+                # must leave that decision for the pricing path to freeze.
+                with self.assertRaisesRegex(ContractError, 'live_net_initial_quote_required'):
+                    root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set())
             with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
                   patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as initial):
                 plan = root.prepare_rule_net_targets(snapshot, projection, loaded, target_trade_ids=set(),
