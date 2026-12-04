@@ -1,0 +1,109 @@
+# R295 候选独立审查（只读原文，无工具，无网络，不涉生产）
+
+## 结论
+
+**不采用，不进入生产复核。** 按 R295 自己的撤销条件，“lease 语义缺失、崩溃后无法证明未发”已经触发。
+
+C 在本地 fixture 中证明了一件事：DNS、拒连、TLS 三类发送前失败，经“同进程新实例”后能在同 boundary 重新领取并拼出 675 根。但以下各项都没有证据，部分还有具体反例：
+
+- 清 marker 的正确性
+- 释放 claim 的正确性
+- 进程死亡场景
+- 他人 intent 的保护
+
+另有一处缺证：我没有 `_finish_uncertain`、`_release_unissued_claim`、`_attempted`、`_claim_priors` 和 `collect` 循环的原文。凡依赖这些语义的结论，下面都标为“待核”。
+
+---
+
+## 一、安全反例
+
+**S1. 发送前的晚期 intent 改写会被归为“确定未发”，进入清除路径。**
+- transport 在握手后、send 前重读 intent，不匹配时抛 `ValueError('intent_changed')`。
+- 此时 `sent=False`，且 intent 文件仍存在，所以返回 `INTENT_UNRESOLVED`，不是 `INTENT_MISMATCH`。
+- harness 的判定只排除 `INTENT_MISMATCH` 和 `INVALID_INPUT`，因此会抛 `DefinitelyNotSent`，候选随即调用 `_finish_uncertain(intent)` 和 `_release_unissued_claim`。
+- 能否保住他人 intent，全靠 `_finish_uncertain` 内部是否比对 request_id（待核）。
+- 现有 `changed` 用例只在 `transport.fetch` 调用前改写，走的是早期 `INTENT_MISMATCH` 分支，从未覆盖这条路径。
+
+**S2. 他人删除 intent 后，本进程会释放 claim。**
+- 如果 intent 在 DNS 或握手期间被其他实例或操作者删除，send 前的 `read_fixed` 会抛异常，`lexists` 为假，返回 `NOT_SENT`。
+- 结果同样是抛 `DefinitelyNotSent`，然后释放 `(pair, boundary)` 的 claim。
+- 这时“原 intent 精确匹配”已无从证明，却仍然执行了释放。
+
+**S3. claim 释放按 `(pair, boundary)` 定位，没有绑定 request_id 或 lease。**
+- 候选的执行顺序是：清 marker → 释放 claim → 在锁内 pop `_attempted`。前两步都不在锁内。
+- 在“清 marker”与“释放 claim”之间，另一线程或进程（例如重启交接时新旧进程并存）可能已经写入新 intent 并领取 claim。
+- 本进程随后按 `(pair, boundary)` 释放，释放掉的就是对方的 claim，可能造成双发或 claim 丢失。
+- 规格要求“仅同 lease 内”，但候选代码里没有任何 lease 令牌或到期检查。
+
+**S4. 清 marker 是否原子，待核。**
+- 如果 `_finish_uncertain` 的实现是“读、比对、unlink”，比对和删除之间存在 TOCTOU 窗口，中途写入的新 intent 会被误删。
+- 需要原文确认它是 rename/CAS 式的原子操作。
+
+**S5. 崩溃窗口：marker 已清、claim 未释放。**
+- 如果 claim 是持久化的，进程在两步之间被杀，留下的状态是“无 marker、claim 仍被占”。
+- 这种卡住没有 UNKNOWN 可见性，是静默的。
+- 本次运行没有任何 SIGKILL 注入，“进程死亡保留 UNKNOWN”完全没有验证。
+
+**S6. 多页请求共用一个 intent（条件反例，待核）。**
+- 如果一个 intent 覆盖同一 pair/boundary 的多次 `fetch`（分页），则第 1 页已发、第 2 页发送前失败时，候选会清掉 intent 并允许重领。
+- 重领后第 1 页会被重发，违反“send 后不重发”。
+- 需要原文确认 `break` 所在的循环是按页还是按 pair。
+
+**S7. `_claim_priors` 泄漏。**
+- 补丁把 pop 移到 fetch 之后。
+- 如果走 `DefinitelyNotSent` 分支但 `_finish_uncertain` 返回 False，prior 既不 pop 也不使用，会残留在内存中。
+- 之后同 key 的 `_release_unissued_claim` 可能拿这份陈旧 prior 去回滚 claim（待核）。
+
+## 二、活性反例
+
+**L1. 生产 fetch 永远不会抛 `DefinitelyNotSent`。**
+- 原 `_public_fetch` 基于 urllib，不产生这个异常。所以候选只在配套采用研究 transport 时才有效，单独合入等于没改。
+- 研究 transport 是否进入生产写域，需要单独决策。
+
+**L2. 发送后的失败仍然永久卡住。**
+- `sent`（RemoteDisconnected）和 `pagefail` 两例，重启后都还是 `UNKNOWN_PENDING`。
+- 下一 boundary 是否还会被这个单文件 marker 阻塞，没有测试。
+- 第一优先级“长历史供数可恢复”只覆盖了发送前这一子类，交付说明中应写明。
+
+**L3. `break` 的作用范围（待核）。**
+- 如果 `break` 跳出的是 pair 循环，一个 pair 发生 DNS 失败就会跳过同轮其余所有 pair。
+- 本次 fixture 只有单 pair，覆盖不到。
+
+**L4. 同进程内的恢复没有证明。**
+- 每个用例都在新实例上执行第二次 `collect`，所以 `tries==2` 无法区分恢复来自 `_attempted.pop` 加原实例重领，还是来自新实例天然为空的 `_attempted`。
+- 需要补一个“同一实例连续两次 `collect(BOUNDARY)`、不重建”的用例。
+
+**L5. 发送前失败的重试没有退避，也没有记录。**
+- 持续拒连或 TLS 失败时，每次 `collect` 都会写 intent、fsync、领取、释放，形成热循环。
+- 失败后状态直接回到 `CLEAR`，没有留下任何失败证据。
+- “保留限流”要求没有对应的测试。
+
+## 三、测试与证据缺口
+
+1. **`clearfail` 没有进入 checks，而且首发是成功的**，测的是成功路径上清理失败，不是“发送前失败 + 清理失败”。规格中“文件失败不误清”的那条路径没有被覆盖。
+2. **没有“`DefinitelyNotSent` + 外来 intent”用例。** 唯一的不安全变体 D 只在 `sent` 用例上放宽。需要补 D2：在 `INTENT_MISMATCH` 和晚期 `intent_changed` 时强制抛 `DefinitelyNotSent`，期望候选拒绝清除。这是验证“不能清他人 intent”的核心用例。
+3. **D 被拒只是打印结果，不是断言。** 应写出预期矩阵（A/B 在发送前三例为 false 属预期，D 的 sent 必须为 false），不符即令脚本失败。
+4. **“send 后不重发”只用 `tries` 判定。** `events` 是全局列表，没有按用例断言服务端收到的请求次数。本次逐一对照后与 tries 一致（A:4、B:3、C:6、D:7），但应改成每用例断言。
+5. **守卫和 framing 都没有用例。** 没有 403/418/429 守卫到期用例，也没有 framing 用例。`pagefail` 的首发分支是空的 `pass`。
+6. **版本哈希不全。** 只记录了 transport 的 sha256，缺以下各项：
+   - `r295_candidate.py`、原 `account_native_ordinary.py`、测试脚本本身
+   - Python、OpenSSL、ccxt 版本
+   - 镜像 digest
+7. **资源数据不足。** `max_rss=97152` 按 darwin 的字节单位不合理，应是 Linux 下的 KB，但运行平台没有记录。墙钟、CPU、RSS 只有全程合计，没有按变体分列。
+8. **“重启”是同进程重建实例**，不是进程重启，也没有在 send 前后各点做 kill。
+
+## 四、采用前必须补齐
+
+1. 提供原方法原文，逐项核对 S4、S6、S7 和 L3。
+2. 释放与清除都绑定 `request_id` 加 lease，并对持久状态做 CAS。释放前用 request_id 校验 claim 的持有者。
+3. 在 send 前的晚期 intent 检查失败，以及 intent 消失时，一律归为 UNKNOWN，不得进入 `DefinitelyNotSent`。分类应放在 transport 内部，不交给调用方的 harness 去推断。
+4. 补齐以下用例，全部改为断言：
+   - SIGKILL 注入点：handshake 后、send 前、清 marker 后、释放 claim 前
+   - 同实例连续两次 `collect`
+   - 多 pair、多页
+   - D2
+   - 发送前失败与清理失败组合
+   - 429 守卫，以及下一 boundary 的行为
+5. 研究 transport 是否进入生产，须作为独立决策另审。
+
+成本后的净收益与回撤、实盘前置时间：**UNKNOWN**，本次运行不提供任何依据。
