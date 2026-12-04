@@ -234,7 +234,7 @@ class ClosedHistoryPrefetch:
                     value['raw'] = tuple(tuple(row) for row in raw)
                     with self._lock:
                         self._entries[(boundary,pair,pin,required)] = value
-                except (OSError, ValueError, KeyError, TypeError, Blocked):
+                except (OSError, ValueError, KeyError, TypeError, AttributeError, Blocked):
                     continue
         except Exception:
             # Optional recovery must never stop the native worker from starting.
@@ -333,7 +333,10 @@ class ClosedHistoryPrefetch:
             while not self._stop.is_set():
                 now = self.clock_ms()
                 boundary = (now//3_600_000+1)*3_600_000
-                if boundary-self.lead_ms <= now < boundary:
+                if now % 3_600_000 < 60_000:
+                    self.restore(boundary-3_600_000)
+                    delay = 2
+                elif boundary-self.lead_ms <= now < boundary:
                     try:
                         self.collect(boundary)
                     except Exception:

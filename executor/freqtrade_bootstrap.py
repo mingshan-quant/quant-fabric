@@ -916,16 +916,21 @@ def signed_rule_history_requirements(ordinary):
                         source = by_package.get(rule.get('package_sha256'))
                         evidence = rule.get('unavailable_evidence') or {}
                         startup = evidence.get('startup_candle_count')
-                        if (source is None or rule.get('data_unavailable') != 'CANDLE_HISTORY_UNAVAILABLE'
+                        unavailable = (rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'
+                                       and type(startup) is int and startup >= 0
+                                       and type(evidence.get('rows')) is int and 0 < evidence['rows'] <= startup)
+                        frozen_rows = rule.get('frozen_market_rows')
+                        extended = (rule.get('used_extended_history') is True
+                                    and type(frozen_rows) is int and frozen_rows > 1)
+                        if (source is None or not (unavailable or extended)
                                 or rule.get('source_sha256') != source['strategy_sha256']
                                 or rule.get('params_sha256') != source['params_sha256']
-                                or rule.get('config_sha256') != source['config_fragment_sha256']
-                                or type(startup) is not int or startup < 0
-                                or type(evidence.get('rows')) is not int or not 0 < evidence['rows'] <= startup):
+                                or rule.get('config_sha256') != source['config_fragment_sha256']):
                             continue
+                        required = max(startup+1 if unavailable else 0, frozen_rows if extended else 0)
                         for pair in source['pairs']:
                             if pair in account.binding['pairs'] and source['timeframe'] == '1h':
-                                found[pair] = max(found.get(pair, 0), startup+1)
+                                found[pair] = max(found.get(pair, 0), required)
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 pass
             if read_fixed(account.guard.control, account.owner, 50_000) != control:

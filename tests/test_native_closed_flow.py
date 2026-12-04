@@ -162,6 +162,18 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
              patch('executor.account_native_client.check_entry_control'):
             requirements = signed_rule_history_requirements(SimpleNamespace(account=account))
             self.assertEqual(requirements(),{PAIRS[0]:201})
+            rule.pop('data_unavailable')
+            rule.pop('unavailable_evidence')
+            rule.update(used_extended_history=True, frozen_market_rows=201)
+            prior['decision_sha256'] = h({k:v for k,v in prior.items() if k != 'decision_sha256'})
+            after_success = signed_rule_history_requirements(SimpleNamespace(account=account))
+            self.assertEqual(after_success(),{PAIRS[0]:201})
+            rule['source_sha256'] = '0'*64
+            prior['decision_sha256'] = h({k:v for k,v in prior.items() if k != 'decision_sha256'})
+            wrong_source = signed_rule_history_requirements(SimpleNamespace(account=account))
+            self.assertEqual(wrong_source(),{})
+            rule['source_sha256'] = source['strategy_sha256']
+            prior['decision_sha256'] = h({k:v for k,v in prior.items() if k != 'decision_sha256'})
             # Rebinding to another revision cannot borrow the earlier proof.
             control['live_rule_revision_sha256'] = '9'*64
             self.assertEqual(requirements(),{})
