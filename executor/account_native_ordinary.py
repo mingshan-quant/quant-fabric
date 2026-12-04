@@ -311,7 +311,7 @@ class ClosedHistoryPrefetch:
         except Exception:
             return True  # A damaged guard cannot grant new public requests.
 
-    def _persist_rate_guard(self, boundary, error):
+    def _persist_rate_guard(self, boundary, error, intent=None):
         if self.state_dir is None:
             return True
         retry = error.headers.get('Retry-After') if error.headers else None
@@ -332,7 +332,10 @@ class ClosedHistoryPrefetch:
                 pass
             except Exception:
                 return False
-            atomic_bytes(path, encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
+            record = {'until_ms':until, 'status':error.code}
+            if intent is not None:
+                record.update({'intent_sha256':h(intent), 'boundary':boundary})
+            atomic_bytes(path, encoded(record).encode(), maximum=4096)
             return True
 
     def _begin_uncertain(self, pair, boundary, pin, required, since):
@@ -400,11 +403,34 @@ class ClosedHistoryPrefetch:
                 return
             if not self._finish_uncertain(intent):
                 return
-            value['raw'] = tuple(tuple(row) for row in raw)
-            with self._lock:
-                self._entries[(boundary,pair,intent['revision_sha256'],intent['required'])] = value
+            # A proven old response can resolve its uncertainty, but cannot
+            # become an available candle page outside the normal restore window.
+            if boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000:
+                value['raw'] = tuple(tuple(row) for row in raw)
+                with self._lock:
+                    self._entries[(boundary,pair,intent['revision_sha256'],intent['required'])] = value
         except Exception:
             return  # Missing or inconsistent original remains UNKNOWN.
+
+    def _recover_uncertain_guard(self):
+        """Clear only a rate-limit receipt bound to the exact interrupted request."""
+        if self.state_dir is None:
+            return
+        try:
+            intent = read_fixed(self.state_dir / 'closed_history_uncertain.json', os.geteuid(), 4096)
+            guard = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+            if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                    'required','since','request_id'} or type(intent['boundary']) is not int
+                    or type(intent['request_id']) is not str
+                    or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                    or type(guard) is not dict or guard.get('intent_sha256') != h(intent)
+                    or guard.get('boundary') != intent['boundary']
+                    or type(guard.get('status')) is not int or guard['status'] not in (403,418,429)
+                    or type(guard.get('until_ms')) is not int or guard['until_ms'] < intent['boundary']):
+                return
+            self._finish_uncertain(intent)
+        except Exception:
+            return  # An absent, stale or inconsistent receipt remains UNKNOWN.
 
     def restore(self, boundary):
         """Restore only the current signed plan and exact pre-boundary public page."""
@@ -412,12 +438,29 @@ class ClosedHistoryPrefetch:
                 or not boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000):
             return
         try:
+            excluded = set()
+            uncertain = self.state_dir / 'closed_history_uncertain.json'
+            if os.path.lexists(uncertain):
+                intent = read_fixed(uncertain, os.geteuid(), 4096)
+                if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                        'required','since','request_id'} or type(intent['pair']) is not str
+                        or intent['pair'] not in self.markets or type(intent['request_id']) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                        or type(intent['revision_sha256']) is not str
+                        or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                        or type(intent['boundary']) is not int or intent['boundary'] <= 0
+                        or intent['boundary'] % 3_600_000 or type(intent['required']) is not int
+                        or intent['required'] <= self.limit-1 or type(intent['since']) is not int
+                        or intent['since'] != intent['boundary']-(intent['required']+1)*3_600_000):
+                    return
+                excluded.add(intent['pair'])
             initial = self.plan()
             pin, requirements = initial
             if type(pin) is not str or not re.fullmatch('[0-9a-f]{64}', pin) or type(requirements) is not dict:
                 return
             for pair, required in sorted(requirements.items()):
-                if type(required) is not int or required <= self.limit-1 or pair not in self.markets:
+                if (pair in excluded or type(required) is not int
+                        or required <= self.limit-1 or pair not in self.markets):
                     continue
                 try:
                     value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
@@ -476,10 +519,11 @@ class ClosedHistoryPrefetch:
         if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
                 or type(self.limit) is not int or self.limit < 3):
             return
+        self._recover_uncertain_guard()
         self._recover_uncertain_page()
+        self.restore(boundary)  # Read completed peers even while a request/guard blocks new fetches.
         if self._rate_guard():
             return
-        self.restore(boundary)
         try:
             initial = self.plan()
         except Exception:
@@ -552,7 +596,7 @@ class ClosedHistoryPrefetch:
                     with self._lock:
                         self._rate_blocked.add(boundary)
                     try:
-                        if self._persist_rate_guard(boundary, exc):
+                        if self._persist_rate_guard(boundary, exc, intent):
                             self._finish_uncertain(intent)
                     except Exception:
                         pass
@@ -590,6 +634,7 @@ class ClosedHistoryPrefetch:
             type(self)._instance = self
             with self._request_lease() as acquired:
                 if acquired:
+                    self._recover_uncertain_guard()
                     self._recover_uncertain_page()
             self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
             self._thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)

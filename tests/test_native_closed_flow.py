@@ -456,6 +456,73 @@ bank.collect(boundary)
                 self.assertTrue(marker.exists())
                 self.assertIsNone(resumed.get('BTC/USDT', BOUNDARY))
 
+    async def test_completed_pair_restores_while_another_pair_is_unresolved_or_limited(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        program = '''import os, sys
+from urllib.error import HTTPError
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+from tests.test_native_closed_flow import raw_bars
+root, boundary, mode = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+def fetch(symbol, *args):
+    with open(os.path.join(root, 'wire'), 'a') as f:
+        f.write(symbol+'\\n'); f.flush(); os.fsync(f.fileno())
+    if symbol == 'BTCUSDT': return raw_bars(2,30,7)[:60]
+    if mode == 'timeout': raise TimeoutError('unknown_response')
+    raise HTTPError('https://example.invalid',429,'limited',{'Retry-After':'60'},None)
+ClosedHistoryPrefetch(pairs,60,lambda:boundary-2000,
+    lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=root,fetch=fetch).collect(boundary)
+os._exit(17)
+'''
+        for failure in ('timeout', '429', 'bad_marker'):
+            with self.subTest(failure=failure), TemporaryDirectory() as directory:
+                root = str(Path(directory).resolve())
+                child = subprocess.run([sys.executable,'-c',program,root,str(BOUNDARY),
+                                        'timeout' if failure == 'bad_marker' else failure])
+                self.assertEqual(child.returncode, 17)
+                self.assertEqual((Path(root)/'wire').read_text().splitlines(), ['BTCUSDT','ETHUSDT'])
+                if failure == 'bad_marker':
+                    (Path(root)/'closed_history_uncertain.json').write_text('corrupt')
+                clock, calls = [BOUNDARY-1000], []
+                pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol, *args):
+                    calls.append(symbol)
+                    return raw_bars(2,30,7)[:60]
+                kwargs = dict(markets=pairs,candle_limit=60,clock_ms=lambda:clock[0],
+                    plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=root,fetch=fetch)
+                resumed = ClosedHistoryPrefetch(**kwargs)
+                resumed.collect(BOUNDARY)
+                self.assertEqual(calls, [])
+                if failure == 'bad_marker':
+                    self.assertIsNone(resumed.get('BTC/USDT',BOUNDARY))
+                else:
+                    self.assertEqual(len(resumed.get('BTC/USDT',BOUNDARY)['raw']), 60)
+                self.assertIsNone(resumed.get('ETH/USDT',BOUNDARY))
+
+    async def test_expired_completed_page_resolves_but_is_not_exposed(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            clock = [BOUNDARY-2000]
+            kwargs = dict(markets={'BTC/USDT':'BTCUSDT'},candle_limit=60,clock_ms=lambda:clock[0],
+                plan=lambda:('a'*64,{'BTC/USDT':96}),state_dir=str(root),
+                fetch=lambda *args:raw_bars(2,30,7)[:60])
+            first = ClosedHistoryPrefetch(**kwargs)
+            first._finish_uncertain = lambda intent:False
+            first.collect(BOUNDARY)
+            self.assertTrue((root/'closed_history_uncertain.json').exists())
+            clock[0] = BOUNDARY+3*HOUR
+            resumed = ClosedHistoryPrefetch(**kwargs)
+            with resumed._request_lease() as acquired:
+                self.assertTrue(acquired)
+                resumed._recover_uncertain_page()
+            self.assertFalse((root/'closed_history_uncertain.json').exists())
+            self.assertIsNone(resumed.get('BTC/USDT',BOUNDARY))
+
     async def test_prefetch_attempt_corruption_and_competing_instances_fail_closed(self):
         from concurrent.futures import ThreadPoolExecutor
         from pathlib import Path
@@ -575,6 +642,78 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             second.collect(BOUNDARY)
             self.assertEqual(calls, ['BTC'])
             self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
+
+    async def test_rate_receipt_recovers_only_the_matching_interrupted_request(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        program = '''import os, sys
+from urllib.error import HTTPError
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+root, boundary, status = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+def fetch(*args):
+    with open(os.path.join(root, 'wire'), 'a') as f:
+        f.write('request\\n'); f.flush(); os.fsync(f.fileno())
+    raise HTTPError('https://example.invalid',status,'limited',{'Retry-After':'60'},None)
+bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'},60,lambda:boundary-2000,
+    lambda:('a'*64,{'BTC/USDT':96}),state_dir=root,fetch=fetch)
+bank._finish_uncertain = lambda intent:os._exit(17)
+bank.collect(boundary)
+'''
+        for case in ('valid429', 'valid418', 'wrong_id', 'wrong_boundary', 'bad_guard', 'missing_guard'):
+            with self.subTest(case=case), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                status = 418 if case == 'valid418' else 429
+                child = subprocess.run([sys.executable, '-c', program, str(root), str(BOUNDARY), str(status)])
+                self.assertEqual(child.returncode, 17)
+                marker, guard = root/'closed_history_uncertain.json', root/'closed_history_rate_guard.json'
+                self.assertTrue(marker.exists())
+                if case == 'wrong_id':
+                    intent = json.loads(marker.read_text()); intent['request_id'] = 'f'*32
+                    marker.write_text(json.dumps(intent))
+                elif case == 'wrong_boundary':
+                    value = json.loads(guard.read_text()); value['boundary'] += HOUR
+                    guard.write_text(json.dumps(value))
+                elif case == 'bad_guard':
+                    guard.write_text('corrupt')
+                elif case == 'missing_guard':
+                    guard.unlink()
+                clock, calls = [BOUNDARY-1000], []
+                bank = ClosedHistoryPrefetch({'ETH/USDT':'ETHUSDT'}, 60, lambda:clock[0],
+                    lambda:('a'*64, {'ETH/USDT':96}), state_dir=str(root),
+                    fetch=lambda *args:(calls.append(args) or [[1]]))
+                bank.collect(BOUNDARY)
+                self.assertEqual(calls, [])
+                if case.startswith('valid'):
+                    self.assertFalse(marker.exists())
+                    self.assertEqual(json.loads(guard.read_text())['status'], status)
+                    clock[0] += HOUR
+                    bank.collect(BOUNDARY+HOUR)
+                    self.assertEqual(len(calls), 1)
+                else:
+                    self.assertTrue(marker.exists())
+                    clock[0] += HOUR
+                    bank.collect(BOUNDARY+HOUR)
+                    self.assertEqual(calls, [])
+
+    async def test_bound_rate_receipt_never_shortens_existing_guard(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        from executor.account_native_ordinary import h
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = root/'closed_history_rate_guard.json'
+            path.write_text(json.dumps({'until_ms':BOUNDARY+3*HOUR,'status':429}))
+            bank = ClosedHistoryPrefetch({},60,lambda:BOUNDARY-2000,lambda:('a'*64,{}),state_dir=str(root))
+            intent = {'pair':'BTC/USDT','boundary':BOUNDARY,'revision_sha256':'a'*64,
+                      'required':96,'since':BOUNDARY-97*HOUR,'request_id':'1'*32}
+            error = HTTPError('https://example.invalid',429,'limited',{'Retry-After':'60'},None)
+            self.assertTrue(bank._persist_rate_guard(BOUNDARY,error,intent))
+            saved = json.loads(path.read_text())
+            self.assertEqual(saved['until_ms'], BOUNDARY+3*HOUR)
+            self.assertEqual(saved['intent_sha256'], h(intent))
 
     async def test_successful_prefetch_clears_uncertainty_for_next_pair(self):
         from pathlib import Path
