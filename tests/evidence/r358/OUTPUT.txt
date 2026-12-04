@@ -1,0 +1,27 @@
+test_competing_begins_one_wins (test_scoped_fence.TestFence) ... ok
+test_invalid_or_broken_is_not_verified (test_scoped_fence.TestFence) ... ok
+test_process_kill_preserves_pending (test_scoped_fence.TestFence) ... ok
+test_scopes_stale_and_terminal (test_scoped_fence.TestFence) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.032s
+
+OK
+        0.07 real         0.04 user         0.02 sys
+            17235968  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                4031  page reclaims
+                  35  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  41  voluntary context switches
+                  82  involuntary context switches
+           483194733  instructions retired
+           189431379  cycles elapsed
+            11714968  peak memory footprint
