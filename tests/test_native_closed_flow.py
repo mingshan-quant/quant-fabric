@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 import asyncio
+import json
 import sys
 
 from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow, signed_rule_history_requirements
@@ -296,6 +297,11 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             clock[0] = BOUNDARY+24*HOUR-2000
             ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+24*HOUR)
             self.assertEqual(len(calls),1)
+            # A delayed 429 from another instance must not shorten a prior ban.
+            delayed = ClosedHistoryPrefetch(**kwargs)
+            delayed._persist_rate_guard(BOUNDARY+24*HOUR,
+                HTTPError('https://example.invalid',429,'limited',{'Retry-After':'1'},None))
+            self.assertEqual(json.loads((root/'closed_history_rate_guard.json').read_text())['until_ms'],2**63-1)
             (root/'closed_history_rate_guard.json').write_text('broken')
             ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+24*HOUR)
             self.assertEqual(len(calls),1)
@@ -407,6 +413,10 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         calls = []
         bank = ClosedHistoryPrefetch({PAIRS[0]:'BTCUSDT'}, 60, lambda:f.clock,
             lambda:('a'*64,{PAIRS[0]:118}),fetch=lambda *args:calls.append(args))
+        bank.collect(BOUNDARY)
+        self.assertEqual(calls,[])
+        bank = ClosedHistoryPrefetch({PAIRS[0]:'BTCUSDT'}, 1000, lambda:f.clock,
+            lambda:('a'*64,{PAIRS[0]:1500}),fetch=lambda *args:calls.append(args))
         bank.collect(BOUNDARY)
         self.assertEqual(calls,[])
 

@@ -229,8 +229,18 @@ class ClosedHistoryPrefetch:
         elif error.code == 418:
             # Without a ban expiry, no later automated request is justified.
             until = 2**63-1
-        atomic_bytes(self.state_dir / 'closed_history_rate_guard.json',
-                     encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
+        path = self.state_dir / 'closed_history_rate_guard.json'
+        with self._instance_lock:
+            try:
+                prior = read_fixed(path, os.geteuid(), 4096)
+                if type(prior.get('until_ms')) is not int:
+                    return  # A damaged guard remains closed.
+                until = max(until, prior['until_ms'])
+            except FileNotFoundError:
+                pass
+            except Exception:
+                return
+            atomic_bytes(path, encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
 
     def restore(self, boundary):
         """Restore only the current signed plan and exact pre-boundary public page."""
@@ -316,7 +326,7 @@ class ClosedHistoryPrefetch:
             symbol = self.markets.get(pair)
             if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
                     or type(required) is not int or required <= self.limit-1
-                    or required > min(1500, 2*self.limit-3)):
+                    or required > min(1499, 2*self.limit-3)):
                 continue
             since = boundary - (required+1)*hour
             if since < 0:
