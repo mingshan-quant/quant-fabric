@@ -11,7 +11,7 @@ import hashlib,json,os,re,sqlite3,threading
 from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import MappingProxyType
+from types import MappingProxyType,SimpleNamespace
 from executor.account_native_client import WorkerPermit,atomic_bytes,check_entry_control,need,h,read_fixed,read_fixed_bytes
 from executor.daily_probe_ctl import Blocked,encoded,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
@@ -344,7 +344,7 @@ class ClosedHistoryPrefetch:
                 guard_present = False
             if guard_present:
                 if (type(guard) is not dict or type(guard.get('until_ms')) is not int
-                        or type(guard.get('status')) is not int or guard['status'] not in (403,418,429)):
+                        or type(guard.get('status')) is not int or guard['status'] not in (403,418,429,503)):
                     return {'state':'STATUS_UNAVAILABLE'}
                 if self.clock_ms() < guard['until_ms']:
                     return {'state':'RATE_LIMITED', 'until_ms':guard['until_ms'], 'status':guard['status']}
@@ -470,7 +470,7 @@ class ClosedHistoryPrefetch:
                     or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
                     or type(guard) is not dict or guard.get('intent_sha256') != h(intent)
                     or guard.get('boundary') != intent['boundary']
-                    or type(guard.get('status')) is not int or guard['status'] not in (403,418,429)
+                    or type(guard.get('status')) is not int or guard['status'] not in (403,418,429,503)
                     or type(guard.get('until_ms')) is not int or guard['until_ms'] < intent['boundary']):
                 return
             self._finish_uncertain(intent)
@@ -648,20 +648,41 @@ class ClosedHistoryPrefetch:
                     break
                 if isinstance(exc, HTTPError) and type(exc.code) is int and 400 <= exc.code <= 599:
                     try:
-                        retry_requested = (any(str(name).lower() == 'retry-after'
-                                               for name in exc.headers.keys()) if exc.headers else False)
-                        if retry_requested or exc.fp is None:
+                        from http.client import HTTPResponse
+                        headers = list(exc.headers.items()) if exc.headers else []
+                        retries = [str(value).strip() for name, value in headers
+                                   if str(name).lower() == 'retry-after']
+                        lengths = [str(value).strip() for name, value in headers
+                                   if str(name).lower() == 'content-length']
+                        encodings = [str(value).strip().lower() for name, value in headers
+                                     if str(name).lower() == 'transfer-encoding']
+                        if exc.fp is None:
                             break
-                        lengths = [str(value).strip() for name, value in exc.headers.items()
-                                   if str(name).lower() == 'content-length'] if exc.headers else []
-                        if (len(lengths) != 1 or not lengths[0].isascii()
-                                or not lengths[0].isdecimal() or len(lengths[0]) > 5):
-                            break
-                        expected = int(lengths[0])
-                        if expected > 65_536:
-                            break
+                        retry = None
+                        if retries:
+                            if (exc.code != 503 or len(retries) != 1
+                                    or not retries[0].isascii() or not retries[0].isdecimal()
+                                    or len(retries[0]) > 10 or int(retries[0]) < 1):
+                                break
+                            retry = retries[0]
+                        chunked = (not lengths and encodings == ['chunked']
+                                   and isinstance(exc.fp, HTTPResponse) and exc.fp.chunked is True)
+                        if not chunked:
+                            if (encodings or len(lengths) != 1 or not lengths[0].isascii()
+                                    or not lengths[0].isdecimal() or len(lengths[0]) > 5
+                                    or int(lengths[0]) > 65_536):
+                                break
+                            expected = int(lengths[0])
+                        response = exc.fp
                         body = exc.read(65_537)
-                        if type(body) is not bytes or len(body) != expected:
+                        if (type(body) is not bytes or len(body) > 65_536
+                                or (chunked and (not response.isclosed() or response.chunk_left is not None))
+                                or (not chunked and len(body) != expected)):
+                            break
+                        if retry is not None:
+                            guard_error = SimpleNamespace(code=503,headers={'Retry-After':retry})
+                            if self._persist_rate_guard(boundary, guard_error, intent):
+                                self._finish_uncertain(intent)
                             break
                     except Exception:
                         break

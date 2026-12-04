@@ -786,6 +786,102 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             self.assertEqual(calls,['BTCUSDT'])
             self.assertTrue((root/'closed_history_uncertain.json').exists())
 
+    async def test_framed_http_errors_recover_without_replaying(self):
+        import threading, urllib.request
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        for case in ('chunked_complete','chunked_short','retry_complete'):
+            with self.subTest(case=case), TemporaryDirectory() as directory:
+                class Handler(BaseHTTPRequestHandler):
+                    protocol_version = 'HTTP/1.1'
+                    def do_GET(self):
+                        self.send_response(503 if case == 'retry_complete' else 500)
+                        self.send_header('Connection','close')
+                        if case == 'retry_complete':
+                            self.send_header('Content-Length','2')
+                            self.send_header('retry-after','5')
+                        else:
+                            self.send_header('Transfer-Encoding','chunked')
+                        self.end_headers()
+                        self.wfile.write(b'{}' if case == 'retry_complete' else
+                            (b'2\r\n{}\r\n0\r\n\r\n' if case == 'chunked_complete' else b'2\r\n{}\r\n'))
+                        self.close_connection = True
+                    def log_message(self,*args): pass
+                server = HTTPServer(('127.0.0.1',0),Handler)
+                thread = threading.Thread(target=server.serve_forever,kwargs={'poll_interval':0.01},daemon=True)
+                thread.start()
+                root=Path(directory).resolve(); calls=[]; clock=[BOUNDARY-2000]
+                pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    if symbol == 'ETHUSDT' or clock[0] >= BOUNDARY: return raw_bars(2,30,7)[:60]
+                    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                        f'http://127.0.0.1:{server.server_port}/',timeout=2).read()
+                kwargs=dict(markets=pairs,candle_limit=60,clock_ms=lambda:clock[0],
+                    plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
+                try:
+                    ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+                    unknown=(root/'closed_history_uncertain.json').exists()
+                    if case == 'chunked_short':
+                        self.assertTrue(unknown)
+                        self.assertEqual(calls,['BTCUSDT'])
+                    elif case == 'chunked_complete':
+                        self.assertFalse(unknown)
+                        self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
+                    else:
+                        self.assertFalse(unknown)
+                        self.assertEqual(calls,['BTCUSDT'])
+                        ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+                        self.assertEqual(calls,['BTCUSDT'])
+                        clock[0]=BOUNDARY+HOUR-2000
+                        ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+HOUR)
+                        self.assertEqual(calls,['BTCUSDT','BTCUSDT','ETHUSDT'])
+                finally:
+                    server.shutdown();server.server_close();thread.join()
+
+    async def test_503_guard_receipt_survives_restart_and_write_failure(self):
+        import io
+        from email.message import Message
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        import executor.account_native_ordinary as module
+        for failure in ('interrupted_after_guard','guard_write_failure','invalid_retry','duplicate_retry'):
+            with self.subTest(failure=failure), TemporaryDirectory() as directory:
+                root=Path(directory).resolve();calls=[];clock=[BOUNDARY-2000]
+                pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    headers=Message()
+                    headers['Content-Length']='2'
+                    headers['Retry-After']='x' if failure == 'invalid_retry' else '5'
+                    if failure == 'duplicate_retry': headers['retry-after']='9'
+                    raise HTTPError('https://example.invalid',503,'busy',headers,io.BytesIO(b'{}'))
+                kwargs=dict(markets=pairs,candle_limit=60,clock_ms=lambda:clock[0],
+                    plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
+                first=ClosedHistoryPrefetch(**kwargs)
+                if failure == 'interrupted_after_guard':
+                    first._finish_uncertain=lambda intent:False
+                    first.collect(BOUNDARY)
+                elif failure == 'guard_write_failure':
+                    original=module.atomic_bytes
+                    def fail_guard(path,*args,**kw):
+                        if Path(path).name=='closed_history_rate_guard.json': raise OSError('failed guard')
+                        return original(path,*args,**kw)
+                    with patch.object(module,'atomic_bytes',side_effect=fail_guard): first.collect(BOUNDARY)
+                else: first.collect(BOUNDARY)
+                self.assertTrue((root/'closed_history_uncertain.json').exists())
+                second=ClosedHistoryPrefetch(**kwargs)
+                second.collect(BOUNDARY)
+                self.assertEqual(calls,['BTCUSDT'])
+                if failure == 'interrupted_after_guard':
+                    self.assertFalse((root/'closed_history_uncertain.json').exists())
+                    self.assertEqual(second.status()['state'],'RATE_LIMITED')
+                    self.assertEqual(second.status()['status'],503)
+                else:
+                    self.assertTrue((root/'closed_history_uncertain.json').exists())
+
     async def test_timeout_or_retry_after_error_keeps_global_uncertainty(self):
         import io
         from pathlib import Path

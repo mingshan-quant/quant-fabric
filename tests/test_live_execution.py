@@ -1324,7 +1324,8 @@ class StatusCounts(unittest.TestCase):
         heartbeat['history_prefetch'] = dict(diagnostic, extra='must-not-leak')
         self.assertEqual(inspect()['history_prefetch'],{'state':'STATUS_UNAVAILABLE'})
         for state in ({'state':'CLEAR'}, {'state':'UNCONFIGURED'},
-                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':429}):
+                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':429},
+                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':503}):
             self.assertEqual(history_prefetch_view(state),state)
         for bad in ({'state':'UNKNOWN_PENDING','pair':'BTC','boundary':True,'request_id':'a'*32},
                     {'state':'RATE_LIMITED','until_ms':1,'status':True},None):

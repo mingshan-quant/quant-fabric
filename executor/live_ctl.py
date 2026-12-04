@@ -95,7 +95,7 @@ def history_prefetch_view(value):
     if state == 'RATE_LIMITED':
         if (set(value) != {'state','until_ms','status'} or type(value['until_ms']) is not int
                 or not 0 <= value['until_ms'] <= 2**63-1
-                or type(value['status']) is not int or value['status'] not in (403,418,429)):
+                or type(value['status']) is not int or value['status'] not in (403,418,429,503)):
             return unavailable
         return dict(value)
     return unavailable
