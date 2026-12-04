@@ -246,15 +246,15 @@ def _strict_chunk_error_body(response):
 import http.client,io,socket,ssl,time
 
 class _HistoryResolver:
-    def __init__(self,lookup=None,ttl=60):
-        self.lookup=lookup or socket.getaddrinfo;self.ttl=ttl
+    def __init__(self,lookup=None,ttl=60,negative_ttl=1):
+        self.lookup=lookup or socket.getaddrinfo;self.ttl=ttl;self.negative_ttl=negative_ttl
         self.lock=threading.Lock();self.records={};self.calls={};self.active=0
     def resolve(self,host,port,deadline):
         key=(host,port)
         with self.lock:
             rec=self.records.get(key)
             stale = rec is not None and not rec['event'].is_set() and time.monotonic()-rec['started'] >= 5
-            expired = rec is not None and rec['event'].is_set() and time.monotonic()-rec['at'] >= self.ttl
+            expired = rec is not None and rec['event'].is_set() and time.monotonic()-rec['at'] >= (self.negative_ttl if rec['error'] else self.ttl)
             if (rec is None or stale or expired) and self.active < 2:
                 rec={'event':threading.Event(),'value':None,'error':None,'at':0,'started':time.monotonic()}
                 self.records[key]=rec;self.calls[key]=self.calls.get(key,0)+1
@@ -324,6 +324,7 @@ def _history_strict_chunks(raw,limit):
         if exact(2)!=b'\r\n':raise ValueError('separator')
 
 
+_HISTORY_HOST = 'fapi.binance.com'
 _HISTORY_RESOLVER = _HistoryResolver(ttl=60)
 
 class ClosedHistoryPrefetch:
@@ -683,19 +684,20 @@ class ClosedHistoryPrefetch:
             return
 
     @staticmethod
-    def _public_fetch(symbol, since, limit):
+    def _public_fetch(symbol, since, limit, *, addresses=None):
         """One bounded HTTPS fetch; any uncertain failure remains guarded."""
         import urllib.parse
         from email.message import Message
         from urllib.error import HTTPError
 
-        host = 'fapi.binance.com'
+        host = _HISTORY_HOST
         query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
         path = '/fapi/v1/klines?' + query
         deadline = time.monotonic() + 3
-        addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
-        if problem:
-            raise RuntimeError('history_dns_' + problem)
+        if addresses is None:
+            addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
+            if problem:
+                raise RuntimeError('history_dns_' + problem)
         sock = None
         try:
             for family, kind, proto, _, address in addresses:
@@ -735,7 +737,7 @@ class ClosedHistoryPrefetch:
                 # The original bank persists these guards directly from headers.
                 raise HTTPError(url, status, 'history HTTP status', headers, io.BytesIO())
             content_encodings = headers.get_all('Content-Encoding', [])
-            if content_encodings and (len(content_encodings) != 1 or content_encodings[0].strip().lower() != 'identity'):
+            if status == 200 and content_encodings and (len(content_encodings) != 1 or content_encodings[0].strip().lower() != 'identity'):
                 raise ValueError('history_content_encoding')
             limit_bytes = 2_000_000 if status == 200 else 65_536
             lengths = headers.get_all('Content-Length', [])
@@ -807,14 +809,22 @@ class ClosedHistoryPrefetch:
             since = boundary - (required+1)*hour
             if since < 0:
                 continue
+            key = (boundary,pair,pin,required)
+            with self._lock:
+                if boundary in self._rate_blocked:
+                    break
+                if key in self._entries or key in self._attempted:
+                    continue
+                if self._stop.is_set() or self.clock_ms() >= boundary:
+                    break
+            addresses = None
             if self._uses_default_fetch:
                 # A DNS miss cannot issue an HTTP request. Resolve before the
                 # durable claim/unknown marker so a slow resolver does not
                 # freeze all pairs as an ambiguous completed request.
-                addresses, problem = _HISTORY_RESOLVER.resolve('fapi.binance.com', 443, time.monotonic()+0.8)
+                addresses, problem = _HISTORY_RESOLVER.resolve(_HISTORY_HOST, 443, time.monotonic()+0.8)
                 if problem or not addresses:
                     break
-            key = (boundary,pair,pin,required)
             now = self.clock_ms()
             with self._lock:
                 if boundary in self._rate_blocked:
@@ -838,7 +848,8 @@ class ClosedHistoryPrefetch:
                     self._release_unissued_claim(pair, boundary)
                     break
                 self._claim_priors.pop((pair, boundary), None)
-                raw = self.fetch(symbol,since,self.limit)
+                raw = (self.fetch(symbol,since,self.limit,addresses=addresses)
+                       if self._uses_default_fetch else self.fetch(symbol,since,self.limit))
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
                         or not raw or self.plan() != initial or self.clock_ms() >= boundary):
