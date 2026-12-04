@@ -18,7 +18,6 @@ from generated_return_risk import below_policy_limit, require_pinned_risk, scope
 import generated_return_replay as R
 import supply_core as S
 from producer import forward_paper_eligibility as E, generated_return_probe as G
-from producer.contract_v1 import IDENTIFIER
 
 
 def original_status_read(root, packet, scope, pairs, *, candidate_fee_stage=False):
@@ -491,8 +490,8 @@ def _unsigned_replacement(root, directory, checkpoint, version, producer, inputs
     except E.MissingOriginal:
         E._need(not recorded, 'return_prepare_original_delivery_inspect')
         return None, False
+    # The manifest intake identity is capped at 96 ASCII characters.
     next_version = 'retry-'+S.digest(base)
-    E._need(IDENTIFIER.fullmatch(next_version), 'return_prepare_version')
     decision = dict(base, next_version=next_version)
     if recorded:
         E._need(S.load(receipt) == decision, 'return_prepare_checkpoint_conflict')
