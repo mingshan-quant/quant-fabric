@@ -149,3 +149,41 @@ def discover_candidates(root, *, minimum_trades):
                     and decision.get('economic_qualification')=='NOT_GRANTED' and name not in seen):
                 candidates.append(name);seen.add(name)
     return candidates
+
+
+def advance_one(root, *, minimum_trades):
+    """Prepare at most one candidate per call; record failures without claims.
+
+    This is a request producer only. No analysis or live operation is run.
+    The original research journal remains the authority on every attempt.
+    """
+    root = Path(root).resolve(strict=True)
+    S = F._core_supply(root)
+    state = root/'state'/'fine-analysis-cursor.json'
+    events = root/'records'/'fine-analysis-attempts.jsonl'
+    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
+        if state.is_symlink() or events.is_symlink():
+            raise ValueError('fine_bridge_scan_boundary')
+        cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v1','last':None})
+        if (type(cursor) is not dict or set(cursor) != {'schema','last'}
+                or cursor['schema'] != 'qf.fine-analysis-cursor.v1'
+                or not (cursor['last'] is None or type(cursor['last']) is str)):
+            raise ValueError('fine_bridge_cursor_changed')
+        candidates = discover_candidates(root, minimum_trades=minimum_trades)
+        if not candidates:
+            return {'state':'NO_CANDIDATES','candidates':0}
+        previous=cursor['last']
+        index=(candidates.index(previous)+1)%len(candidates) if previous in candidates else 0
+        name=candidates[index]
+        try:
+            result=persist_request(root, name, minimum_trades=minimum_trades)
+            attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':result['state'],
+                     'request_id':result['request_id'],'isolated_originals':result['isolated_originals']}
+        except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+            attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':'INSPECT',
+                     'error':type(error).__name__+': '+str(error)[:256]}
+        event=dict(schema='qf.fine-analysis-attempt.v1',**attempt)
+        event['event_id']=F.digest(event)
+        S.append_once(events,event,'event_id',event['event_id'])
+        S.atomic(state,{'schema':'qf.fine-analysis-cursor.v1','last':name})
+        return dict(attempt, candidates=len(candidates), event_id=event['event_id'])

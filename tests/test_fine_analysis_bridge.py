@@ -140,3 +140,39 @@ class FineBridgeReportTest(unittest.TestCase):
                 request.write_text(json.dumps({'argv':['original'],'binding':changed}))
                 with self.assertRaisesRegex(ValueError,'fine_bridge_invocation_changed'):
                     bridge._verified_report(root,output,experiment_id='trial',registration_id='reg',running_id='run',recipe_key='recipe')
+
+class FineBridgeRotationTest(unittest.TestCase):
+    def setUp(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core
+        self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
+        (self.root/'state').mkdir();(self.root/'records').mkdir();(self.root/'freeze').mkdir()
+        for item in (patch.object(bridge.F,'_core_supply',return_value=supply_core),
+                     patch.object(bridge,'discover_candidates',return_value=['bad','good'])):
+            item.start();self.addCleanup(item.stop)
+    def test_failure_is_recorded_and_does_not_starve_next(self):
+        def prepare(root,name,*,minimum_trades):
+            if name=='bad': raise ValueError('missing_original')
+            return {'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+        with patch.object(bridge,'persist_request',side_effect=prepare):
+            a=bridge.advance_one(self.root,minimum_trades=30)
+            b=bridge.advance_one(self.root,minimum_trades=30)
+            c=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertEqual([a['state'],b['state'],c['state']],['INSPECT','CREATED_OR_RECOVERED','INSPECT'])
+        self.assertEqual(a['event_id'],c['event_id'])
+        self.assertEqual(len((self.root/'records/fine-analysis-attempts.jsonl').read_text().splitlines()),2)
+    def test_interruption_before_cursor_retries_the_same_original(self):
+        from core.producer import supply_core
+        real_atomic=supply_core.atomic
+        def broken(path,value):
+            if path.name=='fine-analysis-cursor.json': raise OSError('simulated_crash')
+            return real_atomic(path,value)
+        item={'state':'EXISTING','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+        with patch.object(bridge,'persist_request',return_value=item) as prepare:
+            with patch.object(supply_core,'atomic',side_effect=broken):
+                with self.assertRaisesRegex(OSError,'simulated_crash'):
+                    bridge.advance_one(self.root,minimum_trades=30)
+            again=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertEqual(again['experiment_id'],'bad');self.assertEqual(prepare.call_count,2)
+        self.assertEqual(len((self.root/'records/fine-analysis-attempts.jsonl').read_text().splitlines()),1)
