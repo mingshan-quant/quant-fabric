@@ -1267,6 +1267,50 @@ class StatusCounts(unittest.TestCase):
         with patch.object(self.controller,'state',return_value=self.value),patch('executor.live_ctl.read_fixed',side_effect=read):
             return self.controller.status()
 
+    def test_prefetch_diagnostic_requires_fresh_bound_worker_heartbeat(self):
+        from executor.live_ctl import history_prefetch_view
+        pin = 'd'*64
+        self.gate['live_rule_revision_sha256'] = pin
+        self.loaded['process_start_ticks'] = 123
+        heartbeat = {'at':NOW.isoformat(),'run_id':self.value['run_id'],'process_start_ticks':123,
+                     'live_rule_inputs':{'revision_sha256':pin}}
+        diagnostic = {'state':'UNKNOWN_PENDING','pair':'BTC/USDT:USDT',
+                      'boundary':216*3600000,'request_id':'a'*32}
+        def inspect():
+            def read(path,*_):
+                return {'entry_gate.json':self.gate,'loaded_runtime.json':self.loaded,
+                        'guardian_heartbeat.json':heartbeat}[path.name]
+            with patch.object(self.controller,'state',return_value=self.value), \
+                 patch('executor.live_ctl.read_fixed',side_effect=read), \
+                 patch('executor.live_ctl.trade_counts',return_value={}):
+                return self.controller.status()
+        self.assertNotIn('history_prefetch',inspect())  # Older workers keep their output shape.
+        heartbeat['history_prefetch'] = diagnostic
+        self.assertEqual(inspect()['history_prefetch'],diagnostic)
+        heartbeat['live_rule_inputs'] = {'state':'INPUTS_UNAVAILABLE'}
+        self.assertEqual(inspect()['history_prefetch'],diagnostic)
+        for change in ('run','process','stale'):
+            with self.subTest(change=change):
+                original = dict(heartbeat)
+                if change == 'run': heartbeat['run_id'] = 'live-'+'f'*32
+                elif change == 'process': heartbeat['process_start_ticks'] = 456
+                else: heartbeat['at'] = (NOW-timedelta(seconds=21)).isoformat()
+                self.assertNotIn('history_prefetch',inspect())
+                heartbeat.clear(); heartbeat.update(original)
+        for invalid_tick in (None, 0, True):
+            with self.subTest(invalid_tick=invalid_tick):
+                self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = invalid_tick
+                self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
+        heartbeat['history_prefetch'] = dict(diagnostic, extra='must-not-leak')
+        self.assertEqual(inspect()['history_prefetch'],{'state':'STATUS_UNAVAILABLE'})
+        for state in ({'state':'CLEAR'}, {'state':'UNCONFIGURED'},
+                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':429}):
+            self.assertEqual(history_prefetch_view(state),state)
+        for bad in ({'state':'UNKNOWN_PENDING','pair':'BTC','boundary':True,'request_id':'a'*32},
+                    {'state':'RATE_LIMITED','until_ms':1,'status':True},None):
+            self.assertEqual(history_prefetch_view(bad),{'state':'STATUS_UNAVAILABLE'})
+
     def assert_counts(self,result,expected):
         self.assertEqual([result[k]for k in ('trade_count','order_count','open_trade_count','open_order_count')],expected)
 

@@ -312,7 +312,7 @@ class ClosedHistoryPrefetch:
             return True  # A damaged guard cannot grant new public requests.
 
     def status(self):
-        """Report optional history state without changing it or making requests."""
+        """Report guards only; CLEAR does not certify source or page availability."""
         if self.state_dir is None:
             return {'state':'UNCONFIGURED'}
         try:
