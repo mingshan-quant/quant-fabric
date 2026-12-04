@@ -107,6 +107,59 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_shared_identity_quarantines_prior_and_accepts_last_parse(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            f = Fixture(); f.clock = BOUNDARY + 10_000
+            flow, candle, panel, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock,
+                                                           capture_candles=True)
+            for pair in PAIRS: await f.fetch(pair, '1h', FUTURES)
+            self.assertIsNotNone(panel(BOUNDARY))
+            original_parse = f.api.parse_ohlcvs
+            def double_parse(raw, market, timeframe, since, limit, tail=False):
+                first = original_parse(raw, market, timeframe, since, limit, tail)
+                original_parse(raw, market, timeframe, since, limit, tail)
+                return first
+            f.api.parse_ohlcvs = double_parse
+            await f.fetch(PAIRS[0], '1h', FUTURES)
+            self.assertIsNone(flow(BOUNDARY)); self.assertIsNone(candle(BOUNDARY)); self.assertIsNone(panel(BOUNDARY))
+
+            g = Fixture(); g.clock = BOUNDARY + 10_000
+            async def last(pair, timeframe, kind, since):
+                g.api.parse_ohlcvs(g.raw[pair], g.api.markets[pair], timeframe, since, 100)
+                result = g.api.parse_ohlcvs(g.raw[pair], g.api.markets[pair], timeframe, since, 100)
+                return pair, timeframe, kind, result, True
+            g.exchange._async_get_candle_history = last
+            flow2, candle2, panel2, _ = _observe_closed_flow(g.exchange, PAIRS, 60, lambda:g.clock,
+                                                              capture_candles=True)
+            for pair in PAIRS: await g.fetch(pair, '1h', FUTURES)
+            self.assertIsNotNone(flow2(BOUNDARY)); self.assertIsNotNone(candle2(BOUNDARY))
+            self.assertIsNotNone(panel2(BOUNDARY))
+
+    async def test_shared_witness_rejects_wrong_matching_parse(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        for capture in (False, True):
+            f = Fixture(); f.clock = BOUNDARY + 10_000
+            async def twice(pair, timeframe, kind, since):
+                first = f.api.parse_ohlcvs(f.raw[pair], f.api.markets[pair], timeframe, since, 100)
+                second = [list(row) for row in f.raw[pair]]
+                for row in second: row[7] = '999'
+                f.api.parse_ohlcvs(second, f.api.markets[pair], timeframe, since, 100)
+                return pair, timeframe, kind, first, True
+            f.exchange._async_get_candle_history = twice
+            modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+            with self.subTest(capture=capture), patch.dict(sys.modules, modules):
+                flow, candle, panel, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock,
+                                                               capture_candles=capture)
+                for pair in PAIRS:
+                    result = await f.fetch(pair, '1h', FUTURES)
+                    self.assertEqual(result[3][-2][4], f.cached[pair])
+                self.assertIsNone(flow(BOUNDARY))
+                if capture:
+                    self.assertIsNone(candle(BOUNDARY))
+                    self.assertIsNone(panel(BOUNDARY))
+
     async def test_legacy_rejects_second_parse_for_different_response(self):
         from executor.account_native_ordinary import _observe_closed_flow
         f = Fixture(); f.clock = BOUNDARY + 10_000
