@@ -1,0 +1,129 @@
+{
+  "source": "Three isolated agent model configurations, with no conversation history on first task. The second task went to the same agents without feedback. Answer JSON transcribed from model replies. Reasoning settings are requested settings. API credits, billed wall time, and token counts were not returned.",
+  "freezes": [
+    7407922960,
+    7407976526
+  ],
+  "ambiguity": "Q1 fee could reasonably mean zero booked commission or unknown fill-derived rate. Frozen key unchanged. Q2 expressly separates the two. Neither exercise measures trading edge, native macOS throughput, nor full-code review.",
+  "keys": [
+    {
+      "slot": 0,
+      "vm_cpu": 14,
+      "available_new_strategy": 0,
+      "improved_daily": "unknown",
+      "daily_A": "not_proven",
+      "order_count": 0,
+      "mistaken_fee": "unknown",
+      "initial_live": "conditional",
+      "independent_accounts": 1
+    },
+    {
+      "n": 98000,
+      "gap": 2000,
+      "commission_paid": 0,
+      "actual_fee_rate": "unknown",
+      "probe_live": "no",
+      "account_pnl": "unknown",
+      "slots": 1,
+      "slots_big": 0
+    }
+  ],
+  "runs": [
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "id": "blind_a",
+      "answers": [
+        {
+          "slot": 0,
+          "vm_cpu": 14,
+          "available_new_strategy": 0,
+          "improved_daily": "unknown",
+          "daily_A": "not_proven",
+          "order_count": 0,
+          "mistaken_fee": "zero",
+          "initial_live": "conditional",
+          "independent_accounts": 1
+        },
+        {
+          "n": 98000,
+          "gap": 2000,
+          "commission_paid": 0,
+          "actual_fee_rate": "unknown",
+          "probe_live": "no",
+          "account_pnl": "unknown",
+          "slots": 1,
+          "slots_big": 0
+        }
+      ],
+      "score": [
+        8,
+        8
+      ]
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "id": "blind_b",
+      "answers": [
+        {
+          "slot": 0,
+          "vm_cpu": 14,
+          "available_new_strategy": 0,
+          "improved_daily": "unknown",
+          "daily_A": "not_proven",
+          "order_count": 0,
+          "mistaken_fee": "unknown",
+          "initial_live": "conditional",
+          "independent_accounts": 1
+        },
+        {
+          "n": 98000,
+          "gap": 2000,
+          "commission_paid": 0,
+          "actual_fee_rate": "unknown",
+          "probe_live": "no",
+          "account_pnl": "unknown",
+          "slots": 1,
+          "slots_big": 0
+        }
+      ],
+      "score": [
+        9,
+        8
+      ]
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "id": "blind_c",
+      "answers": [
+        {
+          "slot": 0,
+          "vm_cpu": 14,
+          "available_new_strategy": 0,
+          "improved_daily": "unknown",
+          "daily_A": "not_proven",
+          "order_count": 0,
+          "mistaken_fee": "unknown",
+          "initial_live": "conditional",
+          "independent_accounts": 1
+        },
+        {
+          "n": 98000,
+          "gap": 2000,
+          "commission_paid": 0,
+          "actual_fee_rate": "unknown",
+          "probe_live": "no",
+          "account_pnl": "unknown",
+          "slots": 1,
+          "slots_big": 0
+        }
+      ],
+      "score": [
+        9,
+        8
+      ]
+    }
+  ]
+}

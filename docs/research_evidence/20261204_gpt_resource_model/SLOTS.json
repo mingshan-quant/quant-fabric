@@ -1,0 +1,115 @@
+{
+  "main": "d19c4d11eff2c6fad82e022cd6084dc01be18142",
+  "snapshot_source": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7404243821",
+  "scope": "16:02 JST endpoints only. CPU, disk, no active child and other healthy fixture values are controls. No live actions or PnL.",
+  "rows": [
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 2,
+      "child_mib": 4096,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": -326,
+      "two_slot_spare_mib": -4422,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 2,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": -4422,
+      "two_slot_spare_mib": -12614,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 3,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": -4422,
+      "two_slot_spare_mib": -12614,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 4,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": -4422,
+      "two_slot_spare_mib": -12614,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 2,
+      "child_mib": 3328,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": 442,
+      "two_slot_spare_mib": -2886,
+      "synthetic_admitted": 1
+    },
+    {
+      "observed_deficit_mib": 326,
+      "child_cpu": 2,
+      "child_mib": 2816,
+      "free_after_full_parent_mib": 3770,
+      "one_slot_spare_mib": 954,
+      "two_slot_spare_mib": -1862,
+      "synthetic_admitted": 1
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 2,
+      "child_mib": 4096,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": -563,
+      "two_slot_spare_mib": -4659,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 2,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": -4659,
+      "two_slot_spare_mib": -12851,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 3,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": -4659,
+      "two_slot_spare_mib": -12851,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 4,
+      "child_mib": 8192,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": -4659,
+      "two_slot_spare_mib": -12851,
+      "synthetic_admitted": 0
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 2,
+      "child_mib": 3328,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": 205,
+      "two_slot_spare_mib": -3123,
+      "synthetic_admitted": 1
+    },
+    {
+      "observed_deficit_mib": 563,
+      "child_cpu": 2,
+      "child_mib": 2816,
+      "free_after_full_parent_mib": 3533,
+      "one_slot_spare_mib": 717,
+      "two_slot_spare_mib": -2099,
+      "synthetic_admitted": 1
+    }
+  ]
+}
