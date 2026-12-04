@@ -832,7 +832,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        for case in ('chunked_complete','chunked_trailer','chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_max','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked','retry_complete','retry_chunked'):
+        for case in ('chunked_complete','chunked_trailer','chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_missing_final','chunked_trailer_missing','chunked_max','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked','retry_complete','retry_chunked'):
             with self.subTest(case=case), TemporaryDirectory() as directory:
                 class Handler(BaseHTTPRequestHandler):
                     protocol_version = 'HTTP/1.1'
@@ -854,6 +854,8 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                               'chunked_trailer':b'2\r\n{}\r\n0\r\nX-Proof: yes\r\n\r\n',
                               'chunked_short':b'2\r\n{}\r\n',
                               'chunked_bad_terminal':b'2\r\n{}\r\n0',
+                              'chunked_missing_final':b'2\r\n{}\r\n0\r\n',
+                              'chunked_trailer_missing':b'2\r\n{}\r\n0\r\nX: y\r\n',
                               'chunked_bad_hex':b'+2\r\n{}\r\n0\r\n\r\n',
                               'chunked_max':b'10000\r\n'+b'x'*65536+b'\r\n0\r\n\r\n',
                               'chunked_oversize':b'10001\r\n',
@@ -879,7 +881,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 try:
                     ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
                     unknown=(root/'closed_history_uncertain.json').exists()
-                    if case in ('chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked'):
+                    if case in ('chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_missing_final','chunked_trailer_missing','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked'):
                         self.assertTrue(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
                     elif case in ('chunked_complete','chunked_trailer','chunked_max'):
@@ -900,13 +902,20 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
         import threading, urllib.error, urllib.request
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from executor.account_native_ordinary import _strict_chunk_error_body
+        trailer_8192=b'X:'+b'a'*8188+b'\r\n'
+        last_8187=b'X:'+b'a'*8183+b'\r\n'
+        exact_wire=b'0\r\n'+trailer_8192*15+last_8187+b'\r\n'
+        self.assertEqual(len(exact_wire),131072)
         cases={
+            'exact_wire':exact_wire,
+            'over_wire':exact_wire[:-4]+b'a'+exact_wire[-4:],
             'max':b'10000\r\n'+b'x'*65536+b'\r\n0\r\n\r\nHTTP/1.1 200 NEXT',
             'cumulative':(b'8000\r\n'+b'x'*32768+b'\r\n')*2+b'1\r\nx\r\n0\r\n\r\n',
             'wire_limit':(b'1\r\nx\r\n')*22000+b'0\r\n\r\n',
             'trailer_limit':b'0\r\n'+(b'X: '+b'a'*7995+b'\r\n')*20+b'\r\n',
             'bad_trailer':b'0\r\nX: a\x00b\r\n\r\n',
             'bad_lf':b'1\nx\r\n0\r\n\r\n',
+            'long_line':b'0'*8193+b'\r\n',
         }
         class Handler(BaseHTTPRequestHandler):
             protocol_version='HTTP/1.1'
@@ -931,8 +940,14 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                             if name=='max':
                                 self.assertEqual(len(_strict_chunk_error_body(error.fp)),65536)
                                 self.assertEqual(error.fp.fp.read1(8),b'HTTP/1.1')
+                            elif name=='exact_wire':
+                                self.assertEqual(_strict_chunk_error_body(error.fp),b'')
                             else:
-                                with self.assertRaises((ValueError,EOFError)):
+                                reasons={'cumulative':'chunk_body_limit','wire_limit':'chunk_wire_limit',
+                                         'over_wire':'chunk_wire_limit',
+                                         'trailer_limit':'chunk_wire_limit','bad_trailer':'chunk_trailer',
+                                         'bad_lf':'chunk_line','long_line':'chunk_line_limit'}
+                                with self.assertRaisesRegex(ValueError,reasons[name]):
                                     _strict_chunk_error_body(error.fp)
                         finally:error.close()
         finally:
@@ -950,7 +965,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 self.send_header('Connection','close');self.end_headers()
                 try:
                     for byte in b'1\r\nZ\r\n0\r\n\r\n':
-                        self.wfile.write(bytes([byte]));self.wfile.flush();time.sleep(.5)
+                        self.wfile.write(bytes([byte]));self.wfile.flush();time.sleep(1.9)
                 except OSError: pass
                 self.close_connection=True
             def log_message(self,*args): pass
@@ -966,7 +981,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 bank=ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
                     lambda:('a'*64,{p:96 for p in pairs}),state_dir=str(root),fetch=fetch)
                 start=time.monotonic();bank.collect(BOUNDARY);elapsed=time.monotonic()-start
-                self.assertLess(elapsed,4.0)
+                self.assertLess(elapsed,3.5)
                 self.assertGreaterEqual(elapsed,2.5)
                 self.assertEqual(calls,['BTCUSDT'])
                 self.assertTrue((root/'closed_history_uncertain.json').exists())
