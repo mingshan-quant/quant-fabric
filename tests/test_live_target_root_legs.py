@@ -366,6 +366,10 @@ class LiveTargetRootLegs(unittest.TestCase):
             rows = reconcile_rule_targets(effective,shorter,root.venue,timed_limits=limits,unproved_timed_stock=unproved,
                                           expiry_projections={PAIR:projection},**kwargs)
             self.assertEqual((rows[PAIR]['state'],rows[PAIR]['effective_target_quantity']),('AT_TARGET','-0.002'))
+            reduction = dict(projection,target_quantity='-0.001')
+            rows = reconcile_rule_targets(effective,shorter,root.venue,timed_limits=limits,unproved_timed_stock=unproved,
+                                          expiry_projections={PAIR:reduction},**kwargs)
+            self.assertEqual((rows[PAIR]['state'],rows[PAIR]['residual_quantity']),('REDUCE','0.001'))
             root.venue['quantities'].pop(PAIR)
             flat = dict(old_snapshot,trades=[earlier])
             effective,limits,unproved = root._timed_target_inputs(db,opposite,flat,self.now)

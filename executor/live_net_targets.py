@@ -517,7 +517,7 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             _, exits = _trade_fills(snapshot, symbol, trade_id)
             target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
             if timed_limits and symbol in timed_limits:
-                floor = min(target,holding,ZERO)
+                floor = min(target,ZERO)
                 target = max(floor,min(target,number(wanted.get(symbol,'0'))))
         protection_limited = False
         if symbol in protections:
