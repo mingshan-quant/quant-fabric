@@ -470,7 +470,7 @@ class LiveRuleEvaluator:
             for source in members:
                 scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
                 if scope_pairs not in scoped:
-                    scoped[scope_pairs] = (market if scope_pairs == tuple(pairs) else
+                    scoped[scope_pairs] = (market if not scope_pairs or scope_pairs == tuple(pairs) else
                         ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
                                          CandleType.FUTURES))
                 rule_markets[source['package_sha256']] = scoped[scope_pairs]

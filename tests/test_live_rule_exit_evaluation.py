@@ -199,6 +199,15 @@ class LiveRuleExitEvaluation(unittest.TestCase):
             self.evaluate([self.active, long_rule])
         self.assertEqual(self.receipt.read_bytes(), saved)
 
+    def test_empty_rule_scope_keeps_the_original_common_market_behavior(self):
+        empty = self.member('e'*64, 'EmptyRule', False, BOUNDARY+timedelta(seconds=30), pairs=[])
+        self.revision['rules'] = [self.active, empty]
+        self.publish(None)
+        result = self.evaluate([self.active, empty])
+        self.assertEqual(result['rule_count'], 2)
+        self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['signals'], {})
+        self.assertEqual(self.evaluate([self.active, empty]), result)
+
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
 
