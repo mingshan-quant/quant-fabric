@@ -1,0 +1,5 @@
+# R346: double-parse counterexample
+
+Frozen baseline c3a2fac9. `BASELINE.txt` is the failing negative test run on that baseline after adding only the test: the returned first response has close 2 while the optional panel wrongly carries quote-volume 999 from the second response. `SUITE.txt` is the local Python 3.9 run after binding optional proof to the exact parsed list object. The fixture is synthetic; it does not establish that the pinned production SDK invokes multiple parses, or that actual Freqtrade preserves this object identity. Test input and reproduction are in `tests/test_native_closed_flow.py` (run `python3 -m unittest discover -s tests -p test_native_closed_flow.py`).
+
+The fix only rejects the optional legacy proof on identity mismatch. Other existing raw-flow/panel consumers are not fixed or validated by this change. It is unwired; restart conflict persistence, signed policy, concurrent reads, real CCXT clamp and independent review remain open. It does not establish real returns, costs, drawdown, promotion time, or production readiness.

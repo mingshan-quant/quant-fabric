@@ -107,6 +107,26 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_legacy_rejects_second_parse_for_different_response(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        f = Fixture(); f.clock = BOUNDARY + 10_000
+        f.exchange.ohlcv_candle_limit = lambda *args: 100
+        async def twice(pair, timeframe, kind, since):
+            first = f.api.parse_ohlcvs(f.raw[pair], f.api.markets[pair], timeframe, since, 100)
+            second = [list(row) for row in f.raw[pair]]
+            for row in second:
+                row[7] = '999'
+            f.api.parse_ohlcvs(second, f.api.markets[pair], timeframe, since, 100)
+            return pair, timeframe, kind, first, True
+        f.exchange._async_get_candle_history = twice
+        modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            _, candle, _, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock,
+                                                    capture_candles=True, legacy_limit=60)
+            result = await f.fetch(PAIRS[0], '1h', FUTURES)
+            self.assertEqual(result[3][-2][4], 2.0)
+            self.assertIsNone(candle.legacy(BOUNDARY, [PAIRS[0]]))
+
     async def test_legacy_witness_requires_sdk_finality_and_keeps_longest_per_pair(self):
         from executor.account_native_ordinary import _observe_closed_flow
         f = Fixture()

@@ -1076,6 +1076,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
             pending["raw"] = ohlcvs
             pending["limit"] = limit
+            pending["parsed"] = native
         return native
 
     async def history_with_flow(pair, timeframe, candle_type, since_ms=None):
@@ -1126,7 +1127,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                         extended_conflicts.add(pair)
                         older = None  # Optional prefetched data cannot replace the native feed.
                 # Bind the native response to the SDK cache call for that list.
-                pending_candles[pair] = (native[3], raw, older, pending.get("limit"))
+                pending_candles[pair] = (native[3], raw, older, pending.get("limit"), pending.get("parsed"))
             else:
                 record_flow(pair, raw, native[3], hour)
         return native
@@ -1166,7 +1167,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             if legacy_panel is not None:
                 try:
                     actual_limit = exchange.ohlcv_candle_limit(timeframe, c_type)
-                    if (type(actual_limit) is not int or type(witnessed[3]) is not int
+                    if (witnessed[4] is not ticks
+                            or type(actual_limit) is not int or type(witnessed[3]) is not int
                             or witnessed[3] != actual_limit or actual_limit < legacy_limit
                             or len(ticks) < legacy_limit or len(ticks) > actual_limit
                             or len(witnessed[1]) != len(ticks)):
