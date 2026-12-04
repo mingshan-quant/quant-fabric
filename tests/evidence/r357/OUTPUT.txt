@@ -1,0 +1,19 @@
+{"invalid": {"corrupt": "UNKNOWN", "missing": "UNKNOWN"}, "results": {"memory": {"cases": {"armed": {"before_kill": {"gate": "CLEAR", "stage": "armed"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "control": {"before_kill": {"accepted": true, "gate": "CLEAR"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "detected": {"before_kill": {"gate": "CLEAR", "stage": "detected"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "recorded": {"before_kill": {"gate": "CLEAR", "stage": "recorded"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}}, "children_cpu_s": 0.44345, "children_peak_rss_cumulative": 25837568, "wall_s": 0.464775}, "posthoc": {"cases": {"armed": {"before_kill": {"gate": "CLEAR", "stage": "armed"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "control": {"before_kill": {"accepted": true, "gate": "CLEAR"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "detected": {"before_kill": {"gate": "CLEAR", "stage": "detected"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "recorded": {"before_kill": {"gate": "QUARANTINE", "stage": "recorded"}, "restart": {"accepted": false, "gate": "QUARANTINE", "raw": true}}}, "children_cpu_s": 0.455311, "children_peak_rss_cumulative": 26214400, "wall_s": 0.485261}, "prearm": {"cases": {"armed": {"before_kill": {"gate": "PENDING", "stage": "armed"}, "restart": {"accepted": false, "gate": "PENDING", "raw": true}}, "control": {"before_kill": {"accepted": true, "gate": "CLEAR"}, "restart": {"accepted": true, "gate": "CLEAR", "raw": true}}, "detected": {"before_kill": {"gate": "PENDING", "stage": "detected"}, "restart": {"accepted": false, "gate": "PENDING", "raw": true}}, "recorded": {"before_kill": {"gate": "QUARANTINE", "stage": "recorded"}, "restart": {"accepted": false, "gate": "QUARANTINE", "raw": true}}}, "children_cpu_s": 0.45839, "children_peak_rss_cumulative": 26214400, "wall_s": 0.488471}}, "wall_s": 1.441326}
+        1.50 real         1.11 user         0.33 sys
+            26214400  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               75699  page reclaims
+                 426  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 150  voluntary context switches
+                 833  involuntary context switches
+           930878844  instructions retired
+           386116263  cycles elapsed
+            19055024  peak memory footprint
