@@ -35,7 +35,7 @@ TRIALS_DIR = "paper-trials"
 FORMAL_TARGET = "/qf-paper"
 PROJECTION_TARGET = "/qf/model-public"
 REGISTERED_TARGET = "/registered-return"
-REGISTERED_VOLUME = r"qf-r55-mini-ft11-registered-[0-9a-f]{12}"
+REGISTERED_VOLUME = r"qf-r55-(?:mini-ft11-registered-[0-9a-f]{12}|r124-risk-registered-[0-9a-f]{20})"
 PROJECTION_FILE = "model-public/MODEL_PUBLIC_CONFIG.json"
 FORMAL_ORIGINALS = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
                     "baseline/COMPARISON_PREREGISTER.json", "rolling/QUALIFICATION_INPUTS.json",
@@ -312,8 +312,7 @@ def container_contract(s,v):
   need(actual.get('Type')=='volume' and actual.get('Driver')=='local' and declared.get('Type')=='volume'
    and declared.get('ReadOnly') is True and declared.get('Source')==actual['Name'],'FORMAL_CODE_ROOT')
  if registered:
-  # Content-addressed public originals pinned read-only by the registered FT11 switch;
-  # the volume name carries the first 12 hex of its member manifest digest.
+  # The registered FT11 switch and risk refresh both pin their public originals read-only.
   actual=next(m for m in v['Mounts']if m['Destination']==REGISTERED_TARGET)
   declared=next(m for m in rows if m['Target']==REGISTERED_TARGET)
   name=mounts[REGISTERED_TARGET][0]
