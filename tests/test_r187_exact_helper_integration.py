@@ -819,6 +819,48 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (1,))
             self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?', (self.old,)).fetchone(), ('RUNNING',))
 
+    def test_worker_rollback_and_old_control_against_newer_root_publication(self):
+        from executor.account_native_client import WorkerPermit
+        from executor.daily_probe_ctl import Blocked
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.live_account_v1 import LiveAccountRoot
+
+        self.consumer.prepare(self.digest, native_profile=self.release/'live-profile.json', execution_mode='LIVE')
+        with self.consumer.connect() as db:
+            db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        now = datetime.now(timezone.utc)
+        root = LiveAccountRoot(self.consumer, self.oldrec, clock=lambda:now)
+        controls = root.base/'control'; controls.mkdir()
+        first = root.stage_rule_revision([self.old], expected_previous=None)
+        gate = lambda:dict(run_id=self.oldrec['run_id'],package_sha256=self.old,
+                           observed_at=now.isoformat().replace('+00:00','Z'),
+                           valid_until=(now+timedelta(seconds=15)).isoformat().replace('+00:00','Z'))
+        control1 = root.publish_rule_inputs(gate(), first)
+        guard = EntryGuard(self.oldrec, controls/'entry_gate.json', root.base/'state')
+        guard.control.write_bytes(canonical(control1))
+        worker = WorkerPermit(self.oldrec, guard, control_owner=os.geteuid(), clock=lambda:now)
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE');body,_=worker.live_rule_inputs(db)
+            self.assertEqual(body['revision'],1)
+        backup=guard.db.with_name('fixture-revision1-backup.sqlite3')
+        with closing(sqlite3.connect(guard.db)) as src, closing(sqlite3.connect(backup)) as dst:src.backup(dst)
+        second=root.stage_rule_revision([self.digest,self.old],expected_previous=first['revision_sha256'])
+        control2=root.publish_rule_inputs(gate(), second)
+        guard.control.write_bytes(canonical(control2))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE');body,_=worker.live_rule_inputs(db)
+            self.assertEqual(body['revision'],2)
+        guard.control.write_bytes(canonical(control1))
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(Blocked,'worker_revision_regressed'):worker.live_rule_inputs(db)
+        with closing(sqlite3.connect(backup)) as src, closing(sqlite3.connect(guard.db)) as dst:src.backup(dst)
+        with closing(sqlite3.connect(guard.db)) as db, db:
+            db.execute('BEGIN IMMEDIATE');body,_=worker.live_rule_inputs(db)
+            self.assertEqual(body['revision'],1)
+        self.assertEqual(root.published_rule_control(gate())['live_rule_revision_sha256'],second['revision_sha256'])
+        print('R362 current=2 old_control_with_cursor2=BLOCKED restored_cursor1_old_control=ACCEPTED root_publication=2')
+
     def test_live_rule_revision_uses_original_book_and_signed_admission(self):
         from executor.account_native_client import WorkerPermit, h
         from executor.account_native_ordinary import OrdinaryAccount
