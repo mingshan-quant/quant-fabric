@@ -328,6 +328,10 @@ _HISTORY_HOST = 'fapi.binance.com'
 _HISTORY_RESOLVER = _HistoryResolver(ttl=60)
 
 
+class _HistoryNotIssued(Exception):
+    """The protected history request was stopped before its first HTTP write."""
+
+
 def _history_connect(addresses, deadline):
     """Establish verified TLS without sending any HTTP application bytes."""
     sock = None
@@ -382,6 +386,22 @@ class ClosedHistoryPrefetch:
 
     def _path(self, pair):
         return self.state_dir / ('closed_history_prefetch_' + h(pair) + '.json')
+
+    def _claim_already_unavailable(self, pair, boundary):
+        """Skip an obviously unavailable claim; the later locked claim decides."""
+        if self.state_dir is None:
+            return False
+        try:
+            prior = read_fixed(self.state_dir / ('closed_history_attempt_' + h(pair) + '.json'),
+                               os.geteuid(), 4096)
+            return (type(prior) is not dict or set(prior) != {'pair','boundary'}
+                    or prior['pair'] != pair or type(prior['boundary']) is not int
+                    or prior['boundary'] <= 0 or prior['boundary'] % 3_600_000
+                    or prior['boundary'] >= boundary)
+        except FileNotFoundError:
+            return False
+        except Exception:
+            return True
 
     def _claim_request(self, pair, boundary):
         """Persist a bounded per-pair attempt before a public request leaves."""
@@ -719,7 +739,7 @@ class ClosedHistoryPrefetch:
             return
 
     @staticmethod
-    def _public_fetch(symbol, since, limit, *, addresses=None, prepared=None):
+    def _public_fetch(symbol, since, limit, *, addresses=None, prepared=None, send_guard=None):
         """One bounded HTTPS fetch; any uncertain failure remains guarded."""
         import urllib.parse
         from email.message import Message
@@ -736,7 +756,10 @@ class ClosedHistoryPrefetch:
                     raise RuntimeError('history_dns_' + problem)
             sock = _history_connect(addresses, deadline)
         else:
-            sock, deadline = prepared
+            sock, _ = prepared
+            # The connection budget is separate from durable claim/marker I/O.
+            # Give the already-protected send and response their own deadline.
+            deadline = time.monotonic() + 3
         try:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -745,6 +768,8 @@ class ClosedHistoryPrefetch:
             request = ('GET ' + path + ' HTTP/1.1\r\nHost: ' + host
                        + '\r\nAccept: application/json\r\nAccept-Encoding: identity'
                        + '\r\nUser-Agent: quant-fabric-history/1\r\nConnection: close\r\n\r\n').encode('ascii')
+            if send_guard is not None and not send_guard():
+                raise _HistoryNotIssued('history_send_window_closed')
             sock.sendall(request)
             response = http.client.HTTPResponse(_HistorySocketAdapter(sock, deadline))
             response.begin()
@@ -837,6 +862,8 @@ class ClosedHistoryPrefetch:
             addresses = None
             prepared = None
             if self._uses_default_fetch:
+                if self._claim_already_unavailable(pair, boundary):
+                    continue
                 # A DNS miss cannot issue an HTTP request. Resolve before the
                 # durable claim/unknown marker so a slow resolver does not
                 # freeze all pairs as an ambiguous completed request.
@@ -876,9 +903,10 @@ class ClosedHistoryPrefetch:
                 if intent is None:
                     self._release_unissued_claim(pair, boundary)
                     break
-                self._claim_priors.pop((pair, boundary), None)
-                raw = (self.fetch(symbol,since,self.limit,addresses=addresses,prepared=prepared)
+                raw = (self.fetch(symbol,since,self.limit,addresses=addresses,prepared=prepared,
+                                  send_guard=lambda:not self._stop.is_set() and self.clock_ms() < boundary)
                        if self._uses_default_fetch else self.fetch(symbol,since,self.limit))
+                self._claim_priors.pop((pair, boundary), None)
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
                         or not raw or self.plan() != initial or self.clock_ms() >= boundary):
@@ -896,7 +924,14 @@ class ClosedHistoryPrefetch:
                     break
                 with self._lock:
                     self._entries[key] = record
+            except _HistoryNotIssued:
+                if self._uses_default_fetch and self._finish_uncertain(intent):
+                    self._release_unissued_claim(pair, boundary)
+                else:
+                    self._claim_priors.pop((pair, boundary), None)
+                break
             except Exception as exc:
+                self._claim_priors.pop((pair, boundary), None)
                 from urllib.error import HTTPError
                 if isinstance(exc, HTTPError) and exc.code in (403, 418, 429):
                     with self._lock:

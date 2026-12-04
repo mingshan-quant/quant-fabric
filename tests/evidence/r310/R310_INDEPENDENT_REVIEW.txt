@@ -1,0 +1,72 @@
+# 审查结论：R310 草案（C 方案：新预算 + 只读 claim 预检）
+
+只依据贴出的 diff 和上下文审查，没有调用工具或读仓库。`_claim_request` 正文被截断，`_begin_uncertain`、`_release_unissued_claim`、`read_fixed` 和 `_HistorySocketAdapter` 都没有看到，涉及它们的判断归入"缺证"。本结论不是采用或上线批准。
+
+**总体判断：有两项须改或须证。** 一是 marker 写完到发送之间缺少墙钟和停止复核，二是预检 schema 是否与写入方一致需要证明。处理好这两项之前不建议采用。安全方向本身是对的：预检只会让请求跳过，不能授权请求，放行仍由加锁的 claim 裁决。所以预检判错不会导致双发。
+
+---
+
+## 须改
+
+**1. marker 之后发送之前，没有复查 boundary 和 `_stop`（新行为引入）**
+
+- `_collect_locked` 在 `_begin_uncertain` 之前查过 `_stop`、`clock_ms() >= boundary` 和 `prepared[1]`。
+- marker 持久化之后直接进入 `fetch`，而 `fetch` 现在拿到新的 3 秒预算，期间没有任何墙钟或停止检查。
+- 旧版里，marker 写得慢通常会耗尽旧期限，结果是发送前就 `history_send_deadline`（问题 A，留下 UNKNOWN）。新版会照常发出请求，即使这时已经越过 boundary 或已经 stop。
+- 后果有三：
+  - 越界请求白白占用 fapi 权重。它离决策窗口最近，这时与交易端点抢配额最伤。
+  - 结果会被 `observed >= boundary` 判废，再 `_finish_uncertain`。
+  - 停止延迟增加最多 3 秒。
+- 建议：在 `_begin_uncertain` 返回之后、`sendall` 之前（放在 fetch 入口最稳），复查 `_stop` 和 `clock_ms() < boundary`（最好留出余量）。不通过时关闭 socket，并以"确定未发送"的方式了结 marker。此时还没有任何 HTTP 字节离开，这个判定是确定的，不必留 UNKNOWN。需要确认现有 API 能表达"已登记、确定未发"。如果 `_finish_uncertain` 的语义只是"已决"，可以直接复用。
+
+**2. 预检要求 `set(prior) == {'pair','boundary'}`，必须与 `_claim_request` 的写入格式逐字一致（缺证，风险高）**
+
+- 如果写入方还带其它字段（例如 request_id、pid、时间戳），或者 `_release_unissued_claim` 恢复的 prior 格式不同，预检会对每一个已有旧 claim 的 pair 永久返回 True。结果是全量停供，而且不报错。
+- 测试矩阵里的"正常 675"如果从空 state_dir 起跑，只会走 `FileNotFoundError → False` 分支，正好掩盖这个问题。
+- 建议：
+  - 把文件名构造和校验抽成 `_claim_request` 与预检共用的 helper。目前 `'closed_history_attempt_' + h(pair) + '.json'` 和校验条件是两处手写，以后容易漂移。
+  - 测试加一项：预置上一个 boundary 的合法 claim 文件（用 `_claim_request` 实际写出的），断言本 boundary 能正常领取并供数。
+
+## 须证
+
+**3. 预检与加锁 claim 对"损坏"的裁决是否同向。** 预检对任何异常（属主不符、超过 4096、权限、读到半写内容）都返回 True。
+- 如果 `_claim_request` 也拒绝这些情况，两者一致，问题不大。
+- 如果 `_claim_request` 能从某些情况恢复（例如覆写损坏文件），预检就会把可恢复状态变成每轮跳过，且永不恢复，因为预检跳过后根本走不到 claim。
+- 需要核对原文，并给每种损坏形态各配一条测试。
+
+**4. 无锁读与原地写的关系。** 如果 `_claim_request` 是持 flock 原地 truncate 再 write，而不是临时文件加 `os.replace`，无锁读可能读到空文件或半写内容，进而误判损坏。
+- 这个方向安全：pair 没有记入 `_attempted`，下次 `collect` 会重试。
+- 但它会引入一种低频、难以复现的供数延迟，需要确认写入方式。
+
+## 次要（现有问题，同一写域内顺手修）
+
+**5. 几个早退分支泄漏已建立的 TLS socket。**
+- 在 `try` 块里，`if self._stop.is_set(): ... break` 和 `if intent is None: ... break` 两处都释放了 claim，但没有关闭 `prepared[0]`。
+- `_begin_uncertain` 如果直接抛异常，socket 也不会关闭。
+- 握手成本已经付出，问题主要是 fd 和连接要等 GC 才回收。建议在 `try` 外层用 `finally` 统一处理"fetch 未接手的 prepared"。
+
+**6. claim 之后的期限检查仍用旧的连接期限 `prepared[1]`。**
+- claim 的锁竞争或 I/O 一旦慢过连接期限，就会 release 并 `break`，剩余 pair 全部放弃。
+- 这在安全上没问题，也没有留下 UNKNOWN，但它是同一个"I/O 吃掉连接预算"的问题换了个位置。
+- 可以接受，但应写进 PR 说明，并在测试里覆盖"claim 慢"。
+
+## 竞态与并发逐项
+
+| 情形 | 结果 |
+|---|---|
+| 预检 False，另一进程在 TLS 期间抢到 claim | 加锁 claim 返回 False，socket 关闭，`continue`。浪费一次握手，不会双发 ✔ |
+| 预检 True，但另一进程随后 release | 本轮跳过，下次 `collect` 重读。偏保守，不会双发 ✔ |
+| claim 后、marker 前崩溃 | attempt 文件停在本 boundary，预检和 claim 都拒绝。与原行为一致 ✔ |
+| marker 已写，发送中或发送后断线 | 仍为 UNKNOWN，新预算不改变这一点 ✔ |
+| marker 已写，墙钟越界或已 stop | **照常发送**，见第 1 项 ✘ |
+| 进程间并发 | 取决于 `_request_lease` 是否跨进程（缺证）。如果只是进程内锁，以上结论依赖 flock claim，仍然成立 |
+
+## 测试矩阵补充
+
+在已列项目之外补充：
+- 预置旧 boundary 的合法 claim，验证仍正常供数（对应第 2 项）。
+- marker 延迟跨越 boundary，以及 marker 期间 `_stop` 被置位：断言 HTTP 请求计数为 0，marker 确定了结（对应第 1 项）。
+- 每种损坏形态下，预检与 claim 裁决一致（对应第 3 项）。
+- 早退分支的 fd 计数（对应第 5 项）。
+
+真实资金费净收益、回撤、前置时间等项保持 UNKNOWN，与草案原文一致。
