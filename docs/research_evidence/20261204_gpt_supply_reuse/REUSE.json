@@ -1,0 +1,27 @@
+{
+  "prior_adapter_git_blob": "bfae8eee91ce2aedf97cd19942572eb94a18a57b",
+  "seen_by": "2026-12-04T06:34:45Z",
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "rows": 288,
+      "normalized_sha256": "fbb3c2b3bc8705b92f17926a7af332e3f3b96ce8f94212e6b947a59373f9deb4",
+      "archive_sha256": "879e2ff00b2a843c3b01b976ddb7c438a4e4982587fcbc3c58a4570354e0114c",
+      "historical_asof": "UNKNOWN_NOT_YET_OBSERVED"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "rows": 288,
+      "normalized_sha256": "52701fe69c2c5a96759400ba1d990062dd6e87a3265538e1a17fd051b518cd58",
+      "archive_sha256": "a411c8774d3173c5a12392983a8d989e4818ad55679bd38db92ff3738f95be23",
+      "historical_asof": "UNKNOWN_NOT_YET_OBSERVED"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "rows": 288,
+      "normalized_sha256": "1d21afd9aeeed5db5700f1f3c17162dd0bcdbce6a0abe88961d57792b09389da",
+      "archive_sha256": "fde7254bffd84e8c468e84df19db92656b8d669fa79a938df34a801e618f591e",
+      "historical_asof": "UNKNOWN_NOT_YET_OBSERVED"
+    }
+  ]
+}

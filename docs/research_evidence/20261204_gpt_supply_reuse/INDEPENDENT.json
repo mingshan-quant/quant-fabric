@@ -1,0 +1,152 @@
+{
+  "main": "a5159ffea4c849c2e398cb6f2b0c155563e81fc3",
+  "synthetic_coarse_evaluator": "all REJECT, deterministic fixture",
+  "rows": [
+    {
+      "case": "none",
+      "ticks": 10,
+      "observations": [
+        "COARSE_SUCCESSOR_ACTIVATED",
+        "COARSE_BLOCK_DECIDED",
+        "COARSE_FINE_HANDOFF",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED"
+      ],
+      "pointers": [
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A"
+      ],
+      "switch_tick": null,
+      "global_unique_members": 1,
+      "terminal_blocks": 1,
+      "coarse_rows": 4,
+      "cycle_errors": 0,
+      "fine_READY_in_all_raw_journal_rows": 0,
+      "next_registered_evaluation_at_end": null,
+      "handoff_receipts": [
+        {
+          "selected": 0,
+          "registered": 0,
+          "settled_blocks": {
+            "DECIDED": 1,
+            "FAILED": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "valid",
+      "ticks": 10,
+      "observations": [
+        "COARSE_SUCCESSOR_ACTIVATED",
+        "COARSE_BLOCK_DECIDED",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_SUCCESSOR_ACTIVATED",
+        "COARSE_SUCCESSOR_ACTIVATED",
+        "COARSE_BLOCK_DECIDED",
+        "COARSE_FINE_HANDOFF",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED",
+        "FROZEN_ALLOCATION_BUDGET_USED"
+      ],
+      "pointers": [
+        "A",
+        "A",
+        "A",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B"
+      ],
+      "switch_tick": 4,
+      "global_unique_members": 2,
+      "terminal_blocks": 2,
+      "coarse_rows": 8,
+      "cycle_errors": 0,
+      "fine_READY_in_all_raw_journal_rows": 0,
+      "next_registered_evaluation_at_end": null,
+      "handoff_receipts": [
+        {
+          "selected": 0,
+          "registered": 0,
+          "settled_blocks": {
+            "DECIDED": 1,
+            "FAILED": 0
+          }
+        },
+        {
+          "selected": 0,
+          "registered": 0,
+          "settled_blocks": {
+            "DECIDED": 1,
+            "FAILED": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "cycle",
+      "ticks": 10,
+      "observations": [
+        "COARSE_SUCCESSOR_ACTIVATED",
+        "COARSE_BLOCK_DECIDED",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF",
+        "COARSE_FINE_HANDOFF"
+      ],
+      "pointers": [
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A"
+      ],
+      "switch_tick": null,
+      "global_unique_members": 1,
+      "terminal_blocks": 1,
+      "coarse_rows": 4,
+      "cycle_errors": 7,
+      "fine_READY_in_all_raw_journal_rows": 0,
+      "next_registered_evaluation_at_end": null,
+      "handoff_receipts": [
+        {
+          "selected": 0,
+          "registered": 0,
+          "settled_blocks": {
+            "DECIDED": 1,
+            "FAILED": 0
+          }
+        }
+      ]
+    }
+  ],
+  "cpu_seconds": 0.2914930120000001,
+  "elapsed_seconds": 0.29154376999940723,
+  "process_peak_rss_kib": 254076
+}
