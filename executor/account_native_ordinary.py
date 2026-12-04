@@ -332,7 +332,8 @@ class ClosedRuleMarket:
 
     columns = ('date', 'open', 'high', 'low', 'close', 'volume')
 
-    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type, *, window_rows=None):
+    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type, *,
+                 window_rows=None, extended=None):
         import numpy as np
         import pandas as pd
 
@@ -346,6 +347,34 @@ class ClosedRuleMarket:
             need(pair in witnessed and witnessed[pair], 'live_rule_candle_provenance_unavailable')
             rows = pd.DataFrame(witnessed[pair], columns=self.columns)
             rows['date'] = pd.to_datetime(rows['date'], unit='ms', utc=True)
+            history = (extended or {}).get(pair)
+            if history is not None:
+                need(type(history) is tuple and 0 < len(history) <= 1500,
+                     'live_rule_history_extension_invalid')
+                extra = pd.DataFrame(history, columns=self.columns)
+                extra['date'] = pd.to_datetime(extra['date'], unit='ms', utc=True)
+                timeline = pd.date_range(extra['date'].iloc[0], boundary-interval, freq=interval, tz=timezone.utc)
+                extra_values = extra[list(self.columns[1:])].to_numpy(dtype='<f8')
+                need(pd.DatetimeIndex(extra['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                     and np.isfinite(extra_values).all(), 'live_rule_history_extension_grid')
+                # Every fresh witnessed candle must match the supplemental
+                # page, and its overlap with the actual SDK cache must match.
+                fresh = extra.loc[extra['date'] >= rows['date'].iloc[0]].reset_index(drop=True)
+                need(pd.DatetimeIndex(fresh['date']).as_unit('ns').equals(
+                     pd.DatetimeIndex(rows['date']).as_unit('ns'))
+                     and np.array_equal(fresh[list(self.columns[1:])].to_numpy(dtype='<f8'),
+                                        rows[list(self.columns[1:])].to_numpy(dtype='<f8')),
+                     'live_rule_history_witness_changed')
+                start = max(frame['date'].iloc[0], rows['date'].iloc[0])
+                cached = frame.loc[frame['date'] >= start].reset_index(drop=True)
+                selected = rows.loc[rows['date'] >= start].reset_index(drop=True)
+                need(not cached.empty and pd.DatetimeIndex(cached['date']).as_unit('ns').equals(
+                     pd.DatetimeIndex(selected['date']).as_unit('ns'))
+                     and np.array_equal(cached[list(self.columns[1:])].to_numpy(dtype='<f8'),
+                                        selected[list(self.columns[1:])].to_numpy(dtype='<f8')),
+                     'live_rule_history_cache_changed')
+                frames[pair] = extra
+                rows = extra
             original[pair] = rows
         first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
         if window_rows is not None:
@@ -526,8 +555,10 @@ class LiveRuleEvaluator:
             capture = getattr(bot, '_qf_closed_candle_snapshot', None)
             witnessed = capture(boundary_ms) if callable(capture) else None
             need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
+            capture_history = getattr(bot, '_qf_closed_history_snapshot', None)
+            extended = capture_history(boundary_ms) if callable(capture_history) else None
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
-                                      CandleType.FUTURES)
+                                      CandleType.FUTURES, extended=extended)
             # A short-history peer outside a rule's own scope must not truncate
             # that rule.  Keep each rule's peers together on one closed grid.
             scoped = {}
@@ -541,7 +572,7 @@ class LiveRuleEvaluator:
                 if scope_key not in scoped:
                     scoped[scope_key] = (market if not scope_pairs or (rows is None and scope_pairs == tuple(pairs)) else
                         ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
-                                         CandleType.FUTURES, window_rows=rows))
+                                         CandleType.FUTURES, window_rows=rows, extended=extended))
                 rule_markets[source['package_sha256']] = scoped[scope_key]
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
@@ -577,7 +608,7 @@ class LiveRuleEvaluator:
                     source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
                 common = (None if unavailable else market if available_pairs == pairs else
                           ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
-                                           CandleType.FUTURES) if available_pairs else None)
+                                           CandleType.FUTURES, extended=extended) if available_pairs else None)
                 market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
                     'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
                               if source['package_sha256'] in unavailable
@@ -817,6 +848,13 @@ class LiveRuleEvaluator:
                       'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
                       'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
             strategy = StrategyResolver.load_strategy(config)
+            if market.rows <= strategy.startup_candle_count:
+                # Parameters are loaded by the SDK at bot start.  When the
+                # history is already insufficient, load and verify them
+                # without invoking strategy hooks that need unavailable data.
+                strategy.ft_load_hyper_params(False)
+                self.source_check(source, strategy, input_root=input_root)
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             provider = RuleDataProvider(market, pairs, config['runmode'],
                                         reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
             strategy.dp = provider
@@ -853,8 +891,6 @@ class LiveRuleEvaluator:
                 attach_panel(panel_fields)
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
-            if market.rows <= strategy.startup_candle_count:
-                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             strategy.bot_loop_start(current_time=now)
             with _reuse_frozen_panel(source, strategy, provider):
                 strategy.analyze(list(pairs))

@@ -299,6 +299,48 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(result['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
         self.assertEqual(result['unavailable_evidence']['startup_candle_count'],4)
 
+    def test_short_panel_rule_does_not_require_unavailable_panel_or_start_hook(self):
+        strategy = STRATEGY.replace('    startup_candle_count = 1',
+            '''    startup_candle_count = 4
+
+    def bind_closed_panel(self, panel):
+        self.panel = panel
+
+    def bot_start(self, **kwargs):
+        raise RuntimeError('must not start with insufficient history')''')
+        candidate = self.member('d'*64,'PanelRule',False,BOUNDARY+timedelta(seconds=30),strategy=strategy)
+        self.revision['rules'] = [self.active,candidate]
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        self.assertEqual(status['rule_count'],2)
+        self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['data_unavailable'],
+                         'CANDLE_HISTORY_UNAVAILABLE')
+
+    def test_extended_history_must_match_fresh_witness_and_sdk_cache(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        self.publish(None)
+        result = self.evaluate([self.active,candidate])
+        self.assertEqual(result['rule_count'],2)
+        receipt = json.loads(self.receipt.read_bytes())
+        self.assertNotIn('data_unavailable',receipt['rules'][1])
+        altered = list(long)
+        last = list(altered[-1]); last[4] += 1; altered[-1] = tuple(last)
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:tuple(altered)}
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        original = self.bot.dataprovider.ohlcv()
+        broken = original.copy(); broken.loc[broken.index[-1],'close'] += 1
+        self.bot.dataprovider.ohlcv = lambda *args,**kwargs:broken
+        with self.assertRaisesRegex(Blocked,'live_rule_history_cache_changed'):
+            self.evaluate([self.active,candidate])
+
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
 
