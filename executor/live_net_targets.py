@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from decimal import Decimal
+from fractions import Fraction
 
 from executor.account_gate_v1 import digest, number, sha, stamp
 from executor.live_venue_v1 import pair, reconcile
@@ -565,6 +566,98 @@ def target_client_id(plan, symbol):
     position, target = (number(delta[key]) for key in ('position_quantity', 'effective_target_quantity'))
     return 'qf-' + digest([plan['run_id'], plan['revision_sha256'], plan['decision_sha256'],
                            symbol, delta['state'], _quantity(position), _quantity(target)])[:28]
+
+
+def entry_attribution_basis(offer, targets, previous):
+    """Freeze which rules contributed to this reconciled entry order."""
+    if offer['action'] not in ('OPEN', 'ADD'):
+        return None
+    symbol = offer['pair']
+    direction = 1 if offer['side'] == 'buy' else -1
+
+    def signed_contributions(target):
+        return {member: direction * Fraction(number(positions[symbol]))
+                for member, positions in target.get('contributions', {}).items() if symbol in positions}
+
+    before, after = signed_contributions(previous), signed_contributions(targets)
+    position = direction * Fraction(number(offer['position_quantity']))
+    target = direction * Fraction(number(offer['target_quantity']))
+    amount = Fraction(number(offer['amount']))
+    if (sum(before.values()) != position or sum(after.values()) != target
+            or position < 0 or not 0 < amount <= target - position
+            or any(after.get(member, 0) > size for member, size in before.items() if size < 0)):
+        return None
+    weights = {}
+    for member, value in sorted(after.items()):
+        added = value - max(0, before.get(member, 0))
+        if added > 0:
+            if targets.get('entry_boundaries', {}).get(member, {}).get(symbol) != offer['signal_at']:
+                return None
+            weights[member] = added
+    total = sum(weights.values())
+    if total < amount:
+        return None
+    shares = {}
+    for member, weight in weights.items():
+        share = weight / total
+        shares[member] = [share.numerator, share.denominator]
+    return {'order_sha256': digest(offer), 'prior_targets_sha256': previous.get('targets_sha256'),
+            'targets_sha256': targets['targets_sha256'], 'shares': shares}
+
+
+def attributed_entry_fill(basis, offer, receipt, native):
+    """Distribute the exact matched fill and each native-unit commission."""
+    order, fills = receipt['order'], receipt['fills']
+    order_id = str(native['order_id'])
+    symbol = offer['pair'].split('/')[0] + 'USDT'
+    side = offer['side'].upper()
+    quantity = Fraction(number(order['executedQty']))
+    offered = Fraction(number(offer['amount']))
+    if (offer['action'] not in ('OPEN', 'ADD') or offer['reduce_only']
+            or native['ft_pair'] != offer['pair'] or native['ft_order_side'].upper() != side
+            or not receipt['complete'] or order['status'] not in ('FILLED', 'CANCELED', 'EXPIRED', 'EXPIRED_IN_MATCH')
+            or not 0 < quantity <= offered
+            or str(order['orderId']) != order_id or order['clientOrderId'] != offer['client_order_id']
+            or (order['symbol'], order['side']) != (symbol, side) or order['reduceOnly'] is not False
+            or Fraction(number(order['origQty'])) != offered
+            or Fraction(number(str(native['filled']))) != quantity
+            or Fraction(number(str(native['amount']))) != offered
+            or basis['order_sha256'] != digest(offer) or basis['targets_sha256'] != offer['targets_sha256']):
+        return None
+    shares = {member: Fraction(*value) for member, value in basis['shares'].items()}
+    if sum(shares.values()) != 1 or any(share <= 0 for share in shares.values()):
+        return None
+    fees, matched, fill_ids = {}, Fraction(0), set()
+    for fill in fills:
+        fill_id = fill['id']
+        filled = Fraction(number(fill['qty']))
+        if ((str(fill['orderId']), fill['symbol'], fill['side']) != (order_id, symbol, side)
+                or type(fill_id) is not int or fill_id < 0 or fill_id in fill_ids or filled <= 0):
+            return None
+        fill_ids.add(fill_id)
+        matched += filled
+        asset = fill['commissionAsset']
+        fee = Fraction(number(fill['commission']))
+        if not isinstance(asset, str) or not asset.isalnum() or fee < 0:
+            return None
+        fees[asset] = fees.get(asset, 0) + fee
+    if matched != quantity:
+        return None
+    created = datetime.fromisoformat(native['order_date'])
+    # Freqtrade's SQLite Order stores UTC, including timezone-less dates.
+    created = created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+    if created < utc(offer['signal_at']):
+        return None
+
+    def exact(value):
+        return [value.numerator, value.denominator]
+
+    return {'order_id': order_id, 'trade_id': native['ft_trade_id'], 'order_created_at': stamp(created),
+            'client_order_id': offer['client_order_id'], 'basis_sha256': digest(basis),
+            'venue_receipt_sha256': digest(receipt), 'fill_ids': sorted(fill_ids),
+            'rules': {member: {'quantity': exact(quantity * share),
+                               'commissions': {asset: exact(fee * share) for asset, fee in fees.items()}}
+                      for member, share in shares.items()}}
 
 
 def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until, now):
