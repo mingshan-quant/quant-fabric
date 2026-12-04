@@ -150,7 +150,13 @@ class LiveNetQuantity(unittest.TestCase):
         self.assertNotIn('amount', off_grid)
 
     def test_partial_exit_respects_the_native_remaining_minimum_at_both_leverages(self):
-        dust = self.plan(change('REDUCE', '.010', '.004'), mark=None)
+        for position, target, side in (('.010', '.004', 'sell'), ('-.010', '-.004', 'buy')):
+            with self.subTest(position=position):
+                limited = self.plan(change('REDUCE', position, target), mark=None)
+                self.assertEqual((limited['state'], limited['amount'], limited['side']), ('READY', '0.004', side))
+                self.assertEqual(limited['requested_amount'], '0.006')
+
+        dust = self.plan(change('REDUCE', '.006', '.004'), mark=None)
         self.assertEqual((dust['state'], dust['remaining_quantity']),
                          ('NATIVE_REMAINING_BELOW_MINIMUM', '0.004'))
         self.assertNotIn('amount', dust)
@@ -159,6 +165,18 @@ class LiveNetQuantity(unittest.TestCase):
         self.assertEqual((reduced['state'], reduced['amount'], reduced['side']), ('READY', '0.007', 'buy'))
         small_reduction = self.plan(change('REDUCE', '.012', '.011'), mark=None)
         self.assertEqual((small_reduction['state'], small_reduction['amount']), ('READY', '0.001'))
+
+    def test_root_replays_the_largest_partial_exit_that_preserves_a_legal_remainder(self):
+        delta = change('REDUCE', '.010', '.004')
+        quote = dict(pair=PAIR, rate='1000', side='sell', market=dict(
+            amount_step='.001', minimum_quantity='.001', minimum_notional='5',
+            maximum_quantity='99', maximum_notional=None))
+        lot = self.plan(delta, ordertype='limit')
+        self.assertEqual(replay_live_limit_lot(lot, delta, quote, '1'), 'READY')
+        with self.assertRaisesRegex(ValueError, 'pricing_quantity_changed'):
+            replay_live_limit_lot(dict(lot, rounded_amount='.005', amount='.005', notional='5'), delta, quote, '1')
+        with self.assertRaisesRegex(ValueError, 'pricing_quantity_changed'):
+            replay_live_limit_lot(dict(lot, rounded_amount='.003', amount='.003', notional='3'), delta, quote, '1')
 
     def test_position_addition_uses_native_adjustment_floor_not_initial_stop(self):
         added = self.plan(change('ADD', '.02', '.025'), stoploss='-.2')
