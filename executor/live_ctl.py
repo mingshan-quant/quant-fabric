@@ -228,6 +228,57 @@ class Controller:
             pin = consumer.publish_live_probe(digest, profile, now=self.clock(), plan_sha256=plan_sha256)
         return {'state': 'CUSTODIED_PROBE_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
 
+    def net_probe_data(self, source, digest, plan_sha256, expected_run, expected_revision):
+        """Read the probe's data contract using the original writer's fixed inputs."""
+        from executor.account_native_client import check_entry_control, net_activation_enabled
+
+        need(re.fullmatch('[0-9a-f]{40}', source)
+             and all(re.fullmatch('[0-9a-f]{64}', pin) for pin in (digest, plan_sha256, expected_revision))
+             and re.fullmatch('live-[0-9a-f]{32}', expected_run), 'net_probe_identity')
+        required = {'producer/contract_v1.py', 'producer/cost_quote_window_v2.py',
+                    'executor/intake_v1.py', 'executor/native_prepare_profile.py'}
+        with self.lock(), self._admission_publisher(source, 'probe', required) as (consumer, _):
+            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
+            selected = self.state()
+            writer_package = selected['package_sha256']
+            need(selected['enabled'] is True and selected['manage_existing'] is True
+                 and selected['phase'] == 'ON' and selected['run_id'] == expected_run
+                 and re.fullmatch('[0-9a-f]{64}', writer_package), 'rule_original_live_writer_required')
+            runtime = read_fixed(self.cfg / 'native_live_runtime.json', 0, 50000)
+            preflight = runtime['preflight']
+            need(runtime['selected_package_sha256'] == preflight['package_sha256'] == writer_package
+                 and preflight['run_id'] == expected_run, 'rule_original_ordinary_runtime_required')
+            with consumer.connect() as connection:
+                rows = connection.execute("SELECT status,digest,run_id,record FROM runs "
+                                          "WHERE status IN ('STARTING','RUNNING')").fetchall()
+            need(len(rows) == 1 and rows[0][:3] == ('RUNNING', writer_package, expected_run),
+                 'rule_original_live_writer_required')
+            writer = consumer._authoritative(json.loads(rows[0][3]))
+            need(writer['account_gate_scope']['source_commit'] == selected['source_commit'],
+                 'rule_original_source_changed')
+            base = consumer.directory / writer_package
+            control_path = base / 'control/entry_gate.json'
+
+            def checked_gate():
+                gate = read_fixed(control_path, 0, 50000)
+                check_entry_control(writer, gate, now=self.clock())
+                need(gate['reconciliation'] == 'PASS' and gate.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
+                     and gate.get('live_rule_revision_sha256') == expected_revision
+                     and net_activation_enabled(control_path, 0, writer)
+                     and not any(gate.get(key) for key in ('live_retirement', 'live_retirement_hold',
+                                                           'live_retirement_error')),
+                     'net_probe_original_rule_revision_required')
+
+            checked_gate()
+            revision = read_fixed(base / 'control' / 'rule-revisions' / (expected_revision + '.json'), 0, 4_000_000)
+            need(sha256(canonical(revision)) == expected_revision and revision['writer_run_id'] == expected_run
+                 and revision['writer_package_sha256'] == writer_package, 'net_probe_original_rule_revision_changed')
+            config = read_fixed(base / 'input/config.json', 0, 50000)
+            proof = consumer.verify_net_probe_data(digest, plan_sha256, writer, expected_revision,
+                                                   timeframe=config['timeframe'], now=self.clock())
+            checked_gate()
+        return dict(state='NET_PROBE_DATA_VERIFIED', data_sha256=sha256(canonical(proof)), data=proof)
+
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
         pid=row.stdout.decode().strip()
@@ -543,9 +594,10 @@ def main():
     kind = DEVELOPMENT if (evaluated or registration) and args[0].startswith('development-') else HOLDOUT
     probe_register = len(args) == 3 and args[0] == 'probe-register'
     probe_receipt = len(args) == 4 and args[0] == 'probe-receipt'
+    net_probe_data = len(args) == 6 and args[0] == 'probe-net-data'
     rule_publication = len(args) >= 4 and args[0] == 'publish-rules'
     need(args in (['on'], ['off'], ['status']) or renewal or evaluated or registration or probe_register or probe_receipt
-         or rule_publication,
+         or rule_publication or net_probe_data,
          'fixed_command_only')
     c=Controller()
     try:
@@ -559,6 +611,8 @@ def main():
             result = c.cost_probe(args[1], args[2])
         elif probe_receipt:
             result = c.cost_probe(args[1], args[3], digest=args[2])
+        elif net_probe_data:
+            result = c.net_probe_data(*args[1:])
         elif rule_publication:
             from executor.live_net_targets import NET_VALIDATION_ENVELOPE
 
