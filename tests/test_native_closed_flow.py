@@ -97,7 +97,8 @@ class Fixture:
         if since_ms is not None and self.older_error:
             raise self.older_error
         raw = self.older.get(pair, self.raw[pair]) if since_ms is not None else self.raw[pair]
-        native = self.api.parse_ohlcvs(raw, self.api.markets[pair], timeframe, since_ms)
+        limit = self.exchange.ohlcv_candle_limit(timeframe,kind) if hasattr(self.exchange,'ohlcv_candle_limit') else None
+        native = self.api.parse_ohlcvs(raw, self.api.markets[pair], timeframe, since_ms,limit)
         if self.history_error:
             raise self.history_error
         answer = pair, timeframe, kind, native, True
@@ -178,6 +179,30 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             await q.fetch(PAIRS[0],'1h',FUTURES);await q.fetch(PAIRS[1],'1h',FUTURES)
             self.assertIsNotNone(mismatch(BOUNDARY))
             self.assertIsNone(mismatch.legacy(BOUNDARY,[PAIRS[0]]))
+
+    async def test_legacy_binds_parsed_request_limit_and_preserves_native_feed(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            f=Fixture();f.clock=BOUNDARY+10_000;limits=[100]
+            f.exchange.ohlcv_candle_limit=lambda *args:limits[0]
+            _,candles,_,_=_observe_closed_flow(f.exchange,PAIRS,60,lambda:f.clock,capture_candles=True,legacy_limit=60)
+            response=await f.exchange._async_get_candle_history(PAIRS[0],'1h',FUTURES,None)
+            limits[0]=99  # Both 97 rows fit, but the actual parse used 100.
+            f.exchange._process_ohlcv_df(PAIRS[0],'1h',FUTURES,response[3],True,response[4],f.clock)
+            await f.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(candles(BOUNDARY))
+            self.assertIsNone(candles.legacy(BOUNDARY,[PAIRS[0]]))
+            self.assertIsNotNone(candles.legacy(BOUNDARY,[PAIRS[1]]))
+            q=Fixture();q.clock=BOUNDARY+10_000;q.exchange.ohlcv_candle_limit=lambda *args:100
+            async def missing_limit(pair,timeframe,kind,since):
+                ticks=q.api.parse_ohlcvs(q.raw[pair],q.api.markets[pair],timeframe,since,None)
+                return pair,timeframe,kind,ticks,True
+            q.exchange._async_get_candle_history=missing_limit
+            _,proof,_,_=_observe_closed_flow(q.exchange,PAIRS,60,lambda:q.clock,capture_candles=True,legacy_limit=60)
+            await q.fetch(PAIRS[0],'1h',FUTURES);await q.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(proof(BOUNDARY))
+            self.assertIsNone(proof.legacy(BOUNDARY,[PAIRS[0]]))
 
     async def test_prefetch_status_failure_does_not_escape_into_native_loop(self):
         self.assertIsNone(history_prefetch_status(SimpleNamespace()))
