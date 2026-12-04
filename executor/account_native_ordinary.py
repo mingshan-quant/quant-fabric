@@ -1033,12 +1033,16 @@ class ClosedHistoryPrefetch:
         self._stop.set()
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False, history_prefetch=None):
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False, history_prefetch=None,
+                         legacy_limit=None):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
 
     if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
         raise RuntimeError("closed_flow_ttl")
+    if legacy_limit is not None and (not capture_candles or type(legacy_limit) is not int
+                                     or not 2 <= legacy_limit <= 1500):
+        raise RuntimeError("closed_flow_legacy_limit")
     api = exchange._api_async
     markets = {}
     for pair in pairs:
@@ -1059,6 +1063,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     extended, extended_conflicts = {}, set()
     native_pages = {}
     panel = ClosedPanelWitness() if capture_candles else None
+    legacy_panel = ClosedPanelWitness() if legacy_limit is not None else None
+    legacy_candles, legacy_conflicts = {}, set()
     pending_candles = {}
     process = exchange._process_ohlcv_df if capture_candles else None
     active_hour = -1
@@ -1083,6 +1089,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             extended.clear()
             extended_conflicts.clear()
             native_pages.clear()
+            legacy_candles.clear()
+            legacy_conflicts.clear()
             pending_candles.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
@@ -1154,6 +1162,26 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 return frame
             record_flow(pair, witnessed[1], ticks, hour)
             panel.capture(pair, hour, witnessed[1], ticks)
+            if legacy_panel is not None:
+                try:
+                    # The last closed candle needs its own finality check even
+                    # when the response also contains a currently forming bar.
+                    if exchange._candle_is_final(hour-3_600_000, timeframe, hour, fetch_start_ms):
+                        short_raw = witnessed[1][-legacy_limit:]
+                        short_ticks = ticks[-legacy_limit:]
+                        short = tuple(tuple(row[:6]) for row in short_ticks if row[0] < hour)
+                        prior = legacy_candles.get(pair)
+                        if pair not in legacy_conflicts and short:
+                            seen = {row[0]:row for row in prior or ()}
+                            if any(row[0] in seen and seen[row[0]] != row for row in short):
+                                legacy_candles.pop(pair,None)
+                                legacy_conflicts.add(pair)
+                            elif prior is None or len(short) >= len(prior):
+                                legacy_candles[pair] = short
+                        legacy_panel.capture(pair, hour, short_raw, short_ticks)
+                except Exception:
+                    legacy_candles.pop(pair,None)
+                    legacy_conflicts.add(pair)  # Optional proof never blocks the native feed.
             # Preserve the witnessed response; the SDK owns and may mutate its lists.
             native_pages[pair] = ([list(row) for row in witnessed[1]], [list(row) for row in ticks])
             if witnessed[2] is not None:
@@ -1188,6 +1216,25 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 and candles.keys() == markets.keys()):
             return MappingProxyType(dict(candles))
         return None
+
+    def legacy_snapshot(boundary, requested_pairs):
+        if (legacy_panel is None or boundary != active_hour
+                or not boundary <= clock_ms() < boundary + ttl_seconds * 1000
+                or type(requested_pairs) not in (list, tuple) or not requested_pairs
+                or len(set(requested_pairs)) != len(requested_pairs)
+                or not set(requested_pairs) <= markets.keys() or legacy_panel.hour != boundary):
+            return None
+        if any(pair in legacy_conflicts or pair in candle_conflicts or pair in legacy_panel.conflicts
+               or pair not in legacy_candles or pair not in legacy_panel.rows for pair in requested_pairs):
+            return None
+        prices = {pair:legacy_candles[pair] for pair in requested_pairs}
+        panels = {pair:legacy_panel.rows[pair] for pair in requested_pairs}
+        if any([row[0] for row in prices[pair]] != [row[0] for row in panels[pair]]
+               for pair in requested_pairs):
+            return None
+        return MappingProxyType({'prices':MappingProxyType(prices), 'panels':MappingProxyType(panels)})
+
+    candle_snapshot.legacy = legacy_snapshot
 
     def snapshot(boundary):
         deadline = boundary + ttl_seconds * 1000

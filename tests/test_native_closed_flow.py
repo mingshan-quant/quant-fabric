@@ -106,6 +106,51 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_legacy_witness_requires_sdk_finality_and_keeps_longest_per_pair(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        f = Fixture()
+        modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            _, candle, _, _ = _observe_closed_flow(f.exchange,PAIRS,60,lambda:f.clock,
+                                                    capture_candles=True,legacy_limit=60)
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
+            f.clock = BOUNDARY+10_000
+            original = {p:[list(r) for r in f.raw[p]] for p in PAIRS}
+            f.raw[PAIRS[0]] = original[PAIRS[0]][:-1]  # 60 closed, no forming tail.
+            f.raw[PAIRS[1]] = original[PAIRS[1]][-40:]  # Short unrelated peer.
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            await f.fetch(PAIRS[1],'1h',FUTURES)
+            one = candle.legacy(BOUNDARY,[PAIRS[0]])
+            self.assertEqual(len(one['prices'][PAIRS[0]]),60)
+            self.assertEqual(len(one['panels'][PAIRS[0]]),60)
+            both = candle.legacy(BOUNDARY,list(PAIRS))
+            self.assertEqual(len(both['prices'][PAIRS[1]]),39)
+            f.raw[PAIRS[0]] = original[PAIRS[0]]  # Later 59 closed cannot shorten prior 60.
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            self.assertEqual(len(candle.legacy(BOUNDARY,[PAIRS[0]])['prices'][PAIRS[0]]),60)
+            f.raw[PAIRS[0]][-2][4] = '4'
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
+            self.assertIsNotNone(candle.legacy(BOUNDARY,[PAIRS[1]]))
+            self.assertIsNone(candle.legacy(BOUNDARY+HOUR,[PAIRS[1]]))
+            f.clock = BOUNDARY+60_000
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[1]]))
+
+    async def test_legacy_finality_error_does_not_break_native_witness(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        f = Fixture();f.clock=BOUNDARY+10_000
+        def fail(*args):raise OSError('proof unavailable')
+        f.exchange._candle_is_final=fail
+        modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            _, candle, _, _ = _observe_closed_flow(f.exchange,PAIRS,60,lambda:f.clock,
+                                                    capture_candles=True,legacy_limit=60)
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            await f.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(candle(BOUNDARY))
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
+
     async def test_prefetch_status_failure_does_not_escape_into_native_loop(self):
         self.assertIsNone(history_prefetch_status(SimpleNamespace()))
         def fail():
