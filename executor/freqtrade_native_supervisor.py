@@ -161,7 +161,7 @@ def _need(ok, reason):
         raise ContractError(reason)
 
 
-def _live_market_batch(pairs):
+def _live_market_batch(pairs, *, observation_sink=None):
     """Read a single bounded USD-M public snapshot for the selected LIVE pairs."""
     selected = {}
     for pair in pairs:
@@ -169,12 +169,16 @@ def _live_market_batch(pairs):
         selected[pair.split("/")[0] + "USDT"] = pair
     _need(len(selected) == len(pairs), "quote_pair")
 
-    url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker"
+    from executor.freqtrade_supervisor import _USD_M_BATCH_BOOK, _USD_M_BATCH_BOOK_BYTES
+
+    url = _USD_M_BATCH_BOOK
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
                                         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
-    maximum = 512_000
+    maximum = _USD_M_BATCH_BOOK_BYTES
+    requested = datetime.now(timezone.utc)
     with opener.open(url, timeout=10) as response:
         raw = response.read(maximum + 1)
+        source_matches = observation_sink is not None and response.status == 200 and response.geturl() == url
     _need(len(raw) <= maximum, "quote_size")
     rows = json.loads(raw)
     _need(isinstance(rows, list), "quote_market")
@@ -197,6 +201,9 @@ def _live_market_batch(pairs):
                         "observed_at": exchange_at.isoformat().replace("+00:00", "Z"),
                         "collected_at": collected_at}
     _need(len(result) == len(selected), "quote_market")
+    if source_matches and requested <= collected:
+        observation_sink({'source': url, 'raw': raw, 'raw_sha256': raw_sha256,
+                          'requested_at': requested.isoformat().replace('+00:00', 'Z'), 'received_at': collected_at})
     return result
 
 
@@ -1279,6 +1286,7 @@ class NativeSupervisor:
         base = self.consumer.directory/record["package_sha256"]
         gate, snapshot = base/"control/entry_gate.json", None
         account_read_error = None
+        batch_books = []
         cost_optional, cost_samples, snapshot_at, cost_buffer_bad = None, [], None, False
         def remember_cost_response(*row):
             nonlocal cost_buffer_bad
@@ -1317,7 +1325,7 @@ class NativeSupervisor:
             if quote_source is not public_quotes:
                 quotes = quote_source(record["pairs"])
             elif record["mode"] == "LIVE" and len(record["pairs"]) > COST_OBSERVATION_MAX_QUOTES:
-                quotes = _live_market_batch(record["pairs"])
+                quotes = _live_market_batch(record["pairs"], observation_sink=batch_books.append)
                 # The optional observer accepts at most three individual
                 # response bodies and never retained these larger scopes.
                 cost_buffer_bad = True
@@ -1451,7 +1459,8 @@ class NativeSupervisor:
                 and not any(value.get(key) for key in ('live_retirement','live_retirement_hold','live_retirement_error'))
                 and loaded.get('live_rule_native_validation_v1') is True):
             try:
-                pricing = account_adapter.stage_rule_net_pricing(snapshot, value, loaded)
+                pricing = account_adapter.stage_rule_net_pricing(snapshot, value, loaded,
+                                                                 batch_book=next(iter(batch_books), None))
                 if pricing is not None:
                     self.check_loaded_process(record, loaded)
                     if json.loads(_read(gate)) == value:

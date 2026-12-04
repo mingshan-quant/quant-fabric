@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import datetime,timezone
 import copy,hashlib,importlib,importlib.util,json,os,sqlite3,sys,tempfile,types,unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 HERE=Path(__file__).resolve().parent
 C=M=HERE.parent
 if __name__ == "__main__":
@@ -29,13 +29,16 @@ class LiveMarketBatch(unittest.TestCase):
         return {"symbol": symbol, "bidPrice": "10", "askPrice": "12",
                 "time": int((self.now.timestamp() - age) * 1000)}
 
-    def sample(self, payload):
+    def sample(self, payload, *, observation_sink=None, redirected=False):
         raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
         with patch.object(N.urllib.request, "build_opener") as build, patch.object(N, "datetime", wraps=datetime) as clock:
             clock.now.return_value = self.now
             body = build.return_value.open.return_value.__enter__.return_value
             body.read.return_value = raw
-            result = N._live_market_batch(self.pairs)
+            body.status = 200
+            body.geturl.return_value = ('https://invalid.example' if redirected else
+                                        'https://fapi.binance.com/fapi/v1/ticker/bookTicker')
+            result = N._live_market_batch(self.pairs, observation_sink=observation_sink)
             build.return_value.open.assert_called_once_with(
                 "https://fapi.binance.com/fapi/v1/ticker/bookTicker", timeout=10)
             body.read.assert_called_once_with(512001)
@@ -44,11 +47,18 @@ class LiveMarketBatch(unittest.TestCase):
     def test_one_call_keeps_selected_timestamp_and_exact_body_identity(self):
         rows = [self.row("OTHERUSDT", age=60)] + [
             self.row(pair.split("/")[0] + "USDT", age=i) for i, pair in enumerate(self.pairs)]
-        quotes, raw = self.sample(rows)
+        originals = []
+        quotes, raw = self.sample(rows, observation_sink=originals.append)
         self.assertEqual(set(quotes), set(self.pairs))
         self.assertEqual({q["raw_sha256"] for q in quotes.values()}, {hashlib.sha256(raw).hexdigest()})
         self.assertEqual(quotes[self.pairs[-1]]["observed_at"], "2026-12-02T15:00:07Z")
         self.assertEqual(quotes[self.pairs[-1]]["mark"], 11)
+        self.assertEqual(originals, [dict(source='https://fapi.binance.com/fapi/v1/ticker/bookTicker',
+            raw=raw, raw_sha256=hashlib.sha256(raw).hexdigest(),
+            requested_at='2026-12-02T15:00:10Z', received_at='2026-12-02T15:00:10Z')])
+        redirected = []
+        self.sample(rows, observation_sink=redirected.append, redirected=True)
+        self.assertEqual(redirected, [])
 
     def test_bad_selected_rows_do_not_return_partial_snapshot(self):
         btc, eth, sol, bnb = (self.row(symbol) for symbol in ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"))
@@ -83,13 +93,14 @@ class LiveMarketBatch(unittest.TestCase):
                      patch.object(N, "_host_memory", return_value=(8, 8)), \
                      patch.object(N, "_live_market_batch", return_value={}) as batch, \
                      patch.object(N, "public_quotes", return_value={}) as single, \
+                     patch('executor.live_retirement_v1.retirement_control', side_effect=lambda _, __, control, **kwargs: control), \
                      patch.object(R, "open_observer", return_value=None) as cost:
                     observed = supervisor.observe_once(
                         record, quote_source=single, collector=lambda *_: {"events": []},
                         controller=lambda *_: {"reconciliation": "PASS", "new_entries_allowed": False})
                     self.assertEqual(observed["control"]["reconciliation"], "PASS")
                     if use_batch:
-                        batch.assert_called_once_with(pairs)
+                        batch.assert_called_once_with(pairs, observation_sink=ANY)
                         single.assert_not_called()
                         cost.assert_not_called()
                     else:

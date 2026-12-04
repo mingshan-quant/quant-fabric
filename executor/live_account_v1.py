@@ -899,11 +899,17 @@ class LiveAccountRoot(NativeAccountRoot):
             basis['validation_basis_sha256'] = validation_pin
         return dict(basis, net_plan_sha256=digest(basis))
 
-    def _rule_limit_quote(self, symbol, side, market_metadata=None):
+    def _rule_limit_quote(self, symbol, side, market_metadata=None, *, batch_book=None):
         from executor.freqtrade_supervisor import live_limit_market, live_limit_market_metadata
 
         metadata = market_metadata if market_metadata is not None else live_limit_market_metadata(clock=self.clock)
-        market = live_limit_market(symbol, metadata, clock=self.clock)
+        if batch_book is not None:
+            try:
+                market = live_limit_market(symbol, metadata, clock=self.clock, batch_book=batch_book)
+            except ContractError:
+                market = live_limit_market(symbol, metadata, clock=self.clock)
+        else:
+            market = live_limit_market(symbol, metadata, clock=self.clock)
         book = market['book_source']
         return ({'pair': symbol, 'side': side, 'order_type': 'limit',
                  'rate': market['bid'] if side == 'buy' else market['ask'],
@@ -935,7 +941,7 @@ class LiveAccountRoot(NativeAccountRoot):
         return (published == (pin,) and connection.execute('SELECT status FROM runs WHERE run_id=?',
                                                           (run,)).fetchone() == ('RUNNING',))
 
-    def stage_rule_net_pricing(self, snapshot, control, loaded):
+    def stage_rule_net_pricing(self, snapshot, control, loaded, *, batch_book=None):
         """Send one frozen public limit and net difference to the same SDK for calculation."""
         from executor.live_net_targets import target_client_id
 
@@ -1018,7 +1024,7 @@ class LiveAccountRoot(NativeAccountRoot):
             return None
         _,symbol,delta,leverage = min(choices)
         direction = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
-        quote, originals = self._rule_limit_quote(symbol,direction)
+        quote, originals = self._rule_limit_quote(symbol, direction, batch_book=batch_book)
         deadline = min(utc(plan['valid_until']),utc(quote['valid_until']))
         body = {field:plan[field] for field in ('run_id','writer_package_sha256','revision_sha256',
                                                'decision_sha256','boundary','targets_sha256')}

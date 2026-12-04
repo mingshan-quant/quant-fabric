@@ -543,11 +543,11 @@ class ExactHelperIntegration(unittest.TestCase):
                     db.execute("UPDATE live_rule_publications SET revision_sha256=?", (revision['revision_sha256'],))
             with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
                   patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as price):
-                challenge = root.stage_rule_net_pricing(snapshot, signed, loaded)
+                challenge = root.stage_rule_net_pricing(snapshot, signed, loaded, batch_book=book)
                 self.assertEqual((challenge['pair'],challenge['leverage']), (other,'1'))
                 self.assertEqual(challenge['delta'],plan['pairs'][other])
                 self.assertEqual(root.stage_rule_net_pricing(snapshot,signed,loaded), challenge)
-                self.assertEqual(price.call_count,1)
+                price.assert_called_once_with(other, metadata, clock=root.clock, batch_book=book)
             priced = {key:challenge[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
             priced.update(process_start_ticks=loaded['process_start_ticks'],quantity=lot)
             priced['quantity_sha256'] = digest(priced)

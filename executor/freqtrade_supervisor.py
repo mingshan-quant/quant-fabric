@@ -34,6 +34,8 @@ PUBLIC_OBSERVATION_REASONS = {
 }
 
 _USD_M_BOOK = 'https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol='
+_USD_M_BATCH_BOOK = 'https://fapi.binance.com/fapi/v1/ticker/bookTicker'
+_USD_M_BATCH_BOOK_BYTES = 512_000
 _USD_M_METADATA = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
 _USD_M_METADATA_MAX_BYTES = 8_000_000
 _USD_M_METADATA_TTL = timedelta(minutes=5)
@@ -209,7 +211,7 @@ def _limit_market_filters(raw, base, symbol):
             'minimum_price': _limit_market_fixed(minimum), 'maximum_price': _limit_market_fixed(maximum) if maximum else None}
 
 
-def live_limit_market(pair, metadata, *, clock=None, opener=None):
+def live_limit_market(pair, metadata, *, clock=None, opener=None, batch_book=None):
     """Project a current executable LIMIT book and verified venue constraints.
 
     The caller keeps the two raw receipts in its protected source store and
@@ -232,8 +234,25 @@ def live_limit_market(pair, metadata, *, clock=None, opener=None):
     symbol = base + 'USDT'
     market = _limit_market_filters(raw, base, symbol)
 
-    book_source = _read_limit_market_source(_USD_M_BOOK + symbol, 50_000, opener, clock)
-    body = strict_json(book_source['raw'])
+    if batch_book is None:
+        book_source = _read_limit_market_source(_USD_M_BOOK + symbol, 50_000, opener, clock)
+        body = strict_json(book_source['raw'])
+    else:
+        if type(batch_book) is not dict:
+            raise ContractError('live_limit_market_batch_binding')
+        book_source = batch_book
+        book_raw = book_source.get('raw')
+        if (book_source.get('source') != _USD_M_BATCH_BOOK or type(book_raw) is not bytes
+                or not 0 < len(book_raw) <= _USD_M_BATCH_BOOK_BYTES or sha256(book_raw) != book_source.get('raw_sha256')
+                or not utc(book_source.get('requested_at')) <= utc(book_source.get('received_at')) <= now):
+            raise ContractError('live_limit_market_batch_binding')
+        rows = strict_json(book_raw, limit=_USD_M_BATCH_BOOK_BYTES)
+        if type(rows) is not list:
+            raise ContractError('live_limit_market_batch_binding')
+        selected = [row for row in rows if type(row) is dict and row.get('symbol') == symbol]
+        if len(selected) != 1:
+            raise ContractError('live_limit_market_symbol')
+        body = selected[0]
     if type(body) is not dict or body.get('symbol') != symbol:
         raise ContractError('live_limit_market_symbol')
     bid, ask, bid_size, ask_size = (_limit_market_number(body.get(key)) for key in (
