@@ -14,6 +14,7 @@ import re
 import stat
 import threading
 from contextlib import closing
+from types import ModuleType, SimpleNamespace
 
 from executor.account_gate_v1 import AccountGate,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
@@ -120,15 +121,21 @@ class CommissionProvider:
     originals remain in Mini's durable HTTP/frozen inputs and existing backup.
     """
     def __init__(self,directory,policy,*,reader_factory=BinanceReads,clock=None,current_policy=None,
-                 candidate=False):
+                 candidate=False,paper_incumbent=False):
         if type(candidate) is not bool:raise ReadError('commission_source_candidate_flag')
+        if type(paper_incumbent) is not bool or (candidate and paper_incumbent):
+            raise ReadError('commission_source_paper_incumbent_flag')
         self.directory=Path(directory)/'live_sources';self.policy=commission_policy(policy)
         self.reader_factory=reader_factory;self.clock=clock or(lambda:datetime.now(timezone.utc))
         self.current_policy=current_policy;self.thread=None
-        self.current_name='COMMISSION_CANDIDATE.json' if candidate else 'COMMISSION_CURRENT.json'
-        self.previous_name='COMMISSION_CANDIDATE_PREVIOUS.json' if candidate else 'COMMISSION_PREVIOUS.json'
-        self.state_name='COMMISSION_CANDIDATE_STATE.json' if candidate else 'COMMISSION_STATE.json'
-        self.lock_name='COMMISSION_CANDIDATE.lock' if candidate else 'COMMISSION_CURRENT.lock'
+        prefix='COMMISSION'
+        if candidate:prefix+='_CANDIDATE'
+        if paper_incumbent:prefix+='_PAPER_INCUMBENT'
+        current=prefix if candidate or paper_incumbent else prefix+'_CURRENT'
+        self.current_name=current+'.json'
+        self.previous_name=prefix+'_PREVIOUS.json'
+        self.state_name=prefix+'_STATE.json'
+        self.lock_name=current+'.lock'
 
     def _raw(self,name):
         path=self.directory/name
@@ -186,8 +193,10 @@ class CommissionProvider:
         try:
             try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except BlockingIOError:return 'WAIT_CURRENT_SOURCE_WRITER'
-            if self.current_policy is not None and commission_policy(self.current_policy())!=self.policy:
-                return 'WAIT_PROVIDER_CONFIGURATION_CHANGED'
+            if self.current_policy is not None:
+                current=self.current_policy()
+                if current is None or commission_policy(current)!=self.policy:
+                    return 'WAIT_PROVIDER_CONFIGURATION_CHANGED'
             before=self._raw(self.current_name)
             if (hashlib.sha256(before).hexdigest()if before is not None else None)!=captured['before_sha256']:
                 return 'WAIT_CURRENT_SOURCE_CHANGED'
@@ -244,6 +253,48 @@ class CommissionProvider:
         self.thread=threading.Thread(target=self._run,args=(copy.deepcopy(record),stop,context),
             name='qf-current-commission-read',daemon=True)
         self.thread.start();return 'READ_STARTED'
+
+
+def paper_incumbent_commission_provider(directory, release_root, descriptor, *, primary_policy, current_descriptor):
+    """Load the explicitly pinned historical venue reader for the paper carrier."""
+    if (type(descriptor)is not dict or set(descriptor)!={'policy','venue_sha256'}
+            or not re.fullmatch('[0-9a-f]{64}',str(descriptor['venue_sha256']))):
+        raise ReadError('paper_incumbent_commission_reader_pin')
+    paper=commission_policy(descriptor['policy'])
+    primary=commission_policy(primary_policy)
+    if (paper['producer_id']!=primary['producer_id'] or paper['account_scope']!=primary['account_scope']
+            or paper['reader_source_commit']==primary['reader_source_commit']
+            or not set(paper['coverage']['pairs'])<=set(primary['coverage']['pairs'])):
+        raise ReadError('paper_incumbent_commission_reader_scope')
+    path=Path(release_root)/'executor/paper_incumbent_commission_venue.py'
+    raw=read_fixed_bytes(path,os.geteuid(),limit=128_000)
+    if sha256(raw)!=descriptor['venue_sha256']:
+        raise ReadError('paper_incumbent_commission_reader_pin')
+    module=ModuleType('_qf_paper_incumbent_commission_venue')
+    module.__file__=str(path)
+    exec(compile(raw,str(path),'exec'),module.__dict__)
+    if (not callable(getattr(module,'BinanceReads',None))
+            or not isinstance(getattr(module,'ReadError',None),type)
+            or not issubclass(module.ReadError,Exception)):
+        raise ReadError('paper_incumbent_commission_reader_interface')
+    frozen=copy.deepcopy(descriptor)
+
+    def reader_factory(path,*,credential_identity):
+        reader=module.BinanceReads(path,credential_identity=credential_identity)
+
+        def commission(symbol):
+            try:
+                return reader.commission(symbol)
+            except module.ReadError as error:
+                raise ReadError(str(error)) from error
+
+        return SimpleNamespace(commission=commission,sources=reader.sources)
+
+    def active_policy():
+        return paper if current_descriptor()==frozen else None
+
+    return CommissionProvider(directory,paper,reader_factory=reader_factory,
+                              current_policy=active_policy,paper_incumbent=True)
 
 
 def _distinct_fill_ids(fills):

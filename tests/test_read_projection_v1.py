@@ -405,6 +405,39 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertEqual(limited['execution_commission'],paired['execution_commission'])
         self.assertEqual(limited['execution_commission_candidate'],paired['execution_commission_candidate'])
 
+        candidate.unlink()
+        status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(raw)['execution_commission_candidate'],paired['execution_commission'])
+        with patch.object(projection,'_fits',side_effect=lambda result,gzip:
+            'execution_commission_candidate' not in result and fits(result,gzip)):
+            status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        self.assertNotIn('execution_commission_candidate',json.loads(raw))
+        self.assertEqual(json.loads(raw)['execution_commission'],paired['execution_commission'])
+
+        for bad_old in (
+            current,
+            canonical(dict(json.loads(old),account_scope=['LIVE','binance','FOREIGN'])),
+            canonical(dict(json.loads(old),valid_until='2026-10-23T11:59:00Z')),
+            b'broken',
+        ):
+            incumbent.write_bytes(bad_old)
+            status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+            self.assertEqual(status,200)
+            self.assertNotIn('execution_commission_candidate',json.loads(raw))
+        incumbent.write_bytes(old)
+        source.write_bytes(canonical(dict(json.loads(current),valid_until='2026-10-23T11:59:00Z')))
+        status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
+        self.assertNotIn('execution_commission_candidate',json.loads(raw))
+        source.write_bytes(current)
+        candidate.write_bytes(b'broken')
+        status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(raw)['execution_commission_candidate'],{'state':'UNKNOWN'})
+
     def test_candidate_fee_signed_hub_to_mini_preserves_current_cache(self):
         from io import BytesIO
         import refresh_hub_status as H
