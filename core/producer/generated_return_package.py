@@ -106,7 +106,9 @@ def refresh_paper_fee_from_candidate(root, scope, pairs, predecessor):
     reference=original_status_read(root,candidate_raw,scope,pairs,candidate_fee_stage=True)
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     doc=status_original(root,reference,candidate_raw,actor)
-    offer=doc.get('execution_commission') or {}
+    # An explicitly supplied incumbent carrier is authoritative for this
+    # refresh. Older projections bind the incumbent to the primary carrier.
+    offer=doc.get('execution_commission_paper_incumbent',doc.get('execution_commission')) or {}
     E._need(type(offer)is dict and offer.get('state')=='AVAILABLE','return_prepare_paper_fee_unavailable')
     raw=base64.b64decode(offer['body_base64'],validate=True)
     E._need(len(raw)==offer['bytes']<=50000 and S.digest(raw)==offer['sha256'],

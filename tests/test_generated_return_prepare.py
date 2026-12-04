@@ -828,6 +828,27 @@ class GeneratedReturnPrepare(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_scope'):
                     refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
                 self.assertEqual(paper.read_bytes(),old)
+        for primary,incumbent,error in (
+            (new,offer(old),None),
+            (old,offer(new),'return_prepare_paper_fee_scope'),
+            (old,{'state':'UNKNOWN'},'return_prepare_paper_fee_unavailable'),
+        ):
+            wire=S.canonical(dict(producer_id=actor,execution_commission=offer(primary),
+                                  execution_commission_candidate=offer(new),
+                                  execution_commission_paper_incumbent=incumbent))
+            (self.root/'state/native_execution_commission_candidate.json').unlink()
+            with patch.object(H,'native_signed_get',side_effect=signed_get), \
+                 patch.object(S,'now',return_value='2026-12-01T21:14:16Z'):
+                H._native_execution_commission_inputs(self.root,dict(execution_commission_read=new_scope),
+                    signer=object(),opener_factory=None,rule_pairs=pairs,candidate_fee_stage=True)
+                if error:
+                    with self.assertRaisesRegex(ValueError,error):
+                        refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
+                else:
+                    paper.unlink()
+                    self.assertEqual(refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor),
+                                     'CURRENT_AUTHENTICATED')
+                self.assertEqual(paper.read_bytes(),old)
         marker.write_bytes(marker.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'return_prepare_paper_fee_predecessor'):
             refresh_paper_fee_from_candidate(self.root,new_scope,pairs,predecessor)
