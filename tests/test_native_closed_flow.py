@@ -227,6 +227,37 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             f.clock += 10_000
         self.assertEqual(len(calls), 1)
 
+    async def test_replacing_prefetch_stops_previous_thread(self):
+        clock = lambda:BOUNDARY+2000
+        plan = lambda:('a'*64, {})
+        first = ClosedHistoryPrefetch({},60,clock,plan)
+        old_thread = first.start()
+        self.assertIs(first.start(),old_thread)
+        second = ClosedHistoryPrefetch({},60,clock,plan)
+        new_thread = second.start()
+        old_thread.join(timeout=1)
+        self.assertFalse(old_thread.is_alive())
+        self.assertTrue(first._stop.is_set())
+        second.stop()
+        new_thread.join(timeout=1)
+        self.assertFalse(new_thread.is_alive())
+
+    async def test_bot_cleanup_stops_its_prefetch(self):
+        f = Fixture()
+        calls = []
+        f.bot.cleanup = lambda: calls.append('native cleanup')
+        f.exchange.ohlcv_candle_limit = lambda *args:60
+        modules = {'ccxt':SimpleNamespace(__version__='4.5.94'),
+                   'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules,modules):
+            bind_closed_flow(f.bot,f.binding,f.config,'2026.11',clock_ms=lambda:f.clock,
+                             rule_inputs=True,history_plan=lambda:None)
+        bank = f.bot._qf_closed_history_prefetch
+        f.bot.cleanup()
+        bank._thread.join(timeout=1)
+        self.assertFalse(bank._thread.is_alive())
+        self.assertEqual(calls,['native cleanup'])
+
     async def test_prefetch_restores_only_untampered_same_hour_same_plan(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path

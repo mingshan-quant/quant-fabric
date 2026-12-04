@@ -7,7 +7,7 @@ from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
-import hashlib,json,os,re,sqlite3
+import hashlib,json,os,re,sqlite3,threading
 from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -182,9 +182,10 @@ class ClosedHistoryPrefetch:
     """Fetch only old public candles before the next native decision window."""
 
     lead_ms = 120_000
+    _instance_lock = threading.Lock()
+    _instance = None
 
     def __init__(self, markets, candle_limit, clock_ms, plan, *, fetch=None, state_dir=None):
-        import threading
         self.markets = dict(markets)
         self.limit = candle_limit
         self.clock_ms, self.plan = clock_ms, plan
@@ -192,6 +193,7 @@ class ClosedHistoryPrefetch:
         self.state_dir = Path(state_dir) if state_dir is not None else None
         self._lock = threading.Lock()
         self._stop = threading.Event()
+        self._thread = None
         self._entries, self._attempted = {}, {}
         self._rate_blocked = set()
 
@@ -278,6 +280,8 @@ class ClosedHistoryPrefetch:
             self._attempted = {key:value for key,value in self._attempted.items() if key[0] >= boundary}
             self._rate_blocked = {at for at in self._rate_blocked if at >= boundary}
         for pair, required in sorted(requirements.items()):
+            if self._stop.is_set():
+                break
             symbol = self.markets.get(pair)
             if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
                     or type(required) is not int or required <= self.limit-1):
@@ -296,9 +300,11 @@ class ClosedHistoryPrefetch:
             if now >= boundary:
                 break
             try:
+                if self._stop.is_set():
+                    break
                 raw = self.fetch(symbol,since,self.limit)
                 observed = self.clock_ms()
-                if (not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
+                if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
                         or not raw or self.plan() != initial or self.clock_ms() >= boundary):
                     continue
                 frozen = tuple(tuple(row) for row in raw if type(row) is list)
@@ -323,8 +329,6 @@ class ClosedHistoryPrefetch:
             return dict(matches[-1]) if matches else None
 
     def start(self):
-        import threading
-        self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
         def run():
             while not self._stop.is_set():
                 now = self.clock_ms()
@@ -338,9 +342,17 @@ class ClosedHistoryPrefetch:
                 else:
                     delay = min(30, max(0.1,(boundary-self.lead_ms-now)/1000))
                 self._stop.wait(delay)
-        thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)
-        thread.start()
-        return thread
+        with self._instance_lock:
+            if self._thread is not None:
+                return self._thread
+            previous = type(self)._instance
+            if previous is not None and previous is not self:
+                previous.stop()
+            type(self)._instance = self
+            self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
+            self._thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)
+            self._thread.start()
+            return self._thread
 
     def stop(self):
         self._stop.set()

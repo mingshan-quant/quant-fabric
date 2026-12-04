@@ -983,6 +983,12 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         bot._qf_closed_history_snapshot = history_snapshot
         if created_prefetch:
             bot._qf_closed_history_prefetch = history_prefetch
+            cleanup = getattr(bot, 'cleanup', None)
+            if callable(cleanup):
+                def cleanup_with_prefetch(*args, **kwargs):
+                    history_prefetch.stop()
+                    return cleanup(*args, **kwargs)
+                bot.cleanup = cleanup_with_prefetch
             history_prefetch.start()
     if native:
         attach(snapshot)
