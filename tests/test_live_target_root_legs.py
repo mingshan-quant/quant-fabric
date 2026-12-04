@@ -1,6 +1,7 @@
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from importlib.util import find_spec
 from pathlib import Path
 from types import SimpleNamespace
 import json
@@ -209,6 +210,8 @@ class LiveTargetRootLegs(unittest.TestCase):
                 PAIR:dict(state='ADD',position_quantity='0.009',effective_target_quantity='0.014')},self.now)
             self.assertEqual(Decimal(revised[PAIR]['effective_target_quantity']),Decimal('0.010'))
             self.assertEqual(Decimal(revised[PAIR]['residual_quantity']),Decimal('0.001'))
+        if find_spec('freqtrade') is not None:
+            self._check_timed_offer_through_native_pricing(root, live_gate, loaded, revision_pin)
         new_exit = dict(native,id=3,order_id='103',ft_order_side='sell',filled='0.001')
         self.snapshot['orders'].append(new_exit)
         root.venue['quantities'][PAIR] = '0.009'
@@ -218,6 +221,73 @@ class LiveTargetRootLegs(unittest.TestCase):
             plan = root._timed_rule_plan(db,self.snapshot,live_gate(),loaded)
             self.assertEqual(plan['timed_exit']['quantity'],'0.001')
             self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.008'))
+
+    def _check_timed_offer_through_native_pricing(self, root, live_gate, loaded, revision_pin):
+        from executor.account_native_client import atomic
+        from executor.account_native_ordinary import LiveRuleEvaluator
+        from test_live_net_quantity import LiveNetQuantity
+
+        LiveNetQuantity.setUpClass()
+        exchange = LiveNetQuantity.CachedExchange(.001,'.001','.001',None)
+        bot = SimpleNamespace(exchange=exchange,strategy=SimpleNamespace(stoploss=-.1))
+        root.owner = os.getuid()
+        root.consumer.directory = root.base
+        archive = root.base/'live_sources'
+        archive.mkdir()
+        raw_account = b'{}'
+        root.venue_source_sha256 = sha256(raw_account)
+        (archive/'LATEST.json').write_bytes(raw_account)
+        controls = root.base/'control'
+        controls.mkdir()
+        gate_path = controls/'entry_gate.json'
+        loaded = dict(loaded,live_rule_native_validation_v1=True,process_start_ticks=43)
+        market = dict(symbol=PAIR,amount_step='0.001',minimum_quantity='0.001',maximum_quantity='99',
+                      minimum_notional='5',maximum_notional=None,price_tick='0.1')
+        state = root.base/'state'
+        account = SimpleNamespace(guard=SimpleNamespace(control=gate_path,state=state),owner=root.owner,
+                                  binding=root.record,clock=root.clock)
+        worker = LiveRuleEvaluator(SimpleNamespace(account=account),None,process_ticks=lambda:43)
+
+        def price(rate):
+            gate = dict(live_gate(),new_entries_allowed=False)
+            atomic(gate_path,gate,mode=0o444)
+            originals = tuple(dict(raw=raw,raw_sha256=sha256(raw))
+                              for raw in (encoded({'askPrice':rate}).encode(),b'{"symbols":[]}'))
+            quote = dict(pair=PAIR,side='sell',order_type='limit',rate=rate,observed_at=stamp(self.now),
+                         valid_until=gate['valid_until'],market=market,source_sha256=originals[0]['raw_sha256'],
+                         metadata_sha256=originals[1]['raw_sha256'])
+            with patch.object(root,'_rule_limit_quote',return_value=(quote,originals)):
+                request = root.stage_rule_net_pricing(self.snapshot,gate,loaded)
+            atomic(controls/'live_rule_pricing.json',dict(request=request,result=None),mode=0o444)
+            priced = worker._price_net_target(bot,None,timed_revision=revision_pin)
+            heartbeat = dict(loaded,at=stamp(self.now),live_rule_inputs=dict(state='VERIFIED_INPUTS',
+                             revision_sha256=revision_pin,native_timed_target_pricing=priced))
+            atomic(state/'guardian_heartbeat.json',heartbeat,mode=0o444)
+            return gate,request,root.verify_rule_net_pricing(gate,loaded,request)
+
+        gate,request,rejected = price('100')
+        self.assertEqual(rejected['state'],'NATIVE_REMAINING_BELOW_MINIMUM')
+        regular = dict(run_id=RUN,decision_sha256='d'*64,revision_sha256=revision_pin,pairs={})
+        with patch.object(root,'prepare_rule_net_targets',return_value=regular) as fallback:
+            self.assertIsNone(root.stage_rule_net_pricing(self.snapshot,gate,loaded))
+            fallback.assert_called_once()
+        self.now += timedelta(minutes=1)
+        gate,request,result = price('2000')
+        self.assertEqual(result['state'],'SDK_QUANTITY_VERIFIED')
+        proposal = root.offer_priced_rule_net_order(self.snapshot,gate,loaded,request,result)
+        self.assertEqual(proposal['state'],'READY')
+        order = proposal['order']
+        self.assertEqual((order['action'],order['amount'],order['target_quantity'],order['reduce_only']),
+                         ('REDUCE','0.002','0.008',True))
+        published = root.project_rule_net_order(self.snapshot,gate,{'live_target_order':order})
+        self.assertEqual(published['live_target_order'],order)
+        self.assertNotIn('live_target_entry',published)
+        root.venue['open_orders'] = [{'symbol': 'ETHUSDT'}]
+        try:
+            held = root.project_rule_net_order(self.snapshot,gate,{'live_target_order':order})
+            self.assertNotIn('live_target_order',held)
+        finally:
+            root.venue['open_orders'] = []
 
     def test_same_slot_legs_each_keep_their_original_order_and_unfilled_reservation(self):
         self.fill_legs()

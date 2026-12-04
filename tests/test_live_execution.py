@@ -1041,7 +1041,7 @@ class OfficialOrmRecovery(unittest.TestCase):
         trade.orders.remove(protection)
         bot.cancel_stoploss_on_exchange = lambda original, **kw: original
         from executor.account_gate_v1 import digest
-        timed = dict(pair=PAIR, trade_id=trade.id, holding='0.01', target_quantity='0.008', quantity='0.002',
+        timed = dict(pair=PAIR, trade_id=trade.id, holding='0.010', target_quantity='0.0080', quantity='0.002',
                      boundary=reduction['signal_at'], due_at=stamp(now-timedelta(seconds=1)))
         timed_pin = digest(timed)
         timed_order = dict(reduction, client_order_id='qf-timed-reduce', amount='0.002',

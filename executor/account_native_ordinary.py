@@ -26,7 +26,8 @@ def _timed_exit_matches(authority, pin, pair, trade_id, position, target, bounda
     """Check only-reduce geometry against the protected timed observation."""
     return (type(authority) is dict and h(authority) == pin
             and authority['pair'] == pair and type(trade_id) is int and authority['trade_id'] == trade_id
-            and authority['holding'] == position and authority['target_quantity'] == target
+            and Decimal(authority['holding']) == Decimal(position)
+            and Decimal(authority['target_quantity']) == Decimal(target)
             and authority['boundary'] == boundary and utc(authority['due_at']) <= now
             and 0 <= Decimal(target) < Decimal(position)
             and Decimal(position)-Decimal(target) == Decimal(authority['quantity']))

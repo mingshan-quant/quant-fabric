@@ -1268,6 +1268,14 @@ class LiveAccountRoot(NativeAccountRoot):
             return None
         with self.consumer.connect() as connection:
             plan = self._timed_rule_plan(connection, snapshot, control, loaded)
+            if plan is not None and connection.execute(
+                    "SELECT 1 FROM sqlite_schema WHERE name='live_rule_pricing_results'").fetchone():
+                refused = connection.execute('''SELECT 1 FROM live_rule_pricing_requests r
+                    JOIN live_rule_pricing_results v USING(scope,run_id,pricing_sha256)
+                    WHERE r.scope=? AND r.run_id=? AND r.decision_sha256=? AND v.state<>'READY' LIMIT 1''',
+                    (self.gate.scope,plan['run_id'],plan['decision_sha256'])).fetchone()
+                if refused:
+                    plan = None
         if plan is None:
             plan = self.prepare_rule_net_targets(snapshot, control, loaded, price_initial=True, batch_book=batch_book)
         key = (self.gate.scope,plan['run_id'],plan['decision_sha256'])
