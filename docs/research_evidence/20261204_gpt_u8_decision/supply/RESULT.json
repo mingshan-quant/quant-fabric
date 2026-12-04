@@ -1,0 +1,58 @@
+{
+  "commit": "941d2e73d90a7b74db9049cf398d3f5c67be027a",
+  "path": "producer/generated_history_supply.py",
+  "git_blob": "6aef8fbe5c3aa416a452c751483d0310d237d0e6",
+  "function": "_continue_exhausted_allocation",
+  "lines": [
+    2969,
+    2979
+  ],
+  "mocked": [
+    "paths._read_research_slot",
+    "paths._profile_queue",
+    "_activate_configured_successor"
+  ],
+  "scope": "Synthetic input and observed dispatch calls only. Mini adoption, actual READY production, reserved-window validity, and economic results are unobserved.",
+  "cases": [
+    {
+      "case": "no_edge",
+      "policy": {},
+      "queue_scoped": true,
+      "result": null,
+      "activation_calls": 0
+    },
+    {
+      "case": "wrong_digest",
+      "policy": {
+        "generated_space_continuations": {
+          "other": "B"
+        }
+      },
+      "queue_scoped": true,
+      "result": null,
+      "activation_calls": 0
+    },
+    {
+      "case": "matching_digest_without_scope",
+      "policy": {
+        "generated_space_continuations": {
+          "spent": "B"
+        }
+      },
+      "queue_scoped": false,
+      "result": "coarse_continuation_policy_scope",
+      "activation_calls": 0
+    },
+    {
+      "case": "matching_digest_with_scope",
+      "policy": {
+        "generated_space_continuations": {
+          "spent": "B"
+        }
+      },
+      "queue_scoped": true,
+      "result": "configured_successor_dispatched",
+      "activation_calls": 1
+    }
+  ]
+}
