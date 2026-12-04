@@ -828,7 +828,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
         self.assertLessEqual(Path(bootstrap.__file__).stat().st_size,bootstrap.NATIVE_BOOTSTRAP_BYTES)
 
     async def test_framed_http_errors_recover_without_replaying(self):
-        import threading, urllib.request
+        import threading, time, urllib.request
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from pathlib import Path
         from tempfile import TemporaryDirectory
@@ -879,8 +879,12 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 kwargs=dict(markets=pairs,candle_limit=60,clock_ms=lambda:clock[0],
                     plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
                 try:
+                    started=time.monotonic()
                     ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+                    elapsed=time.monotonic()-started
                     unknown=(root/'closed_history_uncertain.json').exists()
+                    if case in ('chunked_missing_final','chunked_trailer_missing'):
+                        self.assertLess(elapsed,1.0)  # EOF, not the three-second deadline.
                     if case in ('chunked_short','chunked_bad_terminal','chunked_bad_separator','chunked_bad_hex','chunked_missing_final','chunked_trailer_missing','chunked_oversize','ambiguous_te_cl','duplicate_te','http10_chunked'):
                         self.assertTrue(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
@@ -947,7 +951,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                                          'over_wire':'chunk_wire_limit',
                                          'trailer_limit':'chunk_wire_limit','bad_trailer':'chunk_trailer',
                                          'bad_lf':'chunk_line','long_line':'chunk_line_limit'}
-                                with self.assertRaisesRegex(ValueError,reasons[name]):
+                                with self.assertRaisesRegex(ValueError,'^'+reasons[name]+'$'):
                                     _strict_chunk_error_body(error.fp)
                         finally:error.close()
         finally:
