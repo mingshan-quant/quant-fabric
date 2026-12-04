@@ -1091,6 +1091,40 @@ class LivePreparation(unittest.TestCase):
             'credentials_identity':{'dev':1,'ino':1,'size':1,'mtime_ns':'1793955600123456789','ctime_ns':'1793955600987654321'},
             'live_switch_file':'/opt/quant-fabric/09_configs/research_executor_v1/live_switch.json'}
         path=self.root/'live-profile.json';path.write_bytes(canonical(cfg));path.chmod(0o600);return path
+    def test_ordinary_support_size_bound_and_physical_file_checks(self):
+        import os
+        from executor.native_prepare_profile import protected, support_file_limit
+        from producer.contract_v1 import ContractError
+        ordinary='executor/account_native_ordinary.py'
+        prepared='qf_daily_support/'+ordinary
+        self.assertEqual(support_file_limit(ordinary),200000)
+        self.assertEqual(support_file_limit(prepared),200000)
+        for other in ('executor/account_native_client.py','evil/'+ordinary,ordinary+'.bak'):
+            self.assertEqual(support_file_limit(other),100000)
+        root=self.root.resolve()
+        file=root/'source.py'
+        file.write_bytes(b'x'*200000);file.chmod(0o600)
+        self.assertEqual(len(protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))),200000)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit('executor/account_native_client.py'))
+        file.write_bytes(b'x'*200001)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+        from executor.freqtrade_native_supervisor import _read
+        from executor.freqtrade_bootstrap import NATIVE_BOOTSTRAP_BYTES
+        file.write_bytes(b'x'*200000)
+        self.assertEqual(len(_read(file,maximum=NATIVE_BOOTSTRAP_BYTES,owner=os.geteuid())),200000)
+        file.write_bytes(b'x'*200001)
+        with self.assertRaises(Exception):
+            _read(file,maximum=NATIVE_BOOTSTRAP_BYTES,owner=os.geteuid())
+        file.write_bytes(b'x')
+        alias=root/'alias.py';alias.symlink_to(file)
+        with self.assertRaises(ContractError):
+            protected(alias,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+        alias.unlink();os.link(file,alias)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+
     def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_consumer import Consumer

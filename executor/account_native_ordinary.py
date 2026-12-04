@@ -648,7 +648,6 @@ class ClosedHistoryPrefetch:
                     break
                 if isinstance(exc, HTTPError) and type(exc.code) is int and 400 <= exc.code <= 599:
                     try:
-                        from http.client import HTTPResponse
                         headers = list(exc.headers.items()) if exc.headers else []
                         retries = [str(value).strip() for name, value in headers
                                    if str(name).lower() == 'retry-after']
@@ -665,21 +664,19 @@ class ClosedHistoryPrefetch:
                                     or len(retries[0]) > 10 or int(retries[0]) < 1):
                                 break
                             retry = retries[0]
-                        chunked = (not lengths and encodings == ['chunked']
-                                   and isinstance(exc.fp, HTTPResponse) and exc.fp.chunked is True)
-                        if not chunked:
-                            if (encodings or len(lengths) != 1 or not lengths[0].isascii()
-                                    or not lengths[0].isdecimal() or len(lengths[0]) > 5
-                                    or int(lengths[0]) > 65_536):
-                                break
-                            expected = int(lengths[0])
-                        response = exc.fp
+                        # http.client tolerates truncated chunk framing, so a
+                        # decoded body alone cannot prove a complete response.
+                        if (encodings or len(lengths) != 1 or not lengths[0].isascii()
+                                or not lengths[0].isdecimal() or len(lengths[0]) > 5
+                                or int(lengths[0]) > 65_536):
+                            break
+                        expected = int(lengths[0])
                         body = exc.read(65_537)
-                        if (type(body) is not bytes or len(body) > 65_536
-                                or (chunked and (not response.isclosed() or response.chunk_left is not None))
-                                or (not chunked and len(body) != expected)):
+                        if type(body) is not bytes or len(body) != expected:
                             break
                         if retry is not None:
+                            with self._lock:
+                                self._rate_blocked.add(boundary)
                             guard_error = SimpleNamespace(code=503,headers={'Retry-After':retry})
                             if self._persist_rate_guard(boundary, guard_error, intent):
                                 self._finish_uncertain(intent)

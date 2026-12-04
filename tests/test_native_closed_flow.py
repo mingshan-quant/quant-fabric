@@ -786,12 +786,53 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             self.assertEqual(calls,['BTCUSDT'])
             self.assertTrue((root/'closed_history_uncertain.json').exists())
 
+    async def test_worker_support_size_and_source_identity(self):
+        import hashlib, os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import executor.freqtrade_bootstrap as bootstrap
+        ordinary='executor/account_native_ordinary.py'
+        names={'executor/__init__.py','executor/daily_probe_ctl.py',
+               'executor/daily_native_intents.py','executor/daily_native_bridge.py',
+               'qf_daily_readonly_support.py','executor/account_native_client.py',ordinary}
+        with TemporaryDirectory() as directory:
+            root=Path(directory).resolve();support=root/'support';support.mkdir()
+            manifest={}
+            for name in names:
+                path=support/name;path.parent.mkdir(parents=True,exist_ok=True)
+                data=Path(bootstrap.__file__).with_name('account_native_ordinary.py').read_bytes() if name==ordinary else b'fixture'
+                path.write_bytes(data);path.chmod(0o600);manifest[name]=hashlib.sha256(data).hexdigest()
+            binding={'daily_support_sha256':manifest,'mode':'TEST',
+                     'account_gate_scope':{'adapter_status':'LIVE_NATIVE_SHARED_BRIDGE_V1'}}
+            def route(value):
+                if value=='/input/qf_daily_support':return support
+                if value=='/qf-live-net-worker.json':return root/'absent-overlay'
+                return Path(value)
+            with patch.object(bootstrap,'Path',side_effect=route), patch.object(bootstrap,'native_control_owner',return_value=os.geteuid()):
+                bootstrap.native_support(binding)
+                target=support/ordinary; target.write_bytes(b'x'*200001)
+                manifest[ordinary]=hashlib.sha256(target.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(RuntimeError,'daily_support_source_changed'):bootstrap.native_support(binding)
+                target.write_bytes(b'ok');manifest[ordinary]=hashlib.sha256(b'ok').hexdigest()
+                other=support/'executor/account_native_client.py';other.write_bytes(b'x'*100001)
+                manifest['executor/account_native_client.py']=hashlib.sha256(other.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(RuntimeError,'daily_support_source_changed'):bootstrap.native_support(binding)
+                other.write_bytes(b'ok');manifest['executor/account_native_client.py']=hashlib.sha256(b'ok').hexdigest()
+                manifest[ordinary]='0'*64
+                with self.assertRaisesRegex(RuntimeError,'daily_support_source_changed'):bootstrap.native_support(binding)
+                manifest[ordinary]=hashlib.sha256(b'ok').hexdigest()
+                target.unlink();target.symlink_to(other)
+                with self.assertRaisesRegex(RuntimeError,'daily_support_source_changed'):bootstrap.native_support(binding)
+                target.unlink();os.link(other,target)
+                with self.assertRaisesRegex(RuntimeError,'daily_support_source_changed'):bootstrap.native_support(binding)
+        self.assertLessEqual(Path(bootstrap.__file__).stat().st_size,bootstrap.NATIVE_BOOTSTRAP_BYTES)
+
     async def test_framed_http_errors_recover_without_replaying(self):
         import threading, urllib.request
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        for case in ('chunked_complete','chunked_short','retry_complete'):
+        for case in ('chunked_complete','chunked_short','chunked_bad_terminal','chunked_bad_separator','retry_complete'):
             with self.subTest(case=case), TemporaryDirectory() as directory:
                 class Handler(BaseHTTPRequestHandler):
                     protocol_version = 'HTTP/1.1'
@@ -805,7 +846,10 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                             self.send_header('Transfer-Encoding','chunked')
                         self.end_headers()
                         self.wfile.write(b'{}' if case == 'retry_complete' else
-                            (b'2\r\n{}\r\n0\r\n\r\n' if case == 'chunked_complete' else b'2\r\n{}\r\n'))
+                            ({'chunked_complete':b'2\r\n{}\r\n0\r\n\r\n',
+                              'chunked_short':b'2\r\n{}\r\n',
+                              'chunked_bad_terminal':b'2\r\n{}\r\n0',
+                              'chunked_bad_separator':b'2\r\n{}XX0\r\n\r\n'}[case]))
                         self.close_connection = True
                     def log_message(self,*args): pass
                 server = HTTPServer(('127.0.0.1',0),Handler)
@@ -823,12 +867,9 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 try:
                     ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
                     unknown=(root/'closed_history_uncertain.json').exists()
-                    if case == 'chunked_short':
+                    if case in ('chunked_complete','chunked_short','chunked_bad_terminal','chunked_bad_separator'):
                         self.assertTrue(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
-                    elif case == 'chunked_complete':
-                        self.assertFalse(unknown)
-                        self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
                     else:
                         self.assertFalse(unknown)
                         self.assertEqual(calls,['BTCUSDT'])
@@ -839,6 +880,19 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                         self.assertEqual(calls,['BTCUSDT','BTCUSDT','ETHUSDT'])
                 finally:
                     server.shutdown();server.server_close();thread.join()
+
+    async def test_503_without_state_directory_blocks_same_window(self):
+        import io
+        from urllib.error import HTTPError
+        calls=[];pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+        def fetch(symbol,*args):
+            calls.append(symbol)
+            raise HTTPError('https://example.invalid',503,'busy',
+                {'Content-Length':'2','Retry-After':'60'},io.BytesIO(b'{}'))
+        bank=ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+            lambda:('a'*64,{pair:96 for pair in pairs}),fetch=fetch)
+        bank.collect(BOUNDARY);bank.collect(BOUNDARY)
+        self.assertEqual(calls,['BTCUSDT'])
 
     async def test_503_guard_receipt_survives_restart_and_write_failure(self):
         import io

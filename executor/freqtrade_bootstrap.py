@@ -25,7 +25,7 @@ FREQTRADE_LOG = "/state/freqtrade.log"
 LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
 LIVE_RETIREMENT_RUNTIME_SCHEMA = "native_live_retirement_ft11_v1"
 LIVE_GENERATION_SCHEMAS = (LIVE_MAINTENANCE_SCHEMA, LIVE_RETIREMENT_RUNTIME_SCHEMA)
-NATIVE_BOOTSTRAP_BYTES = 110_000
+NATIVE_BOOTSTRAP_BYTES = 200_000
 LIVE_NET_WORKER_OVERLAY_FILES = (
     'executor/account_native_client.py',
     'executor/account_native_ordinary.py',
@@ -1959,7 +1959,8 @@ def native_support(binding, *, maintenance=None, guard=None):
         path = support / relative
         st = path.lstat()
         if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != control_owner
-                or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
+                or st.st_nlink != 1 or st.st_mode & 0o022
+                or st.st_size > (200_000 if relative == 'executor/account_native_ordinary.py' else 100_000)
                 or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
             raise RuntimeError('daily_support_source_changed')
     return support, control_owner
