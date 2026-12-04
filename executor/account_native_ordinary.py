@@ -327,6 +327,38 @@ def _history_strict_chunks(raw,limit):
 _HISTORY_HOST = 'fapi.binance.com'
 _HISTORY_RESOLVER = _HistoryResolver(ttl=60)
 
+
+def _history_connect(addresses, deadline):
+    """Establish verified TLS without sending any HTTP application bytes."""
+    sock = None
+    try:
+        for family, kind, proto, _, address in addresses:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('history_connect_deadline')
+            candidate = None
+            try:
+                candidate = socket.socket(family, kind, proto)
+                candidate.settimeout(min(2, remaining))
+                candidate.connect(address)
+                sock = candidate
+                break
+            except OSError:
+                if candidate is not None:
+                    candidate.close()
+        if sock is None:
+            raise ConnectionError('history_connect_failed')
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('history_tls_deadline')
+        sock.settimeout(min(2, remaining))
+        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=_HISTORY_HOST)
+        return sock
+    except BaseException:
+        if sock is not None:
+            sock.close()
+        raise
+
 class ClosedHistoryPrefetch:
     """Fetch only old public candles before the next native decision window."""
 
@@ -684,7 +716,7 @@ class ClosedHistoryPrefetch:
             return
 
     @staticmethod
-    def _public_fetch(symbol, since, limit, *, addresses=None):
+    def _public_fetch(symbol, since, limit, *, addresses=None, prepared=None):
         """One bounded HTTPS fetch; any uncertain failure remains guarded."""
         import urllib.parse
         from email.message import Message
@@ -693,34 +725,16 @@ class ClosedHistoryPrefetch:
         host = _HISTORY_HOST
         query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
         path = '/fapi/v1/klines?' + query
-        deadline = time.monotonic() + 3
-        if addresses is None:
-            addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
-            if problem:
-                raise RuntimeError('history_dns_' + problem)
-        sock = None
+        if prepared is None:
+            deadline = time.monotonic() + 3
+            if addresses is None:
+                addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
+                if problem:
+                    raise RuntimeError('history_dns_' + problem)
+            sock = _history_connect(addresses, deadline)
+        else:
+            sock, deadline = prepared
         try:
-            for family, kind, proto, _, address in addresses:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise TimeoutError('history_connect_deadline')
-                candidate = None
-                try:
-                    candidate = socket.socket(family, kind, proto)
-                    candidate.settimeout(min(2, remaining))
-                    candidate.connect(address)
-                    sock = candidate
-                    break
-                except OSError:
-                    if candidate is not None:
-                        candidate.close()
-            if sock is None:
-                raise ConnectionError('history_connect_failed')
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError('history_tls_deadline')
-            sock.settimeout(min(2, remaining))
-            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError('history_send_deadline')
@@ -818,6 +832,7 @@ class ClosedHistoryPrefetch:
                 if self._stop.is_set() or self.clock_ms() >= boundary:
                     break
             addresses = None
+            prepared = None
             if self._uses_default_fetch:
                 # A DNS miss cannot issue an HTTP request. Resolve before the
                 # durable claim/unknown marker so a slow resolver does not
@@ -825,19 +840,30 @@ class ClosedHistoryPrefetch:
                 addresses, problem = _HISTORY_RESOLVER.resolve(_HISTORY_HOST, 443, time.monotonic()+0.8)
                 if problem or not addresses:
                     break
+                deadline = time.monotonic()+3
+                try:
+                    prepared = (_history_connect(addresses, deadline), deadline)
+                except Exception:
+                    break  # No HTTP request or durable claim exists yet.
             now = self.clock_ms()
             with self._lock:
                 if boundary in self._rate_blocked:
+                    if prepared is not None: prepared[0].close()
                     break
                 if key in self._entries or key in self._attempted:
+                    if prepared is not None: prepared[0].close()
                     continue
                 if self._stop.is_set() or self.clock_ms() >= boundary:
+                    if prepared is not None: prepared[0].close()
                     break
                 if not self._claim_request(pair, boundary):
+                    if prepared is not None: prepared[0].close()
                     continue
                 self._attempted[key] = now
-            if self._stop.is_set() or self.clock_ms() >= boundary:
+            if (self._stop.is_set() or self.clock_ms() >= boundary
+                    or (prepared is not None and time.monotonic() >= prepared[1])):
                 self._release_unissued_claim(pair, boundary)
+                if prepared is not None: prepared[0].close()
                 break
             try:
                 if self._stop.is_set():
@@ -848,7 +874,7 @@ class ClosedHistoryPrefetch:
                     self._release_unissued_claim(pair, boundary)
                     break
                 self._claim_priors.pop((pair, boundary), None)
-                raw = (self.fetch(symbol,since,self.limit,addresses=addresses)
+                raw = (self.fetch(symbol,since,self.limit,addresses=addresses,prepared=prepared)
                        if self._uses_default_fetch else self.fetch(symbol,since,self.limit))
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
@@ -923,6 +949,9 @@ class ClosedHistoryPrefetch:
                     if self._finish_uncertain(intent):
                         continue  # A complete non-limit HTTP response, with no retry instruction.
                 break  # Unknown response stays unresolved; do not touch other pairs.
+            finally:
+                if prepared is not None:
+                    prepared[0].close()
 
     def get(self, pair, boundary):
         with self._lock:
