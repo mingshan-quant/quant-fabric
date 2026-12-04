@@ -469,7 +469,8 @@ def _fresh_net_after_protection(targets, symbol, protected_at):
     return total
 
 
-def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs, expiry_projections=None):
+def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs,
+                           expiry_projections=None, timed_limits=None):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -515,10 +516,12 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             latest = max((trade['id'] for trade in snapshot['trades'] if trade['pair'] == symbol), default=None)
             _, exits = _trade_fills(snapshot, symbol, trade_id)
             target, _, _ = _advance_expiry_stock(projection, snapshot, holding, trade_id, latest, exits)
+            if timed_limits and symbol in timed_limits:
+                target = min(target,number(wanted.get(symbol,'0')))
         protection_limited = False
         if symbol in protections:
             refreshed = _fresh_net_after_protection(targets, symbol, protections[symbol])
-            if projection is not None:
+            if projection is not None or (timed_limits and symbol in timed_limits):
                 # Expired-rule stock cannot reappear when fresh authority is smaller.
                 if target * refreshed <= ZERO:
                     refreshed = ZERO
@@ -584,7 +587,11 @@ def entry_attribution_basis(offer, targets, previous, *, inventory=None):
         if direction != 1 or inventory['offer_sha256'] != digest(offer):
             return None
         before = {member: Fraction(*quantity) for member,quantity in inventory['shares'].items()}
-        after = {member: quantity for member,quantity in after.items() if member not in inventory['excluded_packages']}
+        for member, limit in inventory['timed_limits'].items():
+            quantity = Fraction(number(limit))
+            if not 0 <= quantity <= after.get(member,-1):
+                return None
+            after[member] = quantity
     position = direction * Fraction(number(offer['position_quantity']))
     target = direction * Fraction(number(offer['target_quantity']))
     amount = Fraction(number(offer['amount']))
@@ -651,9 +658,7 @@ def attributed_entry_fill(basis, offer, receipt, native):
         fees[asset] = fees.get(asset, 0) + fee
     if matched != quantity:
         return None
-    created = datetime.fromisoformat(native['order_date'])
-    # Freqtrade's SQLite Order stores UTC, including timezone-less dates.
-    created = created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+    created = _native_order_created(native)
     if created < utc(offer['signal_at']):
         return None
 
@@ -666,6 +671,25 @@ def attributed_entry_fill(basis, offer, receipt, native):
             'rules': {member: {'quantity': exact(quantity * share),
                                'commissions': {asset: exact(fee * share) for asset, fee in fees.items()}}
                       for member, share in shares.items()}}
+
+
+def _native_order_created(native):
+    created = datetime.fromisoformat(native['order_date'])
+    # Freqtrade stores UTC, including timezone-less SQLite dates.
+    return created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+
+
+def entry_fill_custody(proof, offer, native):
+    """Retain the original fill identity across SDK updates of mutable order metadata."""
+    try:
+        owned = [Fraction(*item['quantity']) for item in proof['rules'].values()]
+        return (str(native['order_id']) == proof['order_id'] and native['ft_trade_id'] == proof['trade_id']
+                and native['ft_pair'] == offer['pair'] and native['ft_order_side'] == offer['side']
+                and native['ft_is_open'] in (False,0) and stamp(_native_order_created(native)) == proof['order_created_at']
+                and number(str(native['amount'])) == number(offer['amount'])
+                and all(q > 0 for q in owned) and 0 < sum(owned) == Fraction(number(str(native['filled']))))
+    except (ValueError, KeyError, TypeError, ArithmeticError):
+        return False
 
 
 def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until, now):
