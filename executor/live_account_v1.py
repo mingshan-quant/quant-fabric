@@ -1204,16 +1204,27 @@ class LiveAccountRoot(NativeAccountRoot):
 
     @staticmethod
     def _expired_entry_packages(targets, trade_ids, records, now):
+        live_signals = {}
+        for symbol, trade_id in trade_ids.items():
+            current = records.get((symbol,trade_id)) or {}
+            live_signals[symbol] = {(lot['package'],lot['signal_at']) for lots in current.values() for lot in lots}
         expired = {}
         for (symbol,trade_id), entries in records.items():
-            if entries is None or trade_ids.get(symbol) not in (None,trade_id):
+            if entries is None:
                 continue
             for record in (lot for lots in entries.values() for lot in lots if lot['due_at'] is not None):
                 package = record['package']
                 boundary = targets.get('entry_boundaries',{}).get(package,{}).get(symbol)
                 due = utc(record['due_at'])
-                if boundary and utc(record['signal_at']) <= utc(boundary) <= due <= now:
-                    expired.setdefault(symbol,set()).add(package)
+                if not boundary or not utc(record['signal_at']) <= utc(boundary) <= due <= now:
+                    continue
+                # A distinct signal that already bought into the current trade
+                # has its own clock. Closing the old trade alone grants nothing.
+                replacement = trade_ids.get(symbol) not in (None,trade_id)
+                if (replacement and (package,boundary) in live_signals.get(symbol,())
+                        and utc(record['signal_at']) < utc(boundary)):
+                    continue
+                expired.setdefault(symbol,set()).add(package)
         return expired
 
     def _timed_target_inputs(self, connection, targets, snapshot, now):

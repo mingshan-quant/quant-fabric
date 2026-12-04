@@ -250,6 +250,7 @@ class LiveTargetRootLegs(unittest.TestCase):
             planned = ordinary_sale_lots(stock_after,{old:'0.006',first:'0'},
                 dict(side='sell',target_quantity='0.006',position_quantity='0.008',amount='0.002'))
             self.assertEqual({stock_after[pin]['package'] for pin in planned},{second})
+        self._check_replacement_trade(root,earlier,offer,proof,first,second)
         root.venue['quantities'][PAIR] = '0.010'
         ordinary = ordinary_sale_lots(stock,{old:'0.006',first:'0.002'},
             dict(side='sell',target_quantity='0.008',position_quantity='0.010',amount='0.002'))
@@ -304,6 +305,48 @@ class LiveTargetRootLegs(unittest.TestCase):
             self.assertEqual(root._entry_attribution_basis(db,opened,fresh,inventory=inventory)['shares'],{first:[1,1]})
             self.assertNotEqual(root._entry_attribution_basis(db,opened,fresh,inventory=inventory)['inventory_sha256'],
                                 new_basis['inventory_sha256'])
+
+    def _check_replacement_trade(self, root, old_snapshot, prior_offer, prior_proof, timed_rule, other_rule):
+        from executor.live_net_targets import reconcile_rule_targets
+
+        replacement = 21
+        birth = stamp(self.now)
+        earlier = dict(self.trade,is_open=False,exit_reason='exit_signal')
+        new_trade = dict(self.trade,id=replacement,open_date=self.now.isoformat())
+        native = dict(id=21,ft_trade_id=replacement,ft_pair=PAIR,order_id='201',ft_order_side='buy',
+                      amount='0.002',filled='0.002',ft_is_open=0,order_date=self.now.isoformat())
+        snapshot = dict(old_snapshot,trades=[earlier,new_trade],orders=[*old_snapshot['orders'],native])
+        offer = dict(prior_offer,client_order_id='qf-other-replacement',action='OPEN',trade_id=None,
+                     amount='0.002',signal_at=birth)
+        proof = dict(prior_proof,order_id='201',trade_id=replacement,client_order_id=offer['client_order_id'],
+                     order_created_at=birth,native_order_sha256=digest(native),rules={other_rule:{'quantity':[1,500]}})
+        with self.gate.tx() as db:
+            db.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
+                       (self.gate.scope,offer['client_order_id'],digest(offer),encoded(offer),'{}'))
+            db.execute('INSERT INTO live_rule_entry_fills VALUES (?,?,?,?,?,?,?)',
+                       (self.gate.scope,RUN,PAIR,'201',offer['client_order_id'],digest(proof),encoded(proof)))
+        root.venue['quantities'][PAIR] = '0.002'
+        raw = dict(contributions={timed_rule:{PAIR:'0.002'},other_rule:{PAIR:'0.002'}},targets={PAIR:'0.004'},
+                   entry_boundaries={timed_rule:{PAIR:SIGNAL},other_rule:{PAIR:birth}})
+        kwargs = dict(target_trade_ids={replacement},unknown_pairs=set())
+        with root.consumer.connect() as db:
+            self.assertEqual(reconcile_rule_targets(raw,snapshot,root.venue,**kwargs)[PAIR]['state'],'ADD')
+            effective,limits = root._timed_target_inputs(db,raw,snapshot,self.now)
+            self.assertEqual(limits,{PAIR:{timed_rule:'0'}})
+            unchanged = reconcile_rule_targets(effective,snapshot,root.venue,timed_limits=limits,**kwargs)[PAIR]
+            self.assertEqual((unchanged['state'],unchanged['residual_quantity']),('AT_TARGET','0'))
+            later = self.now+timedelta(hours=1)
+            fresh = dict(raw,entry_boundaries=dict(raw['entry_boundaries'],**{timed_rule:{PAIR:stamp(later)}}))
+            effective,limits = root._timed_target_inputs(db,fresh,snapshot,later)
+            genuine = reconcile_rule_targets(effective,snapshot,root.venue,timed_limits=limits,**kwargs)[PAIR]
+            self.assertEqual((genuine['state'],genuine['residual_quantity']),('ADD','0.002'))
+            tracked = root._rule_entry_records(db,snapshot,{PAIR})
+            older = next(lot for lots in tracked[(PAIR,TRADE_ID)].values() for lot in lots
+                         if lot['package']==timed_rule)
+            independent = stamp(NOW+timedelta(hours=24))
+            tracked[(PAIR,replacement)][21].append(dict(older,signal_at=independent,due_at=stamp(later)))
+            already_bought = dict(raw,entry_boundaries=dict(raw['entry_boundaries'],**{timed_rule:{PAIR:independent}}))
+            self.assertEqual(root._expired_entry_packages(already_bought,{PAIR:replacement},tracked,self.now),{})
 
     def _check_timed_offer_through_native_pricing(self, root, live_gate, loaded, revision_pin):
         from executor.account_native_client import atomic
