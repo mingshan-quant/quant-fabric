@@ -216,6 +216,34 @@ class FineBridgeRotationTest(unittest.TestCase):
             self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'two')
             self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'new')
 
+class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
+    def test_prepared_and_failed_candidates_from_journal(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            names=['bad0','bad1','good0','good1','good2']
+            rows=[]
+            for i,name in enumerate(names):
+                result={'experiment_id':name,'record_id':'result'+str(i),'result':{'kind':bridge.F.OFFLINE_BATCH_KIND,'state':'RESULT','output':{'scope':'NATIVE_RULE_COST_SCENARIO','coarse_replay':{'selection_scope':'DEVELOPMENT_FINE_ONLY','fee_multiplier':2},'metrics':{'Absolute profit':1,'trades':31}}}}
+                terminal={'experiment_id':name,'record_id':'terminal'+str(i),'result':{'kind':bridge.F.OFFLINE_BATCH_KIND,'state':'DECIDED','result_record_id':result['record_id'],'decision':{'action':'CONTINUE_NEXT_READY','economic_qualification':'NOT_GRANTED'}}}
+                rows.extend((result,terminal))
+            (root/'records/qfthin_research.jsonl').write_bytes(b''.join(S.canonical(row)+b'\n' for row in rows))
+            prepared=set()
+            def persist(root,name,*,minimum_trades):
+                if name.startswith('bad'):raise ValueError('missing_original')
+                prepared.add(name)
+                return {'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+            def already(root,name,*_):return name in prepared
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'_already_prepared',side_effect=already),patch.object(bridge,'persist_request',side_effect=persist):
+                self.assertEqual([bridge.advance_one(root,minimum_trades=30)['experiment_id'] for _ in names],names)
+                found=bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True)
+                self.assertEqual(found,['bad0','bad1'])
+                self.assertEqual(found.full_order,names)
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
+
 class FineBridgeFailureIsolationTest(unittest.TestCase):
     def setUp(self):
         from tempfile import TemporaryDirectory
