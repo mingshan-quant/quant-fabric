@@ -330,6 +330,28 @@ def _live_net_quantity_status(action, held, amount, minimum, maximum, ceiling, r
     return 'READY'
 
 
+def _live_net_executable_quantity(action, held, amount, minimum, maximum, ceiling, rate, leverage,
+                                  reference, stake, step):
+    status = _live_net_quantity_status(action, held, amount, minimum, maximum, ceiling,
+                                       rate, leverage, reference, stake)
+    if status != 'NATIVE_REMAINING_BELOW_MINIMUM':
+        return amount, status
+
+    # For a reduction which crossed the SDK's remaining-stake floor, each
+    # smaller grid quantity leaves at least as much stock. Use the same float
+    # check as the SDK at the boundary and keep the largest valid reduction.
+    first = int(minimum / step)
+    lower, upper = first, int(amount / step) - 1
+    while lower <= upper:
+        middle = (lower + upper) // 2
+        remaining_stake = (float(held) - float(middle * step)) * float(rate)
+        if remaining_stake >= float(stake):
+            lower = middle + 1
+        else:
+            upper = middle - 1
+    return (upper * step, 'READY') if upper >= first else (amount, status)
+
+
 def replay_live_limit_lot(lot, delta, quote, leverage):
     """Recompute the Worker quantity and disposition against the original LIMIT grid."""
     action = delta['state']
@@ -356,7 +378,8 @@ def replay_live_limit_lot(lot, delta, quote, leverage):
     minimum = max(step, (minimum_qty/step).to_integral_value(rounding=ROUND_CEILING)*step)
     if not reducing:
         minimum = _live_net_minimum(step, minimum_qty, minimum_notional, rate, rate, leverage, stake)
-    state = _live_net_quantity_status(action, abs(held), rounded, minimum, maximum, ceiling, rate, leverage, rate, stake)
+    rounded, state = _live_net_executable_quantity(action, abs(held), rounded, minimum, maximum, ceiling,
+                                                  rate, leverage, rate, stake, step)
     if (decimal(lot['requested_amount']) != requested or decimal(lot['rounded_amount']) != rounded
             or decimal(lot['minimum_amount']) != minimum or lot['state'] != state
             or (state=='READY' and (decimal(lot['amount']) != rounded or decimal(lot['notional']) != rounded*rate))
@@ -392,9 +415,6 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
     requested = residual.copy_abs()
     held = position.copy_abs()
     candidate = (requested // step) * step
-    amount = decimal(exchange.amount_to_contract_precision(pair, float(candidate)))
-    if amount != candidate or amount > requested:
-        raise ValueError('live_net_quantity_native_precision_changed')
 
     reference = rate
     if ordertype == 'market' and (increasing or limits.maximum_notional.is_finite()):
@@ -415,6 +435,13 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
             minimum_amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional,
                                                reference, rate, leverage, minimum_stake)
 
+    candidate, disposition = _live_net_executable_quantity(state, held, candidate, minimum_amount,
+                                                          limits.maximum_quantity, limits.maximum_notional,
+                                                          rate, leverage, reference, minimum_stake, step)
+    amount = decimal(exchange.amount_to_contract_precision(pair, float(candidate)))
+    if amount != candidate or amount > requested:
+        raise ValueError('live_net_quantity_native_precision_changed')
+
     def fixed(value):
         return format(value.normalize(), 'f') if value else '0'
 
@@ -425,8 +452,6 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
                 'lot_step': fixed(step), 'minimum_amount': fixed(minimum_amount),
                 'notional_reference_price': fixed(reference),
                 'native_minimum_stake': None if minimum_stake is None else fixed(minimum_stake)}
-    disposition = _live_net_quantity_status(state, held, amount, minimum_amount, limits.maximum_quantity,
-                                            limits.maximum_notional, rate, leverage, reference, minimum_stake)
     if disposition == 'NATIVE_REMAINING_BELOW_MINIMUM':
         evidence['remaining_quantity'] = fixed(held-amount)
     if disposition != 'READY':
