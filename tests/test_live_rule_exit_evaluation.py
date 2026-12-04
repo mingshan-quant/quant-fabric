@@ -383,6 +383,52 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertTrue(extended['used_extended_history'])
         self.assertEqual((active['frozen_market_rows'],extended['frozen_market_rows']),(3,5))
 
+    def test_missing_history_reuses_only_matching_backup_without_conflict(self):
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages, conflicts = [{PAIR:history}], [frozenset()]
+        def capture(_, pin): return pages[0]
+        capture.conflicts = lambda _, pin: conflicts[0]
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        first = self.evaluate([self.active,candidate])
+        original = self.receipt.read_bytes()
+        backup = self.state/'live_rule_history_recovery.json'
+        self.assertTrue(backup.exists())
+        saved = backup.read_bytes()
+        pages[0] = {}
+        self.assertEqual(self.evaluate([self.active,candidate]),first)
+        self.assertEqual(self.receipt.read_bytes(),original)
+        conflicts[0] = frozenset({PAIR})
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        conflicts[0] = frozenset()
+        changed = list(history); changed[-1] = (*changed[-1][:4],changed[-1][4]+1,changed[-1][5])
+        pages[0] = {PAIR:tuple(changed)}
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        pages[0] = {}
+        bad = json.loads(saved); bad['pages'][PAIR][0][1] += 1
+        backup.write_text(json.dumps(bad))
+        with self.assertRaises(Blocked): self.evaluate([self.active,candidate])
+        bad = json.loads(saved); bad['pages'][PAIR][-1][4] += 1
+        bad['pages_sha256'] = h(bad['pages'])
+        backup.write_text(json.dumps(bad))
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        bad = json.loads(saved); bad['decision_sha256'] = 'f'*64
+        backup.write_text(json.dumps(bad))
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        backup.write_bytes(saved)
+        self.now = BOUNDARY+timedelta(seconds=61)
+        with self.assertRaisesRegex(Blocked,'live_rule_outside_decision_window'):
+            self.evaluate([self.active,candidate])
+        self.assertEqual(self.receipt.read_bytes(),original)
+
     def test_extended_rules_use_their_own_frozen_warmup_windows(self):
         short = self.member('d'*64,'ShortWarmup',False,BOUNDARY+timedelta(seconds=30),
             strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))

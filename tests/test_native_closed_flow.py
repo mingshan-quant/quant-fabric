@@ -1574,6 +1574,8 @@ os.close(fd)
                 self.assertEqual(len(native[3]),57)
                 self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
                 self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,'a'*64))
+                conflicts = f.bot._qf_closed_history_snapshot.conflicts(BOUNDARY,'a'*64)
+                self.assertEqual(PAIRS[0] in conflicts, mode == 'conflict')
 
     async def test_slow_prefetch_cannot_delay_native_feed_or_arrive_after_boundary(self):
         import threading

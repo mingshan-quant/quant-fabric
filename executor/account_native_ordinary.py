@@ -1111,7 +1111,10 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                             old_raw = [list(row) for row in item['raw']]
                             old_native = parse(old_raw, api.markets[pair], timeframe, item['since'], None, False)
                             older = (old_raw, old_native, item['revision_sha256'])
+                        elif item is not None:
+                            extended_conflicts.add(pair)
                     except Exception:
+                        extended_conflicts.add(pair)
                         older = None  # Optional prefetched data cannot replace the native feed.
                 # Bind the native response to the SDK cache call for that list.
                 pending_candles[pair] = (native[3], raw, older)
@@ -1217,21 +1220,32 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                         continue
                     try:
                         item = history_prefetch.get(pair, boundary)
-                        if (item is None or item['pair'] != pair or item['market_id'] != markets[pair]
+                        if item is None:
+                            continue
+                        if (item['pair'] != pair or item['market_id'] != markets[pair]
                                 or item['boundary'] != boundary or item['revision_sha256'] != revision_sha256
                                 or type(item['required']) is not int
                                 or item['since'] != boundary-(item['required']+1)*3_600_000
                                 or not boundary-history_prefetch.lead_ms <= item['observed_ms'] < boundary):
+                            extended_conflicts.add(pair)
                             continue
                         old_raw = [list(row) for row in item['raw']]
                         old_native = parse(old_raw, api.markets[pair], '1h', item['since'], None, False)
                         extra = merge_closed_candle_pages(old_raw, old_native, fresh_raw, fresh_ticks, boundary)
                         extended[pair] = (revision_sha256, extra)
                     except Exception:
+                        extended_conflicts.add(pair)
                         continue
             return MappingProxyType({pair:rows for pair,(pin,rows) in extended.items() if pin == revision_sha256})
         return None
 
+    def history_conflicts(boundary, revision_sha256):
+        if boundary != active_hour or not boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            return None
+        return frozenset(extended_conflicts | candle_conflicts |
+                         {pair for pair, (pin, _) in extended.items() if pin != revision_sha256})
+
+    history_snapshot.conflicts = history_conflicts
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
     if process is not None:
@@ -1476,6 +1490,18 @@ class LiveRuleEvaluator:
             need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
             capture_history = getattr(bot, '_qf_closed_history_snapshot', None)
             extended = capture_history(boundary_ms, pin) if callable(capture_history) else None
+            # A missing optional page may be reconstructed from the exact
+            # previously evaluated evidence, but never across a known conflict.
+            conflicts = getattr(capture_history, 'conflicts', None)
+            if reuse and prior_extended and extended is not None and callable(conflicts):
+                rejected = conflicts(boundary_ms, pin)
+                if isinstance(rejected, frozenset):
+                    saved = self._history_recovery(existing)
+                    if saved is not None:
+                        extended = dict(extended)
+                        for pair, rows in saved.items():
+                            if pair not in extended and pair not in rejected:
+                                extended[pair] = rows
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
                                       CandleType.FUTURES)
             # A short-history peer outside a rule's own scope must not truncate
@@ -1589,6 +1615,8 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
             decision = dict(receipt, decision_sha256=h(receipt))
+            if any(result.get('used_extended_history') is True for result in results):
+                self._save_history_recovery(decision, extended, members, results)
             atomic_bytes(decision_path, encoded(decision).encode(), maximum=self.receipt_limit)
         state = {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
                  'decision_sha256': decision['decision_sha256'], 'rule_count': len(members)}
@@ -1735,6 +1763,39 @@ class LiveRuleEvaluator:
              'live_rule_decision_members_changed')
         members = {source['package_sha256'] for source in active_now} | set(exit_only)
         return [source for source in published if source['package_sha256'] in members], exit_only
+
+    def _save_history_recovery(self, decision, extended, members, results):
+        """Best-effort evidence copy; never change the authoritative receipt."""
+        try:
+            needed = {pair for source, result in zip(members, results)
+                      if result.get('used_extended_history') is True for pair in source['pairs']}
+            pages = {pair: extended[pair] for pair in needed if pair in extended}
+            if set(pages) != needed:
+                return
+            body = {'decision_sha256': decision['decision_sha256'], 'pages': pages,
+                    'pages_sha256': h(pages)}
+            atomic_bytes(Path(self.account.guard.state) / 'live_rule_history_recovery.json',
+                         encoded(body).encode(), maximum=self.receipt_limit)
+        except Exception:
+            pass  # Backup failure cannot suppress an otherwise valid decision.
+
+    def _history_recovery(self, decision):
+        try:
+            path = Path(self.account.guard.state) / 'live_rule_history_recovery.json'
+            saved = read_fixed(path, os.geteuid(), self.receipt_limit)
+            if (type(saved) is not dict or set(saved) != {'decision_sha256', 'pages', 'pages_sha256'}
+                    or saved['decision_sha256'] != decision['decision_sha256']
+                    or type(saved['pages']) is not dict or h(saved['pages']) != saved['pages_sha256']):
+                return None
+            pages = {}
+            for pair, rows in saved['pages'].items():
+                if (type(pair) is not str or type(rows) is not list or not 0 < len(rows) <= 1500
+                        or any(type(row) is not list or len(row) != 6 for row in rows)):
+                    return None
+                pages[pair] = tuple(tuple(row) for row in rows)
+            return pages
+        except Exception:
+            return None
 
     def _prior_decision(self, path):
         try:
