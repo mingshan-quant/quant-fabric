@@ -322,28 +322,31 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
             and E._time(trial['execution_cost_sampling']['start']) <= at < E._time(trial['execution_cost_sampling']['end'])):
         refresh_quote(trial['pairs'])
         at = E._time(S.now())
-    if commission_scope is None:
-        missing.append('generated_return_current_commission_scope_missing')
-    else:
+    def read_current_quote():
         path = root/'state'/('candidate_execution_commission' if candidate_fee_stage
                             else 'paper_execution_commission')/'CURRENT.json'
         if not path.is_file():
-            missing.append('generated_return_current_commission_original_missing')
-        else:
-            packet = bounded(path, 50000)
-            doc, fee_gaps = replay.checked_quote(packet,commission_scope,S.load(root/'handoff/HANDOFF.json')['producer_id'],
-                                                 trial['pairs'],at)
-            missing.extend(fee_gaps)
-            if not fee_gaps:
-                pin = S.digest(packet)
-                if risk_settings:
-                    from generated_return_package import original_status_read
-                    inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
-                                                                      candidate_fee_stage=candidate_fee_stage)
-                fee_ref = replay._DIR+pin+'.fee'
-                S.exclusive(root/fee_ref,packet)
-                inputs['execution_fee_quote'] = dict(sha256=pin,source_ref=fee_ref,valid_until=doc['valid_until'],
-                                                     basis='CURRENT_QUOTE_NOT_PAID_FEES')
+            return ['generated_return_current_commission_original_missing']
+        packet = bounded(path, 50000)
+        doc, fee_gaps = replay.checked_quote(packet,commission_scope,S.load(root/'handoff/HANDOFF.json')['producer_id'],
+                                             trial['pairs'],E._time(S.now()))
+        if fee_gaps:
+            return fee_gaps
+        pin = S.digest(packet)
+        if risk_settings:
+            from generated_return_package import original_status_read
+            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
+                                                              candidate_fee_stage=candidate_fee_stage)
+        fee_ref = replay._DIR+pin+'.fee'
+        S.exclusive(root/fee_ref,packet)
+        inputs['execution_fee_quote'] = dict(sha256=pin,source_ref=fee_ref,valid_until=doc['valid_until'],
+                                             basis='CURRENT_QUOTE_NOT_PAID_FEES')
+        return []
+
+    if commission_scope is None:
+        missing.append('generated_return_current_commission_scope_missing')
+    else:
+        missing.extend(read_current_quote())
     if risk_settings and not missing:
         from generated_return_package import prepare_package
         from generated_return_risk import ExpiredPolicyObservation
@@ -353,13 +356,14 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
         except ExpiredPolicyObservation as stale:
             if refresh_quote is None:
                 raise
-            # The package lock has been released. Re-read only the original status for
-            # this unchanged quote, after every other risk and identity input proved usable.
-            refresh_quote(trial['pairs'], policy_recheck=(pin, inputs['policy_status_ref']['sha256'], stale.validate))
-            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
-                                                              candidate_fee_stage=candidate_fee_stage)
-        return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings,
-                               allow_replacement=refresh_quote is not None)
+            # Re-read one authenticated fee/status pair after releasing the package lock.
+            pin = inputs.pop('execution_fee_quote')['sha256']
+            status = inputs.pop('policy_status_ref')['sha256']
+            refresh_quote(trial['pairs'], policy_recheck=(pin, status, stale.validate))
+            missing.extend(read_current_quote())
+            if not missing:
+                return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings,
+                                       allow_replacement=True)
     return dict(state='NEEDS_EVIDENCE' if missing else 'REPLAY_INPUTS_FROZEN',
                 packages=0, publish_kwargs=None, missing=missing, rule_inputs=inputs)
 

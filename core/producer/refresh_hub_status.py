@@ -613,10 +613,15 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             waiting_for_fee = rule_pairs is not None and str(error) in REGISTERED_FEE_WAIT_ERRORS
             raise
         path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        refreshed_quote = policy_recheck is not None and S.digest(raw) != fee_pin
         if policy_recheck is not None:
-            if S.digest(raw) != fee_pin:
-                raise ValueError('native_return_policy_read_fee_changed')
             validate(document, datetime.fromisoformat(at.replace('Z','+00:00')))
+            if refreshed_quote:
+                retained_path=root/'inbox/execution_commission'/(fee_pin+'.json')
+                _, retained=P._raw(retained_path)
+                if (len(retained)!=prior['original_ref']['bytes'] or S.digest(retained)!=fee_pin
+                        or P._commission_utc(json.loads(raw)['valid_until'])<=P._commission_utc(json.loads(retained)['valid_until'])):
+                    raise ValueError('native_return_policy_read_fee_regressed')
         if cached is not None and datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))<=cached[2]:
             old_path,old_raw,_=cached
             retained=projected(old_raw)
@@ -630,7 +635,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             if policy_recheck is not None and S.load(state_path, {}) != pending:
                 raise ValueError('native_return_policy_read_source_changed')
             originals = [(wire_path,wire)]
-            if policy_recheck is not None:
+            if policy_recheck is not None and not refreshed_quote:
                 S.sync_file(path,raw)
             else:
                 originals.append((path,raw))
@@ -640,9 +645,11 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             transport = {'path':str(wire_path.relative_to(root)),
                          'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}
             if policy_recheck is not None:
-                updated = dict(prior, transport_ref=transport)
+                updated = dict(prior, original_ref={'bytes':len(raw),'sha256':S.digest(raw)}, transport_ref=transport)
                 updated.pop('policy_recheck', None)
                 S.atomic(state_path, updated)
+                if refreshed_quote:
+                    public(raw,locked=True)
             else:
                 S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
                     'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport,
