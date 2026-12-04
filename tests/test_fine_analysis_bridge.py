@@ -244,6 +244,48 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                 self.assertEqual(found.full_order,names)
                 self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
+class FineSourceRelationTest(unittest.TestCase):
+    def setUp(self):
+        import hashlib, json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from core.producer import supply_core as S
+        self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
+        for name in ('state','records','freeze'):(self.root/name).mkdir()
+        packet=b'{"question":"alternate"}';receipt=b'{"receipt":"alternate"}'
+        sha=lambda data:hashlib.sha256(data).hexdigest()
+        directory=self.root/'freeze/coarse-books'/sha(packet);directory.mkdir(parents=True)
+        self.packet={'path':str(directory/'PACKET.json'),'bytes':len(packet),'sha256':sha(packet)}
+        self.receipt={'path':str(directory/'RECEIPT.json'),'bytes':len(receipt),'sha256':sha(receipt)}
+        (directory/'PACKET.json').write_bytes(packet);(directory/'RECEIPT.json').write_bytes(receipt)
+        raw=b'{"plan":"original"}';plan=self.root/'freeze/plan.json';plan.write_bytes(raw)
+        pin={'path':str(plan),'bytes':len(raw),'sha256':sha(raw)}
+        self.record={'origin':{'record_id':'registration','result':{'spec':{'inputs':{'plan':pin}}}},'result':{'record_id':'result'},'latest':{'record_id':'terminal'}}
+        self.coarse={'packet_sha256':'b'*64,'fee_multiplier':2,'recipe':{'selection_scope':'DEVELOPMENT_FINE_ONLY','fee':0.007},'data_files':{'x':{'sha256':'a'}},'settings':{'pairs':['A','B'],'frozen_book':{'question_id':'q','block_id':'b','points':[{'x':1}]}}}
+        for item in (patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge.F,'_offline_records',return_value=({'trial':self.record},{})),patch.object(bridge,'request_for_terminal',return_value={'request_id':'c'*64}),patch.object(bridge.H,'coarse_panel_replay',return_value=self.coarse)):
+            item.start();self.addCleanup(item.stop)
+    def test_idempotent_relation_without_qualification(self):
+        with patch.object(bridge.H,'coarse_panel_inputs',return_value=copy.deepcopy(self.coarse)):
+            one=bridge.persist_source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
+            two=bridge.persist_source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
+        self.assertEqual((one['state'],two['state']),('CREATED_OR_RECOVERED','EXISTING'))
+        self.assertEqual(one['relation_id'],two['relation_id'])
+        self.assertEqual(one['economic_qualification'],'NOT_GRANTED')
+        self.assertEqual(one['source_causality'],'UNKNOWN')
+    def test_reject_changed_execution_or_original(self):
+        for field in ('recipe','data_files','points'):
+            changed=copy.deepcopy(self.coarse)
+            if field=='recipe':changed['recipe']['fee']=0.0035
+            elif field=='data_files':changed['data_files']['x']['sha256']='changed'
+            else:changed['settings']['frozen_book']['points'][0]['x']=2
+            with patch.object(bridge.H,'coarse_panel_inputs',return_value=changed):
+                with self.assertRaisesRegex(ValueError,'fine_relation_execution_mismatch'):
+                    bridge.source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
+        from pathlib import Path
+        Path(self.receipt['path']).write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            bridge.source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
+
 class FineBridgeFailureIsolationTest(unittest.TestCase):
     def setUp(self):
         from tempfile import TemporaryDirectory

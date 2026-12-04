@@ -114,6 +114,68 @@ def persist_request(root, experiment_id, *, minimum_trades):
         return {'state': 'CREATED_OR_RECOVERED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
 
 
+def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_trades):
+    """Bind another original to an already executed tape; grant no qualification."""
+    import re
+    root = Path(root).resolve(strict=True)
+    for pin, filename in ((packet_pin, 'PACKET.json'), (receipt_pin, 'RECEIPT.json')):
+        if (type(pin) is not dict or set(pin) != {'path','bytes','sha256'}
+                or not re.fullmatch('[a-f0-9]{64}', str(pin.get('sha256')))
+                or Path(pin.get('path','')) != root/'freeze/coarse-books'/packet_pin['sha256']/filename):
+            raise ValueError('fine_relation_original_boundary')
+        H.pinned(pin, limit=8_000_000 if filename == 'RECEIPT.json' else 500_000)
+    request = request_for_terminal(root, experiment_id, minimum_trades=minimum_trades)
+    records, _ = F._offline_records(root, [experiment_id], selection_only=False)
+    record = records[experiment_id]
+    spec = record['origin']['result']['spec']
+    plan = json.loads(H.pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    original = H.coarse_panel_replay(plan)
+    alternate = H.coarse_panel_inputs(dict(packet=packet_pin, receipt=receipt_pin,
+                                            fee_multiplier=original['fee_multiplier']))
+    if (alternate['recipe'] != original['recipe']
+            or alternate['data_files'] != original['data_files']
+            or alternate['settings']['pairs'] != original['settings']['pairs']
+            or alternate['settings']['frozen_book']['points'] != original['settings']['frozen_book']['points']
+            or alternate['recipe'].get('selection_scope') != 'DEVELOPMENT_FINE_ONLY'):
+        raise ValueError('fine_relation_execution_mismatch')
+    source = alternate['settings']['frozen_book']
+    body = dict(schema='qf.fine-source-relation.v1', experiment_id=experiment_id,
+        original_request_id=request['request_id'], registration_record_id=record['origin']['record_id'],
+        result_record_id=record['result']['record_id'], terminal_record_id=record['latest']['record_id'],
+        executed_packet_sha256=original['packet_sha256'], source_packet_sha256=packet_pin['sha256'],
+        source_receipt_sha256=receipt_pin['sha256'], source_question_id=source['question_id'],
+        source_block_id=source['block_id'], fee_multiplier=original['fee_multiplier'],
+        source_causality='UNKNOWN', source_statistical_qualification='UNKNOWN',
+        lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED', economic_qualification='NOT_GRANTED')
+    return dict(relation_id=F.digest(body), **body)
+
+
+def persist_source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_trades):
+    """Append a deterministic relation, or verify the existing immutable one."""
+    root = Path(root).resolve(strict=True)
+    freeze = root/'freeze'
+    if freeze.resolve(strict=True) != freeze or not freeze.is_dir():
+        raise ValueError('fine_relation_directory_boundary')
+    S = F._core_supply(root)
+    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-source-relations.lock'):
+        relation = source_relation(root, experiment_id, packet_pin, receipt_pin, minimum_trades=minimum_trades)
+        directory = freeze/'fine-source-relations'
+        directory.mkdir(exist_ok=True)
+        if directory.resolve(strict=True) != directory:
+            raise ValueError('fine_relation_directory_boundary')
+        path = directory/(relation['relation_id']+'.json')
+        raw = S.canonical(relation)+b'\n'
+        if path.is_symlink():
+            raise ValueError('fine_relation_existing_changed')
+        if path.exists():
+            if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 50_000:
+                raise ValueError('fine_relation_existing_changed')
+            S.sync_file(path, raw)
+            return dict(state='EXISTING', **relation)
+        S.exclusive(path, raw, single_link=True)
+        return dict(state='CREATED_OR_RECOVERED', **relation)
+
+
 def _nonnegative_finite(value):
     if type(value) not in (int, float):
         return False
