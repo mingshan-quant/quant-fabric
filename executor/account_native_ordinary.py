@@ -248,9 +248,11 @@ class ClosedHistoryPrefetch:
                     value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
                     proof = value.pop('record_sha256')
                     raw = value['raw']
+                    recorded_required = value['required']
                     if (h(value) != proof or value['pair'] != pair or value['market_id'] != self.markets[pair]
                             or value['boundary'] != boundary or value['revision_sha256'] != pin
-                            or value['required'] != required or value['since'] != boundary-(required+1)*3_600_000
+                            or type(recorded_required) is not int or recorded_required < required
+                            or value['since'] != boundary-(recorded_required+1)*3_600_000
                             or type(value['observed_ms']) is not int
                             or not boundary-self.lead_ms <= value['observed_ms'] < boundary
                             or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
@@ -258,7 +260,7 @@ class ClosedHistoryPrefetch:
                         continue
                     value['raw'] = tuple(tuple(row) for row in raw)
                     with self._lock:
-                        self._entries[(boundary,pair,pin,required)] = value
+                        self._entries[(boundary,pair,pin,recorded_required)] = value
                 except (OSError, ValueError, KeyError, TypeError, AttributeError, Blocked):
                     continue
         except Exception:
@@ -311,7 +313,8 @@ class ClosedHistoryPrefetch:
                 break
             symbol = self.markets.get(pair)
             if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
-                    or type(required) is not int or required <= self.limit-1):
+                    or type(required) is not int or required <= self.limit-1
+                    or required > min(1500, 2*self.limit-3)):
                 continue
             since = boundary - (required+1)*hour
             if since < 0:

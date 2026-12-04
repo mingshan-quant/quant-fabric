@@ -352,6 +352,37 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             stale.restore(BOUNDARY)
             self.assertIsNone(stale.get(PAIRS[0],BOUNDARY))
 
+    async def test_restart_restores_larger_frozen_page_for_smaller_requirement(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        f = Fixture()
+        f.clock = BOUNDARY-2000
+        required = [96]
+        with TemporaryDirectory() as directory:
+            kwargs = dict(markets={PAIRS[0]:'BTCUSDT'}, candle_limit=60,
+                          clock_ms=lambda:f.clock, plan=lambda:('a'*64,{PAIRS[0]:required[0]}),
+                          state_dir=str(Path(directory).resolve()))
+            original = ClosedHistoryPrefetch(**kwargs, fetch=lambda *args:f.raw[PAIRS[0]][:60])
+            original.collect(BOUNDARY)
+            f.clock = BOUNDARY+2000
+            required[0] = 80
+            restored = ClosedHistoryPrefetch(**kwargs)
+            restored.restore(BOUNDARY)
+            self.assertEqual(restored.get(PAIRS[0],BOUNDARY),original.get(PAIRS[0],BOUNDARY))
+            required[0] = 100
+            too_short = ClosedHistoryPrefetch(**kwargs)
+            too_short.restore(BOUNDARY)
+            self.assertIsNone(too_short.get(PAIRS[0],BOUNDARY))
+
+    async def test_prefetch_skips_history_that_cannot_overlap(self):
+        f = Fixture()
+        f.clock = BOUNDARY-2000
+        calls = []
+        bank = ClosedHistoryPrefetch({PAIRS[0]:'BTCUSDT'}, 60, lambda:f.clock,
+            lambda:('a'*64,{PAIRS[0]:118}),fetch=lambda *args:calls.append(args))
+        bank.collect(BOUNDARY)
+        self.assertEqual(calls,[])
+
     async def test_optional_backfill_failure_and_conflict_leave_native_page_usable(self):
         for mode in ('failure','conflict'):
             with self.subTest(mode=mode):
