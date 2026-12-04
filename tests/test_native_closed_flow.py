@@ -225,6 +225,54 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
                     bank.collect(BOUNDARY)
                 self.assertEqual(len(calls), 1)
 
+    async def test_rate_guard_survives_restart_and_respects_retry_after(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from urllib.error import HTTPError
+        clock = [BOUNDARY-2000]
+        calls = []
+        def reject(*args):
+            calls.append(args)
+            raise HTTPError('https://example.invalid',418,'limited',{'Retry-After':'7200'},None)
+        with TemporaryDirectory() as directory:
+            kwargs = dict(markets={PAIRS[0]:'BTCUSDT'}, candle_limit=60,
+                          clock_ms=lambda:clock[0], plan=lambda:('a'*64,{PAIRS[0]:96}),
+                          state_dir=str(Path(directory).resolve()), fetch=reject)
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            self.assertEqual(len(calls),1)
+            clock[0] = BOUNDARY+HOUR-2000
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+HOUR)
+            self.assertEqual(len(calls),1)
+            clock[0] = BOUNDARY+2*HOUR+1000
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+3*HOUR)
+            self.assertEqual(len(calls),1)  # Outside the next prefetch window.
+            clock[0] = BOUNDARY+3*HOUR-2000
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+3*HOUR)
+            self.assertEqual(len(calls),2)
+
+    async def test_rate_guard_without_ban_expiry_and_corruption_fail_closed(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from urllib.error import HTTPError
+        clock = [BOUNDARY-2000]
+        calls = []
+        def reject(*args):
+            calls.append(args)
+            raise HTTPError('https://example.invalid',418,'limited',{},None)
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            kwargs = dict(markets={PAIRS[0]:'BTCUSDT'}, candle_limit=60,
+                          clock_ms=lambda:clock[0], plan=lambda:('a'*64,{PAIRS[0]:96}),
+                          state_dir=str(root), fetch=reject)
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            clock[0] = BOUNDARY+24*HOUR-2000
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+24*HOUR)
+            self.assertEqual(len(calls),1)
+            (root/'closed_history_rate_guard.json').write_text('broken')
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+24*HOUR)
+            self.assertEqual(len(calls),1)
+
     async def test_prefetch_network_failure_does_not_retry_the_same_request(self):
         f = Fixture()
         f.clock = BOUNDARY-110_000

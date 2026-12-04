@@ -207,6 +207,31 @@ class ClosedHistoryPrefetch:
         atomic_bytes(self._path(record['pair']), encoded(dict(body, record_sha256=h(body))).encode(),
                      maximum=2_100_000)
 
+    def _rate_guard(self):
+        if self.state_dir is None:
+            return False
+        try:
+            value = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+            return (type(value) is not dict or type(value.get('until_ms')) is not int
+                    or self.clock_ms() < value['until_ms'])
+        except FileNotFoundError:
+            return False
+        except Exception:
+            return True  # A damaged guard cannot grant new public requests.
+
+    def _persist_rate_guard(self, boundary, error):
+        if self.state_dir is None:
+            return
+        retry = error.headers.get('Retry-After') if error.headers else None
+        until = boundary
+        if type(retry) is str and len(retry) <= 10 and retry.isdecimal():
+            until = max(until, self.clock_ms()+int(retry)*1000)
+        elif error.code == 418:
+            # Without a ban expiry, no later automated request is justified.
+            until = 2**63-1
+        atomic_bytes(self.state_dir / 'closed_history_rate_guard.json',
+                     encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
+
     def restore(self, boundary):
         """Restore only the current signed plan and exact pre-boundary public page."""
         if self.state_dir is None or self.clock_ms() // 3_600_000 * 3_600_000 != boundary:
@@ -266,6 +291,8 @@ class ClosedHistoryPrefetch:
         if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
                 or type(self.limit) is not int or self.limit < 3):
             return
+        if self._rate_guard():
+            return
         try:
             initial = self.plan()
         except Exception:
@@ -320,6 +347,10 @@ class ClosedHistoryPrefetch:
                 if isinstance(exc, HTTPError) and exc.code in (403, 418, 429):
                     with self._lock:
                         self._rate_blocked.add(boundary)
+                    try:
+                        self._persist_rate_guard(boundary, exc)
+                    except Exception:
+                        pass
                     break
                 continue  # Optional public data never blocks the writer.
 
