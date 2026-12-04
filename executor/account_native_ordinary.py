@@ -314,10 +314,16 @@ class ClosedRuleMarket:
 class RuleDataProvider:
     """The SDK's analysis cache and copies of public data for one rule."""
 
-    def __init__(self, market, pairs, runmode):
+    def __init__(self, market, pairs, runmode, *, reuse_closed_panel=False):
         self.market, self.pairs, self.runmode = market, tuple(pairs), runmode
         self.analyzed = {}
-        self.panel_rows = {}
+        self._panel_rows = {}
+        self._panel_frames = {}
+        self._reuse_closed_panel = reuse_closed_panel
+
+    def bind_closed_panel(self, rows):
+        self._panel_rows = {pair: tuple(tuple(row) for row in records) for pair, records in rows.items()}
+        self._panel_frames.clear()
 
     def current_whitelist(self):
         return list(self.pairs)
@@ -325,15 +331,20 @@ class RuleDataProvider:
     def ohlcv(self, pair, timeframe=None, copy=True, candle_type=None):
         need(pair in self.pairs and timeframe in (None, self.market.timeframe)
              and candle_type in (None, '', self.market.candle_type), 'live_rule_public_market_scope')
-        frame = self.market.frames[pair].copy(deep=True)
-        rows = self.panel_rows.get(pair)
-        if rows:
-            import pandas as pd
+        rows = self._panel_rows.get(pair)
+        if not rows:
+            return self.market.frames[pair].copy(deep=True)
+        if pair in self._panel_frames:
+            return self._panel_frames[pair].copy(deep=True)
 
-            fields = pd.DataFrame(rows,columns=('date','quote_volume','count','taker_quote'))
-            fields['date'] = pd.to_datetime(fields['date'],unit='ms',utc=True)
-            return frame.join(fields.set_index('date'),on='date')
-        return frame
+        import pandas as pd
+
+        fields = pd.DataFrame(rows, columns=('date', 'quote_volume', 'count', 'taker_quote'))
+        fields['date'] = pd.to_datetime(fields['date'], unit='ms', utc=True)
+        frame = self.market.frames[pair].join(fields.set_index('date'), on='date')
+        if self._reuse_closed_panel:
+            self._panel_frames[pair] = frame
+        return frame.copy(deep=True)
 
     get_pair_dataframe = ohlcv
 
@@ -350,6 +361,55 @@ def closed_panel_snapshot(capture, pairs, boundary_ms):
     original = capture(boundary_ms) if callable(capture) else None
     need(original is not None and set(pairs) <= original.keys(),'live_rule_closed_panel_unavailable')
     return {pair:original[pair] for pair in pairs}
+
+
+# These signed adapters read the whole witnessed panel once for each peer
+# and only read the result. Other signed code keeps its own evaluation path.
+_FROZEN_PANEL_REUSE_SOURCES = frozenset({
+    '1175fab38d2179eca37dbabd18f5b890ec577c52f20205f6e4bc6e97aa0f289c',
+    'cfe9d20563eb89e1ab8496b21e977a98174714314caf198bd8dbb6df621c6f37',
+    '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
+})
+
+
+def _readonly_panel_result(value):
+    if isinstance(value, dict):
+        return MappingProxyType({key: _readonly_panel_result(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_readonly_panel_result(item) for item in value)
+    return value
+
+
+@contextmanager
+def _reuse_frozen_panel(source, strategy, provider):
+    if (source['strategy_sha256'] not in _FROZEN_PANEL_REUSE_SOURCES
+            or not all(provider._panel_rows.get(pair) for pair in provider.pairs)):
+        yield
+        return
+
+    namespace = strategy.populate_indicators.__func__.__globals__
+    original = namespace['evaluate_panel']
+    original_spec = strategy.panel_spec
+    cached_clocks = None
+    cached_rows = None
+
+    def evaluate(spec, peers, clocks, *, funding=None):
+        nonlocal cached_clocks, cached_rows
+        if funding is not None or spec is not original_spec or tuple(peers) != provider.pairs:
+            return original(spec, peers, clocks, funding=funding)
+        current_clocks = tuple(clocks)
+        if cached_clocks is None:
+            cached_rows = _readonly_panel_result(original(spec, peers, clocks, funding=funding))
+            cached_clocks = current_clocks
+        if current_clocks == cached_clocks:
+            return cached_rows
+        return original(spec, peers, clocks, funding=funding)
+
+    namespace['evaluate_panel'] = evaluate
+    try:
+        yield
+    finally:
+        namespace['evaluate_panel'] = original
 
 
 class LiveRuleEvaluator:
@@ -614,7 +674,8 @@ class LiveRuleEvaluator:
                       'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
             strategy = StrategyResolver.load_strategy(config)
             need(market.rows > strategy.startup_candle_count, 'live_rule_candle_warmup')
-            provider = RuleDataProvider(market, pairs, config['runmode'])
+            provider = RuleDataProvider(market, pairs, config['runmode'],
+                                        reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
             strategy.dp = provider
             selected_flow = None
             selected_panel = None
@@ -640,7 +701,7 @@ class LiveRuleEvaluator:
             if callable(attach_panel):
                 boundary_ms = int(boundary.timestamp()*1000)
                 selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
-                provider.panel_rows = selected_panel
+                provider.bind_closed_panel(selected_panel)
 
                 def panel_fields(requested):
                     need(requested == boundary_ms,'live_rule_closed_panel_boundary')
@@ -650,7 +711,8 @@ class LiveRuleEvaluator:
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
             strategy.bot_loop_start(current_time=now)
-            strategy.analyze(list(pairs))
+            with _reuse_frozen_panel(source, strategy, provider):
+                strategy.analyze(list(pairs))
             need(not flow_missing, 'live_rule_closed_flow_unavailable')
             signals = {}
             for pair in pairs:

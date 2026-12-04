@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from executor.account_native_client import WorkerPermit, atomic, h
-from executor.account_native_ordinary import LiveRuleEvaluator
+from executor.account_native_ordinary import LiveRuleEvaluator, RuleDataProvider, _reuse_frozen_panel
 from executor.daily_probe_ctl import Blocked, stamp
 from executor.freqtrade_bootstrap import verify_evaluated_rule_source
 from executor.position_policy import dynamic_policy
@@ -190,6 +190,60 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(Blocked,'decision_panel_changed'):
             self.evaluate()
         self.assertEqual(self.receipt.read_bytes(),saved)
+
+    def test_closed_panel_provider_reuses_join_and_returns_independent_frames(self):
+        frame = self.bot.dataprovider.ohlcv()
+        market = SimpleNamespace(timeframe='1h', candle_type='futures', frames={PAIR: frame})
+        provider = RuleDataProvider(market, [PAIR], None, reuse_closed_panel=True)
+        anchor = int(frame['date'].iloc[-1].timestamp() * 1000)
+        rows = [[anchor, '123.5', 19, '41.0']]
+        provider.bind_closed_panel({PAIR: rows})
+
+        with patch.object(self.pd.DataFrame, 'join', autospec=True,
+                          side_effect=self.pd.DataFrame.join) as join:
+            first = provider.get_pair_dataframe(PAIR)
+            first.loc[first.index[-1], 'close'] = 55
+            first.loc[first.index[-1], 'quote_volume'] = '0'
+            rows[0][1] = '1'
+            second = provider.ohlcv(PAIR)
+            self.assertEqual(second.iloc[-1]['close'], frame.iloc[-1]['close'])
+            self.assertEqual(second.iloc[-1]['quote_volume'], '123.5')
+            self.assertEqual(join.call_count, 1)
+
+            provider.bind_closed_panel({PAIR: rows})
+            self.assertEqual(provider.ohlcv(PAIR).iloc[-1]['quote_volume'], '1')
+            self.assertEqual(join.call_count, 2)
+
+    def test_frozen_result_cannot_leak_across_clock_funding_or_evaluation_scope(self):
+        calls = []
+
+        def original(spec, peers, clocks, *, funding=None):
+            calls.append((tuple(clocks), funding))
+            return [{'long': [PAIR], 'scores': {PAIR: len(calls)}}]
+
+        namespace = {'evaluate_panel': original}
+        exec("def indicators(self): return evaluate_panel", namespace)
+        strategy = type('PinnedPanel', (), {'populate_indicators': namespace['indicators']})()
+        strategy.panel_spec = object()
+        provider = SimpleNamespace(pairs=(PAIR,), _panel_rows={PAIR: [(1, 2, 3, 4)]})
+        source = {'strategy_sha256': '1175fab38d2179eca37dbabd18f5b890ec577c52f20205f6e4bc6e97aa0f289c'}
+        peers = {PAIR: object()}
+        with self.assertRaisesRegex(RuntimeError, 'evaluation failed'):
+            with _reuse_frozen_panel(source, strategy, provider):
+                calculate = strategy.populate_indicators()
+                first = calculate(strategy.panel_spec, peers, [1])
+                self.assertIs(calculate(strategy.panel_spec, peers, [1]), first)
+                with self.assertRaises(TypeError):
+                    first[0]['scores'][PAIR] = 0
+                calculate(strategy.panel_spec, peers, [2])
+                calculate(strategy.panel_spec, peers, [1], funding={PAIR: {}})
+                raise RuntimeError('evaluation failed')
+        self.assertIs(strategy.populate_indicators(), original)
+        self.assertEqual(calls, [((1,), None), ((2,), None), ((1,), {PAIR: {}})])
+        with _reuse_frozen_panel(source, strategy, provider):
+            self.assertEqual(strategy.populate_indicators()(strategy.panel_spec, peers, [1])[0]['scores'][PAIR], 4)
+        with _reuse_frozen_panel({'strategy_sha256': '0'*64}, strategy, provider):
+            self.assertIs(strategy.populate_indicators(), original)
 
     def test_worker_retains_cached_sdk_validation_without_rewriting_original_decision(self):
         from executor.live_net_targets import validation_weights
