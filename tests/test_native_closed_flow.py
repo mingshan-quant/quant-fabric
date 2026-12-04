@@ -412,6 +412,102 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             self.assertEqual([child.wait(timeout=10) for child in children], [0, 0])
             self.assertEqual((Path(root)/'wire').read_text(), 'request\n')
 
+    async def test_prefetch_lease_serializes_429_before_other_instance(self):
+        import threading
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            clock = [BOUNDARY-2000]
+            entered, release = threading.Event(), threading.Event()
+            calls = []
+            def limited(*args):
+                calls.append('BTC')
+                entered.set()
+                if not release.wait(3):
+                    raise RuntimeError('test_timeout')
+                raise HTTPError('https://example.invalid', 429, 'limited', {'Retry-After':'60'}, None)
+            def other(*args):
+                calls.append('ETH')
+                return [[1]]
+            first = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:clock[0],
+                lambda:('a'*64, {'BTC/USDT':96}), state_dir=root, fetch=limited)
+            second = ClosedHistoryPrefetch({'ETH/USDT':'ETHUSDT'}, 60, lambda:clock[0],
+                lambda:('a'*64, {'ETH/USDT':96}), state_dir=root, fetch=other)
+            worker = threading.Thread(target=first.collect, args=(BOUNDARY,))
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(3))
+                second.collect(BOUNDARY)  # Lease held while first request is outstanding.
+                self.assertEqual(calls, ['BTC'])
+            finally:
+                release.set()
+                worker.join(3)
+            self.assertFalse(worker.is_alive())
+            second.collect(BOUNDARY)  # Lease released, but persisted 429 still applies.
+            self.assertEqual(calls, ['BTC'])
+            clock[0] += HOUR
+            second.collect(BOUNDARY+HOUR)
+            self.assertEqual(calls, ['BTC', 'ETH'])
+
+    async def test_prefetch_stop_before_send_releases_its_unissued_claim(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            calls = []
+            kwargs = dict(markets={'BTC/USDT':'BTCUSDT'}, candle_limit=60,
+                clock_ms=lambda:BOUNDARY-2000, plan=lambda:('a'*64, {'BTC/USDT':96}),
+                state_dir=root, fetch=lambda *args:(calls.append(args) or [[1]]))
+            first = ClosedHistoryPrefetch(**kwargs)
+            claim = first._claim_request
+            def stopping_claim(pair, boundary):
+                result = claim(pair, boundary)
+                first.stop()
+                return result
+            first._claim_request = stopping_claim
+            first.collect(BOUNDARY)
+            self.assertEqual(calls, [])
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            self.assertEqual(len(calls), 1)
+
+    async def test_prefetch_external_lease_retries_after_other_process_releases(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            code = '''import fcntl, os, sys
+fd = os.open(os.path.join(sys.argv[1], 'closed_history_io.lock'), os.O_RDWR|os.O_CREAT, 0o600)
+fcntl.flock(fd, fcntl.LOCK_EX)
+print('locked', flush=True)
+sys.stdin.readline()
+os.close(fd)
+'''
+            process = subprocess.Popen([sys.executable, '-c', code, root],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(process.stdout.readline().strip(), 'locked')
+                calls = []
+                bank = ClosedHistoryPrefetch({'ETH/USDT':'ETHUSDT'}, 60, lambda:BOUNDARY-2000,
+                    lambda:('a'*64, {'ETH/USDT':96}), state_dir=root,
+                    fetch=lambda *args:(calls.append(args) or [[1]]))
+                bank.collect(BOUNDARY)
+                self.assertEqual(calls, [])
+                process.stdin.write('\n')
+                process.stdin.flush()
+                self.assertEqual(process.wait(timeout=3), 0)
+                bank.collect(BOUNDARY)
+                self.assertEqual(len(calls), 1)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=3)
+                process.stdin.close()
+                process.stdout.close()
+
     async def test_replacing_prefetch_stops_previous_thread(self):
         clock = lambda:BOUNDARY+2000
         plan = lambda:('a'*64, {})

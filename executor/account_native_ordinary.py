@@ -202,6 +202,8 @@ class ClosedHistoryPrefetch:
 
     def _claim_request(self, pair, boundary):
         """Persist a bounded per-pair attempt before a public request leaves."""
+        if type(boundary) is not int or boundary <= 0 or boundary % 3_600_000:
+            return False
         if self.state_dir is None:
             return True  # Isolated injection; live binding provides a state directory.
         import fcntl, stat
@@ -231,6 +233,49 @@ class ClosedHistoryPrefetch:
             return True
         except Exception:
             return False  # An unknown or unwritable attempt never authorizes another fetch.
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _release_unissued_claim(self, pair, boundary):
+        """Release only when this lease knows the request was not issued."""
+        if self.state_dir is None:
+            return
+        try:
+            path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
+            if read_fixed(path, os.geteuid(), 4096) != {'pair': pair, 'boundary': boundary}:
+                return
+            path.unlink()
+            fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        except Exception:
+            pass  # An uncertain release cannot authorize a repeat.
+
+    @contextmanager
+    def _request_lease(self):
+        """Serialize optional public prefetch, including rate-limit persistence."""
+        if self.state_dir is None:
+            yield True  # Test injection; live binding supplies the state directory.
+            return
+        import fcntl, stat
+        fd = None
+        acquired = False
+        try:
+            if self.state_dir.is_absolute() and self.state_dir.resolve() == self.state_dir:
+                fd = os.open(self.state_dir / 'closed_history_io.lock',
+                             os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+                meta = os.fstat(fd)
+                if (stat.S_ISREG(meta.st_mode) and meta.st_uid == os.geteuid()
+                        and meta.st_nlink == 1 and not meta.st_mode & 0o022):
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquired = True
+        except Exception:
+            acquired = False
+        try:
+            yield acquired
         finally:
             if fd is not None:
                 os.close(fd)
@@ -335,6 +380,11 @@ class ClosedHistoryPrefetch:
 
     def collect(self, boundary):
         """Called off the trading loop; each result stays bound to its plan."""
+        with self._request_lease() as acquired:
+            if acquired:
+                self._collect_locked(boundary)
+
+    def _collect_locked(self, boundary):
         hour = 3_600_000
         now = self.clock_ms()
         if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
@@ -373,13 +423,17 @@ class ClosedHistoryPrefetch:
                     break
                 if key in self._entries or key in self._attempted:
                     continue
+                if self._stop.is_set() or self.clock_ms() >= boundary:
+                    break
                 if not self._claim_request(pair, boundary):
                     continue
                 self._attempted[key] = now
-            if self.clock_ms() >= boundary:
+            if self._stop.is_set() or self.clock_ms() >= boundary:
+                self._release_unissued_claim(pair, boundary)
                 break
             try:
                 if self._stop.is_set():
+                    self._release_unissued_claim(pair, boundary)
                     break
                 raw = self.fetch(symbol,since,self.limit)
                 observed = self.clock_ms()
