@@ -206,6 +206,13 @@ def _already_prepared(root, name, terminal, result):
         return False
 
 
+class _CandidateList(list):
+    """Eligible candidates plus the stable journal order before filtering."""
+    def __init__(self):
+        super().__init__()
+        self.full_order = []
+
+
 def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
     """Find possible terminal IDs; request_for_terminal remains the authority.
 
@@ -215,7 +222,7 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
     if type(minimum_trades) is not int or minimum_trades <= 0:
         raise ValueError('fine_bridge_minimum_trades')
     S = F._core_supply(root)
-    results, candidates, seen = {}, [], set()
+    results, candidates, seen = {}, _CandidateList(), set()
     unfinished = _unfinished_attempts(root) if exclude_prepared else {}
     for row in S.journal_rows(Path(root)/'records/qfthin_research.jsonl'):
         if type(row) is not dict or type(row.get('result')) is not dict:
@@ -239,6 +246,7 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
             if (results.get(name) is not None and body.get('result_record_id')==results[name].get('record_id')
                     and decision.get('action')=='CONTINUE_NEXT_READY'
                     and decision.get('economic_qualification')=='NOT_GRANTED' and name not in seen):
+                candidates.full_order.append(name)
                 if (not exclude_prepared or F.digest(name) in unfinished
                         or not _already_prepared(root,name,row,results[name])):
                     candidates.append(name)
@@ -269,9 +277,12 @@ def advance_one(root, *, minimum_trades):
         if not candidates:
             return {'state':'NO_CANDIDATES','candidates':0}
         keys=[F.digest(x) for x in candidates]
+        eligible=dict(zip(keys,candidates))
+        ordered=[F.digest(x) for x in getattr(candidates,'full_order',candidates)]
         previous=cursor['last_key']
-        index=(keys.index(previous)+1)%len(candidates) if previous in keys else 0
-        name=candidates[index];name_key=keys[index]
+        start=(ordered.index(previous)+1)%len(ordered) if previous in ordered else 0
+        name_key=next(key for key in ordered[start:]+ordered[:start] if key in eligible)
+        name=eligible[name_key]
         safe_name=name.encode('utf-8','backslashreplace').decode('utf-8')
         sequence=cursor['sequence']+1
         started_at=S.now()
