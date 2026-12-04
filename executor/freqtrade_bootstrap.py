@@ -1263,6 +1263,21 @@ def observe_live_rule_inputs(ordinary, bot=None, evaluator=None):
         return {'state': 'INPUTS_UNAVAILABLE', 'revision_sha256': pin, 'reason': reason}
 
 
+def history_prefetch_status(bot):
+    """Read optional prefetch diagnostics without changing native execution."""
+    try:
+        prefetch = getattr(bot, '_qf_closed_history_prefetch', None)
+        if prefetch is None:
+            return None
+        value = prefetch.status()
+        if (type(value) is not dict or value.get('state') not in
+                ('CLEAR', 'RATE_LIMITED', 'UNKNOWN_PENDING', 'STATUS_UNAVAILABLE', 'UNCONFIGURED')):
+            return {'state':'STATUS_UNAVAILABLE'}
+        return value
+    except Exception:
+        return {'state':'STATUS_UNAVAILABLE'}
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
     """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
@@ -1595,6 +1610,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 heartbeat['live_rule_inputs'] = rule_inputs
             if target_receipt is not None:
                 heartbeat['live_target_reduction'] = target_receipt
+            prefetch_status = history_prefetch_status(bot)
+            if prefetch_status is not None:
+                heartbeat['history_prefetch'] = prefetch_status
             atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)

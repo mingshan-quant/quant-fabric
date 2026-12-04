@@ -311,6 +311,51 @@ class ClosedHistoryPrefetch:
         except Exception:
             return True  # A damaged guard cannot grant new public requests.
 
+    def status(self):
+        """Report optional history state without changing it or making requests."""
+        if self.state_dir is None:
+            return {'state':'UNCONFIGURED'}
+        try:
+            if (not self.state_dir.is_absolute() or self.state_dir.resolve() != self.state_dir
+                    or not self.state_dir.is_dir()):
+                return {'state':'STATUS_UNAVAILABLE'}
+            path = self.state_dir / 'closed_history_uncertain.json'
+            if os.path.lexists(path):
+                intent = read_fixed(path, os.geteuid(), 4096)
+                if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                        'required','since','request_id'} or type(intent.get('pair')) is not str
+                        or intent['pair'] not in self.markets or type(intent.get('boundary')) is not int
+                        or intent['boundary'] <= 0 or intent['boundary'] % 3_600_000
+                        or type(intent.get('revision_sha256')) is not str
+                        or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                        or type(intent.get('required')) is not int or intent['required'] <= self.limit-1
+                        or type(intent.get('since')) is not int
+                        or intent['since'] != intent['boundary']-(intent['required']+1)*3_600_000
+                        or type(intent.get('request_id')) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])):
+                    return {'state':'STATUS_UNAVAILABLE'}
+                return {'state':'UNKNOWN_PENDING', 'pair':intent['pair'],
+                        'boundary':intent['boundary'], 'request_id':intent['request_id']}
+            try:
+                guard = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+                guard_present = True
+            except FileNotFoundError:
+                guard = None
+                guard_present = False
+            if guard_present:
+                if (type(guard) is not dict or type(guard.get('until_ms')) is not int
+                        or type(guard.get('status')) is not int or guard['status'] not in (403,418,429)):
+                    return {'state':'STATUS_UNAVAILABLE'}
+                if self.clock_ms() < guard['until_ms']:
+                    return {'state':'RATE_LIMITED', 'until_ms':guard['until_ms'], 'status':guard['status']}
+            # Recheck the marker after reading the guard; this is an observation,
+            # not a synchronization or permission decision.
+            if os.path.lexists(path):
+                return {'state':'STATUS_UNAVAILABLE'}
+            return {'state':'CLEAR'}
+        except Exception:
+            return {'state':'STATUS_UNAVAILABLE'}
+
     def _persist_rate_guard(self, boundary, error, intent=None):
         if self.state_dir is None:
             return True
