@@ -46,6 +46,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
 
     def test_fee_expired_unsigned_replacement_keeps_one_original_and_resumes_after_restart(self):
         from generated_return_package import _unsigned_replacement
+        from producer.contract_v1 import IDENTIFIER
 
         checkpoint = '1'*64
         registration = {'sha256':'2'*64}
@@ -69,14 +70,16 @@ class GeneratedReturnPrepare(unittest.TestCase):
         def original(ref):
             return S.canonical(deploy) if ref == 'deployment' else b'{}'
 
-        def read():
-            return _unsigned_replacement(self.root, directory, checkpoint, version, producer, inputs, original)
+        def read(allowed=True):
+            return _unsigned_replacement(self.root, directory, checkpoint, version, producer, inputs, original,
+                                         allow_replacement=allowed)
 
         with patch.object(S, 'now', return_value='2026-12-04T05:20:13Z') as clock, \
              patch('generated_return_package.verify_financial_evidence') as verify, \
              patch('generated_return_package.status_original') as status:
             self.assertEqual(read(), (None, False))
             clock.return_value = deadline
+            self.assertEqual(read(allowed=False), (None, False))
             self.assertEqual(read(), (None, True))
             inputs['execution_fee_quote'] = dict(valid_until=deadline, source_ref='new-fee', sha256='3'*64)
             self.assertEqual(read(), (None, False))
@@ -94,6 +97,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
             replacement, needs_quote = read()
             self.assertFalse(needs_quote)
             self.assertNotEqual(replacement['next_version'], version)
+            self.assertRegex(replacement['next_version'], IDENTIFIER)
             self.assertEqual(replacement['prepared_sha256'], S.digest(before))
             self.assertEqual(S.load(receipt), replacement)
             inputs.pop('execution_fee_quote')
@@ -106,14 +110,32 @@ class GeneratedReturnPrepare(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
                 read()
 
+            unknown.unlink()
+            version = replacement['next_version']
+            checkpoint = '4'*64
+            package = producer+'-forward-'+checkpoint[:32]
+            directory = self.root/'freeze'/'forward'/('return-'+checkpoint)
+            body['publish_kwargs'].update(package_id=package, package_version=version)
+            body['publish_kwargs']['outbox_metadata']['checkpoint_id'] = checkpoint
+            deploy.update(checkpoint_id=checkpoint, signing_fee_valid_until='2026-12-04T05:28:05Z')
+            S.atomic(directory/'PREPARED.json', dict(body, body_sha256=S.digest(body)))
+            clock.return_value = deploy['signing_fee_valid_until']
+            inputs['execution_fee_quote'] = dict(valid_until='2026-12-04T05:35:00Z', source_ref='newer-fee', sha256='4'*64)
+            second, waiting = read()
+            self.assertFalse(waiting)
+            self.assertNotEqual(second['next_version'], version)
+            self.assertEqual(len(second['next_version']), len(version))
+            self.assertRegex(second['next_version'], IDENTIFIER)
+
     def test_replacement_takes_over_a_selection_written_before_the_signing_request(self):
         from hashlib import sha256
 
         prereg, origin = '1'*64, '2'*64
-        old, new = '3'*64, '4'*64
-        producer, version = 'research-01', 'replacement-version'
+        old, middle, new = '3'*64, '4'*64, '5'*64
+        producer = 'research-01'
+        old_version, middle_version, new_version = 'initial', 'replaced-once', 'replaced-twice'
 
-        def prepared(checkpoint):
+        def prepared(checkpoint, version):
             folder = self.root/'freeze'/'forward'/('return-'+checkpoint)
             deploy = folder/'deployment.json'
             marker = folder/'PREPARED.json'
@@ -127,15 +149,20 @@ class GeneratedReturnPrepare(unittest.TestCase):
             S.atomic(marker, dict(body, body_sha256=S.digest(body)))
             return folder, marker, dict(publish_kwargs=kw)
 
-        folder, marker, older = prepared(old)
-        _, later, newer = prepared(new)
+        folder, marker, older = prepared(old, old_version)
+        mid_folder, mid_marker, mid = prepared(middle, middle_version)
+        _, later, newer = prepared(new, new_version)
         older_pin = H._fixed_return_paper_selection(self.root, older, prereg, signed=False)
         old_package = older['publish_kwargs']['package_id']
-        replacement = dict(package_id=old_package, checkpoint_id=old, next_version=version,
+        mid_package = mid['publish_kwargs']['package_id']
+        replacement = dict(package_id=old_package, checkpoint_id=old, original_version=old_version, next_version=middle_version,
                            prepared_sha256=sha256(marker.read_bytes()).hexdigest())
-        newer['unsigned_replacement'] = replacement
+        next_step = dict(package_id=mid_package, checkpoint_id=middle, original_version=middle_version, next_version=new_version,
+                         prepared_sha256=sha256(mid_marker.read_bytes()).hexdigest())
+        newer['unsigned_replacements'] = [replacement, next_step]
         S.atomic(folder/'UNSIGNED_REPLACEMENT.json', replacement)
-        unknown = self.root/'outbox'/(old_package+'.queued')
+        S.atomic(mid_folder/'UNSIGNED_REPLACEMENT.json', next_step)
+        unknown = self.root/'outbox'/(mid_package+'.queued')
         S.atomic(unknown, {'original':'unknown'})
         with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
             H._fixed_return_paper_selection(self.root, newer, prereg, signed=False)

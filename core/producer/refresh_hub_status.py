@@ -1053,18 +1053,25 @@ def _fixed_return_paper_selection(root, prepared, prereg_sha, *, signed, predece
             if prior != item:
                 if signed or prior['selection_id'] != prereg_sha or prior['origin_trial_record_id'] != origin:
                     raise ValueError('return_prepare_root_selection_changed')
-                replacement = prepared.get('unsigned_replacement')
-                if replacement is not None and prior['checkpoint_id'] == replacement['checkpoint_id']:
+                replacements = prepared.get('unsigned_replacements') or ()
+                start = next((i for i, step in enumerate(replacements)
+                              if step['checkpoint_id'] == prior['checkpoint_id']), None)
+                if start is not None:
                     from generated_return_package import _require_absent_delivery
 
-                    old = 'freeze/forward/return-'+prior['checkpoint_id']+'/'
-                    if (prior['package_id'] != replacement['package_id']
-                            or prior['prepared_sha256'] != replacement['prepared_sha256']
-                            or kw['package_version'] != replacement['next_version']
-                            or S.load(_safe(root,old+'UNSIGNED_REPLACEMENT.json')) != replacement
-                            or S.file_hash(_safe(root,old+'PREPARED.json')) != prior['prepared_sha256']):
+                    chain = replacements[start:]
+                    if (prior['package_id'] != chain[0]['package_id']
+                            or prior['prepared_sha256'] != chain[0]['prepared_sha256']
+                            or kw['package_version'] != chain[-1]['next_version']
+                            or any(first['next_version'] != second['original_version']
+                                   for first, second in zip(chain, chain[1:]))):
                         raise ValueError('return_prepare_root_selection_changed')
-                    _require_absent_delivery(root, prior['package_id'])
+                    for step in chain:
+                        old = 'freeze/forward/return-'+step['checkpoint_id']+'/'
+                        if (S.load(_safe(root,old+'UNSIGNED_REPLACEMENT.json')) != step
+                                or S.file_hash(_safe(root,old+'PREPARED.json')) != step['prepared_sha256']):
+                            raise ValueError('return_prepare_root_selection_changed')
+                        _require_absent_delivery(root, step['package_id'])
                 elif (predecessor is None or prior['checkpoint_id'] != predecessor['checkpoint_id']
                         or prior['prepared_sha256'] != predecessor['prepared_sha256']
                         or S.load(_safe(root,ref['path'])).get('registered_predecessor') != predecessor):

@@ -18,6 +18,7 @@ from generated_return_risk import below_policy_limit, require_pinned_risk, scope
 import generated_return_replay as R
 import supply_core as S
 from producer import forward_paper_eligibility as E, generated_return_probe as G
+from producer.contract_v1 import IDENTIFIER
 
 
 def original_status_read(root, packet, scope, pairs, *, candidate_fee_stage=False):
@@ -459,7 +460,7 @@ def _unsigned_expiry_reason(not_after, last, at):
     return None
 
 
-def _unsigned_replacement(root, directory, checkpoint, version, producer, inputs, original):
+def _unsigned_replacement(root, directory, checkpoint, version, producer, inputs, original, *, allow_replacement):
     """Resolve the next identity only after the original never reached its signing request."""
     marker = directory/'PREPARED.json'
     if not marker.is_file():
@@ -483,19 +484,22 @@ def _unsigned_replacement(root, directory, checkpoint, version, producer, inputs
             and kw['package_version'] == version and deployment['checkpoint_id'] == meta['checkpoint_id'] == checkpoint
             and deployment['prereg_ref'] == meta['prereg_ref']
             and meta['prereg_ref']['sha256'] == inputs['prereg_sha256'], 'return_prepare_checkpoint_conflict')
-    base = dict(package_id=package, checkpoint_id=checkpoint, prepared_sha256=S.file_hash(marker),
+    base = dict(package_id=package, checkpoint_id=checkpoint, prepared_sha256=S.file_hash(marker), original_version=version,
                 failed_signing_deadline=deadline, reason='return_prepare_checkpoint_expired')
     try:
         _require_absent_delivery(root, package)
     except E.MissingOriginal:
         E._need(not recorded, 'return_prepare_original_delivery_inspect')
         return None, False
-    next_version = version[:108]+'-retry-'+S.digest(base)
+    next_version = 'retry-'+S.digest(base)
+    E._need(IDENTIFIER.fullmatch(next_version), 'return_prepare_version')
     decision = dict(base, next_version=next_version)
     if recorded:
         E._need(S.load(receipt) == decision, 'return_prepare_checkpoint_conflict')
         S.sync_file(receipt, S.canonical(decision))
         return decision, False
+    if not allow_replacement:
+        return None, False
     fee = inputs.get('execution_fee_quote')
     if fee is None:
         return None, True
@@ -553,7 +557,7 @@ def _save_signing_observation(directory, prepared_sha, status_ref, observed, evi
 
 
 def prepare_package(root, registration, originals, inputs, probe, commission_scope, version, risk_settings,
-                    *, recover_only=False):
+                    *, recover_only=False, allow_replacement=False):
     E._need(type(version)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',version),'return_prepare_version')
     producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
     E._need(type(producer)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',producer),'return_prepare_producer')
@@ -575,7 +579,7 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         E._need(S.digest(raw)==ref['sha256'] and len(raw)==ref.get('bytes',len(raw)),'return_prepare_source_changed')
         return raw
     with S.lock(root/'state/.core-pack.lock',wait=False):
-        replaced = None
+        replacements = []
         while True:
             checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'],key_scope,pin,predecessor)
             package=producer+'-forward-'+checkpoint[:32]
@@ -585,12 +589,13 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
             if not independent_paper:
                 break
             replacement, needs_quote = _unsigned_replacement(root, directory, checkpoint, version,
-                                                              producer, inputs, original)
+                                                              producer, inputs, original,
+                                                              allow_replacement=allow_replacement)
             if needs_quote and recover_only:
                 return None
             if replacement is None:
                 break
-            replaced = replacement
+            replacements.append(replacement)
             version = replacement['next_version']
         native_manifest=root/'packages'/package/'manifest.json'
         if recover_only and not native_manifest.is_file():
@@ -800,4 +805,4 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         return dict(before_arm=before_arm if independent_paper and not signed else None,
                     before_sign=None if signed else check_unsigned, state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
                     publish_kwargs=dict(kwargs,files=files),rule_inputs=dict(inputs,execution_fee_quote=deployment['execution_fee_quote']),
-                    unsigned_replacement=replaced, reused=signed)
+                    unsigned_replacements=replacements, reused=signed)

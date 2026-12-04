@@ -309,7 +309,7 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
         # Recover-only never signs a second package or recreates missing evidence.
         try:
             recovered = prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,
-                                        risk_settings,recover_only=True)
+                                        risk_settings,recover_only=True,allow_replacement=refresh_quote is not None)
         except E.MissingOriginal as error:
             if str(error) != 'return_prepare_original_delivery_inspect':
                 raise
@@ -348,7 +348,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
         from generated_return_package import prepare_package
         from generated_return_risk import ExpiredPolicyObservation
         try:
-            return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
+            return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings,
+                                   allow_replacement=refresh_quote is not None)
         except ExpiredPolicyObservation as stale:
             if refresh_quote is None:
                 raise
@@ -357,7 +358,8 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
             refresh_quote(trial['pairs'], policy_recheck=(pin, inputs['policy_status_ref']['sha256'], stale.validate))
             inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'],
                                                               candidate_fee_stage=candidate_fee_stage)
-        return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
+        return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings,
+                               allow_replacement=refresh_quote is not None)
     return dict(state='NEEDS_EVIDENCE' if missing else 'REPLAY_INPUTS_FROZEN',
                 packages=0, publish_kwargs=None, missing=missing, rule_inputs=inputs)
 
