@@ -605,34 +605,37 @@ class ClosedHistoryPrefetch:
             if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
                     'required','since','request_id'} or type(intent['request_id']) is not str
                     or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
-                    or type(intent['boundary']) is not int or type(intent['required']) is not int
+                    or type(intent['pair']) is not str or not intent['pair']
+                    or type(intent['revision_sha256']) is not str
+                    or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                    or type(intent['boundary']) is not int or intent['boundary'] <= 0
+                    or intent['boundary'] % 3_600_000 or type(intent['required']) is not int
                     or type(intent['since']) is not int):
                 return
             pair, boundary = intent['pair'], intent['boundary']
-            initial = self.plan()
-            if (type(initial) is not tuple or len(initial) != 2 or type(initial[1]) is not dict
-                    or initial[0] != intent['revision_sha256'] or pair not in initial[1]
-                    or pair not in self.markets or type(initial[1][pair]) is not int
-                    or initial[1][pair] <= self.limit-1):
-                return
             value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
             proof = value.pop('record_sha256')
             raw = value['raw']
             if (h(value) != proof or any(value.get(k) != intent[k] for k in intent)
-                    or value.get('market_id') != self.markets[pair]
-                    or intent['required'] <= self.limit-1
+                    or type(value.get('market_id')) is not str
+                    or not re.fullmatch('[A-Z0-9]{3,30}', value['market_id'])
+                    or intent['required'] <= self.limit-1 or intent['required'] > min(1499, 2*self.limit-3)
                     or intent['since'] != boundary-(intent['required']+1)*3_600_000
                     or type(value.get('observed_ms')) is not int
                     or not boundary-self.lead_ms <= value['observed_ms'] < boundary
                     or self.clock_ms() < value['observed_ms']
-                    or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
-                    or self.plan() != initial):
+                    or type(raw) is not list or not raw or any(type(row) is not list for row in raw)):
                 return
             if not self._finish_uncertain(intent):
                 return
-            # A proven old response can resolve its uncertainty, but cannot
-            # become an available candle page outside the normal restore window.
-            if boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000:
+            # The original receipt resolves the old request independently of
+            # today's plan. Only the matching current plan may consume its page.
+            initial = self.plan()
+            if (type(initial) is tuple and len(initial) == 2 and type(initial[1]) is dict
+                    and initial[0] == intent['revision_sha256'] and pair in initial[1]
+                    and type(initial[1][pair]) is int and initial[1][pair] > self.limit-1
+                    and self.markets.get(pair) == value['market_id'] and self.plan() == initial
+                    and boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000):
                 value['raw'] = tuple(tuple(row) for row in raw)
                 with self._lock:
                     self._entries[(boundary,pair,intent['revision_sha256'],intent['required'])] = value

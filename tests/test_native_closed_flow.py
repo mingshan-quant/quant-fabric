@@ -624,6 +624,25 @@ os._exit(17)
             self.assertFalse((root/'closed_history_uncertain.json').exists())
             self.assertIsNone(resumed.get('BTC/USDT',BOUNDARY))
 
+    async def test_completed_old_revision_resolves_without_feeding_new_revision(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            common = dict(markets={'BTC/USDT':'BTCUSDT'}, candle_limit=60,
+                clock_ms=lambda:BOUNDARY-2000, state_dir=str(root),
+                fetch=lambda *args:raw_bars(2,30,7)[:60])
+            original = ClosedHistoryPrefetch(**common, plan=lambda:('a'*64, {'BTC/USDT':96}))
+            original._finish_uncertain = lambda intent:False
+            original.collect(BOUNDARY)
+            self.assertTrue((root/'closed_history_uncertain.json').exists())
+            revised = ClosedHistoryPrefetch(**common, plan=lambda:('b'*64, {'BTC/USDT':96}))
+            with revised._request_lease() as acquired:
+                self.assertTrue(acquired)
+                revised._recover_uncertain_page()
+            self.assertFalse((root/'closed_history_uncertain.json').exists())
+            self.assertIsNone(revised.get('BTC/USDT',BOUNDARY))
+
     async def test_prefetch_attempt_corruption_and_competing_instances_fail_closed(self):
         from concurrent.futures import ThreadPoolExecutor
         from pathlib import Path
