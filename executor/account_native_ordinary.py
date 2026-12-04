@@ -22,6 +22,12 @@ from executor.position_policy import is_dynamic
 INCIDENT_TARGET_PACKAGE_SHA256='7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
 
 
+class RuleWarmupUnavailable(Blocked):
+    def __init__(self, rows, required, market_sha256):
+        super().__init__('live_rule_candle_warmup')
+        self.evidence = {'rows': rows, 'startup_candle_count': required, 'market_sha256': market_sha256}
+
+
 def _timed_exit_matches(authority, pin, pair, trade_id, position, target, boundary, now):
     """Check only-reduce geometry against the protected timed observation."""
     return (type(authority) is dict and h(authority) == pin
@@ -459,6 +465,9 @@ class LiveRuleEvaluator:
         writer_keys = ('run_id', 'writer_package_sha256')
         base_scope = {'run_id': binding['run_id'], 'writer_package_sha256': binding['package_sha256'],
                       'revision_sha256': pin, 'boundary': stamp(boundary)}
+        if existing is not None and all(existing[key] == base_scope[key] for key in writer_keys):
+            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
+                 'live_rule_decision_regressed')
         reuse = existing is not None and all(existing[key] == value for key,value in base_scope.items())
         prior_unavailable = ({rule['package_sha256'] for rule in existing['rules']
                               if rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'}
@@ -495,13 +504,12 @@ class LiveRuleEvaluator:
                     result = self._signals(source, files, rule_markets[source['package_sha256']],
                                            now, boundary, interval, flow, panel=panel,
                                            exit_only=source['package_sha256'] in exit_only)
-                except Blocked as error:
-                    if str(error) != 'live_rule_candle_warmup':
-                        raise
+                except RuleWarmupUnavailable as error:
                     unavailable.add(source['package_sha256'])
                     result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
                               'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
                               'closed_flow_sha256': None, 'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
+                              'unavailable_evidence': error.evidence,
                               'signals': {pair: {'entry': None, 'exit_long': False, 'exit_short': False}
                                           for pair in source['pairs']}}
                     if source['package_sha256'] in exit_only:
@@ -511,7 +519,12 @@ class LiveRuleEvaluator:
             if not unavailable and all(selected is market for selected in rule_markets.values()):
                 market_pin = market.sha256
             else:
-                market_pin = h({'schema_version': 2, 'common': market.sha256,
+                available_pairs = [pair for pair in pairs if any(
+                    source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
+                common = (market if available_pairs == pairs else
+                          ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
+                                           CandleType.FUTURES) if available_pairs else None)
+                market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
                     'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
                               if source['package_sha256'] in unavailable
                               else rule_markets[source['package_sha256']].sha256) for source in members}})
@@ -520,9 +533,6 @@ class LiveRuleEvaluator:
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
                  'valid_until': stamp(deadline), 'market_sha256': market_pin}
         packages = [source['package_sha256'] for source in members]
-        if existing is not None and all(existing[key] == scope[key] for key in writer_keys):
-            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
-                 'live_rule_decision_regressed')
         if reuse:
             need([rule['package_sha256'] for rule in existing['rules']] == packages
                  and all((rule.get('exit_only') is True
@@ -752,7 +762,9 @@ class LiveRuleEvaluator:
                       'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
                       'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
             strategy = StrategyResolver.load_strategy(config)
-            need(market.rows > strategy.startup_candle_count, 'live_rule_candle_warmup')
+            if market.rows <= strategy.startup_candle_count:
+                self.source_check(source, strategy, input_root=input_root)
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             provider = RuleDataProvider(market, pairs, config['runmode'],
                                         reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
             strategy.dp = provider

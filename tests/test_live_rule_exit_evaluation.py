@@ -215,7 +215,10 @@ class LiveRuleExitEvaluation(unittest.TestCase):
             strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'), pairs=[long_pair])
         self.revision['rules'] = [self.active, candidate]
         short = self.bot.dataprovider.ohlcv()
-        frames = {PAIR: short.copy(), long_pair: short.copy()}
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extended = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR: extended, long_pair: short.copy()}
         def make_witness():
             return {pair:[[int(row[0].timestamp()*1000), *row[1:]]
                           for row in frame.itertuples(index=False, name=None)]
@@ -232,11 +235,19 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                          {'entry':None, 'exit_long':False, 'exit_short':False})
         # Recovery is deferred until the next boundary; it cannot produce a
         # second decision or change the other rule's receipt in this window.
-        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
-                for offset in range(-6,0)]
-        frames[long_pair] = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames[long_pair] = extended.copy()
         self.assertEqual(self.evaluate([self.active, candidate]), result)
         self.assertEqual(self.receipt.read_bytes(), saved)
+
+    def test_short_history_cannot_bypass_source_verification(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        self.revision['rules'] = [candidate]
+        self.publish(None)
+        with patch.object(self.evaluator, 'source_check', side_effect=RuntimeError('source mismatch')):
+            with self.assertRaisesRegex(RuntimeError, 'source mismatch'):
+                self.evaluate([candidate])
+        self.assertFalse(self.receipt.exists())
 
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc

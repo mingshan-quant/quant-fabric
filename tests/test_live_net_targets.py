@@ -53,6 +53,7 @@ class LiveNetTargets(unittest.TestCase):
         later = NOW + timedelta(hours=1)
         decision = receipt(published, later, [signal(exit_long=True), signal()])
         decision['rules'][1]['data_unavailable'] = UNAVAILABLE_CANDLES
+        decision['rules'][1]['unavailable_evidence'] = {'rows':3,'startup_candle_count':4,'market_sha256':'f'*64}
         decision['decision_sha256'] = digest({k:v for k,v in decision.items() if k != 'decision_sha256'})
         target = apply_rule_decision(published, decision, {}, prior, now=later)
         self.assertEqual(target['unavailable_rules'], {B:[PAIR]})
@@ -62,6 +63,21 @@ class LiveNetTargets(unittest.TestCase):
         decision['decision_sha256'] = digest({k:v for k,v in decision.items() if k != 'decision_sha256'})
         with self.assertRaisesRegex(ContractError, 'live_net_unavailable_signal_changed'):
             apply_rule_decision(published, decision, {B:{PAIR:'1'}}, prior, now=later)
+
+    def test_unavailable_vote_cannot_increase_another_rules_validation_share(self):
+        from executor.live_net_targets import _validation_sizes
+        published = revision(1, [A, B])
+        for member in published['rules']:
+            member['minimum_validation_authority'] = 'FIXTURE'
+        published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                           'shares': validation_weights(published['rules'])}
+        decision = receipt(published, NOW, [signal('long'), signal()])
+        ordinary = _validation_sizes(published, decision, {PAIR:'2'}, {PAIR})
+        self.assertEqual(ordinary[A][PAIR], '2')
+        decision['rules'][1]['data_unavailable'] = UNAVAILABLE_CANDLES
+        missing = _validation_sizes(published, decision, {PAIR:'2'}, {PAIR})
+        self.assertEqual(missing[A][PAIR], '1')
+        self.assertNotIn(B, missing)
 
     def test_unavailable_opposed_sleeves_do_not_flatten_owned_stock(self):
         from types import SimpleNamespace

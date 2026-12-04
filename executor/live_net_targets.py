@@ -26,6 +26,17 @@ def _quantity(value):
     return format(value, 'f') if value else '0'
 
 
+def _check_unavailable_rule(rule):
+    evidence = rule.get('unavailable_evidence')
+    _require(rule['data_unavailable'] == UNAVAILABLE_CANDLES
+             and type(evidence) is dict and set(evidence) == {'rows','startup_candle_count','market_sha256'}
+             and type(evidence['rows']) is int and type(evidence['startup_candle_count']) is int
+             and 0 < evidence['rows'] <= evidence['startup_candle_count']
+             and sha(evidence['market_sha256'])
+             and all(item == {'entry': None, 'exit_long': False, 'exit_short': False}
+                     for item in rule['signals'].values()), 'live_net_unavailable_signal_changed')
+
+
 def _sum_targets(contributions):
     totals = {}
     for positions in contributions.values():
@@ -122,6 +133,8 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
     selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     netted = method == NET_VALIDATION_ENVELOPE
+    unavailable_symbols = {symbol for rule in decision['rules'] if 'data_unavailable' in rule
+                           for symbol in rule['signals']}
     quantities = {}
     for symbol in sorted(selected):
         if envelopes[symbol] is None:
@@ -136,7 +149,7 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
         decimals = min(12, 27-len(digits))
         units = int(''.join(str(digit) for digit in digits)) * 10**decimals
         whole, remainder = divmod(units, len(packages))
-        if netted and symbol in idle_symbols:
+        if netted and symbol in idle_symbols and symbol not in unavailable_symbols:
             longs = [package for package in packages if entries.get((package, symbol)) == 'long']
             shorts = [package for package in packages if entries.get((package, symbol)) == 'short']
             excess = abs(len(longs)-len(shorts))
@@ -229,9 +242,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     for rule in decision['rules']:
         if 'data_unavailable' not in rule:
             continue
-        _require(rule['data_unavailable'] == UNAVAILABLE_CANDLES
-                 and all(item == {'entry': None, 'exit_long': False, 'exit_short': False}
-                         for item in rule['signals'].values()), 'live_net_unavailable_signal_changed')
+        _check_unavailable_rule(rule)
         unavailable_rules[rule['package_sha256']] = sorted(rule['signals'])
     if unavailable_rules:
         scope['unavailable_rules'] = unavailable_rules
@@ -279,9 +290,7 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
         package = member['package_sha256']
         signals = rule['signals']
         if 'data_unavailable' in rule:
-            _require(rule['data_unavailable'] == UNAVAILABLE_CANDLES
-                     and all(item == {'entry': None, 'exit_long': False, 'exit_short': False}
-                             for item in signals.values()), 'live_net_unavailable_signal_changed')
+            _check_unavailable_rule(rule)
         exit_only = package in exit_scope
         _require(set(signals) == set(member['pairs'])
                  and rule['source_sha256'] == member['strategy_sha256']
