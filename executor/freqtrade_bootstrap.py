@@ -853,7 +853,67 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
 CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
 
 
-def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
+def signed_rule_history_requirements(ordinary):
+    """Read literal warmups from the current verified rule publication."""
+    import ast
+    from executor.account_native_client import check_entry_control, read_fixed
+    from executor.daily_probe_ctl import utc
+
+    account = ordinary.account
+    cached_key, cached_until, cached = None, None, {}
+
+    def requirements():
+        nonlocal cached_key, cached_until, cached
+        try:
+            now = utc(account.clock())
+            control = read_fixed(account.guard.control, account.owner, 50_000)
+            check_entry_control(account.binding, control, now=now)
+            pin = control.get('live_rule_revision_sha256')
+            exit_only = control.get('live_rule_exit_only_packages', [])
+            if type(exit_only) is not list:
+                return {}
+            key = (pin, tuple(exit_only))
+            if key == cached_key and now < cached_until:
+                return dict(cached)
+            revision = account._read_rule_revision(account.guard.control.parent, pin)
+            eligible = [source for source in revision['rules'] if utc(source['source_at']) <= now
+                        and (now < utc(source['expires_at']) or source['package_sha256'] in exit_only)]
+            found = {}
+            for source, files in account.verified_rule_members(eligible):
+                if source['timeframe'] != '1h' or not set(source['pairs']) <= set(account.binding['pairs']):
+                    continue
+                tree = ast.parse(files['strategy.py'])
+                classes = [node for node in tree.body if isinstance(node, ast.ClassDef)
+                           and node.name == source['strategy_class']]
+                if len(classes) != 1:
+                    continue
+                values = []
+                for item in classes[0].body:
+                    if isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
+                                                            and target.id == 'startup_candle_count'
+                                                            for target in item.targets):
+                        try:
+                            values.append(ast.literal_eval(item.value))
+                        except (ValueError, TypeError):
+                            values.append(None)
+                if len(values) != 1 or type(values[0]) is not int or values[0] < 0:
+                    continue
+                for pair in source['pairs']:
+                    found[pair] = max(found.get(pair, 0), values[0]+1)
+            if read_fixed(account.guard.control, account.owner, 50_000) != control:
+                return {}
+            active_expiries = [utc(source['expires_at']) for source in eligible if now < utc(source['expires_at'])]
+            cached_until = min([now + timedelta(seconds=30), *active_expiries])
+            cached_key, cached = key, found
+            return dict(found)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, SyntaxError):
+            return {}  # Optional public backfill must not block the original feed.
+
+    return requirements
+
+
+def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False,
+                     history_requirements=None):
     native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
     if not native and not rule_inputs:
         return False
@@ -873,8 +933,9 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
     try:
-        snapshot, candle_snapshot, panel_snapshot = _observe_closed_flow(
-            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs)
+        snapshot, candle_snapshot, panel_snapshot, history_snapshot = _observe_closed_flow(
+            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs,
+            history_requirements=history_requirements)
     except (AttributeError, RuntimeError):
         if native:
             raise
@@ -883,6 +944,7 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         bot._qf_closed_flow_snapshot = snapshot
         bot._qf_closed_candle_snapshot = candle_snapshot
         bot._qf_closed_panel_snapshot = panel_snapshot
+        bot._qf_closed_history_snapshot = history_snapshot
     if native:
         attach(snapshot)
     return native
@@ -1299,7 +1361,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
-        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader)
+        history_requirements = (signed_rule_history_requirements(ordinary)
+                                if live_rule_reader and ordinary is not None else None)
+        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader,
+                                       history_requirements=history_requirements)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],

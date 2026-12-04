@@ -310,11 +310,29 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         raise RuntimeError('must not start with insufficient history')''')
         candidate = self.member('d'*64,'PanelRule',False,BOUNDARY+timedelta(seconds=30),strategy=strategy)
         self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extended = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:extended}
         self.publish(None)
         status = self.evaluate([self.active,candidate])
         self.assertEqual(status['rule_count'],2)
         self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['data_unavailable'],
                          'CANDLE_HISTORY_UNAVAILABLE')
+
+    def test_start_hook_increasing_warmup_cannot_emit_signal(self):
+        strategy = STRATEGY.replace('    def populate_indicators', '''    def bot_start(self, **kwargs):
+        self.startup_candle_count = 4
+
+    def populate_indicators''')
+        candidate = self.member('d'*64,'ChangedWarmup',False,BOUNDARY+timedelta(seconds=30),strategy=strategy)
+        self.revision['rules'] = [self.active,candidate]
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        rule = json.loads(self.receipt.read_bytes())['rules'][1]
+        self.assertEqual(rule['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(rule['unavailable_evidence']['startup_candle_count'],4)
+        self.assertIsNone(rule['signals'][PAIR]['entry'])
 
     def test_extended_history_must_match_fresh_witness_and_sdk_cache(self):
         candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
@@ -338,8 +356,31 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         original = self.bot.dataprovider.ohlcv()
         broken = original.copy(); broken.loc[broken.index[-1],'close'] += 1
         self.bot.dataprovider.ohlcv = lambda *args,**kwargs:broken
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_provenance_changed'):
+            self.evaluate([self.active,candidate])
+        older_cache = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        older_cache.loc[0,'close'] += 1  # Outside the short fresh witness.
+        self.bot.dataprovider.ohlcv = lambda *args,**kwargs:older_cache
         with self.assertRaisesRegex(Blocked,'live_rule_history_cache_changed'):
             self.evaluate([self.active,candidate])
+
+    def test_extended_history_cannot_change_a_short_rule_signal(self):
+        sensitive = STRATEGY.replace("dataframe['enter_long'] = 1",
+                                     "dataframe['enter_long'] = (dataframe['close'] - dataframe['close'].min() >= 4).astype(int)")
+        self.active = self.member(ACTIVE,'ActiveRule',False,BOUNDARY+timedelta(seconds=30),strategy=sensitive)
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:long}
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        active, extended = json.loads(self.receipt.read_bytes())['rules']
+        self.assertIsNone(active['signals'][PAIR]['entry'])
+        self.assertEqual(extended['signals'][PAIR]['entry'],'long')
+        self.assertTrue(extended['used_extended_history'])
 
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc

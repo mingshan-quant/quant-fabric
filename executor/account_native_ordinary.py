@@ -178,7 +178,8 @@ class ClosedPanelWitness:
             self.rows[pair] = rows
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False,
+                         history_requirements=None):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
 
@@ -201,6 +202,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     request = ContextVar("qf_closed_flow_request", default=None)
     views, conflicts = {}, set()
     candles, candle_conflicts = {}, set()
+    extended, extended_conflicts = {}, set()
     panel = ClosedPanelWitness() if capture_candles else None
     pending_candles = {}
     process = exchange._process_ohlcv_df if capture_candles else None
@@ -209,7 +211,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
         native = parse(ohlcvs, market, timeframe, since, limit, tail)
         pending = request.get()
-        if (pending is not None and timeframe == "1h" and since is None and isinstance(market, dict)
+        if (pending is not None and timeframe == "1h" and since == pending["since"] and isinstance(market, dict)
                 and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
             pending["raw"] = ohlcvs
         return native
@@ -223,13 +225,15 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             conflicts.clear()
             candles.clear()
             candle_conflicts.clear()
+            extended.clear()
+            extended_conflicts.clear()
             pending_candles.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
         if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
                 or since_ms is not None or hour != active_hour or now >= deadline):
             return await history(pair, timeframe, candle_type, since_ms)
-        pending = {"pair": pair}
+        pending = {"pair": pair, "since": None}
         token = request.set(pending)
         try:
             native = await history(pair, timeframe, candle_type, since_ms)
@@ -240,8 +244,27 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
         if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
             if capture_candles:
+                older = None
+                if callable(history_requirements):
+                    try:
+                        required = history_requirements().get(pair)
+                        closed = sum(type(row) is list and row and type(row[0]) is int and row[0] < hour
+                                     for row in native[3])
+                        if type(required) is int and required > closed:
+                            import asyncio
+                            since = hour - (required + 1) * 3_600_000
+                            prior = {"pair": pair, "since": since}
+                            token = request.set(prior)
+                            try:
+                                old = await asyncio.wait_for(history(pair, timeframe, candle_type, since), timeout=2.0)
+                            finally:
+                                request.reset(token)
+                            if old[:3] == (pair, timeframe, candle_type) and isinstance(prior.get('raw'), list):
+                                older = (prior['raw'], old[3])
+                    except Exception:
+                        older = None  # Optional public history must not delay or replace the native feed.
                 # Bind the native response to the SDK cache call for that list.
-                pending_candles[pair] = (native[3], raw)
+                pending_candles[pair] = (native[3], raw, older)
             else:
                 record_flow(pair, raw, native[3], hour)
         return native
@@ -278,6 +301,19 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 return frame
             record_flow(pair, witnessed[1], ticks, hour)
             panel.capture(pair, hour, witnessed[1], ticks)
+            if witnessed[2] is not None:
+                try:
+                    extra = merge_closed_candle_pages(*witnessed[2], witnessed[1], ticks, hour)
+                except Blocked:
+                    extended.pop(pair, None)
+                    extended_conflicts.add(pair)
+                else:
+                    previous_extra = extended.get(pair)
+                    if previous_extra is not None and previous_extra != extra:
+                        extended.pop(pair, None)
+                        extended_conflicts.add(pair)
+                    elif pair not in extended_conflicts:
+                        extended[pair] = extra
             previous = candles.get(pair)
             if pair not in candle_conflicts and previous != selected:
                 seen = {row[0]: row for row in previous or ()}
@@ -320,11 +356,16 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             return MappingProxyType(dict(panel.rows))
         return None
 
+    def history_snapshot(boundary):
+        if boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            return MappingProxyType(dict(extended))
+        return None
+
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
     if process is not None:
         exchange._process_ohlcv_df = process_with_witness
-    return snapshot, candle_snapshot, panel_snapshot
+    return snapshot, candle_snapshot, panel_snapshot, history_snapshot
 
 
 class ClosedRuleMarket:
@@ -338,6 +379,7 @@ class ClosedRuleMarket:
         import pandas as pd
 
         frames, original = {}, {}
+        self.extended_pairs = set()
         for pair in pairs:
             raw = provider.ohlcv(pair, timeframe, candle_type=candle_type)
             frame = raw.loc[raw['date'] < boundary, list(self.columns)].reset_index(drop=True)
@@ -356,7 +398,11 @@ class ClosedRuleMarket:
                 timeline = pd.date_range(extra['date'].iloc[0], boundary-interval, freq=interval, tz=timezone.utc)
                 extra_values = extra[list(self.columns[1:])].to_numpy(dtype='<f8')
                 need(pd.DatetimeIndex(extra['date']).as_unit('ns').equals(timeline.as_unit('ns'))
-                     and np.isfinite(extra_values).all(), 'live_rule_history_extension_grid')
+                     and np.isfinite(extra_values).all()
+                     and (extra_values[:,2] > 0).all() and (extra_values[:,4] >= 0).all()
+                     and (extra_values[:,2] <= np.minimum(extra_values[:,0],extra_values[:,3])).all()
+                     and (np.maximum(extra_values[:,0],extra_values[:,3]) <= extra_values[:,1]).all(),
+                     'live_rule_history_extension_grid')
                 # Every fresh witnessed candle must match the supplemental
                 # page, and its overlap with the actual SDK cache must match.
                 fresh = extra.loc[extra['date'] >= rows['date'].iloc[0]].reset_index(drop=True)
@@ -365,9 +411,9 @@ class ClosedRuleMarket:
                      and np.array_equal(fresh[list(self.columns[1:])].to_numpy(dtype='<f8'),
                                         rows[list(self.columns[1:])].to_numpy(dtype='<f8')),
                      'live_rule_history_witness_changed')
-                start = max(frame['date'].iloc[0], rows['date'].iloc[0])
+                start = max(frame['date'].iloc[0], extra['date'].iloc[0])
                 cached = frame.loc[frame['date'] >= start].reset_index(drop=True)
-                selected = rows.loc[rows['date'] >= start].reset_index(drop=True)
+                selected = extra.loc[extra['date'] >= start].reset_index(drop=True)
                 need(not cached.empty and pd.DatetimeIndex(cached['date']).as_unit('ns').equals(
                      pd.DatetimeIndex(selected['date']).as_unit('ns'))
                      and np.array_equal(cached[list(self.columns[1:])].to_numpy(dtype='<f8'),
@@ -375,6 +421,7 @@ class ClosedRuleMarket:
                      'live_rule_history_cache_changed')
                 frames[pair] = extra
                 rows = extra
+                self.extended_pairs.add(pair)
             original[pair] = rows
         first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
         if window_rows is not None:
@@ -558,7 +605,7 @@ class LiveRuleEvaluator:
             capture_history = getattr(bot, '_qf_closed_history_snapshot', None)
             extended = capture_history(boundary_ms) if callable(capture_history) else None
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
-                                      CandleType.FUTURES, extended=extended)
+                                      CandleType.FUTURES)
             # A short-history peer outside a rule's own scope must not truncate
             # that rule.  Keep each rule's peers together on one closed grid.
             scoped = {}
@@ -568,11 +615,13 @@ class LiveRuleEvaluator:
                 scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
                 prior = prior_results.get(source['package_sha256'], {})
                 rows = prior.get('frozen_market_rows') if prior_unavailable else None
-                scope_key = (scope_pairs, rows)
+                use_extra = prior.get('used_extended_history') is True
+                scope_key = (scope_pairs, rows, use_extra)
                 if scope_key not in scoped:
-                    scoped[scope_key] = (market if not scope_pairs or (rows is None and scope_pairs == tuple(pairs)) else
+                    scoped[scope_key] = (market if not scope_pairs or (not use_extra and rows is None and scope_pairs == tuple(pairs)) else
                         ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
-                                         CandleType.FUTURES, window_rows=rows, extended=extended))
+                                         CandleType.FUTURES, window_rows=rows,
+                                         extended=extended if use_extra else None))
                 rule_markets[source['package_sha256']] = scoped[scope_key]
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
@@ -586,6 +635,22 @@ class LiveRuleEvaluator:
                                            now, boundary, interval, flow, panel=panel,
                                            exit_only=source['package_sha256'] in exit_only)
                 except RuleWarmupUnavailable as error:
+                    if extended and any(pair in extended for pair in source['pairs']):
+                        extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
+                                                        boundary, interval, CandleType.FUTURES, extended=extended)
+                        try:
+                            result = self._signals(source, files, extra_market, now, boundary, interval, flow,
+                                                   panel=panel, exit_only=source['package_sha256'] in exit_only)
+                        except RuleWarmupUnavailable as still_short:
+                            error = still_short
+                        except Blocked as panel_error:
+                            if str(panel_error) != 'live_rule_extended_panel_unavailable':
+                                raise
+                        else:
+                            result['used_extended_history'] = True
+                            rule_markets[source['package_sha256']] = extra_market
+                            results.append(result)
+                            continue
                     unavailable.add(source['package_sha256'])
                     result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
                               'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
@@ -608,7 +673,7 @@ class LiveRuleEvaluator:
                     source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
                 common = (None if unavailable else market if available_pairs == pairs else
                           ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
-                                           CandleType.FUTURES, extended=extended) if available_pairs else None)
+                                           CandleType.FUTURES) if available_pairs else None)
                 market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
                     'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
                               if source['package_sha256'] in unavailable
@@ -881,7 +946,16 @@ class LiveRuleEvaluator:
             attach_panel = getattr(strategy,'bind_closed_panel',None)
             if callable(attach_panel):
                 boundary_ms = int(boundary.timestamp()*1000)
-                selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                try:
+                    selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                except Blocked:
+                    if market.extended_pairs:
+                        raise Blocked('live_rule_extended_panel_unavailable') from None
+                    raise
+                if market.extended_pairs:
+                    need(all([row[0] for row in selected_panel[pair]] ==
+                             [int(value.timestamp()*1000) for value in market.frames[pair]['date']]
+                             for pair in pairs), 'live_rule_extended_panel_unavailable')
                 provider.bind_closed_panel(selected_panel)
 
                 def panel_fields(requested):
@@ -891,6 +965,8 @@ class LiveRuleEvaluator:
                 attach_panel(panel_fields)
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
+            if market.rows <= strategy.startup_candle_count:
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             strategy.bot_loop_start(current_time=now)
             with _reuse_frozen_panel(source, strategy, provider):
                 strategy.analyze(list(pairs))

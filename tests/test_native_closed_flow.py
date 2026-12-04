@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 import asyncio
 import sys
 
-from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow
+from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow, signed_rule_history_requirements
 from executor.account_native_ordinary import merge_closed_candle_pages
 from executor.daily_probe_ctl import Blocked
 
@@ -41,16 +41,21 @@ class Fixture:
                         "account_gate_scope": {"signal_ttl_seconds": 60}}
         self.config = {"timeframe": "1h", "exchange": {"name": "binance"}}
         self.history_error = None
+        self.older = {}
+        self.older_delay = 0
+        self.older_error = None
 
     def attach(self, view):
         self.view = view
 
-    def bind(self, engine_version="2026.11", ccxt_version="4.5.94", *, rule_inputs=False):
+    def bind(self, engine_version="2026.11", ccxt_version="4.5.94", *, rule_inputs=False,
+             history_requirements=None):
         modules = {"ccxt": SimpleNamespace(__version__=ccxt_version),
                    "freqtrade.enums": SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
         with patch.dict(sys.modules, modules):
             return bind_closed_flow(self.bot, self.binding, self.config, engine_version,
-                                    clock_ms=lambda: self.clock, rule_inputs=rule_inputs)
+                                    clock_ms=lambda: self.clock, rule_inputs=rule_inputs,
+                                    history_requirements=history_requirements)
 
     @staticmethod
     def parse(raw, market, timeframe, since, limit, tail):
@@ -77,7 +82,12 @@ class Fixture:
 
     async def history(self, pair, timeframe, kind, since_ms):
         await asyncio.sleep(0)
-        native = self.api.parse_ohlcvs(self.raw[pair], self.api.markets[pair], timeframe, since_ms)
+        if since_ms is not None and self.older_delay:
+            await asyncio.sleep(self.older_delay)
+        if since_ms is not None and self.older_error:
+            raise self.older_error
+        raw = self.older.get(pair, self.raw[pair]) if since_ms is not None else self.raw[pair]
+        native = self.api.parse_ohlcvs(raw, self.api.markets[pair], timeframe, since_ms)
         if self.history_error:
             raise self.history_error
         answer = pair, timeframe, kind, native, True
@@ -86,6 +96,80 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_history_requirements_only_follow_verified_active_literal_rules(self):
+        from pathlib import Path
+        now = datetime(2026,12,4,tzinfo=timezone.utc)
+        def member(package, name, pairs, expires):
+            return {'package_sha256':package,'strategy_class':name,'pairs':pairs,'timeframe':'1h',
+                    'source_at':(now-timedelta(hours=1)).isoformat(),'expires_at':expires.isoformat()}
+        first = member('a'*64,'LongRule',[PAIRS[0]],now+timedelta(hours=1))
+        expired = member('b'*64,'OldRule',[PAIRS[1]],now-timedelta(seconds=1))
+        dynamic = member('c'*64,'Dynamic',[PAIRS[1]],now+timedelta(hours=1))
+        files = {'LongRule':b'class LongRule:\n    startup_candle_count = 674\n',
+                 'OldRule':b'class OldRule:\n    startup_candle_count = 800\n',
+                 'Dynamic':b'class Dynamic:\n    startup_candle_count = 100 + 100\n'}
+        account = SimpleNamespace(clock=lambda:now,guard=SimpleNamespace(control=Path('/control/gate')),
+            owner=0,binding={'pairs':PAIRS},
+            _read_rule_revision=lambda *args:{'rules':[first,expired,dynamic]},
+            verified_rule_members=lambda selected:((item,{'strategy.py':files[item['strategy_class']]})
+                                                    for item in selected))
+        control = {'live_rule_revision_sha256':'a'*64}
+        with patch('executor.account_native_client.read_fixed',return_value=control), \
+             patch('executor.account_native_client.check_entry_control'):
+            requirements = signed_rule_history_requirements(SimpleNamespace(account=account))
+            self.assertEqual(requirements(),{PAIRS[0]:675})
+            self.assertEqual(requirements(),{PAIRS[0]:675})
+
+    async def test_long_history_is_optional_and_bound_to_native_cache_and_hour(self):
+        f = Fixture()
+        f.binding['strategy_class'] = 'OtherStrategy'
+        full = f.raw[PAIRS[0]]
+        f.older[PAIRS[0]] = full[:60]
+        f.raw[PAIRS[0]] = full[40:]
+        f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+        result = await f.fetch(PAIRS[0], '1h', FUTURES)
+        await f.fetch(PAIRS[1], '1h', FUTURES)
+        self.assertEqual(len(result[3]),57)  # The native page is unchanged.
+        snapshot = f.bot._qf_closed_history_snapshot
+        self.assertEqual(len(snapshot(BOUNDARY)[PAIRS[0]]),96)
+        self.assertNotIn(PAIRS[1],snapshot(BOUNDARY))
+        self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
+        f.clock = BOUNDARY+60_000
+        self.assertIsNone(snapshot(BOUNDARY))
+
+    async def test_optional_backfill_failure_and_conflict_leave_native_page_usable(self):
+        for mode in ('failure','conflict'):
+            with self.subTest(mode=mode):
+                f = Fixture()
+                f.binding['strategy_class'] = 'OtherStrategy'
+                full = f.raw[PAIRS[0]]
+                f.older[PAIRS[0]] = [row[:] for row in full[:60]]
+                f.raw[PAIRS[0]] = full[40:]
+                if mode == 'failure':
+                    f.older_error = RuntimeError('public backfill failed')
+                else:
+                    f.older[PAIRS[0]][-1][7] = '31'
+                f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+                native = await f.fetch(PAIRS[0], '1h', FUTURES)
+                await f.fetch(PAIRS[1], '1h', FUTURES)
+                self.assertEqual(len(native[3]),57)
+                self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
+                self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY))
+
+    async def test_slow_optional_backfill_times_out_without_replacing_native_feed(self):
+        f = Fixture()
+        f.binding['strategy_class'] = 'OtherStrategy'
+        full = f.raw[PAIRS[0]]
+        f.older[PAIRS[0]] = full[:60]
+        f.raw[PAIRS[0]] = full[40:]
+        f.older_delay = 3
+        f.bind(rule_inputs=True, history_requirements=lambda:{PAIRS[0]:96})
+        native = await f.fetch(PAIRS[0], '1h', FUTURES)
+        await f.fetch(PAIRS[1], '1h', FUTURES)
+        self.assertEqual(len(native[3]),57)
+        self.assertEqual(len(f.bot._qf_closed_candle_snapshot(BOUNDARY)[PAIRS[0]]),56)
+        self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY))
+
     async def test_closed_history_pages_reject_conflicts_gaps_and_parse_changes(self):
         raw = raw_bars(2,30,7)
         older, recent = raw[:60], raw[40:]
