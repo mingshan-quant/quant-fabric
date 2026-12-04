@@ -782,7 +782,7 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual((proof['schema'], proof['package_sha256'], proof['writer_run_id'],
                           proof['writer_package_sha256'], proof['revision_sha256'],
                           proof['paper_drawdown_policy_sha256']),
-                         ('qf.live.net-probe-data.v1', digest, writer['run_id'], writer['package_sha256'],
+                         ('qf.live.net-probe-inputs.v1', digest, writer['run_id'], writer['package_sha256'],
                           revision, risk_pin))
         self.assertEqual(proof['registered_rule']['pairs'], plan['pairs'])
         self.assertEqual(proof['probe_binding']['plan_sha256'], pin)
@@ -866,9 +866,12 @@ class LiveFirstPreparation(unittest.TestCase):
               patch.object(live_ctl, 'read_fixed', side_effect=lambda path, *_: documents[path]),
               patch('executor.account_native_client.read_fixed_bytes', side_effect=lambda path, *_: blobs[path]),
               patch('executor.account_native_client.net_activation_enabled', return_value=True)):
+            observation = dict(schema='qf.live.net-probe-observation.v2', state='NET_PROBE_DATA_VERIFIED',
+                               data_sha256=sha256(canonical(data)), data=data, checked_at=stamp(self.now),
+                               observation_valid_until=stamp(self.now+timedelta(seconds=20)),
+                               gate_sha256=sha256(encoded(gate).encode()))
             self.assertEqual(controller.net_probe_data(source, candidate, plan, run, pin),
-                             dict(state='NET_PROBE_DATA_VERIFIED', data_sha256=sha256(canonical(data)), data=data,
-                                  checked_at=stamp(self.now), observation_valid_until=stamp(self.now+timedelta(seconds=20))))
+                             dict(observation, observation_sha256=sha256(canonical(observation))))
             verify.assert_called_once_with(candidate, plan, writer, pin, timeframe='1h', now=self.now)
             with self.assertRaisesRegex(ValueError, 'net_probe_original_rule_revision_required'):
                 controller.net_probe_data(source, candidate, plan, run, '6'*64)
@@ -884,6 +887,10 @@ class LiveFirstPreparation(unittest.TestCase):
                 controller.net_probe_data(source, candidate, plan, run, pin)
             runtime['preflight']['schema'] = 'native_current_LIVE_runtime_v1'
             verify.assert_called_once()
+            verify.return_value = dict(data, package_valid_until=stamp(self.now))
+            with self.assertRaisesRegex(ValueError, 'net_probe_observation_expired'):
+                controller.net_probe_data(source, candidate, plan, run, pin)
+            verify.return_value = data
 
             def change_gate(*args, **kwargs):
                 next_revision = dict(revision, revision=4)

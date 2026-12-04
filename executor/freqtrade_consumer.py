@@ -542,7 +542,7 @@ class Consumer:
         risk_pin = evidence.get('paper_drawdown_policy_sha256')
         self._check_return_probe_drawdown(scope, risk_pin, prereg)
         rule = _registered_return_rule(files, manifest['strategy_class'], plan, prereg)
-        return dict(schema='qf.live.net-probe-data.v1', package_sha256=digest,
+        return dict(schema='qf.live.net-probe-inputs.v1', package_sha256=digest,
                     writer_run_id=writer['run_id'], writer_package_sha256=writer['package_sha256'],
                     writer_policy_sha256=sha256(canonical(policy)), revision_sha256=revision_pin,
                     strategy_sha256=sha256(files['strategy.py']), params_sha256=sha256(files['params.json']),

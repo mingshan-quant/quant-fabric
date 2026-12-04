@@ -240,10 +240,11 @@ class Controller:
              and re.fullmatch('live-[0-9a-f]{32}', expected_run), 'net_probe_identity')
         required = {'producer/contract_v1.py', 'producer/cost_quote_window_v2.py',
                     'executor/intake_v1.py', 'executor/native_prepare_profile.py'}
-        # This read may wait on intake custody. Leave off() free to acquire
-        # its transition lock and close entries throughout the read.
+        # Check intake outside the selection lock so its systemctl reads
+        # cannot delay a locked transition waiting on package selection.
+        custody = self.root / '14_ledgers/research_live_consumer_v1/live_entry_receipts'
+        self.holdout_custody_ready(custody)
         with self._admission_publisher(source, 'probe', required) as (consumer, _):
-            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
             selected = self.state()
             writer_package = selected['package_sha256']
             need(selected['enabled'] is True and selected['manage_existing'] is True
@@ -308,8 +309,10 @@ class Controller:
             until = min(utc(proof['package_valid_until']), utc(gate['valid_until']),
                         utc(gate['observed_at']) + timedelta(seconds=20))
             need(at < until, 'net_probe_observation_expired')
-        return dict(state='NET_PROBE_DATA_VERIFIED', data_sha256=sha256(canonical(proof)), data=proof,
-                    checked_at=stamp(at), observation_valid_until=stamp(until))
+        observation = dict(schema='qf.live.net-probe-observation.v2', state='NET_PROBE_DATA_VERIFIED',
+                           data_sha256=sha256(canonical(proof)), data=proof, checked_at=stamp(at),
+                           observation_valid_until=stamp(until), gate_sha256=sha256(encoded(gate).encode()))
+        return dict(observation, observation_sha256=sha256(canonical(observation)))
 
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
