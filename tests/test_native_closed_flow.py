@@ -362,6 +362,100 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
             self.assertEqual(len(list(Path(root).glob('closed_history_attempt_*.json'))), 1)
 
+    async def test_prefetch_recovers_exact_saved_page_after_process_crash(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            program = '''import os, sys
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+from tests.test_native_closed_flow import raw_bars
+root, boundary = sys.argv[1], int(sys.argv[2])
+bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
+    lambda:('a'*64, {'BTC/USDT':96}), state_dir=root,
+    fetch=lambda *args:raw_bars(2,30,7)[:60])
+bank._finish_uncertain = lambda intent:os._exit(17)
+bank.collect(boundary)
+'''
+            child = subprocess.run([sys.executable, '-c', program, root, str(BOUNDARY)])
+            self.assertEqual(child.returncode, 17)
+            self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
+            calls = []
+            restarted = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:BOUNDARY-1000,
+                lambda:('a'*64, {'BTC/USDT':96}), state_dir=root,
+                fetch=lambda *args:(calls.append(args) or [[1]]))
+            restarted.collect(BOUNDARY)
+            self.assertEqual(calls, [])
+            self.assertFalse((Path(root)/'closed_history_uncertain.json').exists())
+            self.assertEqual(len(restarted.get('BTC/USDT', BOUNDARY)['raw']), 60)
+
+    async def test_prefetch_crash_after_clear_restores_saved_page_before_boundary(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            program = '''import os, sys
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+from tests.test_native_closed_flow import raw_bars
+root, boundary = sys.argv[1], int(sys.argv[2])
+bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
+    lambda:('a'*64, {'BTC/USDT':96}), state_dir=root,
+    fetch=lambda *args:raw_bars(2,30,7)[:60])
+finish = bank._finish_uncertain
+def after_clear(intent):
+    if not finish(intent): os._exit(19)
+    os._exit(17)
+bank._finish_uncertain = after_clear
+bank.collect(boundary)
+'''
+            child = subprocess.run([sys.executable, '-c', program, root, str(BOUNDARY)])
+            self.assertEqual(child.returncode, 17)
+            self.assertFalse((Path(root)/'closed_history_uncertain.json').exists())
+            calls = []
+            restarted = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:BOUNDARY-1000,
+                lambda:('a'*64, {'BTC/USDT':96}), state_dir=root,
+                fetch=lambda *args:(calls.append(args) or [[1]]))
+            restarted.collect(BOUNDARY)
+            self.assertEqual(calls, [])
+            self.assertEqual(len(restarted.get('BTC/USDT', BOUNDARY)['raw']), 60)
+
+    async def test_prefetch_recovery_rejects_mismatched_or_missing_original(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from executor.account_native_ordinary import h
+        for case in ('wrong_id', 'wrong_revision', 'changed_page', 'missing_page'):
+            with self.subTest(case=case), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                calls = []
+                kwargs = dict(markets={'BTC/USDT':'BTCUSDT'}, candle_limit=60,
+                    clock_ms=lambda:BOUNDARY-2000, plan=lambda:('a'*64, {'BTC/USDT':96}),
+                    state_dir=str(root), fetch=lambda *args:(calls.append(args) or raw_bars(2,30,7)[:60]))
+                first = ClosedHistoryPrefetch(**kwargs)
+                first._finish_uncertain = lambda intent:False
+                first.collect(BOUNDARY)
+                marker = root/'closed_history_uncertain.json'
+                page = root/('closed_history_prefetch_'+h('BTC/USDT')+'.json')
+                if case in ('wrong_id', 'wrong_revision'):
+                    value = json.loads(marker.read_text())
+                    value['request_id' if case == 'wrong_id' else 'revision_sha256'] = ('f'*32 if case == 'wrong_id' else 'b'*64)
+                    marker.write_text(json.dumps(value))
+                elif case == 'changed_page':
+                    page.write_text(page.read_text()+' ')
+                    value = json.loads(page.read_text())
+                    value['raw'][0][5] = '100'
+                    page.write_text(json.dumps(value))
+                else:
+                    page.unlink()
+                resumed = ClosedHistoryPrefetch(**kwargs)
+                resumed.collect(BOUNDARY)
+                self.assertEqual(len(calls), 1)
+                self.assertTrue(marker.exists())
+                self.assertIsNone(resumed.get('BTC/USDT', BOUNDARY))
+
     async def test_prefetch_attempt_corruption_and_competing_instances_fail_closed(self):
         from concurrent.futures import ThreadPoolExecutor
         from pathlib import Path

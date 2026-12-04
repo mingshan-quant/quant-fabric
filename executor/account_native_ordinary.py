@@ -335,24 +335,26 @@ class ClosedHistoryPrefetch:
             atomic_bytes(path, encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
             return True
 
-    def _begin_uncertain(self, pair, boundary):
+    def _begin_uncertain(self, pair, boundary, pin, required, since):
+        intent = {'pair':pair, 'boundary':boundary, 'revision_sha256':pin,
+                  'required':required, 'since':since, 'request_id':os.urandom(16).hex()}
         if self.state_dir is None:
-            return True
+            return intent
         path = self.state_dir / 'closed_history_uncertain.json'
         try:
             if os.path.lexists(path):
-                return False
-            atomic_bytes(path, encoded({'pair':pair, 'boundary':boundary}).encode(), maximum=4096)
-            return True
+                return None
+            atomic_bytes(path, encoded(intent).encode(), maximum=4096)
+            return intent
         except Exception:
-            return False
+            return None
 
-    def _finish_uncertain(self, pair, boundary):
+    def _finish_uncertain(self, intent):
         if self.state_dir is None:
             return True
         path = self.state_dir / 'closed_history_uncertain.json'
         try:
-            if read_fixed(path, os.geteuid(), 4096) != {'pair':pair, 'boundary':boundary}:
+            if read_fixed(path, os.geteuid(), 4096) != intent:
                 return False
             path.unlink()
             fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
@@ -364,9 +366,50 @@ class ClosedHistoryPrefetch:
         except Exception:
             return False
 
+    def _recover_uncertain_page(self):
+        """Resolve a completed request only from its exact protected page."""
+        if self.state_dir is None:
+            return
+        try:
+            intent = read_fixed(self.state_dir / 'closed_history_uncertain.json', os.geteuid(), 4096)
+            if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                    'required','since','request_id'} or type(intent['request_id']) is not str
+                    or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                    or type(intent['boundary']) is not int or type(intent['required']) is not int
+                    or type(intent['since']) is not int):
+                return
+            pair, boundary = intent['pair'], intent['boundary']
+            initial = self.plan()
+            if (type(initial) is not tuple or len(initial) != 2 or type(initial[1]) is not dict
+                    or initial[0] != intent['revision_sha256'] or pair not in initial[1]
+                    or pair not in self.markets or type(initial[1][pair]) is not int
+                    or initial[1][pair] <= self.limit-1):
+                return
+            value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
+            proof = value.pop('record_sha256')
+            raw = value['raw']
+            if (h(value) != proof or any(value.get(k) != intent[k] for k in intent)
+                    or value.get('market_id') != self.markets[pair]
+                    or intent['required'] <= self.limit-1
+                    or intent['since'] != boundary-(intent['required']+1)*3_600_000
+                    or type(value.get('observed_ms')) is not int
+                    or not boundary-self.lead_ms <= value['observed_ms'] < boundary
+                    or self.clock_ms() < value['observed_ms']
+                    or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
+                    or self.plan() != initial):
+                return
+            if not self._finish_uncertain(intent):
+                return
+            value['raw'] = tuple(tuple(row) for row in raw)
+            with self._lock:
+                self._entries[(boundary,pair,intent['revision_sha256'],intent['required'])] = value
+        except Exception:
+            return  # Missing or inconsistent original remains UNKNOWN.
+
     def restore(self, boundary):
         """Restore only the current signed plan and exact pre-boundary public page."""
-        if self.state_dir is None or self.clock_ms() // 3_600_000 * 3_600_000 != boundary:
+        if (self.state_dir is None or type(boundary) is not int
+                or not boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000):
             return
         try:
             initial = self.plan()
@@ -389,6 +432,7 @@ class ClosedHistoryPrefetch:
                             or value['since'] != boundary-(recorded_required+1)*3_600_000
                             or type(value['observed_ms']) is not int
                             or not boundary-self.lead_ms <= value['observed_ms'] < boundary
+                            or self.clock_ms() < value['observed_ms']
                             or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
                             or self.plan() != initial):
                         continue
@@ -432,8 +476,10 @@ class ClosedHistoryPrefetch:
         if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
                 or type(self.limit) is not int or self.limit < 3):
             return
+        self._recover_uncertain_page()
         if self._rate_guard():
             return
+        self.restore(boundary)
         try:
             initial = self.plan()
         except Exception:
@@ -477,23 +523,27 @@ class ClosedHistoryPrefetch:
                 if self._stop.is_set():
                     self._release_unissued_claim(pair, boundary)
                     break
-                if not self._begin_uncertain(pair, boundary):
+                intent = self._begin_uncertain(pair, boundary, pin, required, since)
+                if intent is None:
                     self._release_unissued_claim(pair, boundary)
                     break
                 self._claim_priors.pop((pair, boundary), None)
                 raw = self.fetch(symbol,since,self.limit)
-                if not self._finish_uncertain(pair, boundary):
-                    break
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
                         or not raw or self.plan() != initial or self.clock_ms() >= boundary):
+                    self._finish_uncertain(intent)  # The HTTP response is known, but not usable.
                     continue
                 frozen = tuple(tuple(row) for row in raw if type(row) is list)
                 if len(frozen) != len(raw):
+                    self._finish_uncertain(intent)
                     continue
                 record = {'pair':pair,'market_id':symbol,'boundary':boundary,'revision_sha256':pin,
-                          'required':required,'since':since,'observed_ms':observed,'raw':frozen}
+                          'required':required,'since':since,'request_id':intent['request_id'],
+                          'observed_ms':observed,'raw':frozen}
                 self._persist(record)
+                if not self._finish_uncertain(intent):
+                    break
                 with self._lock:
                     self._entries[key] = record
             except Exception as exc:
@@ -503,7 +553,7 @@ class ClosedHistoryPrefetch:
                         self._rate_blocked.add(boundary)
                     try:
                         if self._persist_rate_guard(boundary, exc):
-                            self._finish_uncertain(pair, boundary)
+                            self._finish_uncertain(intent)
                     except Exception:
                         pass
                     break
@@ -538,6 +588,9 @@ class ClosedHistoryPrefetch:
             if previous is not None and previous is not self:
                 previous.stop()
             type(self)._instance = self
+            with self._request_lease() as acquired:
+                if acquired:
+                    self._recover_uncertain_page()
             self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
             self._thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)
             self._thread.start()
