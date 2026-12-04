@@ -382,6 +382,21 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(extended['signals'][PAIR]['entry'],'long')
         self.assertTrue(extended['used_extended_history'])
 
+    def test_bad_optional_history_does_not_block_other_rules_first_decision(self):
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extra = [(int(at.timestamp()*1000),*values) for at,*values in rows]
+        changed = list(extra[-1]); changed[4] += 1; extra[-1] = tuple(changed)
+        self.bot._qf_closed_history_snapshot = lambda _:{PAIR:tuple(extra)}
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        active, missing = json.loads(self.receipt.read_bytes())['rules']
+        self.assertEqual(active['signals'][PAIR]['entry'],'long')
+        self.assertEqual(missing['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
+
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
 

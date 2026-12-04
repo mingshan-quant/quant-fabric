@@ -636,16 +636,17 @@ class LiveRuleEvaluator:
                                            exit_only=source['package_sha256'] in exit_only)
                 except RuleWarmupUnavailable as error:
                     if extended and any(pair in extended for pair in source['pairs']):
-                        extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
-                                                        boundary, interval, CandleType.FUTURES, extended=extended)
                         try:
+                            extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
+                                                            boundary, interval, CandleType.FUTURES, extended=extended)
                             result = self._signals(source, files, extra_market, now, boundary, interval, flow,
                                                    panel=panel, exit_only=source['package_sha256'] in exit_only)
                         except RuleWarmupUnavailable as still_short:
                             error = still_short
-                        except Blocked as panel_error:
-                            if str(panel_error) != 'live_rule_extended_panel_unavailable':
-                                raise
+                        except Blocked:
+                            # The optional extension cannot suppress the
+                            # independently valid rules on this first decision.
+                            pass
                         else:
                             result['used_extended_history'] = True
                             rule_markets[source['package_sha256']] = extra_market
