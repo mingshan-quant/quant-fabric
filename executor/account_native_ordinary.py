@@ -249,9 +249,11 @@ class ClosedHistoryPrefetch:
                     proof = value.pop('record_sha256')
                     raw = value['raw']
                     recorded_required = value['required']
+                    # The current maximum may have grown after the original
+                    # decision. Restore the same page; each rule checks its own window.
                     if (h(value) != proof or value['pair'] != pair or value['market_id'] != self.markets[pair]
                             or value['boundary'] != boundary or value['revision_sha256'] != pin
-                            or type(recorded_required) is not int or recorded_required < required
+                            or type(recorded_required) is not int or recorded_required <= self.limit-1
                             or value['since'] != boundary-(recorded_required+1)*3_600_000
                             or type(value['observed_ms']) is not int
                             or not boundary-self.lead_ms <= value['observed_ms'] < boundary
@@ -419,6 +421,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     views, conflicts = {}, set()
     candles, candle_conflicts = {}, set()
     extended, extended_conflicts = {}, set()
+    native_pages = {}
     panel = ClosedPanelWitness() if capture_candles else None
     pending_candles = {}
     process = exchange._process_ohlcv_df if capture_candles else None
@@ -443,6 +446,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             candle_conflicts.clear()
             extended.clear()
             extended_conflicts.clear()
+            native_pages.clear()
             pending_candles.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
@@ -511,6 +515,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 return frame
             record_flow(pair, witnessed[1], ticks, hour)
             panel.capture(pair, hour, witnessed[1], ticks)
+            # Preserve the witnessed response; the SDK owns and may mutate its lists.
+            native_pages[pair] = ([list(row) for row in witnessed[1]], [list(row) for row in ticks])
             if witnessed[2] is not None:
                 try:
                     extra = merge_closed_candle_pages(witnessed[2][0], witnessed[2][1], witnessed[1], ticks, hour)
@@ -569,6 +575,24 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
 
     def history_snapshot(boundary, revision_sha256):
         if boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            if history_prefetch is not None:
+                for pair, (fresh_raw, fresh_ticks) in tuple(native_pages.items()):
+                    if pair in extended or pair in extended_conflicts or pair in candle_conflicts:
+                        continue
+                    try:
+                        item = history_prefetch.get(pair, boundary)
+                        if (item is None or item['pair'] != pair or item['market_id'] != markets[pair]
+                                or item['boundary'] != boundary or item['revision_sha256'] != revision_sha256
+                                or type(item['required']) is not int
+                                or item['since'] != boundary-(item['required']+1)*3_600_000
+                                or not boundary-history_prefetch.lead_ms <= item['observed_ms'] < boundary):
+                            continue
+                        old_raw = [list(row) for row in item['raw']]
+                        old_native = parse(old_raw, api.markets[pair], '1h', item['since'], None, False)
+                        extra = merge_closed_candle_pages(old_raw, old_native, fresh_raw, fresh_ticks, boundary)
+                        extended[pair] = (revision_sha256, extra)
+                    except Exception:
+                        continue
             return MappingProxyType({pair:rows for pair,(pin,rows) in extended.items() if pin == revision_sha256})
         return None
 

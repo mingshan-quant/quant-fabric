@@ -431,6 +431,12 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertIsNotNone(restored.get(PAIR,boundary))
         self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(restored)}
         self.assertEqual(self.evaluate([self.active,candidate]),result)
+        required[0] = 7  # A new rule can require more without invalidating the prior decision.
+        restored_again = ClosedHistoryPrefetch(**kwargs)
+        restored_again.restore(boundary)
+        self.assertIsNotNone(restored_again.get(PAIR,boundary))
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(restored_again)}
+        self.assertEqual(self.evaluate([self.active,candidate]),result)
 
     def test_bad_optional_history_does_not_block_other_rules_first_decision(self):
         candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),

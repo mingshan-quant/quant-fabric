@@ -208,6 +208,33 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         bank.collect(BOUNDARY)
         self.assertIsNone(bank.get(PAIRS[0],BOUNDARY))
 
+    async def test_late_restoration_uses_original_native_page_without_refetch(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        f = Fixture()
+        older = f.raw[PAIRS[0]][:60]
+        f.raw[PAIRS[0]] = f.raw[PAIRS[0]][40:]
+        pin = 'a'*64
+        enabled = [True]
+        plan = lambda:(pin,{PAIRS[0]:96}) if enabled[0] else None
+        with TemporaryDirectory() as directory:
+            kw = dict(markets={PAIRS[0]:'BTCUSDT'},candle_limit=60,clock_ms=lambda:f.clock,
+                      plan=plan,state_dir=str(Path(directory).resolve()))
+            f.clock=BOUNDARY-2000
+            ClosedHistoryPrefetch(**kw,fetch=lambda *args:older).collect(BOUNDARY)
+            f.clock=BOUNDARY+2000
+            enabled[0]=False
+            restarted=ClosedHistoryPrefetch(**kw)
+            restarted.restore(BOUNDARY)
+            f.bind(rule_inputs=True,history_prefetch=restarted)
+            await f.fetch(PAIRS[0],'1h',FUTURES)
+            await f.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,pin))
+            enabled[0]=True
+            restarted.restore(BOUNDARY)
+            self.assertIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,pin))
+            self.assertNotIn(PAIRS[0],f.bot._qf_closed_history_snapshot(BOUNDARY,'b'*64))
+
     async def test_prefetch_rate_rejection_stops_all_pairs_for_the_hour(self):
         from urllib.error import HTTPError
         for status in (403, 418, 429):
@@ -372,7 +399,7 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             required[0] = 100
             too_short = ClosedHistoryPrefetch(**kwargs)
             too_short.restore(BOUNDARY)
-            self.assertIsNone(too_short.get(PAIRS[0],BOUNDARY))
+            self.assertEqual(too_short.get(PAIRS[0],BOUNDARY),original.get(PAIRS[0],BOUNDARY))
 
     async def test_prefetch_skips_history_that_cannot_overlap(self):
         f = Fixture()
