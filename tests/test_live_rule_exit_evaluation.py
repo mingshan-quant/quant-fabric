@@ -399,6 +399,39 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual([rule['frozen_market_rows'] for rule in rules],[3,5,6])
         self.assertEqual(self.evaluate([self.active,short,long]),status)
 
+    def test_sufficient_saved_page_reuses_decision_when_requirement_decreases(self):
+        from executor.account_native_ordinary import ClosedHistoryPrefetch
+        boundary = int(BOUNDARY.timestamp()*1000)
+        hour = 3_600_000
+        clock = [boundary-2000]
+        required = [6]
+        raw = [[boundary+i*hour, str(100+i), str(102+i), str(98+i), str(101+i), '5',
+                boundary+(i+1)*hour-1, '10', 1, '1', '1'] for i in range(-7,-2)]
+        plan = lambda:('a'*64,{PAIR:required[0]})
+        kwargs = dict(markets={PAIR:'BTCUSDT'},candle_limit=5,clock_ms=lambda:clock[0],
+                      plan=plan,state_dir=self.state)
+        bank = ClosedHistoryPrefetch(**kwargs,fetch=lambda *args:raw)
+        bank.collect(boundary)
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        def history_from(bank):
+            saved = bank.get(PAIR,boundary)
+            older = [tuple([row[0],*map(float,row[1:6])]) for row in saved['raw']]
+            recent = [(boundary+i*hour,100+i,102+i,98+i,101+i,5) for i in (-2,-1)]
+            return tuple(older+recent)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(bank)}
+        self.publish(None)
+        result = self.evaluate([self.active,candidate])
+        self.assertTrue(json.loads(self.receipt.read_bytes())['rules'][1]['used_extended_history'])
+        clock[0] = boundary+2000
+        required[0] = 5
+        restored = ClosedHistoryPrefetch(**kwargs)
+        restored.restore(boundary)
+        self.assertIsNotNone(restored.get(PAIR,boundary))
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(restored)}
+        self.assertEqual(self.evaluate([self.active,candidate]),result)
+
     def test_bad_optional_history_does_not_block_other_rules_first_decision(self):
         candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
             strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
