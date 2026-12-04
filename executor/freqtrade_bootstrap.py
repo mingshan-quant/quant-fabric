@@ -856,7 +856,7 @@ CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
 def signed_rule_history_requirements(ordinary):
     """Read literal warmups from the current verified rule publication."""
     import ast
-    from executor.account_native_client import check_entry_control, read_fixed
+    from executor.account_native_client import check_entry_control, read_fixed, h
     from executor.daily_probe_ctl import utc
 
     account = ordinary.account
@@ -889,9 +889,11 @@ def signed_rule_history_requirements(ordinary):
                     continue
                 values = []
                 for item in classes[0].body:
-                    if isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
-                                                            and target.id == 'startup_candle_count'
-                                                            for target in item.targets):
+                    assigned = (isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
+                                and target.id == 'startup_candle_count' for target in item.targets))
+                    annotated = (isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+                                 and item.target.id == 'startup_candle_count')
+                    if assigned or annotated:
                         try:
                             values.append(ast.literal_eval(item.value))
                         except (ValueError, TypeError):
@@ -900,10 +902,37 @@ def signed_rule_history_requirements(ordinary):
                     continue
                 for pair in source['pairs']:
                     found[pair] = max(found.get(pair, 0), values[0]+1)
+            # A previous verified worker decision also records the SDK-loaded
+            # warmup for non-literal or parameter-dependent strategies.  It is
+            # usable only for the same writer, revision and exact source bytes.
+            try:
+                prior = read_fixed(account.guard.state / 'live_rule_decision.json', os.geteuid(), 4_000_000)
+                body = {name:value for name,value in prior.items() if name != 'decision_sha256'}
+                if (prior.get('decision_sha256') == h(body) and prior.get('revision_sha256') == pin
+                        and prior.get('run_id') == account.binding['run_id']
+                        and prior.get('writer_package_sha256') == account.binding['package_sha256']):
+                    by_package = {source['package_sha256']:source for source in eligible}
+                    for rule in prior.get('rules', []):
+                        source = by_package.get(rule.get('package_sha256'))
+                        evidence = rule.get('unavailable_evidence') or {}
+                        startup = evidence.get('startup_candle_count')
+                        if (source is None or rule.get('data_unavailable') != 'CANDLE_HISTORY_UNAVAILABLE'
+                                or rule.get('source_sha256') != source['strategy_sha256']
+                                or rule.get('params_sha256') != source['params_sha256']
+                                or rule.get('config_sha256') != source['config_fragment_sha256']
+                                or type(startup) is not int or startup < 0
+                                or type(evidence.get('rows')) is not int or not 0 < evidence['rows'] <= startup):
+                            continue
+                        for pair in source['pairs']:
+                            if pair in account.binding['pairs'] and source['timeframe'] == '1h':
+                                found[pair] = max(found.get(pair, 0), startup+1)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                pass
             if read_fixed(account.guard.control, account.owner, 50_000) != control:
                 return {}
             active_expiries = [utc(source['expires_at']) for source in eligible if now < utc(source['expires_at'])]
-            cached_until = min([now + timedelta(seconds=30), *active_expiries])
+            future_starts = [utc(source['source_at']) for source in revision['rules'] if now < utc(source['source_at'])]
+            cached_until = min([now + timedelta(seconds=30), *active_expiries, *future_starts])
             cached_key, cached = key, found
             return dict(found)
         except (OSError, ValueError, KeyError, TypeError, AttributeError, SyntaxError):

@@ -105,12 +105,16 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         first = member('a'*64,'LongRule',[PAIRS[0]],now+timedelta(hours=1))
         expired = member('b'*64,'OldRule',[PAIRS[1]],now-timedelta(seconds=1))
         dynamic = member('c'*64,'Dynamic',[PAIRS[1]],now+timedelta(hours=1))
+        future = member('d'*64,'NewRule',[PAIRS[1]],now+timedelta(hours=1))
+        future['source_at'] = (now+timedelta(seconds=10)).isoformat()
         files = {'LongRule':b'class LongRule:\n    startup_candle_count = 674\n',
                  'OldRule':b'class OldRule:\n    startup_candle_count = 800\n',
-                 'Dynamic':b'class Dynamic:\n    startup_candle_count = 100 + 100\n'}
-        account = SimpleNamespace(clock=lambda:now,guard=SimpleNamespace(control=Path('/control/gate')),
+                 'Dynamic':b'class Dynamic:\n    startup_candle_count = 100 + 100\n',
+                 'NewRule':b'class NewRule:\n    startup_candle_count: int = 900\n'}
+        clock = [now]
+        account = SimpleNamespace(clock=lambda:clock[0],guard=SimpleNamespace(control=Path('/control/gate')),
             owner=0,binding={'pairs':PAIRS},
-            _read_rule_revision=lambda *args:{'rules':[first,expired,dynamic]},
+            _read_rule_revision=lambda *args:{'rules':[first,expired,dynamic,future]},
             verified_rule_members=lambda selected:((item,{'strategy.py':files[item['strategy_class']]})
                                                     for item in selected))
         control = {'live_rule_revision_sha256':'a'*64}
@@ -119,6 +123,39 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             requirements = signed_rule_history_requirements(SimpleNamespace(account=account))
             self.assertEqual(requirements(),{PAIRS[0]:675})
             self.assertEqual(requirements(),{PAIRS[0]:675})
+            clock[0] += timedelta(seconds=11)
+            self.assertEqual(requirements(),{PAIRS[0]:675,PAIRS[1]:901})
+
+    async def test_history_requirements_use_only_bound_worker_warmup_evidence(self):
+        from pathlib import Path
+        from executor.account_native_client import h
+        now = datetime(2026,12,4,tzinfo=timezone.utc)
+        run, writer, revision = 'live-'+'d'*32, 'e'*64, 'f'*64
+        source = {'package_sha256':'a'*64,'strategy_class':'Dynamic','pairs':[PAIRS[0]],'timeframe':'1h',
+                  'source_at':(now-timedelta(hours=1)).isoformat(),'expires_at':(now+timedelta(hours=1)).isoformat(),
+                  'strategy_sha256':'1'*64,'params_sha256':'2'*64,'config_fragment_sha256':'3'*64}
+        account = SimpleNamespace(clock=lambda:now,guard=SimpleNamespace(control=Path('/control/gate'),
+                                  state=Path('/state')),owner=0,
+            binding={'pairs':PAIRS,'run_id':run,'package_sha256':writer},
+            _read_rule_revision=lambda *args:{'rules':[source]},
+            verified_rule_members=lambda selected:((item,{'strategy.py':b'class Dynamic:\n    startup_candle_count = 100 + 100\n'})
+                                                    for item in selected))
+        control = {'live_rule_revision_sha256':revision}
+        rule = {'package_sha256':source['package_sha256'],'source_sha256':source['strategy_sha256'],
+                'params_sha256':source['params_sha256'],'config_sha256':source['config_fragment_sha256'],
+                'data_unavailable':'CANDLE_HISTORY_UNAVAILABLE',
+                'unavailable_evidence':{'rows':100,'startup_candle_count':200,'market_sha256':'4'*64}}
+        prior = {'run_id':run,'writer_package_sha256':writer,'revision_sha256':revision,'rules':[rule]}
+        prior['decision_sha256'] = h(prior)
+        def read(path,*args):
+            return control if path == account.guard.control else prior
+        with patch('executor.account_native_client.read_fixed',side_effect=read), \
+             patch('executor.account_native_client.check_entry_control'):
+            requirements = signed_rule_history_requirements(SimpleNamespace(account=account))
+            self.assertEqual(requirements(),{PAIRS[0]:201})
+            # Rebinding to another revision cannot borrow the earlier proof.
+            control['live_rule_revision_sha256'] = '9'*64
+            self.assertEqual(requirements(),{})
 
     async def test_long_history_is_optional_and_bound_to_native_cache_and_hour(self):
         f = Fixture()
