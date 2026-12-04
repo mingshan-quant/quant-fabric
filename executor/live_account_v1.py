@@ -1159,7 +1159,7 @@ class LiveAccountRoot(NativeAccountRoot):
                                                'decision_sha256','boundary','targets_sha256')}
         body.update(pair=symbol, delta=delta, quote=quote, leverage=leverage, valid_until=stamp(deadline),
                     validation_basis_sha256=plan['validation_basis_sha256'])
-        if initial is not None:
+        if delta['state'] == 'OPEN' and 'initial_order_quotes' in plan:
             body['initial_minimum'] = True
         request = dict(body, pricing_sha256=digest(body))
         with self.gate.tx() as connection:
@@ -1196,11 +1196,17 @@ class LiveAccountRoot(NativeAccountRoot):
             return None  # The Worker may still be completing or overwriting a different observation.
         scope = {key: request[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
         scope['process_start_ticks'] = loaded['process_start_ticks']
+        if request.get('initial_minimum') is True:
+            stop = proof.get('initial_stoploss')
+            if type(stop) is not str or not -1 < number(stop) < 0:
+                raise ContractError('live_net_pricing_initial_stoploss_changed')
+            scope['initial_stoploss'] = stop
         lot = proof['quantity']
         pin = proof['quantity_sha256']
         quote, delta = request['quote'], request['delta']
         try:
-            disposition = replay_live_limit_lot(lot,delta,quote,request['leverage'])
+            disposition = replay_live_limit_lot(lot,delta,quote,request['leverage'],
+                                               initial_minimum=request.get('initial_minimum') is True)
         except (KeyError, ValueError, TypeError, ArithmeticError) as error:
             raise ContractError('live_net_pricing_quantity_changed') from error
         if (proof != dict(scope, quantity=lot, quantity_sha256=pin) or raw != encoded(proof).encode()
@@ -1273,6 +1279,7 @@ class LiveAccountRoot(NativeAccountRoot):
         expected_side = 'buy' if number(delta['residual_quantity']) > 0 else 'sell'
         originals = ()
         initial = None
+        initial_stop = None
         if delta['state'] == 'OPEN':
             initial = plan.get('initial_order_quotes', {}).get(symbol)
             if initial is not None:
@@ -1288,11 +1295,14 @@ class LiveAccountRoot(NativeAccountRoot):
             raise ContractError('live_net_offer_market_source')
         if priced is None:
             lot = live_net_order_quantity(exchange, symbol, delta, ordertype=quote['order_type'], rate=quote['rate'],
-                                          leverage=leverage, stoploss=stoploss, market_mark=quote.get('market_mark'))
+                                          leverage=leverage, stoploss=stoploss, market_mark=quote.get('market_mark'),
+                                          initial_minimum='initial_order_quotes' in plan)
         else:
             request, quantity_pin = priced
             if (request['pair'] != symbol or request['delta'] != delta or request['quote'] != quote
                     or request['leverage'] != leverage
+                    or (request.get('initial_minimum') is True) != (
+                        delta['state'] == 'OPEN' and 'initial_order_quotes' in plan)
                     or any(request[k] != plan[k] for k in ('run_id','revision_sha256','decision_sha256',
                                                             'targets_sha256','validation_basis_sha256'))):
                 raise ContractError('live_net_offer_pricing_changed')
@@ -1307,12 +1317,14 @@ class LiveAccountRoot(NativeAccountRoot):
             pin = proof.pop('quantity_sha256')
             if pin != quantity_pin or pin != digest(proof) or proof['pricing_sha256'] != request['pricing_sha256']:
                 raise ContractError('live_net_offer_pricing_changed')
+            initial_stop = proof.get('initial_stoploss')
             lot = proof['quantity']
             from executor.position_policy import replay_live_limit_lot
-            replay_live_limit_lot(lot,delta,quote,leverage)
+            replay_live_limit_lot(lot,delta,quote,leverage,initial_minimum=request.get('initial_minimum') is True)
         if lot['state'] != 'READY':
             return {'state': lot['state'], 'decision_sha256': plan['decision_sha256'], 'lot': lot}
-        if initial is not None and number(lot['amount']) != number(lot['minimum_amount']):
+        if (delta['state'] == 'OPEN' and 'initial_order_quotes' in plan
+                and number(lot['amount']) != number(lot['minimum_amount'])):
             raise ContractError('live_net_pricing_initial_minimum_changed')
         deadline = min(utc(quote['valid_until']), utc(quote['observed_at']) + timedelta(seconds=20))
         if priced is not None:
@@ -1392,7 +1404,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 if entry_sources is None:
                     raise ContractError('live_net_entry_risk_source_missing')
                 if offer['action']=='OPEN':
-                    entry = self._priced_open_entry(connection,plan,offer,quote,entry_sources,now)
+                    entry = self._priced_open_entry(connection,plan,offer,quote,entry_sources,now,initial_stop)
                 else:
                     fee = self._check_target_account_fee(offer,entry_sources['commission'],now=now)['fee_rate']
                     risk,_,_ = self._signed_add_risk(offer,trade,entry_sources['bracket'],fee,now)
@@ -1402,6 +1414,8 @@ class LiveAccountRoot(NativeAccountRoot):
             # worker-supplied pre-existing nested order.
             if entry is not None:
                 entry = dict(entry, position_plan=dict(entry['position_plan'], live_target_order=offer))
+                if offer['action'] == 'OPEN' and 'initial_order_quotes' in plan:
+                    entry['position_plan']['live_initial_minimum'] = True
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
             if priced is not None:
                 source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin)
@@ -1439,7 +1453,7 @@ class LiveAccountRoot(NativeAccountRoot):
             value, = value
         return value
 
-    def _priced_open_entry(self, connection, plan, offer, quote, sources, now):
+    def _priced_open_entry(self, connection, plan, offer, quote, sources, now, initial_stop=None):
         from executor.position_policy import MINIMUM_ENTRY_SIZING, live_target_open_risk
 
         if (self.cfg.get('entry_sizing') != MINIMUM_ENTRY_SIZING
@@ -1452,9 +1466,16 @@ class LiveAccountRoot(NativeAccountRoot):
         proof = json.loads(original)
         if proof.pop('validation_sha256') != validation_pin or digest(proof) != validation_pin:
             raise ContractError('live_net_worker_validation_original_changed')
+        stop = proof['pairs'].get(offer['pair'], {}).get('stoploss')
+        if initial_stop is not None:
+            if not -1 < number(initial_stop) < 0 or (stop is not None and number(stop) != number(initial_stop)):
+                raise ContractError('live_net_pricing_initial_stoploss_changed')
+            stop = initial_stop
+        if stop is None:
+            raise ContractError('live_net_open_risk_scope')
         fee = self._check_target_account_fee(offer,sources['commission'],now=now)['fee_rate']
         risk = live_target_open_risk(offer,bracket=self._signed_entry_bracket(sources['bracket'],now),
-                                    stoploss=proof['pairs'][offer['pair']]['stoploss'],
+                                    stoploss=stop,
                                     price_tick=quote['market']['price_tick'],fee_rate=fee)
         return self._priced_entry_plan(plan,offer,fee,risk)
 

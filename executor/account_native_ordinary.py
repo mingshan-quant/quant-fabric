@@ -576,11 +576,14 @@ class LiveRuleEvaluator:
                  and (delta['state'] in ('REDUCE','CLOSE') or control['new_entries_allowed'] is True),
                  'live_rule_pricing_original_changed')
             lot = live_net_order_quantity(bot.exchange, pair, delta, ordertype='limit', rate=quote['rate'],
-                                           leverage=request['leverage'], stoploss=bot.strategy.stoploss)
+                                           leverage=request['leverage'], stoploss=bot.strategy.stoploss,
+                                           initial_minimum=request.get('initial_minimum') is True)
             need(lot['side'] == quote['side'], 'live_rule_pricing_original_changed')
             body = {'run_id': decision['run_id'], 'revision_sha256': decision['revision_sha256'],
                     'decision_sha256': decision['decision_sha256'], 'pricing_sha256': pricing_hash,
                     'process_start_ticks': self.process_ticks(), 'quantity': lot}
+            if request.get('initial_minimum') is True:
+                body['initial_stoploss'] = str(bot.strategy.stoploss)
             latest = read_fixed(control_path, account.owner, 50_000)
             now = utc(account.clock())
             check_entry_control(account.binding, latest, now=now)
@@ -807,11 +810,16 @@ def verify_target_limit(bot, plan, position_plan=None):
 
     position = Decimal(plan['position_quantity'])
     target = Decimal(plan['target_quantity'])
-    lot = live_net_order_quantity(bot.exchange, plan['pair'], {
+    delta = {
         'state': plan['action'], 'order_ids': [], 'position_quantity': plan['position_quantity'],
         'effective_target_quantity': plan['target_quantity'], 'residual_quantity': str(target-position),
         'in_flight_quantity': plan['in_flight_quantity'],
-    }, ordertype='limit', rate=plan['rate'], leverage=plan['leverage'], stoploss=bot.strategy.stoploss)
+    }
+    lot = live_net_order_quantity(
+        bot.exchange, plan['pair'], delta, ordertype='limit', rate=plan['rate'],
+        leverage=plan['leverage'], stoploss=bot.strategy.stoploss,
+        initial_minimum=(position_plan or {}).get('live_initial_minimum') is True,
+    )
     if lot['state'] != 'READY' or Decimal(lot['amount']) != Decimal(plan['amount']):
         raise ValueError('live_target_limit_native_lot_changed')
     if plan['action'] == 'OPEN' and position_plan and 'maintenance_upper' in position_plan:

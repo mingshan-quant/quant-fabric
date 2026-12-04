@@ -396,7 +396,7 @@ def _live_net_executable_quantity(action, held, amount, minimum, maximum, ceilin
     return (upper * step, 'READY') if upper >= first else (amount, status)
 
 
-def replay_live_limit_lot(lot, delta, quote, leverage):
+def replay_live_limit_lot(lot, delta, quote, leverage, *, initial_minimum=False):
     """Recompute the Worker quantity and disposition against the original LIMIT grid."""
     action = delta['state']
     leverage, rate = decimal(leverage), decimal(quote['rate'])
@@ -422,6 +422,8 @@ def replay_live_limit_lot(lot, delta, quote, leverage):
     minimum = max(step, (minimum_qty/step).to_integral_value(rounding=ROUND_CEILING)*step)
     if not reducing:
         minimum = _live_net_minimum(step, minimum_qty, minimum_notional, rate, rate, leverage, stake)
+    if action == 'OPEN' and initial_minimum:
+        rounded = min(rounded, minimum)
     rounded, state = _live_net_executable_quantity(action, abs(held), rounded, minimum, maximum, ceiling,
                                                   rate, leverage, rate, stake, step)
     if (decimal(lot['requested_amount']) != requested or decimal(lot['rounded_amount']) != rounded
@@ -433,7 +435,8 @@ def replay_live_limit_lot(lot, delta, quote, leverage):
     return state
 
 
-def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None):
+def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage, stoploss, market_mark=None,
+                            initial_minimum=False):
     """Size one reconciled net delta using cached Binance books and native precision.
 
     The caller supplies the current executable rate and freshly witnessed market
@@ -478,6 +481,8 @@ def live_net_order_quantity(exchange, pair, delta, *, ordertype, rate, leverage,
         if increasing:
             minimum_amount = _live_net_minimum(step, limits.minimum_quantity, limits.minimum_notional,
                                                reference, rate, leverage, minimum_stake)
+    if state == 'OPEN' and initial_minimum:
+        candidate = min(candidate, minimum_amount)
 
     candidate, disposition = _live_net_executable_quantity(state, held, candidate, minimum_amount,
                                                           limits.maximum_quantity, limits.maximum_notional,

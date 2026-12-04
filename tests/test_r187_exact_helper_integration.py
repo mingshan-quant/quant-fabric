@@ -584,6 +584,8 @@ class ExactHelperIntegration(unittest.TestCase):
                     price.assert_called_once_with(other, metadata, clock=root.clock, batch_book=book)
             priced = {key:challenge[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
             priced.update(process_start_ticks=loaded['process_start_ticks'],quantity=lot)
+            if validation_method:
+                priced['initial_stoploss'] = '-.2'
             priced['quantity_sha256'] = digest(priced)
             price_path = state/'live_rule_priced_target.json'
             price_path.write_bytes(canonical(priced))

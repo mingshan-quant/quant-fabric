@@ -112,6 +112,9 @@ class LiveNetQuantity(unittest.TestCase):
         verify_target_limit(owner, plan)
         with self.assertRaisesRegex(ValueError, 'limit_native_lot_changed'):
             verify_target_limit(owner, dict(plan, amount='0.006'))
+        verify_target_limit(owner, dict(plan, amount='0.006'), {'live_initial_minimum': True})
+        with self.assertRaisesRegex(ValueError, 'limit_native_lot_changed'):
+            verify_target_limit(owner, plan, {'live_initial_minimum': True})
 
     def test_worker_validation_basis_comes_from_the_loaded_official_grid(self):
         exchange = self.CachedExchange(.002, '.003', '.005', None)
@@ -132,6 +135,13 @@ class LiveNetQuantity(unittest.TestCase):
                      maximum_quantity='99',maximum_notional=None)
         quote = dict(pair=PAIR,rate='1000',side='buy',market=venue)
         self.assertEqual(replay_live_limit_lot(native,delta,quote,'1'),'READY')
+        minimum = live_net_order_quantity(self.CachedExchange(.001, '.001', '.001', None), PAIR, delta,
+                                          ordertype='limit', rate='1000', leverage='1', stoploss='-.1',
+                                          initial_minimum=True)
+        self.assertEqual((minimum['requested_amount'],minimum['amount']), ('0.008','0.006'))
+        self.assertEqual(replay_live_limit_lot(minimum,delta,quote,'1',initial_minimum=True),'READY')
+        with self.assertRaisesRegex(ValueError,'pricing_quantity_changed'):
+            replay_live_limit_lot(native,delta,quote,'1',initial_minimum=True)
         with self.assertRaisesRegex(ValueError,'pricing_quantity_changed'):
             replay_live_limit_lot(dict(native,amount='0.006',notional='6'),delta,quote,'1')
         small = change('OPEN','0','0.004')
