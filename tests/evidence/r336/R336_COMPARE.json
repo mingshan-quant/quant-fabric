@@ -1,0 +1,253 @@
+{
+  "acceptance": "PASS",
+  "boundary": 1796414400000,
+  "cpu": 0.023959,
+  "eth_original": {
+    "closed_overlap_identical": true,
+    "grid_valid": true,
+    "long_closed": 675,
+    "long_rows": 676,
+    "long_tail_open": 1796414400000,
+    "overlap": 498,
+    "same_boundary": true,
+    "short_closed": 498,
+    "short_rows": 499,
+    "short_tail_open": 1796414400000
+  },
+  "pairs": {
+    "1000PEPEUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "AAVEUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "ADAUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "ALGOUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "APTUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "ARBUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "ATOMUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "AVAXUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "BCHUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "BNBUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "BTCUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "DOGEUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "DOTUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "ETCUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "FILUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "INJUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "JUPUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "LINKUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "LTCUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "NEARUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "OPUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "SANDUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "SOLUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "SUIUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "TRXUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "UNIUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "WIFUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "XLMUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    },
+    "XRPUSDT": {
+      "closed": 498,
+      "grid": true,
+      "last": 1796410800000,
+      "same": true,
+      "short_rows": 499,
+      "suffix": true
+    }
+  },
+  "rss_raw_macos_bytes": 14860288,
+  "wall": 0.023967500000000003
+}
