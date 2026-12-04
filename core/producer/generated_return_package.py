@@ -459,6 +459,59 @@ def _unsigned_expiry_reason(not_after, last, at):
     return None
 
 
+def _unsigned_replacement(root, directory, checkpoint, version, producer, inputs, original, *, allow_replacement):
+    """Resolve the next identity only after the original never reached its signing request."""
+    marker = directory/'PREPARED.json'
+    if not marker.is_file():
+        return None, False
+    record = S.load(marker)
+    kw = record['publish_kwargs']
+    meta = kw['outbox_metadata']
+    deployment = json.loads(original(meta['deployment_ref']))
+    deadline = deployment.get('signing_fee_valid_until')
+    now = R._utc(S.now())
+    receipt = directory/'UNSIGNED_REPLACEMENT.json'
+    recorded = os.path.lexists(receipt)
+    eligible = (deadline is not None and deployment['freqtrade_version'] == '2026.11'
+                and deployment['execution_commission_read']['mode'] == 'ROOT_REGISTERED_PROBE_V1')
+    E._need(eligible or not recorded, 'return_prepare_checkpoint_conflict')
+    if not eligible or not recorded and not R._utc(deadline) <= now < R._utc(deployment['not_after']):
+        return None, False
+    package = producer+'-forward-'+checkpoint[:32]
+    E._need(record['body_sha256'] == S.digest({k:v for k,v in record.items() if k != 'body_sha256'})
+            and kw['package_id'] == package and kw['producer_id'] == producer
+            and kw['package_version'] == version and deployment['checkpoint_id'] == meta['checkpoint_id'] == checkpoint
+            and deployment['prereg_ref'] == meta['prereg_ref']
+            and meta['prereg_ref']['sha256'] == inputs['prereg_sha256'], 'return_prepare_checkpoint_conflict')
+    base = dict(package_id=package, checkpoint_id=checkpoint, prepared_sha256=S.file_hash(marker), original_version=version,
+                failed_signing_deadline=deadline, reason='return_prepare_checkpoint_expired')
+    try:
+        _require_absent_delivery(root, package)
+    except E.MissingOriginal:
+        E._need(not recorded, 'return_prepare_original_delivery_inspect')
+        return None, False
+    # The manifest intake identity is capped at 96 ASCII characters.
+    next_version = 'retry-'+S.digest(base)
+    decision = dict(base, next_version=next_version)
+    if recorded:
+        E._need(S.load(receipt) == decision, 'return_prepare_checkpoint_conflict')
+        S.sync_file(receipt, S.canonical(decision))
+        return decision, False
+    if not allow_replacement:
+        return None, False
+    fee = inputs.get('execution_fee_quote')
+    if fee is None:
+        return None, True
+    if R._utc(fee['valid_until']) <= now or R._utc(fee['valid_until']) <= R._utc(deadline):
+        return None, False
+    validation = json.loads(original(meta['validation_ref']))
+    verify_financial_evidence(root, deployment, validation, original, at=R._utc(deployment['prepared_at']))
+    status_original(root, inputs['policy_status_ref'],
+        original(dict(path=fee['source_ref'], sha256=fee['sha256'])), producer)
+    S.exclusive(receipt, S.canonical(decision), single_link=True)
+    return decision, False
+
+
 def _later_flat_observation(frozen, originals, inputs, original, when):
     """Establish current coverage for this exact empty-book checkpoint and its original paper."""
     deployment, validation = frozen
@@ -503,7 +556,7 @@ def _save_signing_observation(directory, prepared_sha, status_ref, observed, evi
 
 
 def prepare_package(root, registration, originals, inputs, probe, commission_scope, version, risk_settings,
-                    *, recover_only=False):
+                    *, recover_only=False, allow_replacement=False):
     E._need(type(version)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',version),'return_prepare_version')
     producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
     E._need(type(producer)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',producer),'return_prepare_producer')
@@ -517,11 +570,6 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                 'return_prepare_original_probe_plan_ref')
         key_scope = dict(commission_scope,plan_sha256=plan_ref['sha256'])
     predecessor = inputs.get('registered_predecessor')
-    checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'],key_scope,pin,predecessor)
-    package=producer+'-forward-'+checkpoint[:32]
-    relative='freeze/forward/return-'+checkpoint+'/'
-    directory=C._safe(root,relative)
-    marker=directory/'PREPARED.json'
     independent_paper = risk_settings.get('paper_log_source') == 'ROOT_ORIGINAL_CONTAINER_V1'
     def original(ref):
         path=C._safe(root,ref['path'])
@@ -530,6 +578,24 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         E._need(S.digest(raw)==ref['sha256'] and len(raw)==ref.get('bytes',len(raw)),'return_prepare_source_changed')
         return raw
     with S.lock(root/'state/.core-pack.lock',wait=False):
+        replacements = []
+        while True:
+            checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'],key_scope,pin,predecessor)
+            package=producer+'-forward-'+checkpoint[:32]
+            relative='freeze/forward/return-'+checkpoint+'/'
+            directory=C._safe(root,relative)
+            marker=directory/'PREPARED.json'
+            if not independent_paper:
+                break
+            replacement, needs_quote = _unsigned_replacement(root, directory, checkpoint, version,
+                                                              producer, inputs, original,
+                                                              allow_replacement=allow_replacement)
+            if needs_quote and recover_only:
+                return None
+            if replacement is None:
+                break
+            replacements.append(replacement)
+            version = replacement['next_version']
         native_manifest=root/'packages'/package/'manifest.json'
         if recover_only and not native_manifest.is_file():
             pending_checkpoint = marker if G.registered_probe_engine(json.loads(registration)['result']) == '2026.11' else None
@@ -738,4 +804,4 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         return dict(before_arm=before_arm if independent_paper and not signed else None,
                     before_sign=None if signed else check_unsigned, state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
                     publish_kwargs=dict(kwargs,files=files),rule_inputs=dict(inputs,execution_fee_quote=deployment['execution_fee_quote']),
-                    reused=signed)
+                    unsigned_replacements=replacements, reused=signed)
