@@ -107,6 +107,45 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_shared_panel_rejects_wrong_matching_parse_independently(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        f = Fixture(); f.clock = BOUNDARY + 10_000
+        async def twice(pair, timeframe, kind, since):
+            first = f.api.parse_ohlcvs(f.raw[pair], f.api.markets[pair], timeframe, since, 100)
+            second = [list(row) for row in f.raw[pair]]
+            for row in second: row[7] = '999'
+            f.api.parse_ohlcvs(second, f.api.markets[pair], timeframe, since, 100)
+            return pair, timeframe, kind, first, True
+        f.exchange._async_get_candle_history = twice
+        modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            _, _, panel, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock, capture_candles=True)
+            for pair in PAIRS: await f.fetch(pair, '1h', FUTURES)
+            self.assertIsNone(panel(BOUNDARY))
+
+    async def test_missing_parse_quarantines_previous_witness(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        f = Fixture(); f.clock = BOUNDARY + 10_000
+        async def maybe_parse(pair, timeframe, kind, since):
+            if missing[0] and pair == PAIRS[0]:
+                ticks = Fixture.parse(f.raw[pair], f.api.markets[pair], timeframe, since, 100, False)
+            else:
+                ticks = f.api.parse_ohlcvs(f.raw[pair], f.api.markets[pair], timeframe, since, 100)
+            return pair, timeframe, kind, ticks, True
+        missing = [False]; f.exchange._async_get_candle_history = maybe_parse
+        modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            flow, candle, panel, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock, capture_candles=True)
+            for pair in PAIRS: await f.fetch(pair, '1h', FUTURES)
+            self.assertIsNotNone(panel(BOUNDARY))
+            missing[0] = True
+            result = await f.fetch(PAIRS[0], '1h', FUTURES)
+            self.assertEqual(result[3][-2][4], 2.0)
+            self.assertIsNone(flow(BOUNDARY)); self.assertIsNone(candle(BOUNDARY)); self.assertIsNone(panel(BOUNDARY))
+            missing[0] = False
+            await f.fetch(PAIRS[0], '1h', FUTURES)
+            self.assertIsNone(panel(BOUNDARY))
+
     async def test_shared_identity_quarantines_prior_and_accepts_last_parse(self):
         from executor.account_native_ordinary import _observe_closed_flow
         modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}

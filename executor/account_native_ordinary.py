@@ -1107,12 +1107,11 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             request.reset(token)
 
         raw = pending.get("raw")
-        if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
+        if (native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
-            if pending.get("parsed") is not native[3]:
-                # A later matching parse may belong to another response. Quarantine
-                # this pair for the hour, including any earlier witness, while
-                # returning Freqtrade's response unchanged.
+            if not isinstance(raw, list) or pending.get("parsed") is not native[3]:
+                # A missing or later matching parse cannot prove this response.
+                # Quarantine earlier witnesses while returning the SDK data unchanged.
                 views.pop(pair, None); conflicts.add(pair)
                 candles.pop(pair, None); candle_conflicts.add(pair)
                 extended.pop(pair, None); extended_conflicts.add(pair)
