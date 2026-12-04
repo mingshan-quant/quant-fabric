@@ -1164,6 +1164,11 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             panel.capture(pair, hour, witnessed[1], ticks)
             if legacy_panel is not None:
                 try:
+                    actual_limit = exchange.ohlcv_candle_limit(timeframe, c_type)
+                    if (type(actual_limit) is not int or actual_limit < legacy_limit
+                            or len(ticks) < legacy_limit or len(ticks) > actual_limit
+                            or len(witnessed[1]) != len(ticks)):
+                        raise ValueError('legacy_window_unprovable')
                     # The last closed candle needs its own finality check even
                     # when the response also contains a currently forming bar.
                     if exchange._candle_is_final(hour-3_600_000, timeframe, hour, fetch_start_ms):
@@ -1221,6 +1226,7 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
         if (legacy_panel is None or boundary != active_hour
                 or not boundary <= clock_ms() < boundary + ttl_seconds * 1000
                 or type(requested_pairs) not in (list, tuple) or not requested_pairs
+                or any(type(pair) is not str for pair in requested_pairs)
                 or len(set(requested_pairs)) != len(requested_pairs)
                 or not set(requested_pairs) <= markets.keys() or legacy_panel.hour != boundary):
             return None
@@ -1231,6 +1237,8 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
         panels = {pair:legacy_panel.rows[pair] for pair in requested_pairs}
         if any([row[0] for row in prices[pair]] != [row[0] for row in panels[pair]]
                for pair in requested_pairs):
+            return None
+        if boundary != active_hour or not boundary <= clock_ms() < boundary + ttl_seconds * 1000:
             return None
         return MappingProxyType({'prices':MappingProxyType(prices), 'panels':MappingProxyType(panels)})
 

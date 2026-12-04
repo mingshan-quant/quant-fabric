@@ -109,6 +109,7 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
     async def test_legacy_witness_requires_sdk_finality_and_keeps_longest_per_pair(self):
         from executor.account_native_ordinary import _observe_closed_flow
         f = Fixture()
+        f.exchange.ohlcv_candle_limit = lambda *args:100
         modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
         with patch.dict(sys.modules, modules):
             _, candle, _, _ = _observe_closed_flow(f.exchange,PAIRS,60,lambda:f.clock,
@@ -124,15 +125,14 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             one = candle.legacy(BOUNDARY,[PAIRS[0]])
             self.assertEqual(len(one['prices'][PAIRS[0]]),60)
             self.assertEqual(len(one['panels'][PAIRS[0]]),60)
-            both = candle.legacy(BOUNDARY,list(PAIRS))
-            self.assertEqual(len(both['prices'][PAIRS[1]]),39)
+            self.assertIsNone(candle.legacy(BOUNDARY,list(PAIRS)))
             f.raw[PAIRS[0]] = original[PAIRS[0]]  # Later 59 closed cannot shorten prior 60.
             await f.fetch(PAIRS[0],'1h',FUTURES)
             self.assertEqual(len(candle.legacy(BOUNDARY,[PAIRS[0]])['prices'][PAIRS[0]]),60)
             f.raw[PAIRS[0]][-2][4] = '4'
             await f.fetch(PAIRS[0],'1h',FUTURES)
             self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
-            self.assertIsNotNone(candle.legacy(BOUNDARY,[PAIRS[1]]))
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[1]]))
             self.assertIsNone(candle.legacy(BOUNDARY+HOUR,[PAIRS[1]]))
             f.clock = BOUNDARY+60_000
             self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[1]]))
@@ -140,6 +140,7 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
     async def test_legacy_finality_error_does_not_break_native_witness(self):
         from executor.account_native_ordinary import _observe_closed_flow
         f = Fixture();f.clock=BOUNDARY+10_000
+        f.exchange.ohlcv_candle_limit = lambda *args:100
         def fail(*args):raise OSError('proof unavailable')
         f.exchange._candle_is_final=fail
         modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
@@ -150,6 +151,32 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             await f.fetch(PAIRS[1],'1h',FUTURES)
             self.assertIsNotNone(candle(BOUNDARY))
             self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
+
+    async def test_legacy_rejects_mismatched_limit_invalid_scope_and_deadline_race(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        modules = {'freqtrade.enums':SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            f = Fixture();f.clock=BOUNDARY+10_000;f.exchange.ohlcv_candle_limit=lambda *args:59
+            _,candle,_,_=_observe_closed_flow(f.exchange,PAIRS,60,lambda:f.clock,capture_candles=True,legacy_limit=60)
+            await f.fetch(PAIRS[0],'1h',FUTURES);await f.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(candle(BOUNDARY))
+            self.assertIsNone(candle.legacy(BOUNDARY,[PAIRS[0]]))
+            g = Fixture();g.clock=BOUNDARY+10_000;g.exchange.ohlcv_candle_limit=lambda *args:100
+            times=[g.clock]
+            def clock():return times.pop(0) if len(times)>1 else times[0]
+            _,proof,_,_=_observe_closed_flow(g.exchange,PAIRS,60,clock,capture_candles=True,legacy_limit=60)
+            await g.fetch(PAIRS[0],'1h',FUTURES);await g.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNone(proof.legacy(BOUNDARY,[['unhashable']]))
+            self.assertIsNone(proof.legacy(BOUNDARY,['UNKNOWN']))
+            times[:]=[BOUNDARY+10_000,BOUNDARY+60_000]
+            self.assertIsNone(proof.legacy(BOUNDARY,[PAIRS[0]]))
+            q = Fixture();q.clock=BOUNDARY+10_000;q.exchange.ohlcv_candle_limit=lambda *args:100
+            base_parse=q.api.parse_ohlcvs
+            q.api.parse_ohlcvs=lambda raw,*args,**kwargs:base_parse(raw,*args,**kwargs)[:-1]
+            _,mismatch,_,_=_observe_closed_flow(q.exchange,PAIRS,60,lambda:q.clock,capture_candles=True,legacy_limit=60)
+            await q.fetch(PAIRS[0],'1h',FUTURES);await q.fetch(PAIRS[1],'1h',FUTURES)
+            self.assertIsNotNone(mismatch(BOUNDARY))
+            self.assertIsNone(mismatch.legacy(BOUNDARY,[PAIRS[0]]))
 
     async def test_prefetch_status_failure_does_not_escape_into_native_loop(self):
         self.assertIsNone(history_prefetch_status(SimpleNamespace()))
