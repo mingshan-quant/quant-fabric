@@ -757,7 +757,7 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 def fetch(symbol,*args):
                     calls.append(symbol)
                     if symbol == 'BTCUSDT':
-                        raise HTTPError('https://example.invalid',status,'completed',{},io.BytesIO(b'{}'))
+                        raise HTTPError('https://example.invalid',status,'completed',{'Content-Length':'2'},io.BytesIO(b'{}'))
                     return raw_bars(2,30,7)[:60]
                 kwargs = dict(markets=pairs,candle_limit=60,clock_ms=lambda:BOUNDARY-2000,
                     plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
@@ -767,12 +767,31 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                 ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
                 self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
 
+    async def test_declared_length_short_response_keeps_uncertainty(self):
+        import io
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            calls = []
+            pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+            def fetch(symbol,*args):
+                calls.append(symbol)
+                raise HTTPError('https://example.invalid',500,'short',
+                                {'Content-Length':'10'},io.BytesIO(b'{}'))
+            bank = ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+                lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
+            bank.collect(BOUNDARY)
+            self.assertEqual(calls,['BTCUSDT'])
+            self.assertTrue((root/'closed_history_uncertain.json').exists())
+
     async def test_timeout_or_retry_after_error_keeps_global_uncertainty(self):
         import io
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from urllib.error import HTTPError
-        for failure in ('timeout','503_retry','503_lower_retry','truncated_body','missing_body'):
+        for failure in ('timeout','503_retry','503_lower_retry','truncated_body','missing_body','no_length','invalid_length'):
             with self.subTest(failure=failure), TemporaryDirectory() as directory:
                 root = Path(directory).resolve()
                 calls = []
@@ -784,6 +803,9 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
                         raise HTTPError('https://example.invalid',503,'busy',{'Retry-After':'60'},io.BytesIO(b'{}'))
                     if failure == '503_lower_retry':
                         raise HTTPError('https://example.invalid',503,'busy',{'retry-after':'60'},io.BytesIO(b'{}'))
+                    if failure in ('no_length','invalid_length'):
+                        headers = {} if failure == 'no_length' else {'Content-Length':'invalid'}
+                        raise HTTPError('https://example.invalid',500,'broken',headers,io.BytesIO(b'{}'))
                     if failure == 'missing_body':
                         error = HTTPError('https://example.invalid',500,'missing',{},io.BytesIO(b''))
                         error.fp = None
@@ -811,7 +833,7 @@ pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
 def fetch(symbol,*args):
     with open(os.path.join(root,'wire'),'a') as f:
         f.write(symbol+'\\n');f.flush();os.fsync(f.fileno())
-    if symbol=='BTCUSDT':raise HTTPError('https://example.invalid',status,'completed',{},io.BytesIO(b'{}'))
+    if symbol=='BTCUSDT':raise HTTPError('https://example.invalid',status,'completed',{'Content-Length':'2'},io.BytesIO(b'{}'))
     os._exit(17)
 ClosedHistoryPrefetch(pairs,60,lambda:boundary-2000,
     lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=root,fetch=fetch).collect(boundary)

@@ -652,8 +652,16 @@ class ClosedHistoryPrefetch:
                                                for name in exc.headers.keys()) if exc.headers else False)
                         if retry_requested or exc.fp is None:
                             break
+                        lengths = [str(value).strip() for name, value in exc.headers.items()
+                                   if str(name).lower() == 'content-length'] if exc.headers else []
+                        if (len(lengths) != 1 or not lengths[0].isascii()
+                                or not lengths[0].isdecimal() or len(lengths[0]) > 5):
+                            break
+                        expected = int(lengths[0])
+                        if expected > 65_536:
+                            break
                         body = exc.read(65_537)
-                        if type(body) is not bytes or len(body) > 65_536:
+                        if type(body) is not bytes or len(body) != expected:
                             break
                     except Exception:
                         break
