@@ -1,0 +1,94 @@
+# R300 独立对抗审查（仅依据所贴材料，未读仓、未运行）
+
+## 结论
+
+**不可装机，也不足以宣称已解决“确认未发送后无法重试”。** 在已跑的 7×4 场景中没有出现“已发后重领”。`sent` 场景下服务端确实收到了 `/drop`，B、C、D 重启后均未再取，`tries==1`，marker 保留。但存在以下问题：
+
+- 对照组身份错误；
+- 阶段证明与 fetch 同属一个信任域，无法防住“连证明一起伪造”的谎报；
+- 恢复路径疑似不在 lease 内，存在会覆盖在途 claim 的竞态；
+- 并发、SIGKILL、418/429/503、stage 损坏或不一致等场景全部未测。
+
+## 阻断项（按严重度）
+
+**1. 恢复路径的竞态可能清掉在途请求的 claim，属于“已发后重领”的 FAIL 类，待核。**
+
+`_recover_not_sent_proof()` 被插在 `collect` 开头，位于 `_recover_uncertain_guard()` 之前。从片段看不出它持有 `_request_lease`。可能的交错如下：
+
+1. P1 与 P2 都读到 proof X、`claim==expected`、`current==X`。
+2. P1 先完成：恢复 prior，清 marker，unlink proof。随后进入下一轮 collect，新建 claim 和 marker Y，并真实发送 Y。
+3. P2 继续执行 `atomic_bytes(claim_path, prior)`，把 Y 的 claim 覆盖回旧 prior。之后 P2 才因 proof 已被删而 `return False`，但覆盖已经发生。
+4. 第三次 collect 可以重新领取该 boundary，而 Y 可能已经发出。
+
+修复：读 proof、改 claim、清 marker、unlink 的全过程必须在原 lease 内完成。每一次写入前都要在锁内复核 claim 和 marker，用 compare-and-swap 语义。
+
+**2. “写未发送证明后真实重启才可恢复原 claim”未被遵守。**
+
+DefinitelyNotSent 分支在进程内直接执行 `_write_not_sent_proof(intent) and self._recover_not_sent_proof()`，然后 `_attempted.pop(key)`。输出也印证了这一点：`dns`、`refused`、`tls` 三个场景在首次 collect 后 status 已经是 `CLEAR`。也就是说，claim 和 marker 在重启前就已经恢复，与冻结条款相反。重试虽然发生在 restart 那一轮，但恢复本身没有等待重启。
+
+**3. B 不是 R297。**
+
+脚本是 `from executor import r295_candidate as previous`，而 R297_BUILD 产出的是 `r297_candidate.py`。所以“B = R297 信任异常”的对照不成立。
+
+另外 B 与 C 在全部场景中结果完全相同。D（谎报）只跑在 C 上，没有跑 “B + 谎报”。因此本轮没有任何证据表明阶段证明比 R297 多拦住了什么。
+
+**4. 阶段证明不具备独立性，可被绕过。**
+
+PRE_SEND、MAY_SEND、NOT_SENT_COMPLETE 全部由测试夹具里的 `fetch` 和 `gate` 写入，bank 只负责读取。也就是说，阶段证明的写者就是“可能谎报的那一方”。
+
+D 之所以被拦，只是因为夹具自己守规矩，`attempt[0]` 为真时不写 NOT_SENT_COMPLETE。一个谎报者只要再写一份 NOT_SENT_COMPLETE 就能通过检查，而 D 没有测这种情形。
+
+生产环境中由谁写 stage、gate 是否必然在 `sendall` 之前落盘，候选代码本身都不保证。这部分契约只存在于测试夹具里。
+
+**5. stage 的绑定过弱，存在重放风险。**
+
+- stage 内容只有 `{request_id, phase}`，没有绑定 `intent_sha256`、pair、boundary、claim、lease 或启动标识。
+- stage 文件从不删除。
+- 只要 request_id 被复用（生成方式未见；`changed` 用例里就出现了固定的 `'b'*32`），旧的 NOT_SENT_COMPLETE 就能为另一个 intent 背书。
+
+至少应绑定 `intent_sha256` 和 lease 标识，并在恢复完成后删除或封存 stage 文件。
+
+## 用例有效性问题（测了但没测到声称的路径）
+
+| 用例 | 实际情况 |
+|---|---|
+| `clearfail` | 首次 fetch 就 COMPLETE，没走未发送路径；restart 用的是真实 `_finish_uncertain`；而且**未计入 checks**。“清 marker 失败”未被检验。 |
+| `pagefail` | 注入点是 `pass`，只改了 `_persist`，fetch 成功，没走 proof 路径。 |
+| `changed` | 返回 INTENT_MISMATCH 后，夹具抛出 RuntimeError 而非 DefinitelyNotSent，proof 路径未被触发。stage、claim、marker 三者身份不一致的情形完全没测。 |
+| 503 / 非 2xx | transport 对 403/418/429 以外的任何状态都返回 `COMPLETE`，夹具不检查 status 就 `json.loads(body)`。如果 5xx 或 404 恰好返回合法 JSON 列表，会被当成页面入库。 |
+| A 组 | 使用 urllib 路径，与 B、C、D 的 transport 不同，不是同场景对照。A 的 dns、refused、tls 失败是预期内的“原问题”，可以作为基线。 |
+
+## 失败恢复（逐 SIGKILL 点推演，未实测）
+
+**基本可恢复：**
+- 写 proof 之后、恢复之前被杀，重启时 recover 可走通；
+- 恢复 prior 之后、finish 之前被杀，可走通；
+- finish 之后、unlink proof 之前被杀，可走通。
+
+前提是 stage 文件完好。
+
+**永久卡死（fail-closed，但等于没解决问题）：**
+- 写 stage NOT_SENT_COMPLETE 之后、写 proof 之前被杀：`_claim_priors` 只在内存中，随进程丢失，重启后没有任何路径能基于 stage 恢复，状态停在 `UNKNOWN_PENDING`。
+- proof 已存在但 stage 丢失或损坏：每次 `collect` 都直接 return，状态长期为 `STATUS_UNAVAILABLE`，需要人工处理。
+
+## 证据缺口（UNKNOWN）
+
+- 并发两进程、多个 SIGKILL 点、stage 损坏或不一致、gate 写失败、418/429/503 均未测。
+- 只给了 `transport_sha256`。缺少 `r300_candidate.py`、`r297_candidate.py`、`r295_candidate.py`、夹具脚本、证书和原始输出的哈希，也没有“相同隔离镜像”的证据。
+- 真实双费资金费净收益、回撤、前置时间未报告。
+- 构建脚本直接写入 `executor/` 工作树，没有证明是在隔离副本中进行。
+- 成本已报告：wall 0.42s、CPU 0.33s、RSS 97284。这只是单进程顺序跑小样本的数值，不能代表生产负载。
+
+## 对上的部分
+
+- events 共 22 条，与各组 results 逐一对得上。`tls` 失败时服务端没有收到路径，`sent` 场景确实收到了 `/drop`。
+- 675 根合并在 B、C、D 的 dns、refused、tls 场景中均为 `joined_675: true`。
+- 在已测场景中，MAY_SEND 状态下不会写 proof，D 的简单谎报被拦住。
+
+**建议下一轮最小集：**
+1. 将 B 改为 `r297_candidate`，并补上 “B + 谎报”；
+2. 恢复路径改为在 lease 内用 CAS 执行，并让两个进程交错运行该路径；
+3. stage 绑定 `intent_sha256` 和 lease，并加入伪造 NOT_SENT_COMPLETE 的用例；
+4. 去掉进程内的 recover 和 `_attempted.pop`，改为重启后才恢复；
+5. 夹具加入 status 校验，补上 5xx 和 418/429 场景；
+6. 补齐全部输入和输出的哈希。
