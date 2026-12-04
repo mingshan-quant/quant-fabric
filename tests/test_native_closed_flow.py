@@ -107,6 +107,23 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_new_observer_loses_same_hour_candle_conflict(self):
+        from executor.account_native_ordinary import _observe_closed_flow
+        modules = {'freqtrade.enums': SimpleNamespace(CandleType=SimpleNamespace(FUTURES=FUTURES))}
+        with patch.dict(sys.modules, modules):
+            f = Fixture(); f.clock = BOUNDARY + 10_000
+            _, candle, _, _ = _observe_closed_flow(f.exchange, PAIRS, 60, lambda:f.clock, capture_candles=True)
+            for pair in PAIRS: await f.fetch(pair, '1h', FUTURES)
+            self.assertIsNotNone(candle(BOUNDARY))
+            f.raw[PAIRS[0]][-2][4] = '4'
+            await f.fetch(PAIRS[0], '1h', FUTURES)
+            self.assertIsNone(candle(BOUNDARY))
+            g = Fixture(); g.clock = f.clock
+            _, restarted, _, _ = _observe_closed_flow(g.exchange, PAIRS, 60, lambda:g.clock, capture_candles=True)
+            for pair in PAIRS: await g.fetch(pair, '1h', FUTURES)
+            self.assertIsNotNone(restarted(BOUNDARY))
+            self.assertIsNone(candle(BOUNDARY))
+
     async def test_shared_panel_rejects_wrong_matching_parse_independently(self):
         from executor.account_native_ordinary import _observe_closed_flow
         f = Fixture(); f.clock = BOUNDARY + 10_000
