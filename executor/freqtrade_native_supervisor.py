@@ -1864,12 +1864,12 @@ def _paper_incumbent_configuration(config):
         return None
     path=CONFIG.with_name('native_paper_incumbent_commission.json')
     try:
+        _need(path.stat().st_mode & 0o077 == 0, 'native_protected_paper_incumbent_commission_required')
         packet=json.loads(_read(path))
     except FileNotFoundError:
         return None
     _need(type(packet)is dict and set(packet)=={'package_sha256','primary_policy_sha256','descriptor'},
           'native_paper_incumbent_commission_config_fields')
-    _need(path.stat().st_mode & 0o077 == 0, 'native_protected_paper_incumbent_commission_required')
     if (packet['package_sha256']==config['selected_package_sha256']
             and packet['primary_policy_sha256']==sha256(_json(config['commission_source']))):
         return packet['descriptor']

@@ -273,12 +273,16 @@ class CurrentCommission(unittest.TestCase):
                     self.assertEqual(current_descriptor(),descriptor)
                     with patch.object(N,'_configuration',return_value=dict(live,selected_package_sha256='e'*64)):
                         self.assertIsNone(current_descriptor())
+                    def reload_paper_policy(*_):
+                        with patch.object(N,'_paper_incumbent_configuration',
+                                          side_effect=N.ContractError('SYNTHETIC_PROTECTED_FILE_REJECTED')):
+                            current_descriptor()
+                    paper.tick.side_effect=reload_paper_policy
                     return paper
 
                 supervisor.observe_once=Mock(side_effect=observed)
                 primary=Mock()
                 paper=Mock()
-                paper.tick.side_effect=ReadError('SYNTHETIC_PAPER_READ_FAILED')
                 with patch('executor.keyless_test_incident_v1.load_optional',return_value=None), \
                      patch.object(N,'_start_identity',return_value='f'*64), \
                      patch.object(N,'_configuration',return_value=configured), \
@@ -296,11 +300,42 @@ class CurrentCommission(unittest.TestCase):
                     primary.tick.assert_called_once_with(self.record,stop)
                     paper.tick.assert_called_once_with(self.record,stop)
                     logger.return_value.error.assert_called_once_with('%s_unavailable error_type=%s',
-                        'paper_incumbent_commission','ReadError')
+                        'paper_incumbent_commission','ContractError')
                 else:
                     build.assert_not_called()
                     primary.tick.assert_not_called()
                     paper.tick.assert_not_called()
+
+    def test_main_observes_existing_worker_when_paper_file_is_unprotected_or_malformed(self):
+        from tests.test_native_supervisor import limits
+
+        config=self.root/'native_live_runtime.json'
+        paper=config.with_name('native_paper_incumbent_commission.json')
+        cfg={'selected_package_sha256':self.record['package_sha256'],'limits':{},'preflight':{},
+             'commission_source':self.policy}
+        receiver=Mock()
+        receiver.prepare.return_value=self.record
+        observer=Mock()
+        observer.limits=limits()
+        for raw,mode in ((b'{}',0o644),(b'{malformed',0o600)):
+            with self.subTest(mode=mode):
+                paper.write_bytes(raw)
+                paper.chmod(mode)
+                observer.serve.reset_mock()
+                with patch.object(N,'CONFIG',config),patch.object(N,'EXECUTION_ENVIRONMENT','LIVE'), \
+                     patch.object(N,'_configuration',return_value=cfg), \
+                     patch.object(N,'_read',side_effect=lambda path:path.read_bytes()), \
+                     patch.object(N,'_configured_supervisor',return_value=observer), \
+                     patch.object(N,'NativeSupervisor'),patch.object(N.signal,'signal'), \
+                     patch.object(N,'Consumer',return_value=receiver), \
+                     patch('executor.intake_v1.Intake'),patch('executor.native_test_rotation.finish_committed_selection'), \
+                     patch.object(N.logging,'getLogger') as logger:
+                    N.main()
+                observer.serve.assert_called_once()
+                self.assertEqual(observer.serve.call_args.args[0],self.record)
+                self.assertEqual(observer.serve.call_args.kwargs['commission_source'],self.policy)
+                self.assertIsNone(observer.serve.call_args.kwargs['paper_incumbent_commission'])
+                logger.return_value.error.assert_called_once()
 
     def test_paper_configuration_keeps_committed_selection_recoverable(self):
         from executor import native_test_rotation as rotation
