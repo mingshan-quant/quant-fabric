@@ -1,0 +1,174 @@
+{
+  "prior_adapter_sha256": "d04f5b0675310bcb4a132fb969fbee79c252d23a23f1a0045a7ab84b8c923761",
+  "adapter_sha256": "67316da43d7304c86794c0627cbb2c7b13febcf8542a1a082962be5c5ff34349",
+  "ast_equal": true,
+  "ast_dump_include_attributes": false,
+  "ast_sha256": "14d68ea2516dddd7906ee1c8dd7ff98c65e6b0dd52aa42894040a5c37d98bf67",
+  "core_sha256": "ef8af5bc8dab4189ea113565319e28566d20c7e3655fbde5b98abb27ec815f83",
+  "script_sha256": "2f0b1224a238bd6ace06a9bbbdc15d3f1a84b1b2afa43bf4567cef9911f73c30",
+  "results": [
+    {
+      "pairs": 30,
+      "expression": "ret_24h",
+      "bytes": 48060,
+      "sha256": "bf6cfda3f26896a7c9c80abc5973808b9f73260fb460c79e6b61e30a7ecc430c",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 30,
+      "expression": "trade_size",
+      "bytes": 48063,
+      "sha256": "85e5df9a5b0eb1f63f2f59ea24273306af608848de4587871f790ab83375ce51",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 30,
+      "expression": "trades",
+      "bytes": 48059,
+      "sha256": "268b54b971c0750ec99194e6a702a644db95c4f85d63316a7b75afca7b1fb769",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 30,
+      "expression": "taker_imb",
+      "bytes": 48062,
+      "sha256": "020222faf0898a2879a51c7704fcba19c1e74b47dda662281dbaf9104ebc798e",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 30,
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "bytes": 48081,
+      "sha256": "846ba805f8a3bd8dceceae69cb03e2fc7ad66df9250a963a48579377535c78d2",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 30,
+      "expression": "delta(trades,6)",
+      "bytes": 48068,
+      "sha256": "066a71696eb35556f37138b62fc6428e4076b9dd2559a7e74a7099d95735f618",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "ret_24h",
+      "bytes": 49250,
+      "sha256": "c3aabaeedcd004cc678210e046b89a8b2f79ab771f4688d147c4f538ceaa59ac",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "trade_size",
+      "bytes": 49253,
+      "sha256": "b7b3a15bdf9f408417fc2f769e55444ef0be509899e919807e95b18c7ccecf1f",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "trades",
+      "bytes": 49249,
+      "sha256": "7a1d49ebc35c1cf006693e35fac1ba591b004ec62b451d0b342aa7dc2d7a8788",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "taker_imb",
+      "bytes": 49252,
+      "sha256": "6db47d2065acfe86b8f9f22e51fe3a1412a15aca82232d0492d7efe1ceae0cb2",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "bytes": 49271,
+      "sha256": "2d2c60d2d15bcc505c7ca9036543ed4f1548cdc72a0a166948ee981fc0e318e9",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 100,
+      "expression": "delta(trades,6)",
+      "bytes": 49258,
+      "sha256": "d07181313c425c1b4c1212188b5f5f9a7d9f5292414c206921c4d26378b21e02",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "ret_24h",
+      "bytes": 49754,
+      "sha256": "7731a8fefcb0589af39f27abd743f96ed69ce262da98adb5dc511bfc36a66dce",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "trade_size",
+      "bytes": 49757,
+      "sha256": "412fc5db4c2f7702ca16f32e180e5de8c0b15756be9d4da4eafd2503d744b18b",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "trades",
+      "bytes": 49753,
+      "sha256": "df489554e9dc0aea75c386484008d390e60237399f9bc0cec1d6f2a937166992",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "taker_imb",
+      "bytes": 49756,
+      "sha256": "183f1341b803f398448a0269250fa725979a57b36644a2e619c128593321d8c0",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "rank_mul(ret_24h,trade_size)",
+      "bytes": 49775,
+      "sha256": "d4b56e64ce907fc2be0bb4c86ff1b563c972f87699b1afd19f4a03cd962dd67e",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    },
+    {
+      "pairs": 128,
+      "expression": "delta(trades,6)",
+      "bytes": 49762,
+      "sha256": "36ebe03c4e4bb32400fab7cf93c725d4d6550358a1a299d6a81c751a8cbaba5a",
+      "within_50000": true,
+      "compile": "PASS",
+      "market_evaluation": "NOT_RERUN_SAME_AST"
+    }
+  ],
+  "status": "PASS"
+}

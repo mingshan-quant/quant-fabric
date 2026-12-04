@@ -1,0 +1,9 @@
+{
+  "status": "REVIEW_COMPLETE_WRITES_STOPPED",
+  "at_utc": "2026-12-04T01:00:06.136155+00:00",
+  "final_adapter_sha256": "67316da43d7304c86794c0627cbb2c7b13febcf8542a1a082962be5c5ff34349",
+  "verdict": "LOCAL_ENGINEERING_GO_ONLY",
+  "report": "r5/review/INDEPENDENT_REVIEW.md",
+  "report_sha256": "4dfa77271c00259678c7f74dfb844fa459ab4d1b490cd4c8620a5ba8ee24ae57",
+  "no_SDK_S24_production_profitability_approval": true
+}

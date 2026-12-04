@@ -1,0 +1,12 @@
+{
+  "prior_adapter_sha256": "d04f5b0675310bcb4a132fb969fbee79c252d23a23f1a0045a7ab84b8c923761",
+  "new_adapter_sha256": "67316da43d7304c86794c0627cbb2c7b13febcf8542a1a082962be5c5ff34349",
+  "ast_dump_include_attributes": false,
+  "ast_equal": true,
+  "prior_ast_sha256": "14d68ea2516dddd7906ee1c8dd7ff98c65e6b0dd52aa42894040a5c37d98bf67",
+  "new_ast_sha256": "14d68ea2516dddd7906ee1c8dd7ff98c65e6b0dd52aa42894040a5c37d98bf67",
+  "prior_bytes": 11117,
+  "new_bytes": 9584,
+  "bytes_removed": 1533,
+  "scope": "comment-only byte-cap repair; no builder/core/C change; B3 runtime measurements reused"
+}
