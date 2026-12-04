@@ -648,8 +648,8 @@ class Delivery(unittest.TestCase):
         loaded={k:r[k]for k in ('run_id','package_sha256','strategy_class','strategy_sha256','params_sha256')}
         loaded.update(freqtrade_version='2026.9',dry_run=True,exchange_credentials_present=False,pid=7)
         heartbeat={'run_id':r['run_id'],'pid':7,'at':datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
-        supervisor=n.NativeSupervisor.__new__(n.NativeSupervisor);supervisor.consumer=consumer
-        supervisor.limits=SimpleNamespace(uid=65532,pids=64,python_entry='/synthetic/python',state_bytes=8_000_000)
+        limits=SimpleNamespace(uid=65532,pids=64,python_entry='/synthetic/python',state_bytes=8_000_000)
+        supervisor=n.NativeSupervisor(consumer,limits)
         def read(path,*a,**kw):return json.dumps(loaded if str(path).endswith('loaded_runtime.json')else heartbeat).encode()
         real_text=Path.read_text;real_bytes=Path.read_bytes
         def text(path,*a,**kw):
