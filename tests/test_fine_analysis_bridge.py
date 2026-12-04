@@ -5,11 +5,11 @@ from producer import fine_analysis_bridge as bridge
 
 class FineBridgeTest(unittest.TestCase):
     def setUp(self):
-        self.row = {'origin': {'record_id':'origin'}, 'result': {'record_id':'result', 'result': {'output': {
+        self.row = {'origin': {'record_id':'origin'}, 'result': {'record_id':'result', 'correction_of':'running', 'result': {'output': {
             'scope':'NATIVE_RULE_COST_SCENARIO', 'economic_qualification':'NOT_GRANTED',
             'coarse_replay': {'fee_multiplier':2, 'packet_sha256':'packet', 'selection_scope':'DEVELOPMENT_FINE_ONLY'},
             'metrics': {'trades':51, 'Absolute profit':13.6, 'Absolute drawdown':64.4},
-            'evidence': {'artifact': {'path':'/original', 'bytes':1, 'sha256':'archive'}, 'report_sha256':'report', 'report_member':'original.json'}}}},
+            'evidence': {'artifact': {'path':'/original', 'bytes':1, 'sha256':'archive'}, 'report_sha256':'report', 'report_member':'original.json', 'invocation_binding':'invocation', 'execution_config_sha256':'config', 'strategy_sha256':'strategy', 'timerange':'window'}}}},
             'latest': {'record_id':'terminal', 'result': {'state':'DECIDED', 'recipe_key':'recipe',
                 'decision': {'action':'CONTINUE_NEXT_READY', 'economic_qualification':'NOT_GRANTED'}}}}
         self.read = patch.object(bridge.F, '_offline_records', side_effect=lambda *a,**kw: ({'trial':copy.deepcopy(self.row)}, {'count':0,'examples':[]}))
@@ -57,7 +57,7 @@ class FineBridgePersistenceTest(unittest.TestCase):
         first=bridge.persist_request(self.root,'trial',minimum_trades=30)
         path=self.root/'freeze/fine-analysis-requests'/('a'*64+'.json');before=path.stat().st_ino
         second=bridge.persist_request(self.root,'trial',minimum_trades=30)
-        self.assertEqual((first['state'],second['state']),('CREATED','EXISTING'))
+        self.assertEqual((first['state'],second['state']),('CREATED_OR_RECOVERED','EXISTING'))
         self.assertEqual(before,path.stat().st_ino)
         self.assertEqual(len(list(path.parent.glob('*.json'))),1)
     def test_conflicting_existing_request_is_not_overwritten(self):
@@ -89,3 +89,25 @@ class FineBridgeDiscoveryTest(unittest.TestCase):
               result('wronglink',2,3,31),decided('wronglink','other'),result('wrongscope',2,3,31,'OTHER'),decided('wrongscope')]
         with patch.object(bridge.F,'_core_supply',return_value=SimpleNamespace(journal_rows=lambda _: iter(rows))):
             self.assertEqual(bridge.discover_candidates('/root',minimum_trades=30),['good'])
+
+class FineBridgeBindingTest(unittest.TestCase):
+    def setUp(self):
+        self.binding={'experiment_id':'trial','registration_record_id':'registration',
+                      'running_record_id':'running','recipe_key':'recipe',
+                      'coarse_replay':{'fee_multiplier':2,'selection_scope':'DEVELOPMENT_FINE_ONLY'}}
+        self.base=str(__import__('pathlib').Path('/tmp/qf').resolve())
+        self.output={'coarse_replay':copy.deepcopy(self.binding['coarse_replay']),
+                     'evidence':{'artifact':{'path':self.base+'/records/trial/native_history/user_data/backtest_results/a.zip'},
+                                 'input_binding':self.binding}}
+    def check(self):
+        return bridge._verified_report('/tmp/qf',self.output,experiment_id='trial',registration_id='registration',
+                                       running_id='running',recipe_key='recipe')
+    def test_foreign_experiment_stage_rejected(self):
+        self.output['evidence']['artifact']['path']='/tmp/qf/records/other/native_history/user_data/backtest_results/a.zip'
+        with self.assertRaisesRegex(ValueError,'fine_bridge_stage_identity'):self.check()
+    def test_unbound_fee_copy_rejected(self):
+        self.output['coarse_replay']['fee_multiplier']=1
+        with self.assertRaisesRegex(ValueError,'fine_bridge_coarse_binding'):self.check()
+    def test_wrong_running_identity_rejected(self):
+        self.binding['running_record_id']='other'
+        with self.assertRaisesRegex(ValueError,'fine_bridge_execution_identity'):self.check()

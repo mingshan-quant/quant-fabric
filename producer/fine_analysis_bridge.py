@@ -9,10 +9,19 @@ from pathlib import Path
 from producer import freqai_research as F, freqai_historical_run as H
 
 
-def _verified_report(root, output):
+def _verified_report(root, output, *, experiment_id, registration_id, running_id, recipe_key):
     from producer import node_runtime_v1 as Node
     evidence = output['evidence']
     stage = Path(evidence['artifact']['path']).parents[2]
+    if stage != Path(root).resolve()/'records'/experiment_id/'native_history':
+        raise ValueError('fine_bridge_stage_identity')
+    binding = evidence['input_binding']
+    expected = dict(experiment_id=experiment_id, registration_record_id=registration_id,
+                    running_record_id=running_id, recipe_key=recipe_key)
+    if any(binding.get(k) != v for k, v in expected.items()):
+        raise ValueError('fine_bridge_execution_identity')
+    if output['coarse_replay'] != binding.get('coarse_replay'):
+        raise ValueError('fine_bridge_coarse_binding')
     host_exit = json.loads(H._regular(stage/'HOST_EXIT.json', 65_536))
     original = json.loads(H.pinned(host_exit['request'], limit=1_000_000).read_bytes())
     invocation = dict(argv=original['argv'], input_binding=original['binding'],
@@ -53,13 +62,18 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
         raise ValueError('fine_bridge_metrics')
     artifact = output['evidence']['artifact']
     H.pinned(artifact, limit=16_000_000)
-    _verified_report(root, output)
+    _verified_report(root, output, experiment_id=experiment_id,
+                     registration_id=record['origin']['record_id'],
+                     running_id=result['correction_of'], recipe_key=terminal['result']['recipe_key'])
     body = dict(schema='qf.fine-analysis-request.v1', experiment_id=experiment_id,
                 registration_record_id=record['origin']['record_id'],
                 result_record_id=result['record_id'], terminal_record_id=terminal['record_id'],
                 recipe_key=terminal['result']['recipe_key'], packet_sha256=coarse['packet_sha256'],
                 archive_sha256=artifact['sha256'], report_sha256=output['evidence']['report_sha256'],
                 report_member=output['evidence']['report_member'], selection_scope=coarse['selection_scope'],
+                invocation_binding=output['evidence']['invocation_binding'],
+                execution_config_sha256=output['evidence']['execution_config_sha256'],
+                strategy_sha256=output['evidence']['strategy_sha256'], timerange=output['evidence']['timerange'],
                 minimum_trades=minimum_trades,
                 fee_multiplier=2, historical_profit=profit, historical_drawdown=drawdown,
                 trades=trades, lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED',
@@ -91,14 +105,14 @@ def persist_request(root, experiment_id, *, minimum_trades):
         if path.is_symlink():
             raise ValueError('fine_bridge_request_boundary')
         if path.exists():
-            if not path.is_file() or path.stat().st_size > 50000:
+            if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 50000:
                 raise ValueError('fine_bridge_request_boundary')
             if json.loads(path.read_bytes()) != original:
                 raise ValueError('fine_bridge_existing_request_changed')
             S.sync_file(path, S.canonical(original)+b'\n')
             return {'state': 'EXISTING', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
-        S.atomic(path, original)
-        return {'state': 'CREATED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+        S.exclusive(path, S.canonical(original)+b'\n', single_link=True)
+        return {'state': 'CREATED_OR_RECOVERED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
 
 
 def discover_candidates(root, *, minimum_trades):
