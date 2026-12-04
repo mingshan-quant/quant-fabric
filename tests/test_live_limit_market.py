@@ -110,6 +110,28 @@ class RootLimitMarket(unittest.TestCase):
             self.quote(metadata=metadata)
         self.assertEqual(self.calls, [(METADATA, 5), (BOOK, 5)])
 
+    def test_replays_signed_limit_inputs_from_one_original_batch(self):
+        metadata = self.metadata()
+        direct = self.quote(metadata=metadata)
+        raw = payload([dict(self.book, symbol='BTCUSDT'), self.book])
+        batch = dict(source=BOOK.split('?')[0], raw=raw, raw_sha256=sha256(raw),
+                     requested_at=stamp(NOW-timedelta(seconds=2)), received_at=stamp(NOW))
+        projected = live_limit_market(PAIR, metadata, clock=lambda: self.now,
+                                      batch_book=batch, opener=self.opener({}))
+        self.assertEqual(projected, dict(direct, book_source=batch))
+        self.assertEqual(self.calls, [(METADATA, 5), (BOOK, 5)])
+        for rows in ([self.book, self.book], [dict(self.book, symbol='BTCUSDT')]):
+            raw = payload(rows)
+            with self.assertRaisesRegex(ContractError, 'live_limit_market_symbol'):
+                live_limit_market(PAIR, metadata, clock=lambda: self.now,
+                                  batch_book=dict(batch, raw=raw, raw_sha256=sha256(raw)))
+        with self.assertRaisesRegex(ContractError, 'batch_binding'):
+            live_limit_market(PAIR, metadata, clock=lambda: self.now,
+                              batch_book=dict(batch, raw_sha256='a'*64))
+        self.now += timedelta(seconds=19)
+        with self.assertRaisesRegex(ContractError, 'stale_or_future'):
+            live_limit_market(PAIR, metadata, clock=lambda: self.now, batch_book=batch)
+
     def test_stale_or_malformed_book_holds_candidate(self):
         metadata = self.metadata()
         for changes, reason in (({'symbol': 'BTCUSDT'}, 'symbol'), ({'askQty': '0'}, 'book_prices'),
