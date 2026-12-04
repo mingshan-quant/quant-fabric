@@ -320,7 +320,7 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
             f.clock += 10_000
         self.assertEqual(len(calls), 1)
 
-    async def test_prefetch_crash_attempt_survives_restart_and_is_pair_scoped(self):
+    async def test_prefetch_unknown_request_blocks_other_pairs_across_restart(self):
         import subprocess
         import sys
         from pathlib import Path
@@ -351,15 +351,16 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             bank('BTC/USDT').collect(BOUNDARY)
             self.assertEqual(calls, [])  # Unknown receipt stays unknown.
             bank('ETH/USDT').collect(BOUNDARY)
-            self.assertEqual(len(calls), 1)
+            self.assertEqual(len(calls), 0)
             clock[0] += HOUR
             bank('BTC/USDT').collect(BOUNDARY+HOUR)
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(calls), 0)
             clock[0] -= HOUR
             bank('BTC/USDT').collect(BOUNDARY)
-            self.assertEqual(len(calls), 2)  # Clock rollback cannot repeat the old boundary.
+            self.assertEqual(len(calls), 0)
             self.assertEqual((Path(root)/'wire').read_text(), 'request\n')
-            self.assertEqual(len(list(Path(root).glob('closed_history_attempt_*.json'))), 2)
+            self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
+            self.assertEqual(len(list(Path(root).glob('closed_history_attempt_*.json'))), 1)
 
     async def test_prefetch_attempt_corruption_and_competing_instances_fail_closed(self):
         from concurrent.futures import ThreadPoolExecutor
@@ -450,6 +451,50 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             clock[0] += HOUR
             second.collect(BOUNDARY+HOUR)
             self.assertEqual(calls, ['BTC', 'ETH'])
+
+    async def test_429_guard_write_failure_leaves_cross_process_uncertainty(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        from executor import account_native_ordinary as module
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            calls = []
+            def limited(*args):
+                calls.append('BTC')
+                raise HTTPError('https://example.invalid', 429, 'limited', {'Retry-After':'60'}, None)
+            def success(*args):
+                calls.append('ETH')
+                return [[1]]
+            first = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:BOUNDARY-2000,
+                lambda:('a'*64, {'BTC/USDT':96}), state_dir=root, fetch=limited)
+            second = ClosedHistoryPrefetch({'ETH/USDT':'ETHUSDT'}, 60, lambda:BOUNDARY-2000,
+                lambda:('a'*64, {'ETH/USDT':96}), state_dir=root, fetch=success)
+            original = module.atomic_bytes
+            def fail_guard(path, *args, **kwargs):
+                if Path(path).name == 'closed_history_rate_guard.json':
+                    raise OSError('simulated_full_disk')
+                return original(path, *args, **kwargs)
+            with patch.object(module, 'atomic_bytes', side_effect=fail_guard):
+                first.collect(BOUNDARY)
+            second.collect(BOUNDARY)
+            self.assertEqual(calls, ['BTC'])
+            self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
+
+    async def test_successful_prefetch_clears_uncertainty_for_next_pair(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            calls = []
+            pairs = {'BTC/USDT':'BTCUSDT', 'ETH/USDT':'ETHUSDT'}
+            bank = ClosedHistoryPrefetch(pairs, 60, lambda:BOUNDARY-2000,
+                lambda:('a'*64, {pair:96 for pair in pairs}), state_dir=root,
+                fetch=lambda *args:(calls.append(args) or [[1]]))
+            bank.collect(BOUNDARY)
+            self.assertEqual(len(calls), 2)
+            self.assertFalse((Path(root)/'closed_history_uncertain.json').exists())
 
     async def test_prefetch_stop_before_send_releases_its_unissued_claim(self):
         from pathlib import Path

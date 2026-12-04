@@ -300,6 +300,8 @@ class ClosedHistoryPrefetch:
     def _rate_guard(self):
         if self.state_dir is None:
             return False
+        if os.path.lexists(self.state_dir / 'closed_history_uncertain.json'):
+            return True  # An unresolved public request cannot be assumed unthrottled.
         try:
             value = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
             return (type(value) is not dict or type(value.get('until_ms')) is not int
@@ -311,7 +313,7 @@ class ClosedHistoryPrefetch:
 
     def _persist_rate_guard(self, boundary, error):
         if self.state_dir is None:
-            return
+            return True
         retry = error.headers.get('Retry-After') if error.headers else None
         until = boundary
         if type(retry) is str and len(retry) <= 10 and retry.isdecimal():
@@ -324,13 +326,43 @@ class ClosedHistoryPrefetch:
             try:
                 prior = read_fixed(path, os.geteuid(), 4096)
                 if type(prior.get('until_ms')) is not int:
-                    return  # A damaged guard remains closed.
+                    return False  # A damaged guard remains closed.
                 until = max(until, prior['until_ms'])
             except FileNotFoundError:
                 pass
             except Exception:
-                return
+                return False
             atomic_bytes(path, encoded({'until_ms':until, 'status':error.code}).encode(), maximum=4096)
+            return True
+
+    def _begin_uncertain(self, pair, boundary):
+        if self.state_dir is None:
+            return True
+        path = self.state_dir / 'closed_history_uncertain.json'
+        try:
+            if os.path.lexists(path):
+                return False
+            atomic_bytes(path, encoded({'pair':pair, 'boundary':boundary}).encode(), maximum=4096)
+            return True
+        except Exception:
+            return False
+
+    def _finish_uncertain(self, pair, boundary):
+        if self.state_dir is None:
+            return True
+        path = self.state_dir / 'closed_history_uncertain.json'
+        try:
+            if read_fixed(path, os.geteuid(), 4096) != {'pair':pair, 'boundary':boundary}:
+                return False
+            path.unlink()
+            fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            return True
+        except Exception:
+            return False
 
     def restore(self, boundary):
         """Restore only the current signed plan and exact pre-boundary public page."""
@@ -445,8 +477,13 @@ class ClosedHistoryPrefetch:
                 if self._stop.is_set():
                     self._release_unissued_claim(pair, boundary)
                     break
+                if not self._begin_uncertain(pair, boundary):
+                    self._release_unissued_claim(pair, boundary)
+                    break
                 self._claim_priors.pop((pair, boundary), None)
                 raw = self.fetch(symbol,since,self.limit)
+                if not self._finish_uncertain(pair, boundary):
+                    break
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
                         or not raw or self.plan() != initial or self.clock_ms() >= boundary):
@@ -465,7 +502,8 @@ class ClosedHistoryPrefetch:
                     with self._lock:
                         self._rate_blocked.add(boundary)
                     try:
-                        self._persist_rate_guard(boundary, exc)
+                        if self._persist_rate_guard(boundary, exc):
+                            self._finish_uncertain(pair, boundary)
                     except Exception:
                         pass
                     break
