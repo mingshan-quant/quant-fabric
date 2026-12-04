@@ -523,7 +523,8 @@ class ExactHelperIntegration(unittest.TestCase):
             limits = dict(symbol=other, amount_step='0.001', minimum_quantity='0.001',
                           maximum_quantity='10', minimum_notional='5', maximum_notional=None, price_tick='0.1')
             market = dict(bid='2000', ask='2001', book_source=book, market=limits,
-                          metadata_sha256=metadata['raw_sha256'], observed_at=observed_at, valid_until=control['valid_until'])
+                          metadata_sha256=metadata['raw_sha256'], observed_at=observed_at,
+                          valid_until=stamp(now+timedelta(seconds=3)))
             signed = dict(projection, live_rule_execution='SIGNED_NET_TARGET_V1')
             guard.control.write_bytes(C._json(signed))
             def advance_publication(*args, **kwargs):
@@ -586,6 +587,13 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(proposal['order']['amount'], '0.003')
             self.assertEqual(Decimal(proposal['entry']['position_plan']['stop_price']),1600)
             self.assertEqual(proposal['entry']['order_plan']['fee_rate'],'0.0005')
+            with patch.object(root, '_rule_limit_quote') as late_quote:
+                self.assertEqual(root.stage_rule_net_pricing(snapshot, signed, loaded), challenge)
+                with patch.object(root, 'clock', return_value=now+timedelta(seconds=4)):
+                    self.assertIsNone(root.stage_rule_net_pricing(snapshot, signed, loaded))
+                late_quote.assert_not_called()
+            with self.consumer.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(), (1,))
             entry = proposal['entry']
             guard.control.write_bytes(C._json(projection))
             self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)

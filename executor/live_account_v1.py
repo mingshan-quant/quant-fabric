@@ -937,11 +937,18 @@ class LiveAccountRoot(NativeAccountRoot):
 
     def stage_rule_net_pricing(self, snapshot, control, loaded):
         """Send one frozen public limit and net difference to the same SDK for calculation."""
+        from executor.live_net_targets import target_client_id
+
         if (control.get('live_rule_execution') != 'SIGNED_NET_TARGET_V1' or control.get('live_target_order')
                 or loaded.get('live_rule_native_validation_v1') is not True):
             return None
         plan = self.prepare_rule_net_targets(snapshot, control, loaded)
         key = (self.gate.scope,plan['run_id'],plan['decision_sha256'])
+        actions = ['CLOSE','REDUCE']
+        if control['new_entries_allowed']:
+            actions.extend(('ADD','OPEN'))
+        clients = {symbol:target_client_id(plan, symbol) for symbol,delta in plan['pairs'].items()
+                   if delta['state'] in actions}
         with self.gate.tx() as connection:
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_pricing_requests (
                 scope TEXT NOT NULL, run_id TEXT NOT NULL, decision_sha256 TEXT NOT NULL, pair TEXT NOT NULL,
@@ -951,19 +958,22 @@ class LiveAccountRoot(NativeAccountRoot):
                 PRIMARY KEY (scope,run_id,pricing_sha256))''')
             if not self._pricing_revision_current(connection, plan['run_id'], plan['revision_sha256']):
                 return None
-            preceding = {}
+            preceding, priced, offers = {}, {}, {}
             for symbol,pin,raw,status in connection.execute('''SELECT r.pair,r.pricing_sha256,r.body,v.state
                 FROM live_rule_pricing_requests r LEFT JOIN live_rule_pricing_results v
                 ON r.scope=v.scope AND r.run_id=v.run_id AND r.pricing_sha256=v.pricing_sha256
                 WHERE r.scope=? AND r.run_id=? AND r.decision_sha256=? ORDER BY r.rowid DESC''',key):
                 preceding.setdefault(symbol,(pin,raw,status))
+                priced[pin] = (pin,raw,status)
+            if clients and connection.execute("SELECT 1 FROM sqlite_schema WHERE name='live_rule_net_order_offers'").fetchone():
+                placeholders = ','.join('?' for _ in clients)
+                offers = {client:(pin,raw,source) for client,pin,raw,source in connection.execute('''
+                    SELECT client_id,order_sha256,body,source FROM live_rule_net_order_offers
+                    WHERE scope=? AND client_id IN (''' + placeholders + ')', (self.gate.scope, *clients.values()))}
         fresh, expired = [], []
-        actions = ['CLOSE','REDUCE']
-        if control['new_entries_allowed']:
-            actions.extend(('ADD','OPEN'))
         trades = {row['id']:row for row in snapshot['trades'] if row['is_open']}
         for symbol,delta in sorted(plan['pairs'].items()):
-            if delta['state'] not in actions:
+            if symbol not in clients:
                 continue
             trade = trades.get(delta['trade_id'])
             if trade is None and delta['state'] != 'OPEN':
@@ -971,6 +981,18 @@ class LiveAccountRoot(NativeAccountRoot):
             leverage = '1' if trade is None else str(number(str(trade['leverage'])))
             candidate = (actions.index(delta['state']),symbol,delta,leverage)
             original = preceding.get(symbol)
+            client = clients[symbol]
+            frozen = offers.get(client)
+            if frozen is not None:
+                order_pin,raw,source = frozen
+                order, custody = json.loads(raw), json.loads(source)
+                if order_pin != digest(order) or raw != encoded(order) or source != encoded(custody):
+                    raise ContractError('live_net_offer_original_bytes_changed')
+                if self.clock() >= utc(order['valid_until']):
+                    continue
+                original = priced.get(custody.get('pricing_sha256'))
+                if original is None:
+                    continue
             if original is not None:
                 pin,raw,status = original
                 request = json.loads(raw)
@@ -984,8 +1006,12 @@ class LiveAccountRoot(NativeAccountRoot):
                         continue
                     if self.clock() < utc(request['valid_until']):
                         return request
+                    if frozen is not None:
+                        continue
                     expired.append(candidate)
                     continue
+            if frozen is not None:
+                continue
             fresh.append(candidate)
         choices = fresh or expired
         if not choices or self.clock() >= utc(plan['valid_until']):
@@ -1206,6 +1232,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 source = json.loads(old[2])
                 if old[:2] != (digest(frozen), encoded(frozen)) or old[2] != encoded(source):
                     raise ContractError('live_net_offer_original_bytes_changed')
+                if priced is not None and source.get('pricing_sha256') != request['pricing_sha256']:
+                    return {'state': 'WAIT_ORIGINAL_NET_OFFER', 'client_order_id': offer['client_order_id']}
                 # With the same original client ID a later quote can invalidate
                 # the proposal, but cannot silently price it as a new order.
                 if frozen != dict(offer, valid_until=frozen['valid_until']) or not now < utc(frozen['valid_until']) <= deadline:
