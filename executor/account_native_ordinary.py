@@ -455,6 +455,14 @@ class LiveRuleEvaluator:
              'live_rule_market_scope_unavailable')
         pairs = [pair for pair in binding['pairs'] if pair in needed]
         boundary_ms = int(boundary.timestamp() * 1000)
+        existing = self._prior_decision(decision_path)
+        writer_keys = ('run_id', 'writer_package_sha256')
+        base_scope = {'run_id': binding['run_id'], 'writer_package_sha256': binding['package_sha256'],
+                      'revision_sha256': pin, 'boundary': stamp(boundary)}
+        reuse = existing is not None and all(existing[key] == value for key,value in base_scope.items())
+        prior_unavailable = ({rule['package_sha256'] for rule in existing['rules']
+                              if rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'}
+                             if reuse else set())
         market = None
         rule_markets = {}
         market_pin = None
@@ -468,32 +476,54 @@ class LiveRuleEvaluator:
             # that rule.  Keep each rule's peers together on one closed grid.
             scoped = {}
             for source in members:
+                if source['package_sha256'] in prior_unavailable:
+                    continue
                 scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
                 if scope_pairs not in scoped:
                     scoped[scope_pairs] = (market if not scope_pairs or scope_pairs == tuple(pairs) else
                         ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
                                          CandleType.FUTURES))
                 rule_markets[source['package_sha256']] = scoped[scope_pairs]
-            if all(selected is market for selected in rule_markets.values()):
+        flow = getattr(bot, '_qf_closed_flow_snapshot', None)
+        panel = getattr(bot, '_qf_closed_panel_snapshot', None)
+        results = None
+        unavailable = set(prior_unavailable)
+        if not reuse:
+            results = []
+            for source, files in account.verified_rule_members(members):
+                try:
+                    result = self._signals(source, files, rule_markets[source['package_sha256']],
+                                           now, boundary, interval, flow, panel=panel,
+                                           exit_only=source['package_sha256'] in exit_only)
+                except Blocked as error:
+                    if str(error) != 'live_rule_candle_warmup':
+                        raise
+                    unavailable.add(source['package_sha256'])
+                    result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
+                              'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                              'closed_flow_sha256': None, 'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
+                              'signals': {pair: {'entry': None, 'exit_long': False, 'exit_short': False}
+                                          for pair in source['pairs']}}
+                    if source['package_sha256'] in exit_only:
+                        result['exit_only'] = True
+                results.append(result)
+        if market is not None:
+            if not unavailable and all(selected is market for selected in rule_markets.values()):
                 market_pin = market.sha256
             else:
                 market_pin = h({'schema_version': 2, 'common': market.sha256,
-                                'rules': {package: selected.sha256
-                                          for package, selected in rule_markets.items()}})
-        flow = getattr(bot, '_qf_closed_flow_snapshot', None)
-        panel = getattr(bot, '_qf_closed_panel_snapshot', None)
+                    'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
+                              if source['package_sha256'] in unavailable
+                              else rule_markets[source['package_sha256']].sha256) for source in members}})
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
                  'valid_until': stamp(deadline), 'market_sha256': market_pin}
-        existing = self._prior_decision(decision_path)
         packages = [source['package_sha256'] for source in members]
-        writer_keys = ('run_id', 'writer_package_sha256')
         if existing is not None and all(existing[key] == scope[key] for key in writer_keys):
             need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
                  'live_rule_decision_regressed')
-        scope_keys = (*writer_keys, 'revision_sha256', 'boundary')
-        if existing is not None and all(existing[key] == scope[key] for key in scope_keys):
+        if reuse:
             need([rule['package_sha256'] for rule in existing['rules']] == packages
                  and all((rule.get('exit_only') is True
                           and all(signal['entry'] is None for signal in rule['signals'].values()))
@@ -519,9 +549,6 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             decision = existing
         else:
-            results = [self._signals(source, files, rule_markets[source['package_sha256']], now, boundary, interval, flow,panel=panel,
-                                     exit_only=source['package_sha256'] in exit_only)
-                       for source, files in account.verified_rule_members(members)]
             self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
             decision = dict(receipt, decision_sha256=h(receipt))

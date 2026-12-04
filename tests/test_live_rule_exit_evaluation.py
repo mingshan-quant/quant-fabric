@@ -208,6 +208,36 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['signals'], {})
         self.assertEqual(self.evaluate([self.active, empty]), result)
 
+    def test_short_candidate_history_is_recorded_and_frozen_for_this_boundary(self):
+        long_pair = 'BTC/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR, long_pair]
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'), pairs=[long_pair])
+        self.revision['rules'] = [self.active, candidate]
+        short = self.bot.dataprovider.ohlcv()
+        frames = {PAIR: short.copy(), long_pair: short.copy()}
+        def make_witness():
+            return {pair:[[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False, name=None)]
+                    for pair,frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs: frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _:make_witness()
+        self.publish(None)
+        result = self.evaluate([self.active, candidate])
+        saved = self.receipt.read_bytes()
+        receipt = json.loads(saved)
+        self.assertEqual(receipt['rules'][0]['signals'][PAIR]['entry'], 'long')
+        self.assertEqual(receipt['rules'][1]['data_unavailable'], 'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(receipt['rules'][1]['signals'][long_pair],
+                         {'entry':None, 'exit_long':False, 'exit_short':False})
+        # Recovery is deferred until the next boundary; it cannot produce a
+        # second decision or change the other rule's receipt in this window.
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        frames[long_pair] = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        self.assertEqual(self.evaluate([self.active, candidate]), result)
+        self.assertEqual(self.receipt.read_bytes(), saved)
+
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
 
