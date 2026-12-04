@@ -3,8 +3,25 @@
 This module never claims a research job, writes a journal, runs a backtest, or
 confers qualification. The caller must persist and schedule requests separately.
 """
+import json
 import math
+from pathlib import Path
 from producer import freqai_research as F, freqai_historical_run as H
+
+
+def _verified_report(root, output):
+    from producer import node_runtime_v1 as Node
+    evidence = output['evidence']
+    stage = Path(evidence['artifact']['path']).parents[2]
+    host_exit = json.loads(H._regular(stage/'HOST_EXIT.json', 65_536))
+    original = json.loads(H.pinned(host_exit['request'], limit=1_000_000).read_bytes())
+    invocation = dict(argv=original['argv'], input_binding=original['binding'],
+                      execution_config_sha256=evidence['execution_config_sha256'])
+    if F._core_supply(root).digest(invocation) != evidence['invocation_binding']:
+        raise ValueError('fine_bridge_invocation_changed')
+    metrics, actual_evidence = Node.exact_backtest_metrics(output['runner']['artifacts'], invocation)
+    if metrics != output['metrics'] or actual_evidence != evidence:
+        raise ValueError('fine_bridge_report_changed')
 
 
 def request_for_terminal(root, experiment_id, *, minimum_trades):
@@ -23,6 +40,8 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
     if output.get('scope') != 'NATIVE_RULE_COST_SCENARIO' or output.get('economic_qualification') != 'NOT_GRANTED':
         raise ValueError('fine_bridge_output_scope')
     coarse = output['coarse_replay']
+    if coarse.get('selection_scope') != 'DEVELOPMENT_FINE_ONLY':
+        raise ValueError('fine_bridge_selection_scope')
     if type(coarse.get('fee_multiplier')) is not int or coarse['fee_multiplier'] != 2:
         raise ValueError('fine_bridge_double_fee_required')
     metrics = output['metrics']
@@ -34,12 +53,49 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
         raise ValueError('fine_bridge_metrics')
     artifact = output['evidence']['artifact']
     H.pinned(artifact, limit=16_000_000)
+    _verified_report(root, output)
     body = dict(schema='qf.fine-analysis-request.v1', experiment_id=experiment_id,
                 registration_record_id=record['origin']['record_id'],
                 result_record_id=result['record_id'], terminal_record_id=terminal['record_id'],
                 recipe_key=terminal['result']['recipe_key'], packet_sha256=coarse['packet_sha256'],
-                report_sha256=artifact['sha256'], minimum_trades=minimum_trades,
+                archive_sha256=artifact['sha256'], report_sha256=output['evidence']['report_sha256'],
+                report_member=output['evidence']['report_member'], selection_scope=coarse['selection_scope'],
+                minimum_trades=minimum_trades,
                 fee_multiplier=2, historical_profit=profit, historical_drawdown=drawdown,
                 trades=trades, lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED',
                 economic_qualification='NOT_GRANTED')
     return dict(request_id=F.digest(body), **body, isolated_originals=isolated)
+
+
+def persist_request(root, experiment_id, *, minimum_trades):
+    """Revalidate and durably preserve one request for the original terminal."""
+    import json
+    import re
+    root = Path(root).resolve(strict=True)
+    freeze = root/'freeze'
+    if freeze.resolve(strict=True) != freeze or not freeze.is_dir():
+        raise ValueError('fine_bridge_directory_boundary')
+    S = F._core_supply(root)
+    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-requests.lock'):
+        request = request_for_terminal(root, experiment_id, minimum_trades=minimum_trades)
+        body = {k: v for k, v in request.items() if k not in ('request_id', 'isolated_originals')}
+        terminal, request_id = body['terminal_record_id'], request['request_id']
+        if not re.fullmatch('[a-f0-9]{64}', str(terminal)) or F.digest(body) != request_id:
+            raise ValueError('fine_bridge_request_identity')
+        directory = freeze/'fine-analysis-requests'
+        directory.mkdir(exist_ok=True)
+        if directory.resolve(strict=True) != directory:
+            raise ValueError('fine_bridge_directory_boundary')
+        path = directory/(terminal + '.json')
+        original = dict(request_id=request_id, **body)
+        if path.is_symlink():
+            raise ValueError('fine_bridge_request_boundary')
+        if path.exists():
+            if not path.is_file() or path.stat().st_size > 50000:
+                raise ValueError('fine_bridge_request_boundary')
+            if json.loads(path.read_bytes()) != original:
+                raise ValueError('fine_bridge_existing_request_changed')
+            S.sync_file(path, S.canonical(original)+b'\n')
+            return {'state': 'EXISTING', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+        S.atomic(path, original)
+        return {'state': 'CREATED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}

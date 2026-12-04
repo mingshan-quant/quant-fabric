@@ -7,14 +7,15 @@ class FineBridgeTest(unittest.TestCase):
     def setUp(self):
         self.row = {'origin': {'record_id':'origin'}, 'result': {'record_id':'result', 'result': {'output': {
             'scope':'NATIVE_RULE_COST_SCENARIO', 'economic_qualification':'NOT_GRANTED',
-            'coarse_replay': {'fee_multiplier':2, 'packet_sha256':'packet'},
+            'coarse_replay': {'fee_multiplier':2, 'packet_sha256':'packet', 'selection_scope':'DEVELOPMENT_FINE_ONLY'},
             'metrics': {'trades':51, 'Absolute profit':13.6, 'Absolute drawdown':64.4},
-            'evidence': {'artifact': {'path':'/original', 'bytes':1, 'sha256':'archive'}}}}},
+            'evidence': {'artifact': {'path':'/original', 'bytes':1, 'sha256':'archive'}, 'report_sha256':'report', 'report_member':'original.json'}}}},
             'latest': {'record_id':'terminal', 'result': {'state':'DECIDED', 'recipe_key':'recipe',
                 'decision': {'action':'CONTINUE_NEXT_READY', 'economic_qualification':'NOT_GRANTED'}}}}
         self.read = patch.object(bridge.F, '_offline_records', side_effect=lambda *a,**kw: ({'trial':copy.deepcopy(self.row)}, {'count':0,'examples':[]}))
         self.pin = patch.object(bridge.H, 'pinned', return_value='/original')
         self.read.start(); self.pin.start(); self.addCleanup(self.read.stop); self.addCleanup(self.pin.stop)
+        self.report=patch.object(bridge, '_verified_report'); self.report.start(); self.addCleanup(self.report.stop)
     def request(self): return bridge.request_for_terminal('/root','trial',minimum_trades=30)
     def test_stable_and_never_qualified(self):
         a=self.request(); self.assertEqual(a,self.request()); self.assertEqual(a['lookahead'],'NOT_EXECUTED');self.assertEqual(a['economic_qualification'],'NOT_GRANTED')
@@ -25,9 +26,48 @@ class FineBridgeTest(unittest.TestCase):
             old=parent[key];parent[key]=value
             with self.assertRaises(ValueError):self.request()
             parent[key]=old
+    def test_scope_and_report_identity(self):
+        output=self.row['result']['result']['output']
+        del output['coarse_replay']['selection_scope']
+        with self.assertRaisesRegex(ValueError,'fine_bridge_selection_scope'): self.request()
+        output['coarse_replay']['selection_scope']='DEVELOPMENT_FINE_ONLY'
+        result=self.request()
+        self.assertEqual(result['report_sha256'],'report')
+        self.assertEqual(result['archive_sha256'],'archive')
+        self.assertEqual(result['selection_scope'],'DEVELOPMENT_FINE_ONLY')
     def test_missing_or_changed_report_rejected(self):
         with patch.object(bridge.H,'pinned',side_effect=ValueError('historical_input_changed')):
             with self.assertRaisesRegex(ValueError,'historical_input_changed'):self.request()
     def test_original_chain_failure_propagates(self):
         with patch.object(bridge.F,'_offline_records',side_effect=ValueError('offline_recipe_already_registered')):
             with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):self.request()
+
+class FineBridgePersistenceTest(unittest.TestCase):
+    def setUp(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core
+        self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
+        (self.root/'state').mkdir();(self.root/'freeze').mkdir()
+        self.patcher=patch.object(bridge.F,'_core_supply',return_value=supply_core);self.patcher.start();self.addCleanup(self.patcher.stop)
+        body={'schema':'qf.fine-analysis-request.v1','terminal_record_id':'a'*64,'economic_qualification':'NOT_GRANTED'}
+        self.request=dict(request_id=bridge.F.digest(body),**body,isolated_originals={'count':0,'examples':[]})
+        self.producer=patch.object(bridge,'request_for_terminal',side_effect=lambda *a,**kw:copy.deepcopy(self.request));self.producer.start();self.addCleanup(self.producer.stop)
+    def test_repeated_request_does_not_rewrite_or_duplicate(self):
+        first=bridge.persist_request(self.root,'trial',minimum_trades=30)
+        path=self.root/'freeze/fine-analysis-requests'/('a'*64+'.json');before=path.stat().st_ino
+        second=bridge.persist_request(self.root,'trial',minimum_trades=30)
+        self.assertEqual((first['state'],second['state']),('CREATED','EXISTING'))
+        self.assertEqual(before,path.stat().st_ino)
+        self.assertEqual(len(list(path.parent.glob('*.json'))),1)
+    def test_conflicting_existing_request_is_not_overwritten(self):
+        bridge.persist_request(self.root,'trial',minimum_trades=30)
+        path=self.root/'freeze/fine-analysis-requests'/('a'*64+'.json');path.write_text('{"other":true}')
+        with self.assertRaisesRegex(ValueError,'fine_bridge_existing_request_changed'):
+            bridge.persist_request(self.root,'trial',minimum_trades=30)
+        self.assertEqual(path.read_text(),'{"other":true}')
+    def test_forged_identity_rejected_before_write(self):
+        self.request['economic_qualification']='GRANTED'
+        with self.assertRaisesRegex(ValueError,'fine_bridge_request_identity'):
+            bridge.persist_request(self.root,'trial',minimum_trades=30)
+        self.assertFalse((self.root/'freeze/fine-analysis-requests').exists())
