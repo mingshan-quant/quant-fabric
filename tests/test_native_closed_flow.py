@@ -472,6 +472,34 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
             self.assertEqual(len(calls), 1)
 
+    async def test_unsent_newer_claim_preserves_older_boundary_on_clock_rollback(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = str(Path(directory).resolve())
+            clock, calls = [BOUNDARY-2000], []
+            kwargs = dict(markets={'BTC/USDT':'BTCUSDT'}, candle_limit=60,
+                clock_ms=lambda:clock[0], plan=lambda:('a'*64, {'BTC/USDT':96}),
+                state_dir=root, fetch=lambda *args:(calls.append(args) or [[1]]))
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            self.assertEqual(len(calls), 1)
+            clock[0] += HOUR
+            second = ClosedHistoryPrefetch(**kwargs)
+            claim = second._claim_request
+            def stopping_claim(pair, boundary):
+                result = claim(pair, boundary)
+                second.stop()
+                return result
+            second._claim_request = stopping_claim
+            second.collect(BOUNDARY+HOUR)
+            self.assertEqual(len(calls), 1)
+            clock[0] -= HOUR
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+            self.assertEqual(len(calls), 1)
+            clock[0] += HOUR
+            ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY+HOUR)
+            self.assertEqual(len(calls), 2)
+
     async def test_prefetch_external_lease_retries_after_other_process_releases(self):
         import subprocess
         import sys

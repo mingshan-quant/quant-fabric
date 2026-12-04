@@ -196,6 +196,7 @@ class ClosedHistoryPrefetch:
         self._thread = None
         self._entries, self._attempted = {}, {}
         self._rate_blocked = set()
+        self._claim_priors = {}
 
     def _path(self, pair):
         return self.state_dir / ('closed_history_prefetch_' + h(pair) + '.json')
@@ -219,6 +220,7 @@ class ClosedHistoryPrefetch:
                 return False
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
+            prior = None
             try:
                 prior = read_fixed(path, os.geteuid(), 4096)
                 if (type(prior) is not dict or set(prior) != {'pair', 'boundary'}
@@ -230,6 +232,7 @@ class ClosedHistoryPrefetch:
             except FileNotFoundError:
                 pass
             atomic_bytes(path, encoded({'pair': pair, 'boundary': boundary}).encode(), maximum=4096)
+            self._claim_priors[(pair, boundary)] = prior
             return True
         except Exception:
             return False  # An unknown or unwritable attempt never authorizes another fetch.
@@ -242,15 +245,22 @@ class ClosedHistoryPrefetch:
         if self.state_dir is None:
             return
         try:
+            key = (pair, boundary)
+            if key not in self._claim_priors:
+                return
+            prior = self._claim_priors.pop(key)
             path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
             if read_fixed(path, os.geteuid(), 4096) != {'pair': pair, 'boundary': boundary}:
                 return
-            path.unlink()
-            fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+            if prior is not None:
+                atomic_bytes(path, encoded(prior).encode(), maximum=4096)
+            else:
+                path.unlink()
+                fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
         except Exception:
             pass  # An uncertain release cannot authorize a repeat.
 
@@ -435,6 +445,7 @@ class ClosedHistoryPrefetch:
                 if self._stop.is_set():
                     self._release_unissued_claim(pair, boundary)
                     break
+                self._claim_priors.pop((pair, boundary), None)
                 raw = self.fetch(symbol,since,self.limit)
                 observed = self.clock_ms()
                 if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
