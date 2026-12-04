@@ -243,6 +243,82 @@ def _strict_chunk_error_body(response):
         sock.settimeout(previous_timeout)
 
 
+import http.client,io,socket,ssl,time
+
+class _HistoryResolver:
+    def __init__(self,lookup=None,ttl=1):
+        self.lookup=lookup or socket.getaddrinfo;self.ttl=ttl
+        self.lock=threading.Lock();self.records={};self.calls={}
+    def resolve(self,host,port,deadline):
+        key=(host,port)
+        with self.lock:
+            rec=self.records.get(key)
+            if rec is None or (rec['event'].is_set() and time.monotonic()-rec['at']>=self.ttl):
+                rec={'event':threading.Event(),'value':None,'error':None,'at':0}
+                self.records[key]=rec;self.calls[key]=self.calls.get(key,0)+1
+                def work(target=rec):
+                    try:target['value']=self.lookup(host,port,type=socket.SOCK_STREAM)
+                    except Exception as exc:target['error']=type(exc).__name__
+                    finally:target['at']=time.monotonic();target['event'].set()
+                try:threading.Thread(target=work,daemon=True).start()
+                except Exception as exc:
+                    rec['error']=type(exc).__name__;rec['at']=time.monotonic();rec['event'].set()
+        wait=max(0,min(.75,deadline-time.monotonic()))
+        if not rec['event'].wait(wait):return None,'DNS_PENDING'
+        if rec['error']:return None,'DNS_FAILED'
+        if time.monotonic()-rec['at']>=self.ttl:return None,'DNS_EXPIRED'
+        return rec['value'],None
+
+class _HistoryDeadlineReader(io.RawIOBase):
+    def __init__(self,sock,deadline):self.sock=sock;self.deadline=deadline
+    def readable(self):return True
+    def readinto(self,buf):
+        remaining=self.deadline-time.monotonic()
+        if remaining<=0:raise TimeoutError('deadline')
+        self.sock.settimeout(min(2,remaining));return self.sock.recv_into(buf)
+
+class _HistorySocketAdapter:
+    def __init__(self,sock,deadline):self.sock=sock;self.deadline=deadline
+    def makefile(self,mode):return io.BufferedReader(_HistoryDeadlineReader(self.sock,self.deadline))
+
+def _history_strict_chunks(raw,limit):
+    wire_limit=4_100_000 if limit==2_000_000 else 131_072
+    total=0;body=bytearray()
+    def read(n):
+        nonlocal total
+        if total>=wire_limit:raise ValueError('wire_limit')
+        part=raw.read1(min(n,wire_limit-total))
+        if not part:raise EOFError('truncated')
+        total+=len(part);return part
+    def exact(n):
+        out=bytearray()
+        while len(out)<n:out.extend(read(n-len(out)))
+        return bytes(out)
+    def line():
+        out=bytearray()
+        while len(out)<=8192:
+            out.extend(read(1))
+            if out.endswith(b'\r\n'):return bytes(out[:-2])
+            if out[-1:]==b'\n':raise ValueError('line')
+        raise ValueError('line_limit')
+    while True:
+        header=line()
+        if len(header)>8 or not re.fullmatch(b'[0-9A-Fa-f]+',header):raise ValueError('size')
+        size=int(header,16)
+        if size>limit-len(body):raise ValueError('body_limit')
+        if size==0:
+            while True:
+                trailer=line()
+                if not trailer:return bytes(body)
+                name,sep,value=trailer.partition(b':')
+                if not sep or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+",name) or any((b<32 and b!=9) or b==127 for b in value):
+                    raise ValueError('trailer')
+        body.extend(exact(size))
+        if exact(2)!=b'\r\n':raise ValueError('separator')
+
+
+_HISTORY_RESOLVER = _HistoryResolver(ttl=1)
+
 class ClosedHistoryPrefetch:
     """Fetch only old public candles before the next native decision window."""
 
@@ -600,22 +676,81 @@ class ClosedHistoryPrefetch:
 
     @staticmethod
     def _public_fetch(symbol, since, limit):
+        """One bounded HTTPS fetch; any uncertain failure remains guarded."""
         import urllib.parse
-        import urllib.request
+        from email.message import Message
         from urllib.error import HTTPError
 
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                raise HTTPError(req.full_url, code, 'redirect disallowed', headers, fp)
-
+        host = 'fapi.binance.com'
         query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
-        request = urllib.request.Request('https://fapi.binance.com/fapi/v1/klines?' + query,
-                                         headers={'Accept':'application/json'})
-        with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(request, timeout=2) as response:
-            need(response.status == 200, 'live_rule_history_prefetch_http')
-            raw = response.read(2_000_001)
-        need(len(raw) <= 2_000_000, 'live_rule_history_prefetch_size')
-        return json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite')))
+        path = '/fapi/v1/klines?' + query
+        deadline = time.monotonic() + 3
+        addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
+        if problem:
+            raise RuntimeError('history_dns_' + problem)
+        sock = None
+        try:
+            for family, kind, proto, _, address in addresses:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError('history_connect_deadline')
+                candidate = socket.socket(family, kind, proto)
+                try:
+                    candidate.settimeout(min(2, remaining))
+                    candidate.connect(address)
+                    sock = candidate
+                    break
+                except OSError:
+                    candidate.close()
+            if sock is None:
+                raise ConnectionError('history_connect_failed')
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('history_tls_deadline')
+            sock.settimeout(min(2, remaining))
+            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('history_send_deadline')
+            sock.settimeout(min(2, remaining))
+            request = ('GET ' + path + ' HTTP/1.1\r\nHost: ' + host
+                       + '\r\nAccept: application/json\r\nConnection: close\r\n\r\n').encode('ascii')
+            sock.sendall(request)
+            response = http.client.HTTPResponse(_HistorySocketAdapter(sock, deadline))
+            response.begin()
+            status, headers = response.status, response.headers
+            url = 'https://' + host + path
+            if status in (403, 418, 429):
+                # The original bank persists these guards directly from headers.
+                raise HTTPError(url, status, 'history HTTP status', headers, io.BytesIO())
+            limit_bytes = 2_000_000 if status == 200 else 65_536
+            lengths = headers.get_all('Content-Length', [])
+            encodings = headers.get_all('Transfer-Encoding', [])
+            if encodings:
+                if (lengths or len(encodings) != 1 or encodings[0].strip().lower() != 'chunked'
+                        or response.version != 11 or not response.chunked):
+                    raise ValueError('history_framing')
+                body = _history_strict_chunks(response.fp, limit_bytes)
+            else:
+                if (len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal()
+                        or len(lengths[0]) > 8):
+                    raise ValueError('history_framing')
+                expected = int(lengths[0])
+                if expected > limit_bytes:
+                    raise ValueError('history_body_limit')
+                body = response.read(limit_bytes + 1)
+                if len(body) != expected or response.length != 0:
+                    raise ValueError('history_truncated')
+            if status != 200:
+                normalized = Message()
+                normalized['Content-Length'] = str(len(body))
+                for retry in headers.get_all('Retry-After', []):
+                    normalized['Retry-After'] = retry
+                raise HTTPError(url, status, 'history HTTP status', normalized, io.BytesIO(body))
+            return json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite')))
+        finally:
+            if sock is not None:
+                sock.close()
 
     def collect(self, boundary):
         """Called off the trading loop; each result stays bound to its plan."""
