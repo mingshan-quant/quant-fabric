@@ -1,0 +1,30 @@
+[
+  {
+    "forward": "PREPARED_UNSIGNED",
+    "nomination_reader_calls": 1,
+    "nomination_reader_state": "NO_DEVELOPMENT_NOMINATIONS",
+    "previous_package_receipts_complete": true,
+    "upload_paused": false
+  },
+  {
+    "forward": "NEEDS_EVIDENCE",
+    "nomination_reader_calls": 1,
+    "nomination_reader_state": "NO_DEVELOPMENT_NOMINATIONS",
+    "previous_package_receipts_complete": true,
+    "upload_paused": false
+  },
+  {
+    "forward": "NEEDS_EVIDENCE",
+    "nomination_reader_calls": 0,
+    "nomination_reader_state": "DEVELOPMENT_NOMINATIONS_HELD",
+    "previous_package_receipts_complete": false,
+    "upload_paused": false
+  },
+  {
+    "forward": "NEEDS_EVIDENCE",
+    "nomination_reader_calls": 0,
+    "nomination_reader_state": "DEVELOPMENT_NOMINATIONS_HELD",
+    "previous_package_receipts_complete": true,
+    "upload_paused": true
+  }
+]

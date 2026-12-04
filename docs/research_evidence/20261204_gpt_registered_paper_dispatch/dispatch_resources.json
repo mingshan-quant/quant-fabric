@@ -1,0 +1,7 @@
+{
+  "wall_seconds": 0.176771,
+  "user_cpu_seconds": 0.150149,
+  "system_cpu_seconds": 0.026352999999999998,
+  "peak_rss_kib": 22572,
+  "scope": "Linux subprocess, including imports, synthetic prior I/O, actual resident dispatcher and empty nomination reader"
+}

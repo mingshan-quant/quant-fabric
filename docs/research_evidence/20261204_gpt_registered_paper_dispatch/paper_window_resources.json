@@ -1,0 +1,7 @@
+{
+  "scope": "one isolated subprocess with imports, Linux",
+  "wall_seconds": 0.093618,
+  "user_cpu_seconds": 0.053391,
+  "system_cpu_seconds": 0.036691,
+  "peak_rss_kib": 14208
+}
