@@ -166,7 +166,7 @@ class FineBridgeRotationTest(unittest.TestCase):
             c=bridge.advance_one(self.root,minimum_trades=30)
         self.assertEqual([a['state'],b['state'],c['state']],['INSPECT','CREATED_OR_RECOVERED','INSPECT'])
         self.assertNotEqual(a['event_id'],c['event_id'])
-        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),3)
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),6)
     def test_interruption_before_cursor_retries_the_same_original(self):
         from core.producer import supply_core
         real_atomic=supply_core.atomic
@@ -180,7 +180,7 @@ class FineBridgeRotationTest(unittest.TestCase):
                     bridge.advance_one(self.root,minimum_trades=30)
             again=bridge.advance_one(self.root,minimum_trades=30)
         self.assertEqual(again['experiment_id'],'bad');self.assertEqual(prepare.call_count,2)
-        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),2)
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),4)
 
 class FineBridgeFailureIsolationTest(unittest.TestCase):
     def setUp(self):
@@ -203,7 +203,7 @@ class FineBridgeFailureIsolationTest(unittest.TestCase):
         self.assertEqual((first['state'],second['experiment_id']),('INSPECT','b'))
         self.assertIn('BadZipFile',first['error'])
     def test_alternating_thresholds_have_separate_cursors(self):
-        def candidates(root,*,minimum_trades):return ['a','b','c'] if minimum_trades==10 else ['c']
+        def candidates(root,*,minimum_trades,exclude_prepared=False):return ['a','b','c'] if minimum_trades==10 else ['c']
         with patch.object(bridge,'discover_candidates',side_effect=candidates),patch.object(bridge,'persist_request',side_effect=self.ok):
             names=[bridge.advance_one(self.root,minimum_trades=n)['experiment_id'] for n in (10,50,10,50,10)]
         self.assertEqual(names,['a','c','b','c','c'])
@@ -215,3 +215,66 @@ class FineBridgeFailureIsolationTest(unittest.TestCase):
             self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'a')
     def test_discovery_rejects_overflow_as_nonfinite(self):
         self.assertFalse(bridge._positive_finite(10**400))
+
+class FineBridgeAttemptReceiptTest(unittest.TestCase):
+    def test_process_interruption_leaves_started_without_cursor(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as folder:
+            root=Path(folder).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            with patch.object(bridge.F,'_core_supply',return_value=S), \
+                 patch.object(bridge,'discover_candidates',return_value=['a']), \
+                 patch.object(bridge,'persist_request',side_effect=SystemExit(71)):
+                with self.assertRaises(SystemExit):bridge.advance_one(root,minimum_trades=30)
+            originals=list((root/'records/fine-analysis-attempts').glob('*.json'))
+            self.assertEqual(len(originals),1)
+            self.assertEqual(__import__('json').loads(originals[0].read_text())['phase'],'STARTED')
+            self.assertFalse((root/'state/fine-analysis-cursor-30.json').exists())
+
+class FineBridgeTextSafetyTest(FineBridgeFailureIsolationTest):
+    def test_surrogate_error_is_preserved_without_starving_next(self):
+        def persist(root,name,*,minimum_trades):
+            if name=='a':raise ValueError('bad\udcffvalue')
+            return self.ok(root,name,minimum_trades=minimum_trades)
+        with patch.object(bridge,'discover_candidates',return_value=['a','b']),patch.object(bridge,'persist_request',side_effect=persist):
+            first=bridge.advance_one(self.root,minimum_trades=30);second=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertIn('\\udcff',first['error']);self.assertEqual(second['experiment_id'],'b')
+    def test_surrogate_candidate_does_not_stall(self):
+        with patch.object(bridge,'discover_candidates',return_value=['\udcff','b']),patch.object(bridge,'persist_request',side_effect=self.ok):
+            first=bridge.advance_one(self.root,minimum_trades=30);second=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertEqual(first['state'],'INSPECT');self.assertEqual(second['experiment_id'],'b')
+        self.assertEqual(first['experiment_id'],'\\udcff')
+
+class FineBridgePreparedDiscoveryTest(unittest.TestCase):
+    def test_intact_request_skipped_corruption_returns_to_inspection(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        import json
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve();(root/'records').mkdir();directory=root/'freeze/fine-analysis-requests';directory.mkdir(parents=True)
+            coarse={'fee_multiplier':2,'selection_scope':'DEVELOPMENT_FINE_ONLY','packet_sha256':'p'}
+            metrics={'Absolute profit':5.0,'Absolute drawdown':2.0,'trades':31}
+            evidence={'artifact':{'sha256':'archive'},'report_sha256':'report','report_member':'member',
+                      'invocation_binding':'invocation','execution_config_sha256':'config','strategy_sha256':'strategy','timerange':'window'}
+            result={'experiment_id':'a','result':{'kind':bridge.F.OFFLINE_BATCH_KIND,'state':'RESULT',
+                'output':{'scope':'NATIVE_RULE_COST_SCENARIO','coarse_replay':coarse,'metrics':metrics,'evidence':evidence}}}
+            result['record_id']=bridge.F.digest(result)
+            terminal={'experiment_id':'a','result':{'kind':bridge.F.OFFLINE_BATCH_KIND,'state':'DECIDED',
+                'result_record_id':result['record_id'],'registration_record_id':'origin','recipe_key':'recipe',
+                'decision':{'action':'CONTINUE_NEXT_READY','economic_qualification':'NOT_GRANTED'}}}
+            terminal['record_id']=bridge.F.digest(terminal)
+            body=dict(schema='qf.fine-analysis-request.v1',experiment_id='a',terminal_record_id=terminal['record_id'],
+                result_record_id=result['record_id'],registration_record_id='origin',recipe_key='recipe',packet_sha256='p',
+                archive_sha256='archive',report_sha256='report',report_member='member',selection_scope='DEVELOPMENT_FINE_ONLY',
+                invocation_binding='invocation',execution_config_sha256='config',strategy_sha256='strategy',timerange='window',
+                fee_multiplier=2,historical_profit=5.0,historical_drawdown=2.0,trades=31,lookahead='NOT_EXECUTED',
+                recursive='NOT_EXECUTED',economic_qualification='NOT_GRANTED')
+            path=directory/(terminal['record_id']+'.json');path.write_bytes(S.canonical(dict(request_id=bridge.F.digest(body),**body))+b'\n')
+            journal=root/'records/qfthin_research.jsonl';journal.write_bytes(S.canonical(result)+b'\n'+S.canonical(terminal)+b'\n')
+            with patch.object(bridge.F,'_core_supply',return_value=S):
+                self.assertEqual(bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True),[])
+                path.write_text('{"bad":true}')
+                self.assertEqual(bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True),['a'])

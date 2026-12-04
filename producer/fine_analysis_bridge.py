@@ -132,7 +132,81 @@ def _positive_finite(value):
         return False
 
 
-def discover_candidates(root, *, minimum_trades):
+def _unfinished_attempts(root):
+    """Find started attempts lacking either a finish or a durable retry link."""
+    import re
+    directory=Path(root).resolve()/'records'/'fine-analysis-attempts'
+    if directory.is_symlink():
+        raise ValueError('fine_bridge_scan_boundary')
+    if not directory.exists():
+        return {}
+    pending={}
+    for path in directory.glob('*.started.json'):
+        attempt_id=path.name.removesuffix('.started.json')
+        if not re.fullmatch('[a-f0-9]{32}',attempt_id):
+            raise ValueError('fine_bridge_attempt_identity')
+        started=json.loads(H._regular(path,50_000))
+        if (type(started) is not dict or started.get('event_id')!=attempt_id
+                or started.get('phase')!='STARTED'
+                or not re.fullmatch('[a-f0-9]{64}',str(started.get('experiment_key')))):
+            raise ValueError('fine_bridge_attempt_changed')
+        closed=False
+        for phase in ('finished','recovered'):
+            target=directory/(attempt_id+'.'+phase+'.json')
+            if target.is_symlink():raise ValueError('fine_bridge_attempt_changed')
+            if target.exists():
+                record=json.loads(H._regular(target,50_000))
+                if (type(record) is not dict or record.get('event_id')!=attempt_id
+                        or record.get('phase')!=('FINISHED' if phase=='finished' else 'FOLLOWED_BY_RETRY')):
+                    raise ValueError('fine_bridge_attempt_changed')
+                if phase=='finished' and record.get('experiment_key')!=started['experiment_key']:
+                    raise ValueError('fine_bridge_attempt_changed')
+                if phase=='recovered':
+                    retry_id=record.get('retry_event_id')
+                    if not re.fullmatch('[a-f0-9]{32}',str(retry_id)):
+                        raise ValueError('fine_bridge_attempt_changed')
+                    retry=json.loads(H._regular(directory/(retry_id+'.finished.json'),50_000))
+                    if (retry.get('event_id')!=retry_id or retry.get('phase')!='FINISHED'
+                            or retry.get('experiment_key')!=started['experiment_key']):
+                        raise ValueError('fine_bridge_attempt_changed')
+                closed=True
+        if not closed:
+            pending.setdefault(started['experiment_key'],[]).append(attempt_id)
+    return pending
+
+
+def _already_prepared(root, name, terminal, result):
+    """Recognize an intact prior request; the eventual consumer must revalidate."""
+    import re
+    terminal_id = terminal.get('record_id')
+    if not re.fullmatch('[a-f0-9]{64}', str(terminal_id)):
+        return False
+    path=Path(root).resolve()/'freeze'/'fine-analysis-requests'/(terminal_id+'.json')
+    try:
+        raw=H._regular(path, 50_000)
+        request=json.loads(raw)
+        S=F._core_supply(root)
+        if type(request) is not dict or S.canonical(request)+b'\n' != raw:
+            return False
+        request_id=request.get('request_id');body={k:v for k,v in request.items() if k!='request_id'}
+        out=result['result']['output'];evidence=out['evidence'];coarse=out['coarse_replay'];metrics=out['metrics']
+        expected=dict(schema='qf.fine-analysis-request.v1',experiment_id=name,terminal_record_id=terminal_id,
+            result_record_id=result['record_id'],registration_record_id=terminal['result']['registration_record_id'],
+            recipe_key=terminal['result']['recipe_key'],packet_sha256=coarse['packet_sha256'],
+            archive_sha256=evidence['artifact']['sha256'],report_sha256=evidence['report_sha256'],
+            report_member=evidence['report_member'],selection_scope='DEVELOPMENT_FINE_ONLY',
+            invocation_binding=evidence['invocation_binding'],execution_config_sha256=evidence['execution_config_sha256'],
+            strategy_sha256=evidence['strategy_sha256'],timerange=evidence['timerange'],fee_multiplier=2,
+            historical_profit=metrics['Absolute profit'],historical_drawdown=metrics['Absolute drawdown'],
+            trades=metrics['trades'],lookahead='NOT_EXECUTED',recursive='NOT_EXECUTED',economic_qualification='NOT_GRANTED')
+        return (request_id==F.digest(body) and body==expected
+                and terminal_id==F.digest({k:v for k,v in terminal.items() if k!='record_id'})
+                and result['record_id']==F.digest({k:v for k,v in result.items() if k!='record_id'}))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return False
+
+
+def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
     """Find possible terminal IDs; request_for_terminal remains the authority.
 
     This read-only prefilter does not validate a chain or claim an experiment.
@@ -142,6 +216,7 @@ def discover_candidates(root, *, minimum_trades):
         raise ValueError('fine_bridge_minimum_trades')
     S = F._core_supply(root)
     results, candidates, seen = {}, [], set()
+    unfinished = _unfinished_attempts(root) if exclude_prepared else {}
     for row in S.journal_rows(Path(root)/'records/qfthin_research.jsonl'):
         if type(row) is not dict or type(row.get('result')) is not dict:
             continue
@@ -158,18 +233,22 @@ def discover_candidates(root, *, minimum_trades):
                       and type(coarse.get('fee_multiplier')) is int and coarse['fee_multiplier']==2
                       and type(trades) is int and trades>=minimum_trades
                       and _positive_finite(net))
-            results[name]=row.get('record_id') if eligible else None
+            results[name]=row if eligible else None
         elif body.get('state') == 'DECIDED':
             decision=body.get('decision');decision=decision if type(decision) is dict else {}
-            if (results.get(name) is not None and body.get('result_record_id')==results[name]
+            if (results.get(name) is not None and body.get('result_record_id')==results[name].get('record_id')
                     and decision.get('action')=='CONTINUE_NEXT_READY'
                     and decision.get('economic_qualification')=='NOT_GRANTED' and name not in seen):
-                candidates.append(name);seen.add(name)
+                if (not exclude_prepared or F.digest(name) in unfinished
+                        or not _already_prepared(root,name,row,results[name])):
+                    candidates.append(name)
+                seen.add(name)
     return candidates
 
 
 def advance_one(root, *, minimum_trades):
     """Prepare at most one request; retain each attempt as a separate original."""
+    import re
     import uuid
     if type(minimum_trades) is not int or not 0 < minimum_trades <= 2_147_483_647:
         raise ValueError('fine_bridge_minimum_trades')
@@ -180,31 +259,48 @@ def advance_one(root, *, minimum_trades):
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
         if state.is_symlink() or events.is_symlink():
             raise ValueError('fine_bridge_scan_boundary')
-        cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v1','last':None})
-        if (type(cursor) is not dict or set(cursor) != {'schema','last'}
-                or cursor['schema'] != 'qf.fine-analysis-cursor.v1'
-                or not (cursor['last'] is None or type(cursor['last']) is str)):
+        cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0})
+        if (type(cursor) is not dict or set(cursor) != {'schema','last_key','sequence'}
+                or cursor['schema'] != 'qf.fine-analysis-cursor.v2'
+                or type(cursor['sequence']) is not int or cursor['sequence'] < 0
+                or not (cursor['last_key'] is None or re.fullmatch('[a-f0-9]{64}',str(cursor['last_key'])))):
             raise ValueError('fine_bridge_cursor_changed')
-        candidates = discover_candidates(root, minimum_trades=minimum_trades)
+        candidates = discover_candidates(root, minimum_trades=minimum_trades, exclude_prepared=True)
         if not candidates:
             return {'state':'NO_CANDIDATES','candidates':0}
-        previous=cursor['last']
-        index=(candidates.index(previous)+1)%len(candidates) if previous in candidates else 0
-        name=candidates[index]
-        try:
-            result=persist_request(root, name, minimum_trades=minimum_trades)
-            attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':result['state'],
-                     'request_id':result['request_id'],'isolated_originals':result['isolated_originals']}
-        except Exception as error:
-            attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':'INSPECT',
-                     'error':type(error).__name__+': '+str(error)[:256]}
+        keys=[F.digest(x) for x in candidates]
+        previous=cursor['last_key']
+        index=(keys.index(previous)+1)%len(candidates) if previous in keys else 0
+        name=candidates[index];name_key=keys[index]
+        safe_name=name.encode('utf-8','backslashreplace').decode('utf-8')
+        sequence=cursor['sequence']+1
+        started_at=S.now()
         if (root/'records').resolve(strict=True) != root/'records':
             raise ValueError('fine_bridge_scan_boundary')
         events.mkdir(exist_ok=True)
         if events.resolve(strict=True) != events:
             raise ValueError('fine_bridge_scan_boundary')
+        prior_unfinished = _unfinished_attempts(root).get(name_key, [])
         event_id=uuid.uuid4().hex
-        event=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,**attempt)
-        S.exclusive(events/(event_id+'.json'), S.canonical(event)+b'\n', single_link=True)
-        S.atomic(state,{'schema':'qf.fine-analysis-cursor.v1','last':name})
+        started=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,
+                     phase='STARTED',experiment_id=safe_name,experiment_key=name_key,
+                     sequence=sequence,started_at=started_at,minimum_trades=minimum_trades)
+        S.exclusive(events/(event_id+'.started.json'), S.canonical(started)+b'\n', single_link=True)
+        try:
+            if not re.fullmatch('[A-Za-z0-9_-]{1,160}', name):
+                raise ValueError('fine_bridge_experiment_name')
+            result=persist_request(root, name, minimum_trades=minimum_trades)
+            attempt={'experiment_id':safe_name,'experiment_key':name_key,'minimum_trades':minimum_trades,'state':result['state'],
+                     'request_id':result['request_id'],'isolated_originals':result['isolated_originals']}
+        except Exception as error:
+            attempt={'experiment_id':safe_name,'experiment_key':name_key,'minimum_trades':minimum_trades,'state':'INSPECT',
+                     'error':(type(error).__name__+': '+str(error)[:256]).encode('utf-8','backslashreplace').decode('utf-8')}
+        event=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,phase='FINISHED',sequence=sequence,started_at=started_at,finished_at=S.now(),**attempt)
+        S.exclusive(events/(event_id+'.finished.json'), S.canonical(event)+b'\n', single_link=True)
+        for prior_id in prior_unfinished:
+            recovered=dict(schema='qf.fine-analysis-retry.v1',event_id=prior_id,
+                           phase='FOLLOWED_BY_RETRY',retry_event_id=event_id,
+                           retry_state=attempt['state'],recorded_at=S.now())
+            S.exclusive(events/(prior_id+'.recovered.json'), S.canonical(recovered)+b'\n', single_link=True)
+        S.atomic(state,{'schema':'qf.fine-analysis-cursor.v2','last_key':name_key,'sequence':sequence})
         return dict(attempt, candidates=len(candidates), event_id=event_id)

@@ -55,6 +55,7 @@
     "producer/historical_panel_strategy.py",
     "producer/historical_return_strategy.py",
     "producer/generated_history_supply.py",
+    "producer/fine_analysis_bridge.py",
     "core/producer/research_generator.py",
     "core/producer/research_allocation.py",
     "core/producer/generated_return_package.py",
