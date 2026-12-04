@@ -1307,6 +1307,12 @@ class StatusCounts(unittest.TestCase):
                 self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = invalid_tick
                 self.assertNotIn('history_prefetch',inspect())
         self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
+        heartbeat['process_start_ticks'] = 123.0
+        self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = 1
+        heartbeat['process_start_ticks'] = True
+        self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
         for invalid_run in (None, '', 'live-fixture'):
             with self.subTest(invalid_run=invalid_run):
                 self.value['run_id'] = self.gate['run_id'] = self.loaded['run_id'] = heartbeat['run_id'] = invalid_run
@@ -1327,17 +1333,27 @@ class StatusCounts(unittest.TestCase):
     def test_real_prefetch_status_roundtrips_through_status_view(self):
         from executor.account_native_ordinary import ClosedHistoryPrefetch
         from executor.live_ctl import history_prefetch_view
+        from urllib.error import HTTPError
         root = self.root/'state'
         root.mkdir()
         boundary = 216*3600000
         bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'},60,lambda:boundary-2000,
             lambda:('a'*64,{'BTC/USDT':96}),state_dir=str(root))
-        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        clear = bank.status()
+        self.assertEqual(clear, {'state':'CLEAR'})
+        self.assertEqual(history_prefetch_view(clear),clear)
         intent = bank._begin_uncertain('BTC/USDT',boundary,'a'*64,96,boundary-97*3600000)
-        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        pending = bank.status()
+        self.assertEqual(pending, {'state':'UNKNOWN_PENDING','pair':'BTC/USDT',
+            'boundary':boundary,'request_id':intent['request_id']})
+        self.assertEqual(history_prefetch_view(pending),pending)
         self.assertTrue(bank._finish_uncertain(intent))
-        (root/'closed_history_rate_guard.json').write_text(json.dumps({'status':429,'until_ms':boundary+3600000}))
-        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        self.assertTrue(bank._persist_rate_guard(boundary,
+            HTTPError('https://example.invalid',429,'limited',{'Retry-After':'3600'},None)))
+        limited = bank.status()
+        self.assertEqual(limited['state'],'RATE_LIMITED')
+        self.assertEqual(limited['status'],429)
+        self.assertEqual(history_prefetch_view(limited),limited)
         (root/'closed_history_rate_guard.json').write_text('broken')
         self.assertEqual(history_prefetch_view(bank.status()),{'state':'STATUS_UNAVAILABLE'})
         no_directory = ClosedHistoryPrefetch({},60,lambda:boundary-2000,lambda:('a'*64,{}))

@@ -744,6 +744,94 @@ ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'}, 60, lambda:boundary-2000,
             self.assertEqual(calls, ['BTC'])
             self.assertTrue((Path(root)/'closed_history_uncertain.json').exists())
 
+    async def test_completed_nonlimit_http_error_does_not_block_other_pairs(self):
+        import io
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        for status in (404,500):
+            with self.subTest(status=status), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                calls = []
+                pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    if symbol == 'BTCUSDT':
+                        raise HTTPError('https://example.invalid',status,'completed',{},io.BytesIO(b'{}'))
+                    return raw_bars(2,30,7)[:60]
+                kwargs = dict(markets=pairs,candle_limit=60,clock_ms=lambda:BOUNDARY-2000,
+                    plan=lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
+                ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+                self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
+                self.assertFalse((root/'closed_history_uncertain.json').exists())
+                ClosedHistoryPrefetch(**kwargs).collect(BOUNDARY)
+                self.assertEqual(calls,['BTCUSDT','ETHUSDT'])
+
+    async def test_timeout_or_retry_after_error_keeps_global_uncertainty(self):
+        import io
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from urllib.error import HTTPError
+        for failure in ('timeout','503_retry','503_lower_retry','truncated_body','missing_body'):
+            with self.subTest(failure=failure), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                calls = []
+                pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                def fetch(symbol,*args):
+                    calls.append(symbol)
+                    if failure == 'timeout': raise TimeoutError('unknown')
+                    if failure == '503_retry':
+                        raise HTTPError('https://example.invalid',503,'busy',{'Retry-After':'60'},io.BytesIO(b'{}'))
+                    if failure == '503_lower_retry':
+                        raise HTTPError('https://example.invalid',503,'busy',{'retry-after':'60'},io.BytesIO(b'{}'))
+                    if failure == 'missing_body':
+                        error = HTTPError('https://example.invalid',500,'missing',{},io.BytesIO(b''))
+                        error.fp = None
+                        raise error
+                    class BrokenBody:
+                        def read(self, *args): raise OSError('incomplete_response')
+                        def close(self): pass
+                    raise HTTPError('https://example.invalid',500,'broken',{},BrokenBody())
+                bank = ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-2000,
+                    lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),fetch=fetch)
+                bank.collect(BOUNDARY)
+                self.assertEqual(calls,['BTCUSDT'])
+                self.assertTrue((root/'closed_history_uncertain.json').exists())
+
+    async def test_completed_http_error_survives_following_process_crash(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        program = '''import io, os, sys
+from urllib.error import HTTPError
+from executor.account_native_ordinary import ClosedHistoryPrefetch
+root,boundary,status = sys.argv[1],int(sys.argv[2]),int(sys.argv[3])
+pairs={'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+def fetch(symbol,*args):
+    with open(os.path.join(root,'wire'),'a') as f:
+        f.write(symbol+'\\n');f.flush();os.fsync(f.fileno())
+    if symbol=='BTCUSDT':raise HTTPError('https://example.invalid',status,'completed',{},io.BytesIO(b'{}'))
+    os._exit(17)
+ClosedHistoryPrefetch(pairs,60,lambda:boundary-2000,
+    lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=root,fetch=fetch).collect(boundary)
+'''
+        for status in (404,500):
+            with self.subTest(status=status), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                child = subprocess.run([sys.executable,'-c',program,str(root),str(BOUNDARY),str(status)])
+                self.assertEqual(child.returncode,17)
+                self.assertEqual((root/'wire').read_text().splitlines(),['BTCUSDT','ETHUSDT'])
+                calls = []
+                pairs = {'BTC/USDT':'BTCUSDT','ETH/USDT':'ETHUSDT'}
+                bank = ClosedHistoryPrefetch(pairs,60,lambda:BOUNDARY-1000,
+                    lambda:('a'*64,{pair:96 for pair in pairs}),state_dir=str(root),
+                    fetch=lambda *args:(calls.append(args) or [[1]]))
+                bank.collect(BOUNDARY)
+                self.assertEqual(calls,[])
+                self.assertEqual(bank.status()['state'],'UNKNOWN_PENDING')
+                self.assertEqual(bank.status()['pair'],'ETH/USDT')
+
     async def test_rate_receipt_recovers_only_the_matching_interrupted_request(self):
         import subprocess
         import sys

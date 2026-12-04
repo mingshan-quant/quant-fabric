@@ -422,6 +422,7 @@ class Controller:
                                     and type(value.get('run_id')) is str
                                     and re.fullmatch('live-[0-9a-f]{32}',value['run_id'])
                                     and type(loaded['process_start_ticks']) is int
+                                    and type(heartbeat['process_start_ticks']) is int
                                     and loaded['process_start_ticks'] > 0):
                                 result['history_prefetch'] = history_prefetch_view(heartbeat['history_prefetch'])
                     except (OSError, ValueError, KeyError, TypeError, AttributeError):

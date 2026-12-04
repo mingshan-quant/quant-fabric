@@ -646,7 +646,20 @@ class ClosedHistoryPrefetch:
                     except Exception:
                         pass
                     break
-                continue  # Optional public data never blocks the writer.
+                if isinstance(exc, HTTPError) and type(exc.code) is int and 400 <= exc.code <= 599:
+                    try:
+                        retry_requested = (any(str(name).lower() == 'retry-after'
+                                               for name in exc.headers.keys()) if exc.headers else False)
+                        if retry_requested or exc.fp is None:
+                            break
+                        body = exc.read(65_537)
+                        if type(body) is not bytes or len(body) > 65_536:
+                            break
+                    except Exception:
+                        break
+                    if self._finish_uncertain(intent):
+                        continue  # A complete non-limit HTTP response, with no retry instruction.
+                break  # Unknown response stays unresolved; do not touch other pairs.
 
     def get(self, pair, boundary):
         with self._lock:
