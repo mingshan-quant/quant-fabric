@@ -942,7 +942,7 @@ def signed_rule_history_requirements(ordinary):
 
 
 def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False,
-                     history_plan=None, history_prefetch=None):
+                     history_plan=None, history_prefetch=None, history_state_dir=None):
     native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
     if not native and not rule_inputs:
         return False
@@ -966,7 +966,7 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         from freqtrade.enums import CandleType
         markets = {pair:(bot.exchange._api_async.markets.get(pair) or {}).get('id') for pair in binding['pairs']}
         limit = bot.exchange.ohlcv_candle_limit('1h',CandleType.FUTURES)
-        history_prefetch = ClosedHistoryPrefetch(markets,limit,clock,history_plan)
+        history_prefetch = ClosedHistoryPrefetch(markets,limit,clock,history_plan, state_dir=history_state_dir)
         created_prefetch = True
     try:
         snapshot, candle_snapshot, panel_snapshot, history_snapshot = _observe_closed_flow(
@@ -1418,7 +1418,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     pass
                 return None
         closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader,
-                                       history_plan=history_plan)
+                                       history_plan=history_plan,
+                                       history_state_dir=ordinary.account.guard.state if history_plan else None)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],

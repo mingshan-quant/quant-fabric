@@ -196,6 +196,71 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         bank.collect(BOUNDARY)
         self.assertIsNone(bank.get(PAIRS[0],BOUNDARY))
 
+    async def test_prefetch_rate_rejection_stops_all_pairs_for_the_hour(self):
+        from urllib.error import HTTPError
+        for status in (403, 418, 429):
+            with self.subTest(status=status):
+                clock = [BOUNDARY-120_000]
+                calls = []
+                def reject(*args):
+                    calls.append(args)
+                    raise HTTPError('https://example.invalid', status, 'limited', {}, None)
+                markets = {pair:pair.split('/')[0]+'USDT' for pair in PAIRS}
+                bank = ClosedHistoryPrefetch(markets, 60, lambda:clock[0],
+                    lambda:('a'*64, {pair:96 for pair in PAIRS}), fetch=reject)
+                for offset in range(0,120_000,10_000):
+                    clock[0] = BOUNDARY-120_000+offset
+                    bank.collect(BOUNDARY)
+                self.assertEqual(len(calls), 1)
+
+    async def test_prefetch_network_failure_does_not_retry_the_same_request(self):
+        f = Fixture()
+        f.clock = BOUNDARY-110_000
+        calls = []
+        def fail(*args):
+            calls.append(args)
+            raise TimeoutError()
+        bank = ClosedHistoryPrefetch({PAIRS[0]:'BTCUSDT'}, 60, lambda:f.clock,
+            lambda:('a'*64, {PAIRS[0]:96}), fetch=fail)
+        for _ in range(10):
+            bank.collect(BOUNDARY)
+            f.clock += 10_000
+        self.assertEqual(len(calls), 1)
+
+    async def test_prefetch_restores_only_untampered_same_hour_same_plan(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        f = Fixture()
+        f.clock = BOUNDARY-2000
+        pin = ['a'*64]
+        plan = lambda:(pin[0], {PAIRS[0]:96})
+        with TemporaryDirectory() as directory:
+            kwargs = dict(markets={PAIRS[0]:'BTCUSDT'}, candle_limit=60,
+                          clock_ms=lambda:f.clock, plan=plan, state_dir=str(Path(directory).resolve()))
+            original = ClosedHistoryPrefetch(**kwargs, fetch=lambda *args:f.raw[PAIRS[0]][:60])
+            original.collect(BOUNDARY)
+            expected = original.get(PAIRS[0],BOUNDARY)
+            self.assertIsNotNone(expected)
+            f.clock = BOUNDARY+2000
+            restarted = ClosedHistoryPrefetch(**kwargs)
+            restarted.restore(BOUNDARY)
+            self.assertEqual(restarted.get(PAIRS[0],BOUNDARY),expected)
+            pin[0] = 'b'*64
+            changed = ClosedHistoryPrefetch(**kwargs)
+            changed.restore(BOUNDARY)
+            self.assertIsNone(changed.get(PAIRS[0],BOUNDARY))
+            pin[0] = 'a'*64
+            path = next(Path(directory).glob('closed_history_prefetch_*.json'))
+            data = path.read_text().replace('BTCUSDT','ETHUSDT')
+            path.write_text(data)
+            altered = ClosedHistoryPrefetch(**kwargs)
+            altered.restore(BOUNDARY)
+            self.assertIsNone(altered.get(PAIRS[0],BOUNDARY))
+            f.clock = BOUNDARY+HOUR+2000
+            stale = ClosedHistoryPrefetch(**kwargs)
+            stale.restore(BOUNDARY)
+            self.assertIsNone(stale.get(PAIRS[0],BOUNDARY))
+
     async def test_optional_backfill_failure_and_conflict_leave_native_page_usable(self):
         for mode in ('failure','conflict'):
             with self.subTest(mode=mode):

@@ -183,15 +183,60 @@ class ClosedHistoryPrefetch:
 
     lead_ms = 120_000
 
-    def __init__(self, markets, candle_limit, clock_ms, plan, *, fetch=None):
+    def __init__(self, markets, candle_limit, clock_ms, plan, *, fetch=None, state_dir=None):
         import threading
         self.markets = dict(markets)
         self.limit = candle_limit
         self.clock_ms, self.plan = clock_ms, plan
         self.fetch = fetch or self._public_fetch
+        self.state_dir = Path(state_dir) if state_dir is not None else None
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._entries, self._attempted = {}, {}
+        self._rate_blocked = set()
+
+    def _path(self, pair):
+        return self.state_dir / ('closed_history_prefetch_' + h(pair) + '.json')
+
+    def _persist(self, record):
+        if self.state_dir is None:
+            return
+        body = dict(record, raw=[list(row) for row in record['raw']])
+        atomic_bytes(self._path(record['pair']), encoded(dict(body, record_sha256=h(body))).encode(),
+                     maximum=2_100_000)
+
+    def restore(self, boundary):
+        """Restore only the current signed plan and exact pre-boundary public page."""
+        if self.state_dir is None or self.clock_ms() // 3_600_000 * 3_600_000 != boundary:
+            return
+        try:
+            initial = self.plan()
+            pin, requirements = initial
+            if type(pin) is not str or not re.fullmatch('[0-9a-f]{64}', pin) or type(requirements) is not dict:
+                return
+            for pair, required in sorted(requirements.items()):
+                if type(required) is not int or required <= self.limit-1 or pair not in self.markets:
+                    continue
+                try:
+                    value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
+                    proof = value.pop('record_sha256')
+                    raw = value['raw']
+                    if (h(value) != proof or value['pair'] != pair or value['market_id'] != self.markets[pair]
+                            or value['boundary'] != boundary or value['revision_sha256'] != pin
+                            or value['required'] != required or value['since'] != boundary-(required+1)*3_600_000
+                            or type(value['observed_ms']) is not int
+                            or not boundary-self.lead_ms <= value['observed_ms'] < boundary
+                            or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
+                            or self.plan() != initial):
+                        continue
+                    value['raw'] = tuple(tuple(row) for row in raw)
+                    with self._lock:
+                        self._entries[(boundary,pair,pin,required)] = value
+                except (OSError, ValueError, KeyError, TypeError, Blocked):
+                    continue
+        except Exception:
+            # Optional recovery must never stop the native worker from starting.
+            return
 
     @staticmethod
     def _public_fetch(symbol, since, limit):
@@ -206,7 +251,7 @@ class ClosedHistoryPrefetch:
         query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
         request = urllib.request.Request('https://fapi.binance.com/fapi/v1/klines?' + query,
                                          headers={'Accept':'application/json'})
-        with urllib.request.build_opener(NoRedirect).open(request, timeout=2) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(request, timeout=2) as response:
             need(response.status == 200, 'live_rule_history_prefetch_http')
             raw = response.read(2_000_001)
         need(len(raw) <= 2_000_000, 'live_rule_history_prefetch_size')
@@ -231,6 +276,7 @@ class ClosedHistoryPrefetch:
         with self._lock:
             self._entries = {key:value for key,value in self._entries.items() if key[0] >= boundary}
             self._attempted = {key:value for key,value in self._attempted.items() if key[0] >= boundary}
+            self._rate_blocked = {at for at in self._rate_blocked if at >= boundary}
         for pair, required in sorted(requirements.items()):
             symbol = self.markets.get(pair)
             if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
@@ -242,7 +288,9 @@ class ClosedHistoryPrefetch:
             key = (boundary,pair,pin,required)
             now = self.clock_ms()
             with self._lock:
-                if key in self._entries or now-self._attempted.get(key,-10_000) < 10_000:
+                if boundary in self._rate_blocked:
+                    break
+                if key in self._entries or key in self._attempted:
                     continue
                 self._attempted[key] = now
             if now >= boundary:
@@ -258,9 +306,15 @@ class ClosedHistoryPrefetch:
                     continue
                 record = {'pair':pair,'market_id':symbol,'boundary':boundary,'revision_sha256':pin,
                           'required':required,'since':since,'observed_ms':observed,'raw':frozen}
+                self._persist(record)
                 with self._lock:
                     self._entries[key] = record
-            except Exception:
+            except Exception as exc:
+                from urllib.error import HTTPError
+                if isinstance(exc, HTTPError) and exc.code in (403, 418, 429):
+                    with self._lock:
+                        self._rate_blocked.add(boundary)
+                    break
                 continue  # Optional public data never blocks the writer.
 
     def get(self, pair, boundary):
@@ -270,6 +324,7 @@ class ClosedHistoryPrefetch:
 
     def start(self):
         import threading
+        self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
         def run():
             while not self._stop.is_set():
                 now = self.clock_ms()
