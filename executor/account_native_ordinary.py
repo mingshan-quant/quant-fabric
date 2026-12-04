@@ -246,23 +246,30 @@ def _strict_chunk_error_body(response):
 import http.client,io,socket,ssl,time
 
 class _HistoryResolver:
-    def __init__(self,lookup=None,ttl=1):
+    def __init__(self,lookup=None,ttl=60):
         self.lookup=lookup or socket.getaddrinfo;self.ttl=ttl
-        self.lock=threading.Lock();self.records={};self.calls={}
+        self.lock=threading.Lock();self.records={};self.calls={};self.active=0
     def resolve(self,host,port,deadline):
         key=(host,port)
         with self.lock:
             rec=self.records.get(key)
-            if rec is None or (rec['event'].is_set() and time.monotonic()-rec['at']>=self.ttl):
-                rec={'event':threading.Event(),'value':None,'error':None,'at':0}
+            stale = rec is not None and not rec['event'].is_set() and time.monotonic()-rec['started'] >= 5
+            expired = rec is not None and rec['event'].is_set() and time.monotonic()-rec['at'] >= self.ttl
+            if (rec is None or stale or expired) and self.active < 2:
+                rec={'event':threading.Event(),'value':None,'error':None,'at':0,'started':time.monotonic()}
                 self.records[key]=rec;self.calls[key]=self.calls.get(key,0)+1
+                self.active += 1
                 def work(target=rec):
                     try:target['value']=self.lookup(host,port,type=socket.SOCK_STREAM)
                     except Exception as exc:target['error']=type(exc).__name__
-                    finally:target['at']=time.monotonic();target['event'].set()
+                    finally:
+                        target['at']=time.monotonic();target['event'].set()
+                        with self.lock:self.active -= 1
                 try:threading.Thread(target=work,daemon=True).start()
                 except Exception as exc:
+                    self.active -= 1
                     rec['error']=type(exc).__name__;rec['at']=time.monotonic();rec['event'].set()
+            if rec is None:return None,'DNS_BUSY'
         wait=max(0,min(.75,deadline-time.monotonic()))
         if not rec['event'].wait(wait):return None,'DNS_PENDING'
         if rec['error']:return None,'DNS_FAILED'
@@ -317,7 +324,7 @@ def _history_strict_chunks(raw,limit):
         if exact(2)!=b'\r\n':raise ValueError('separator')
 
 
-_HISTORY_RESOLVER = _HistoryResolver(ttl=1)
+_HISTORY_RESOLVER = _HistoryResolver(ttl=60)
 
 class ClosedHistoryPrefetch:
     """Fetch only old public candles before the next native decision window."""
@@ -330,6 +337,7 @@ class ClosedHistoryPrefetch:
         self.markets = dict(markets)
         self.limit = candle_limit
         self.clock_ms, self.plan = clock_ms, plan
+        self._uses_default_fetch = fetch is None
         self.fetch = fetch or self._public_fetch
         self.state_dir = Path(state_dir) if state_dir is not None else None
         self._lock = threading.Lock()
@@ -694,14 +702,16 @@ class ClosedHistoryPrefetch:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError('history_connect_deadline')
-                candidate = socket.socket(family, kind, proto)
+                candidate = None
                 try:
+                    candidate = socket.socket(family, kind, proto)
                     candidate.settimeout(min(2, remaining))
                     candidate.connect(address)
                     sock = candidate
                     break
                 except OSError:
-                    candidate.close()
+                    if candidate is not None:
+                        candidate.close()
             if sock is None:
                 raise ConnectionError('history_connect_failed')
             remaining = deadline - time.monotonic()
@@ -714,7 +724,8 @@ class ClosedHistoryPrefetch:
                 raise TimeoutError('history_send_deadline')
             sock.settimeout(min(2, remaining))
             request = ('GET ' + path + ' HTTP/1.1\r\nHost: ' + host
-                       + '\r\nAccept: application/json\r\nConnection: close\r\n\r\n').encode('ascii')
+                       + '\r\nAccept: application/json\r\nAccept-Encoding: identity'
+                       + '\r\nUser-Agent: quant-fabric-history/1\r\nConnection: close\r\n\r\n').encode('ascii')
             sock.sendall(request)
             response = http.client.HTTPResponse(_HistorySocketAdapter(sock, deadline))
             response.begin()
@@ -723,6 +734,9 @@ class ClosedHistoryPrefetch:
             if status in (403, 418, 429):
                 # The original bank persists these guards directly from headers.
                 raise HTTPError(url, status, 'history HTTP status', headers, io.BytesIO())
+            content_encodings = headers.get_all('Content-Encoding', [])
+            if content_encodings and (len(content_encodings) != 1 or content_encodings[0].strip().lower() != 'identity'):
+                raise ValueError('history_content_encoding')
             limit_bytes = 2_000_000 if status == 200 else 65_536
             lengths = headers.get_all('Content-Length', [])
             encodings = headers.get_all('Transfer-Encoding', [])
@@ -793,6 +807,13 @@ class ClosedHistoryPrefetch:
             since = boundary - (required+1)*hour
             if since < 0:
                 continue
+            if self._uses_default_fetch:
+                # A DNS miss cannot issue an HTTP request. Resolve before the
+                # durable claim/unknown marker so a slow resolver does not
+                # freeze all pairs as an ambiguous completed request.
+                addresses, problem = _HISTORY_RESOLVER.resolve('fapi.binance.com', 443, time.monotonic()+0.8)
+                if problem or not addresses:
+                    break
             key = (boundary,pair,pin,required)
             now = self.clock_ms()
             with self._lock:
