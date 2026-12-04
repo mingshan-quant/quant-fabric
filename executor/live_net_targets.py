@@ -568,7 +568,7 @@ def target_client_id(plan, symbol):
                            symbol, delta['state'], _quantity(position), _quantity(target)])[:28]
 
 
-def entry_attribution_basis(offer, targets, previous):
+def entry_attribution_basis(offer, targets, previous, *, inventory=None):
     """Freeze which rules contributed to this reconciled entry order."""
     if offer['action'] not in ('OPEN', 'ADD'):
         return None
@@ -580,6 +580,11 @@ def entry_attribution_basis(offer, targets, previous):
                 for member, positions in target.get('contributions', {}).items() if symbol in positions}
 
     before, after = signed_contributions(previous), signed_contributions(targets)
+    if inventory is not None:
+        if direction != 1 or inventory['offer_sha256'] != digest(offer):
+            return None
+        before = {member: Fraction(*quantity) for member,quantity in inventory['shares'].items()}
+        after = {member: quantity for member,quantity in after.items() if member not in inventory['excluded_packages']}
     position = direction * Fraction(number(offer['position_quantity']))
     target = direction * Fraction(number(offer['target_quantity']))
     amount = Fraction(number(offer['amount']))
@@ -601,8 +606,11 @@ def entry_attribution_basis(offer, targets, previous):
     for member, weight in weights.items():
         share = weight / total
         shares[member] = [share.numerator, share.denominator]
-    return {'order_sha256': digest(offer), 'prior_targets_sha256': previous.get('targets_sha256'),
-            'targets_sha256': targets['targets_sha256'], 'shares': shares}
+    basis = {'order_sha256': digest(offer), 'prior_targets_sha256': previous.get('targets_sha256'),
+             'targets_sha256': targets['targets_sha256'], 'shares': shares}
+    if inventory is not None:
+        basis['inventory_sha256'] = digest(inventory)
+    return basis
 
 
 def attributed_entry_fill(basis, offer, receipt, native):

@@ -47,38 +47,11 @@ def signed_duration_hours(source, strategy_class):
     return None
 
 
-def due_reduction(stock, closes, holding, now):
-    """Compute a lower bound on due stock still present in the native trade.
-
-    An otherwise unattributed reduction could have consumed due stock already.
-    Charge it against the due stock present at that reduction, first. Entries
-    created after that original exit are independent of what it could consume.
-    """
-    due = []
-    for receipt in stock:
-        opened = utc(receipt['opened_at'])
-        expires = utc(receipt['due_at'])
-        quantity = Fraction(*receipt['quantity'])
-        if opened >= expires or quantity <= 0:
-            raise ContractError('live_timed_original_entry')
-        if expires <= now:
-            due.append((opened, quantity, receipt['source_sha256'], expires))
-    if not due:
-        return None
-    available = Fraction(0)
-    due.sort()
-    index = 0
-    for occurred, amount in sorted(closes):
-        if not occurred <= now or amount <= 0:
-            raise ContractError('live_timed_original_exit')
-        while index < len(due) and due[index][0] <= occurred:
-            available += due[index][1]
-            index += 1
-        available = max(Fraction(0), available-amount)
-    available += sum((quantity for _,quantity,_,_ in due[index:]), Fraction(0))
-    position = Fraction(number(holding))
-    available = min(position, available)
-    if available <= 0:
+def due_reduction(stock, holding, now):
+    """Offer only the remaining lots with an authenticated, elapsed duration."""
+    due = [lot for lot in stock.values() if lot['due_at'] is not None and utc(lot['due_at']) <= now]
+    available = sum((Fraction(*lot['quantity']) for lot in due), Fraction(0))
+    if not 0 < available <= Fraction(number(holding)):
         return None
     # The SDK applies the actual exchange lot precision. This boundary only
     # expresses a possibly fractional share as a quantity without rounding up.
@@ -86,15 +59,63 @@ def due_reduction(stock, closes, holding, now):
     amount = Decimal(units).scaleb(-18).normalize()
     if not amount:
         return None
+    lots = {lot['source_sha256']: lot['quantity'] for lot in due}
     return {'quantity': format(amount,'f'), 'target_quantity': format(number(holding)-amount,'f'),
-            'entry_proofs_sha256': digest(sorted(pin for _,_,pin,_ in due)),
-            'due_at': stamp(max(expires for _,_,_,expires in due))}
+            'entry_proofs_sha256': digest(lots),
+            'due_at': max(lot['due_at'] for lot in due)}, lots
 
 
 def timed_stock(offer, proof, package, member_hours):
-    """Bind one signed holding duration to its original entry-fill proof."""
+    """Bind a rule lot and its optional holding duration to the original fill."""
     opened = utc(proof['order_created_at'])
-    return {'opened_at': stamp(opened), 'due_at': stamp(opened+timedelta(hours=member_hours)),
+    return {'opened_at': stamp(opened), 'due_at': None if member_hours is None else stamp(opened+timedelta(hours=member_hours)),
             'package': package, 'signal_at': offer['signal_at'],
             'quantity': proof['rules'][package]['quantity'],
             'source_sha256': digest([offer['client_order_id'], digest(proof), package, member_hours])}
+
+
+def _exact(amount):
+    return [amount.numerator, amount.denominator]
+
+
+def subtract_sale(stock, sale_basis, filled):
+    """Debit a terminal fill only from the lots frozen in its original offer."""
+    allowed = {pin: Fraction(*quantity) for pin, quantity in sale_basis.items()}
+    total = sum(allowed.values(), Fraction(0))
+    if not 0 < filled <= total:
+        raise ContractError('live_timed_original_exit_quantity')
+    for pin, maximum in allowed.items():
+        lot = stock.get(pin)
+        if lot is None or not 0 < maximum <= Fraction(*lot['quantity']):
+            raise ContractError('live_timed_original_exit_lot')
+        remainder = Fraction(*lot['quantity']) - filled*maximum/total
+        if remainder:
+            stock[pin] = dict(lot, quantity=_exact(remainder))
+        else:
+            del stock[pin]
+
+
+def ordinary_sale_lots(stock, contributions, offer):
+    """Derive a regular sale from the decreasing owned contributions only."""
+    if offer['side'] != 'sell':
+        return None
+    target, held, requested = (Fraction(number(offer[key])) for key in ('target_quantity','position_quantity','amount'))
+    desired = {package: Fraction(number(amount)) for package, amount in contributions.items()}
+    if not 0 <= target < held or sum(desired.values()) != target or any(q < 0 for q in desired.values()):
+        return None
+    owned = {}
+    for lot in stock.values():
+        member = lot['package']
+        owned[member] = owned.get(member, Fraction(0)) + Fraction(*lot['quantity'])
+    unassigned = held-sum(owned.values())
+    if unassigned < 0 or (unassigned and unassigned != sum(q for p,q in desired.items() if p not in owned)):
+        return None
+    cuts = {p: max(Fraction(0), quantity-desired.get(p,0)) for p,quantity in owned.items()}
+    lots = {}
+    for pin, lot in sorted(stock.items(), key=lambda item: (item[1]['opened_at'], item[0])):
+        member = lot['package']
+        amount = min(Fraction(*lot['quantity']), cuts[member])
+        if amount:
+            lots[pin] = _exact(amount)
+            cuts[member] -= amount
+    return lots if 0 < requested <= sum((Fraction(*q) for q in lots.values()),Fraction(0)) else None

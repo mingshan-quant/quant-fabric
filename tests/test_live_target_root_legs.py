@@ -115,7 +115,8 @@ class LiveTargetRootLegs(unittest.TestCase):
             old: {PAIR: '0.006'}, first: {PAIR: '0.004'}, second: {PAIR: '0.004'}},
             entry_boundaries={first: {PAIR: SIGNAL}, second: {PAIR: SIGNAL}})
         current['targets_sha256'] = digest(current)
-        revision = dict(writer_run_id=RUN, rules=[{'package_sha256':first, 'holding_duration_hours':96},
+        revision = dict(writer_run_id=RUN, rules=[{'package_sha256':old},
+                                                  {'package_sha256':first, 'holding_duration_hours':96},
                                                   {'package_sha256':second}])
         revision_pin = digest(revision)
         native = self.snapshot['orders'][-1]
@@ -207,20 +208,79 @@ class LiveTargetRootLegs(unittest.TestCase):
             self.assertEqual(plan['timed_exit']['quantity'],'0.002')
             self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.008'))
             revised = root._exclude_expired_entry_targets(db,current,self.snapshot,{
-                PAIR:dict(state='ADD',position_quantity='0.009',effective_target_quantity='0.014')},self.now)
+                PAIR:dict(state='ADD',trade_id=TRADE_ID,position_quantity='0.009',effective_target_quantity='0.014')},self.now)
             self.assertEqual(Decimal(revised[PAIR]['effective_target_quantity']),Decimal('0.010'))
             self.assertEqual(Decimal(revised[PAIR]['residual_quantity']),Decimal('0.001'))
         if find_spec('freqtrade') is not None:
             self._check_timed_offer_through_native_pricing(root, live_gate, loaded, revision_pin)
-        new_exit = dict(native,id=3,order_id='103',ft_order_side='sell',filled='0.001')
+        from executor.live_timed_exit import ordinary_sale_lots
+
+        def original_sale(client, oid, filled, requested, lots):
+            sale = dict(run_id=RUN,writer_package_sha256=PACKAGE,client_order_id=client,pair=PAIR,
+                        trade_id=TRADE_ID,side='sell',action='REDUCE',reduce_only=True,amount=requested)
+            basis = dict(order_sha256=digest(sale),lots_sha256=digest(lots),lots=lots)
+            with self.gate.tx() as db:
+                db.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
+                           (self.gate.scope,client,digest(sale),encoded(sale),encoded({'exit_attribution_basis':basis})))
+            root.venue_orders[(PAIR,oid)] = dict(complete=True,order=dict(orderId=int(oid),symbol='ETHUSDT',
+                clientOrderId=client,side='SELL',reduceOnly=True,origQty=requested,executedQty=filled),fills=[{'qty':filled}])
+            return dict(native,id=int(oid)-100,order_id=oid,ft_order_side='sell',filled=filled)
+
+        with root.consumer.connect() as db:
+            records = root._rule_entry_records(db,self.snapshot,{PAIR})
+            stock = root._owned_rule_lots(db,self.snapshot,PAIR,TRADE_ID,records)
+        ordinary = ordinary_sale_lots(stock,{old:'0.006',first:'0.002'},
+            dict(side='sell',target_quantity='0.008',position_quantity='0.010',amount='0.002'))
+        self.assertEqual({stock[pin]['package'] for pin in ordinary},{second})
+        ordinary_exit = original_sale('qf-ordinary','103','0.002','0.002',ordinary)
+        self.snapshot['orders'].append(ordinary_exit)
+        root.venue['quantities'][PAIR] = '0.008'
+        with root.consumer.connect() as db:
+            previous = root._timed_rule_plan(db,self.snapshot,live_gate(),loaded)
+            self.assertEqual(previous['timed_exit']['quantity'],'0.002')
+            self.assertEqual(Decimal(previous['timed_exit']['target_quantity']),Decimal('0.006'))
+            original = root.venue_orders[(PAIR,'103')]
+            root.venue_orders[(PAIR,'103')] = dict(original, complete=False)
+            self.assertIsNone(root._timed_rule_plan(db,self.snapshot,live_gate(),loaded))
+            root.venue_orders[(PAIR,'103')] = original
+
+        new_exit = original_sale('qf-timed-partial','104','0.001','0.002',previous['exit_lots'])
         self.snapshot['orders'].append(new_exit)
-        root.venue['quantities'][PAIR] = '0.009'
-        root.venue_orders[(PAIR,'103')] = dict(complete=True,order={'executedQty':'0.001'},fills=[{
-            'time':int(self.now.timestamp()*1000),'qty':'0.001'}])
+        root.venue['quantities'][PAIR] = '0.007'
         with root.consumer.connect() as db:
             plan = root._timed_rule_plan(db,self.snapshot,live_gate(),loaded)
             self.assertEqual(plan['timed_exit']['quantity'],'0.001')
-            self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.008'))
+            self.assertEqual(Decimal(plan['timed_exit']['target_quantity']),Decimal('0.006'))
+        # Model the initial unexpired lot with its independently sealed entry.
+        birth = self.snapshot['orders'][0]
+        birth_offer = dict(offer,client_order_id='qf-open',action='OPEN',trade_id=None)
+        birth_fill = dict(proof,order_id='101',client_order_id='qf-open',native_order_sha256=digest(birth),
+                          rules={old:{'quantity':[3,500]}})
+        with self.gate.tx() as db:
+            db.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
+                       (self.gate.scope,'qf-open',digest(birth_offer),encoded(birth_offer),'{}'))
+            db.execute('INSERT INTO live_rule_entry_fills VALUES (?,?,?,?,?,?,?)',
+                       (self.gate.scope,RUN,PAIR,'101','qf-open',digest(birth_fill),encoded(birth_fill)))
+        self.now += timedelta(seconds=1)
+        new_signal = stamp(self.now)
+        renewed = dict(revision=3,boundary=new_signal,contributions={old:{PAIR:'0.006'},first:{PAIR:'0.003'}},
+                       entry_boundaries={first:{PAIR:new_signal}})
+        renewed['targets_sha256'] = digest(renewed)
+        refill = dict(offer,trade_id=TRADE_ID,position_quantity='0.007',target_quantity='0.009',amount='0.002',
+                      signal_at=new_signal,targets_sha256=renewed['targets_sha256'])
+        with root.consumer.connect() as db:
+            self.assertIsNone(root._entry_attribution_basis(db,refill,renewed))
+            inventory = root._entry_inventory(db,self.snapshot,renewed,refill,self.now)
+            self.assertEqual(inventory['shares'],{old:[3,500],first:[1,1000]})
+            new_basis = root._entry_attribution_basis(db,refill,renewed,inventory=inventory)
+            self.assertEqual(new_basis['shares'],{first:[1,1]})
+            opened = dict(refill,action='OPEN',trade_id=None,position_quantity='0',target_quantity='0.003',amount='0.003')
+            fresh = dict(renewed,contributions={first:{PAIR:'0.003'}})
+            inventory = root._entry_inventory(db,dict(self.snapshot,trades=[]),fresh,opened,self.now)
+            self.assertEqual(inventory['shares'],{})
+            self.assertEqual(root._entry_attribution_basis(db,opened,fresh,inventory=inventory)['shares'],{first:[1,1]})
+            self.assertNotEqual(root._entry_attribution_basis(db,opened,fresh,inventory=inventory)['inventory_sha256'],
+                                new_basis['inventory_sha256'])
 
     def _check_timed_offer_through_native_pricing(self, root, live_gate, loaded, revision_pin):
         from executor.account_native_client import atomic
