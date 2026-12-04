@@ -417,6 +417,96 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertFalse((self.root/'state/paper_execution_commission/CURRENT.json').exists())
         self.assertEqual(source.read_bytes(),old)
 
+    def test_policy_recheck_commits_rotated_quote_only_with_its_own_authenticated_response(self):
+        from io import BytesIO
+        import refresh_hub_status as H
+        import supply_core as S
+        from generated_return_package import _signing_fee_original, original_status_read, status_original
+
+        actor='research-01'
+        with sqlite3.connect(self.db) as db:
+            db.execute('INSERT INTO producers VALUES(?,?,?)',(actor,self.pub,'SYNTHETIC'))
+        S.atomic(self.root/'handoff/HANDOFF.json',{'producer_id':actor})
+        source=self.root/'COMMISSION_CURRENT.json'
+        old=self.commission_packet(producer=actor)
+        new=canonical(dict(json.loads(old),valid_until='2026-10-23T12:06:00Z'))
+        source.write_bytes(old)
+        app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=actor,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+
+        class Adapter:
+            def open(self, request, timeout):
+                envelope=request.get_header('X-qf-read-envelope').encode()
+                code,raw,_=asyncio.run(http(app,envelope=envelope))
+                if code!=200:
+                    raise ValueError('fixture_signed_status_rejected')
+                response=BytesIO(raw)
+                response.status=code
+                return response
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return NOW
+
+        scope={'account_scope':['LIVE','binance','SYNTHETIC'],'reader_source_commit':'5'*40}
+        pairs=['ETH/USDT:USDT']
+        saved=self.root/'state/paper_execution_commission/CURRENT.json'
+
+        def read(recheck=None):
+            return H._native_execution_commission_inputs(self.root,{'execution_commission_read':scope},
+                signer=self.key,opener_factory=Adapter,rule_pairs=pairs,policy_recheck=recheck)
+
+        accepted=[]
+        def validate(document, at):
+            self.assertEqual(at,NOW)
+            accepted.append(document['execution_commission']['sha256'])
+
+        with patch.object(H,'datetime',Clock),patch.object(H.time,'sleep'),patch.object(S,'now',return_value=NOW.isoformat()):
+            read()
+            prior=original_status_read(self.root,old,scope,pairs)
+            source.write_bytes(new)
+            read((S.digest(old),prior['sha256'],validate))
+            paired=original_status_read(self.root,new,scope,pairs)
+            self.assertEqual(saved.read_bytes(),new)
+            self.assertEqual(accepted,[S.digest(new)])
+            self.assertEqual(status_original(self.root,prior,old,actor)['producer_id'],actor)
+            with self.assertRaisesRegex(ValueError,'authenticated_fee_transport_changed'):
+                status_original(self.root,paired,old,actor)
+            def receipt(packet):
+                pin=S.digest(packet)
+                return dict(sha256=pin,source_ref='inbox/execution_commission/'+pin+'.json',
+                            valid_until=json.loads(packet)['valid_until'])
+
+            def original(ref):
+                raw=(self.root/ref['path']).read_bytes()
+                self.assertEqual(S.digest(raw),ref['sha256'])
+                return raw
+
+            policy=dict(scope,mode='ROOT_REGISTERED_PROBE_V1',schema_version=2,producer_id=actor,
+                        pairs=pairs,plan_sha256='b'*64,plan_valid_until='2026-10-24T12:00:00Z')
+            frozen=receipt(old)
+            deploy=dict(execution_fee_quote=frozen,execution_commission_read=policy,producer_id=actor,
+                        signing_fee_valid_until=frozen['valid_until'])
+            inputs=dict(execution_fee_quote=receipt(new),policy_status_ref=paired,pairs=pairs)
+            self.assertEqual(_signing_fee_original(self.root,deploy,inputs,original,NOW),new)
+            with self.assertRaisesRegex(ValueError,'return_prepare_signing_quote_changed'):
+                _signing_fee_original(self.root,deploy,inputs,original,NOW+timedelta(minutes=5))
+            altered=canonical(dict(json.loads(self.commission_packet(producer=actor,rate='.0008')),
+                                   valid_until='2026-10-23T12:06:00Z'))
+            changed=receipt(altered)
+            (self.root/changed['source_ref']).write_bytes(altered)
+            with self.assertRaisesRegex(ValueError,'return_prepare_signing_quote_changed'):
+                _signing_fee_original(self.root,deploy,dict(inputs,execution_fee_quote=changed),original,NOW)
+            with self.assertRaisesRegex(ValueError,'native_return_policy_read_source_changed'):
+                read((S.digest(old),prior['sha256'],validate))
+            source.write_bytes(old)
+            with self.assertRaisesRegex(ValueError,'native_return_policy_read_fee_regressed'):
+                read((S.digest(new),paired['sha256'],validate))
+            self.assertEqual(saved.read_bytes(),new)
+            self.assertEqual(original_status_read(self.root,new,scope,pairs),paired)
+
     def test_current_commission_cannot_displace_existing_status_at_either_byte_boundary(self):
         import base64,gzip,random
         from executor.read_projection_v1 import MAX_BYTES,MAX_GZIP_LOGICAL_BYTES,_status_response_bytes
