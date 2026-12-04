@@ -915,6 +915,11 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
                     staged=_execution_commission_view(candidate,result['producer_id'],projection.clock())
                     if _fits({**result,'execution_commission_candidate':staged},use_gzip):
                         result['execution_commission_candidate']=staged
+                incumbent=path.with_name('COMMISSION_PAPER_INCUMBENT.json')
+                if incumbent.is_file():
+                    paper_quote=_execution_commission_view(incumbent,result['producer_id'],projection.clock())
+                    if _fits({**result,'execution_commission_paper_incumbent':paper_quote},use_gzip):
+                        result['execution_commission_paper_incumbent']=paper_quote
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
         if use_gzip:

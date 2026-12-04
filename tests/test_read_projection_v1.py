@@ -374,6 +374,37 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertEqual(doc['execution_commission_candidate'],{'state':'UNKNOWN'})
         self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),old)
 
+    def test_paper_incumbent_commission_is_optional_after_both_live_offers(self):
+        from executor import read_projection_v1 as projection
+
+        source=self.root/'COMMISSION_CURRENT.json'
+        candidate=self.root/'COMMISSION_CANDIDATE.json'
+        incumbent=self.root/'COMMISSION_PAPER_INCUMBENT.json'
+        old=self.commission_packet()
+        current=canonical(dict(json.loads(old),reader_source_commit='6'*40))
+        for path,raw in ((source,current),(candidate,current),(incumbent,old)):
+            path.write_bytes(raw)
+        app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        self.assertEqual(asyncio.run(http(app))[0],401)
+        status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        paired=json.loads(raw)
+        field='execution_commission_paper_incumbent'
+        self.assertEqual(paired[field]['sha256'],sha256(old))
+        self.assertEqual(paired['execution_commission']['sha256'],sha256(current))
+        self.assertEqual(paired['execution_commission_candidate']['sha256'],sha256(current))
+
+        fits=projection._fits
+        with patch.object(projection,'_fits',side_effect=lambda result,gzip:field not in result and fits(result,gzip)):
+            status,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(status,200)
+        limited=json.loads(raw)
+        self.assertNotIn(field,limited)
+        self.assertEqual(limited['execution_commission'],paired['execution_commission'])
+        self.assertEqual(limited['execution_commission_candidate'],paired['execution_commission_candidate'])
+
     def test_candidate_fee_signed_hub_to_mini_preserves_current_cache(self):
         from io import BytesIO
         import refresh_hub_status as H
