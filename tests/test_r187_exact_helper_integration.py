@@ -630,6 +630,12 @@ class ExactHelperIntegration(unittest.TestCase):
                 late_quote.assert_not_called()
             with self.consumer.connect() as db:
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_requests').fetchone(), (1,))
+                raw, = db.execute('SELECT source FROM live_rule_net_order_offers WHERE client_id=?',
+                                  (proposal['order']['client_order_id'],)).fetchone()
+            basis = json.loads(raw)['entry_attribution_basis']
+            self.assertEqual(basis['order_sha256'], digest(proposal['order']))
+            self.assertEqual(basis['targets_sha256'], plan['targets_sha256'])
+            self.assertIsNone(basis['prior_targets_sha256'])
             entry = proposal['entry']
             guard.control.write_bytes(C._json(projection))
             self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)

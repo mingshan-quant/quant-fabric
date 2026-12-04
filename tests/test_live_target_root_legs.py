@@ -103,6 +103,69 @@ class LiveTargetRootLegs(unittest.TestCase):
         with self.gate.tx() as c:
             return self.gate._row(c,client)
 
+    def test_net_add_terminal_fill_is_attributed_once_to_the_new_rule_shares(self):
+        self.leg('qf-open', '101', action='OPEN', amount='0.006', filled='0.006', price='1000', status='closed')
+        self.leg('qf-add', '102', action='ADD', amount='0.008', filled='0.004', price='1000', status='canceled')
+        old, first, second = '1'*64, '2'*64, '3'*64
+        before = dict(revision=3, boundary=stamp(NOW-timedelta(hours=1)), contributions={old: {PAIR: '0.006'}})
+        before['targets_sha256'] = digest(before)
+        current = dict(revision=3, boundary=SIGNAL, contributions={
+            old: {PAIR: '0.006'}, first: {PAIR: '0.004'}, second: {PAIR: '0.004'}},
+            entry_boundaries={first: {PAIR: SIGNAL}, second: {PAIR: SIGNAL}})
+        current['targets_sha256'] = digest(current)
+        native = self.snapshot['orders'][-1]
+        native['order_date'] = (NOW+timedelta(seconds=1)).replace(tzinfo=None).isoformat()
+        root = LiveAccountRoot.__new__(LiveAccountRoot)
+        root.gate, root.record, root.uid = self.gate, self.root.record, self.root.uid
+        root.base = self.worker.parent
+        root.consumer = SimpleNamespace(connect=lambda: sqlite3.connect(self.gate.path, factory=_ClosingConnection))
+        with closing(sqlite3.connect(self.worker)) as worker, worker:
+            raw, = worker.execute("SELECT body FROM account_native_requests WHERE client_id='qf-add'").fetchone()
+            request = json.loads(raw)
+            offer = request['position_plan']['live_target_order']
+            offer.update(run_id=RUN, writer_package_sha256=PACKAGE, position_quantity='0.006', target_quantity='0.014',
+                         targets_sha256=current['targets_sha256'])
+            raw, = worker.execute("SELECT seed FROM live_wire_v1 WHERE client_id='qf-add'").fetchone()
+            seed = dict(json.loads(raw), live_target_order=offer)
+            worker.execute("UPDATE live_wire_v1 SET seed=? WHERE client_id='qf-add'", (encoded(seed),))
+            worker.execute("UPDATE account_native_requests SET body=? WHERE client_id='qf-add'", (encoded(request),))
+        state = root.base/'state'
+        state.mkdir()
+        self.worker.rename(state/self.worker.name)
+        with self.gate.tx() as db:
+            db.execute("UPDATE account_gate_intents SET body=? WHERE client_order_id='qf-add'", (encoded(request),))
+            db.execute('''CREATE TABLE live_rule_net_targets(
+                scope TEXT, run_id TEXT, revision INTEGER, boundary TEXT, targets_sha256 TEXT, body TEXT)''')
+            for target in (before, current):
+                db.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)', (self.gate.scope, RUN,
+                    target['revision'], target['boundary'], target['targets_sha256'], encoded(target)))
+            basis = root._entry_attribution_basis(db, offer, current)
+            self.assertEqual(basis['shares'], {first: [1, 2], second: [1, 2]})
+            db.execute('''CREATE TABLE live_rule_net_order_offers(
+                scope TEXT, client_id TEXT, order_sha256 TEXT, body TEXT, source TEXT)''')
+            db.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)', (self.gate.scope, 'qf-add',
+                       digest(offer), encoded(offer), encoded({'entry_attribution_basis': basis})))
+        common = dict(orderId=102, symbol='ETHUSDT', side='BUY')
+        order = dict(common, clientOrderId='qf-add', status='CANCELED', reduceOnly=False,
+                     origQty='0.008', executedQty='0.004')
+        fills = [dict(common, id=11, qty='0.001', commissionAsset='BNB', commission='0.01'),
+                 dict(common, id=12, qty='0.003', commissionAsset='USDT', commission='0.04')]
+        receipt = dict(order=order, fills=fills, complete=True)
+        proof = root._retain_entry_attribution(native, self.trade, receipt)
+        owned = {'quantity': [1, 500], 'commissions': {'BNB': [1, 200], 'USDT': [1, 50]}}
+        self.assertEqual(proof['rules'], {first: owned, second: owned})
+        self.assertEqual(proof['order_created_at'], stamp(NOW+timedelta(seconds=1)))
+        self.assertEqual(root._retain_entry_attribution(native, self.trade, receipt), proof)
+        for edited in (dict(receipt, fills=[fills[0], dict(fills[1], id=11)]),
+                       dict(receipt, fills=[fills[0], dict(fills[1], symbol='BTCUSDT')]),
+                       dict(receipt, fills=[fills[0], dict(fills[1], commission='0.05')]),
+                       dict(receipt, order=dict(order, status='PARTIALLY_FILLED')),
+                       dict(receipt, order=dict(order, origQty='0.004'))):
+            self.assertIsNone(root._retain_entry_attribution(native, self.trade, edited))
+        with self.gate.tx() as db:
+            self.assertEqual(db.execute('SELECT proof_sha256,body FROM live_rule_entry_fills').fetchall(),
+                             [(digest(proof), encoded(proof))])
+
     def test_same_slot_legs_each_keep_their_original_order_and_unfilled_reservation(self):
         self.fill_legs()
         for _ in range(2):

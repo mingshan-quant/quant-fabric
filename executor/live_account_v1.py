@@ -11,6 +11,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import sqlite3
 import stat
 import threading
 from contextlib import closing
@@ -1468,6 +1469,10 @@ class LiveAccountRoot(NativeAccountRoot):
                 if offer['action'] == 'OPEN' and 'initial_order_quotes' in plan:
                     entry['position_plan']['live_initial_minimum'] = True
             source = {'net_plan': plan, 'quantity': lot, 'quote': quote, 'entry': entry}
+            if not offer['reduce_only']:
+                basis = self._entry_attribution_basis(connection, offer, targets)
+                if basis is not None:
+                    source['entry_attribution_basis'] = basis
             if priced is not None:
                 source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin)
             if entry_sources is not None:
@@ -1846,6 +1851,85 @@ class LiveAccountRoot(NativeAccountRoot):
             c.execute('INSERT OR REPLACE INTO live_venue_orders_v1 VALUES(?,?,?)',(name,oid,encoded(result)))
         return result
 
+    def _entry_attribution_basis(self, root, offer, targets):
+        from executor.live_net_targets import entry_attribution_basis
+
+        revision, boundary = targets.get('revision'), targets.get('boundary')
+        if type(revision) is not int or boundary != offer['signal_at']:
+            return None
+        prior = root.execute('''SELECT targets_sha256,body FROM live_rule_net_targets
+            WHERE scope=? AND run_id=? AND (revision<? OR (revision=? AND boundary<?))
+            ORDER BY revision DESC,boundary DESC LIMIT 1''',
+            (self.gate.scope, offer['run_id'], revision, revision, boundary)).fetchone()
+        try:
+            previous = json.loads(prior[1]) if prior else {}
+            if prior and (previous.get('targets_sha256') != prior[0]
+                          or prior != (digest({key: value for key, value in previous.items()
+                                              if key != 'targets_sha256'}), encoded(previous))):
+                return None
+            return entry_attribution_basis(offer, targets, previous)
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            return None
+
+    def _retain_entry_attribution(self, native, trade, receipt):
+        """Bind an attributed fill to the existing Root, Worker and venue originals."""
+        from executor.account_native_root import connect_ro
+        from executor.live_net_targets import attributed_entry_fill
+
+        if (not receipt['complete'] or trade is None or native['ft_is_open']
+                or not receipt['fills'] or native['ft_order_side'] != ('sell' if trade['is_short'] else 'buy')):
+            return None
+        client = receipt['order'].get('clientOrderId')
+        if not isinstance(client, str) or not client.startswith('qf-'):
+            return None
+        oid = str(native['order_id'])
+        try:
+            with self.consumer.connect() as root:
+                exists = root.execute("SELECT 1 FROM sqlite_schema WHERE name='live_rule_net_order_offers'").fetchone()
+                if not exists:
+                    return None
+                stored = root.execute('''SELECT order_sha256,body,source FROM live_rule_net_order_offers
+                    WHERE scope=? AND client_id=?''', (self.gate.scope, client)).fetchone()
+                if not stored:
+                    return None
+                offer, source = map(json.loads, stored[1:])
+                basis = source.get('entry_attribution_basis')
+                if (basis is None or stored != (digest(offer), encoded(offer), encoded(source))
+                        or offer['run_id'] != self.record['run_id']
+                        or offer['writer_package_sha256'] != self.record['package_sha256']):
+                    return None
+                saved = root.execute('''SELECT body FROM live_rule_net_targets
+                    WHERE scope=? AND run_id=? AND boundary=? AND targets_sha256=?''',
+                    (self.gate.scope, offer['run_id'], offer['signal_at'], offer['targets_sha256'])).fetchone()
+                if not saved:
+                    return None
+                targets = json.loads(saved[0])
+                if (saved[0] != encoded(targets) or targets.get('targets_sha256') != offer['targets_sha256']
+                        or digest({key: value for key, value in targets.items() if key != 'targets_sha256'})
+                        != offer['targets_sha256'] or self._entry_attribution_basis(root, offer, targets) != basis):
+                    return None
+                with closing(connect_ro(self.base/'state'/'entry_attempts.sqlite3', self.uid)) as worker:
+                    worker.execute('BEGIN')
+                    leg = self._target_entry_leg({'record': self.record}, trade, oid,
+                        number(str(native['amount'])), root, worker)
+                if leg['state'] != 'ADOPTED' or leg['seed']['live_target_order'] != offer:
+                    return None
+                proof = attributed_entry_fill(basis, offer, receipt, native)
+                if proof is None:
+                    return None
+                root.execute('''CREATE TABLE IF NOT EXISTS live_rule_entry_fills (
+                    scope TEXT NOT NULL, run_id TEXT NOT NULL, pair TEXT NOT NULL, order_id TEXT NOT NULL,
+                    proof_sha256 TEXT NOT NULL, body TEXT NOT NULL,
+                    PRIMARY KEY(scope,run_id,pair,order_id))''')
+                key = (self.gate.scope, self.record['run_id'], native['ft_pair'], oid)
+                sealed = (digest(proof), encoded(proof))
+                root.execute('INSERT OR IGNORE INTO live_rule_entry_fills VALUES (?,?,?,?,?,?)', (*key, *sealed))
+                current = root.execute('''SELECT proof_sha256,body FROM live_rule_entry_fills
+                    WHERE scope=? AND run_id=? AND pair=? AND order_id=?''', key).fetchone()
+                return proof if current == sealed else None
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, sqlite3.Error):
+            return None
+
     def _funding(self,reader,trade,orders):
         with self.consumer.connect()as c:
             row=c.execute('SELECT body FROM live_funding_v1 WHERE run_id=? AND trade_id=?',(self.record['run_id'],trade['id'])).fetchone()
@@ -1881,6 +1965,8 @@ class LiveAccountRoot(NativeAccountRoot):
         # Query every new or unresolved native order. Terminal complete receipts
         # remain in the same protected consumer DB and are not refetched per tick.
         native_keys=set()
+        entry_attributions = {}
+        trades_by_id = {trade['id']: trade for trade in current_snapshot['trades']}
         for native in current_snapshot['orders']:
             key=(native['ft_pair'],str(native['order_id']));native_keys.add(key)
             value=self.venue_orders[key]=self._order(reader,native)
@@ -1888,6 +1974,10 @@ class LiveAccountRoot(NativeAccountRoot):
             if (native_filled!=number(actual['executedQty'])or
                     str(native.get('ft_order_side')).upper()!=actual.get('side')):
                 checked['reconciled']=False
+            else:
+                proof = self._retain_entry_attribution(native, trades_by_id.get(native['ft_trade_id']), value)
+                if proof is not None:
+                    entry_attributions[key] = proof
         # The original return journal can outlive a deleted zero-fill FT model.
         worker=self.base/'state/entry_attempts.sqlite3'
         from executor.account_native_root import connect_ro
@@ -1956,6 +2046,10 @@ class LiveAccountRoot(NativeAccountRoot):
                     'order':r['order'],'fills':r['fills'],'receipt_sha256':digest(r),
                     'original_ref':{'database':'consumer.sqlite3','table':'live_venue_orders_v1','pair':trade['pair'],'order_id':str(r['order']['orderId'])}}
                     for r in receipts},'funding':funding,'complete':True}
+                attributed = {str(o['order_id']): entry_attributions[(o['ft_pair'], str(o['order_id']))]
+                              for o in native_orders if (o['ft_pair'], str(o['order_id'])) in entry_attributions}
+                if attributed:
+                    rounds[str(trade['id'])]['entry_attribution'] = attributed
         self._target_snapshot = current_snapshot
         target = self._current_target_request(target_request) if checked['reconciled'] and target_request else None
         self._target_bracket = self._target_entry_bracket(reader, target)
