@@ -490,6 +490,68 @@ class Consumer:
             raise ContractError('live_probe_original_intake_time')
         return min(utc(manifest['generated_at']), received)
 
+    def verify_net_probe_data(self, digest, plan_pin, writer, revision_pin, *, timeframe, now):
+        """Verify a registered probe against the existing net writer's policy.
+
+        This contract only identifies rule data. It is never a first-entry
+        receipt or a run record and cannot be consumed by candidate selection.
+        """
+        from executor.current_commission import REGISTERED_RULE_FEES, read_policy
+        from executor.live_first_entry_v1 import _registered_return_rule, verified_probe_candidate
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, RULE_PROBE, policy_for, validate_policy
+
+        if not all(isinstance(pin, str) and HEX.fullmatch(pin) for pin in (digest, plan_pin, revision_pin)):
+            raise ContractError('live_net_probe_identity')
+        scope = writer['account_gate_scope']
+        policy = validate_policy(policy_for(scope))
+        if (writer['mode'] != 'LIVE' or scope['environment'] != 'LIVE' or scope['exchange'] != 'binance'
+                or not re.fullmatch(r'live-[0-9a-f]{32}', writer['run_id'])
+                or not HEX.fullmatch(writer['package_sha256']) or digest == writer['package_sha256']
+                or scope.get('entry_sizing') != MINIMUM_ENTRY_SIZING
+                or policy['algorithm'] == RULE_PROBE):
+            raise ContractError('live_net_probe_writer_policy')
+        manifest, files = self._verified_package(digest, now)
+        evidence = _json_data(files['evidence.json'])
+        fragment = _json_data(files['config_fragment.json'])
+        plan, prereg, binding = self._probe_originals(plan_pin, now)
+        if (plan.get('engine') != '2026.11'
+                or plan['engine'] != writer['freqtrade_version_required']
+                or plan['engine'] != scope['freqtrade_version_required']
+                or plan['engine'] != evidence.get('freqtrade_version')):
+            raise ContractError('live_net_probe_engine')
+        if (fragment['pairs'] != plan['pairs'] or not set(fragment['pairs']) <= set(writer['pairs'])
+                or fragment['timeframe'] != timeframe or fragment['trading_mode'] != 'futures'
+                or fragment['margin_mode'] != 'isolated' or fragment.get('leverage_max') != 'EXCHANGE'):
+            raise ContractError('live_net_probe_market_scope')
+        if (evidence.get('qualification') != PROBE or evidence.get('formal_qualification') != 'NOT_GRANTED'
+                or not utc(manifest['generated_at']) <= now < utc(manifest['expires_at'])):
+            raise ContractError('live_net_probe_evidence_scope')
+        account = [scope[k] for k in ('environment', 'exchange', 'account_id')]
+        try:
+            fees = read_policy(evidence['execution_commission_read'], producer=manifest['producer_id'],
+                               scope=account, pairs=fragment['pairs'])
+            if (fees['mode'] != REGISTERED_RULE_FEES or fees['plan_sha256'] != plan_pin
+                    or fees['plan_valid_until'] != plan['end']):
+                raise ValueError('different commission registration')
+        except (KeyError, TypeError, ValueError) as error:
+            raise ContractError('live_net_probe_commission_scope') from error
+        verified_probe_candidate(files, plan, prereg, self._probe_package_time(manifest), utc(binding['registered_at']))
+        comparison = evidence.get('comparison_checks')
+        if not isinstance(comparison, dict) or comparison.get('drawdown_within_original_limit') is not True:
+            raise ContractError('live_rule_probe_paper_drawdown_claim')
+        risk_pin = evidence.get('paper_drawdown_policy_sha256')
+        self._check_return_probe_drawdown(scope, risk_pin, prereg)
+        rule = _registered_return_rule(files, manifest['strategy_class'], plan, prereg)
+        return dict(schema='qf.live.net-probe-inputs.v1', package_sha256=digest,
+                    writer_run_id=writer['run_id'], writer_package_sha256=writer['package_sha256'],
+                    writer_policy_sha256=sha256(canonical(policy)), revision_sha256=revision_pin,
+                    strategy_sha256=sha256(files['strategy.py']), params_sha256=sha256(files['params.json']),
+                    config_fragment_sha256=sha256(files['config_fragment.json']),
+                    evidence_sha256=sha256(files['evidence.json']), paper_drawdown_policy_sha256=risk_pin,
+                    package_valid_until=min(manifest['expires_at'], plan['end'], key=utc),
+                    entry_sizing=MINIMUM_ENTRY_SIZING,
+                    probe_binding=binding, registered_rule=rule)
+
     def register_live_probe(self, plan_sha256, *, clock, source):
         """Timestamp an independently frozen sampling plan before signing or starting its window."""
         from executor.engineering_source_v1 import publish_nonce

@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from base64 import b64encode
+from contextlib import nullcontext
 import ast
 import io
 import json
@@ -764,6 +765,50 @@ class LiveFirstPreparation(unittest.TestCase):
         self.store.register(manifest['producer_id'], self.key.public_key().public_bytes_raw().hex(), manifest,
                             trusted_receipt_sha256='b'*64, receiver='Main')
         digest = self.store.package(archive)['receipt_id'].removeprefix('package-')
+        writer_scope = dict(environment='LIVE', exchange='binance', account_id=config['account_id'],
+                            entry_sizing=MINIMUM_ENTRY_SIZING, freqtrade_version_required='2026.11',
+                            signal_ttl_seconds=60, account_policy=prior)
+        writer = dict(mode='LIVE', package_sha256='1'*64, run_id='live-'+'2'*32,
+                      account_gate_scope=writer_scope, freqtrade_version_required='2026.11',
+                      pairs=plan['pairs'])
+        revision = '3'*64
+
+        def verify_net(*, current=writer, plan_pin=pin, revision_pin=revision, now=self.now):
+            return self.consumer.verify_net_probe_data(digest, plan_pin, current, revision_pin,
+                                                       timeframe='1h', now=now)
+
+        proof = verify_net()
+        self.assertEqual(proof, verify_net())
+        self.assertEqual((proof['schema'], proof['package_sha256'], proof['writer_run_id'],
+                          proof['writer_package_sha256'], proof['revision_sha256'],
+                          proof['paper_drawdown_policy_sha256']),
+                         ('qf.live.net-probe-inputs.v1', digest, writer['run_id'], writer['package_sha256'],
+                          revision, risk_pin))
+        self.assertEqual(proof['registered_rule']['pairs'], plan['pairs'])
+        self.assertEqual(proof['probe_binding']['plan_sha256'], pin)
+        self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+        with self.consumer.connect() as connection:
+            with self.assertRaisesRegex(ContractError, 'live_first_entry_not_prepared'):
+                self.consumer._verified_live_selection(connection, digest, now=self.now,
+                                                        predecessor=writer['package_sha256'])
+        for change, reason in (
+            (dict(current=dict(writer, account_gate_scope=dict(writer_scope, account_id='OTHER'))),
+             'live_net_probe_commission_scope'),
+            (dict(current=dict(writer, account_gate_scope=dict(writer_scope, entry_sizing='OTHER'))),
+             'live_net_probe_writer_policy'),
+            (dict(current=dict(writer, account_gate_scope=dict(writer_scope, account_policy=paper.account))),
+             'live_net_probe_writer_policy'),
+            (dict(current=dict(writer, account_gate_scope=dict(writer_scope,
+                  account_policy=dict(prior, drawdown_fraction='0.99')))), 'live_rule_probe_drawdown_limit'),
+            (dict(current=dict(writer, freqtrade_version_required='2026.10')), 'live_net_probe_engine'),
+            (dict(current=dict(writer, pairs=plan['pairs'][:1])), 'live_net_probe_market_scope'),
+            (dict(plan_pin='4'*64), 'live_probe_original_missing'),
+            (dict(revision_pin='bad'), 'live_net_probe_identity'),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ContractError, reason):
+                verify_net(**change)
+        with self.assertRaises(ContractError):
+            verify_net(now=datetime.fromisoformat(plan['end']))
         with self.assertRaisesRegex(ContractError,'live_first_entry_admission_required'):
             self.consumer.prepare(digest, native_profile=self.profile, execution_mode='LIVE', now=self.now)
         receipt = self.consumer.publish_live_probe(digest,self.profile,now=self.now,plan_sha256=pin)
@@ -775,6 +820,90 @@ class LiveFirstPreparation(unittest.TestCase):
         again = self.consumer.prepare(digest,native_profile=self.profile,execution_mode='LIVE',now=self.now)
         self.assertTrue(again['resumed'])
         self.assertEqual(again['live_entry_admission'],record['live_entry_admission'])
+
+    def test_probe_data_checks_the_active_writer_and_signed_revision_on_both_sides(self):
+        from executor.account_gate_v1 import encoded, stamp
+        from executor import live_ctl
+
+        controller = live_ctl.Controller(root=self.root, clock=lambda: self.now)
+        run, writer_package, candidate, plan, source = 'live-'+'2'*32, '1'*64, '3'*64, '4'*64, '5'*40
+        config = encoded({'timeframe': '1h', 'tradable_balance_ratio': 0.99}).encode()
+        writer = dict(run_id=run, package_sha256=writer_package, config_sha256=sha256(config),
+                      account_gate_scope=dict(source_commit=source, environment='LIVE', exchange='binance',
+                                              account_id='net-fixture'))
+        selected = dict(enabled=True, manage_existing=True, phase='ON', run_id=run,
+                        package_sha256=writer_package, source_commit=source)
+        revision = dict(writer_run_id=run, writer_package_sha256=writer_package, revision=3, rules=[])
+        pin = sha256(canonical(revision))
+        gate = dict(run_id=run, package_sha256=writer_package, observed_at=stamp(self.now),
+                    valid_until=stamp(self.now+timedelta(seconds=20)), reconciliation='PASS',
+                    live_rule_execution='SIGNED_NET_TARGET_V1', live_rule_revision_sha256=pin)
+        base = self.consumer.directory / writer_package
+        control = base / 'control/entry_gate.json'
+        documents = {control: gate,
+                     controller.cfg / 'native_live_runtime.json': dict(selected_package_sha256=writer_package,
+                         preflight=dict(schema='native_current_LIVE_runtime_v1', package_sha256=writer_package,
+                                        run_id=run))}
+        blobs = {base / 'control/rule-revisions' / (pin + '.json'): encoded(revision).encode(),
+                 base / 'input/config.json': config}
+        with self.consumer.connect() as connection:
+            connection.execute('INSERT INTO runs VALUES(?,?,?,?,?)',
+                               (writer_package, run, 'RUNNING', self.now.isoformat(), canonical(writer)))
+            connection.executescript('''
+                CREATE TABLE live_rule_publications (scope, run_id, revision, revision_sha256);
+                CREATE TABLE live_rule_revisions (scope, revision, revision_sha256, body);
+            ''')
+            scope = encoded(['LIVE', 'binance', 'net-fixture'])
+            connection.execute('INSERT INTO live_rule_publications VALUES(?,?,?,?)', (scope, run, 3, pin))
+            connection.execute('INSERT INTO live_rule_revisions VALUES(?,?,?,?)', (scope, 3, pin, encoded(revision)))
+        data = dict(kind='fixture', candidate=candidate, package_valid_until=stamp(self.now + timedelta(days=1)))
+        with (patch.object(controller, 'lock', side_effect=AssertionError('read must not hold the transition lock')),
+              patch.object(controller, '_admission_publisher', return_value=nullcontext((self.consumer, None))),
+              patch.object(controller, 'holdout_custody_ready'),
+              patch.object(controller, 'state', return_value=selected),
+              patch.object(self.consumer, '_authoritative', return_value=writer),
+              patch.object(self.consumer, 'verify_net_probe_data', return_value=data) as verify,
+              patch.object(live_ctl, 'read_fixed', side_effect=lambda path, *_: documents[path]),
+              patch('executor.account_native_client.read_fixed_bytes', side_effect=lambda path, *_: blobs[path]),
+              patch('executor.account_native_client.net_activation_enabled', return_value=True)):
+            observation = dict(schema='qf.live.net-probe-observation.v2', state='NET_PROBE_DATA_VERIFIED',
+                               data_sha256=sha256(canonical(data)), data=data, checked_at=stamp(self.now),
+                               observation_valid_until=stamp(self.now+timedelta(seconds=20)),
+                               gate_sha256=sha256(encoded(gate).encode()))
+            self.assertEqual(controller.net_probe_data(source, candidate, plan, run, pin),
+                             dict(observation, observation_sha256=sha256(canonical(observation))))
+            verify.assert_called_once_with(candidate, plan, writer, pin, timeframe='1h', now=self.now)
+            with self.assertRaisesRegex(ValueError, 'net_probe_original_rule_revision_required'):
+                controller.net_probe_data(source, candidate, plan, run, '6'*64)
+            with self.assertRaisesRegex(ValueError, 'rule_original_live_writer_required'):
+                controller.net_probe_data(source, candidate, plan, 'live-'+'6'*32, pin)
+            documents[control] = dict(gate, live_maintenance_sha256='9'*64)
+            with self.assertRaisesRegex(ValueError, 'net_probe_original_rule_revision_required'):
+                controller.net_probe_data(source, candidate, plan, run, pin)
+            documents[control] = gate
+            runtime = documents[controller.cfg / 'native_live_runtime.json']
+            runtime['preflight']['schema'] = 'native_live_maintenance_ft11_v1'
+            with self.assertRaisesRegex(ValueError, 'rule_original_ordinary_runtime_required'):
+                controller.net_probe_data(source, candidate, plan, run, pin)
+            runtime['preflight']['schema'] = 'native_current_LIVE_runtime_v1'
+            verify.assert_called_once()
+            verify.return_value = dict(data, package_valid_until=stamp(self.now))
+            with self.assertRaisesRegex(ValueError, 'net_probe_observation_expired'):
+                controller.net_probe_data(source, candidate, plan, run, pin)
+            verify.return_value = data
+
+            def change_gate(*args, **kwargs):
+                next_revision = dict(revision, revision=4)
+                next_pin = sha256(encoded(next_revision).encode())
+                with self.consumer.connect() as connection:
+                    connection.execute('INSERT INTO live_rule_publications VALUES(?,?,?,?)', (scope, run, 4, next_pin))
+                    connection.execute('INSERT INTO live_rule_revisions VALUES(?,?,?,?)',
+                                       (scope, 4, next_pin, encoded(next_revision)))
+                return data
+
+            verify.side_effect = change_gate
+            with self.assertRaisesRegex(ValueError, 'net_probe_original_rule_revision_required'):
+                controller.net_probe_data(source, candidate, plan, run, pin)
 
     def test_ft11_rule_registration_requires_its_own_custodied_paper(self):
         from executor.account_native_client import MINI_PAPER_ENGINES
