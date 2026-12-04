@@ -332,7 +332,7 @@ class ClosedRuleMarket:
 
     columns = ('date', 'open', 'high', 'low', 'close', 'volume')
 
-    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type):
+    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type, *, window_rows=None):
         import numpy as np
         import pandas as pd
 
@@ -348,6 +348,11 @@ class ClosedRuleMarket:
             rows['date'] = pd.to_datetime(rows['date'], unit='ms', utc=True)
             original[pair] = rows
         first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
+        if window_rows is not None:
+            need(type(window_rows) is int and window_rows > 0, 'live_rule_candle_window_changed')
+            frozen_first = boundary - window_rows * interval
+            need(first <= frozen_first, 'live_rule_candle_window_changed')
+            first = frozen_first
         timeline = pd.date_range(first, boundary - interval, freq=interval, tz=timezone.utc)
         pins = {}
         self.frames = {}
@@ -513,6 +518,7 @@ class LiveRuleEvaluator:
         prior_unavailable = ({rule['package_sha256'] for rule in existing['rules']
                               if rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'}
                              if reuse else set())
+        prior_results = {rule['package_sha256']:rule for rule in existing['rules']} if reuse else {}
         market = None
         rule_markets = {}
         market_pin = None
@@ -529,11 +535,14 @@ class LiveRuleEvaluator:
                 if source['package_sha256'] in prior_unavailable:
                     continue
                 scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
-                if scope_pairs not in scoped:
-                    scoped[scope_pairs] = (market if not scope_pairs or scope_pairs == tuple(pairs) else
+                prior = prior_results.get(source['package_sha256'], {})
+                rows = prior.get('frozen_market_rows') if prior_unavailable else None
+                scope_key = (scope_pairs, rows)
+                if scope_key not in scoped:
+                    scoped[scope_key] = (market if not scope_pairs or (rows is None and scope_pairs == tuple(pairs)) else
                         ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
-                                         CandleType.FUTURES))
-                rule_markets[source['package_sha256']] = scoped[scope_pairs]
+                                         CandleType.FUTURES, window_rows=rows))
+                rule_markets[source['package_sha256']] = scoped[scope_key]
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
         results = None
@@ -556,18 +565,23 @@ class LiveRuleEvaluator:
                     if source['package_sha256'] in exit_only:
                         result['exit_only'] = True
                 results.append(result)
+            if unavailable:
+                for result in results:
+                    if result['package_sha256'] not in unavailable and result['signals']:
+                        result['frozen_market_rows'] = rule_markets[result['package_sha256']].rows
         if market is not None:
             if not unavailable and all(selected is market for selected in rule_markets.values()):
                 market_pin = market.sha256
             else:
                 available_pairs = [pair for pair in pairs if any(
                     source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
-                common = (market if available_pairs == pairs else
+                common = (None if unavailable else market if available_pairs == pairs else
                           ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
                                            CandleType.FUTURES) if available_pairs else None)
                 market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
                     'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
                               if source['package_sha256'] in unavailable
+                              else 'EMPTY_SCOPE' if unavailable and not source['pairs']
                               else rule_markets[source['package_sha256']].sha256) for source in members}})
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
@@ -803,9 +817,6 @@ class LiveRuleEvaluator:
                       'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
                       'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
             strategy = StrategyResolver.load_strategy(config)
-            if market.rows <= strategy.startup_candle_count:
-                self.source_check(source, strategy, input_root=input_root)
-                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             provider = RuleDataProvider(market, pairs, config['runmode'],
                                         reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
             strategy.dp = provider
@@ -842,6 +853,8 @@ class LiveRuleEvaluator:
                 attach_panel(panel_fields)
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
+            if market.rows <= strategy.startup_candle_count:
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             strategy.bot_loop_start(current_time=now)
             with _reuse_frozen_panel(source, strategy, provider):
                 strategy.analyze(list(pairs))

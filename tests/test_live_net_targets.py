@@ -76,8 +76,31 @@ class LiveNetTargets(unittest.TestCase):
         self.assertEqual(ordinary[A][PAIR], '2')
         decision['rules'][1]['data_unavailable'] = UNAVAILABLE_CANDLES
         missing = _validation_sizes(published, decision, {PAIR:'2'}, {PAIR})
-        self.assertEqual(missing[A][PAIR], '1')
+        self.assertIsNone(missing[A][PAIR])
         self.assertNotIn(B, missing)
+
+    def test_missing_vote_leaves_no_stale_minimum_intent_after_recovery(self):
+        for direction in ('long','short'):
+            with self.subTest(direction=direction):
+                published = revision(1, [A, B])
+                for member in published['rules']:
+                    member['minimum_validation_authority'] = 'FIXTURE'
+                published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                                   'shares': validation_weights(published['rules'])}
+                missing = receipt(published, NOW, [signal(direction), signal()])
+                missing['rules'][1].update(data_unavailable=UNAVAILABLE_CANDLES,
+                    unavailable_evidence={'rows':3,'startup_candle_count':4,'market_sha256':'f'*64})
+                missing['decision_sha256'] = digest({k:v for k,v in missing.items() if k != 'decision_sha256'})
+                basis = dict(validation_envelopes={PAIR:'2'},validation_basis_sha256='1'*64)
+                first = apply_rule_decision(published, missing, None, None, now=NOW,
+                                            idle_validation_pairs=[PAIR], **basis)
+                self.assertEqual(first['contributions'], {A:{}, B:{}})
+                self.assertIsNone(first['sizes'][A][PAIR])
+                later = NOW+timedelta(hours=1)
+                restored = receipt(published, later, [signal(direction), signal()])
+                fresh = apply_rule_decision(published, restored, None, first, now=later,
+                                            idle_validation_pairs=[PAIR], **basis)
+                self.assertEqual(fresh['contributions'][A][PAIR], '2' if direction == 'long' else '-2')
 
     def test_unavailable_opposed_sleeves_do_not_flatten_owned_stock(self):
         from types import SimpleNamespace

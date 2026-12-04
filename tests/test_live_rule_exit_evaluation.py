@@ -249,6 +249,56 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                 self.evaluate([candidate])
         self.assertFalse(self.receipt.exists())
 
+    def test_shared_pair_history_recovery_keeps_available_rules_original_window(self):
+        shared = 'BTC/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR,shared]
+        self.active = self.member(ACTIVE, 'ActiveRule', False, BOUNDARY+timedelta(seconds=30),
+                                  pairs=[PAIR,shared])
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'), pairs=[shared])
+        self.revision['rules'] = [self.active,candidate]
+        short = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR:long.copy(),shared:short.copy()}
+        def witness():
+            return {pair:[[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False,name=None)] for pair,frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs:frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _:witness()
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        saved = self.receipt.read_bytes()
+        self.assertEqual(json.loads(saved)['rules'][0]['frozen_market_rows'],3)
+        frames[shared] = long.copy()
+        self.assertEqual(self.evaluate([self.active,candidate]),status)
+        self.assertEqual(self.receipt.read_bytes(),saved)
+        frames[shared].loc[frames[shared].index[-1],'close'] += 1
+        with self.assertRaisesRegex(Blocked,'live_rule_decision_market_changed'):
+            self.evaluate([self.active,candidate])
+
+    def test_short_sidecar_loads_real_sdk_parameters_before_unavailable(self):
+        strategy = STRATEGY.replace('from freqtrade.strategy import IStrategy',
+                                    'from freqtrade.strategy import IStrategy, IntParameter')
+        strategy = strategy.replace('    startup_candle_count = 1',
+                                    "    startup_candle_count = 4\n    buy_len = IntParameter(1, 10, default=2, space='buy')")
+        candidate = self.member('d'*64, 'SidecarRule', False, BOUNDARY+timedelta(seconds=30),
+                                strategy=strategy)
+        raw = json.dumps({'strategy_name':'SidecarRule','params':{'buy':{'buy_len':7}},
+                          'ft_stratparam_v':1}).encode()
+        pin = hashlib.sha256(raw).hexdigest()
+        (self.blobs/(pin+'.blob')).write_bytes(raw)
+        (self.blobs/(pin+'.blob')).chmod(0o444)
+        candidate.update(params_mode='OFFICIAL_SIDECAR',params_sha256=pin)
+        self.revision['rules'] = [self.active, candidate]
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        self.assertEqual(status['rule_count'],2)
+        result = json.loads(self.receipt.read_bytes())['rules'][1]
+        self.assertEqual(result['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(result['unavailable_evidence']['startup_candle_count'],4)
+
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc
 

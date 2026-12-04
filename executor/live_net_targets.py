@@ -134,10 +134,16 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     netted = method == NET_VALIDATION_ENVELOPE
     unavailable_symbols = {symbol for rule in decision['rules'] if 'data_unavailable' in rule
-                           for symbol in rule['signals']}
+                           for symbol in rule['signals']
+                           if rule['package_sha256'] in weights.get(symbol,{})}
     quantities = {}
     for symbol in sorted(selected):
         if envelopes[symbol] is None:
+            continue
+        # A missing eligible vote cannot receive a share, and a fractional
+        # minimum envelope cannot create an executable fresh position. Avoid
+        # persisting that unfilled desire as if it were existing exposure.
+        if netted and symbol in idle_symbols and symbol in unavailable_symbols:
             continue
         quantity = number(envelopes[symbol])
         _, digits, exponent = quantity.as_tuple()
@@ -149,7 +155,7 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
         decimals = min(12, 27-len(digits))
         units = int(''.join(str(digit) for digit in digits)) * 10**decimals
         whole, remainder = divmod(units, len(packages))
-        if netted and symbol in idle_symbols and symbol not in unavailable_symbols:
+        if netted and symbol in idle_symbols:
             longs = [package for package in packages if entries.get((package, symbol)) == 'long']
             shorts = [package for package in packages if entries.get((package, symbol)) == 'short']
             excess = abs(len(longs)-len(shorts))
