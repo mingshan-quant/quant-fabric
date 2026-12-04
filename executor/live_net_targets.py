@@ -43,12 +43,37 @@ def validation_weights(members):
             for symbol, packages in sorted(by_pair.items())}
 
 
-def _idle_validation_symbols(previous, symbols):
+def _idle_validation_symbols(previous, symbols, resets=()):
     prior = previous or {}
     committed = set(prior.get('expiry_inputs', {}))
     for positions in prior.get('contributions', {}).values():
         committed.update(positions)
-    return set(symbols) - committed
+    return set(symbols) - (committed - set(resets))
+
+
+def _pre_protection_entries(previous, symbol, closed):
+    entries = [previous.get('entry_boundaries', {}).get(package, {}).get(symbol)
+               for package, positions in previous['contributions'].items() if symbol in positions]
+    return bool(entries) and all(at is not None and utc(at) <= closed for at in entries)
+
+
+def validation_resets_after_protection(previous, snapshot, symbols, boundary):
+    """Retain the latest original protective closure for proven flat symbols."""
+    if previous is None:
+        return {}
+    latest = {}
+    for trade in snapshot['trades']:
+        symbol = trade['pair']
+        if symbol in symbols and (symbol not in latest or trade['id'] > latest[symbol]['id']):
+            latest[symbol] = trade
+    resets = {}
+    for symbol, trade in sorted(latest.items()):
+        if trade['is_open'] or trade.get('exit_reason') in RULE_CLOSE_REASONS or not trade.get('exit_reason'):
+            continue
+        closed = _protective_close_time(trade)
+        if closed < boundary and _pre_protection_entries(previous, symbol, closed):
+            resets[symbol] = {'trade_id': trade['id'], 'closed_at': stamp(closed)}
+    return resets
 
 
 def _validation_sizes(revision, decision, envelopes, idle_symbols):
@@ -95,7 +120,7 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
 
 
 def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None,
-                        validation_basis_sha256=None, idle_validation_pairs=None):
+                        validation_basis_sha256=None, idle_validation_pairs=None, protection_resets=None):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -123,15 +148,23 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     _require(exit_scope <= expired_packages, 'live_net_rule_exit_only_scope_changed')
     members = [member for member in revision['rules'] if member['package_sha256'] in set(packages) | exit_scope]
     weights = revision.get('validation_weights', {})
+    resets = protection_resets or {}
     if weights.get('method') == NET_VALIDATION_ENVELOPE:
         same = previous is not None and previous['decision_sha256'] == decision_pin
         idle = set(idle_validation_pairs or ())
         _require(type(idle_validation_pairs) is list and idle_validation_pairs == sorted(idle)
                  and idle <= set(validation_envelopes or {}) and sha(validation_basis_sha256)
-                 and (same or _idle_validation_symbols(previous, idle) == idle),
+                 and set(resets) <= idle
+                 and (same or _idle_validation_symbols(previous, idle, resets) == idle),
                  'live_net_validation_idle_basis')
+        if resets and not same:
+            _require(previous is not None and all(
+                set(item) == {'trade_id', 'closed_at'} and type(item['trade_id']) is int and item['trade_id'] > 0
+                and utc(item['closed_at']) < boundary
+                and _pre_protection_entries(previous, symbol, utc(item['closed_at']))
+                for symbol, item in resets.items()), 'live_net_validation_protection_basis')
     else:
-        _require(idle_validation_pairs is None, 'live_net_validation_idle_basis')
+        _require(idle_validation_pairs is None and not resets, 'live_net_validation_idle_basis')
     if 'validation_weights' in revision:
         if validation_envelopes is None:
             validation_envelopes = {}
@@ -149,6 +182,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
         scope['validation_envelopes'] = validation_envelopes
     if idle_validation_pairs is not None:
         scope['idle_validation_pairs'] = idle_validation_pairs
+    if resets:
+        scope['protection_resets'] = resets
     if validation_basis_sha256 is not None:
         _require(sha(validation_basis_sha256) and 'validation_weights' in revision, 'live_net_validation_basis')
         scope['validation_basis_sha256'] = validation_basis_sha256
@@ -162,13 +197,20 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
                  and utc(previous['boundary']) <= boundary,
                  'live_net_previous_target_changed')
         if utc(previous['boundary']) == boundary and previous['revision'] == revision['revision']:
-            _require(all(previous[key] == value for key, value in scope.items())
+            _require(all(previous.get(key) == value for key, value in scope.items())
+                     and previous.get('protection_resets', {}) == resets
                      and previous.get('sizes', sizes) == sizes,
                      'live_net_same_decision_changed')
             return previous
         if previous['revision'] == revision['revision']:
             _require(previous['revision_sha256'] == pin, 'live_net_rule_revision_changed')
     _require(all(prior_targets.get(package) for package in exit_scope), 'live_net_rule_exit_only_scope_changed')
+    prior_symbols = _sum_targets(prior_targets)
+    if resets:
+        prior_targets = {package: {symbol: amount for symbol, amount in positions.items() if symbol not in resets}
+                         for package, positions in prior_targets.items()}
+        prior_entries = {package: {symbol: at for symbol, at in entries.items() if symbol not in resets}
+                         for package, entries in prior_entries.items()}
     expired_before = {package: prior_targets[package] for package in expired_packages & prior_targets.keys()}
     contributions = {package: prior_targets[package] for package in (published - set(packages)) & prior_targets.keys()}
     entry_boundaries = {package: prior_entries.get(package, {}) for package in contributions}
@@ -217,13 +259,14 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     # Include previous pairs even if all their rules retired, so the account
     # planner can distinguish their new zero target from untouched instruments.
     targets = _sum_targets(contributions)
-    for symbol in _sum_targets(prior_targets):
+    for symbol in prior_symbols:
         targets.setdefault(symbol, '0')
     expired = {package: contributions[package] for package in expired_packages & contributions.keys()}
     body = dict(scope, sizes=sizes, contributions=contributions, targets=targets, entry_boundaries=entry_boundaries,
                 entry_expired_targets=_sum_targets(expired),
                 retired_packages=sorted(set(prior_targets) - published))
-    old_inputs = (previous or {}).get('expiry_inputs', {})
+    old_inputs = {symbol: item for symbol, item in (previous or {}).get('expiry_inputs', {}).items()
+                  if symbol not in resets}
     def by_rule(group, symbol):
         return {package: positions[symbol] for package, positions in group.items() if symbol in positions}
     affected = set(old_inputs) | set(_sum_targets(expired_before))

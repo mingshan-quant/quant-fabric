@@ -747,7 +747,8 @@ class LiveAccountRoot(NativeAccountRoot):
         from executor.account_native_root import connect_ro
         from executor.freqtrade_consumer import _json
         from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, _idle_validation_symbols,
-                                              apply_rule_decision, reconcile_rule_targets)
+                                              apply_rule_decision, reconcile_rule_targets,
+                                              validation_resets_after_protection)
 
         now = self.clock()
         check_entry_control(self.record, control, now=now)
@@ -885,21 +886,27 @@ class LiveAccountRoot(NativeAccountRoot):
                     raise ContractError('live_net_new_entry_sizes_required')
                 sizes = previous['sizes']
             idle_validation_pairs = None
+            protection_resets = None
             if revision.get('validation_weights', {}).get('method') == NET_VALIDATION_ENVELOPE:
                 if same:
                     idle_validation_pairs = previous.get('idle_validation_pairs')
+                    protection_resets = previous.get('protection_resets')
                 else:
                     occupied = (unknown | {symbol for symbol, _ in open_trades}
                                 | {symbol for symbol, holding in self.venue['quantities'].items() if number(holding)}
                                 | {pair(order['symbol']) for order in self.venue['open_orders']})
                     if existing_offer:
                         occupied.add(existing_offer['pair'])
-                    idle_validation_pairs = sorted(_idle_validation_symbols(previous, validation_envelopes or {})
-                                                   - occupied)
+                    fresh = set(validation_envelopes or {}) - occupied
+                    protection_resets = validation_resets_after_protection(
+                        previous, snapshot, {i for i in fresh if validation_envelopes[i] is not None},
+                        utc(decision['boundary']))
+                    idle_validation_pairs = sorted(_idle_validation_symbols(previous, fresh, protection_resets))
             targets = apply_rule_decision(revision, decision, sizes, previous, now=now,
                                           exit_only_packages=exit_only, validation_envelopes=validation_envelopes,
                                           validation_basis_sha256=validation_pin,
-                                          idle_validation_pairs=idle_validation_pairs)
+                                          idle_validation_pairs=idle_validation_pairs,
+                                          protection_resets=protection_resets)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],

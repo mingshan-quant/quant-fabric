@@ -4,7 +4,8 @@ import unittest
 
 from executor.account_gate_v1 import digest, stamp
 from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, apply_rule_decision, project_rule_expiry,
-                                       reconcile_rule_targets, validation_weights)
+                                       reconcile_rule_targets, validation_resets_after_protection,
+                                       validation_weights)
 from producer.contract_v1 import ContractError
 
 
@@ -503,6 +504,44 @@ class LiveNetTargets(unittest.TestCase):
         self.assertEqual(managed['contributions'], {A: {}, B: {PAIR: '-0.005'}, third: {}})
         with self.assertRaisesRegex(ContractError, 'validation_idle_basis'):
             apply_rule_decision(published, exits, None, first, now=later, idle_validation_pairs=[PAIR], **basis)
+
+    def test_netted_protection_recovery_requires_a_new_boundary_and_original_flatness(self):
+        published = revision(1, [A, B])
+        for member in published['rules']:
+            member['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        published['validation_weights'] = dict(method=NET_VALIDATION_ENVELOPE,
+                                               shares=validation_weights(published['rules']))
+        basis = dict(validation_envelopes={PAIR: '0.006'}, validation_basis_sha256='1' * 64)
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'), signal()]),
+                                    None, None, now=NOW, idle_validation_pairs=[PAIR], **basis)
+        saved_pin = prior['targets_sha256']
+        stopped_at = NOW + timedelta(minutes=20)
+        native, venue = self.stock('0', closed=(1,), closed_entered='0.006')
+        native['trades'][0].update(exit_reason='stop_loss', close_date=stamp(stopped_at))
+        row = reconcile_rule_targets(prior, native, venue, target_trade_ids=set(), unknown_pairs=set())[PAIR]
+        self.assertEqual(row['state'], 'WAIT_FRESH_RULE_AFTER_PROTECTION')
+        later = NOW + timedelta(hours=1)
+        fresh = receipt(published, later, [signal(), signal('short')])
+        self.assertEqual(validation_resets_after_protection(prior, native, {PAIR}, stopped_at), {})
+        self.assertEqual(validation_resets_after_protection(prior, native, set(), later), {})
+        newest_open = dict(native, trades=native['trades'] + [dict(pair=PAIR, id=2, is_open=True)])
+        self.assertEqual(validation_resets_after_protection(prior, newest_open, {PAIR}, later), {})
+
+        resets = validation_resets_after_protection(prior, native, {PAIR}, later)
+        self.assertEqual(resets, {PAIR: {'trade_id': 1, 'closed_at': stamp(stopped_at)}})
+        reopened = apply_rule_decision(published, fresh, None, prior, now=later, idle_validation_pairs=[PAIR],
+                                       protection_resets=resets, **basis)
+        self.assertEqual(prior['targets_sha256'], saved_pin)
+        self.assertEqual(reopened['contributions'], {A: {}, B: {PAIR: '-0.006'}})
+        self.assertEqual(reopened['protection_resets'], resets)
+        self.assertIs(apply_rule_decision(published, fresh, None, reopened, now=later, idle_validation_pairs=[PAIR],
+                                          protection_resets=resets, **basis), reopened)
+        with self.assertRaisesRegex(ContractError, 'same_decision_changed'):
+            apply_rule_decision(published, fresh, None, reopened, now=later, idle_validation_pairs=[PAIR], **basis)
+        row = reconcile_rule_targets(reopened, native, venue, target_trade_ids=set(), unknown_pairs=set())[PAIR]
+        self.assertEqual((row['state'], row['residual_quantity']), ('OPEN', '-0.006'))
+        row = reconcile_rule_targets(reopened, native, venue, target_trade_ids=set(), unknown_pairs={PAIR})[PAIR]
+        self.assertEqual(row['state'], 'UNKNOWN')
 
     def test_partially_filled_original_order_prevents_duplicate_or_counter_order(self):
         def inspect(position, target, *, size=None, filled='0', side='buy', managed=True, unknown=False):
