@@ -63,7 +63,8 @@ def merge_closed_candle_pages(older_raw, older_native, recent_raw, recent_native
         last = None
         for original, parsed in zip(raw, native):
             need(type(original) is list and len(original) >= 11 and type(parsed) is list and len(parsed) == 6
-                 and type(original[0]) is int and original[0] % hour == 0 and parsed[0] == original[0]
+                 and type(original[0]) is int and original[0] <= boundary and original[0] % hour == 0
+                 and parsed[0] == original[0]
                  and type(original[6]) is int and original[6] == original[0] + hour - 1
                  and (last is None or original[0] - last == hour), 'live_rule_history_grid')
             last = original[0]
@@ -81,7 +82,8 @@ def merge_closed_candle_pages(older_raw, older_native, recent_raw, recent_native
 
     older, recent = page(older_raw, older_native), page(recent_raw, recent_native)
     overlap = older.keys() & recent.keys()
-    need(overlap and all(older[key] == recent[key] for key in overlap), 'live_rule_history_overlap')
+    need(boundary-hour in recent and overlap and all(older[key] == recent[key] for key in overlap),
+         'live_rule_history_overlap')
     combined = {**older, **recent}
     ordered = sorted(combined)
     need(0 < len(ordered) <= 1500 and ordered[-1] == boundary - hour

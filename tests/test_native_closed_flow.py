@@ -104,6 +104,10 @@ class ClosedFlowTests(IsolatedAsyncioTestCase):
         parsed[-2][4] = 9
         with self.assertRaisesRegex(Blocked,'history_values'):
             merge_closed_candle_pages(older,parse(older),recent,parsed,BOUNDARY)
+        future = [*recent, [BOUNDARY+HOUR, '1', '10', '1', '2', '1',
+                             BOUNDARY+2*HOUR-1, '30', 1, '1', '7']]
+        with self.assertRaisesRegex(Blocked,'history_grid'):
+            merge_closed_candle_pages(older,parse(older),future,parse(future),BOUNDARY)
 
     async def test_panel_retains_exact_closed_activity_without_changing_native_flow(self):
         f = Fixture()
