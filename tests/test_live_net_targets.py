@@ -102,6 +102,18 @@ class LiveNetTargets(unittest.TestCase):
                                             idle_validation_pairs=[PAIR], **basis)
                 self.assertEqual(fresh['contributions'][A][PAIR], '2' if direction == 'long' else '-2')
 
+    def test_unqualified_missing_rule_does_not_reduce_validation_envelope(self):
+        from executor.live_net_targets import _validation_sizes
+        other = 'f'*64
+        published = revision(1, [A, B, other])
+        for member in published['rules'][:2]:
+            member['minimum_validation_authority'] = 'FIXTURE'
+        published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                           'shares': validation_weights(published['rules'])}
+        decision = receipt(published, NOW, [signal('long'), signal(), signal()])
+        decision['rules'][2]['data_unavailable'] = UNAVAILABLE_CANDLES
+        self.assertEqual(_validation_sizes(published,decision,{PAIR:'2'},{PAIR})[A][PAIR], '2')
+
     def test_unavailable_opposed_sleeves_do_not_flatten_owned_stock(self):
         from types import SimpleNamespace
         from executor.live_account_v1 import LiveAccountRoot
