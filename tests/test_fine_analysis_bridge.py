@@ -26,6 +26,11 @@ class FineBridgeTest(unittest.TestCase):
             old=parent[key];parent[key]=value
             with self.assertRaises(ValueError):self.request()
             parent[key]=old
+    def test_policy_threshold_does_not_duplicate_scientific_request(self):
+        one=bridge.request_for_terminal('/root','trial',minimum_trades=30)
+        two=bridge.request_for_terminal('/root','trial',minimum_trades=31)
+        self.assertEqual(one['request_id'],two['request_id'])
+        self.assertNotEqual(one['selection_minimum_trades'],two['selection_minimum_trades'])
     def test_scope_and_report_identity(self):
         output=self.row['result']['result']['output']
         del output['coarse_replay']['selection_scope']
@@ -160,13 +165,13 @@ class FineBridgeRotationTest(unittest.TestCase):
             b=bridge.advance_one(self.root,minimum_trades=30)
             c=bridge.advance_one(self.root,minimum_trades=30)
         self.assertEqual([a['state'],b['state'],c['state']],['INSPECT','CREATED_OR_RECOVERED','INSPECT'])
-        self.assertEqual(a['event_id'],c['event_id'])
-        self.assertEqual(len((self.root/'records/fine-analysis-attempts.jsonl').read_text().splitlines()),2)
+        self.assertNotEqual(a['event_id'],c['event_id'])
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),3)
     def test_interruption_before_cursor_retries_the_same_original(self):
         from core.producer import supply_core
         real_atomic=supply_core.atomic
         def broken(path,value):
-            if path.name=='fine-analysis-cursor.json': raise OSError('simulated_crash')
+            if path.name=='fine-analysis-cursor-30.json': raise OSError('simulated_crash')
             return real_atomic(path,value)
         item={'state':'EXISTING','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
         with patch.object(bridge,'persist_request',return_value=item) as prepare:
@@ -175,4 +180,38 @@ class FineBridgeRotationTest(unittest.TestCase):
                     bridge.advance_one(self.root,minimum_trades=30)
             again=bridge.advance_one(self.root,minimum_trades=30)
         self.assertEqual(again['experiment_id'],'bad');self.assertEqual(prepare.call_count,2)
-        self.assertEqual(len((self.root/'records/fine-analysis-attempts.jsonl').read_text().splitlines()),1)
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),2)
+
+class FineBridgeFailureIsolationTest(unittest.TestCase):
+    def setUp(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core
+        self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
+        for name in ('state','records','freeze'):(self.root/name).mkdir()
+        self.S=supply_core;self.core=patch.object(bridge.F,'_core_supply',return_value=supply_core);self.core.start();self.addCleanup(self.core.stop)
+    @staticmethod
+    def ok(root,name,*,minimum_trades):
+        return {'state':'EXISTING','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+    def test_bad_zip_does_not_block_next_candidate(self):
+        from zipfile import BadZipFile
+        def persist(root,name,*,minimum_trades):
+            if name=='a':raise BadZipFile('bad archive')
+            return self.ok(root,name,minimum_trades=minimum_trades)
+        with patch.object(bridge,'discover_candidates',return_value=['a','b']),patch.object(bridge,'persist_request',side_effect=persist):
+            first=bridge.advance_one(self.root,minimum_trades=30);second=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertEqual((first['state'],second['experiment_id']),('INSPECT','b'))
+        self.assertIn('BadZipFile',first['error'])
+    def test_alternating_thresholds_have_separate_cursors(self):
+        def candidates(root,*,minimum_trades):return ['a','b','c'] if minimum_trades==10 else ['c']
+        with patch.object(bridge,'discover_candidates',side_effect=candidates),patch.object(bridge,'persist_request',side_effect=self.ok):
+            names=[bridge.advance_one(self.root,minimum_trades=n)['experiment_id'] for n in (10,50,10,50,10)]
+        self.assertEqual(names,['a','c','b','c','c'])
+    def test_failed_event_write_never_advances_cursor(self):
+        with patch.object(bridge,'discover_candidates',return_value=['a','b']),patch.object(bridge,'persist_request',side_effect=self.ok):
+            with patch.object(self.S,'exclusive',side_effect=OSError('no storage')):
+                with self.assertRaisesRegex(OSError,'no storage'):bridge.advance_one(self.root,minimum_trades=30)
+            self.assertFalse((self.root/'state/fine-analysis-cursor-30.json').exists())
+            self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'a')
+    def test_discovery_rejects_overflow_as_nonfinite(self):
+        self.assertFalse(bridge._positive_finite(10**400))

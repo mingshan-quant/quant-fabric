@@ -58,7 +58,7 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
     profit, drawdown = metrics['Absolute profit'], metrics['Absolute drawdown']
     if type(trades) is not int or trades < minimum_trades:
         raise ValueError('fine_bridge_insufficient_trades')
-    if any(type(x) not in (int, float) or not math.isfinite(x) for x in (profit, drawdown)) or profit <= 0 or drawdown < 0:
+    if not _positive_finite(profit) or not _nonnegative_finite(drawdown):
         raise ValueError('fine_bridge_metrics')
     artifact = output['evidence']['artifact']
     H.pinned(artifact, limit=16_000_000)
@@ -74,11 +74,10 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
                 invocation_binding=output['evidence']['invocation_binding'],
                 execution_config_sha256=output['evidence']['execution_config_sha256'],
                 strategy_sha256=output['evidence']['strategy_sha256'], timerange=output['evidence']['timerange'],
-                minimum_trades=minimum_trades,
                 fee_multiplier=2, historical_profit=profit, historical_drawdown=drawdown,
                 trades=trades, lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED',
                 economic_qualification='NOT_GRANTED')
-    return dict(request_id=F.digest(body), **body, isolated_originals=isolated)
+    return dict(request_id=F.digest(body), **body, selection_minimum_trades=minimum_trades, isolated_originals=isolated)
 
 
 def persist_request(root, experiment_id, *, minimum_trades):
@@ -92,7 +91,7 @@ def persist_request(root, experiment_id, *, minimum_trades):
     S = F._core_supply(root)
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-requests.lock'):
         request = request_for_terminal(root, experiment_id, minimum_trades=minimum_trades)
-        body = {k: v for k, v in request.items() if k not in ('request_id', 'isolated_originals')}
+        body = {k: v for k, v in request.items() if k not in ('request_id', 'isolated_originals', 'selection_minimum_trades')}
         terminal, request_id = body['terminal_record_id'], request['request_id']
         if not re.fullmatch('[a-f0-9]{64}', str(terminal)) or F.digest(body) != request_id:
             raise ValueError('fine_bridge_request_identity')
@@ -113,6 +112,24 @@ def persist_request(root, experiment_id, *, minimum_trades):
             return {'state': 'EXISTING', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
         S.exclusive(path, S.canonical(original)+b'\n', single_link=True)
         return {'state': 'CREATED_OR_RECOVERED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+
+
+def _nonnegative_finite(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        return False
+
+
+def _positive_finite(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value) and value > 0
+    except OverflowError:
+        return False
 
 
 def discover_candidates(root, *, minimum_trades):
@@ -140,7 +157,7 @@ def discover_candidates(root, *, minimum_trades):
                       and coarse.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
                       and type(coarse.get('fee_multiplier')) is int and coarse['fee_multiplier']==2
                       and type(trades) is int and trades>=minimum_trades
-                      and type(net) in (int,float) and math.isfinite(net) and net>0)
+                      and _positive_finite(net))
             results[name]=row.get('record_id') if eligible else None
         elif body.get('state') == 'DECIDED':
             decision=body.get('decision');decision=decision if type(decision) is dict else {}
@@ -152,15 +169,14 @@ def discover_candidates(root, *, minimum_trades):
 
 
 def advance_one(root, *, minimum_trades):
-    """Prepare at most one candidate per call; record failures without claims.
-
-    This is a request producer only. No analysis or live operation is run.
-    The original research journal remains the authority on every attempt.
-    """
+    """Prepare at most one request; retain each attempt as a separate original."""
+    import uuid
+    if type(minimum_trades) is not int or not 0 < minimum_trades <= 2_147_483_647:
+        raise ValueError('fine_bridge_minimum_trades')
     root = Path(root).resolve(strict=True)
     S = F._core_supply(root)
-    state = root/'state'/'fine-analysis-cursor.json'
-    events = root/'records'/'fine-analysis-attempts.jsonl'
+    state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
+    events = root/'records'/'fine-analysis-attempts'
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
         if state.is_symlink() or events.is_symlink():
             raise ValueError('fine_bridge_scan_boundary')
@@ -179,11 +195,16 @@ def advance_one(root, *, minimum_trades):
             result=persist_request(root, name, minimum_trades=minimum_trades)
             attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':result['state'],
                      'request_id':result['request_id'],'isolated_originals':result['isolated_originals']}
-        except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+        except Exception as error:
             attempt={'experiment_id':name,'minimum_trades':minimum_trades,'state':'INSPECT',
                      'error':type(error).__name__+': '+str(error)[:256]}
-        event=dict(schema='qf.fine-analysis-attempt.v1',**attempt)
-        event['event_id']=F.digest(event)
-        S.append_once(events,event,'event_id',event['event_id'])
+        if (root/'records').resolve(strict=True) != root/'records':
+            raise ValueError('fine_bridge_scan_boundary')
+        events.mkdir(exist_ok=True)
+        if events.resolve(strict=True) != events:
+            raise ValueError('fine_bridge_scan_boundary')
+        event_id=uuid.uuid4().hex
+        event=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,**attempt)
+        S.exclusive(events/(event_id+'.json'), S.canonical(event)+b'\n', single_link=True)
         S.atomic(state,{'schema':'qf.fine-analysis-cursor.v1','last':name})
-        return dict(attempt, candidates=len(candidates), event_id=event['event_id'])
+        return dict(attempt, candidates=len(candidates), event_id=event_id)
