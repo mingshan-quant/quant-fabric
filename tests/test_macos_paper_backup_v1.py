@@ -851,7 +851,7 @@ class Papers(unittest.TestCase):
         with patch.dict(declared,Source='different-original'),self.assertRaises(B.Refusal):
             B.container_contract(selector,inspect)
 
-    def registered_return_fixture(self, formal):
+    def registered_return_fixture(self, formal, registered_volume='qf-r55-mini-ft11-registered-0123456789ab'):
         plist, _, inspect = existing.selector_fixture(Path(tempfile.mkdtemp(dir=self.root)), forward=True, science=True)
         selector = B.selector(plist)
         inspect['Image'] = next(i for i, version in B.ENGINE_VERSIONS.items() if version == '2026.11')
@@ -859,7 +859,7 @@ class Papers(unittest.TestCase):
         rows = [('/paper-trials','empty-trials','',{})]
         if formal:
             rows += [('/qf-paper','formal','',{}), ('/qf/model-public','projected','',{})]
-        rows.append((B.REGISTERED_TARGET,'qf-r55-mini-ft11-registered-0123456789ab','',{'NoCopy':True}))
+        rows.append((B.REGISTERED_TARGET,registered_volume,'',{'NoCopy':True}))
         for path, volume, sub, options in rows:
             selector['mounts'][path] = [volume,False]
             selector['subpaths'][path] = sub
@@ -886,7 +886,7 @@ class Papers(unittest.TestCase):
                                              (declared, {'ReadOnly':False}), (actual, {'Type':'bind'}), (actual, {'Driver':'other'})):
                     with self.subTest(change=change), patch.dict(patch_target, change), self.assertRaises(B.Refusal):
                         B.container_contract(selector, inspect)
-                for name in ('qf-r55-mini-ft11-registered-XYZ', 'empty-trials'):
+                for name in ('qf-r55-mini-ft11-registered-XYZ', 'qf-r55-r124-risk-registered-71808bad0552', 'empty-trials'):
                     s2, i2 = self.registered_return_fixture(formal)
                     s2['mounts'][B.REGISTERED_TARGET][0] = name
                     next(m for m in i2['Mounts'] if m['Destination']==B.REGISTERED_TARGET)['Name'] = name
@@ -906,6 +906,15 @@ class Papers(unittest.TestCase):
             inspect['HostConfig']['Mounts'] = [m for m in inspect['HostConfig']['Mounts'] if m['Target'] != target]
         selector['research_only'] = True
         with self.assertRaisesRegex(B.Refusal, 'REGISTERED_RETURN_MOUNT'):
+            B.container_contract(selector, inspect)
+
+    def test_registered_ft11_risk_refresh_readonly_mount(self):
+        name = 'qf-r55-r124-risk-registered-71808bad05524c1d6b71'
+        selector, inspect = self.registered_return_fixture(True, name)
+        instance = B.container_contract(selector, inspect)
+        self.assertEqual(instance['mounts'][B.REGISTERED_TARGET], [name, False])
+        registered = next(row for row in inspect['HostConfig']['Mounts'] if row['Target'] == B.REGISTERED_TARGET)
+        with patch.dict(registered, {'VolumeOptions': {'NoCopy': False}}), self.assertRaisesRegex(B.Refusal, 'REGISTERED_RETURN_MOUNT'):
             B.container_contract(selector, inspect)
 
     def formal_fixture(self):
