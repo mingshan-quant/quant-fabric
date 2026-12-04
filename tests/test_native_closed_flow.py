@@ -6,6 +6,8 @@ import asyncio
 import sys
 
 from executor.freqtrade_bootstrap import CLOSED_FLOW_STRATEGY, bind_closed_flow
+from executor.account_native_ordinary import merge_closed_candle_pages
+from executor.daily_probe_ctl import Blocked
 
 
 HOUR = 3_600_000
@@ -84,6 +86,25 @@ class Fixture:
 
 
 class ClosedFlowTests(IsolatedAsyncioTestCase):
+    async def test_closed_history_pages_reject_conflicts_gaps_and_parse_changes(self):
+        raw = raw_bars(2,30,7)
+        older, recent = raw[:60], raw[40:]
+        parse = lambda rows: Fixture.parse(rows, None, '1h', None, None, False)
+        joined = merge_closed_candle_pages(older,parse(older),recent,parse(recent),BOUNDARY)
+        self.assertEqual(len(joined),96)
+        self.assertEqual(joined[-1][0],BOUNDARY-HOUR)
+        changed = [row[:] for row in recent]
+        changed[0][7] = '31'
+        with self.assertRaisesRegex(Blocked,'history_overlap'):
+            merge_closed_candle_pages(older,parse(older),changed,parse(changed),BOUNDARY)
+        gap = recent[:4]+recent[5:]
+        with self.assertRaisesRegex(Blocked,'history_grid'):
+            merge_closed_candle_pages(older,parse(older),gap,parse(gap),BOUNDARY)
+        parsed = parse(recent)
+        parsed[-2][4] = 9
+        with self.assertRaisesRegex(Blocked,'history_values'):
+            merge_closed_candle_pages(older,parse(older),recent,parsed,BOUNDARY)
+
     async def test_panel_retains_exact_closed_activity_without_changing_native_flow(self):
         f = Fixture()
         f.binding["strategy_class"] = "OtherStrategy"

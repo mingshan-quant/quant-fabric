@@ -49,6 +49,45 @@ def fixed_incident_target(binding):
     need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
     return package_match
 
+
+def merge_closed_candle_pages(older_raw, older_native, recent_raw, recent_native, boundary):
+    """Bind overlapping venue pages to their SDK parses at one closed hour."""
+    hour = 3_600_000
+    need(type(boundary) is int and boundary > 0 and boundary % hour == 0,
+         'live_rule_history_boundary')
+
+    def page(raw, native):
+        need(type(raw) is list and type(native) is list and len(raw) == len(native) and raw,
+             'live_rule_history_page')
+        selected = {}
+        last = None
+        for original, parsed in zip(raw, native):
+            need(type(original) is list and len(original) >= 11 and type(parsed) is list and len(parsed) == 6
+                 and type(original[0]) is int and original[0] % hour == 0 and parsed[0] == original[0]
+                 and type(original[6]) is int and original[6] == original[0] + hour - 1
+                 and (last is None or original[0] - last == hour), 'live_rule_history_grid')
+            last = original[0]
+            try:
+                values = tuple(float(value) for value in original[1:6])
+                parsed_values = tuple(float(value) for value in parsed[1:6])
+                need(values == parsed_values and all(isfinite(value) for value in values)
+                     and 0 < values[2] <= min(values[0], values[3]) <= max(values[0], values[3]) <= values[1]
+                     and values[4] >= 0, 'live_rule_history_values')
+            except (TypeError, ValueError, OverflowError) as error:
+                raise Blocked('live_rule_history_values') from error
+            if original[0] < boundary:
+                selected[original[0]] = (tuple(original[:11]), (original[0], *values))
+        return selected
+
+    older, recent = page(older_raw, older_native), page(recent_raw, recent_native)
+    overlap = older.keys() & recent.keys()
+    need(overlap and all(older[key] == recent[key] for key in overlap), 'live_rule_history_overlap')
+    combined = {**older, **recent}
+    ordered = sorted(combined)
+    need(0 < len(ordered) <= 1500 and ordered[-1] == boundary - hour
+         and all(right-left == hour for left,right in zip(ordered,ordered[1:])), 'live_rule_history_grid')
+    return tuple(combined[key][1] for key in ordered)
+
 def closed_flow_rows(raw, native, boundary):
     hour = 3_600_000
     begin = boundary - 96 * hour
