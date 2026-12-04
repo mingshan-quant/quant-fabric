@@ -383,6 +383,34 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertTrue(extended['used_extended_history'])
         self.assertEqual((active['frozen_market_rows'],extended['frozen_market_rows']),(3,5))
 
+    def test_simulated_restart_loses_conflict_before_real_evaluator_reuse(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        self.revision['rules'] = [self.active, candidate]
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages, conflicts = [{PAIR:history}], [frozenset()]
+        def capture(_, pin): return pages[0]
+        capture.conflicts = lambda _, pin: conflicts[0]
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        original = self.evaluate([self.active,candidate])
+        receipt = self.receipt.read_bytes()
+        pages[0] = {}; conflicts[0] = frozenset({PAIR})
+        with self.assertRaisesRegex(Blocked, 'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        # Model restart by replacing evaluator and losing only the volatile
+        # conflict set. The prior receipt and history recovery file stay intact.
+        self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
+        conflicts[0] = frozenset()
+        self.assertEqual(self.evaluate([self.active,candidate]), original)
+        self.assertEqual(self.receipt.read_bytes(), receipt)
+        changed = list(history)
+        changed[-1] = (*changed[-1][:4], changed[-1][4]+1, changed[-1][5])
+        pages[0] = {PAIR:tuple(changed)}
+        with self.assertRaisesRegex(Blocked, 'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+
     def test_missing_history_reuses_only_matching_backup_without_conflict(self):
         candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
             strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
