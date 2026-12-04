@@ -458,6 +458,13 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
     return result
 
 
+def target_client_id(plan, symbol):
+    delta = plan['pairs'][symbol]
+    position, target = (number(delta[key]) for key in ('position_quantity', 'effective_target_quantity'))
+    return 'qf-' + digest([plan['run_id'], plan['revision_sha256'], plan['decision_sha256'],
+                           symbol, delta['state'], _quantity(position), _quantity(target)])[:28]
+
+
 def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until, now):
     """Freeze one sized lot from the reconciled plan for an account permit.
 
@@ -503,11 +510,9 @@ def target_order_offer(plan, symbol, lot, *, trade, rate, leverage, quote_until,
     deadline = min(utc(plan['valid_until']), utc(quote_until))
     _require(price > ZERO and multiple >= 1 and number(lot['notional']) == quantity * price
              and utc(plan['boundary']) <= now < deadline, 'live_net_offer_price_or_expiry')
-    client = 'qf-' + digest([plan['run_id'], plan['revision_sha256'], plan['decision_sha256'],
-                             symbol, action, _quantity(position), _quantity(target)])[:28]
     return {'run_id': plan['run_id'], 'writer_package_sha256': plan['writer_package_sha256'],
             'revision_sha256': plan['revision_sha256'], 'decision_sha256': plan['decision_sha256'],
-            'targets_sha256': plan['targets_sha256'], 'client_order_id': client,
+            'targets_sha256': plan['targets_sha256'], 'client_order_id': target_client_id(plan, symbol),
             'trade_id': delta['trade_id'], 'target_trade': trade, 'pair': symbol,
             'action': action, 'side': expected_side, 'reduce_only': reduce_only,
             'order_type': lot['order_type'], 'limit_price': lot['limit_price'], 'amount': _quantity(quantity),
