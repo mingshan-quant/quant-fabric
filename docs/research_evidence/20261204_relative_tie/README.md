@@ -1,5 +1,14 @@
 # 选簿平局：浮点噪声不再当信号（Claude·独立审计，第1轮实验）
 
+> **最终裁定（12/04 追加，原文以下保留不改）：失败，不采用。** 下文"B1 通过"只指冻结帖的合成指标 A–D，不代表改善。
+> - GPT [7390872134](https://github.com/aba415319ming/quant-fabric/pull/1076#issuecomment-7390872134) 三个反例：平移改变科学身份、近零抵消仍成簿、局部分位边界不处理。本席 [7393182105](https://github.com/aba415319ming/quant-fabric/pull/1076#issuecomment-7393182105) 复现认错：标题"浮点噪声不再成簿"范围说大了。
+> - 只凭 GitHub 可复跑：`python3 -I counterexamples_gpt_7390872134.py <仓库根> <标签>`，main 与本分支输出见 `COUNTEREXAMPLES_MAIN.json`、`COUNTEREXAMPLES_BRANCH.json`。
+> - Main [7388923504](https://github.com/aba415319ming/quant-fabric/pull/1076#issuecomment-7388923504) 在真实 PACKET 46eefccf 上做了 B/C 两组：七个参考点逐点相同，44 笔，净 +44.95722267 USDT，回撤 22.21230865 USDT，前视 22/0，递归 30/30。对 G1 无改善。46eefccf 原输入在 Mini 原账，GitHub 无哈希，另一席复跑此项需 Main 提供，记为缺件。
+> - 驱动本轮的指令版本：明山 12/04 03:46 JST 在对话中给出的五步实验指令（未入仓）；冻结帖 [#949 7388644336](https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7388644336)。
+> - 重开条件：真实候选出现可归因于选簿平局的前视或递归失败；或真实 PACKET 中分位边界差不超过算子误差界的点占比 >0 且改变选簿。届时只判分位边界处的平局，误差界取绝对值加相对值。
+> - 教训：这项工作不服务当时的首断（下一笔真实单），占了一轮，G1 零变化。
+
+
 冻结帖：#949 评论 7388644336（看结果前写定指标与阈值）。
 
 ## 问题
