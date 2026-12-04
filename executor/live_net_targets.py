@@ -470,7 +470,7 @@ def _fresh_net_after_protection(targets, symbol, protected_at):
 
 
 def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs,
-                           expiry_projections=None, timed_limits=None):
+                           expiry_projections=None, timed_limits=None, unproved_timed_stock=()):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -559,6 +559,8 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
             expired = number(targets.get('entry_expired_targets', {}).get(symbol, '0'))
             if projection is None and state in ('OPEN', 'ADD') and expired * change > 0:
                 state = 'WAIT_RULE_ENTRY_AUTHORITY'
+            if state in ('OPEN','ADD') and symbol in unproved_timed_stock:
+                state = 'WAIT_ORIGINAL_TIMED_STOCK'
             row.update(state=state, in_flight_quantity='0', residual_quantity=_quantity(change))
         result[symbol] = row
     return result

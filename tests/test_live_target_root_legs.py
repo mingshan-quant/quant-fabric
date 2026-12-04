@@ -212,8 +212,9 @@ class LiveTargetRootLegs(unittest.TestCase):
             native['filled'] = '0.003'
             self.assertIsNone(root._timed_rule_plan(db,self.snapshot,live_gate(),loaded))
             native['filled'] = '0.004'
-            revised,limits = root._timed_target_inputs(db,current,self.snapshot,self.now)
+            revised,limits,unproved = root._timed_target_inputs(db,current,self.snapshot,self.now)
             self.assertEqual(limits,{PAIR:{first:'0.002'}})
+            self.assertFalse(unproved)
             self.assertEqual(Decimal(revised['targets'][PAIR]),Decimal('0.012'))
         if find_spec('freqtrade') is not None:
             self._check_timed_offer_through_native_pricing(root, live_gate, loaded, revision_pin)
@@ -243,7 +244,7 @@ class LiveTargetRootLegs(unittest.TestCase):
         with root.consumer.connect() as db:
             kwargs = dict(target_trade_ids={TRADE_ID},unknown_pairs=set())
             self.assertEqual(reconcile_rule_targets(later_regular,earlier,root.venue,**kwargs)[PAIR]['state'],'AT_TARGET')
-            effective,limits = root._timed_target_inputs(db,later_regular,earlier,self.now)
+            effective,limits,_ = root._timed_target_inputs(db,later_regular,earlier,self.now)
             result = reconcile_rule_targets(effective,earlier,root.venue,timed_limits=limits,**kwargs)
             self.assertEqual((result[PAIR]['state'],result[PAIR]['residual_quantity']),('REDUCE','-0.002'))
             stock_after = root._owned_rule_lots(db,earlier,PAIR,TRADE_ID,records)
@@ -331,13 +332,34 @@ class LiveTargetRootLegs(unittest.TestCase):
         kwargs = dict(target_trade_ids={replacement},unknown_pairs=set())
         with root.consumer.connect() as db:
             self.assertEqual(reconcile_rule_targets(raw,snapshot,root.venue,**kwargs)[PAIR]['state'],'ADD')
-            effective,limits = root._timed_target_inputs(db,raw,snapshot,self.now)
+            effective,limits,_ = root._timed_target_inputs(db,raw,snapshot,self.now)
             self.assertEqual(limits,{PAIR:{timed_rule:'0'}})
             unchanged = reconcile_rule_targets(effective,snapshot,root.venue,timed_limits=limits,**kwargs)[PAIR]
             self.assertEqual((unchanged['state'],unchanged['residual_quantity']),('AT_TARGET','0'))
+            saved_date = native['order_date']
+            native['order_date'] = (self.now-timedelta(seconds=1)).isoformat()
+            effective,limits,unproved = root._timed_target_inputs(db,raw,snapshot,self.now)
+            self.assertEqual(unproved,{PAIR})
+            other = 'SOL/USDT:USDT'
+            also = dict(effective,targets=dict(effective['targets'],**{other:'1'}))
+            rows = reconcile_rule_targets(also,snapshot,root.venue,unproved_timed_stock=unproved,**kwargs)
+            self.assertEqual((rows[PAIR]['state'],rows[other]['state']),('WAIT_ORIGINAL_TIMED_STOCK','OPEN'))
+            smaller = dict(effective,targets={PAIR:'0.001'})
+            rows = reconcile_rule_targets(smaller,snapshot,root.venue,unproved_timed_stock=unproved,**kwargs)
+            self.assertEqual(rows[PAIR]['state'],'REDUCE')
+            native['order_date'] = saved_date
+            shorter = dict(snapshot,trades=[earlier,dict(new_trade,is_short=True)],
+                           orders=[*old_snapshot['orders'],dict(native,ft_order_side='sell')])
+            opposite = dict(raw,contributions={timed_rule:{PAIR:'0.002'},other_rule:{PAIR:'-0.002'}},targets={PAIR:'0'})
+            root.venue['quantities'][PAIR] = '-0.002'
+            effective,limits,unproved = root._timed_target_inputs(db,opposite,shorter,self.now)
+            self.assertEqual(limits,{PAIR:{timed_rule:'0'}})
+            rows = reconcile_rule_targets(effective,shorter,root.venue,timed_limits=limits,unproved_timed_stock=unproved,**kwargs)
+            self.assertEqual(rows[PAIR]['state'],'AT_TARGET')
+            root.venue['quantities'][PAIR] = '0.002'
             later = self.now+timedelta(hours=1)
             fresh = dict(raw,entry_boundaries=dict(raw['entry_boundaries'],**{timed_rule:{PAIR:stamp(later)}}))
-            effective,limits = root._timed_target_inputs(db,fresh,snapshot,later)
+            effective,limits,_ = root._timed_target_inputs(db,fresh,snapshot,later)
             genuine = reconcile_rule_targets(effective,snapshot,root.venue,timed_limits=limits,**kwargs)[PAIR]
             self.assertEqual((genuine['state'],genuine['residual_quantity']),('ADD','0.002'))
             tracked = root._rule_entry_records(db,snapshot,{PAIR})
