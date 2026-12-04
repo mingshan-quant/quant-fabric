@@ -1289,6 +1289,11 @@ class StatusCounts(unittest.TestCase):
         self.assertEqual(inspect()['history_prefetch'],diagnostic)
         heartbeat['live_rule_inputs'] = {'state':'INPUTS_UNAVAILABLE'}
         self.assertEqual(inspect()['history_prefetch'],diagnostic)
+        self.gate.pop('live_rule_revision_sha256')
+        no_revision = inspect()
+        self.assertEqual(no_revision['history_prefetch'], diagnostic)
+        self.assertNotIn('live_rule_inputs', no_revision)
+        self.gate['live_rule_revision_sha256'] = pin
         for change in ('run','process','stale'):
             with self.subTest(change=change):
                 original = dict(heartbeat)
@@ -1302,6 +1307,14 @@ class StatusCounts(unittest.TestCase):
                 self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = invalid_tick
                 self.assertNotIn('history_prefetch',inspect())
         self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
+        for invalid_run in (None, '', 'live-fixture'):
+            with self.subTest(invalid_run=invalid_run):
+                self.value['run_id'] = self.gate['run_id'] = self.loaded['run_id'] = heartbeat['run_id'] = invalid_run
+                self.assertNotIn('history_prefetch',inspect())
+        self.value['run_id'] = self.gate['run_id'] = self.loaded['run_id'] = heartbeat['run_id'] = 'live-'+'a'*32
+        heartbeat['at'] = (NOW+timedelta(seconds=1)).isoformat()
+        self.assertNotIn('history_prefetch',inspect())
+        heartbeat['at'] = NOW.isoformat()
         heartbeat['history_prefetch'] = dict(diagnostic, extra='must-not-leak')
         self.assertEqual(inspect()['history_prefetch'],{'state':'STATUS_UNAVAILABLE'})
         for state in ({'state':'CLEAR'}, {'state':'UNCONFIGURED'},
@@ -1310,6 +1323,25 @@ class StatusCounts(unittest.TestCase):
         for bad in ({'state':'UNKNOWN_PENDING','pair':'BTC','boundary':True,'request_id':'a'*32},
                     {'state':'RATE_LIMITED','until_ms':1,'status':True},None):
             self.assertEqual(history_prefetch_view(bad),{'state':'STATUS_UNAVAILABLE'})
+
+    def test_real_prefetch_status_roundtrips_through_status_view(self):
+        from executor.account_native_ordinary import ClosedHistoryPrefetch
+        from executor.live_ctl import history_prefetch_view
+        root = self.root/'state'
+        root.mkdir()
+        boundary = 216*3600000
+        bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'},60,lambda:boundary-2000,
+            lambda:('a'*64,{'BTC/USDT':96}),state_dir=str(root))
+        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        intent = bank._begin_uncertain('BTC/USDT',boundary,'a'*64,96,boundary-97*3600000)
+        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        self.assertTrue(bank._finish_uncertain(intent))
+        (root/'closed_history_rate_guard.json').write_text(json.dumps({'status':429,'until_ms':boundary+3600000}))
+        self.assertEqual(history_prefetch_view(bank.status()),bank.status())
+        (root/'closed_history_rate_guard.json').write_text('broken')
+        self.assertEqual(history_prefetch_view(bank.status()),{'state':'STATUS_UNAVAILABLE'})
+        no_directory = ClosedHistoryPrefetch({},60,lambda:boundary-2000,lambda:('a'*64,{}))
+        self.assertEqual(history_prefetch_view(no_directory.status()),{'state':'UNCONFIGURED'})
 
     def assert_counts(self,result,expected):
         self.assertEqual([result[k]for k in ('trade_count','order_count','open_trade_count','open_order_count')],expected)

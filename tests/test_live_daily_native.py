@@ -414,7 +414,7 @@ class SharedBootstrap(unittest.TestCase):
             bot.exchange = Exchange()
             bot._qf_live_wire = NS(recover=lambda *a: [])
             bot._qf_closed_history_prefetch = NS(status=lambda:{'state':'UNKNOWN_PENDING',
-                'pair':PAIR,'boundary':123,'request_id':'a'*32})
+                'pair':PAIR,'boundary':216*3600000,'request_id':'a'*32})
             bot.process()
             self.assertEqual(bot.strategy_ticks, 1)
             self.assertEqual(events, ['original_exit', 'daily_step', 'rule_read'])

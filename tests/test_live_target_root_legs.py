@@ -430,7 +430,7 @@ class LiveTargetRootLegs(unittest.TestCase):
             heartbeat = dict(loaded,at=stamp(self.now),live_rule_inputs=dict(state='VERIFIED_INPUTS',
                              revision_sha256=revision_pin,native_timed_target_pricing=priced),
                              history_prefetch={'state':'UNKNOWN_PENDING','pair':PAIR,
-                                               'boundary':123,'request_id':'a'*32})
+                                               'boundary':216*3600000,'request_id':'a'*32})
             atomic(state/'guardian_heartbeat.json',heartbeat,mode=0o444)
             return gate,request,root.verify_rule_net_pricing(gate,loaded,request)
 

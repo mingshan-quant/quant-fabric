@@ -404,8 +404,10 @@ class Controller:
                 if (bound and value.get('run_id') and loaded.get('dry_run')is False
                         and re.fullmatch('[0-9a-f]{64}',value['package_sha256'])):
                     result.update(trade_counts(base))
-                if bound and fresh and gate.get('live_rule_revision_sha256'):
-                    result['live_rule_revision_sha256'] = gate['live_rule_revision_sha256']
+                if bound and fresh:
+                    revision = gate.get('live_rule_revision_sha256')
+                    if revision:
+                        result['live_rule_revision_sha256'] = revision
                     try:
                         heartbeat = read_fixed(base/'state/guardian_heartbeat.json',65532,50000)
                         inputs = heartbeat.get('live_rule_inputs')
@@ -413,10 +415,12 @@ class Controller:
                         if (0 <= (self.clock()-at).total_seconds() <= 20
                                 and heartbeat['run_id'] == value['run_id']
                                 and heartbeat['process_start_ticks'] == loaded['process_start_ticks']):
-                            if (type(inputs) is dict and inputs.get('revision_sha256')
-                                    == result['live_rule_revision_sha256']):
+                            if (revision and type(inputs) is dict
+                                    and inputs.get('revision_sha256') == revision):
                                 result['live_rule_inputs'] = inputs
                             if ('history_prefetch' in heartbeat
+                                    and type(value.get('run_id')) is str
+                                    and re.fullmatch('live-[0-9a-f]{32}',value['run_id'])
                                     and type(loaded['process_start_ticks']) is int
                                     and loaded['process_start_ticks'] > 0):
                                 result['history_prefetch'] = history_prefetch_view(heartbeat['history_prefetch'])
