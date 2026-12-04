@@ -1,0 +1,12 @@
+{
+  "script_sha256": "33f66c516b2b5c19272f92db690a3fa25c342edbd70b48b282e25a2ffd592677",
+  "input_mode": "snapshot_cache",
+  "exit": 0,
+  "stdout": "{\"output\": \"/tmp/qf-u7-replay-igfiopo1\", \"matches\": {\"prompt/COUNTEREXAMPLES.json\": true, \"fourarm/RESULT.json\": true}, \"all_exit_zero\": true}\n",
+  "stderr": "",
+  "wall_seconds": 0.5101619940014643,
+  "child_cpu_seconds": 1.404272,
+  "cumulative_child_peak_rss_kib": 31880,
+  "tracked_source_files": 65,
+  "input_hashes_unchanged": true
+}

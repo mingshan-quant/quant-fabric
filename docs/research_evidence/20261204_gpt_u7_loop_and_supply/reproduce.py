@@ -39,10 +39,8 @@ for row in pins["files"]:
           get_blob(row["git_blob_sha1"],Path("fourarm/originals")/row["path"]))
 prior="29fa104680eff97e295d440c2f75ecef375e3e06"
 cap="docs/research_evidence/20261203_gpt_six_item_review/capacity/evidence/"
-if args.snapshot_cache:
-    old=(args.snapshot_cache/"fourarm/originals/pr1042_evidence.json").read_bytes()
-else:
-    old=subprocess.check_output(["git","show",prior+":"+cap+"evidence.json"],cwd=args.repo)
+old=get_blob("40a1341ab8b184509690e832c91ccd2cc456d742",
+             Path("fourarm/originals/pr1042_evidence.json"))
 write("fourarm/originals/pr1042_evidence.json",old)
 for target,old_file in [
     ("metrics_old.bin","BTCUSDT_metrics_2025_01_01.zip.base64.txt"),

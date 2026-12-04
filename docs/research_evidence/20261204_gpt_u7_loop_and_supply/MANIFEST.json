@@ -27,6 +27,11 @@
       "sha256": "2193c96cfb91a5bb86ae31b06c6ffaed82b000918c766b523afad95e8ba9d1aa"
     },
     {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/PACKAGED_REPLAY_V2_RECEIPT.json",
+      "bytes": 5284,
+      "sha256": "61593b880622ad4549ac12fee90ae00a23a9a3d71b4ea7fa323cc201bf02e2ff"
+    },
+    {
       "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/README.md",
       "bytes": 5517,
       "sha256": "83d8610cfd277b651b66cbb880974289fcca0b66e5a3c7e804f2aa38af147750"
@@ -35,6 +40,16 @@
       "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/ROOT_REPLAY.json",
       "bytes": 1538,
       "sha256": "bfaebbd3af4100b38fee927d7c535a8a20add8981d2fc87b8be03619d00bbecb"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/bootstrap_review.md",
+      "bytes": 4885,
+      "sha256": "9b0854569b13a1280b482196c14334dfe91ded9a62db7f66d34f3d3f8db7a1c8"
+    },
+    {
+      "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/bootstrap_review_receipt.json",
+      "bytes": 502,
+      "sha256": "d86128124097e1cbfc3ad372438bb85dd2898bfa7f1ef5cb1c4c8f919ae56533"
     },
     {
       "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/external/primary_source_review.md",
@@ -138,11 +153,11 @@
     },
     {
       "path": "docs/research_evidence/20261204_gpt_u7_loop_and_supply/reproduce.py",
-      "bytes": 4330,
-      "sha256": "33f66c516b2b5c19272f92db690a3fa25c342edbd70b48b282e25a2ffd592677"
+      "bytes": 4242,
+      "sha256": "03dacb7585c5b486d4959357de083c3465abce9ac1411450ffc79c571ebf886a"
     }
   ],
-  "total_bytes": 144138,
+  "total_bytes": 154721,
   "base_head": "29fa104680eff97e295d440c2f75ecef375e3e06",
-  "note": "No copied retrievable source originals; replay restores by frozen Git objects and original PR1042 raw evidence. This manifest excludes itself."
+  "note": "No copied retrievable source originals; Git source and existing PR1042 raw data restored by replay. Manifest excludes itself."
 }
