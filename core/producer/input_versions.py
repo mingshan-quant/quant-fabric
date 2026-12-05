@@ -11,6 +11,7 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import re
+import select
 import subprocess
 import sys
 import tempfile
@@ -1496,6 +1497,38 @@ def _download_admission(root):
     return guard
 
 
+def _child_exit_evidence(argv, root):
+    """Bound captured stderr and stop waiting when the direct child exits."""
+    if os.name == "nt":
+        # Windows pipe handles are not selectable; retain the previous capture
+        # until an equivalent bounded Windows reader is available.
+        with tempfile.TemporaryFile() as output:
+            result = subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=output,
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+            output.seek(0)
+            return result.returncode, output.read(4097)
+    prefix = bytearray()
+    with subprocess.Popen(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as child:
+        fd = child.stderr.fileno()
+        os.set_blocking(fd, False)
+        while True:
+            exited = child.poll() is not None
+            readable, _, _ = select.select([fd], [], [], 0 if exited else 0.05)
+            if readable:
+                try:
+                    chunk = os.read(fd, 8192)
+                except BlockingIOError:
+                    chunk = None
+                if chunk == b"":
+                    break
+                if chunk and len(prefix) < 4097:
+                    prefix.extend(chunk[:4097-len(prefix)])
+            if exited:
+                break
+        return child.wait(), bytes(prefix)
+
+
 def advance(root, python, *, at=None, run=None):
     """One finite data operation inside original iteration; side-work remains alive."""
     root = Path(root)
@@ -1546,12 +1579,8 @@ def advance(root, python, *, at=None, run=None):
             S.observe(root, input_update={"state": "DOWNLOAD_STARTING", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"], "at": S.now()})
             if run is None:
                 argv = [python, "-B", str(root/"producer/input_versions.py"), "--child", str(root), str(plan_path)]
-                with tempfile.TemporaryFile() as error_output:
-                    finished = subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=error_output,
-                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
-                    error_output.seek(0)
-                    error_bytes = error_output.read(4097)
-                diagnostic = {"execution_id": plan["execution_id"], "returncode": finished.returncode,
+                returncode, error_bytes = _child_exit_evidence(argv, root)
+                diagnostic = {"execution_id": plan["execution_id"], "returncode": returncode,
                               "stderr_prefix_sha256": S.digest(error_bytes[:4096]),
                               "stderr_truncated": len(error_bytes) > 4096}
                 try:
