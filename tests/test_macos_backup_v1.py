@@ -23,11 +23,11 @@ def backup_fixture_statvfs(path):
  return SimpleNamespace(f_bavail=(128 * 1024**3) // actual.f_frsize,
                         f_frsize=actual.f_frsize, f_flag=actual.f_flag)
 
-def channel_runner(send,issue=412):
+def channel_runner(send,issue=412,header_repository='aba415319ming/quant-fabric'):
  """Offline fixture: queue resolution is a GET, only sends reach the stub."""
  def run(argv,**kw):
-  if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
-   body='Main232｜现役互督入口：[互督](https://github.com/aba415319ming/quant-fabric/issues/'+str(issue)+')'
+  if argv[1:]==['api','repos/quant-fabric-labs/quant-fabric/issues/233']:
+   body='Main232｜现役互督入口：[互督](https://github.com/'+header_repository+'/issues/'+str(issue)+')'
    return subprocess.CompletedProcess(argv,0,B.wire(dict(body=body)),b'')
   return send(argv,**kw)
  return run
@@ -298,7 +298,7 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    calls.append((argv,json.loads(kw['input'])))
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
-    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123")),b'')
+    html_url="https://github.com/quant-fabric-labs/quant-fabric/issues/412#issuecomment-123")),b'')
   args=['--once','--agent-plist',str(self.root/'unused'),'--backup-dir',str(directory),'--alert-gh','/existing/gh']
   with B.backup_lock(directory),patch.object(B.time,'time',side_effect=lambda:now[0]),\
        patch.object(B.subprocess,'run',side_effect=channel_runner(sent)),patch.object(B,'once',wraps=B.once)as capture:
@@ -311,7 +311,7 @@ class Backups(unittest.TestCase):
    self.assertEqual(capture.call_count,3)  # Each original attempt independently observes the busy lock.
   for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
   self.assertEqual(calls[0][0],['/existing/gh','api','--method','POST',
-   'repos/aba415319ming/quant-fabric/issues/412/comments','--input','-'])
+   'repos/quant-fabric-labs/quant-fabric/issues/412/comments','--input','-'])
   self.assertIn('WAIT_BUSY',calls[0][1]['body']);self.assertIn('10800',calls[0][1]['body'])
   alert=B.decode((directory/'WAIT_BUSY_ALERT.json').read_bytes())
   self.assertEqual(alert['state'],'WAIT_BUSY');self.assertEqual(alert['alarm_delivery'],'DELIVERED')
@@ -338,7 +338,7 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    calls.append(json.loads(kw['input']));n=len(calls)
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=n,
-    html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-'+str(n))),b'')
+    html_url='https://github.com/quant-fabric-labs/quant-fabric/issues/412#issuecomment-'+str(n))),b'')
   for hub in (False,True):
    source=directory/'hub'if hub else directory
    for since,now,expected in [(1000,20000,'STALE'),(19500,20000,'FRESH'),(19500,31000,'STALE')]:
@@ -1629,7 +1629,7 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    called.append((argv,json.loads(kw["input"])))
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
-    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123")),b"")
+    html_url="https://github.com/quant-fabric-labs/quant-fabric/issues/412#issuecomment-123")),b"")
   B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
   B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
   v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
@@ -1637,6 +1637,45 @@ class Backups(unittest.TestCase):
   self.assertEqual(v["alarm_receipt"]["id"],123);self.assertEqual(v["reason"],"DATA_BOUND")
   self.assertIn("issues/412/comments",called[0][0][-3])
   self.assertIn("DATA_BOUND",called[0][1]["body"])
+
+ def test_alarm_accepts_formal_header_and_preserves_frozen_legacy_target(self):
+  for header,stored in (('quant-fabric-labs/quant-fabric',None),
+                        ('aba415319ming/quant-fabric',dict(repository='aba415319ming/quant-fabric',issue_number=228))):
+   with self.subTest(header=header,stored=stored):
+    directory=B.private_dir(self.root/header.split('/')[0]);B.record_failure(directory,'DATA_BOUND')
+    path=directory/'LAST_FAILURE.json';before=B.decode(path.read_bytes())
+    if stored:
+     before['alarm_target']=stored;path.write_bytes(B.wire(before))
+    issue=stored['issue_number'] if stored else 949
+    calls=[]
+    def sent(argv,**kw):
+     calls.append(argv)
+     self.assertEqual(argv[1:],['api','--method','POST',
+       f'repos/quant-fabric-labs/quant-fabric/issues/{issue}/comments','--input','-'])
+     url=f'https://github.com/quant-fabric-labs/quant-fabric/issues/{issue}#issuecomment-7'
+     return subprocess.CompletedProcess(argv,0,B.wire(dict(id=7,html_url=url)),b'')
+    runner=sent if stored else channel_runner(sent,949,header_repository=header)
+    B.notify_failure(directory,Path('/existing/gh'),runner)
+    B.notify_failure(directory,Path('/existing/gh'),runner)
+    after=B.decode(path.read_bytes());self.assertEqual(len(calls),1)
+    self.assertEqual(after['alarm_delivery'],'DELIVERED')
+    self.assertEqual(after['alarm_target'],stored or dict(repository=header,issue_number=issue))
+    self.assertEqual(after['last_verified'],before['last_verified'])
+    self.assertEqual(after['first_failure_at_epoch'],before['first_failure_at_epoch'])
+
+ def test_alert_queue_requires_one_first_line_target_for_this_repository(self):
+  valid='现役互督入口：https://github.com/quant-fabric-labs/quant-fabric/issues/949'
+  other=valid.replace('quant-fabric-labs/','unrelated-owner/')
+  for index,body in enumerate((other,valid+'｜'+valid,'Main232\n'+valid)):
+   with self.subTest(body=body):
+    directory=B.private_dir(self.root/str(index));B.record_failure(directory,'DATA_BOUND');calls=[]
+    def run(argv,**kw):
+     calls.append(argv)
+     return subprocess.CompletedProcess(argv,0,B.wire(dict(body=body)),b'')
+    B.notify_failure(directory,Path('/existing/gh'),run)
+    self.assertEqual(calls,[['/existing/gh','api','repos/quant-fabric-labs/quant-fabric/issues/233']])
+    after=B.decode((directory/'LAST_FAILURE.json').read_bytes())
+    self.assertEqual(after['alarm_delivery'],'PENDING_DELIVERY');self.assertNotIn('alarm_target',after)
 
  def test_unknown_alert_is_not_blindly_resent_and_has_no_success_receipt(self):
   directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND");calls=[]
@@ -1653,7 +1692,7 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    calls.append(json.loads(kw["input"]));number=len(calls)
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=number,
-    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-"+str(number))),b"")
+    html_url="https://github.com/quant-fabric-labs/quant-fabric/issues/412#issuecomment-"+str(number))),b"")
   def report(code,hub=False):
    B.record_failure(directory,code,hub=hub);B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
   def legacy(hub=False):
@@ -1675,7 +1714,7 @@ class Backups(unittest.TestCase):
     body=json.loads(kw['input'])['body'];is_hub='HUB_CAPTURE_FAILED'in body;calls.append(body)
     if (hub_delivery if is_hub else mini_delivery)=='UNKNOWN':raise subprocess.TimeoutExpired(argv,kw['timeout'])
     return subprocess.CompletedProcess(argv,0,B.wire(dict(id=17,
-     html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-17')),b'')
+     html_url='https://github.com/quant-fabric-labs/quant-fabric/issues/412#issuecomment-17')),b'')
    for source,run,code,raw in((False,'a'*32,'CAPTURE_FAILED',b'mini original'),(True,'b'*32,'HUB_CAPTURE_FAILED',b'hub original')):
     folder=hub if source else directory;B.phase_stderr(folder,run,'capture',B.stderr_diagnostic(raw,2))
     B.record_failure(directory,code,run,hub=source);B.notify_failure(directory,Path('/existing/gh'),channel_runner(sent),hub=source)
@@ -1738,14 +1777,14 @@ class Backups(unittest.TestCase):
   path=directory/'LAST_FAILURE.json';queue=[412]
   def run(argv,**kw):
    calls.append(argv)
-   if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
+   if argv[1:]==['api','repos/quant-fabric-labs/quant-fabric/issues/233']:
     return channel_runner(None,queue[0])(argv,**kw)
    # A response from another issue cannot certify this send.
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=17,
-    html_url='https://github.com/aba415319ming/quant-fabric/issues/531#issuecomment-17')),b'')
+    html_url='https://github.com/quant-fabric-labs/quant-fabric/issues/531#issuecomment-17')),b'')
   B.notify_failure(directory,Path('/existing/gh'),run)
   first=B.decode(path.read_bytes());self.assertEqual(first['alarm_delivery'],'UNKNOWN')
-  self.assertEqual(first['alarm_target'],dict(repository='aba415319ming/quant-fabric',issue_number=412))
+  self.assertEqual(first['alarm_target'],dict(repository='quant-fabric-labs/quant-fabric',issue_number=412))
   self.assertNotIn('alarm_receipt',first);self.assertEqual(len(calls),2)
   queue[0]=531;B.record_failure(directory,'DATA_BOUND');B.notify_failure(directory,Path('/existing/gh'),run)
   saved=B.decode(path.read_bytes());self.assertEqual(len(calls),2)
@@ -1759,7 +1798,7 @@ class Backups(unittest.TestCase):
    sent.append(argv[-3]);original_bodies.append(B.decode(kw['input'])['body']);raise subprocess.TimeoutExpired(argv,kw['timeout'])
   def delivered(argv,**kw):
    sent.append(argv[-3]);return subprocess.CompletedProcess(argv,0,B.wire(dict(id=7,
-    html_url='https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7')),b'')
+    html_url='https://github.com/quant-fabric-labs/quant-fabric/issues/949#issuecomment-7')),b'')
   for hub in (False,True):
    source=directory/'hub' if hub else directory
    for kind in ('LAST_FAILURE','WAIT_BUSY_ALERT'):
@@ -1791,11 +1830,11 @@ class Backups(unittest.TestCase):
   B.notify_failure(directory,Path('/existing/gh'),missing);pending=B.decode(path.read_bytes())
   self.assertEqual(pending['alarm_delivery'],'PENDING_DELIVERY');self.assertNotIn('alarm_target',pending)
   self.assertEqual(pending['first_failure_at_epoch'],original['first_failure_at_epoch'])
-  self.assertEqual(queries[0],['/existing/gh','api','repos/aba415319ming/quant-fabric/issues/233'])
+  self.assertEqual(queries[0],['/existing/gh','api','repos/quant-fabric-labs/quant-fabric/issues/233'])
   def sent(argv,**kw):
    posts.append(argv)
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=19,
-    html_url='https://github.com/aba415319ming/quant-fabric/issues/531#issuecomment-19')),b'')
+    html_url='https://github.com/quant-fabric-labs/quant-fabric/issues/531#issuecomment-19')),b'')
   B.notify_failure(directory,Path('/existing/gh'),channel_runner(sent,531));saved=B.decode(path.read_bytes())
   self.assertEqual(saved['alarm_delivery'],'DELIVERED');self.assertEqual(saved['alarm_target']['issue_number'],531)
   self.assertIn('issues/531/comments',posts[0][-3]);self.assertEqual(len(posts),1)
