@@ -128,6 +128,10 @@ def make_binding(data_root, manifest, pairs, *, manifest_bytes=None):
                 raise ValueError("research_funding_event_identity")
             selected[pair].update({key: source[key] for key in (
                 "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")})
+            if 'time_resolution_contract' in source:
+                if source['time_resolution_contract'] != 'EXACT_MS_V1':
+                    raise ValueError('research_funding_time_contract')
+                selected[pair]['time_resolution_contract'] = source['time_resolution_contract']
             selected[pair]["rate_type_coverage"] = "EXPLICIT_REGULAR_SPECIAL"
         else:
             # Old pages stay legal/readable, but their time-only pagination
@@ -174,6 +178,9 @@ def load_events(binding, *, manifest_bytes=None):
         if typed and any(selected.get(key) != source.get(key) for key in (
                 "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")):
             raise ValueError("research_funding_original_binding")
+        time_contract=source.get('time_resolution_contract')
+        if time_contract not in (None,'EXACT_MS_V1') or selected.get('time_resolution_contract')!=time_contract:
+            raise ValueError('research_funding_time_contract')
         expected_coverage = "EXPLICIT_REGULAR_SPECIAL" if typed else "LEGACY_NOT_STOCK_VERIFIED"
         if selected.get("rate_type_coverage", expected_coverage) != expected_coverage:
             raise ValueError("research_funding_rate_type_coverage")
@@ -224,7 +231,8 @@ def load_events(binding, *, manifest_bytes=None):
         events = [unique[key][1] for key in sorted(unique)]
         if typed and (not complete or source["rate_types"] != sorted(types)
                 or source["raw_replay_required"] != (
-                    "Special" in types or len(events) != len({row[0]//3600000 for row in events}))):
+                    "Special" in types or len(events) != len({row[0]//3600000 for row in events})
+                    or (time_contract=='EXACT_MS_V1' and any(row[0]%3600000 for row in events)))):
             raise ValueError("research_funding_type_or_coverage")
         if len(events) != (selected["event_count"] if typed else selected["rows"]):
             raise ValueError("research_funding_event_rows")

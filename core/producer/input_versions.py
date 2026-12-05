@@ -22,6 +22,7 @@ DOWNLOAD_LIMIT = 2_000_000_000
 FILE_LIMIT = 64 * 1024**2
 FUNDING_PAGE_LIMIT = 1000
 FUNDING_EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
+FUNDING_TIME_CONTRACT = "EXACT_MS_V1"
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
@@ -918,10 +919,13 @@ def _complete_reviewed_funding(base, funding, timerange):
         if (cursor < right or len(rows) != source["rows"] or rows != selected
                 or S.digest(S.canonical(rows) + b"\n") != source["sha256"]):
             return False
+        time_contract=source.get('time_resolution_contract')
+        if time_contract not in (None,FUNDING_TIME_CONTRACT):return False
         if typed and (source.get("event_count") != len(events)
                 or source.get("rate_types") != sorted({e["rateType"] for e in events.values()})
                 or source.get("raw_replay_required") != (
-                    any(e["rateType"] == "Special" for e in events.values()) or len(events) != len(rows))):
+                    any(e["rateType"] == "Special" for e in events.values()) or len(events) != len(rows)
+                    or (time_contract==FUNDING_TIME_CONTRACT and any(e['fundingTime']%3600000 for e in events.values())))):
             return False
         sdk = source.get("original_sdk_projection")
         if sdk is not None:
@@ -1223,7 +1227,12 @@ def complete_public_funding(
                 break
             cursor=next_cursor
             if cursor<right:time.sleep(1)
-        raw_required = any(e['rateType']=='Special' for e in events.values()) or len(events)!=len(rows)
+        time_contract=plan['identity'].get('funding_time_contract')
+        if time_contract not in (None,FUNDING_TIME_CONTRACT):
+            raise ValueError('input_funding_time_contract')
+        raw_required = (any(e['rateType']=='Special' for e in events.values()) or len(events)!=len(rows)
+                        or (time_contract==FUNDING_TIME_CONTRACT
+                            and any(e['fundingTime']%3600000 for e in events.values())))
         configuration=plan['identity'].get('research_configuration',{}).get('value',{})
         if raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
             raise ValueError('input_typed_funding_requires_raw_replay')
@@ -1258,6 +1267,7 @@ def complete_public_funding(
                        'event_identity':FUNDING_EVENT_IDENTITY,'start_ms':left,'end_ms':right,
                        'event_count':len(events),'rate_types':sorted({e['rateType'] for e in events.values()}),
                        'raw_replay_required':raw_required}
+        if time_contract is not None:records[name]['time_resolution_contract']=time_contract
         if original_sdk is not None:records[name]['original_sdk_projection']=original_sdk
     return records
 
