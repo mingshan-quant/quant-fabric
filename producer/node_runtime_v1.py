@@ -633,6 +633,19 @@ def _prune_finished_stage_dirs(stage):
     try:os.close(fd)
     except OSError as error:diagnostic(error,'close')
 
+def _expression_stage_conclusion(root,job,execution,tag,row):
+ """F8 requires nonvacuous bound recursive evidence, not generic log text."""
+ from analysis_gate_v1 import native_h9_analysis_conclusion, CONFIGURED_ANALYSIS_POLICY
+ if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
+ else:strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
+ result=native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy)
+ if tag=='recursive' and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  # A trusted same-attempt seven-clock, 30-pair, nonempty proof producer has
+  # not yet been connected. A generic success sentence is demonstrably vacuous.
+  return 'UNKNOWN'
+ return result
+
+
 def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None):
  import copy,resource
  import supply_core as S
@@ -690,13 +703,7 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
    p=item/'lookahead.csv';_need(not p.is_symlink()and p.resolve()==p and p.is_file()
     and 0<p.stat().st_size<=50000,'native_h9_analysis_artifact_bound')
    row['analysis_artifacts']=[a for a in rows if a['path']==str(p)]
-  from analysis_gate_v1 import native_h9_analysis_conclusion
-  if h9:_,strategy,policy=_native_h9_parameters(execution['plan'],job)
-  else:
-   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
-   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
-  row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row,
-   analysis_config_policy=policy,strategy=strategy)
+  row['analysis_status']=_expression_stage_conclusion(root,job,execution,tag,row)
  elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
   row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
  if original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
@@ -1096,13 +1103,8 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   frozen=execution['plan']['identity']['folds'][int(tag[2:])-1]
   _need(all(row.get(k)==v for k,v in frozen.items()),'native_h9_fold_changed')
  if tag in('lookahead','recursive'):
-  from analysis_gate_v1 import native_h9_analysis_conclusion
-  if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
-  else:
-   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
-   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
   _need(row.get('metrics')is None and row.get('analysis_status')==
-   native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy),
+   _expression_stage_conclusion(root,job,execution,tag,row),
    'native_h9_analysis_output_changed')
  elif row.get('metrics')is not None:
   metric,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])

@@ -263,8 +263,8 @@ def warm_backtest_launcher():
     return launch
 
 
-def _cpu_budget_bound(*, logical=None, cgroup_root=Path('/sys/fs/cgroup'),
-                      cgroup_file=Path('/proc/self/cgroup')):
+def _cpu_budget_bound(*, logical=None, cgroup_root='/sys/fs/cgroup',
+                      cgroup_file='/proc/self/cgroup'):
     """Conservative capacity bound, honoring visible cgroup-v2 ancestors.
 
     Unknown hierarchy falls back to the old logical-core upper bound. A full
