@@ -940,6 +940,12 @@ def _fine_when_waiting(root, action):
             return action
         from producer import fine_analysis_bridge
         result = fine_analysis_bridge.advance_one(root, minimum_trades=30)
+        try:
+            with snapshot_writes(root):
+                S.observe_changed(root,fine_status=result.get('state'),
+                                  fine_candidates=result.get('candidates'))
+        except Exception as error:
+            print('fine_analysis_observe_error:',type(error).__name__,file=sys.stderr,flush=True)
         if result.get('state') in ('CREATED_OR_RECOVERED', 'EXISTING'):
             return 'FINE_PROGRESS|'+action
     except Exception as error:
@@ -1023,12 +1029,12 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                 with snapshot_writes(root):
                     if result=="PROGRESS":
                         S.observe(root,action=result,native_error=None,native_reason=None,
-                                  checked_at=S.now(),next_check_seconds=0)
+                                  fine_preparation=None,checked_at=S.now(),next_check_seconds=0)
                     elif fine_progress:
                         S.observe(root,action=visible_result,fine_preparation='PREPARED',
                                   next_check_seconds=0,checked_at=S.now())
                     else:
-                        S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
+                        S.observe(root,action=result,fine_preparation=None,next_check_seconds=30,checked_at=S.now())
                 observe_research(visible_result)
                 if result!="PROGRESS" and not fine_progress:
                     try:

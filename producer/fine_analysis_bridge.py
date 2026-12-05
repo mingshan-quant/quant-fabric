@@ -355,6 +355,8 @@ def _failure_signature(root, name, terminal_id):
     root=Path(root)
     stage=root/'records'/name/'native_history'
     watch=[stage]
+    if isinstance(terminal_id,str) and re.fullmatch('[a-f0-9]{64}',terminal_id):
+        watch.append(root/'freeze/fine-analysis-requests'/(terminal_id+'.json'))
     try:
         request=json.loads(H._regular(stage/'REQUEST.json',1_000_000))
         plan=Path(request['plan']['path'])
@@ -366,6 +368,8 @@ def _failure_signature(root, name, terminal_id):
         pass
     rows=[]
     for origin in watch:
+        if origin.resolve(strict=False)!=origin:
+            raise ValueError('fine_bridge_watch_boundary')
         paths=[origin]
         if origin.is_dir() and not origin.is_symlink():
             for item in origin.rglob('*'):
@@ -377,7 +381,20 @@ def _failure_signature(root, name, terminal_id):
                 rows.append([str(item.relative_to(root)),st.st_mode,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns])
             except FileNotFoundError:
                 rows.append([str(item.relative_to(root)),'MISSING'])
-    return F.digest(dict(terminal_id=terminal_id,files=rows))
+    code=[]
+    for module_path in (globals().get('__file__'),getattr(F,'__file__',None),getattr(H,'__file__',None)):
+        if module_path:
+            st=os.stat(module_path)
+            code.append([str(module_path),st.st_size,st.st_mtime_ns,st.st_ctime_ns])
+    return F.digest(dict(terminal_id=terminal_id,files=rows,code=code))
+
+
+def _safe_failure_signature(root, name, terminal_id):
+    try:
+        return _failure_signature(root, name, terminal_id), None
+    except Exception as error:
+        safe_name=name.encode('utf-8','backslashreplace').decode('utf-8')
+        return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
 
 
 def advance_one(root, *, minimum_trades):
@@ -424,16 +441,16 @@ def advance_one(root, *, minimum_trades):
         pending=_unfinished_attempts(root)
         terminals=getattr(candidates,'terminal_ids',{})
         now=time.time()
-        name_key=name=signature=None
+        name_key=name=signature=watch_error=None
         for key in ordered[start:]+ordered[:start]:
             if key not in eligible:continue
             candidate=eligible[key]
             hold=holds['entries'].get(key)
-            sig=_failure_signature(root,candidate,terminals.get(candidate))
+            sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
             if (hold and hold['signature']==sig and key not in pending
-                    and (hold['retry_after'] is None or now<hold['retry_after'])):
+                    and hold['retry_after'] is not None and now<hold['retry_after']):
                 continue
-            name_key,name,signature=key,candidate,sig
+            name_key,name,signature,watch_error=key,candidate,sig,error
             break
         if name is None:
             return {'state':'WAIT_FINE_RETRY','candidates':len(candidates)}
@@ -452,6 +469,8 @@ def advance_one(root, *, minimum_trades):
                      sequence=sequence,started_at=started_at,minimum_trades=minimum_trades)
         S.exclusive(events/(event_id+'.started.json'), S.canonical(started)+b'\n', single_link=True)
         try:
+            if watch_error is not None:
+                raise watch_error
             if not re.fullmatch('[A-Za-z0-9_-]{1,160}', name):
                 raise ValueError('fine_bridge_experiment_name')
             result=persist_request(root, name, minimum_trades=minimum_trades)
@@ -464,10 +483,10 @@ def advance_one(root, *, minimum_trades):
         S.exclusive(events/(event_id+'.finished.json'), S.canonical(event)+b'\n', single_link=True)
         old=holds['entries'].get(name_key)
         if attempt['state']=='INSPECT':
-            current=_failure_signature(root,name,terminals.get(name))
+            current=signature if watch_error is not None else _safe_failure_signature(root,name,terminals.get(name))[0]
             count=min(3,old['attempts']+1) if old and old['signature']==current else 1
             holds['entries'][name_key]=dict(signature=current,attempts=count,
-                retry_after=None if count==3 else time.time()+30*(2**(count-1)))
+                retry_after=time.time()+(86400 if count==3 else 30*(2**(count-1))))
             S.atomic(holds_path,holds)
         elif old:
             del holds['entries'][name_key]

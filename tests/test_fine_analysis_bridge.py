@@ -248,6 +248,78 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_code_change_changes_failure_signature(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            code=root/'fake_bridge.py';code.write_text('v1')
+            with patch.object(bridge,'__file__',str(code)):
+                before=bridge._failure_signature(root,'bad',None)
+                code.write_text('version two')
+                self.assertNotEqual(before,bridge._failure_signature(root,'bad',None))
+
+    def test_daily_retry_and_destination_change_unpark(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            names=bridge._CandidateList();names.append('bad');names.full_order=['bad'];names.terminal_ids={'bad':'a'*64}
+            clock=[1000.0]
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=names),patch.object(bridge,'persist_request',side_effect=ValueError('broken')) as persist,patch('time.time',side_effect=lambda:clock[0]):
+                for delta in (0,30,60):
+                    clock[0]+=delta;bridge.advance_one(root,minimum_trades=30)
+                self.assertEqual(persist.call_count,3)
+                clock[0]+=86399
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                clock[0]+=1
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,4)
+                dest=root/'freeze/fine-analysis-requests';dest.mkdir()
+                (dest/('a'*64+'.json')).write_text('{}')
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,5)
+
+    def test_changing_watch_error_text_does_not_reset_limit(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            clock=[1000.0]
+            def watch(*_):raise OSError('volatile detail '+str(clock[0]))
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'_failure_signature',side_effect=watch),patch('time.time',side_effect=lambda:clock[0]):
+                for _ in range(100):
+                    bridge.advance_one(root,minimum_trades=30)
+                    clock[0]+=30
+            self.assertEqual(len(list((root/'records/fine-analysis-attempts').glob('*.json'))),6)
+
+    def test_watch_failure_is_isolated_and_recovers(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        for failure in (PermissionError('candidate_watch_denied'), ValueError('fine_bridge_watch_overflow')):
+            with self.subTest(failure=type(failure).__name__), TemporaryDirectory() as temp:
+                root=Path(temp).resolve()
+                for name in ('state','records','freeze'):(root/name).mkdir()
+                available=[False]
+                def watch(root,name,terminal):
+                    if name=='bad' and not available[0]:raise failure
+                    return bridge.F.digest(name)
+                good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
+                with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad','good']),patch.object(bridge,'_failure_signature',side_effect=watch),patch.object(bridge,'persist_request',return_value=good) as persist:
+                    first=bridge.advance_one(root,minimum_trades=30)
+                    self.assertEqual(first['state'],'INSPECT')
+                    self.assertIn(str(failure),first['error'])
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'good')
+                    available[0]=True
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad')
+                    self.assertEqual(persist.call_count,2)
+                    self.assertEqual(len(list((root/'records/fine-analysis-attempts').glob('*.finished.json'))),3)
+
     def test_repeated_failure_is_bounded_until_original_changes(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path

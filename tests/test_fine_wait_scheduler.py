@@ -42,6 +42,11 @@ class FineWaitSchedulerTest(unittest.TestCase):
         with patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'0'}),patch.object(B,'advance_one') as advance:
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
         advance.assert_not_called()
+    def test_retry_status_is_observable_without_replacing_wait(self):
+        with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'WAIT_FINE_RETRY','candidates':2}),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L.S,'observe_changed') as observe:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+        observe.assert_called_once_with('/tmp',fine_status='WAIT_FINE_RETRY',fine_candidates=2)
+
     def test_native_loop_prioritizes_original_and_invokes_on_wait(self):
         with patch.object(R,'native_policy'),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'_native_before_registered',return_value=('PROGRESS',None)),patch.object(L,'_fine_when_waiting') as fine:
             self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
