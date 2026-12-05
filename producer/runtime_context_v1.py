@@ -1150,7 +1150,47 @@ def _expression_b_prepared_plan(context, catalogue, member):
             'formal_reports': 'NOT_EXECUTED', 'qualification': 'NOT_GRANTED'}
 
 
+def _fresh_expression_b_candidate(root, context, catalogue, member, state, index):
+    prepared = _expression_b_prepared_plan(context, catalogue, member)
+    economic = prepared['identity']['economic']; evaluation = prepared['identity']['evaluation']
+    identity = {'version': C.NODE_RESEARCH_VERSION, 'profile': 'FIXED_EXPRESSION_B',
+        'mechanism_semantic_sha256': 'UNKNOWN', 'mechanism_structural': prepared['identity']['structural'],
+        'original_source_sha256': member['mechanism_source_sha256'], 'pair': member['pair'],
+        'execution_config': economic['execution_config'], 'timerange': economic['timerange'],
+        'data_sha256': economic['data_sha256'], 'engine': economic['engine'],
+        'engine_manifest_digest': economic['engine_manifest_digest'], 'rule': evaluation}
+    for key in ('public_market_metadata_sha256', 'research_funding'):
+        if key in economic: identity[key] = economic[key]
+    plan_id = S.digest(identity); source = prepared['strategy_source']; binding = prepared['binding']
+    param = prepared['strategy_class'].removeprefix('QFThin')
+    if not re.fullmatch(r'NR[0-9a-f]{16}', param): raise ValueError('expression_b_prepared_param')
+    source_sha = S.digest(source.encode())
+    candidate_hash = S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
+                               'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
+    # Unknown old semantics are not represented as a fabricated legacy query.
+    queries = [[candidate_hash, S.digest(identity['data_sha256']), binding['evaluation_sha256']]]
+    matches = [index[tuple(q)] for q in queries if tuple(q) in index]
+    relative = 'freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
+    return {'plan_id':plan_id,'identity':identity,'binding':binding,
+        'catalogue_ref':{'path':relative,'sha256':S.digest(S.canonical(catalogue)+b'\n'),
+                         'catalogue_id':catalogue['catalogue_id']},
+        'member_id':member['member_id'],'param_id':param,'historical_base':historical_base(root,state),
+        'global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,'strategy_source':source,
+        'strategy_sha256':source_sha,'continuing_plan_id':plan_id,'research_purpose':'DEVELOPMENT_ONLY',
+        'first_discovery_countable':False,'historical_dedup':'RETEST' if matches else 'UNKNOWN',
+        'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
+        'independent_supply_not_feedback_application':True,
+        'research_configuration':context['manifest']['identity']['research_configuration'],
+        'execution_pairs':context['research_configuration']['pairs'],
+        'research_question_sha256':S.digest(dict(economic,pair=member['pair'],
+            mechanism_structural=prepared['identity']['structural'],original_source_sha256=member['mechanism_source_sha256']))}
+
+
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
+    if (context.get('research_configuration',{}).get('research_expression_b') is True
+            and member.get('legacy_param_id') == 'QFExpressionPanel'):
+        if settled_original_funding: raise ValueError('expression_b_original_funding_not_supported')
+        return _fresh_expression_b_candidate(root, context, catalogue, member, state, index)
     if _unsupported_expression_member(member):
         raise ValueError("native_expression_profile_not_declared")
     if ("legacy_param_id" in member and type(member.get("row")) is dict

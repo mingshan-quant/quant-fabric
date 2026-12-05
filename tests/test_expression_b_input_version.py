@@ -49,3 +49,20 @@ class PreparedBPlan(unittest.TestCase):
     R._expression_b_prepared_plan(context,{'catalogue_id':'catalogue','identity':{'members':[bad]}},bad)
    with self.assertRaisesRegex(ValueError,'expression_b_prepared_catalogue'):
     R._expression_b_prepared_plan(context,catalogue,bad)
+
+class NativeBPlan(unittest.TestCase):
+ def test_exact_history_match_is_retest_and_unmatched_remains_unknown(self):
+  v=bconfig();member={'legacy_param_id':'QFExpressionPanel','pair':PAIRS[0],'member_id':'m',
+      'mechanism_source_sha256':'e'*64}
+  catalogue={'catalogue_id':'a'*64,'identity':{'members':[member]}}
+  context={'research_configuration':v,'manifest':{'identity':{'research_configuration':{'sha256':'b'*64,'value':v}}}}
+  economic={'execution_config':{},'timerange':'20260115-20260228','data_sha256':{'BTC':'c'*64},
+      'engine':'2026.11','engine_manifest_digest':'d'*64}
+  prepared={'identity':{'economic':economic,'evaluation':{},'structural':{'sha256':'f'*64}},
+      'binding':{'input_version':'b'*64,'evaluation_sha256':'e'*64},'strategy_source':'original',
+      'strategy_class':'QFThinNR0123456789abcdef'}
+  with patch.object(R,'_expression_b_prepared_plan',return_value=prepared), patch.object(R,'historical_base',return_value={'old':'UNKNOWN'}):
+   plan=R._fresh_candidate(None,context,catalogue,member,{},{});self.assertEqual(plan['historical_dedup'],'UNKNOWN')
+   self.assertEqual(len(plan['history_queries']),1)
+   found=R._fresh_candidate(None,context,catalogue,member,{}, {tuple(plan['history_queries'][0]):{'receipt':'fixture'}})
+   self.assertEqual(found['historical_dedup'],'RETEST');self.assertEqual(found['history_matches'],[{'receipt':'fixture'}])
