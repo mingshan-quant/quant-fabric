@@ -674,7 +674,7 @@ def _development_inputs(root, request_sha256):
     evaluation = document(request['evaluation_sha256'])
     model = document(freeze['cost_model_sha256'])
     costs = document(evaluation['raw_evaluation_sha256'])
-    files = {name: original(pin, 'blob', 50_000 if name == 'strategy.py' else 1_000_000)
+    files = {name: original(pin, 'blob', 1_000_000)
              for name, pin in request['files'].items()}
     evidence = json.loads(files['evidence.json'], object_pairs_hook=_unique_pairs)
     if type(evidence) is not dict:

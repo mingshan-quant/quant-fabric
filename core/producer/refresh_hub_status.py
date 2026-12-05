@@ -1891,7 +1891,7 @@ def _native_package_rows(root, *, development_inspect=None):
                 or set(config.get('pairs',[]))!=set(execution_commission['observations'])):
             raise ValueError('native_forward_package_execution_commission')
         if (config.get('timeframe')!=timeframe or evidence.get('timeframe')!=timeframe or type(json.loads(files['params.json'],object_pairs_hook=P._unique_pairs))is not dict
-                or len(files['strategy.py'])>50_000
+                or len(files['strategy.py'])>1_000_000
                 or evidence.get('experiment_id')!=experiment or evidence.get('origin_trial_record_id')!=origin
                 or evidence.get('decision')!='TEST' or evidence.get('freqtrade_version')!=engine
                 or evidence.get('qualification')!=qualification or evidence.get('formal_qualification')!='NOT_GRANTED'

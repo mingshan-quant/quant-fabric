@@ -111,7 +111,7 @@ def validate_file_bindings(manifest, files):
 
 def validate_contents(manifest, files):
     validate_file_bindings(manifest, files)
-    if len(files["strategy.py"]) > 50_000:
+    if len(files["strategy.py"]) > 1_000_000:
         raise ContractError("strategy_size")
     # This is a config check, not a claim that untrusted Python is isolated.
     c = strict_json(files["config_fragment.json"])

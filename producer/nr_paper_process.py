@@ -171,7 +171,7 @@ def _forecast_public(kw, manifest, payload, member, paper_engine, pairs):
             _window(cost['observed_at'], cost['valid_until'])
     # The renderer uses repr for these two mappings. Preserve the original
     # insertion order after verifying their values against the canonical deployment.
-    _need(len(payload['strategy.py']) <= 50000, 'strategy_size')
+    _need(len(payload['strategy.py']) <= 1_000_000, 'strategy_size')
     pins = {n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(payload['strategy.py']).body
             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
             and n.targets[0].id in {'MODEL_VALID_UNTIL','EXECUTION_COMMISSION_READ'}}
@@ -233,7 +233,7 @@ def _generated_rule_public(prepared, replay, record, manifest, payload, policy, 
           and _time(trial['at']) < _time(scope['start']), 'return_registration_binding')
     rendered = rule.render(prereg, {k:v.encode() for k,v in sealed['originals'].items()},
                            expected_prereg_sha256=core.digest(prereg), authorization_source=scope['authorization_source'])
-    _need(payload['strategy.py'] == rendered.encode() and len(payload['strategy.py']) <= 50000, 'return_rendered_source')
+    _need(payload['strategy.py'] == rendered.encode() and len(payload['strategy.py']) <= 1_000_000, 'return_rendered_source')
     _need(json.loads(payload['params.json']) == {} and json.loads(payload['config_fragment.json']) ==
           dict(pairs=pairs,timeframe='1h',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE'),
           'return_config')
@@ -324,7 +324,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
             return data
         original = prepared.parent/name
         _need(not source_is_readonly or os.statvfs(original).f_flag & os.ST_RDONLY, 'readonly_member_mount')
-        data = _raw(original)
+        data = _raw(original, 1000000 if name == 'strategy.py' else 524288)
         pin = {'bytes':len(data), 'sha256':core.digest(data)}
         if registered:
             ref = kw['outbox_metadata']['source_refs'][name]
@@ -404,7 +404,8 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     else:
         _window(record['generated_at'], record['expires_at'])
     for name in FILES:
-        data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name)
+        data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name,
+                    1000000 if name == 'strategy.py' else 524288)
         _need(manifest['files'][name] == {'bytes':len(data), 'sha256':core.digest(data)}, 'stage_file')
     return record
 
