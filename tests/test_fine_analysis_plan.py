@@ -37,3 +37,19 @@ class FinePlan(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'fine_analysis_original_config_changed'):P.prepare('/synthetic','experiment','input')
   self.context['expression_originals']['config']=self.config;self.context['research_configuration']['fee_per_side']=0.003
   with self.assertRaisesRegex(ValueError,'fine_analysis_fee_changed'):P.prepare('/synthetic','experiment','input')
+
+class PitRebuild(unittest.TestCase):
+ def test_expected_lineage_only_and_missing_futures_rejected(self):
+  import json,tempfile
+  from pathlib import Path
+  from producer import expression_pit_lineage_v1 as Pit
+  with tempfile.TemporaryDirectory() as directory:
+   base=Path(directory).resolve();(base/'futures').mkdir();bar=base/'futures/BTC_USDT_USDT-1h-futures.json';bar.write_bytes(b'[]')
+   profile={'pins':{'manifest':'m','packet':'p','pit':'i','original_source':'s'},'pit_lineage_sha256':'expected'}
+   context={'config':{'datadir':str(base)},'expression_originals':{'profile':json.dumps(profile).encode(),'packet':json.dumps({'pool':['BTCUSDT']}).encode(),'pit':b'pit','source':b'source'}}
+   with patch.object(P,'prepare',return_value={'plan_id':'plan'}),patch.object(P.R,'local_context',return_value=context),patch.object(Pit,'validate',return_value={'lineage_sha256':'expected'}) as validate:
+    result=P.verify_pit('/synthetic','experiment','input','/manifest');self.assertEqual(result['pit_projection'],'VERIFIED');self.assertEqual(result['manifest_authority'],'UNVERIFIED');self.assertEqual(result['qualification'],'NOT_GRANTED')
+    validate.return_value={'lineage_sha256':'other'}
+    with self.assertRaisesRegex(ValueError,'fine_analysis_pit_lineage_changed'):P.verify_pit('/synthetic','experiment','input','/manifest')
+    bar.unlink()
+    with self.assertRaisesRegex(ValueError,'fine_analysis_pit_futures_changed'):P.verify_pit('/synthetic','experiment','input','/manifest')

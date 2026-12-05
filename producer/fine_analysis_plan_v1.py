@@ -83,3 +83,30 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     return dict(plan_id=plan_id,identity=identity,request=body,strategy_source=source.decode('utf-8'),
                 state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED',
                 cost_binding='FEE_AND_FUNDING_SOURCE_BOUND',funding=funding,pit_provenance='UNVERIFIED')
+
+
+def verify_pit(root, experiment_id, input_version, manifest_path, *, minimum_trades=1):
+    """Recompute archived bar projection; this does not establish manifest authority."""
+    from pathlib import Path
+    from producer import expression_pit_lineage_v1 as Pit
+    plan=prepare(root,experiment_id,input_version,minimum_trades=minimum_trades)
+    context=R.local_context(root,input_version);originals=context['expression_originals']
+    profile=originals['profile'];profile=json.loads(profile) if type(profile) is bytes else profile
+    if type(profile) is not dict:raise ValueError('fine_analysis_pit_profile')
+    pins=profile['pins']
+    packet=json.loads(originals['packet']);data_root=Path(context['config']['datadir']).resolve(strict=True)
+    futures={}
+    for symbol in packet['pool']:
+        pair=symbol[:-4]+'/USDT:USDT';name=pair.replace('/','_').replace(':','_')+'-1h-futures.json'
+        path=data_root/'futures'/name
+        if path.is_symlink() or not path.is_file() or path.resolve()!=path:
+            raise ValueError('fine_analysis_pit_futures_changed')
+        futures[name]=path.read_bytes()
+    result=Pit.validate(manifest_path,originals['packet'],futures,originals['pit'],originals['source'],
+        manifest_sha256=pins['manifest'],packet_sha256=pins['packet'],pit_sha256=pins['pit'],
+        strategy_sha256=pins['original_source'])
+    if result['lineage_sha256']!=profile['pit_lineage_sha256']:
+        raise ValueError('fine_analysis_pit_lineage_changed')
+    return dict(plan_id=plan['plan_id'],lineage=result,pit_projection='VERIFIED',
+                manifest_authority='UNVERIFIED',input_fingerprint_authority='UNVERIFIED',
+                writer='NOT_CONNECTED',qualification='NOT_GRANTED')
