@@ -1067,6 +1067,24 @@ def _expression_isolated_binding(profile, packet_bytes, pit_bytes, source_bytes,
             'points':points,'writer':'NOT_CONNECTED','qualification':'NOT_GRANTED'}
 
 
+def _expression_isolated_renderer(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Create a node-named research class from fixed B; never queue or execute it."""
+    import hashlib
+    binding=_expression_isolated_binding(profile,packet_bytes,pit_bytes,source_bytes,config_bytes)
+    try:
+        original=source_bytes.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        raise ValueError('expression_render_source_encoding') from exc
+    # Candidate-scoped class name is generated, never supplied as code by caller.
+    param_id='NR'+S.digest(binding)[:16]
+    strategy_class='QFThin'+param_id
+    rendered=original+'\n\nclass '+strategy_class+'(QFExpressionPanel):\n    pass\n'
+    return {'param_id':param_id,'strategy_class':strategy_class,'source':rendered,
+            'source_sha256':hashlib.sha256(rendered.encode()).hexdigest(),
+            'binding':binding,'lookahead':'UNKNOWN','recursive':'UNKNOWN',
+            'qualification':'NOT_GRANTED','writer':'NOT_CONNECTED'}
+
+
 def _unsupported_expression_member(member):
     """Known expression capability is not yet supported by the native builder."""
     if type(member) is not dict or type(member.get("row")) is not dict:

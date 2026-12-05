@@ -10,7 +10,7 @@ def sha(value):return hashlib.sha256(value).hexdigest()
 
 class NativeExpressionBinding(unittest.TestCase):
     def setUp(self):
-        self.source=b'synthetic B source';self.pit=b'synthetic pit';self.config=encoded({'dry_run':True,'timeframe':'1h','trading_mode':'futures','fee':0.007})
+        self.source=b'class QFExpressionPanel:\n    pass\n';self.pit=b'synthetic pit';self.config=encoded({'dry_run':True,'timeframe':'1h','trading_mode':'futures','fee':0.007})
         self.packet=encoded({'source_fee_per_side':0.0035,'rebalance_points':[{'decision_candle_open_ms':3600000,'executable_open_ms':7200000,'long':['BTCUSDT'],'short':['ETHUSDT']} ]})
         self.body={'schema':'qf.expression-profile-inputs.v1','engine':'2026.11','pins':{'original_source':sha(self.source),'execution_config':sha(self.config),'packet':sha(self.packet),'pit':sha(self.pit)},'state':'PREPARED_UNREGISTERED','economic_qualification':'NOT_GRANTED'}
         self.profile=dict(self.body,profile_id=sha(encoded(self.body)))
@@ -41,6 +41,17 @@ class NativeExpressionBinding(unittest.TestCase):
     def test_mutated_pit_rejected(self):
         self.pit+=b'changed'
         with self.assertRaises(ValueError):self.bind()
+    def test_fixed_renderer_preserves_source_and_uses_node_class_name(self):
+        result=R._expression_isolated_renderer(self.profile,self.packet,self.pit,self.source,self.config)
+        self.assertEqual(result,R._expression_isolated_renderer(self.profile,self.packet,self.pit,self.source,self.config))
+        self.assertTrue(result['source'].startswith(self.source.decode()))
+        self.assertRegex(result['strategy_class'],r'^QFThinNR[0-9a-f]{16}$')
+        self.assertEqual(result['source_sha256'],sha(result['source'].encode()))
+        self.assertEqual(result['lookahead'],'UNKNOWN');self.assertEqual(result['recursive'],'UNKNOWN')
+        self.assertEqual(result['qualification'],'NOT_GRANTED')
+        env={};exec(result['source'],env);self.assertTrue(issubclass(env[result['strategy_class']],env['QFExpressionPanel']))
+    def test_renderer_rejects_changed_original(self):
+        with self.assertRaises(ValueError):R._expression_isolated_renderer(self.profile,self.packet,self.pit,self.source+b'x',self.config)
     def test_missing_unknown_and_c_not_claimed(self):
         self.profile['economic_qualification']='GRANTED'
         with self.assertRaises(ValueError):self.bind()
