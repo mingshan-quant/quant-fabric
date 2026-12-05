@@ -133,7 +133,8 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
     if (request['registration_record_id'] != record['origin']['record_id']
             or request['result_record_id'] != record['result']['record_id']
             or request['terminal_record_id'] != record['latest']['record_id']
-            or request['packet_sha256'] != original['packet_sha256']):
+            or request['packet_sha256'] != original['packet_sha256']
+            or request['fee_multiplier'] != original['fee_multiplier']):
         raise ValueError('fine_relation_original_chain_changed')
     if packet_pin['sha256'] == original['packet_sha256']:
         raise ValueError('fine_relation_same_source')
@@ -146,14 +147,29 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
             or alternate['recipe'].get('selection_scope') != 'DEVELOPMENT_FINE_ONLY'):
         raise ValueError('fine_relation_execution_mismatch')
     source = alternate['settings']['frozen_book']
+    executed = original['settings']['frozen_book']
+    if (source['question_id'], source['block_id']) == (executed['question_id'], executed['block_id']):
+        raise ValueError('fine_relation_same_source')
+    result_completed_at = record['result']['result'].get('completed_at')
+    source_completed_at = alternate['original_completed_at']
+    try:
+        from datetime import datetime
+        source_time = datetime.fromisoformat(source_completed_at.replace('Z', '+00:00'))
+        result_time = datetime.fromisoformat(result_completed_at.replace('Z', '+00:00'))
+        if source_time.utcoffset() is None or result_time.utcoffset() is None:
+            raise ValueError('naive timestamp')
+        claimed_order = 'SOURCE_NOT_LATER' if source_time <= result_time else 'SOURCE_LATER'
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        claimed_order = 'UNKNOWN'
     body = dict(schema='qf.fine-source-relation.v1', experiment_id=experiment_id,
         original_request_id=request['request_id'], registration_record_id=record['origin']['record_id'],
         result_record_id=record['result']['record_id'], terminal_record_id=record['latest']['record_id'],
         executed_packet_sha256=original['packet_sha256'], source_packet_sha256=packet_pin['sha256'],
         source_receipt_sha256=receipt_pin['sha256'], source_question_id=source['question_id'],
         source_block_id=source['block_id'], fee_multiplier=original['fee_multiplier'],
-        source_original_completed_at=alternate['original_completed_at'],
+        source_original_completed_at=source_completed_at,
         executed_original_completed_at=original['original_completed_at'],
+        result_completed_at=result_completed_at, claimed_source_time_order=claimed_order,
         source_delivery='NOT_VERIFIED', original_request_persistence='NOT_VERIFIED',
         consumer_revalidation='REQUIRED',
         source_causality='UNKNOWN', source_statistical_qualification='UNKNOWN',
