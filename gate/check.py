@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -18,14 +19,30 @@ INSTALLED = Path("/private/var/db/quant-fabric-ci/formal")
 SELF = Path(__file__).resolve().parent
 sys.path.insert(0, str(SELF))
 
-from github import APP, CHECK_NAME, REPOSITORY, REPOSITORY_ID, SHA, service_client
+from github import APP, CHECK_NAME, GitHubError, REPOSITORY, REPOSITORY_ID, SHA, service_client
 from policy import choose_tests, compare_results, is_test_source, parse_results, read_policy, review_reasons
 
 
 RUNTIME = ("check.py", "github.py", "policy.py", "policy.json", "sandbox.py", "docker-bridge.sh")
 MAIN_ACTOR = 365105923
 CLAUDE_APP = 1236702
-CLAUDE_ACTOR = 265014452
+SHARED_REVIEW_ACTOR = 265014452
+CODEX_APP = 1144995
+CLAUDE_BOT = 209825114
+CODEX_BOT = 199175422
+PUBLISHERS = {
+    MAIN_ACTOR: ("codex", "qf-main[bot]"),
+    CODEX_BOT: ("codex", "chatgpt-codex-connector[bot]"),
+    CLAUDE_BOT: ("claude", "claude[bot]"),
+}
+REVIEW_APPS = {
+    "claude": (CLAUDE_APP, "claude", {SHARED_REVIEW_ACTOR, CLAUDE_BOT}),
+    "codex": (CODEX_APP, "chatgpt-codex-connector", {SHARED_REVIEW_ACTOR, CODEX_BOT}),
+}
+MAX_SESSION_LENGTH = 240
+APPROVAL_MISSING = "exact base/head independent opposite-family App approval is missing"
+CONSTRUCTION_UNKNOWN = "construction provenance UNKNOWN"
+MAX_BATCH_SUITES = 40
 ARCHIVE_BYTES = 56 * 1024 * 1024
 ARCHIVE_FILES = 14_000
 
@@ -116,7 +133,14 @@ def bundle(tree, suites):
     return result.getvalue()
 
 
-def execute(tree, suites):
+def unique_report_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate isolated runner report key")
+    return result
+
+
+def execute_batch(tree, suites):
     process = subprocess.run(
         ["/usr/bin/sudo", "-n", str(INSTALLED / "docker-bridge.sh")],
         input=bundle(tree, suites), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=100,
@@ -124,9 +148,35 @@ def execute(tree, suites):
     )
     if process.returncode or len(process.stdout) > 3_000_000:
         raise ValueError(f"network-isolated evaluator failed with exit {process.returncode}")
-    report = json.loads(process.stdout)
+    report = json.loads(process.stdout, object_pairs_hook=unique_report_object)
     resources = report.pop("resources")
-    return parse_results(report, suites), resources
+    cases = parse_results(report, suites)
+    if len(cases) != sum(len(suite) for suite in report["cases"].values()):
+        raise ValueError("duplicate isolated case inside batch")
+    return cases, resources
+
+
+def execute(tree, suites):
+    if not suites or len(suites) != len(set(suites)):
+        raise ValueError("empty or duplicate isolated suite selection")
+    results = {}
+    resources = {"elapsed_seconds": 0.0, "cpu_seconds": 0.0, "max_rss_kib": 0}
+    for start in range(0, len(suites), MAX_BATCH_SUITES):
+        cases, usage = execute_batch(tree, suites[start:start + MAX_BATCH_SUITES])
+        if results.keys() & cases.keys():
+            raise ValueError("duplicate isolated case across batches")
+        if (not isinstance(usage, dict) or set(usage) != set(resources)
+                or type(usage["max_rss_kib"]) is not int or usage["max_rss_kib"] < 0
+                or any(type(usage[key]) not in (int, float) or not math.isfinite(usage[key])
+                       or usage[key] < 0 for key in ("elapsed_seconds", "cpu_seconds"))):
+            raise ValueError("invalid isolated batch resources")
+        results.update(cases)
+        resources["elapsed_seconds"] += usage["elapsed_seconds"]
+        resources["cpu_seconds"] += usage["cpu_seconds"]
+        resources["max_rss_kib"] = max(resources["max_rss_kib"], usage["max_rss_kib"])
+    resources["elapsed_seconds"] = round(resources["elapsed_seconds"], 3)
+    resources["cpu_seconds"] = round(resources["cpu_seconds"], 3)
+    return results, resources
 
 
 def deployed_digest(client, base):
@@ -146,39 +196,192 @@ def deployed_digest(client, base):
     return digest(canonical(running)), running
 
 
-def independent(client, pull, base, head):
-    number = pull["number"]
-    if pull["user"]["id"] != MAIN_ACTOR:
+def publisher(actor, id_field):
+    if not isinstance(actor, dict):
         return None
-    commits = list(client.listing(f"/pulls/{number}/commits"))
-    if not commits or len(commits) != pull["commits"] or commits[-1]["sha"] != head:
-        return None
-    for commit in commits:
-        author = (commit.get("author") or {}).get("id")
-        if author != MAIN_ACTOR or not commit["commit"]["verification"]["verified"]:
+    role = PUBLISHERS.get(actor.get(id_field))
+    return role[0] if role and role[1] == actor.get("login") else None
+
+
+def signed_commits(client, shas):
+    """Read platform-verified signatures and all GitHub-reported authors."""
+    for start in range(0, len(shas), 40):
+        batch = shas[start:start + 40]
+        declarations = ", ".join(f"$oid{i}: GitObjectID!" for i in range(len(batch)))
+        fields = " ".join(
+            f"""c{i}: object(oid: $oid{i}) {{
+              ... on Commit {{
+                oid
+                author {{ user {{ databaseId login }} }}
+                signature {{ isValid state wasSignedByGitHub signer {{ databaseId login }} }}
+                authors(first: 50) {{
+                  totalCount pageInfo {{ hasNextPage }} nodes {{ user {{ databaseId login }} }}
+                }}
+              }}
+            }}"""
+            for i in range(len(batch))
+        )
+        owner, name = REPOSITORY.split("/", 1)
+        response = client.api("POST", "/graphql", {
+            "query": f"""query($owner: String!, $name: String!, {declarations}) {{
+              repository(owner: $owner, name: $name) {{ databaseId nameWithOwner {fields} }}
+            }}""",
+            "variables": {"owner": owner, "name": name, **{f"oid{i}": sha for i, sha in enumerate(batch)}},
+        })
+        repository = response["data"]["repository"]
+        if (response.get("errors") or repository["databaseId"] != REPOSITORY_ID
+                or repository["nameWithOwner"] != REPOSITORY):
+            raise ValueError("incomplete platform commit provenance")
+        for i, sha in enumerate(batch):
+            commit = repository[f"c{i}"]
+            if commit["oid"] != sha:
+                raise ValueError("platform commit provenance mismatch")
+            yield commit
+
+
+def construction_evidence(client, pull, base, head):
+    """Dedicated publishing principals are evidence; shared authors and trailers are not."""
+    try:
+        actor = pull["user"]
+        family = publisher(actor, "id")
+        if (not family or actor["type"] != "Bot" or not SHA.fullmatch(base)
+                or not SHA.fullmatch(head) or pull["head"]["sha"] != head):
             return None
+        commits = list(client.listing(f"/pulls/{pull['number']}/commits"))
+        shas = [commit["sha"] for commit in commits]
+        if (not commits or len(commits) != pull["commits"] or shas[-1] != head
+                or len(set(shas)) != len(shas) or not all(SHA.fullmatch(sha) for sha in shas)):
+            return None
+        for commit in commits:
+            author = commit["author"]
+            verification = commit["commit"]["verification"]
+            if (publisher(author, "id") != family or author["type"] != "Bot"
+                    or verification["verified"] is not True or verification["reason"] != "valid"):
+                return None
+        actors = {actor["id"]}
+        for commit, signed in zip(commits, signed_commits(client, shas)):
+            signature = signed["signature"]
+            authors = signed["authors"]
+            nodes = authors["nodes"]
+            author = commit["author"]
+            if (signed["author"]["user"] != {"databaseId": author["id"], "login": author["login"]}
+                    or signature["isValid"] is not True or signature["state"] != "VALID"
+                    or signature["wasSignedByGitHub"] is not True
+                    or signature["signer"] != {"databaseId": 19864447, "login": "web-flow"}
+                    or authors["pageInfo"]["hasNextPage"] is not False
+                    or not nodes or len(nodes) != authors["totalCount"]):
+                return None
+            for item in nodes:
+                user = item["user"]
+                if publisher(user, "databaseId") != family:
+                    return None
+                actors.add(user["databaseId"])
+    except (AttributeError, GitHubError, KeyError, OSError, TypeError, ValueError):
+        return None
+    return {"family": family, "actors": sorted(actors), "commits": shas}
+
+
+def app_receipt(client, number, base, head, family, construction_actors):
+    app_id, app_slug, reviewer_ids = REVIEW_APPS[family]
     expression = re.compile(
         rf"Fabric Gate Review v1\nPR: {re.escape(REPOSITORY)}#{number}\n"
         rf"Base: {base}\nHead: {head}\nDecision: (GO|NO_GO)"
-        r"\nIndependent: yes\nSession: https://claude\.ai/code/session_[A-Za-z0-9]+"
+        rf"\nIndependent: yes\nSession: ([^\r\n]{{1,{MAX_SESSION_LENGTH}}})"
     )
     footer = "\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_"
-    valid = []
+    receipt = None
     expected = f"https://api.github.com/repos/{REPOSITORY}/issues/{number}"
     for record in client.listing(f"/issues/{number}/comments"):
         app = record.get("performed_via_github_app") or {}
         actor = (record.get("user") or {}).get("id")
-        if (actor != CLAUDE_ACTOR or record["created_at"] != record["updated_at"]
-                or record["issue_url"] != expected or app.get("id") != CLAUDE_APP or app.get("slug") != "claude"):
+        if (actor not in reviewer_ids or actor in construction_actors
+                or not isinstance(record.get("created_at"), str)
+                or record["created_at"] != record.get("updated_at") or record.get("issue_url") != expected
+                or app.get("id") != app_id or app.get("slug") != app_slug
+                or type(record.get("id")) is not int or record["id"] < 1 or not isinstance(record.get("body"), str)):
             continue
-        match = expression.fullmatch(record["body"].strip().removesuffix(footer).strip())
-        if match:
-            valid.append((record["id"], match[1]))
-    if valid:
-        latest = max(valid)
-        if latest[1] == "GO":
-            return latest[0]
-    return None
+        body = record["body"].strip()
+        if family == "claude":
+            body = body.removesuffix(footer).strip()
+        match = expression.fullmatch(body)
+        if (match and match[2].strip() and match[2].isprintable()
+                and (receipt is None or record["id"] > receipt["id"])):
+            receipt = {"id": record["id"], "node_id": record.get("node_id"),
+                       "family": family, "actor": actor, "app_id": app_id, "decision": match[1],
+                       "body_sha256": digest(record["body"].encode())}
+    return receipt
+
+
+def confirmed_receipt(client, number, receipt):
+    """Confirm immutable source and edit history beyond REST's timestamp precision."""
+    if not receipt or not receipt["node_id"]:
+        return None
+    try:
+        response = client.api("POST", "/graphql", {
+            "query": """query($id: ID!) {
+              node(id: $id) { ... on IssueComment {
+                id fullDatabaseId body lastEditedAt includesCreatedEdit isMinimized
+                userContentEdits(first: 1) { totalCount }
+                issue { number repository { databaseId } }
+              } }
+            }""",
+            "variables": {"id": receipt["node_id"]},
+        })
+        comment = response["data"]["node"]
+        if (response.get("errors") or comment["id"] != receipt["node_id"]
+                or str(comment["fullDatabaseId"]) != str(receipt["id"])
+                or comment["issue"] != {"number": number, "repository": {"databaseId": REPOSITORY_ID}}
+                or comment["lastEditedAt"] is not None or comment["includesCreatedEdit"] is not False
+                or comment["userContentEdits"]["totalCount"] != 0 or comment["isMinimized"] is not False
+                or digest(comment["body"].encode()) != receipt["body_sha256"]):
+            return None
+    except (AttributeError, GitHubError, KeyError, OSError, TypeError, ValueError):
+        return None
+    return receipt
+
+
+def review_evidence(client, pull, base, head):
+    construction = construction_evidence(client, pull, base, head)
+    if construction is None:
+        return {"construction": None, "receipt": None}
+    family = "claude" if construction["family"] == "codex" else "codex"
+    number = pull["number"]
+    try:
+        receipt = app_receipt(client, number, base, head, family, construction["actors"])
+    except (AttributeError, GitHubError, KeyError, OSError, TypeError, ValueError):
+        receipt = None
+    receipt = confirmed_receipt(client, number, receipt)
+    return {"construction": construction, "receipt": receipt}
+
+
+def approval_id(review):
+    receipt = review and review["receipt"]
+    return receipt["id"] if receipt and receipt["decision"] == "GO" else None
+
+
+def independent(client, pull, base, head):
+    """Legacy Claude comment lookup; never used to authorize or reuse a gate verdict."""
+    if pull["user"]["id"] != MAIN_ACTOR:
+        return None
+    commits = list(client.listing(f"/pulls/{pull['number']}/commits"))
+    if not commits or len(commits) != pull["commits"] or commits[-1]["sha"] != head:
+        return None
+    if any((row.get("author") or {}).get("id") != MAIN_ACTOR
+           or row["commit"]["verification"]["verified"] is not True for row in commits):
+        return None
+    receipt = app_receipt(client, pull["number"], base, head, "claude", {MAIN_ACTOR})
+    return approval_id({"receipt": receipt})
+
+
+def review_summary(review):
+    if review is None:
+        return None
+    construction = review["construction"]
+    if construction is not None:
+        construction = {"family": construction["family"], "actors": construction["actors"],
+                        "commit_count": len(construction["commits"]),
+                        "commit_shas_sha256": digest(canonical(construction["commits"]))}
+    return {"construction": construction, "receipt": review["receipt"]}
 
 
 def strict_pr(client, pull, base, head):
@@ -214,7 +417,8 @@ def assess(client, pull, base, head, baseline, head_tree, run=execute, *, expect
     old_jobs, new_jobs = choose_tests(policy, baseline.files, head_tree.files, changed)
     reasons = review_reasons(policy, baseline.files, head_tree.files, changed,
                              base_modes=baseline.modes, head_modes=head_tree.modes)
-    approval = independent(client, pull, base, head) if reasons else None
+    review = review_evidence(client, pull, base, head) if reasons else None
+    approval = approval_id(review)
     old, old_res = run(baseline, old_jobs)
     primary, primary_res = run(overlay_tests(policy, baseline, head_tree), old_jobs)
     if new_jobs != old_jobs or any(is_test_source(policy, path) for path in changed):
@@ -223,9 +427,11 @@ def assess(client, pull, base, head, baseline, head_tree, run=execute, *, expect
         candidate, candidate_res = primary, None
     failures, removed = compare_results(old, primary, candidate, changed, bool(approval))
     if reasons and not approval:
-        failures.append("exact base/head independent Claude App approval is missing")
+        failures.append(APPROVAL_MISSING if review["construction"] else CONSTRUCTION_UNKNOWN)
+    claude_receipt = approval if approval and review["receipt"]["family"] == "claude" else None
     return {
-        "failure_reasons": failures, "review_reasons": reasons, "claude_receipt": approval,
+        "failure_reasons": failures, "review_reasons": reasons, "claude_receipt": claude_receipt,
+        "independent_review": review,
         "suites": {"base": old_jobs, "candidate": new_jobs},
         "cases": {"base": old, "candidate_with_base_tests": primary, "candidate": candidate},
         "case_counts": {"base": len(old), "candidate_with_base_tests": len(primary), "candidate": len(candidate)},
@@ -253,7 +459,8 @@ def check_summary(check):
     if not check:
         return {}
     try:
-        return json.loads(check["output"]["summary"])
+        summary = json.loads(check["output"]["summary"])
+        return summary if isinstance(summary, dict) else {}
     except (KeyError, TypeError, ValueError):
         return {}
 
@@ -265,12 +472,18 @@ def status_record(client, pull, base, head, runtime, evidence):
     if latest["state"] != "open" or latest["head"]["sha"] != head:
         return None
     failures = evidence["failure_reasons"]
-    if evidence.get("claude_receipt") and independent(client, latest, base, head) != evidence["claude_receipt"]:
-        failures.append("Claude exact-head approval changed before signature")
+    review = evidence.get("independent_review")
+    if (evidence.get("review_reasons") or evidence.get("claude_receipt")) and not approval_id(review):
+        missing = APPROVAL_MISSING if review and review["construction"] else CONSTRUCTION_UNKNOWN
+        if missing not in failures:
+            failures.append(missing)
+    elif approval_id(review) and review_evidence(client, latest, base, head) != review:
+        failures.append("exact-head construction provenance or independent App receipt changed before signature")
     data = {"repo": REPOSITORY, "repo_id": REPOSITORY_ID, "pr": pull["number"],
             "base": base, "head": head, "deployment_sha256": runtime[0],
             "deployment_files": runtime[1], "outcome_sha256": digest(canonical(evidence)),
             "case_counts": evidence.get("case_counts", {}), "claude_receipt": evidence.get("claude_receipt"),
+            "independent_review": review_summary(review),
             "failure_reasons": [item[:380] for item in failures[:24]],
             "review_reasons": [item[:380] for item in evidence.get("review_reasons", [])[:8]]}
     result = "failure" if failures else "success"
@@ -302,16 +515,21 @@ def evaluate_pr(client, pull, base, parent, runtime, run, force):
             summary = check_summary(prior)
             exact = summary.get("deployment_sha256") == runtime[0] and summary.get("repo_id") == REPOSITORY_ID
             if exact and prior["conclusion"] == "success":
-                approval = summary.get("claude_receipt")
-                if not summary["review_reasons"] or (approval and independent(client, pull, base, head) == approval):
+                if (summary.get("review_reasons") == [] and "independent_review" in summary
+                        and summary["independent_review"] is None and summary.get("claude_receipt") is None):
                     return
-            pending = summary.get("failure_reasons") == ["exact base/head independent Claude App approval is missing"]
-            if exact and pending and independent(client, pull, base, head) is None:
-                return
+                review = review_evidence(client, pull, base, head)
+                if approval_id(review) and review_summary(review) == summary.get("independent_review"):
+                    return
+            pending = summary.get("failure_reasons") in ([APPROVAL_MISSING], [CONSTRUCTION_UNKNOWN])
+            if exact and pending and prior["conclusion"] == "failure":
+                review = review_evidence(client, pull, base, head)
+                if approval_id(review) is None and review_summary(review) == summary.get("independent_review"):
+                    return
         head_tree = unpack(client.archive(head))
         evidence = assess(client, pull, base, head, parent, head_tree, run,
                           expected_paths=platform_changes(client, pull))
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, KeyError, TypeError, OSError, GitHubError, subprocess.SubprocessError) as error:
         failure = type(error).__name__
         if isinstance(error, ValueError):
             # Only local gate validation errors have a known clean vocabulary.
