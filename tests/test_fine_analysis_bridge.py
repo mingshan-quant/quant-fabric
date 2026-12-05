@@ -261,8 +261,9 @@ class FineSourceRelationTest(unittest.TestCase):
         raw=b'{"plan":"original"}';plan=self.root/'freeze/plan.json';plan.write_bytes(raw)
         pin={'path':str(plan),'bytes':len(raw),'sha256':sha(raw)}
         self.record={'origin':{'record_id':'registration','result':{'spec':{'inputs':{'plan':pin}}}},'result':{'record_id':'result'},'latest':{'record_id':'terminal'}}
-        self.coarse={'packet_sha256':'b'*64,'fee_multiplier':2,'recipe':{'selection_scope':'DEVELOPMENT_FINE_ONLY','fee':0.007},'data_files':{'x':{'sha256':'a'}},'settings':{'pairs':['A','B'],'frozen_book':{'question_id':'q','block_id':'b','points':[{'x':1}]}}}
-        for item in (patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge.F,'_offline_records',return_value=({'trial':self.record},{})),patch.object(bridge,'request_for_terminal',return_value={'request_id':'c'*64}),patch.object(bridge.H,'coarse_panel_replay',return_value=self.coarse)):
+        self.coarse={'packet_sha256':'b'*64,'fee_multiplier':2,'original_completed_at':'2026-01-01T00:00:00Z','recipe':{'selection_scope':'DEVELOPMENT_FINE_ONLY','fee':0.007},'data_files':{'x':{'sha256':'a'}},'settings':{'pairs':['A','B'],'frozen_book':{'question_id':'q','block_id':'b','points':[{'x':1}]}}}
+        request={'request_id':'c'*64,'registration_record_id':'registration','result_record_id':'result','terminal_record_id':'terminal','packet_sha256':'b'*64}
+        for item in (patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge.F,'_offline_records',return_value=({'trial':self.record},{})),patch.object(bridge,'request_for_terminal',return_value=request),patch.object(bridge.H,'coarse_panel_replay',return_value=self.coarse)):
             item.start();self.addCleanup(item.stop)
     def test_idempotent_relation_without_qualification(self):
         with patch.object(bridge.H,'coarse_panel_inputs',return_value=copy.deepcopy(self.coarse)):
@@ -272,6 +273,17 @@ class FineSourceRelationTest(unittest.TestCase):
         self.assertEqual(one['relation_id'],two['relation_id'])
         self.assertEqual(one['economic_qualification'],'NOT_GRANTED')
         self.assertEqual(one['source_causality'],'UNKNOWN')
+        self.assertEqual(one['consumer_revalidation'],'REQUIRED')
+    def test_reject_chain_mismatch_and_same_source(self):
+        request={'request_id':'c'*64,'registration_record_id':'registration','result_record_id':'wrong','terminal_record_id':'terminal','packet_sha256':'b'*64}
+        with patch.object(bridge,'request_for_terminal',return_value=request):
+            with self.assertRaisesRegex(ValueError,'fine_relation_original_chain_changed'):
+                bridge.source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
+        original=copy.deepcopy(self.coarse);original['packet_sha256']=self.packet['sha256']
+        request.update(result_record_id='result',packet_sha256=self.packet['sha256'])
+        with patch.object(bridge,'request_for_terminal',return_value=request),patch.object(bridge.H,'coarse_panel_replay',return_value=original):
+            with self.assertRaisesRegex(ValueError,'fine_relation_same_source'):
+                bridge.source_relation(self.root,'trial',self.packet,self.receipt,minimum_trades=30)
     def test_reject_changed_execution_or_original(self):
         for field in ('recipe','data_files','points'):
             changed=copy.deepcopy(self.coarse)

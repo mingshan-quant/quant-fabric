@@ -130,6 +130,13 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
     spec = record['origin']['result']['spec']
     plan = json.loads(H.pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     original = H.coarse_panel_replay(plan)
+    if (request['registration_record_id'] != record['origin']['record_id']
+            or request['result_record_id'] != record['result']['record_id']
+            or request['terminal_record_id'] != record['latest']['record_id']
+            or request['packet_sha256'] != original['packet_sha256']):
+        raise ValueError('fine_relation_original_chain_changed')
+    if packet_pin['sha256'] == original['packet_sha256']:
+        raise ValueError('fine_relation_same_source')
     alternate = H.coarse_panel_inputs(dict(packet=packet_pin, receipt=receipt_pin,
                                             fee_multiplier=original['fee_multiplier']))
     if (alternate['recipe'] != original['recipe']
@@ -145,6 +152,10 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
         executed_packet_sha256=original['packet_sha256'], source_packet_sha256=packet_pin['sha256'],
         source_receipt_sha256=receipt_pin['sha256'], source_question_id=source['question_id'],
         source_block_id=source['block_id'], fee_multiplier=original['fee_multiplier'],
+        source_original_completed_at=alternate['original_completed_at'],
+        executed_original_completed_at=original['original_completed_at'],
+        source_delivery='NOT_VERIFIED', original_request_persistence='NOT_VERIFIED',
+        consumer_revalidation='REQUIRED',
         source_causality='UNKNOWN', source_statistical_qualification='UNKNOWN',
         lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED', economic_qualification='NOT_GRANTED')
     return dict(relation_id=F.digest(body), **body)
