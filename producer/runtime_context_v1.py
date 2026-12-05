@@ -1067,6 +1067,28 @@ def _expression_isolated_binding(profile, packet_bytes, pit_bytes, source_bytes,
             'points':points,'writer':'NOT_CONNECTED','qualification':'NOT_GRANTED'}
 
 
+def _expression_isolated_native_config(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Derive a research-only native base-fee config from the fixed B originals."""
+    import copy
+    import hashlib
+    from producer import expression_inputs_v1 as Inputs
+    binding=_expression_isolated_binding(profile,packet_bytes,pit_bytes,source_bytes,config_bytes)
+    packet=Inputs._json(packet_bytes); original=Inputs._json(config_bytes)
+    history=original.get('qf_panel_history')
+    if (original.get('strategy')!='QFHistoricalPanel' or type(history) is not dict
+            or type(history.get('frozen_book')) is not dict):
+        raise ValueError('expression_native_historical_config_required')
+    derived=copy.deepcopy(original)
+    derived.pop('strategy');derived.pop('qf_panel_history')
+    derived['fee']=packet['source_fee_per_side']
+    economic=execution_config(derived)
+    canonical=S.canonical(derived)
+    return {'config':derived,'economic':economic,'config_sha256':hashlib.sha256(canonical).hexdigest(),
+            'original_config_sha256':binding['config_sha256'],'profile_id':binding['profile_id'],
+            'changes':['remove_historical_strategy','remove_historical_frozen_book','use_packet_source_fee'],
+            'state':'ISOLATED_NOT_REGISTERED','qualification':'NOT_GRANTED'}
+
+
 def _expression_isolated_renderer(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
     """Create a node-named research class from fixed B; never queue or execute it."""
     import hashlib
