@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -41,6 +42,23 @@ class InputTests(unittest.TestCase):
         self.pin_patch = patch.object(I, "SOURCE_PINS", self.pins); self.pin_patch.start()
     def tearDown(self): self.pin_patch.stop(); self.tmp.cleanup()
     def plan(self, at=None): return I.make_plan(self.root, at or self.at)
+
+    def test_direct_entry_does_not_shadow_standard_library(self):
+        root = self.root/'entry-shadow-test'
+        producer = root/'producer'
+        producer.mkdir(parents=True)
+        shutil.copyfile(I.__file__, producer/'input_versions.py')
+        (producer/'supply_core.py').write_text('')
+        marker = root/'SHADOW_EXECUTED'
+        (root/'argparse.py').write_text("from pathlib import Path; Path(%r).touch()\n" % str(marker))
+        probe = ("import runpy,sys; p=sys.argv[1]; sys.path.insert(0,sys.argv[2]); "
+                 "sys.argv=[p];\ntry: runpy.run_path(p,run_name='__main__')\n"
+                 "except SystemExit: pass\nimport argparse; print(argparse.__file__)\n")
+        result = subprocess.run([sys.executable, '-I', '-B', '-c', probe,
+                                 str(producer/'input_versions.py'), str(producer)],
+                                cwd=root, capture_output=True, text=True, check=True)
+        self.assertFalse(marker.exists())
+        self.assertNotEqual(Path(result.stdout.strip()).resolve(), (root/'argparse.py').resolve())
 
     def test_child_pre_receipt_failure_is_recorded_without_relaunch(self):
         plan = self.plan()

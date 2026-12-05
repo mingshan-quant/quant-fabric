@@ -20,7 +20,8 @@ import supply_core as S
 # The resident executes this file directly; Python otherwise puts only the
 # producer directory on sys.path, hiding the sibling producer package.
 if __name__ == "__main__" and not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    # Do not put writable project files ahead of Python's standard library.
+    sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 SCOPE = "R40-new-closed-input-v1"
 ANCHOR = "20260901"
