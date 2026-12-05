@@ -804,7 +804,7 @@ class ClaudeLaunch(unittest.TestCase):
                 "Bash(gh issue view 228 --repo aba415319ming/quant-fabric --json comments --jq '.comments[-8:]')"]}}))
             command=L.field_command('/fixed/claude',root,settings,issue=300)
             value=json.loads(command[command.index('--settings')+1])
-            self.assertEqual(value['permissions']['allow'],[f'Bash(gh api --method POST repos/{L.REPOSITORY}/issues/300/comments *)'])
+            self.assertEqual(value['permissions']['allow'],['Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/300/comments *)'])
             self.assertNotIn('最新6条',command[command.index('--append-system-prompt')+1])
 
     def test_main_still_runs_field_checks_on_prefetch_failure_without_cursor(self):
