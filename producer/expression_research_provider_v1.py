@@ -32,6 +32,8 @@ class ClosedResearchProvider:
                 raise ProviderError('research_provider_future_row')
             if len(dates)>1 and any((dates[i]-dates[i-1])!=pd.Timedelta(hours=1) for i in range(1,len(dates))):
                 raise ProviderError('research_provider_gap')
+            if dates[-1] + pd.Timedelta(hours=1) != self._cutoff:
+                raise ProviderError('research_provider_stale')
             original=self._original[pair].set_index('date').reindex(dates)
             _compare(frame,original,pair)
             count=original['count'].to_numpy(dtype=float);quote=original['quote_volume'].to_numpy(dtype=float)
@@ -43,3 +45,21 @@ class ClosedResearchProvider:
             return out
         except SnapshotError as exc:
             raise ProviderError('research_provider_source_invalid:'+str(exc)) from exc
+
+
+class FixedBResearchProvider(ClosedResearchProvider):
+    """Fixed B's measured 192-hour warmup; not a general runner admission."""
+    def __init__(self, snapshot, upstream, decision_ms, source_bytes):
+        import hashlib
+        from producer import expression_reference_runner_v1 as Reference
+        if (type(snapshot) is not ClosedPeerSnapshot or type(source_bytes) is not bytes
+                or hashlib.sha256(source_bytes).hexdigest()!=Reference.ORIGINAL_B_SHA256
+                or snapshot._pins.get('original_source')!=Reference.ORIGINAL_B_SHA256):
+            raise ProviderError('research_provider_fixed_b_source_invalid')
+        super().__init__(snapshot,upstream,decision_ms)
+
+    def get_pair_dataframe(self, pair, timeframe=None, candle_type=''):
+        result=super().get_pair_dataframe(pair,timeframe,candle_type)
+        if len(result)<192:
+            raise ProviderError('research_provider_fixed_b_insufficient_history')
+        return result

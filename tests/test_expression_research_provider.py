@@ -40,3 +40,16 @@ class ResearchProvider(ProviderTests):
   with self.assertRaisesRegex(P.ProviderError,'gap'):self.provider(Modified('gap'),clock=10800000).get_pair_dataframe(self.pair,'1h','')
   # A legitimate upstream slice may omit earlier history; the mapping must preserve it.
   frame=self.provider(Modified('missing')).get_pair_dataframe(self.pair,'1h','');self.assertEqual(len(frame),1)
+ def test_stale_last_hour_is_rejected(self):
+  real=self.dp
+  class Stale:
+   def get_pair_dataframe(inner,pair,timeframe,candle_type):
+    return real.get_pair_dataframe(pair=pair,timeframe=timeframe,candle_type=candle_type).iloc[:-1]
+  with self.assertRaisesRegex(P.ProviderError,'stale'):self.provider(Stale()).get_pair_dataframe(self.pair,'1h','')
+ def test_fixed_b_rejects_short_history_and_changed_source(self):
+  from unittest.mock import patch
+  from producer import expression_reference_runner_v1 as R
+  with patch.object(R,'ORIGINAL_B_SHA256',self.snapshot._pins['original_source']):
+   b=P.FixedBResearchProvider(self.snapshot,self.dp,7200000,self.base.source)
+   with self.assertRaisesRegex(P.ProviderError,'insufficient_history'):b.get_pair_dataframe(self.pair,'1h','')
+   with self.assertRaisesRegex(P.ProviderError,'source'):P.FixedBResearchProvider(self.snapshot,self.dp,7200000,self.base.source+b'x')
