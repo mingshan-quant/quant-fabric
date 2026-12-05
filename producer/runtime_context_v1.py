@@ -1008,6 +1008,10 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
 
 
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
+    # This generated expression profile is not a supported native coordinate.
+    # Passing its label to the legacy renderer silently produces another strategy.
+    if member.get("row", {}).get("param_id") == "QFExpressionPanel":
+        raise ValueError("native_expression_profile_not_declared")
     configured=context.get('research_configuration') is not None
     if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
                                         panel_kind=member.get('research_panel_kind','futures'))
