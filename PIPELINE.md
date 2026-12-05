@@ -1,6 +1,6 @@
 # 生产流水线
 
-本页只存持续供给与评价的长期接口。授权、经济资格和换包条件沿[SOP](SOP.md)，职责沿[ROLES](ROLES_SCOREBOARD.md)。施工、期限、一次性选型和采用原件在[#233原项](https://github.com/aba415319ming/quant-fabric/issues/233)。机器与审计按实际加载版本工作，同版复用已核结论，变化时读差额。
+本页只存持续供给与评价的长期接口。授权、经济资格和换包条件沿[SOP](SOP.md)，职责沿[ROLES](ROLES_SCOREBOARD.md)。施工、期限、一次性选型和采用原件在[#233原项](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。机器与审计按实际加载版本工作，同版复用已核结论，变化时读差额。
 
 ## 1. 连续研究与反馈
 
