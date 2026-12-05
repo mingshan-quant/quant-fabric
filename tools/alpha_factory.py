@@ -156,8 +156,12 @@ def ts_mean(x, d):
     a different coin into the book (recursive start-length counterexample, #949)."""
     out = np.full(x.shape, np.nan)
     if x.shape[0] >= d:
-        _, _, flat = _moments(x, d)
         win = np.lib.stride_tricks.sliding_window_view(np.where(np.isfinite(x), x, 0.0), d, axis=0)
+        # Flatness is judged inside the window as well: its own first row centres the variance and its own
+        # level scales it, so a far-away first finite value cannot make a window "flat" (Main 7441386432).
+        z = win - win[..., :1]
+        var = (z * z).mean(-1) - z.mean(-1) ** 2
+        flat = var <= TOL * (win * win).mean(-1)
         out[d - 1:] = np.where(_bad(x, d), np.nan, np.where(flat, x[d - 1:], win.sum(-1) / d))
     return out
 
