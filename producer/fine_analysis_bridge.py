@@ -46,17 +46,41 @@ def _verified_report(root, output, *, experiment_id, registration_id, running_id
     if stage != Path(root).resolve()/'records'/experiment_id/'native_history':
         raise ValueError('fine_bridge_stage_identity')
     binding = evidence['input_binding']
-    expected = dict(experiment_id=experiment_id, registration_record_id=registration_id,
-                    running_record_id=running_id, recipe_key=recipe_key)
-    if any(binding.get(k) != v for k, v in expected.items()):
+    if type(binding) is not dict or any(binding.get(k)!=v for k,v in
+            {'experiment_id':experiment_id,'recipe_key':recipe_key}.items()):
         raise ValueError('fine_bridge_execution_identity')
     if output['coarse_replay'] != binding.get('coarse_replay'):
         raise ValueError('fine_bridge_coarse_binding')
-    host_exit = json.loads(_small_regular_file(stage/'HOST_EXIT.json', 65_536))
-    if (host_exit != output.get('host_execution')
-            or Path(host_exit['request']['path']) != stage/'REQUEST.json'):
-        raise ValueError('fine_bridge_host_exit_changed')
-    original = json.loads(H.pinned_bytes(host_exit['request'], limit=65_536))
+    mode='HOST_ORIGINAL'
+    if output.get('host_execution') is not None:
+        if binding.get('registration_record_id')!=registration_id or binding.get('running_record_id')!=running_id:
+            raise ValueError('fine_bridge_execution_identity')
+        host_exit = json.loads(_small_regular_file(stage/'HOST_EXIT.json', 65_536))
+        if (host_exit != output.get('host_execution')
+                or Path(host_exit['request']['path']) != stage/'REQUEST.json'):
+            raise ValueError('fine_bridge_host_exit_changed')
+        original = json.loads(H.pinned_bytes(host_exit['request'], limit=65_536))
+    else:
+        if any(k in binding for k in ('registration_record_id','running_record_id','source_manifest_sha256')):
+            raise ValueError('fine_bridge_direct_host_fields')
+        if (stage/'HOST_EXIT.json').exists() or (stage/'HOST_EXIT.json').is_symlink():
+            raise ValueError('fine_bridge_direct_host_receipt')
+        original=json.loads(_small_regular_file(stage/'REQUEST.json',65_536))
+        receipt=json.loads(_small_regular_file(stage/'main.execution.json',1_048_576))
+        core=F._core_supply(root);run=output.get('runner')
+        invocation=receipt.get('invocation')
+        if (type(invocation) is not dict or set(invocation)!={'argv','python','input_binding'}
+                or invocation['argv']!=original.get('argv') or invocation['input_binding']!=original.get('binding')
+                or original.get('binding')!=binding or receipt.get('binding')!=core.digest(invocation)
+                or receipt.get('status')!='EXITED' or receipt.get('result')!=run or type(run) is not dict
+                or type(run.get('exit_code')) is not int or run['exit_code']!=0
+                or run.get('timed_out') is not False or run.get('resource_stop') is not None):
+            raise ValueError('fine_bridge_direct_execution_changed')
+        for stream in ('stdout','stderr'):
+            path=stage/('main.'+stream+'.txt')
+            if run.get(stream+'_path')!=str(path):raise ValueError('fine_bridge_direct_log_changed')
+            _small_regular_file(path,16_000_000,empty=True)
+        mode='DIRECT_ORIGINAL'
     invocation = dict(argv=original['argv'], input_binding=original['binding'],
                       execution_config_sha256=evidence['execution_config_sha256'])
     if F._core_supply(root).digest(invocation) != evidence['invocation_binding']:
@@ -64,6 +88,7 @@ def _verified_report(root, output, *, experiment_id, registration_id, running_id
     metrics, actual_evidence = Node.exact_backtest_metrics(output['runner']['artifacts'], invocation)
     if metrics != output['metrics'] or actual_evidence != evidence:
         raise ValueError('fine_bridge_report_changed')
+    return mode
 
 
 def request_for_terminal(root, experiment_id, *, minimum_trades):
@@ -94,7 +119,7 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
     if not _positive_finite(profit) or not _nonnegative_finite(drawdown):
         raise ValueError('fine_bridge_metrics')
     artifact = output['evidence']['artifact']
-    _verified_report(root, output, experiment_id=experiment_id,
+    source_mode=_verified_report(root, output, experiment_id=experiment_id,
                      registration_id=record['origin']['record_id'],
                      running_id=result['correction_of'], recipe_key=terminal['result']['recipe_key'])
     body = dict(schema='qf.fine-analysis-request.v1', experiment_id=experiment_id,
@@ -109,6 +134,7 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
                 fee_multiplier=2, historical_profit=profit, historical_drawdown=drawdown,
                 trades=trades, lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED',
                 economic_qualification='NOT_GRANTED')
+    if source_mode=='DIRECT_ORIGINAL':body['source_execution']='DIRECT_ORIGINAL'
     if 'selection_scope' in coarse: body['selection_scope']=coarse['selection_scope']
     return dict(request_id=F.digest(body), **body, selection_minimum_trades=minimum_trades, isolated_originals=isolated)
 
@@ -320,6 +346,10 @@ def _already_prepared(root, name, terminal, result):
             strategy_sha256=evidence['strategy_sha256'],timerange=evidence['timerange'],fee_multiplier=2,
             historical_profit=metrics['Absolute profit'],historical_drawdown=metrics['Absolute drawdown'],
             trades=metrics['trades'],lookahead='NOT_EXECUTED',recursive='NOT_EXECUTED',economic_qualification='NOT_GRANTED')
+        source_binding=evidence.get('input_binding')
+        if (out.get('host_execution') is None and type(source_binding) is dict
+                and 'registration_record_id' not in source_binding):
+            expected['source_execution']='DIRECT_ORIGINAL'
         if 'selection_scope' in coarse:
             if coarse['selection_scope']!='DEVELOPMENT_FINE_ONLY':return False
             expected['selection_scope']=coarse['selection_scope']
@@ -432,7 +462,7 @@ def _safe_failure_signature(root, name, terminal_id):
         return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
 
 
-def _small_regular_file(path, maximum, *, sync=False):
+def _small_regular_file(path, maximum, *, sync=False, empty=False):
     """Read one regular, single-link file without waiting on a FIFO."""
     import os
     import stat
@@ -440,7 +470,7 @@ def _small_regular_file(path, maximum, *, sync=False):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
         st=os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not 1<=st.st_size<=maximum:
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not (0 if empty else 1)<=st.st_size<=maximum:
             raise ValueError('fine_bridge_state_boundary')
         with os.fdopen(fd,'rb',closefd=False) as stream:
             raw=stream.read(maximum+1)

@@ -112,7 +112,7 @@ class FineBridgeBindingTest(unittest.TestCase):
                       'running_record_id':'running','recipe_key':'recipe',
                       'coarse_replay':{'fee_multiplier':2,'selection_scope':'DEVELOPMENT_FINE_ONLY'}}
         self.base=str(__import__('pathlib').Path('/tmp/qf').resolve())
-        self.output={'coarse_replay':copy.deepcopy(self.binding['coarse_replay']),
+        self.output={'coarse_replay':copy.deepcopy(self.binding['coarse_replay']), 'host_execution':{},
                      'evidence':{'artifact':{'path':self.base+'/records/trial/native_history/user_data/backtest_results/a.zip'},
                                  'input_binding':self.binding}}
     def check(self):
@@ -848,3 +848,45 @@ class FineBridgePreparedDiscoveryTest(unittest.TestCase):
                 self.assertEqual(found.full_order,['a'])
                 path.write_text('{"bad":true}')
                 self.assertEqual(bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True),['a'])
+
+class FineDirectOriginalTest(unittest.TestCase):
+ def setUp(self):
+  import tempfile
+  from pathlib import Path
+  from core.producer import supply_core as S
+  self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name).resolve();self.stage=self.root/'records'/'trial'/'native_history';self.stage.mkdir(parents=True)
+  self.S=S;self.binding={'experiment_id':'trial','recipe_key':'recipe','coarse_replay':{'fee_multiplier':2},'execution_config_sha256':'config'};self.request={'argv':['backtest'],'binding':self.binding,'engine':{}}
+  self.invocation={'argv':self.request['argv'],'python':'/python','input_binding':self.binding};self.runner={'exit_code':0,'timed_out':False,'resource_stop':None,'artifacts':[],'stdout_path':str(self.stage/'main.stdout.txt'),'stderr_path':str(self.stage/'main.stderr.txt')}
+  self.receipt={'status':'EXITED','invocation':self.invocation,'binding':S.digest(self.invocation),'result':self.runner};self.evidence={'artifact':{'path':str(self.stage/'user_data/backtest_results/a.zip')},'input_binding':self.binding,'execution_config_sha256':'config','invocation_binding':S.digest({'argv':self.request['argv'],'input_binding':self.binding,'execution_config_sha256':'config'})}
+  self.output={'coarse_replay':self.binding['coarse_replay'],'evidence':self.evidence,'runner':self.runner,'metrics':{'trades':1}}
+  self.write();(self.stage/'main.stdout.txt').write_text('out');(self.stage/'main.stderr.txt').write_text('')
+  from producer import node_runtime_v1 as Node
+  self.patch=patch.object(Node,'exact_backtest_metrics',side_effect=lambda *a:(self.output['metrics'],self.evidence));self.patch.start();self.addCleanup(self.patch.stop)
+ def write(self):
+  import json
+  (self.stage/'REQUEST.json').write_text(json.dumps(self.request));(self.stage/'main.execution.json').write_text(json.dumps(self.receipt))
+ def check(self):return bridge._verified_report(self.root,self.output,experiment_id='trial',registration_id='reg',running_id='run',recipe_key='recipe')
+ def test_direct_original_and_no_synthetic_host(self):self.assertEqual(self.check(),'DIRECT_ORIGINAL')
+ def test_reject_changed_receipt_or_process(self):
+  for key,value in [('status','RUNNING'),('binding','f'*64),('result',{})]:
+   old=self.receipt[key];self.receipt[key]=value;self.write()
+   with self.assertRaisesRegex(ValueError,'fine_bridge_direct_execution_changed'):self.check()
+   self.receipt[key]=old
+  self.write();self.runner['exit_code']=1;self.write()
+  with self.assertRaisesRegex(ValueError,'fine_bridge_direct_execution_changed'):self.check()
+ def test_reject_foreign_request_and_host_claim(self):
+  self.request['argv']=['other'];self.write()
+  with self.assertRaisesRegex(ValueError,'fine_bridge_direct_execution_changed'):self.check()
+  self.request['argv']=['backtest'];self.write();self.binding['registration_record_id']='reg'
+  with self.assertRaisesRegex(ValueError,'fine_bridge_direct_host_fields'):self.check()
+ def test_reject_wrong_experiment_recipe_and_missing_log(self):
+  old=self.binding['experiment_id'];self.binding['experiment_id']='other'
+  with self.assertRaisesRegex(ValueError,'fine_bridge_execution_identity'):self.check()
+  self.binding['experiment_id']=old;self.binding['recipe_key']='other'
+  with self.assertRaisesRegex(ValueError,'fine_bridge_execution_identity'):self.check()
+  self.binding['recipe_key']='recipe';(self.stage/'main.stderr.txt').unlink()
+  with self.assertRaises(OSError):self.check()
+ def test_reject_changed_original_report(self):
+  from producer import node_runtime_v1 as Node
+  with patch.object(Node,'exact_backtest_metrics',return_value=({'trades':2},self.evidence)):
+   with self.assertRaisesRegex(ValueError,'fine_bridge_report_changed'):self.check()
