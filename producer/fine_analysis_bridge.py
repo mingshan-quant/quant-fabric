@@ -300,6 +300,7 @@ class _CandidateList(list):
     def __init__(self):
         super().__init__()
         self.full_order = []
+        self.terminal_ids = {}
 
 
 def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
@@ -336,6 +337,7 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
                     and decision.get('action')=='CONTINUE_NEXT_READY'
                     and decision.get('economic_qualification')=='NOT_GRANTED' and name not in seen):
                 candidates.full_order.append(name)
+                candidates.terminal_ids[name] = row.get('record_id')
                 if (not exclude_prepared or F.digest(name) in unfinished
                         or not _already_prepared(root,name,row,results[name])):
                     candidates.append(name)
@@ -343,18 +345,55 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
     return candidates
 
 
+def _failure_signature(root, name, terminal_id):
+    """Watch only original candidate files; completed attempt records are excluded."""
+    import os
+    import re
+    if not re.fullmatch('[A-Za-z0-9_-]{1,160}', name):
+        return F.digest(dict(name=name.encode('utf-8','backslashreplace').decode('utf-8'),
+                             terminal_id=terminal_id, invalid_name=True))
+    root=Path(root)
+    stage=root/'records'/name/'native_history'
+    watch=[stage]
+    try:
+        request=json.loads(H._regular(stage/'REQUEST.json',1_000_000))
+        plan=Path(request['plan']['path'])
+        parent=plan.parent
+        if (parent.parent==root/'freeze/coarse-books'
+                and re.fullmatch('[a-f0-9]{64}',parent.name)):
+            watch.append(parent)
+    except (OSError,ValueError,KeyError,TypeError):
+        pass
+    rows=[]
+    for origin in watch:
+        paths=[origin]
+        if origin.is_dir() and not origin.is_symlink():
+            for item in origin.rglob('*'):
+                paths.append(item)
+                if len(paths)>4096:raise ValueError('fine_bridge_watch_overflow')
+        for item in sorted(paths):
+            try:
+                st=os.lstat(item)
+                rows.append([str(item.relative_to(root)),st.st_mode,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns])
+            except FileNotFoundError:
+                rows.append([str(item.relative_to(root)),'MISSING'])
+    return F.digest(dict(terminal_id=terminal_id,files=rows))
+
+
 def advance_one(root, *, minimum_trades):
     """Prepare at most one request; retain each attempt as a separate original."""
     import re
+    import time
     import uuid
     if type(minimum_trades) is not int or not 0 < minimum_trades <= 2_147_483_647:
         raise ValueError('fine_bridge_minimum_trades')
     root = Path(root).resolve(strict=True)
     S = F._core_supply(root)
     state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
+    holds_path = root/'state'/('fine-analysis-holds-'+str(minimum_trades)+'.json')
     events = root/'records'/'fine-analysis-attempts'
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
-        if state.is_symlink() or events.is_symlink():
+        if state.is_symlink() or holds_path.is_symlink() or events.is_symlink():
             raise ValueError('fine_bridge_scan_boundary')
         cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0})
         if (type(cursor) is not dict or set(cursor) != {'schema','last_key','sequence'}
@@ -365,13 +404,39 @@ def advance_one(root, *, minimum_trades):
         candidates = discover_candidates(root, minimum_trades=minimum_trades, exclude_prepared=True)
         if not candidates:
             return {'state':'NO_CANDIDATES','candidates':0}
+        holds=S.load(holds_path,{'schema':'qf.fine-analysis-holds.v1','entries':{}})
+        if (type(holds) is not dict or set(holds)!={'schema','entries'}
+                or holds['schema']!='qf.fine-analysis-holds.v1' or type(holds['entries']) is not dict):
+            raise ValueError('fine_bridge_holds_changed')
+        for key,value in holds['entries'].items():
+            if (not re.fullmatch('[a-f0-9]{64}',str(key)) or type(value) is not dict
+                    or set(value)!={'signature','attempts','retry_after'}
+                    or not re.fullmatch('[a-f0-9]{64}',str(value['signature']))
+                    or type(value['attempts']) is not int or not 1<=value['attempts']<=3
+                    or not (value['retry_after'] is None or type(value['retry_after']) in (int,float)
+                            and math.isfinite(value['retry_after']))):
+                raise ValueError('fine_bridge_holds_changed')
         keys=[F.digest(x) for x in candidates]
         eligible=dict(zip(keys,candidates))
         ordered=[F.digest(x) for x in getattr(candidates,'full_order',candidates)]
         previous=cursor['last_key']
         start=(ordered.index(previous)+1)%len(ordered) if previous in ordered else 0
-        name_key=next(key for key in ordered[start:]+ordered[:start] if key in eligible)
-        name=eligible[name_key]
+        pending=_unfinished_attempts(root)
+        terminals=getattr(candidates,'terminal_ids',{})
+        now=time.time()
+        name_key=name=signature=None
+        for key in ordered[start:]+ordered[:start]:
+            if key not in eligible:continue
+            candidate=eligible[key]
+            hold=holds['entries'].get(key)
+            sig=_failure_signature(root,candidate,terminals.get(candidate))
+            if (hold and hold['signature']==sig and key not in pending
+                    and (hold['retry_after'] is None or now<hold['retry_after'])):
+                continue
+            name_key,name,signature=key,candidate,sig
+            break
+        if name is None:
+            return {'state':'WAIT_FINE_RETRY','candidates':len(candidates)}
         safe_name=name.encode('utf-8','backslashreplace').decode('utf-8')
         sequence=cursor['sequence']+1
         started_at=S.now()
@@ -397,6 +462,16 @@ def advance_one(root, *, minimum_trades):
                      'error':(type(error).__name__+': '+str(error)[:256]).encode('utf-8','backslashreplace').decode('utf-8')}
         event=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,phase='FINISHED',sequence=sequence,started_at=started_at,finished_at=S.now(),**attempt)
         S.exclusive(events/(event_id+'.finished.json'), S.canonical(event)+b'\n', single_link=True)
+        old=holds['entries'].get(name_key)
+        if attempt['state']=='INSPECT':
+            current=_failure_signature(root,name,terminals.get(name))
+            count=min(3,old['attempts']+1) if old and old['signature']==current else 1
+            holds['entries'][name_key]=dict(signature=current,attempts=count,
+                retry_after=None if count==3 else time.time()+30*(2**(count-1)))
+            S.atomic(holds_path,holds)
+        elif old:
+            del holds['entries'][name_key]
+            S.atomic(holds_path,holds)
         for prior_id in prior_unfinished:
             recovered=dict(schema='qf.fine-analysis-retry.v1',event_id=prior_id,
                            phase='FOLLOWED_BY_RETRY',retry_event_id=event_id,

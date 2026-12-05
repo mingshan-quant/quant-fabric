@@ -30,7 +30,7 @@ class FineWaitSchedulerTest(unittest.TestCase):
         advance.assert_not_called()
     def test_one_creation_advances_but_failure_preserves_wait(self):
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'CREATED_OR_RECOVERED'}) as advance:
-            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_HOST_CHILD_CAPACITY'),'PROGRESS')
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_HOST_CHILD_CAPACITY'),'FINE_PROGRESS|WAIT_HOST_CHILD_CAPACITY')
             advance.assert_called_once_with('/tmp',minimum_trades=30)
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',side_effect=ValueError('broken')):
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
@@ -49,5 +49,21 @@ class FineWaitSchedulerTest(unittest.TestCase):
         with patch.object(R,'native_policy'),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'_native_before_registered',return_value=(None,None)),patch.object(L,'_native_registered_evaluation',return_value=None),patch.object(L,'_native_after_registered',return_value='WAIT_RESOURCE'),patch.object(L,'_fine_when_waiting',return_value='PROGRESS') as fine:
             self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
             fine.assert_called_once_with(Path('/tmp'),'WAIT_RESOURCE')
+    def test_fine_progress_keeps_original_wait_and_error_fields(self):
+        from producer import native_daily_summary as daily
+        class Stop:
+            def __init__(self):self.calls=0
+            def is_set(self):
+                self.calls+=1
+                return self.calls>1
+            def wait(self,_):raise AssertionError('fine progress should immediately continue')
+        with patch.object(R,'native_mode',return_value=True),patch.object(R,'bootstrap_native'),patch.object(L.S,'lock',return_value=nullcontext()),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'native_iteration',return_value='FINE_PROGRESS|WAIT_RESOURCE'),patch.object(L.S,'observe') as observe,patch.object(daily,'write_operational_snapshot'):
+            L.native_resident('/tmp',research_only=True,stop=Stop())
+        args=observe.call_args.kwargs
+        self.assertEqual(args['action'],'WAIT_RESOURCE')
+        self.assertEqual(args['fine_preparation'],'PREPARED')
+        self.assertEqual(args['next_check_seconds'],0)
+        self.assertNotIn('native_error',args)
+        self.assertNotIn('native_reason',args)
 
 if __name__=='__main__':unittest.main()

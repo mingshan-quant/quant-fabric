@@ -941,11 +941,12 @@ def _fine_when_waiting(root, action):
         from producer import fine_analysis_bridge
         result = fine_analysis_bridge.advance_one(root, minimum_trades=30)
         if result.get('state') in ('CREATED_OR_RECOVERED', 'EXISTING'):
-            return 'PROGRESS'
+            return 'FINE_PROGRESS|'+action
     except Exception as error:
         # A diagnostic preparation failure never replaces the original wait.
         # The resident's managed stderr preserves the failure class for review.
-        print('fine_analysis_prepare_error:', type(error).__name__, file=sys.stderr, flush=True)
+        reason=(type(error).__name__+': '+str(error)[:256]).encode('utf-8','backslashreplace').decode('utf-8')
+        print('fine_analysis_prepare_error:', reason, file=sys.stderr, flush=True)
     return action
 
 
@@ -1017,14 +1018,19 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                     result=native_iteration(root,python=python)
                 except (BlockingIOError,ValueError,OSError) as exc:
                     result=_observe_native_failure(root,exc,research_only=research_only)
+                fine_progress = type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
+                visible_result = result.split('|',1)[1] if fine_progress else result
                 with snapshot_writes(root):
                     if result=="PROGRESS":
                         S.observe(root,action=result,native_error=None,native_reason=None,
                                   checked_at=S.now(),next_check_seconds=0)
+                    elif fine_progress:
+                        S.observe(root,action=visible_result,fine_preparation='PREPARED',
+                                  next_check_seconds=0,checked_at=S.now())
                     else:
                         S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
-                observe_research(result)
-                if result!="PROGRESS":
+                observe_research(visible_result)
+                if result!="PROGRESS" and not fine_progress:
                     try:
                         queue_source=daily.queue_wait_source(root)
                         classification=daily.queue_wait_class(root,result)

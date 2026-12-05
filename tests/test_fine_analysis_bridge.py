@@ -163,7 +163,8 @@ class FineBridgeRotationTest(unittest.TestCase):
         with patch.object(bridge,'persist_request',side_effect=prepare):
             a=bridge.advance_one(self.root,minimum_trades=30)
             b=bridge.advance_one(self.root,minimum_trades=30)
-            c=bridge.advance_one(self.root,minimum_trades=30)
+            with patch('time.time',return_value=__import__('time').time()+31):
+                c=bridge.advance_one(self.root,minimum_trades=30)
         self.assertEqual([a['state'],b['state'],c['state']],['INSPECT','CREATED_OR_RECOVERED','INSPECT'])
         self.assertNotEqual(a['event_id'],c['event_id'])
         self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),6)
@@ -242,7 +243,29 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                 found=bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True)
                 self.assertEqual(found,['bad0','bad1'])
                 self.assertEqual(found.full_order,names)
-                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                with patch('time.time',return_value=__import__('time').time()+31):
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
+
+class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_repeated_failure_is_bounded_until_original_changes(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            clock=[1000.0]
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'persist_request',side_effect=ValueError('original_changed')) as persist,patch('time.time',side_effect=lambda:clock[0]):
+                for _ in range(100):
+                    bridge.advance_one(root,minimum_trades=30)
+                    clock[0]+=30
+                self.assertEqual(persist.call_count,3)
+                self.assertEqual(len(list((root/'records/fine-analysis-attempts').glob('*.json'))),6)
+                stage=root/'records/bad/native_history';stage.mkdir(parents=True)
+                (stage/'REQUEST.json').write_text('{}')
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,4)
 
 class FineSourceRelationTest(unittest.TestCase):
     def setUp(self):
