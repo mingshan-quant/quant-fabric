@@ -33,7 +33,10 @@ class FineBridgeTest(unittest.TestCase):
     def test_scope_and_report_identity(self):
         output=self.row['result']['result']['output']
         del output['coarse_replay']['selection_scope']
-        with self.assertRaisesRegex(ValueError,'fine_bridge_selection_scope'): self.request()
+        result=self.request(); self.assertNotIn('selection_scope',result)
+        for invalid in (None,'OTHER'):
+            output['coarse_replay']['selection_scope']=invalid
+            with self.assertRaisesRegex(ValueError,'fine_bridge_selection_scope'): self.request()
         output['coarse_replay']['selection_scope']='DEVELOPMENT_FINE_ONLY'
         result=self.request()
         self.assertEqual(result['report_sha256'],'report')
@@ -91,8 +94,10 @@ class FineBridgeDiscoveryTest(unittest.TestCase):
         rows=[result('good',2,3,31),decided('good'),decided('good'),result('fee',1,3,31),decided('fee'),
               result('badprofit',2,-1,31),decided('badprofit'),result('few',2,3,29),decided('few'),
               result('wronglink',2,3,31),decided('wronglink','other'),result('wrongscope',2,3,31,'OTHER'),decided('wrongscope')]
+        missing=result('legacy',2,3,31);del missing['result']['output']['coarse_replay']['selection_scope']
+        rows.extend([missing,decided('legacy'),result('null',2,3,31,None),decided('null')])
         with patch.object(bridge.F,'_core_supply',return_value=SimpleNamespace(journal_rows=lambda _: iter(rows))):
-            self.assertEqual(bridge.discover_candidates('/root',minimum_trades=30),['good'])
+            self.assertEqual(bridge.discover_candidates('/root',minimum_trades=30),['good','legacy'])
 
 class FineBridgeBindingTest(unittest.TestCase):
     def setUp(self):

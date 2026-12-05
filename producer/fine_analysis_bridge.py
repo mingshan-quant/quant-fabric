@@ -82,7 +82,7 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
     if output.get('scope') != 'NATIVE_RULE_COST_SCENARIO' or output.get('economic_qualification') != 'NOT_GRANTED':
         raise ValueError('fine_bridge_output_scope')
     coarse = output['coarse_replay']
-    if coarse.get('selection_scope') != 'DEVELOPMENT_FINE_ONLY':
+    if 'selection_scope' in coarse and coarse['selection_scope'] != 'DEVELOPMENT_FINE_ONLY':
         raise ValueError('fine_bridge_selection_scope')
     if type(coarse.get('fee_multiplier')) is not int or coarse['fee_multiplier'] != 2:
         raise ValueError('fine_bridge_double_fee_required')
@@ -102,13 +102,14 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
                 result_record_id=result['record_id'], terminal_record_id=terminal['record_id'],
                 recipe_key=terminal['result']['recipe_key'], packet_sha256=coarse['packet_sha256'],
                 archive_sha256=artifact['sha256'], report_sha256=output['evidence']['report_sha256'],
-                report_member=output['evidence']['report_member'], selection_scope=coarse['selection_scope'],
+                report_member=output['evidence']['report_member'],
                 invocation_binding=output['evidence']['invocation_binding'],
                 execution_config_sha256=output['evidence']['execution_config_sha256'],
                 strategy_sha256=output['evidence']['strategy_sha256'], timerange=output['evidence']['timerange'],
                 fee_multiplier=2, historical_profit=profit, historical_drawdown=drawdown,
                 trades=trades, lookahead='NOT_EXECUTED', recursive='NOT_EXECUTED',
                 economic_qualification='NOT_GRANTED')
+    if 'selection_scope' in coarse: body['selection_scope']=coarse['selection_scope']
     return dict(request_id=F.digest(body), **body, selection_minimum_trades=minimum_trades, isolated_originals=isolated)
 
 
@@ -314,11 +315,14 @@ def _already_prepared(root, name, terminal, result):
             result_record_id=result['record_id'],registration_record_id=terminal['result']['registration_record_id'],
             recipe_key=terminal['result']['recipe_key'],packet_sha256=coarse['packet_sha256'],
             archive_sha256=evidence['artifact']['sha256'],report_sha256=evidence['report_sha256'],
-            report_member=evidence['report_member'],selection_scope='DEVELOPMENT_FINE_ONLY',
+            report_member=evidence['report_member'],
             invocation_binding=evidence['invocation_binding'],execution_config_sha256=evidence['execution_config_sha256'],
             strategy_sha256=evidence['strategy_sha256'],timerange=evidence['timerange'],fee_multiplier=2,
             historical_profit=metrics['Absolute profit'],historical_drawdown=metrics['Absolute drawdown'],
             trades=metrics['trades'],lookahead='NOT_EXECUTED',recursive='NOT_EXECUTED',economic_qualification='NOT_GRANTED')
+        if 'selection_scope' in coarse:
+            if coarse['selection_scope']!='DEVELOPMENT_FINE_ONLY':return False
+            expected['selection_scope']=coarse['selection_scope']
         return (request_id==F.digest(body) and body==expected
                 and terminal_id==F.digest({k:v for k,v in terminal.items() if k!='record_id'})
                 and result['record_id']==F.digest({k:v for k,v in result.items() if k!='record_id'}))
@@ -357,7 +361,7 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
             metrics=output.get('metrics');metrics=metrics if type(metrics) is dict else {}
             net,trades=metrics.get('Absolute profit'),metrics.get('trades')
             eligible=(output.get('scope')=='NATIVE_RULE_COST_SCENARIO'
-                      and coarse.get('selection_scope')=='DEVELOPMENT_FINE_ONLY'
+                      and ('selection_scope' not in coarse or coarse['selection_scope']=='DEVELOPMENT_FINE_ONLY')
                       and type(coarse.get('fee_multiplier')) is int and coarse['fee_multiplier']==2
                       and type(trades) is int and trades>=minimum_trades
                       and _positive_finite(net))
