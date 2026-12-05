@@ -135,6 +135,14 @@ class TypedFunding(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'requires_raw_replay'):
             self.acquire([self.event(self.left+10)])
 
+    def test_declared_exact_contract_uses_existing_raw_consumer(self):
+        value=self.plan['identity']['research_configuration']['value']
+        value.pop('mark_price_deviation');value['funding_time_contract']='EXACT_MS_V1'
+        self.plan['identity']['funding_time_contract']='EXACT_MS_V1'
+        source=self.acquire([self.event(self.left+10)])
+        self.assertTrue(source['raw_replay_required'])
+        self.assertEqual(F.load_events(F.make_binding(self.stage,self.manifest,[self.pair]))[self.pair][0][0],self.left+10)
+
     def test_legacy_unmarked_capture_keeps_its_recorded_semantics(self):
         source=self.acquire([self.event(self.left+10)])
         self.assertNotIn('time_resolution_contract',source);self.assertFalse(source['raw_replay_required'])

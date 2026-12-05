@@ -475,9 +475,12 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
+    if 'funding_time_contract' in value and (value['schema_version']!=2
+            or value['funding_time_contract']!='EXACT_MS_V1'):
+        raise ValueError('research_funding_time_contract')
     # This metadata is read by the existing offline evaluator, not a new node
     # execution recipe. Old frozen configurations and their criteria stay intact.
     if "comparison_sprint" in value:

@@ -841,10 +841,13 @@ def _fresh_input(context, *, settled_original_funding=False):
         economic['public_market_metadata_sha256']=common['public_market_metadata_sha256']
     if context.get('research_configuration') is not None:
         configuration=context['research_configuration']
-        if 'mark_price_deviation' in configuration:
+        if ('mark_price_deviation' in configuration
+                or configuration.get('funding_time_contract')=='EXACT_MS_V1'):
             from producer import research_funding_clock as Funding
+            funding_pairs=(configuration['execution_pairs'] if 'mark_price_deviation' in configuration
+                           else context['config']['exchange']['pair_whitelist'])
             original=Funding.make_binding(Path(context['config']['datadir']),context['manifest'],
-                                          configuration['execution_pairs'])
+                                          funding_pairs)
             model_sha256=S.file_hash(Path(Funding.__file__).resolve())
             if settled_original_funding:
                 if any(p['rate_type_coverage']!='LEGACY_NOT_STOCK_VERIFIED' for p in original['pairs'].values()):
@@ -1650,6 +1653,8 @@ def _local_fields(root,state,*,plan=None):
         if 'execution_pairs' in plan:expected['execution_pairs']=plan['execution_pairs']
         deviation=plan['research_configuration']['value'].get('mark_price_deviation')
         if deviation is not None:expected['research_funding_contract']=deviation['funding_contract']
+        if plan['research_configuration']['value'].get('funding_time_contract')=='EXACT_MS_V1':
+            expected['research_funding_contract']='RAW_MS_FUNDING_EXIT_ENTRY_V1'
         if plan.get('research_panel'):
             expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
         if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']

@@ -61,9 +61,13 @@ def native_plan(plan):
     if configured is not None:
         import continuing_plan as C
         configuration = C.research_configuration(configured["value"])
+        if plan['identity'].get('funding_time_contract') != configuration.get('funding_time_contract'):
+            raise ValueError('native_funding_time_contract_identity')
         if type(profile) is not dict or "engine" not in profile:
             raise ValueError("native_input_profile")
         expected = _configured_native_profile(configuration["pairs"], version=profile["engine"])
+    elif plan['identity'].get('funding_time_contract') is not None:
+        raise ValueError('native_funding_time_contract_identity')
     if S.canonical(profile) != S.canonical(expected):
         raise ValueError("native_input_profile")
     return True
@@ -461,6 +465,8 @@ def make_native_plan(root, at=None, attempt=1):
         identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=_configured_native_profile(value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
+        if value.get('funding_time_contract') == FUNDING_TIME_CONTRACT:
+            identity['funding_time_contract'] = FUNDING_TIME_CONTRACT
         if queue is not None:
             identity["reviewed_profile_order"] = order
             # Publication already rechecks every source after the download.
@@ -751,7 +757,8 @@ def publish(root, plan, receipt):
         raise ValueError('input_funding_source_mismatch')
     configuration=plan['identity'].get('research_configuration',{}).get('value',{})
     if (any(source.get('raw_replay_required') for source in typed_sources.values())
-            and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'):
+            and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
+            and configuration.get('funding_time_contract') != FUNDING_TIME_CONTRACT):
         # The adoption point also covers a reviewed snapshot reused by the
         # next profile; having a raw-capable predecessor is not sufficient.
         raise ValueError('input_typed_funding_requires_raw_replay')
@@ -1234,7 +1241,8 @@ def complete_public_funding(
                         or (time_contract==FUNDING_TIME_CONTRACT
                             and any(e['fundingTime']%3600000 for e in events.values())))
         configuration=plan['identity'].get('research_configuration',{}).get('value',{})
-        if raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
+        if (raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
+                and configuration.get('funding_time_contract') != FUNDING_TIME_CONTRACT):
             raise ValueError('input_typed_funding_requires_raw_replay')
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
