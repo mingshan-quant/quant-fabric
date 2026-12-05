@@ -19,6 +19,8 @@ MINI_TRANSFER_CHUNK = 16*1048576
 MINI_TRANSFER_SECONDS = 1800
 MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
+ALERT_REPOSITORY = "quant-fabric-labs/quant-fabric"
+ALERT_LEGACY_REPOSITORY = "aba415319ming/quant-fabric"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 ENGINE_VERSIONS = {
     ENGINE_DIGEST: "2026.10",
@@ -2431,7 +2433,7 @@ def deliver_alert(path,gh,body,runner=None):
  raw=read_file(path,65536);v=decode(raw)
  if gh is None or v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return v
  need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
- run=subprocess.run if runner is None else runner;repository="aba415319ming/quant-fabric"
+ run=subprocess.run if runner is None else runner;repository=ALERT_REPOSITORY
  try:
   target=v.get("alarm_target")
   if target is None:
@@ -2443,10 +2445,12 @@ def deliver_alert(path,gh,body,runner=None):
    header=next((line for line in text.splitlines()if line.strip()),"").replace("**","")
    fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
    need(len(fields)==1,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
-   match=re.match(r"\s*(?:\[[^\]]*\]\()?https://github\.com/aba415319ming/quant-fabric/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
+   aliases=rf"(?:{re.escape(repository)}|{re.escape(ALERT_LEGACY_REPOSITORY)})"
+   match=re.match(rf"\s*(?:\[[^\]]*\]\()?https://github\.com/{aliases}/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
    need(match is not None,"ALERT_QUEUE_ENTRY_MISSING")
    target=dict(repository=repository,issue_number=int(match[1]))
-  need(type(target)is dict and target.get("repository")==repository
+  # A frozen target retains its original spelling and issue number across transfer.
+  need(type(target)is dict and target.get("repository") in (repository,ALERT_LEGACY_REPOSITORY)
    and type(target.get("issue_number"))is int and target["issue_number"]>0,"ALERT_TARGET_INVALID")
  except Exception as error:
   v["alarm_error"]=getattr(error,"code","ALERT_QUEUE_UNAVAILABLE")
