@@ -30,6 +30,8 @@ SOURCE_FILES += (
 LEGACY_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/automatic_research_tail.py',
                  'core/producer/research_reservation_snapshot.py')
+SHARDLESS_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('core/producer/research_tail_shards.py',)
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -100,14 +102,19 @@ def installation_plan(repo,commit):
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
- _need(declared in (list(SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
- required=SOURCE_FILES if declared==list(SOURCE_FILES) else LEGACY_SOURCE_FILES
+ _need(declared in (list(SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
+ required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
+           SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else LEGACY_SOURCE_FILES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
- if required is LEGACY_SOURCE_FILES:
-  # The old exact source set remains valid for old releases, but cannot be
-  # used to omit modules required by the new input publisher.
+ if required is not SOURCE_FILES:
+  # Historical releases must not declare a list which hides code they import.
   previous_input=git('show',commit+':core/producer/input_versions.py')
-  _need(b'automatic_research_tail' not in previous_input and b'research_reservation_snapshot' not in previous_input,'node_legacy_source_requires_tail_modules')
+  _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
+  if required is SHARDLESS_SOURCE_FILES:
+   previous_tail=git('show',commit+':core/producer/automatic_research_tail.py')
+   _need(b'research_tail_shards' not in previous_tail,'node_legacy_source_requires_tail_modules')
+  if required is LEGACY_SOURCE_FILES:
+   _need(b'automatic_research_tail' not in previous_input and b'research_reservation_snapshot' not in previous_input,'node_legacy_source_requires_tail_modules')
  names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
  selected=sorted(n for n in names if n in required)
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')

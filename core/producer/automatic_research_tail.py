@@ -13,6 +13,8 @@ import supply_core as S
 
 HEX = re.compile(r'^[0-9a-f]{64}$')
 PREFIX = 'state/research_queue_snapshots/'
+SHARD_PREFIX = 'state/research_tail_shards/'
+PREFIXES = (PREFIX, SHARD_PREFIX)
 
 
 def _canonical(value):
@@ -23,12 +25,18 @@ def load_previous(root, static_slot, previous_identity):
     """Use the prior input's original content-addressed snapshot, if any."""
     sources = previous_identity.get('sources', {})
     found = [(key, value) for key, value in sources.items()
-             if key.startswith(PREFIX) and key.endswith('.json')]
+             if key.startswith(PREFIXES) and key.endswith('.json')]
     if len(found) > 1:
         raise ValueError('research_tail_snapshot_multiple')
     if not found:
         return static_slot
     relative, expected = found[0]
+    if relative.startswith(SHARD_PREFIX):
+        import research_tail_shards as shards
+        raw, current = C._read_research_slot(root)
+        if current != static_slot or relative != SHARD_PREFIX+expected+'.json':
+            raise ValueError('research_tail_snapshot_changed')
+        return shards.restore(root, raw, expected)
     path = Path(root)/relative
     if (not HEX.fullmatch(expected) or relative != PREFIX+expected+'.json'
             or path.is_symlink() or not path.is_file() or S.file_hash(path) != expected):
@@ -42,12 +50,13 @@ def load_previous(root, static_slot, previous_identity):
     return slot
 
 
-def generate(root, static_slot, slot, at):
+def generate(root, static_slot, slot, at, *, previous_identity=None):
     """Create one snapshot; reuse a matching seed or use the original downloader."""
     import input_versions as I
     rule = static_slot.get('automatic_tail')
-    if (type(rule) is not dict or set(rule) != {'schema','template','first_end','step_days'}
+    if (type(rule) is not dict or set(rule) not in ({'schema','template','first_end','step_days'}, {'schema','template','first_end','step_days','storage'})
             or rule['schema'] != 'closed_seeded_tail_v1'
+            or rule.get('storage','full_v1') not in ('full_v1','linked_v1')
             or type(rule['step_days']) is not int or not 1 <= rule['step_days'] <= 366):
         raise ValueError('research_tail_rule')
     profile = C.research_configuration(rule['template'])
@@ -113,9 +122,29 @@ def generate(root, static_slot, slot, at):
         if seed is not None:
             result.setdefault('archive_seeds',{})[pin] = seed
         C._profile_queue(result)
-        raw = _canonical(result)
-        snapshot_hash = S.digest(raw)
-        relative = PREFIX+snapshot_hash+'.json'
-        S.exclusive(Path(root)/relative, raw, single_link=True)
+        if rule.get('storage') == 'linked_v1':
+            import research_tail_shards as shards
+            static_raw, checked_slot = C._read_research_slot(root)
+            if checked_slot != static_slot:
+                raise ValueError('research_tail_snapshot_changed')
+            sources = (previous_identity or {}).get('sources', {})
+            previous = [(key, value) for key,value in sources.items() if key.startswith(SHARD_PREFIX)]
+            if len(previous) > 1:
+                raise ValueError('research_tail_snapshot_multiple')
+            if previous:
+                parent = previous[0][1]
+                if previous[0][0] != SHARD_PREFIX+parent+'.json' or shards.restore(root,static_raw,parent) != slot:
+                    raise ValueError('research_tail_snapshot_changed')
+            else:
+                if slot != static_slot:
+                    raise ValueError('research_tail_migration_requires_original')
+                parent = shards.create_root(root, static_raw)
+            snapshot_hash = shards.append(root,parent,result['profiles'][-1],seed)
+            relative = SHARD_PREFIX+snapshot_hash+'.json'
+        else:
+            raw = _canonical(result)
+            snapshot_hash = S.digest(raw)
+            relative = PREFIX+snapshot_hash+'.json'
+            S.exclusive(Path(root)/relative, raw, single_link=True)
         return result, relative, snapshot_hash
     return None

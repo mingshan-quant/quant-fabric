@@ -1007,14 +1007,21 @@ def next_node_research(root, previous):
     return node_research(root, interval=windows[0])
 
 
-def freeze_node_research(root, configuration, *, reviewed_queue=None):
+def freeze_node_research(root, configuration, *, reviewed_queue=None, incremental=False):
     queue = research_queue(root) if reviewed_queue is None else _profile_queue(reviewed_queue)
     if queue is not None:
         if configuration not in queue:
             raise ValueError("research_queue_changed_before_freeze")
         for entry in queue:
             path = _safe(root, "freeze/research_configs/" + entry["sha256"] + ".json")
-            S.exclusive(path, S.canonical(entry["value"]) + b"\n")
+            raw = S.canonical(entry["value"]) + b"\n"
+            if incremental and entry != configuration:
+                # Previously registered profiles must already be immutable; do
+                # not fsync and recreate every old item on every new question.
+                if not path.is_file() or path.is_symlink() or path.read_bytes() != raw:
+                    raise ValueError("research_queue_prior_profile_changed")
+            else:
+                S.exclusive(path, raw)
         return "freeze/research_configs/" + configuration["sha256"] + ".json"
     current = node_research(root, interval=configuration["value"]["training_interval"])
     if current != configuration:raise ValueError("research_configuration_changed_before_freeze")

@@ -144,16 +144,78 @@ def check_profile_seals(profile, span):
 
 
 
-def capture(root, plan):
-    """Bind evidence before the caller computes the immutable plan ID."""
+CHAIN_PREFIX = 'state/research_reservation_shards/'
+CHAIN_SCHEMA = 'research_reservation_shard_v1'
+
+
+def _chain_path(root, pin):
+    if type(pin) is not str or not HEX.fullmatch(pin):
+        raise ValueError('research_reservation_chain_identity')
+    return C._safe(root, CHAIN_PREFIX + pin + '.json')
+
+
+def _chain_load(root, head):
+    records = {}; seen = set(); cursor = head; blocks = []
+    while cursor is not None:
+        if cursor in seen:
+            raise ValueError('research_reservation_chain_cycle')
+        seen.add(cursor); path = _chain_path(root, cursor); raw = _regular(path)
+        if len(raw) > S.MAX_STATE or S.digest(raw) != cursor:
+            raise ValueError('research_reservation_chain_changed')
+        value = json.loads(raw)
+        if (type(value) is not dict or set(value) != {'schema','parent','entries'}
+                or value['schema'] != CHAIN_SCHEMA or type(value['entries']) is not dict):
+            raise ValueError('research_reservation_chain_schema')
+        if S.canonical(value)+b'\n' != raw:
+            raise ValueError('research_reservation_chain_schema')
+        blocks.append(value['entries']); cursor = value['parent']
+    for block in reversed(blocks):
+        for path, record in block.items():
+            if path in records:
+                raise ValueError('research_reservation_chain_duplicate')
+            records[path] = record
+    return records
+
+
+def _chain_append(root, parent, entries):
+    keys = sorted(entries)
+    # File-size bound belongs to each immutable chunk, not a cap on total work.
+    groups = [keys[i:i+128] for i in range(0, len(keys), 128)] or ([[]] if parent is None else [])
+    for group in groups:
+        node = {'schema':CHAIN_SCHEMA,'parent':parent,'entries':{key:entries[key] for key in group}}
+        raw = S.canonical(node)+b'\n'
+        if len(raw) > S.MAX_STATE:
+            raise ValueError('research_reservation_chain_chunk_bound')
+        parent = S.digest(raw)
+        S.exclusive(_chain_path(root,parent),raw,single_link=True)
+    return parent
+
+
+def capture(root, plan, *, linked=False, previous_identity=None):
+    """Bind original evidence before the caller computes immutable plan ID."""
     left, right = plan['download_timerange'].split('-')
     span = tuple(C.datetime.strptime(v, '%Y%m%d').replace(tzinfo=C.timezone.utc)
                  for v in (left, right))
     initial = assert_no_overlap(root, span)
     identity = plan['identity']
     check_profile_seals(identity['research_configuration']['value'], span)
-    if 'research_reservation_snapshot' in identity:
+    if 'research_reservation_snapshot' in identity or 'research_reservation_chain' in identity:
         raise ValueError('research_reservation_duplicate_snapshot')
+    if linked:
+        previous_identity = previous_identity or {}
+        parent = previous_identity.get('research_reservation_chain')
+        if parent is not None and previous_identity.get('sources', {}).get(CHAIN_PREFIX+str(parent)+'.json') != parent:
+            raise ValueError('research_reservation_chain_identity')
+        old = _chain_load(root,parent) if parent is not None else previous_identity.get('research_reservation_snapshot',{})
+        if type(old) is not dict or any(initial.get(path) != value for path,value in old.items()):
+            raise ValueError('research_reservation_original_changed')
+        # On migration from legacy snapshots, embed their still-verified records
+        # in the first shard. Later shards contain only new immutable sources.
+        delta = initial if parent is None else {path:value for path,value in initial.items() if path not in old}
+        head = _chain_append(root,parent,delta)
+        identity['research_reservation_chain'] = head
+        identity['sources'][CHAIN_PREFIX+head+'.json'] = head
+        return
     for path, record in initial.items():
         existing = identity['sources'].get(path)
         if existing is not None and existing != record['sha256']:
@@ -163,14 +225,20 @@ def capture(root, plan):
 
 
 def verify_for_publication(root, plan):
-    """Detect conflicts introduced after the original snapshot was frozen."""
+    """Rehash all original source files, including sources in old shards."""
     identity = plan['identity']
-    initial = identity['research_reservation_snapshot']
-    if type(initial) is not dict:
-        raise ValueError('research_reservation_snapshot_identity')
-    for path, record in initial.items():
-        if type(record) is not dict or identity['sources'].get(path) != record.get('sha256'):
+    if 'research_reservation_chain' in identity:
+        head = identity['research_reservation_chain']
+        if identity['sources'].get(CHAIN_PREFIX+str(head)+'.json') != head:
+            raise ValueError('research_reservation_chain_identity')
+        initial = _chain_load(root,head)
+    else:
+        initial = identity['research_reservation_snapshot']
+        if type(initial) is not dict:
             raise ValueError('research_reservation_snapshot_identity')
+        for path, record in initial.items():
+            if type(record) is not dict or identity['sources'].get(path) != record.get('sha256'):
+                raise ValueError('research_reservation_snapshot_identity')
     left, right = plan['download_timerange'].split('-')
     span = tuple(C.datetime.strptime(v, '%Y%m%d').replace(tzinfo=C.timezone.utc)
                  for v in (left, right))
