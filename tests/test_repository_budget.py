@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("budget_under_test", ROOT / "tools/check_repository_budget.py")
 budget = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(budget)
-POLICY = json.loads((ROOT / "governance/git-file-policy.json").read_bytes())
+POLICY = json.loads((ROOT / "ops/repository_budget/git-file-policy.json").read_bytes())
 
 
 class RepositoryBudget(unittest.TestCase):
@@ -235,6 +235,35 @@ class RepositoryBudget(unittest.TestCase):
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(result.returncode, 1)
             self.assertNotIn(fake.encode(), result.stdout + result.stderr)
+
+    def test_new_policy_preferred_and_old_commits_still_read_legacy(self):
+        with tempfile.TemporaryDirectory(prefix="qf-budget-policy-") as d:
+            root = Path(d)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", d, *args], stderr=subprocess.PIPE).decode().strip()
+            git("init", "-q")
+            git("config", "user.name", "Budget fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            (root / "governance").mkdir()
+            (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
+            git("add", "."); git("commit", "-qm", "legacy")
+            base = git("rev-parse", "HEAD")
+            (root / "ops/repository_budget").mkdir(parents=True)
+            (root / "ops/repository_budget/git-file-policy.json").write_text(json.dumps(POLICY))
+            (root / "governance/git-file-policy.json").write_text("invalid legacy")
+            git("add", "."); git("commit", "-qm", "new policy")
+            head = git("rev-parse", "HEAD")
+            cmd = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"),
+                   "--root", d, "--base", base, "--head", head]
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            # Presence of the new path must not silently fall back when malformed.
+            (root / "ops/repository_budget/git-file-policy.json").write_text("invalid new")
+            (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
+            git("add", "."); git("commit", "-qm", "invalid new policy")
+            cmd[-1] = git("rev-parse", "HEAD")
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(result.returncode, 1, result.stdout)
 
     def test_document_length_uses_shared_actual_blob_scan_boundary(self):
         for name,size in (("README.md",4097),("SOP.md",10001),("PIPELINE.md",3001),("docs/note.MD",32769)):

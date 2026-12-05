@@ -24,7 +24,7 @@ DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "le
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
 ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
-                 "agents", "gate"}
+                 "agents", "gate", "ops"}
 ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
                       "SOP.md", "GOALS.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
@@ -305,7 +305,10 @@ def main():
     args = p.parse_args()
     try:
         base, head = git_tree(args.root, args.base), git_tree(args.root, args.head)
-        policy_raw = git(args.root, "show", args.head + ":governance/git-file-policy.json")
+        policy_path = ("ops/repository_budget/git-file-policy.json"
+                       if "ops/repository_budget/git-file-policy.json" in head
+                       else "governance/git-file-policy.json")
+        policy_raw = git(args.root, "show", args.head + ":" + policy_path)
         if len(policy_raw) > 8192:
             raise ValueError("policy_byte_bound")
         policy = json.loads(policy_raw)
