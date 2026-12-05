@@ -400,7 +400,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(Blocked, 'live_rule_candle_window_changed'):
             self.evaluate([self.active,candidate])
         # Model restart by replacing evaluator and losing only the volatile
-        # conflict set. The prior receipt and history recovery file stay intact.
+        # conflict set. The protected receipt retains its own history.
         self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
         conflicts[0] = frozenset()
         self.assertEqual(self.evaluate([self.active,candidate]), original)
@@ -411,7 +411,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(Blocked, 'live_rule_history_witness_changed'):
             self.evaluate([self.active,candidate])
 
-    def test_missing_history_reuses_only_matching_backup_without_conflict(self):
+    def test_missing_history_reuses_only_matching_legacy_backup_without_conflict(self):
         candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
             strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
         self.revision['rules'] = [self.active,candidate]
@@ -425,8 +425,17 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         first = self.evaluate([self.active,candidate])
         original = self.receipt.read_bytes()
         backup = self.state/'live_rule_history_recovery.json'
-        self.assertTrue(backup.exists())
-        saved = backup.read_bytes()
+        self.assertFalse(backup.exists())
+        legacy = json.loads(original)
+        pages_at_decision = legacy.pop('history_pages')
+        del legacy['decision_sha256']
+        legacy['decision_sha256'] = h(legacy)
+        original = json.dumps(legacy,sort_keys=True,separators=(',',':')).encode()
+        self.receipt.write_bytes(original)
+        saved = json.dumps({'decision_sha256': legacy['decision_sha256'], 'pages': pages_at_decision,
+                            'pages_sha256': h(pages_at_decision)},sort_keys=True,separators=(',',':')).encode()
+        backup.write_bytes(saved)
+        first['decision_sha256'] = legacy['decision_sha256']
         pages[0] = {}
         self.assertEqual(self.evaluate([self.active,candidate]),first)
         self.assertEqual(self.receipt.read_bytes(),original)
@@ -452,10 +461,44 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(Blocked,'live_rule_candle_window_changed'):
             self.evaluate([self.active,candidate])
         backup.write_bytes(saved)
+        # A protected-file error in an obsolete sidecar must not invalidate
+        # fresh, independently witnessed history for the same signed inputs.
+        backup.chmod(0o666)
+        pages[0] = {PAIR:history}
+        self.assertEqual(self.evaluate([self.active,candidate]),first)
+        self.assertEqual(self.receipt.read_bytes(),original)
         self.now = BOUNDARY+timedelta(seconds=61)
         with self.assertRaisesRegex(Blocked,'live_rule_outside_decision_window'):
             self.evaluate([self.active,candidate])
         self.assertEqual(self.receipt.read_bytes(),original)
+
+    def test_history_one_byte_over_limit_preserves_the_original_exit(self):
+        self.active = self.member(ACTIVE, 'ActiveRule', True, BOUNDARY+timedelta(seconds=30))
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        members = [self.active,candidate]
+        self.revision['rules'] = members
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages = {}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:pages
+        self.publish(None)
+        short = self.evaluate(members)
+        short_receipt = self.receipt.read_bytes()
+        self.receipt.unlink()
+        pages[PAIR] = history
+        self.evaluate(members)
+        full_receipt = self.receipt.read_bytes()
+        self.assertIn('history_pages',json.loads(full_receipt))
+        self.assertGreater(len(full_receipt),len(short_receipt))
+        self.receipt.unlink()
+        self.evaluator.receipt_limit = len(full_receipt)-1
+        with patch.object(self.evaluator,'_signals',wraps=self.evaluator._signals) as evaluate:
+            self.assertEqual(self.evaluate(members),short)
+        self.assertEqual(sum(call.args[0]['package_sha256']==ACTIVE for call in evaluate.call_args_list),1)
+        self.assertTrue(json.loads(self.receipt.read_bytes())['rules'][0]['signals'][PAIR]['exit_long'])
+        self.assertEqual(self.receipt.read_bytes(),short_receipt)
+        self.assertEqual(self.evaluate(members),short)
 
     def test_extended_rules_use_their_own_frozen_warmup_windows(self):
         short = self.member('d'*64,'ShortWarmup',False,BOUNDARY+timedelta(seconds=30),

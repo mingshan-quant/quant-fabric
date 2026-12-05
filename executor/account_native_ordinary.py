@@ -1558,7 +1558,6 @@ class LiveRuleEvaluator:
         prior_extended = any(rule.get('used_extended_history') is True for rule in prior_results.values())
         market = None
         rule_markets = {}
-        market_pin = None
         if pairs:
             capture = getattr(bot, '_qf_closed_candle_snapshot', None)
             witnessed = capture(boundary_ms) if callable(capture) else None
@@ -1600,6 +1599,7 @@ class LiveRuleEvaluator:
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
         results = None
         unavailable = set(prior_unavailable)
+        history_fallbacks = {}
         if not reuse:
             results = []
             for source, files in account.verified_rule_members(members):
@@ -1608,6 +1608,7 @@ class LiveRuleEvaluator:
                                            now, boundary, interval, flow, panel=panel,
                                            exit_only=source['package_sha256'] in exit_only)
                 except RuleWarmupUnavailable as error:
+                    package = source['package_sha256']
                     if extended and any(pair in extended for pair in source['pairs']):
                         try:
                             extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
@@ -1623,39 +1624,19 @@ class LiveRuleEvaluator:
                             pass
                         else:
                             result['used_extended_history'] = True
-                            rule_markets[source['package_sha256']] = extra_market
+                            rule_markets[package] = extra_market
+                            history_fallbacks[package] = self._history_unavailable(source, error, exit_only)
                             results.append(result)
                             continue
-                    unavailable.add(source['package_sha256'])
-                    result = {'package_sha256': source['package_sha256'], 'source_sha256': source['strategy_sha256'],
-                              'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
-                              'closed_flow_sha256': None, 'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
-                              'unavailable_evidence': error.evidence,
-                              'signals': {pair: {'entry': None, 'exit_long': False, 'exit_short': False}
-                                          for pair in source['pairs']}}
-                    if source['package_sha256'] in exit_only:
-                        result['exit_only'] = True
+                    unavailable.add(package)
+                    result = self._history_unavailable(source, error, exit_only)
                 results.append(result)
             if unavailable or any(result.get('used_extended_history') is True for result in results):
                 for result in results:
                     if result['package_sha256'] not in unavailable and result['signals']:
                         result['frozen_market_rows'] = rule_markets[result['package_sha256']].rows
-        if market is not None:
-            scoped_history = bool(unavailable) or (prior_extended if reuse else
-                any(result.get('used_extended_history') is True for result in results))
-            if not scoped_history and all(selected is market for selected in rule_markets.values()):
-                market_pin = market.sha256
-            else:
-                available_pairs = [pair for pair in pairs if any(
-                    source['package_sha256'] not in unavailable and pair in source['pairs'] for source in members)]
-                common = (None if scoped_history else market if available_pairs == pairs else
-                          ClosedRuleMarket(bot.dataprovider, witnessed, available_pairs, timeframe, boundary, interval,
-                                           CandleType.FUTURES) if available_pairs else None)
-                market_pin = h({'schema_version': 2, 'common': None if common is None else common.sha256,
-                    'rules': {source['package_sha256']: ('CANDLE_HISTORY_UNAVAILABLE'
-                              if source['package_sha256'] in unavailable
-                              else 'EMPTY_SCOPE' if scoped_history and not source['pairs']
-                              else rule_markets[source['package_sha256']].sha256) for source in members}})
+        market_pin = self._market_pin(market, rule_markets, members, unavailable,
+                                      prior_extended if reuse else bool(history_fallbacks))
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
@@ -1687,12 +1668,24 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             decision = existing
         else:
-            self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
+            if history_fallbacks:
+                history_pairs = {pair for source in members if source['package_sha256'] in history_fallbacks
+                                 for pair in source['pairs']}
+                receipt['history_pages'] = {pair: extended[pair] for pair in sorted(history_pairs)}
             decision = dict(receipt, decision_sha256=h(receipt))
-            if any(result.get('used_extended_history') is True for result in results):
-                self._save_history_recovery(decision, extended, members, results)
-            atomic_bytes(decision_path, encoded(decision).encode(), maximum=self.receipt_limit)
+            raw = encoded(decision).encode()
+            if history_fallbacks and len(raw) > self.receipt_limit:
+                # Keep the decisions already computed from the ordinary window.
+                # Only optional history that cannot be retained is unavailable.
+                unavailable.update(history_fallbacks)
+                scope['market_sha256'] = self._market_pin(market, rule_markets, members, unavailable, False)
+                results = [history_fallbacks.get(result['package_sha256'], result) for result in results]
+                receipt = dict(scope, rules=results)
+                decision = dict(receipt, decision_sha256=h(receipt))
+                raw = encoded(decision).encode()
+            self._check_current(pin, members, exit_only, boundary, deadline)
+            atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
         state = {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
                  'decision_sha256': decision['decision_sha256'], 'rule_count': len(members)}
         if self.process_ticks is not None and 'validation_weights' in revision:
@@ -1701,6 +1694,37 @@ class LiveRuleEvaluator:
             if pricing is not None:
                 state['native_target_pricing'] = pricing
         return state
+
+    @staticmethod
+    def _history_unavailable(source, error, exit_only):
+        package = source['package_sha256']
+        result = {'package_sha256': package, 'source_sha256': source['strategy_sha256'],
+                  'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                  'closed_flow_sha256': None, 'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
+                  'unavailable_evidence': error.evidence,
+                  'signals': {pair: {'entry': None, 'exit_long': False, 'exit_short': False}
+                              for pair in source['pairs']}}
+        if package in exit_only:
+            result['exit_only'] = True
+        return result
+
+    @staticmethod
+    def _market_pin(market, rule_markets, members, unavailable, extended):
+        if market is None:
+            return None
+        scoped = bool(unavailable) or extended
+        if not scoped and all(selected is market for selected in rule_markets.values()):
+            return market.sha256
+        rules = {}
+        for source in members:
+            package = source['package_sha256']
+            if package in unavailable:
+                rules[package] = 'CANDLE_HISTORY_UNAVAILABLE'
+            elif scoped and not source['pairs']:
+                rules[package] = 'EMPTY_SCOPE'
+            else:
+                rules[package] = rule_markets[package].sha256
+        return h({'schema_version': 2, 'common': None if scoped else market.sha256, 'rules': rules})
 
     def _native_validation(self, bot, decision, revision, market):
         from executor.position_policy import NET_VALIDATION_ENVELOPE, live_validation_envelope, live_validation_pairs
@@ -1839,38 +1863,28 @@ class LiveRuleEvaluator:
         members = {source['package_sha256'] for source in active_now} | set(exit_only)
         return [source for source in published if source['package_sha256'] in members], exit_only
 
-    def _save_history_recovery(self, decision, extended, members, results):
-        """Best-effort evidence copy; never change the authoritative receipt."""
-        try:
-            needed = {pair for source, result in zip(members, results)
-                      if result.get('used_extended_history') is True for pair in source['pairs']}
-            pages = {pair: extended[pair] for pair in needed if pair in extended}
-            if set(pages) != needed:
-                return
-            body = {'decision_sha256': decision['decision_sha256'], 'pages': pages,
-                    'pages_sha256': h(pages)}
-            atomic_bytes(Path(self.account.guard.state) / 'live_rule_history_recovery.json',
-                         encoded(body).encode(), maximum=self.receipt_limit)
-        except Exception:
-            pass  # Backup failure cannot suppress an otherwise valid decision.
-
     def _history_recovery(self, decision):
-        try:
-            path = Path(self.account.guard.state) / 'live_rule_history_recovery.json'
-            saved = read_fixed(path, os.geteuid(), self.receipt_limit)
-            if (type(saved) is not dict or set(saved) != {'decision_sha256', 'pages', 'pages_sha256'}
-                    or saved['decision_sha256'] != decision['decision_sha256']
-                    or type(saved['pages']) is not dict or h(saved['pages']) != saved['pages_sha256']):
-                return None
-            pages = {}
-            for pair, rows in saved['pages'].items():
-                if (type(pair) is not str or type(rows) is not list or not 0 < len(rows) <= 1500
-                        or any(type(row) is not list or len(row) != 6 for row in rows)):
+        pages = decision.get('history_pages')
+        if pages is None:
+            try:
+                path = Path(self.account.guard.state) / 'live_rule_history_recovery.json'
+                saved = read_fixed(path, os.geteuid(), self.receipt_limit)
+                if (type(saved) is not dict or set(saved) != {'decision_sha256', 'pages', 'pages_sha256'}
+                        or saved['decision_sha256'] != decision['decision_sha256']
+                        or type(saved['pages']) is not dict or h(saved['pages']) != saved['pages_sha256']):
                     return None
-                pages[pair] = tuple(tuple(row) for row in rows)
-            return pages
-        except Exception:
+                pages = saved['pages']
+            except (OSError, TypeError, ValueError, KeyError):
+                return None
+        if type(pages) is not dict:
             return None
+        material = {}
+        for pair, rows in pages.items():
+            if (type(pair) is not str or type(rows) is not list or not 0 < len(rows) <= 1500
+                    or any(type(row) is not list or len(row) != 6 for row in rows)):
+                return None
+            material[pair] = tuple(tuple(row) for row in rows)
+        return material
 
     def _prior_decision(self, path):
         try:
