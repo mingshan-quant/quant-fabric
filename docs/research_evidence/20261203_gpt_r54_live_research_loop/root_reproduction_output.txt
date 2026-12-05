@@ -1,0 +1,122 @@
+{
+  "frozen_commit": "25b0892a8f83fc2995da01687f7d5190e7de3a33",
+  "scope": "Original isolated pure-function check plus AST caller inspection; no deployment proof",
+  "checks": [
+    {
+      "file": "core/producer/consume_feedback.py",
+      "sha256": "d0ab8398e40c6c8350f3923a08acca40d5f0ced680ecc4c7c722bffc43eedf40",
+      "function": "validate_nr_shadow_arm",
+      "line": 1717,
+      "pair_count": 2,
+      "result": "ACCEPT"
+    },
+    {
+      "file": "core/producer/consume_feedback.py",
+      "sha256": "d0ab8398e40c6c8350f3923a08acca40d5f0ced680ecc4c7c722bffc43eedf40",
+      "function": "validate_nr_shadow_arm",
+      "line": 1717,
+      "pair_count": 30,
+      "result": "feedback_nr_shadow_registration"
+    },
+    {
+      "file": "core/producer/pack_new.py",
+      "sha256": "96f4deb97c7e24a23cdf68f6dc1ef9a5a00cbc9ae8c3da7235295aae6ef2b0cb",
+      "function": "publish_development_sample",
+      "line": 762,
+      "callbacks": [
+        {
+          "line": 800,
+          "calls": [
+            "_development_shadow_original"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "core/producer/pack_new.py",
+      "sha256": "96f4deb97c7e24a23cdf68f6dc1ef9a5a00cbc9ae8c3da7235295aae6ef2b0cb",
+      "function": "package",
+      "line": 856,
+      "callbacks": [
+        {
+          "line": 924,
+          "calls": [
+            "dict",
+            "freeze_package_replay",
+            "str"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "core/producer/refresh_hub_status.py",
+      "sha256": "4f85b6f3c6ca26dc827065aba419f7dbf285da9f679344eb2d7e0a20985ef192",
+      "function": "native_prepare_forward_paper",
+      "line": 1067,
+      "callbacks": [
+        {
+          "line": 1158,
+          "calls": [
+            "ValueError",
+            "consume_feedback.freeze_forward_package_replay",
+            "paper_run_id",
+            "registration.update",
+            "shadow_arm.get"
+          ]
+        }
+      ]
+    }
+  ],
+  "verified_frozen_git_files": 52
+}
+{
+  "scope": "SYNTHETIC_NO_MARKET_RESULT_NO_REGISTRATION",
+  "frozen_git_commit": "25b0892a8f83fc2995da01687f7d5190e7de3a33",
+  "source_git_blob_sha1": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+  "raw_grid": [
+    "6h",
+    "360m",
+    "1d"
+  ],
+  "symbols": 2,
+  "first": {
+    "space_size": 6,
+    "counts": {
+      "proposed": 6,
+      "invalid": 0,
+      "duplicate_reused": 2,
+      "emitted": 4,
+      "registered_unique": 0
+    },
+    "registration_status": "NOT_REGISTERED",
+    "evaluation_status": "NOT_EVALUATED"
+  },
+  "renamed_after_failed_history": {
+    "space_size": 6,
+    "counts": {
+      "proposed": 6,
+      "invalid": 0,
+      "duplicate_reused": 6,
+      "emitted": 0,
+      "registered_unique": 0
+    },
+    "registration_status": "NOT_REGISTERED",
+    "evaluation_status": "NOT_EVALUATED"
+  },
+  "interpretation": "6 theoretical coordinates -> 4 distinct proposals, 0 READY; renamed failed history -> 0 new proposals"
+}
+{"frozen_commit": "25b0892a8f83fc2995da01687f7d5190e7de3a33", "verified_materializations": 60, "completed_offline_probes": ["position_replay.py", "feedback_probe.py", "supply_probe.py"], "live_evidence": false}
+
+test_new_signal_rejected_if_actual_selected_package_expired (__main__.Fixture.test_new_signal_rejected_if_actual_selected_package_expired) ... ok
+test_old_worker_identity_cannot_be_refreshed_but_new_signal_can_queue (__main__.Fixture.test_old_worker_identity_cannot_be_refreshed_but_new_signal_can_queue) ... ok
+test_owned_pair_refused_while_other_pair_can_reserve (__main__.Fixture.test_owned_pair_refused_while_other_pair_can_reserve) ... ok
+test_root_expired_intent_stays_expired_and_never_receives_submit_once (__main__.Fixture.test_root_expired_intent_stays_expired_and_never_receives_submit_once) ... ok
+test_same_signal_cannot_receive_another_client_identity (__main__.Fixture.test_same_signal_cannot_receive_another_client_identity) ... ok
+test_unknown_submission_is_not_expired_or_released (__main__.Fixture.test_unknown_submission_is_not_expired_or_released) ... ok
+test_worker_expiry_boundary_and_restart_do_not_rearm (__main__.Fixture.test_worker_expiry_boundary_and_restart_do_not_rearm) ... ok
+test_exact_frozen_due_function_requires_flat_state_even_after_expiry (__main__.RotationSlice.test_exact_frozen_due_function_requires_flat_state_even_after_expiry) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.061s
+
+OK
