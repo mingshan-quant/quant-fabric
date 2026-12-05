@@ -53,7 +53,10 @@ def _verified_report(root, output, *, experiment_id, registration_id, running_id
     if output['coarse_replay'] != binding.get('coarse_replay'):
         raise ValueError('fine_bridge_coarse_binding')
     host_exit = json.loads(_small_regular_file(stage/'HOST_EXIT.json', 65_536))
-    original = json.loads(H.pinned(host_exit['request'], limit=1_000_000).read_bytes())
+    if (host_exit != output.get('host_execution')
+            or Path(host_exit['request']['path']) != stage/'REQUEST.json'):
+        raise ValueError('fine_bridge_host_exit_changed')
+    original = json.loads(H.pinned_bytes(host_exit['request'], limit=65_536))
     invocation = dict(argv=original['argv'], input_binding=original['binding'],
                       execution_config_sha256=evidence['execution_config_sha256'])
     if F._core_supply(root).digest(invocation) != evidence['invocation_binding']:
@@ -91,7 +94,6 @@ def request_for_terminal(root, experiment_id, *, minimum_trades):
     if not _positive_finite(profit) or not _nonnegative_finite(drawdown):
         raise ValueError('fine_bridge_metrics')
     artifact = output['evidence']['artifact']
-    H.pinned(artifact, limit=16_000_000)
     _verified_report(root, output, experiment_id=experiment_id,
                      registration_id=record['origin']['record_id'],
                      running_id=result['correction_of'], recipe_key=terminal['result']['recipe_key'])
@@ -131,17 +133,9 @@ def persist_request(root, experiment_id, *, minimum_trades):
             raise ValueError('fine_bridge_directory_boundary')
         path = directory/(terminal + '.json')
         original = dict(request_id=request_id, **body)
-        if path.is_symlink():
-            raise ValueError('fine_bridge_request_boundary')
-        if path.exists():
-            if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 50000:
-                raise ValueError('fine_bridge_request_boundary')
-            if json.loads(path.read_bytes()) != original:
-                raise ValueError('fine_bridge_existing_request_changed')
-            S.sync_file(path, S.canonical(original)+b'\n')
-            return {'state': 'EXISTING', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
-        S.exclusive(path, S.canonical(original)+b'\n', single_link=True)
-        return {'state': 'CREATED_OR_RECOVERED', 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+        raw = S.canonical(original)+b'\n'
+        state = _persist_original(S, path, raw, 'fine_bridge_existing_request_changed')
+        return {'state': state, 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
 
 
 def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_trades):
@@ -158,7 +152,7 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
     records, _ = F._offline_records(root, [experiment_id], selection_only=False)
     record = records[experiment_id]
     spec = record['origin']['result']['spec']
-    plan = json.loads(H.pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    plan = json.loads(H.pinned_bytes(spec['inputs']['plan'], limit=500_000))
     original = H.coarse_panel_replay(plan)
     if (request['registration_record_id'] != record['origin']['record_id']
             or request['result_record_id'] != record['result']['record_id']
@@ -222,15 +216,22 @@ def persist_source_relation(root, experiment_id, packet_pin, receipt_pin, *, min
             raise ValueError('fine_relation_directory_boundary')
         path = directory/(relation['relation_id']+'.json')
         raw = S.canonical(relation)+b'\n'
-        if path.is_symlink():
-            raise ValueError('fine_relation_existing_changed')
-        if path.exists():
-            if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 50_000:
-                raise ValueError('fine_relation_existing_changed')
-            S.sync_file(path, raw)
-            return dict(state='EXISTING', **relation)
-        S.exclusive(path, raw, single_link=True)
-        return dict(state='CREATED_OR_RECOVERED', **relation)
+        state = _persist_original(S, path, raw, 'fine_relation_existing_changed')
+        return dict(state=state, **relation)
+
+
+def _persist_original(core, path, raw, conflict):
+    try:
+        existing = _small_regular_file(path, 50_000, sync=True)
+    except FileNotFoundError:
+        core.exclusive(path, raw, single_link=True)
+        return 'CREATED_OR_RECOVERED'
+    except (OSError, ValueError) as error:
+        raise ValueError(conflict) from error
+    if existing != raw:
+        raise ValueError(conflict)
+    core.sync_directory(path.parent)
+    return 'EXISTING'
 
 
 def _nonnegative_finite(value):
@@ -427,7 +428,7 @@ def _safe_failure_signature(root, name, terminal_id):
         return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
 
 
-def _small_regular_file(path, maximum):
+def _small_regular_file(path, maximum, *, sync=False):
     """Read one regular, single-link file without waiting on a FIFO."""
     import os
     import stat
@@ -443,8 +444,13 @@ def _small_regular_file(path, maximum):
             after=os.stat(path,follow_symlinks=False)
         except FileNotFoundError as error:
             raise ValueError('fine_bridge_state_changed') from error
-        if len(raw)!=st.st_size or (st.st_dev,st.st_ino)!=(after.st_dev,after.st_ino):
+        current=os.fstat(fd)
+        def identity(value):
+            return (value.st_dev,value.st_ino,value.st_size,value.st_mtime_ns,value.st_ctime_ns)
+        if len(raw)!=st.st_size or identity(st)!=identity(current) or identity(current)!=identity(after):
             raise ValueError('fine_bridge_state_changed')
+        if sync:
+            os.fsync(fd)
         return raw
     finally:
         os.close(fd)

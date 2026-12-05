@@ -212,9 +212,45 @@ def local_backtest_config(context, *, cost2x=False):
     return cfg
 
 
+def _metrics_regular_file(path, *, keep_bytes=False, max_bytes=None, copy_to=None):
+    """Read one stable regular file without blocking on a substituted FIFO."""
+    import stat
+    path = Path(path)
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+    fd = os.open(path, flags)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or (max_bytes is not None and before.st_size > max_bytes):
+            raise ValueError("metrics_regular_file_required")
+        digest = hashlib.sha256()
+        chunks = [] if keep_bytes else None
+        total = 0
+        while True:
+            chunk = os.read(fd, min(1024 * 1024, before.st_size - total + 1))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > before.st_size:
+                raise ValueError("metrics_regular_file_changed")
+            digest.update(chunk)
+            if copy_to is not None:
+                copy_to.write(chunk)
+            if chunks is not None:
+                chunks.append(chunk)
+        after = os.fstat(fd)
+        current = os.stat(path, follow_symlinks=False)
+        def identity(s):
+            return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+        if identity(before) != identity(after) or identity(after) != identity(current) or total != after.st_size:
+            raise ValueError("metrics_regular_file_changed")
+        return total, digest.hexdigest(), b"".join(chunks) if chunks is not None else None
+    finally:
+        os.close(fd)
+
+
 def exact_backtest_metrics(artifacts, invocation):
     """Financial metrics come from the unique stage-private original ZIP."""
-    import math,zipfile
+    import io,math,zipfile
     import supply_core as S
     import research_item as Core
     args,frozen = invocation["argv"],invocation["input_binding"]
@@ -238,17 +274,21 @@ def exact_backtest_metrics(artifacts, invocation):
     zipped = [a for a in artifacts if a["path"].endswith(".zip")]
     if len(zipped) != 1:raise ValueError("metrics_unique_fresh_zip_required")
     artifact = zipped[0];path = Path(artifact["path"])
-    if (path.is_symlink() or path.resolve().parent != directory or not path.is_file()
-            or path.stat().st_size != artifact["bytes"] or not 0 < path.stat().st_size <= 16_000_000
-            or Core.sha256_file(path) != artifact["sha256"]):raise ValueError("metrics_artifact_binding")
-    cfg_path = Path(arg("--config"));cfg_raw = cfg_path.read_bytes();cfg = document(cfg_raw)
+    if path.resolve().parent != directory:raise ValueError("metrics_artifact_binding")
+    size, artifact_hash, zip_raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=16_000_000)
+    if size != artifact["bytes"] or not size or artifact_hash != artifact["sha256"]:
+        raise ValueError("metrics_artifact_binding")
+    cfg_path = Path(arg("--config"))
+    _, _, cfg_raw = _metrics_regular_file(cfg_path, keep_bytes=True, max_bytes=16_000_000)
+    cfg = document(cfg_raw)
     if Core.sha256_bytes(cfg_raw) != invocation["execution_config_sha256"] or cfg.get("datadir") != arg("--datadir"):
         raise ValueError("metrics_execution_config_binding")
     for name,pin in frozen["data_sha256"].items():
         source = Path(arg("--datadir"))/"futures"/name
-        if (Path(name).name != name or source.is_symlink() or Core.sha256_file(source) != pin):
-            raise ValueError("metrics_data_changed")
-    with zipfile.ZipFile(path) as archive:
+        if Path(name).name != name:raise ValueError("metrics_data_changed")
+        _, data_hash, _ = _metrics_regular_file(source, max_bytes=2_000_000_000)
+        if data_hash != pin:raise ValueError("metrics_data_changed")
+    with zipfile.ZipFile(io.BytesIO(zip_raw)) as archive:
         members = archive.infolist();names = [i.filename for i in members]
         if (not 1 <= len(members) <= 16 or len(set(names)) != len(names)
                 or sum(i.file_size for i in members) > 64_000_000
@@ -306,7 +346,8 @@ def exact_backtest_metrics(artifacts, invocation):
                     or cfg['available_capital'] != cfg['dry_run_wallet']
                     or result['starting_balance'] != cfg['dry_run_wallet']):
                 raise ValueError('metrics_observation_capital_binding')
-            from producer.backtest_observation import read_observation, observation_name
+            from producer.backtest_observation import read_observation, observation_name, MAX_BYTES
+            import tempfile
             grid = frozen.get('backtest_valuation_grid')
             options = {'engine': frozen['backtest_observation'].get('engine', '2026.10')}
             if 'backtest_valuation_grid' in frozen:
@@ -315,12 +356,17 @@ def exact_backtest_metrics(artifacts, invocation):
                 options.update(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
             observed = directory/observation_name(frozen)
             matches = [a for a in artifacts if a['path'] == str(observed)]
-            if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
-                    or observed.stat().st_size != matches[0]['bytes']
-                    or Core.sha256_file(observed) != matches[0]['sha256']):
-                raise ValueError('metrics_observation_original_required')
-            view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
-                final_balance=result['final_balance'],**options)
+            if len(matches) != 1:raise ValueError('metrics_observation_original_required')
+            with tempfile.TemporaryFile() as snapshot:
+                try:
+                    size, digest, _ = _metrics_regular_file(observed, max_bytes=MAX_BYTES, copy_to=snapshot)
+                except (OSError, ValueError) as exc:
+                    raise ValueError('metrics_observation_original_required') from exc
+                if not size or size != matches[0]['bytes'] or digest != matches[0]['sha256']:
+                    raise ValueError('metrics_observation_original_required')
+                snapshot.seek(0)
+                view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
+                    final_balance=result['final_balance'],source=snapshot,**options)
             from datetime import datetime
             frame = re.fullmatch(r'([1-9][0-9]*)([mhdw])',arg('--timeframe'))
             if (not frame or view.get('native_grid_step_seconds',view['grid_step_seconds']) !=
@@ -423,8 +469,11 @@ def _local_artifacts(item,tag,rows):
  directory=(Path(item)/'stages'/tag/'user_data/backtest_results').resolve()
  _need(len(rows)<=8 and sum(a['bytes']for a in rows)<=32000000,'local_artifact_total_bound')
  for a in rows:
-  p=Path(a['path']);_need(not p.is_symlink()and p.resolve().parent==directory and p.is_file()
-   and 0<p.stat().st_size<=16000000 and p.stat().st_size==a['bytes']and S.file_hash(p)==a['sha256'],'local_artifact_scope')
+  p=Path(a['path'])
+  _need(p.resolve().parent==directory,'local_artifact_scope')
+  try:size,digest,_=_metrics_regular_file(p,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('local_artifact_scope') from exc
+  _need(0<size==a['bytes'] and digest==a['sha256'],'local_artifact_scope')
 
 
 def _native_h9_artifacts(item,tag,rows):
@@ -592,7 +641,9 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
  if h9 and tag.startswith('wf'):
   row.update(copy.deepcopy(execution['plan']['identity']['folds'][int(tag[2:])-1]))
  for stream in('stdout','stderr'):
-  path=item/(tag+'.'+stream+'.txt');_need(path.stat().st_size<=16000000,'local_log_bound');row[stream+'_sha256']=S.file_hash(path)
+  path=item/(tag+'.'+stream+'.txt')
+  try:_,row[stream+'_sha256'],_=_metrics_regular_file(path,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('local_log_bound') from exc
  rows=original.get('artifacts',[])
  if analysis:_native_h9_artifacts(item,tag,rows)
  else:_local_artifacts(item,tag,rows)
@@ -917,7 +968,10 @@ def validate_local_result(root,job):
    _need(row.get('research_funding_clock_sha256')==S.digest(funding),'research_funding_stage_binding')
   receipt=S.load(checkpoint);original=row['core_result']
   _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(expected['core_invocation'])and receipt.get('result')==original,'local_stage_exit_binding')
-  for stream in('stdout','stderr'):_need(S.file_hash(item/(tag+'.'+stream+'.txt'))==row[stream+'_sha256'],'local_stage_log_changed')
+  for stream in('stdout','stderr'):
+   try:_,digest,_=_metrics_regular_file(item/(tag+'.'+stream+'.txt'),max_bytes=16000000)
+   except (OSError,ValueError) as exc:raise ValueError('local_stage_log_changed') from exc
+   _need(digest==row[stream+'_sha256'],'local_stage_log_changed')
   _local_artifacts(item,tag,original['artifacts'])
   if row['metrics']is not None:
    metrics,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
@@ -994,9 +1048,10 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   and receipt.get('result')==original,'native_h9_stage_exit_binding')
  for stream in('stdout','stderr'):
   path=item/(tag+'.'+stream+'.txt')
-  _need(path.is_file()and not path.is_symlink()and path.stat().st_size<=16000000
-   and original.get(stream+'_path')==str(path)
-   and S.file_hash(path)==row.get(stream+'_sha256')==original.get(stream+'_sha256'),'native_h9_stage_log_changed')
+  try:_,digest,_=_metrics_regular_file(path,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('native_h9_stage_log_changed') from exc
+  _need(original.get(stream+'_path')==str(path)
+   and digest==row.get(stream+'_sha256')==original.get(stream+'_sha256'),'native_h9_stage_log_changed')
  if tag in('lookahead','recursive'):_native_h9_artifacts(item,tag,original.get('artifacts',[]))
  else:_local_artifacts(item,tag,original.get('artifacts',[]))
  if tag=='lookahead':_need(receipt.get('artifact_preimage')==expected['analysis_artifact_preimage'],'native_h9_csv_preimage')

@@ -31,11 +31,14 @@ def _read_pin(root, pin):
     if relative.is_absolute() or ".." in relative.parts:
         raise ValueError("research_funding_source_path")
     path = root / relative
-    if (path.resolve() != path or not path.is_file()
-            or path.stat().st_size != pin["bytes"]):
+    if path.resolve() != path or type(pin['bytes']) is not int or pin['bytes'] <= 0:
         raise ValueError("research_funding_source_changed")
-    raw = path.read_bytes()
-    if sha256(raw).hexdigest() != pin["sha256"]:
+    from producer.node_runtime_v1 import _metrics_regular_file
+    try:
+        size, digest, raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=pin['bytes'])
+    except (OSError, ValueError) as error:
+        raise ValueError("research_funding_source_changed") from error
+    if size != pin['bytes'] or digest != pin['sha256']:
         raise ValueError("research_funding_source_changed")
     return raw
 
@@ -95,11 +98,14 @@ def official_archive_events(root, pair, source):
     return events
 
 
-def make_binding(data_root, manifest, pairs):
+def make_binding(data_root, manifest, pairs, *, manifest_bytes=None):
     """Bind already captured original pages; no network, download or new ledger."""
     root = Path(data_root).resolve(strict=True)
     path = root / "MANIFEST.json"
-    raw = path.read_bytes()
+    raw = manifest_bytes
+    if raw is None:
+        from producer.node_runtime_v1 import _metrics_regular_file
+        _, _, raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=16_000_000)
     if json.loads(raw) != manifest:
         raise ValueError("research_funding_manifest_changed")
     if (not isinstance(pairs, list) or not pairs or len(set(pairs)) != len(pairs)
@@ -131,18 +137,23 @@ def make_binding(data_root, manifest, pairs):
                "manifest": {"path": "MANIFEST.json", "bytes": len(raw),
                             "sha256": sha256(raw).hexdigest()}}
     # Refuse a missing settlement mark before starting a potentially long study.
-    load_events(binding)
+    load_events(binding, manifest_bytes=raw)
     return binding
 
 
-def load_events(binding):
+def load_events(binding, *, manifest_bytes=None):
     """Return exact exchange event times and settlement prices, with source pins."""
     if binding.get("method") != CONTRACT:
         raise ValueError("research_funding_contract")
     root = Path(binding["data_root"])
     if not root.is_absolute() or root.resolve() != root:
         raise ValueError("research_funding_data_root")
-    manifest = json.loads(_read_pin(root, binding["manifest"]))
+    manifest_pin = binding["manifest"]
+    if manifest_bytes is None:
+        manifest_bytes = _read_pin(root, manifest_pin)
+    elif len(manifest_bytes) != manifest_pin['bytes'] or sha256(manifest_bytes).hexdigest() != manifest_pin['sha256']:
+        raise ValueError("research_funding_source_changed")
+    manifest = json.loads(manifest_bytes)
     sources = manifest["download_receipt"].get("funding_completion", {})
     result = {}
     for pair, selected in binding["pairs"].items():

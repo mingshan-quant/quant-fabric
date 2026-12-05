@@ -13,8 +13,7 @@ class FineBridgeTest(unittest.TestCase):
             'latest': {'record_id':'terminal', 'result': {'state':'DECIDED', 'recipe_key':'recipe',
                 'decision': {'action':'CONTINUE_NEXT_READY', 'economic_qualification':'NOT_GRANTED'}}}}
         self.read = patch.object(bridge.F, '_offline_records', side_effect=lambda *a,**kw: ({'trial':copy.deepcopy(self.row)}, {'count':0,'examples':[]}))
-        self.pin = patch.object(bridge.H, 'pinned', return_value='/original')
-        self.read.start(); self.pin.start(); self.addCleanup(self.read.stop); self.addCleanup(self.pin.stop)
+        self.read.start(); self.addCleanup(self.read.stop)
         self.report=patch.object(bridge, '_verified_report'); self.report.start(); self.addCleanup(self.report.stop)
     def request(self): return bridge.request_for_terminal('/root','trial',minimum_trades=30)
     def test_stable_and_never_qualified(self):
@@ -41,7 +40,7 @@ class FineBridgeTest(unittest.TestCase):
         self.assertEqual(result['archive_sha256'],'archive')
         self.assertEqual(result['selection_scope'],'DEVELOPMENT_FINE_ONLY')
     def test_missing_or_changed_report_rejected(self):
-        with patch.object(bridge.H,'pinned',side_effect=ValueError('historical_input_changed')):
+        with patch.object(bridge,'_verified_report',side_effect=ValueError('historical_input_changed')):
             with self.assertRaisesRegex(ValueError,'historical_input_changed'):self.request()
     def test_original_chain_failure_propagates(self):
         with patch.object(bridge.F,'_offline_records',side_effect=ValueError('offline_recipe_already_registered')):
@@ -120,31 +119,50 @@ class FineBridgeBindingTest(unittest.TestCase):
 class FineBridgeReportTest(unittest.TestCase):
     def test_invocation_and_report_are_checked(self):
         import json
+        from hashlib import sha256
         from tempfile import TemporaryDirectory
         from pathlib import Path
         from core.producer import supply_core
         from producer import node_runtime_v1 as node
         with TemporaryDirectory() as folder:
-            root=Path(folder).resolve();stage=root/'records'/'trial'/'native_history'
-            artifact=stage/'user_data'/'backtest_results'/'report.zip'
-            request=stage/'REQUEST.json';stage.mkdir(parents=True)
-            binding={'experiment_id':'trial','registration_record_id':'reg','running_record_id':'run',
-                     'recipe_key':'recipe','coarse_replay':{'fee_multiplier':2,'selection_scope':'DEVELOPMENT_FINE_ONLY'}}
-            request.write_text(json.dumps({'argv':['original'],'binding':binding}))
-            invocation={'argv':['original'],'input_binding':binding,'execution_config_sha256':'config'}
-            evidence={'artifact':{'path':str(artifact)},'input_binding':binding,'execution_config_sha256':'config',
-                      'invocation_binding':supply_core.digest(invocation)}
-            output={'evidence':evidence,'coarse_replay':copy.deepcopy(binding['coarse_replay']),
-                    'metrics':{'trades':31},'runner':{'artifacts':[]}}
-            with patch.object(bridge,'_small_regular_file',return_value=b'{"request":{}}'), \
-                 patch.object(bridge.H,'pinned',return_value=request), \
-                 patch.object(bridge.F,'_core_supply',return_value=supply_core), \
-                 patch.object(node,'exact_backtest_metrics',return_value=(output['metrics'],evidence)):
-                bridge._verified_report(root,output,experiment_id='trial',registration_id='reg',running_id='run',recipe_key='recipe')
-                changed=copy.deepcopy(binding);changed['coarse_replay']['fee_multiplier']=1
-                request.write_text(json.dumps({'argv':['original'],'binding':changed}))
-                with self.assertRaisesRegex(ValueError,'fine_bridge_invocation_changed'):
-                    bridge._verified_report(root,output,experiment_id='trial',registration_id='reg',running_id='run',recipe_key='recipe')
+            root = Path(folder).resolve()
+            stage = root/'records'/'trial'/'native_history'
+            artifact = stage/'user_data'/'backtest_results'/'report.zip'
+            request = stage/'REQUEST.json'
+            stage.mkdir(parents=True)
+            binding = dict(experiment_id='trial', registration_record_id='reg',
+                           running_record_id='run', recipe_key='recipe',
+                           coarse_replay=dict(fee_multiplier=2, selection_scope='DEVELOPMENT_FINE_ONLY'))
+            invocation = dict(argv=['original'], input_binding=binding, execution_config_sha256='config')
+            evidence = dict(artifact={'path':str(artifact)}, input_binding=binding,
+                            execution_config_sha256='config', invocation_binding=supply_core.digest(invocation))
+            output = dict(evidence=evidence, coarse_replay=copy.deepcopy(binding['coarse_replay']),
+                          metrics={'trades':31}, runner={'artifacts':[]})
+
+            def prepare(payload):
+                raw = json.dumps(payload).encode()
+                request.write_bytes(raw)
+                exit_record = dict(request=dict(path=str(request), bytes=len(raw), sha256=sha256(raw).hexdigest()))
+                output['host_execution'] = exit_record
+                (stage/'HOST_EXIT.json').write_text(json.dumps(exit_record))
+
+            def verify():
+                bridge._verified_report(root, output, experiment_id='trial', registration_id='reg',
+                                        running_id='run', recipe_key='recipe')
+
+            prepare(dict(argv=['original'], binding=binding))
+            with patch.object(bridge.F, '_core_supply', return_value=supply_core), \
+                 patch.object(node, 'exact_backtest_metrics', return_value=(output['metrics'], evidence)):
+                verify()
+                (stage/'HOST_EXIT.json').write_text('{}')
+                with self.assertRaisesRegex(ValueError, 'fine_bridge_host_exit_changed'):
+                    verify()
+                changed = copy.deepcopy(binding)
+                changed['coarse_replay']['fee_multiplier'] = 1
+                prepare(dict(argv=['original'], binding=changed))
+                with self.assertRaisesRegex(ValueError, 'fine_bridge_invocation_changed'):
+                    verify()
+
 
 class FineBridgeRotationTest(unittest.TestCase):
     def setUp(self):

@@ -97,8 +97,8 @@ class _GzipLines:
 
 
 @contextmanager
-def open_observation(path, binding):
-    with Path(path).open('rb') as stream:
+def open_observation(path, binding, source=None):
+    with (Path(path).open('rb') if source is None else nullcontext(source)) as stream:
         yield _GzipLines(stream) if observation_name(binding).endswith('.gz') else stream
 
 
@@ -507,7 +507,7 @@ def run(path, binding):
 
 
 def read_observation(path, *, binding, initial_capital, final_balance,
-        grid_step_seconds=None, expected_window=None, engine='2026.10'):
+        grid_step_seconds=None, expected_window=None, engine='2026.10', source=None):
     """Stream the original; optionally select exact UTC grid points, never interpolate.
 
     The default native path retains its original shape. A coarser requested
@@ -518,7 +518,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
     if observation_engine(binding) != engine:
         raise ValueError('observation_engine_binding')
     path = Path(path)
-    if path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES:
+    if source is None and (path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES):
         raise ValueError("observation_artifact_bound")
     digest = hashlib.sha256()
     header = end = first_point = last_point = previous_at = None
@@ -532,7 +532,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
             result[key] = value
         return result
     def nonfinite(_):raise ValueError('observation_nonfinite_json')
-    with open_observation(path, binding) as stream:
+    with open_observation(path, binding, source) as stream:
         while raw := stream.readline(1024*1024+1):
             if len(raw) > 1024*1024 or not raw.endswith(b"\n") or end is not None:
                 raise ValueError("observation_line_or_tail")
