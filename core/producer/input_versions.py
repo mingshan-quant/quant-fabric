@@ -421,7 +421,7 @@ def current(root):
     return resolve(root, {"input_version": version}) if version else None
 
 
-def make_native_plan(root, at=None, attempt=1):
+def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
     """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
     root = Path(root)
     at = at or datetime.now(timezone.utc)
@@ -438,6 +438,24 @@ def make_native_plan(root, at=None, attempt=1):
         previous_configuration = old["manifest"]["identity"].get("research_configuration")
         slot_raw, slot = C._read_research_slot(root)
         queue = C._profile_queue(slot)
+        snapshot = None
+        if queue is not None and allow_auto_tail and slot.get('automatic_tail') is not None:
+            import automatic_research_tail as tail
+            static_slot = slot
+            slot = tail.load_previous(root, static_slot, old['manifest']['identity'])
+            queue = C._profile_queue(slot)
+            if C.queued_successor(queue, previous_configuration) is None:
+                candidate = tail.generate(root, static_slot, slot, at)
+                if candidate is not None:
+                    slot, relative, pin = candidate
+                    snapshot = (relative, pin)
+                    queue = C._profile_queue(slot)
+            else:
+                prior_sources = old['manifest']['identity'].get('sources', {})
+                prior = [(key, value) for key, value in prior_sources.items()
+                         if key.startswith(tail.PREFIX) and key.endswith('.json')]
+                if prior:
+                    snapshot = prior[0]
         if queue is not None:
             order = [entry["sha256"] for entry in queue]
             previous_order = old["manifest"]["identity"].get("reviewed_profile_order", [])
@@ -456,7 +474,8 @@ def make_native_plan(root, at=None, attempt=1):
             configuration = C.next_node_research(root, previous_configuration)
         if configuration is None:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
-        frozen_configuration = C.freeze_node_research(root, configuration)
+        frozen_configuration = C.freeze_node_research(
+            root, configuration, reviewed_queue=slot if snapshot is not None else None)
         if old["manifest"]["identity"].get("research_configuration") == configuration:
             if configuration["value"].get("training_clock"):
                 end = day(configuration["value"]["training_interval"].split("-")[1])
@@ -482,9 +501,15 @@ def make_native_plan(root, at=None, attempt=1):
             if seed is not None:
                 identity["archive_seed_sha256"] = seed
                 sources[archive_seed_manifest(seed)] = seed
-        plan_id = S.digest(identity);left,right = value["training_interval"].split("-")
+        left,right = value["training_interval"].split("-")
+        download_timerange = (day(left)-timedelta(hours=value["preheat_hours"])).strftime("%Y%m%d")+"-"+right
+        if snapshot is not None:
+            sources[snapshot[0]] = snapshot[1]
+            import research_reservation_snapshot as reservations
+            reservations.capture(root, {'identity':identity, 'download_timerange':download_timerange})
+        plan_id = S.digest(identity)
         return dict(ready=True, identity=identity, plan_id=plan_id, execution_id=plan_id+"-%04d"%attempt,
-            attempt=attempt, download_timerange=(day(left)-timedelta(hours=value["preheat_hours"])).strftime("%Y%m%d")+"-"+right)
+            attempt=attempt, download_timerange=download_timerange)
     start = day(old["manifest"]["identity"]["timerange"].split("-")[1])
     end = at.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     if end-start < timedelta(days=2):
@@ -1549,10 +1574,11 @@ def advance(root, python, *, at=None, run=None):
             plan = S.load(safe(root, "state/input_download/"+old_id+".plan.json"))
         else:
             planner = make_native_plan if os.environ.get("QF_NATIVE_TEST_RESIDENT") == "1" else make_plan
-            plan = planner(root, at)
+            native_tail = {'allow_auto_tail':True} if planner is make_native_plan else {}
+            plan = planner(root, at, **native_tail)
             if plan["ready"] and previous.get("state") == "DOWNLOAD_FAILED" and previous.get("plan_id") == plan["plan_id"]:
                 # A new bounded attempt keeps every prior receipt and partial input file.
-                plan = planner(root, at, previous["attempt"]+1)
+                plan = planner(root, at, previous["attempt"]+1, **native_tail)
         if not plan["ready"]:
             S.observe(root, input_update=plan)
             return plan
