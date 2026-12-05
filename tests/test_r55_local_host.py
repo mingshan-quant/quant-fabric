@@ -114,7 +114,7 @@ class LocalHost(unittest.TestCase):
 
  def test_tail_modules_missing_or_tampered_are_rejected(self):
   self.source_fixture();self.assertTrue(N._local_source_contract(self.root))
-  for name in ('producer/automatic_research_tail.py','producer/research_reservation_snapshot.py'):
+  for name in ('producer/automatic_research_tail.py','producer/research_reservation_snapshot.py','producer/research_tail_shards.py'):
    path=self.root/name;raw=path.read_bytes()
    path.write_bytes(raw+b'\n# altered\n')
    with self.assertRaisesRegex(ValueError,'local_source_bytes_mode'):N._local_source_contract(self.root)

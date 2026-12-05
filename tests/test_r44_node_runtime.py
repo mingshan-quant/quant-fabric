@@ -79,6 +79,16 @@ class Node(unittest.TestCase):
   previous=self.r/'core/producer/input_versions.py';previous.write_text('# original legacy source without new imports\n')
   self.git('rm','core/producer/automatic_research_tail.py','core/producer/research_reservation_snapshot.py');self.git('add','.');self.git('commit','-qm','genuine legacy shape')
   self.assertEqual(N.installation_plan(self.r,self.git('rev-parse','HEAD'))['installation'],'NOT_PERFORMED')
+ def test_shardless_release_cannot_hide_new_reader_dependency(self):
+  self.source_fixture();p=self.r/'producer/node_installation_v1.json';policy=json.loads(p.read_text());policy['source_files']=list(N.SHARDLESS_SOURCE_FILES);p.write_text(json.dumps(policy))
+  self.git('rm','core/producer/research_tail_shards.py');self.git('add','.');self.git('commit','-qm','invalid shardless dependency')
+  with self.assertRaisesRegex(ValueError,'node_legacy_source_requires_tail_modules'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+  previous=self.r/'core/producer/input_versions.py';previous.write_text('import automatic_research_tail\nimport research_reservation_snapshot\n')
+  self.git('add','.');self.git('commit','-qm','invalid hidden shard dependency')
+  with self.assertRaisesRegex(ValueError,'node_legacy_source_requires_tail_modules'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+  (self.r/'core/producer/automatic_research_tail.py').write_text('# original shardless source\n')
+  self.git('add','.');self.git('commit','-qm','shardless original shape')
+  self.assertEqual(N.installation_plan(self.r,self.git('rev-parse','HEAD'))['installation'],'NOT_PERFORMED')
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast

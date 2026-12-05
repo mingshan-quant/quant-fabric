@@ -421,6 +421,22 @@ def current(root):
     return resolve(root, {"input_version": version}) if version else None
 
 
+def _reviewed_order(root, identity):
+    """Read old inline order or verify a content-addressed order chain."""
+    old = identity.get('reviewed_profile_order')
+    head = identity.get('reviewed_profile_order_shard')
+    if old is not None and head is not None:
+        raise ValueError('reviewed_profile_order_changed')
+    if head is None:
+        return old if old is not None else []
+    import research_tail_shards as shards
+    if identity.get('sources', {}).get(shards.PREFIX+str(head)+'.json') != head:
+        raise ValueError('tail_shard_identity')
+    slot = shards.restore(root, None, head)
+    import continuing_plan as C
+    return [entry['sha256'] for entry in C._profile_queue(slot)]
+
+
 def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
     """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
     root = Path(root)
@@ -444,8 +460,12 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
             static_slot = slot
             slot = tail.load_previous(root, static_slot, old['manifest']['identity'])
             queue = C._profile_queue(slot)
+            prior_sources = old['manifest']['identity'].get('sources', {})
+            if (any(key.startswith(tail.PREFIXES) for key in prior_sources)
+                    and previous_configuration not in queue):
+                raise ValueError('research_tail_original_cursor_missing')
             if C.queued_successor(queue, previous_configuration) is None:
-                candidate = tail.generate(root, static_slot, slot, at)
+                candidate = tail.generate(root, static_slot, slot, at, previous_identity=old['manifest']['identity'])
                 if candidate is not None:
                     slot, relative, pin = candidate
                     snapshot = (relative, pin)
@@ -453,12 +473,12 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
             else:
                 prior_sources = old['manifest']['identity'].get('sources', {})
                 prior = [(key, value) for key, value in prior_sources.items()
-                         if key.startswith(tail.PREFIX) and key.endswith('.json')]
+                         if key.startswith(tail.PREFIXES) and key.endswith('.json')]
                 if prior:
                     snapshot = prior[0]
         if queue is not None:
             order = [entry["sha256"] for entry in queue]
-            previous_order = old["manifest"]["identity"].get("reviewed_profile_order", [])
+            previous_order = _reviewed_order(root, old['manifest']['identity'])
             if slot["schema"] == "fixed_development_queue_tail_v1":
                 if not isinstance(previous_order, list) or order[0] not in previous_order:
                     raise ValueError("reviewed_profile_rotation_anchor_required")
@@ -475,7 +495,8 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
         if configuration is None:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
         frozen_configuration = C.freeze_node_research(
-            root, configuration, reviewed_queue=slot if snapshot is not None else None)
+            root, configuration, reviewed_queue=slot if snapshot is not None else None,
+            incremental=snapshot is not None and snapshot[0].startswith('state/research_tail_shards/'))
         if old["manifest"]["identity"].get("research_configuration") == configuration:
             if configuration["value"].get("training_clock"):
                 end = day(configuration["value"]["training_interval"].split("-")[1])
@@ -492,7 +513,10 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
         if queue is not None:
-            identity["reviewed_profile_order"] = order
+            if snapshot is not None and snapshot[0].startswith('state/research_tail_shards/'):
+                identity['reviewed_profile_order_shard'] = snapshot[1]
+            else:
+                identity["reviewed_profile_order"] = order
             # Publication already rechecks every source after the download.
             sources[C.NODE_RESEARCH_PATH] = S.digest(slot_raw)
             if S.file_hash(safe(root, C.NODE_RESEARCH_PATH)) != sources[C.NODE_RESEARCH_PATH]:
@@ -506,7 +530,9 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
         if snapshot is not None:
             sources[snapshot[0]] = snapshot[1]
             import research_reservation_snapshot as reservations
-            reservations.capture(root, {'identity':identity, 'download_timerange':download_timerange})
+            reservations.capture(root, {'identity':identity, 'download_timerange':download_timerange},
+                                 linked=snapshot[0].startswith('state/research_tail_shards/'),
+                                 previous_identity=old['manifest']['identity'])
         plan_id = S.digest(identity)
         return dict(ready=True, identity=identity, plan_id=plan_id, execution_id=plan_id+"-%04d"%attempt,
             attempt=attempt, download_timerange=download_timerange)
@@ -702,13 +728,13 @@ def _native_publication_chain(root, state):
         if manifest.get("version") != version or S.digest(manifest.get("identity")) != version:
             raise ValueError("native_input_publication_manifest")
         identity = manifest["identity"]
-        if recover and "reviewed_profile_order" not in identity:
+        if recover and not any(key in identity for key in ('reviewed_profile_order','reviewed_profile_order_shard')):
             # The immutable manifest identifies where the reviewed queue began.
             # Missing commit files alone cannot truncate this recovered queue.
             base = version
             break
         if recover:
-            order = identity["reviewed_profile_order"]
+            order = _reviewed_order(root,identity)
             if (not isinstance(order, list) or not order
                     or not all(isinstance(item, str) and re.fullmatch("[0-9a-f]{64}", item) for item in order)):
                 raise ValueError("native_input_publication_manifest")
@@ -778,9 +804,32 @@ def publish(root, plan, receipt):
     for rel, digest in plan["identity"]["sources"].items():
         if S.file_hash(safe(root, rel)) != digest:
             raise ValueError("download_source_changed")
-    if "research_reservation_snapshot" in plan["identity"]:
+    if any(key in plan["identity"] for key in ('research_reservation_snapshot','research_reservation_chain')):
         import research_reservation_snapshot as reservations
         reservations.verify_for_publication(root, plan)
+    # A shard head is not proof of its ancestors: hash and validate each link
+    # against the fixed source config before publishing any input.
+    shard_sources = [(rel,digest) for rel,digest in plan['identity']['sources'].items()
+                     if rel.startswith('state/research_tail_shards/')]
+    if shard_sources:
+        if S.digest(plan['identity']) != plan.get('plan_id'):
+            raise ValueError('tail_shard_plan_changed')
+        import research_tail_shards as shards
+        import continuing_plan as C
+        if len(shard_sources) != 1:
+            raise ValueError('tail_shard_identity')
+        relative,digest = shard_sources[0]
+        if relative != shards.PREFIX+digest+'.json':
+            raise ValueError('tail_shard_identity')
+        static_raw,_ = C._read_research_slot(root)
+        restored = shards.restore(root,static_raw,digest)
+        profiles = C._profile_queue(restored)
+        selected = plan['identity'].get('research_configuration')
+        if ([entry['sha256'] for entry in profiles] != _reviewed_order(root,plan['identity'])
+                or selected not in profiles
+                or restored.get('archive_seeds', {}).get(selected['sha256'])
+                    != plan['identity'].get('archive_seed_sha256')):
+            raise ValueError('tail_shard_plan_changed')
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
     sources = receipt.get('funding_completion', {})
@@ -975,8 +1024,8 @@ def seed_reviewed_snapshot(root, plan, prior):
     """Reuse original public inputs within one fixed development queue."""
     identity = plan["identity"]
     previous = prior["manifest"]["identity"]
-    order = identity.get("reviewed_profile_order")
-    previous_order = previous.get("reviewed_profile_order")
+    order = _reviewed_order(root,identity)
+    previous_order = _reviewed_order(root,previous)
     # Appending frozen questions changes the queue, not its closed market input.
     # The original order must remain intact; all data/coverage pins below remain.
     if (not order or not previous_order or order[:len(previous_order)] != previous_order
