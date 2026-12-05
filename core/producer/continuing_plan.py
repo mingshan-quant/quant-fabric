@@ -1187,7 +1187,7 @@ def research_catalogue(root, context):
     if configuration.get('research_expression_b') is True:
         member={'coordinate':[], 'row':{'param_id':'QFExpressionPanel'}, 'legacy_param_id':'QFExpressionPanel',
                 'family':'expression', 'pair':configuration['pairs'][0],
-                'mechanism_semantic_sha256':EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
+                'mechanism_semantic_sha256':'UNKNOWN','mechanism_source_sha256':EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
                 'eligible':True,'reason':'FIXED_B_RESEARCH_ONLY_NOT_ADMITTED','missing_hours':0}
         member['member_id']=S.digest(member);members.append(member)
         identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],

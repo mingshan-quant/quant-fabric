@@ -22,6 +22,7 @@ class FixedBInput(unittest.TestCase):
   context={'research_configuration':v,'manifest':{'identity':{'research_configuration':ref}},'input_version':'b'*64}
   catalogue=C.research_catalogue(None,context);self.assertEqual(len(catalogue['identity']['members']),1)
   member=catalogue['identity']['members'][0];self.assertEqual(member['row']['param_id'],'QFExpressionPanel');self.assertTrue(R._unsupported_expression_member(member))
+  self.assertEqual(member['mechanism_semantic_sha256'],'UNKNOWN');self.assertEqual(member['mechanism_source_sha256'],C.EXPRESSION_B_SOURCE_SHA256)
  def test_planner_refuses_b_without_fixed_originals(self):
   f=Fixture.FreshCatalogue('test_fresh_reserves_original_queue_once_and_keeps_old_D24');f.setUp();self.addCleanup(f.doCleanups)
   S.atomic(f.root/C.NODE_RESEARCH_PATH,bconfig())
