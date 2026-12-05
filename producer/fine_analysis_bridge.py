@@ -527,6 +527,7 @@ def advance_one(root, *, minimum_trades):
             path=holds_dir/(key+'.json')
             if path.is_symlink():
                 raise ValueError('fine_bridge_holds_boundary')
+            migrate=False
             if path.exists():
                 record=_small_state_json(path,None,S.MAX_STATE)
                 if (type(record) is not dict or set(record)!={'schema','hold'}
@@ -536,7 +537,7 @@ def advance_one(root, *, minimum_trades):
             else:
                 value=holds['entries'].get(key)
                 if value is not None:
-                    save_hold(key,value)
+                    migrate=True
             if value is not None and (type(value) is not dict
                     or set(value)!={'signature','attempts','retry_after'}
                     or not re.fullmatch('[a-f0-9]{64}',str(value['signature']))
@@ -544,11 +545,12 @@ def advance_one(root, *, minimum_trades):
                     or not (value['retry_after'] is None or type(value['retry_after']) in (int,float)
                             and math.isfinite(value['retry_after']))):
                 raise ValueError('fine_bridge_holds_changed')
-            return value
+            return value,migrate
         def rolling_limit(key):
             path=limits_dir/(key+'.json')
             if path.is_symlink():
                 raise ValueError('fine_bridge_limits_boundary')
+            migrate=False
             if path.exists():
                 record=_small_state_json(path,None,S.MAX_STATE)
                 if (type(record) is not dict or set(record)!={'schema','times'}
@@ -561,34 +563,38 @@ def advance_one(root, *, minimum_trades):
                 # Legacy fixed-window state has no per-attempt timestamps.
                 # Carry every count forward for a full window conservatively.
                 times=[now]*limits['entries'][key]['attempts']
-                S.atomic(path,{'schema':'qf.fine-analysis-rolling-limit.v1','times':times})
+                migrate=True
             else:
                 times=[]
             # Rebase future entries after a clock rollback; never grant extra
             # attempts merely because the wall clock moved backwards.
             normalized=[min(t,now) for t in times if t>now-86400]
             if normalized!=times:
-                S.atomic(path,{'schema':'qf.fine-analysis-rolling-limit.v1','times':normalized})
-            return path,normalized
+                migrate=True
+            return path,normalized,migrate
         name_key=name=signature=watch_error=None
         selected_limit_path=selected_times=selected_hold=None
         for key in ordered[start:]+ordered[:start]:
             if key not in eligible:continue
             candidate=eligible[key]
             try:
-                limit_path,times=rolling_limit(key)
+                limit_path,times,limit_migrate=rolling_limit(key)
             except Exception as error:
                 import sys
                 print('fine_analysis_limit_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
                 continue
+            if limit_migrate:
+                S.atomic(limit_path,{'schema':'qf.fine-analysis-rolling-limit.v1','times':times})
             if len(times)>=6:
                 continue
             try:
-                hold=candidate_hold(key)
+                hold,hold_migrate=candidate_hold(key)
             except Exception as error:
                 import sys
                 print('fine_analysis_hold_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
                 continue
+            if hold_migrate:
+                save_hold(key,hold)
             sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
             if len(pending.get(key,[]))>=3:
                 if not hold or hold['attempts']<3:

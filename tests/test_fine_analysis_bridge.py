@@ -284,6 +284,34 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_candidate_migration_write_errors_are_not_suppressed(self):
+        import errno
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        for which in ('limit','hold'):
+            for number in (errno.ENOSPC,errno.EIO,errno.EACCES):
+                with self.subTest(which=which,errno=number), TemporaryDirectory() as temp:
+                    root=Path(temp).resolve()
+                    for name in ('state','records','freeze'):(root/name).mkdir()
+                    key=bridge.F.digest('bad')
+                    if which=='limit':
+                        S.atomic(root/'state/fine-analysis-limits-30.json',{'schema':'qf.fine-analysis-limits.v1','entries':{key:{'start':1,'attempts':1}}})
+                        target='fine-analysis-rolling-limits-30'
+                    else:
+                        signature=bridge._failure_signature(root,'bad',None)
+                        S.atomic(root/'state/fine-analysis-holds-30.json',{'schema':'qf.fine-analysis-holds.v1','entries':{key:{'signature':signature,'attempts':1,'retry_after':0}}})
+                        target='fine-analysis-candidate-holds-30'
+                    real=S.atomic
+                    def broken(path,value):
+                        if path.parent.name==target:raise OSError(number,'simulated write failure')
+                        return real(path,value)
+                    with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(S,'atomic',side_effect=broken):
+                        with self.assertRaises(OSError) as failure:
+                            bridge.advance_one(root,minimum_trades=30)
+                        self.assertEqual(failure.exception.errno,number)
+                    self.assertFalse((root/'records/fine-analysis-attempts').exists())
+
     def test_original_request_fifo_is_inspected_without_blocking_next(self):
         import os,signal,time
         from tempfile import TemporaryDirectory
