@@ -5,7 +5,7 @@ import unittest
 from executor.account_gate_v1 import digest, stamp
 from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, apply_rule_decision, project_rule_expiry,
                                        reconcile_rule_targets, validation_resets_after_protection,
-                                       validation_weights)
+                                       validation_weights, unavailable_rule_stocks, UNAVAILABLE_CANDLES)
 from producer.contract_v1 import ContractError
 
 
@@ -46,6 +46,194 @@ def signal(entry=None, *, exit_long=False, exit_short=False):
 
 
 class LiveNetTargets(unittest.TestCase):
+    def test_unavailable_marker_is_bound_and_cannot_contain_an_order_signal(self):
+        published = revision(1, [A, B])
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'), signal('long')]),
+                                    {A:{PAIR:'2'}, B:{PAIR:'1'}}, None, now=NOW)
+        later = NOW + timedelta(hours=1)
+        decision = receipt(published, later, [signal(exit_long=True), signal()])
+        decision['rules'][1]['data_unavailable'] = UNAVAILABLE_CANDLES
+        decision['rules'][1]['unavailable_evidence'] = {'rows':3,'startup_candle_count':4,'market_sha256':'f'*64}
+        decision['decision_sha256'] = digest({k:v for k,v in decision.items() if k != 'decision_sha256'})
+        target = apply_rule_decision(published, decision, {}, prior, now=later)
+        self.assertEqual(target['unavailable_rules'], {B:[PAIR]})
+        self.assertEqual(unavailable_rule_stocks(target), ({PAIR:{B}}, set(), {PAIR}))
+        self.assertEqual(apply_rule_decision(published, decision, {}, target, now=later), target)
+        decision['rules'][1]['signals'][PAIR] = signal('long')
+        decision['decision_sha256'] = digest({k:v for k,v in decision.items() if k != 'decision_sha256'})
+        with self.assertRaisesRegex(ContractError, 'live_net_unavailable_signal_changed'):
+            apply_rule_decision(published, decision, {B:{PAIR:'1'}}, prior, now=later)
+
+    def test_unavailable_vote_cannot_increase_another_rules_validation_share(self):
+        from executor.live_net_targets import _validation_sizes
+        published = revision(1, [A, B])
+        for member in published['rules']:
+            member['minimum_validation_authority'] = 'FIXTURE'
+        published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                           'shares': validation_weights(published['rules'])}
+        decision = receipt(published, NOW, [signal('long'), signal()])
+        ordinary = _validation_sizes(published, decision, {PAIR:'2'}, {PAIR})
+        self.assertEqual(ordinary[A][PAIR], '2')
+        decision['rules'][1]['data_unavailable'] = UNAVAILABLE_CANDLES
+        missing = _validation_sizes(published, decision, {PAIR:'2'}, {PAIR})
+        self.assertIsNone(missing[A][PAIR])
+        self.assertNotIn(B, missing)
+
+    def test_missing_vote_leaves_no_stale_minimum_intent_after_recovery(self):
+        for direction in ('long','short'):
+            with self.subTest(direction=direction):
+                published = revision(1, [A, B])
+                for member in published['rules']:
+                    member['minimum_validation_authority'] = 'FIXTURE'
+                published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                                   'shares': validation_weights(published['rules'])}
+                missing = receipt(published, NOW, [signal(direction), signal()])
+                missing['rules'][1].update(data_unavailable=UNAVAILABLE_CANDLES,
+                    unavailable_evidence={'rows':3,'startup_candle_count':4,'market_sha256':'f'*64})
+                missing['decision_sha256'] = digest({k:v for k,v in missing.items() if k != 'decision_sha256'})
+                basis = dict(validation_envelopes={PAIR:'2'},validation_basis_sha256='1'*64)
+                first = apply_rule_decision(published, missing, None, None, now=NOW,
+                                            idle_validation_pairs=[PAIR], **basis)
+                self.assertEqual(first['contributions'], {A:{}, B:{}})
+                self.assertIsNone(first['sizes'][A][PAIR])
+                later = NOW+timedelta(hours=1)
+                restored = receipt(published, later, [signal(direction), signal()])
+                fresh = apply_rule_decision(published, restored, None, first, now=later,
+                                            idle_validation_pairs=[PAIR], **basis)
+                self.assertEqual(fresh['contributions'][A][PAIR], '2' if direction == 'long' else '-2')
+
+    def test_unqualified_missing_rule_does_not_reduce_validation_envelope(self):
+        from executor.live_net_targets import _validation_sizes
+        other = 'f'*64
+        published = revision(1, [A, B, other])
+        for member in published['rules'][:2]:
+            member['minimum_validation_authority'] = 'FIXTURE'
+        published['validation_weights'] = {'method': NET_VALIDATION_ENVELOPE,
+                                           'shares': validation_weights(published['rules'])}
+        decision = receipt(published, NOW, [signal('long'), signal(), signal()])
+        decision['rules'][2]['data_unavailable'] = UNAVAILABLE_CANDLES
+        self.assertEqual(_validation_sizes(published,decision,{PAIR:'2'},{PAIR})[A][PAIR], '2')
+
+    def test_unavailable_opposed_sleeves_do_not_flatten_owned_stock(self):
+        from types import SimpleNamespace
+        from executor.live_account_v1 import LiveAccountRoot
+
+        target = {'contributions':{A:{PAIR:'-1'}, B:{PAIR:'2'}}, 'targets':{PAIR:'1'},
+                  'unavailable_rules':{B:[PAIR]}}
+        snapshot, venue = self.stock('1')
+        stock = {'b':{'package':B, 'quantity':[1,1]}}
+        root = SimpleNamespace(venue=venue, _rule_entry_records=lambda *args: {},
+            _expired_entry_packages=lambda *args: {}, _owned_rule_lots=lambda *args: stock)
+        limits, unsupported, affected = unavailable_rule_stocks(target)
+        self.assertEqual((limits,unsupported,affected), ({}, {PAIR}, {PAIR}))
+        effective, capped, unproved = LiveAccountRoot._timed_target_inputs(
+            root, None, target, snapshot, NOW, unavailable={PAIR:{B}})
+        row = reconcile_rule_targets(effective, snapshot, venue, target_trade_ids={1},
+                    unknown_pairs=unproved, timed_limits=capped, unproved_timed_stock=unproved)[PAIR]
+        self.assertEqual((row['state'],row['effective_target_quantity']), ('UNKNOWN','1'))
+
+    def test_unavailable_proof_gap_keeps_existing_timed_limit(self):
+        from types import SimpleNamespace
+        from executor.live_account_v1 import LiveAccountRoot
+
+        target = {'contributions':{A:{PAIR:'2'}, B:{PAIR:'1'}}, 'targets':{PAIR:'3'}}
+        snapshot, venue = self.stock('2.4')
+        stock = {'a':{'package':A, 'quantity':[1,1]}}
+        root = SimpleNamespace(venue=venue, _rule_entry_records=lambda *args: {},
+            _expired_entry_packages=lambda *args: {PAIR:{A}}, _owned_rule_lots=lambda *args: stock)
+        _, capped, unproved = LiveAccountRoot._timed_target_inputs(
+            root, None, target, snapshot, NOW, unavailable={PAIR:{B}})
+        self.assertEqual((capped, unproved), ({PAIR:{A:'1'}}, {PAIR}))
+
+    def test_unavailable_empty_rule_only_spares_a_proven_short_reduction(self):
+        from unittest.mock import Mock
+        from executor.live_account_v1 import LiveAccountRoot
+
+        missing = 'f' * 64
+        published = revision(1, [A, B, missing])
+        later = NOW + timedelta(hours=1)
+        loaded = {'live_rule_timed_exit_v1': True}
+        cases = [
+            ('reduce', signal(), None, None, {1}, set(), loaded, 'REDUCE'),
+            ('missing_stock', signal('short'), None, None, {1}, set(), loaded, 'UNKNOWN'),
+            ('increase', signal(), signal('short'), None, {1}, set(), loaded, 'UNKNOWN'),
+            ('reverse', signal(), signal('long', exit_short=True), None, {1}, set(), loaded, 'UNKNOWN'),
+            ('pending', signal(), None, '0.1', {1}, set(), loaded, 'UNKNOWN'),
+            ('unproved', signal(), None, None, set(), set(), loaded, 'UNKNOWN'),
+            ('unresolved', signal(), None, None, {1}, {PAIR}, loaded, 'UNKNOWN'),
+            ('legacy', signal(), None, None, {1}, set(), {}, 'UNKNOWN'),
+        ]
+        for name, missing_entry, new_signal, working, owned, unknown, capability, expected in cases:
+            with self.subTest(name=name):
+                initial = receipt(published, NOW, [signal('short'), signal('short'), missing_entry])
+                sizes = {A: {PAIR: '1'}, B: {PAIR: '1'}}
+                if missing_entry['entry']:
+                    sizes[missing] = {PAIR: '1'}
+                previous = apply_rule_decision(published, initial, sizes, None, now=NOW)
+                signals = [signal(exit_short=True), new_signal or signal(), signal()]
+                if name == 'reverse':
+                    signals[:2] = [new_signal, signal()]
+                decision = receipt(published, later, signals)
+                decision['rules'][-1].update(data_unavailable=UNAVAILABLE_CANDLES,
+                    unavailable_evidence={'rows': 499, 'startup_candle_count': 674, 'market_sha256': '9' * 64})
+                decision['decision_sha256'] = digest({key: value for key, value in decision.items()
+                                                      if key != 'decision_sha256'})
+                sizes = {package: {PAIR: '3'} for package, selected in zip((A, B), signals)
+                         if selected['entry']}
+                targets = apply_rule_decision(published, decision, sizes, previous, now=later)
+                snapshot, venue = self.stock('-3' if missing_entry['entry'] else '-2', working=working)
+                root = object.__new__(LiveAccountRoot)
+                root.venue = venue
+                root._rule_entry_records = Mock(return_value={})
+                root._expired_entry_packages = Mock(return_value={})
+                root._expiry_projections = Mock(return_value={})
+                for retain in (True, False):
+                    rows, _, _ = root._reconcile_rule_decision(
+                        None, targets, snapshot, owned, unknown, later, capability, retain=retain)
+                    row = rows[PAIR]
+                    self.assertEqual(row['state'], expected)
+                    self.assertEqual(row['residual_quantity'], '1' if expected == 'REDUCE' else None)
+                    root._expiry_projections.assert_called_with(
+                        None, targets, snapshot, owned, {PAIR}, retain=retain)
+
+    def test_unavailable_rule_is_capped_to_proven_stock_without_reopening(self):
+        from types import SimpleNamespace
+        from executor.live_account_v1 import LiveAccountRoot
+
+        published = revision(1, [A, B])
+        prior = apply_rule_decision(published, receipt(published, NOW, [signal('long'), signal('long')]),
+                                    {A:{PAIR:'2'}, B:{PAIR:'1'}}, None, now=NOW)
+        later = NOW + timedelta(hours=1)
+        target = apply_rule_decision(published, receipt(published, later, [signal(exit_long=True), signal()]),
+                                     {}, prior, now=later)
+
+        def limited(holding, stock, *, working=None):
+            snapshot, venue = self.stock(holding, working=working)
+            root = SimpleNamespace(venue=venue, _rule_entry_records=lambda *args: {},
+                _expired_entry_packages=lambda *args: {}, _owned_rule_lots=lambda *args: stock)
+            effective, limits, unproved = LiveAccountRoot._timed_target_inputs(
+                root, None, target, snapshot, later, unavailable={PAIR:{B}})
+            row = reconcile_rule_targets(effective, snapshot, venue, target_trade_ids={1},
+                unknown_pairs=unproved, timed_limits=limits, unproved_timed_stock=unproved)[PAIR]
+            return row, limits, unproved
+
+        row, _, _ = limited('0', {})
+        self.assertEqual((row['state'], row['effective_target_quantity']), ('AT_TARGET', '0'))
+        stock = {'a':{'package':A,'quantity':[2,1]}, 'b':{'package':B,'quantity':[2,5]}}
+        row, limits, _ = limited('2.4', stock)
+        self.assertEqual((row['state'], row['effective_target_quantity'], row['residual_quantity']),
+                         ('REDUCE', '0.4', '-2.0'))
+        self.assertEqual(limits, {PAIR:{B:'0.4'}})
+        row, _, _ = limited('2.4', stock, working='0.6')
+        self.assertEqual(row['state'], 'CANCEL_THEN_RECONCILE')
+        row, limits, unproved = limited('2.4', {'b':stock['b']})
+        self.assertEqual((row['state'], limits, unproved), ('UNKNOWN', {}, {PAIR}))
+        short = dict(target, contributions={A:{}, B:{PAIR:'-1'}}, targets={PAIR:'-1'})
+        snapshot, venue = self.stock('-1')
+        root = SimpleNamespace(venue=venue)
+        with self.assertRaisesRegex(ContractError, 'live_rule_unavailable_stock_unsupported'):
+            LiveAccountRoot._timed_target_inputs(root, None, short, snapshot, later, unavailable={PAIR:{B}})
+
     def test_opposite_entry_without_held_exit_does_not_block_other_pair_close(self):
         other_pair = 'BTC/USDT:USDT'
         published = revision(1, [A, B])

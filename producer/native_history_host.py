@@ -31,6 +31,30 @@ READ_CODE = (PYTHON_BOOTSTRAP+
 READ_SLOT_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_read_view(Path('/qf/runtime'),int(sys.argv[1])),sort_keys=True))")
+READ_PLAN_MEMORY_CODE = PYTHON_BOOTSTRAP + """
+from producer import freqai_historical_run as N
+
+root = Path('/qf/runtime')
+name, request_pin = sys.argv[1:]
+request = N.read_host_request(root, name=name, sha=request_pin)
+if request is None:
+    raise ValueError('history_plan_memory_request_missing')
+original = N._request(root, request)
+_, running = N._running(root, name, original['spec'], running_id=request['running_record_id'],
+                       terminal=request['phase'] == 'EXITED')
+admission = running['result']['resource_admission']
+budget = admission['history_cohort_budget']
+body = {key: value for key, value in budget.items() if key != 'sha256'}
+core = N.F._core_supply(root)
+if (core.digest(core.canonical(body)) != budget['sha256']
+        or budget['source_manifest_sha256'] != request['source_manifest_sha256']):
+    raise ValueError('history_plan_memory_budget_changed')
+print(json.dumps({'request_sha256': request_pin, 'running_record_id': running['record_id'],
+    'plan_sha256': original['plan']['sha256'], 'memory_bytes': budget['identity']['child_memory'],
+    'nano_cpus': budget['identity']['child_cpu'], 'budget_slots': budget['slots'],
+    'capacity': admission['safe_concurrency'], 'active': admission['history_active_children'],
+    'additional': admission['history_additional_children'], 'ok': admission['ok']}, sort_keys=True))
+"""
 COMPLETE_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
@@ -156,7 +180,7 @@ def child_labels(request):
         'com.quant-fabric.native-history.source': request['source_manifest_sha256']}
 
 
-def create_arguments(parent, request, image, cache=None, *, host_limits=None):
+def create_arguments(parent, request, image, cache=None, *, host_limits=None, memory_swap=None):
     """No request-supplied command, mount, environment or resource parameter."""
     # Standalone descriptor bootstrap retains its original CLI arguments.
     memory, cpus = '4g', '2'
@@ -172,6 +196,8 @@ def create_arguments(parent, request, image, cache=None, *, host_limits=None):
         '--pids-limit', '128', '--restart', 'no', '--workdir', ROOT,
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=268435456',
         '--entrypoint', '/usr/local/bin/python3.14']
+    if memory_swap is not None:
+        args += ['--memory-swap', str(memory_swap)]
     for row in child_mounts(parent, request, cache):
         options = row.get('VolumeOptions', {})
         subpath = options.get('Subpath', '')
@@ -275,7 +301,20 @@ def slot_policy(contract, maximum):
 class Monitor:
     """One original Host's custody; original Loop/journal still own all claims."""
     def __init__(self, *, parent, contract, image, call, inspect, state, persist):
-        self.parent, self.contract, self.image = parent, contract, image
+        self.plan_memory = contract.get('plan_memory')
+        self.parent, self.image = parent, image
+        self.contract = contract
+        if 'plan_memory' in contract:
+            self.contract = {key: value for key, value in contract.items() if key != 'plan_memory'}
+            scope = self.plan_memory
+            normal = self.contract['HostConfig']
+            need(type(scope) is dict and set(scope) == {'experiment_id', 'plan_sha256', 'memory_bytes'}
+                 and re.fullmatch('[A-Za-z0-9_-]{1,160}', str(scope['experiment_id']))
+                 and re.fullmatch('[a-f0-9]{64}', str(scope['plan_sha256']))
+                 and type(scope['memory_bytes']) is int
+                 and 6 * 1024**2 <= scope['memory_bytes'] < normal['Memory']
+                 and normal['MemorySwap'] == normal['Memory'] * 2,
+                 'history_plan_memory_scope')
         self.call, self.inspect, self.state, self.persist = call, inspect, state, persist
         self.next_read = 0
         self.slot = 'native_history'
@@ -380,7 +419,11 @@ class Monitor:
         pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
         identity = request['request']['sha256']
         custody = self.state.get(self.slot, {})
-        expected = expected_descriptor(self.contract, self.parent, request, self.image, cache)
+        if (custody.get('request_sha256') == identity and custody.get('phase') == 'EXITED_PUBLISHED'
+                and request['phase'] == 'EXITED' and custody.get('completion') == request['host_exit']):
+            return
+        contract = self._request_contract(request)
+        expected = expected_descriptor(contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:
             # The original consumer can settle the committed completion and
             # publish its next request before our exec client gets a reply.
@@ -395,13 +438,33 @@ class Monitor:
                     running_record_id=request['running_record_id'], name=child_name(request),
                     container_id=completed['container_id'], phase='EXIT_PUBLISH_INTENT')
             else:
-                custody = self._create(request, cache)
-        if (custody.get('phase') == 'EXITED_PUBLISHED' and request['phase'] == 'EXITED'
-                and custody.get('completion') == request['host_exit']):
-            return
+                custody = self._create(request, cache, contract=contract)
         self._observe_child(request, custody, expected)
 
-    def _create(self, request, cache=None):
+    def _request_contract(self, request):
+        scope = self.plan_memory
+        if scope is None or request['experiment_id'] != scope['experiment_id']:
+            return self.contract
+        proof = self._reader(READ_PLAN_MEMORY_CODE, request['experiment_id'], request['request']['sha256'])
+        normal = self.contract['HostConfig']
+        need(type(proof) is dict and proof.get('request_sha256') == request['request']['sha256']
+             and proof.get('running_record_id') == request['running_record_id']
+             and proof.get('plan_sha256') == scope['plan_sha256'] and proof.get('ok') is True
+             and type(proof.get('memory_bytes')) is int and proof.get('nano_cpus') == normal['NanoCpus'],
+             'history_plan_memory_original_admission')
+        if proof['memory_bytes'] == normal['Memory']:
+            return self.contract
+        memory = scope['memory_bytes']
+        capacity = proof.get('capacity')
+        # Capacity describes headroom. This descriptor still matches one original plan.
+        need(proof['memory_bytes'] == memory and type(capacity) is int and capacity > 0
+             and all(type(proof.get(key)) is int and proof[key] == value for key, value in {
+                 'budget_slots': capacity, 'active': 0, 'additional': capacity}.items()),
+             'history_plan_memory_initial_budget')
+        return dict(self.contract, HostConfig=dict(normal, Memory=memory, MemorySwap=2 * memory))
+
+    def _create(self, request, cache=None, *, contract=None):
+        effective = self.contract if contract is None else contract
         frozen = environment(self.parent['Config']['Env']).get('QF_RESEARCH_HISTORY_SLOTS','1')
         if frozen.isascii() and frozen.isdecimal():
             need(int(frozen)>0 and str(int(frozen))==frozen,
@@ -417,7 +480,8 @@ class Monitor:
             running_record_id=request['running_record_id'], name=child_name(request),
             container_id=None, phase='CREATE_INTENT', reason=None)
         args = create_arguments(self.parent, request, self.image, cache,
-                                host_limits=self.contract['HostConfig'])
+                                host_limits=effective['HostConfig'],
+                                memory_swap=effective['HostConfig']['MemorySwap'] if effective is not self.contract else None)
         result = self.call(args, timeout=30)
         need(result.returncode == 0, 'history_create_outcome_requires_inspection')
         cid = result.stdout.decode().strip()

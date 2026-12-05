@@ -25,7 +25,7 @@ FREQTRADE_LOG = "/state/freqtrade.log"
 LIVE_MAINTENANCE_SCHEMA = "native_live_maintenance_ft11_v1"
 LIVE_RETIREMENT_RUNTIME_SCHEMA = "native_live_retirement_ft11_v1"
 LIVE_GENERATION_SCHEMAS = (LIVE_MAINTENANCE_SCHEMA, LIVE_RETIREMENT_RUNTIME_SCHEMA)
-NATIVE_BOOTSTRAP_BYTES = 110_000
+NATIVE_BOOTSTRAP_BYTES = 200_000
 LIVE_NET_WORKER_OVERLAY_FILES = (
     'executor/account_native_client.py',
     'executor/account_native_ordinary.py',
@@ -853,14 +853,108 @@ def maybe_install_public_candle_hedge(exchange, config, pairs, ordinary, exchang
 CLOSED_FLOW_STRATEGY = "QFNativeClosedFlow"
 
 
-def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False):
+def signed_rule_history_requirements(ordinary):
+    """Read literal warmups from the current verified rule publication."""
+    import ast
+    from executor.account_native_client import check_entry_control, read_fixed, h
+    from executor.daily_probe_ctl import utc
+
+    account = ordinary.account
+    cached_key, cached_until, cached = None, None, {}
+
+    def requirements():
+        nonlocal cached_key, cached_until, cached
+        try:
+            now = utc(account.clock())
+            control = read_fixed(account.guard.control, account.owner, 50_000)
+            check_entry_control(account.binding, control, now=now)
+            pin = control.get('live_rule_revision_sha256')
+            exit_only = control.get('live_rule_exit_only_packages', [])
+            if type(exit_only) is not list:
+                return {}
+            key = (pin, tuple(exit_only))
+            if key == cached_key and now < cached_until:
+                return dict(cached)
+            revision = account._read_rule_revision(account.guard.control.parent, pin)
+            eligible = [source for source in revision['rules'] if utc(source['source_at']) <= now
+                        and (now < utc(source['expires_at']) or source['package_sha256'] in exit_only)]
+            found = {}
+            for source, files in account.verified_rule_members(eligible):
+                if source['timeframe'] != '1h' or not set(source['pairs']) <= set(account.binding['pairs']):
+                    continue
+                tree = ast.parse(files['strategy.py'])
+                classes = [node for node in tree.body if isinstance(node, ast.ClassDef)
+                           and node.name == source['strategy_class']]
+                if len(classes) != 1:
+                    continue
+                values = []
+                for item in classes[0].body:
+                    assigned = (isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
+                                and target.id == 'startup_candle_count' for target in item.targets))
+                    annotated = (isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+                                 and item.target.id == 'startup_candle_count')
+                    if assigned or annotated:
+                        try:
+                            values.append(ast.literal_eval(item.value))
+                        except (ValueError, TypeError):
+                            values.append(None)
+                if len(values) != 1 or type(values[0]) is not int or values[0] < 0:
+                    continue
+                for pair in source['pairs']:
+                    found[pair] = max(found.get(pair, 0), values[0]+1)
+            # A previous verified worker decision also records the SDK-loaded
+            # warmup for non-literal or parameter-dependent strategies.  It is
+            # usable only for the same writer, revision and exact source bytes.
+            try:
+                prior = read_fixed(account.guard.state / 'live_rule_decision.json', os.geteuid(), 4_000_000)
+                body = {name:value for name,value in prior.items() if name != 'decision_sha256'}
+                if (prior.get('decision_sha256') == h(body) and prior.get('revision_sha256') == pin
+                        and prior.get('run_id') == account.binding['run_id']
+                        and prior.get('writer_package_sha256') == account.binding['package_sha256']):
+                    by_package = {source['package_sha256']:source for source in eligible}
+                    for rule in prior.get('rules', []):
+                        source = by_package.get(rule.get('package_sha256'))
+                        evidence = rule.get('unavailable_evidence') or {}
+                        startup = evidence.get('startup_candle_count')
+                        unavailable = (rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'
+                                       and type(startup) is int and startup >= 0
+                                       and type(evidence.get('rows')) is int and 0 < evidence['rows'] <= startup)
+                        frozen_rows = rule.get('frozen_market_rows')
+                        extended = (rule.get('used_extended_history') is True
+                                    and type(frozen_rows) is int and frozen_rows > 1)
+                        if (source is None or not (unavailable or extended)
+                                or rule.get('source_sha256') != source['strategy_sha256']
+                                or rule.get('params_sha256') != source['params_sha256']
+                                or rule.get('config_sha256') != source['config_fragment_sha256']):
+                            continue
+                        required = max(startup+1 if unavailable else 0, frozen_rows if extended else 0)
+                        for pair in source['pairs']:
+                            if pair in account.binding['pairs'] and source['timeframe'] == '1h':
+                                found[pair] = max(found.get(pair, 0), required)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                pass
+            if read_fixed(account.guard.control, account.owner, 50_000) != control:
+                return {}
+            active_expiries = [utc(source['expires_at']) for source in eligible if now < utc(source['expires_at'])]
+            future_starts = [utc(source['source_at']) for source in revision['rules'] if now < utc(source['source_at'])]
+            cached_until = min([now + timedelta(seconds=30), *active_expiries, *future_starts])
+            cached_key, cached = key, found
+            return dict(found)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, SyntaxError):
+            return {}  # Optional public backfill must not block the original feed.
+
+    return requirements
+
+
+def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rule_inputs=False,
+                     history_plan=None, history_prefetch=None, history_state_dir=None):
     native = binding["strategy_class"] == CLOSED_FLOW_STRATEGY
     if not native and not rule_inputs:
         return False
     import ccxt
     import time
 
-    from executor.account_native_ordinary import _observe_closed_flow
+    from executor.account_native_ordinary import _observe_closed_flow, ClosedHistoryPrefetch
 
     attach = getattr(bot.strategy, "bind_closed_market", None)
     compatible = (engine_version == "2026.11" and ccxt.__version__ == "4.5.94"
@@ -872,9 +966,17 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         return False
     scope = binding.get("account_gate_scope") or {}
     clock = clock_ms or (lambda: time.time_ns() // 1_000_000)
+    created_prefetch = False
+    if rule_inputs and history_prefetch is None and callable(history_plan):
+        from freqtrade.enums import CandleType
+        markets = {pair:(bot.exchange._api_async.markets.get(pair) or {}).get('id') for pair in binding['pairs']}
+        limit = bot.exchange.ohlcv_candle_limit('1h',CandleType.FUTURES)
+        history_prefetch = ClosedHistoryPrefetch(markets,limit,clock,history_plan, state_dir=history_state_dir)
+        created_prefetch = True
     try:
-        snapshot, candle_snapshot, panel_snapshot = _observe_closed_flow(
-            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs)
+        snapshot, candle_snapshot, panel_snapshot, history_snapshot = _observe_closed_flow(
+            bot.exchange, binding["pairs"], scope.get("signal_ttl_seconds"), clock, capture_candles=rule_inputs,
+            history_prefetch=history_prefetch)
     except (AttributeError, RuntimeError):
         if native:
             raise
@@ -883,6 +985,16 @@ def bind_closed_flow(bot, binding, config, engine_version, *, clock_ms=None, rul
         bot._qf_closed_flow_snapshot = snapshot
         bot._qf_closed_candle_snapshot = candle_snapshot
         bot._qf_closed_panel_snapshot = panel_snapshot
+        bot._qf_closed_history_snapshot = history_snapshot
+        if created_prefetch:
+            bot._qf_closed_history_prefetch = history_prefetch
+            cleanup = getattr(bot, 'cleanup', None)
+            if callable(cleanup):
+                def cleanup_with_prefetch(*args, **kwargs):
+                    history_prefetch.stop()
+                    return cleanup(*args, **kwargs)
+                bot.cleanup = cleanup_with_prefetch
+            history_prefetch.start()
     if native:
         attach(snapshot)
     return native
@@ -1151,6 +1263,21 @@ def observe_live_rule_inputs(ordinary, bot=None, evaluator=None):
         return {'state': 'INPUTS_UNAVAILABLE', 'revision_sha256': pin, 'reason': reason}
 
 
+def history_prefetch_status(bot):
+    """Read optional prefetch diagnostics without changing native execution."""
+    try:
+        prefetch = getattr(bot, '_qf_closed_history_prefetch', None)
+        if prefetch is None:
+            return None
+        value = prefetch.status()
+        if (type(value) is not dict or value.get('state') not in
+                ('CLEAR', 'RATE_LIMITED', 'UNKNOWN_PENDING', 'STATUS_UNAVAILABLE', 'UNCONFIGURED')):
+            return {'state':'STATUS_UNAVAILABLE'}
+        return value
+    except Exception:
+        return {'state':'STATUS_UNAVAILABLE'}
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
     """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
@@ -1299,7 +1426,26 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             install_entry_book_observer(bot.exchange, entry_book_scope)
         candle_hedge = live and maybe_install_public_candle_hedge(
             bot.exchange, config, binding["pairs"], ordinary, credentials.get("name"), freqtrade.__version__)
-        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader)
+        history_requirements = (signed_rule_history_requirements(ordinary)
+                                if live_rule_reader and ordinary is not None else None)
+        history_plan = None
+        if history_requirements is not None:
+            def history_plan():
+                from executor.account_native_client import read_fixed
+                try:
+                    account = ordinary.account
+                    before = read_fixed(account.guard.control,account.owner,50_000)
+                    requirements = history_requirements()
+                    after = read_fixed(account.guard.control,account.owner,50_000)
+                    pin = before.get('live_rule_revision_sha256')
+                    if pin is not None and pin == after.get('live_rule_revision_sha256'):
+                        return pin, requirements
+                except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                    pass
+                return None
+        closed_flow = bind_closed_flow(bot, binding, config, freqtrade.__version__, rule_inputs=live_rule_reader,
+                                       history_plan=history_plan,
+                                       history_state_dir=ordinary.account.guard.state if history_plan else None)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -1464,6 +1610,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 heartbeat['live_rule_inputs'] = rule_inputs
             if target_receipt is not None:
                 heartbeat['live_target_reduction'] = target_receipt
+            prefetch_status = history_prefetch_status(bot)
+            if prefetch_status is not None:
+                heartbeat['history_prefetch'] = prefetch_status
             atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
@@ -1810,7 +1959,8 @@ def native_support(binding, *, maintenance=None, guard=None):
         path = support / relative
         st = path.lstat()
         if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != control_owner
-                or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
+                or st.st_nlink != 1 or st.st_mode & 0o022
+                or st.st_size > (200_000 if relative == 'executor/account_native_ordinary.py' else 100_000)
                 or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
             raise RuntimeError('daily_support_source_changed')
     return support, control_owner

@@ -1,0 +1,50 @@
+**Verdict: NO GO** for production of the long-history prefetch at frozen commit e651ac66. As a draft, I found no path in the code where prefetched candles get into a rule decision without passing the overlap, revision-pin and before-the-hour checks. It does have liveness and old-position problems, and the evidence does not show that a current signed candidate would actually use it.
+
+I read the files only. I ran nothing and computed no hashes. Every test result mentioned below was reported by someone else; I did not reproduce any of it.
+
+## What the code gets right
+- **Nothing from the current hour can be fetched.** The request starts at `boundary-(required+1)h` (`executor/account_native_ordinary.py:851`). Since `required` must be at least `limit`, the last row of the page is at least 2 hours before the boundary. Because `required ≤ 2·limit−3` (`:849`), the page still overlaps the fresh native page.
+- **Data must match before it is used.** Old pages must equal the fresh page on every field where they overlap (`:85`). The merged result must match both the freshly witnessed rows and the SDK cache (`:1279-1292`), and its revision pin must match (`:1221`, `:1232`). The page must be received before the boundary (`:911`, `:1110`, `:1224`).
+- **At most one request per pair per hour.** A durable claim enforces this (`:406-443`), and the send is blocked once the hour boundary has passed (`:771-773`, `:907`).
+- **Not active in retirement or maintenance mode** (`executor/freqtrade_bootstrap.py:1320-1322`).
+
+## Findings to act on
+1. **One network failure can switch off long history permanently.**
+   - **Cause:** Any failure after the request is sent leaves the "uncertain" marker in place (`account_native_ordinary.py:989`). That includes timeouts, truncated bodies, a `Retry-After` on any non-503 error, or a 503 with `Retry-After: 0` (`:958-961`). A 418 with no `Retry-After` sets the block to last forever (`:570`).
+   - **Effect:** While that marker exists, `_rate_guard` refuses every new request (`:505-506`). Only `account_native_ordinary.py` ever deletes these files, and `live_ctl.py:78-100` can only display the state, not clear it. So there is no operator reset path, and every rule that needs more than `limit` rows reports CANDLE_HISTORY_UNAVAILABLE every hour from then on.
+   - **Falsified by:** a supported clear or expiry path somewhere outside the files I read.
+2. **Exits on old positions depend on this optional feature.**
+   - **Cause:** Exit-only packages are included in the history plan (`freqtrade_bootstrap.py:879-880`). When history is unavailable, the rule records `exit_long/exit_short: False` (`account_native_ordinary.py:1528-1534`).
+   - **The plan also turns itself off easily:**
+     - It returns `{}` whenever entry control is more than 20 s old (`freqtrade_bootstrap.py:869-870`, `account_native_client.py:94-99`), so exits are gated on how fresh *entry* control is.
+     - A warmup value that isn't a literal is only learned from an earlier decision with the same revision pin (`freqtrade_bootstrap.py:911`). So at least one decision hour is lost after every new revision.
+   - **Falsified by:** another exit authority that covers these positions.
+3. **On reuse, a missing extension blocks every rule, not just the one that used it.**
+   - **Cause:** When an existing decision is reused and the extension is gone, `ClosedRuleMarket(..., window_rows=rows, extended=extended if use_extra else None)` runs outside any `try` (`account_native_ordinary.py:1489-1496`). Its `need()` raises `Blocked`, which aborts the whole evaluation.
+   - **Example:** The worker restarts within the TTL window, and the restarted process sees a native-page conflict or finds the page file unreadable. Independent rules then also become SIGNALS_UNAVAILABLE. The comment at `:1519-1522` only protects the *first* decision from this.
+   - **Not established:** whether downstream code still acts on the earlier persisted decision. I didn't trace that.
+4. **CPU load during the decision window (not measured).** For the first 60 s of each hour, `restore` runs every 2 s (`:1004-1006`). Each run re-reads up to 2.1 MB per pair and recomputes the SHA-256 hash in Python (`:716-730`). This competes with the trading loop (Python GIL) inside the signal TTL. There is no evidence measuring it.
+5. **Minor points.**
+   - `get` ignores the revision and `required` and just returns the last entry (`:994-997`). This can only cause a missed extension, never wrong data.
+   - A complete 503 with no `Retry-After` clears the marker and moves on to the remaining pairs (`:987-988`).
+   - Outside the prefetch, but in the same file: `INCIDENT_TARGET_PACKAGE_SHA256` is hard-coded to a non-None value (`:20-22`), while its comment says it is filled in only in Main's reviewed release. Please confirm that this is intended for this draft.
+
+## Evidence (r313/r314) versus what production would need
+- **The page is reconstructed, not captured.** In R314 the server returns the first 500 rows of the recorded 675-row page as the answer to a `limit=500` request (`R314_RUN.py:24,33`). The README says so.
+- **The recorded inputs cannot be authenticated from this tree.** The R168 files contain only `{"result":[...]}`: no URL, timestamp, headers or server identity. They are tied only to their own hashes in `r313/INPUT_SHA256`.
+- **Freqtrade and TLS were stubbed.** Freqtrade is replaced by a `SimpleNamespace`, with `_candle_is_final` always returning True (`R314_RUN.py:77-79`). `ssl.create_default_context` is patched out (`:57`).
+- **The 500-row limit is a fixture.** The real `ohlcv_candle_limit` value (`freqtrade_bootstrap.py:973`) is unverified. If it is 1000 or 1500, this candidate (needing 674 rows) would never trigger a prefetch at all.
+- **No current signed revision contains the candidate.** The revision and candidate (`'d'*64`) are fixtures. The current revision 3 (`25bfc332`) does not contain the target package or its source (`R314_REVISION_READONLY.json`). "VERIFIED" was a database status and byte comparison, not a fresh signature check (README line 7).
+- **The tested source is not confirmed to be this source.** R314 tested draft `dd3f89a1`. I could not confirm that `account_native_ordinary.py` at e651ac66 matches `SOURCE_SHA256` `8542284f…`.
+- **The R314 README overstates one result.** "Small 503 → RATE_LIMITED" only holds because the test server sent `Retry-After: 60` (`R314_RUN.py:38`).
+- **Test runs:** R314's first run failed case Y and is kept on file. The second run reports 9 tests OK (`R314_STDERR2.txt:961-963`).
+
+## Evidence that would change this verdict
+- A matching SHA-256 for the frozen `account_native_ordinary.py` (or a re-run on e651ac66).
+- An actually captured Binance page with its request and response metadata.
+- The production `ohlcv_candle_limit` value.
+- An end-to-end run against real Freqtrade 2026.11 internals.
+- A real signed revision that contains the candidate, plus signer and consumer readback.
+- Answers to findings 1–3, or a non-builder same-version review showing they are acceptable.
+
+Until then the result is NO GO. Profitability after costs, drawdown and live lead time are UNKNOWN.

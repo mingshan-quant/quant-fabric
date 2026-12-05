@@ -1,0 +1,66 @@
+# R335 read-only review: verdict is NO GO
+
+**Verdict: NO GO.** It is not ready to implement and it is not approved for production. R315 and R322 stay NO GO.
+
+The evidence supports only one narrow claim. It is an offline functional comparison at one boundary (1796414400000), for one revision (`25bfc332…`). All six old rules share the same 30-pair list, every pair has a uniform 498-row closed window, and the data was captured about 30 minutes after the boundary (`r333/R333_SUMMARY.json:25`, 20:30:21Z). In that case, A and C give the same rule dictionaries and B differs. That shows the window matters, but it doesn't prove the old behaviour is preserved in general. I did not run anything. Everything below comes from reading the files.
+
+## What the recorded output shows
+- `RESULT.txt:254` shows `old_AC_equal: true`, `old_AB_equal: false`, `candidate_BC_frame_equal` and `candidate_BC_signals_equal` both true, and all three runs at `SIGNALS_EVALUATED`. All `pair_rows` are 498. The 7 negative cases were rejected. The mixed case gave 498/499.
+- **`FIRST.txt` came from a different version of `R335_RUN.py`.** Its `resources` field has `{cpu, rss_kib, wall}`. The frozen script (`R335_RUN.py:101-103`) writes `{rule_wall, rule_cpu, whole_wall, whole_cpu, rss_kib}` instead. So the README's "two successful executions" were not both runs of the frozen script.
+- **The script never fails on a mismatch.** The `comparison` booleans are printed but never asserted (`R335_RUN.py:91-95`). Exceptions are turned into `{'error':…}` (`:88`), and if any case errors, the comparison is skipped entirely (`:91`). A run that differs or crashes can still exit 0. This contradicts the FREEZE rule that "any … change means failure".
+
+## Minimal counterexamples
+
+1. **Finality is not tied to timing (stale or forming candle accepted).** `window_prototype.py:17` trusts a caller-supplied `True`. `:32` accepts a tail at `boundary-HOUR`.
+   - Example: pass the real 20:30 page with `boundary = true_boundary + 3_600_000`. The forming 20:00 row now counts as "closed". `closed_panel_rows` and the suffix check at `:36` both pass, and the result is a 499-row window containing a provisional candle.
+   - The current code prevents this in three ways: `_candle_is_final(tail, …, fetch_start_ms)` and `active_hour`/TTL (`account_native_ordinary.py:1142-1151`), and the panel-hour check (`:1211`).
+   - The `wrong_boundary` negative test only uses `b+=1` (`R335_RUN.py:37`), which the `%HOUR` check catches. It never tries a boundary shifted by a whole hour.
+
+2. **Scope is global, but the current code scopes per rule.** `window_prototype.py:38` returns one global `min`, and `R335_RUN.py:75-78` applies it to every old rule. The current `evaluate` builds a separate `ClosedRuleMarket` for each rule's own pairs (`account_native_ordinary.py:1507-1522`).
+   - Example: rule R scoped to {BTC, ETH}, each with 499 closed rows, plus another pair X outside R's scope with 498. Current code gives R 499 rows; the prototype gives 498. EMA-style indicators can then produce different signals.
+   - This wasn't exercised because all six rules carry the same pair list (`r328/input/CURRENT_SOURCES_RO.json`).
+
+3. **Old code keeps the longest response within an hour; the prototype uses a single page.** `candles` keeps the longest selection seen in the hour (`account_native_ordinary.py:1179`), and so does `ClosedPanelWitness` (`:177`), with conflict quarantine (`:174-176`).
+   - Example: a refresh with tail = boundary-1h (final) gives 499 rows, then a later refresh with the forming tail gives 498. Old code keeps 499; the prototype computes 498 from the second page.
+   - Conflicts between refreshes in the same hour are not modelled.
+
+4. **The old limit of 499 is a constant, not tied to the runtime.** `R335_RUN.py:27` hard-codes `499`. Production gets the limit from `exchange.ohlcv_candle_limit("1h", FUTURES)` (`freqtrade_bootstrap.py:724,727,973`), and that is only checked under engine 2026.11 with ccxt 4.5.94 (`:960`).
+   - The README's assumption that the long response's suffix equals the short response is checked once, for ETH only, on closed rows only (`R335_RUN.py:30`). The other 29 pairs have only the 676-row page (`r334/FREEZE.md`).
+
+5. **Pairs of different lengths cause a global failure.** `window_prototype.py:18` requires `len(raw) >= old_limit`.
+   - Example: a newly listed pair with 300 rows raises `unavailable` for the whole projection. The current code limits the damage: only the rules that include that pair get `RuleWarmupUnavailable` / `CANDLE_HISTORY_UNAVAILABLE` (`account_native_ordinary.py:1535-1559`).
+   - The mixed-tail case (`R335_RUN.py:44-46`) only checks counts. It never runs through `LiveRuleEvaluator`. A tail of 499 closed rows never appeared in the real data.
+
+6. **Malicious or bad values.** The prototype checks only finiteness and that raw values equal native ones (`window_prototype.py:28-29`). The OHLC ordering check from `merge_closed_candle_pages` (`account_native_ordinary.py:75-76`) is missing.
+   - `closed_panel_rows` only checks `low <= high`, positive prices and volume ≥ 0 (`:143`). So a row with `open > high` or `close < low` gets through, as it already does in the current path (`ClosedRuleMarket` only checks finiteness, `:1324`).
+   - Non-dict or unhashable inputs raise `TypeError` rather than `ValueError` (`window_prototype.py:10-12`).
+
+7. **The integration seam is test-only.** Old and candidate rules are told apart by `package_sha256 != 'd'*64` (`R335_RUN.py:77`). The panel lambda ignores the boundary it is given (`:78`), so a panel from a stale hour would be accepted. Monkey-patching `_signals` skips the real wiring: `rule_markets` and `scoped`, receipt reuse and `frozen_market_rows` (`account_native_ordinary.py:1515`), and the extended-history fallback (`:1536-1553`).
+
+8. **Cache and live bot behaviour are untested.** Frames, witness and panel all come from the same parsed list (`R335_RUN.py:67-72`). So the check at `account_native_ordinary.py:1326-1329`, which catches cache vs. witness drift, is never put under pressure. A longer request would also make the SDK cache longer for any non-evaluator consumer, and B shows that history length changes results.
+
+9. **Race and mutability.** `project` reads lists the SDK may mutate, without copying them (compare the copy at `:1157-1158`). It has no clock, deadline or `active_hour`. The signal window is ≤120 s (`freqtrade_bootstrap.py:717`), and no timing evidence exists inside that window.
+
+10. **Resource costs are only measured for the toy case.** The figures are 30×676 rows: whole run 4.02 s wall / 3.90 s CPU, RSS about 388 MiB out of a 780 MiB cap, excluding import and startup. Nothing is measured for 1500-row pages, for keeping copies of the raw pages, for added request weight or latency under the deadline, or for repeated refreshes.
+
+11. **Provenance gaps.**
+    - `SHA256SUMS` doesn't cover `README.md`, `FREEZE.md`, the r313/r328/r333 inputs, `executor/`, `producer/`, or `tests/test_live_rule_exit_evaluation.py`.
+    - The image is a short local ID (`0aca0d03bcdd`), not a digest.
+    - The candidate is a historical R145 probe (`R335_RUN.py:49-63`), not a current one.
+    - The clock is simulated at the boundary while the data was captured 30 minutes later.
+
+## What must be integrated and verified before implementing
+- The old-rule set, each rule's own pairs, and `old_limit` must be bound to the signed revision and the runtime's `ohlcv_candle_limit`. They should not be caller-supplied values.
+- Finality must be derived from `fetch_start_ms`, `_candle_is_final`, `active_hour` and the TTL. A boolean is not enough.
+- Projection must happen per rule scope, inside `evaluate`. That includes partial unavailability per rule, receipt reuse and `frozen_market_rows`, and how it interacts with extended history.
+- The "longest response in the hour" and conflict-quarantine behaviour from the current code must be kept.
+- The harness needs hard asserts with a non-zero exit code, a FIRST run from the frozen script, and SHA coverage for every input and the executor, with the image pinned by digest.
+- Real evidence is still needed:
+  - captures right at the decision time, with forming and grace-period tails
+  - checks of short vs. long suffixes for all pairs, at more than one time
+  - a newly listed or short-history pair
+  - rules with different scopes
+  - cache drift
+  - resource and latency measurements at 1500 rows inside the 120 s window
+  - a separate independent review of the same version
+- Net return after double the real fees and funding, drawdown, and live lead time remain UNKNOWN.

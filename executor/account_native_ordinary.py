@@ -7,11 +7,11 @@ from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal,InvalidOperation
-import hashlib,json,os,re,sqlite3
+import hashlib,json,os,re,sqlite3,threading
 from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import MappingProxyType
+from types import MappingProxyType,SimpleNamespace
 from executor.account_native_client import WorkerPermit,atomic_bytes,check_entry_control,need,h,read_fixed,read_fixed_bytes
 from executor.daily_probe_ctl import Blocked,encoded,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
@@ -20,6 +20,12 @@ from executor.position_policy import is_dynamic
 # Filled only in Main's fixed, reviewed release after the real signed TEST
 # package arrives. Not a request/control/config flag. None enables no incident.
 INCIDENT_TARGET_PACKAGE_SHA256='7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
+
+
+class RuleWarmupUnavailable(Blocked):
+    def __init__(self, rows, required, market_sha256):
+        super().__init__('live_rule_candle_warmup')
+        self.evidence = {'rows': rows, 'startup_candle_count': required, 'market_sha256': market_sha256}
 
 
 def _timed_exit_matches(authority, pin, pair, trade_id, position, target, boundary, now):
@@ -42,6 +48,47 @@ def fixed_incident_target(binding):
     package_match=binding['package_sha256']==package;run_match=binding['run_id']==run
     need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
     return package_match
+
+
+def merge_closed_candle_pages(older_raw, older_native, recent_raw, recent_native, boundary):
+    """Bind overlapping venue pages to their SDK parses at one closed hour."""
+    hour = 3_600_000
+    need(type(boundary) is int and boundary > 0 and boundary % hour == 0,
+         'live_rule_history_boundary')
+
+    def page(raw, native):
+        need(type(raw) is list and type(native) is list and len(raw) == len(native) and raw,
+             'live_rule_history_page')
+        selected = {}
+        last = None
+        for original, parsed in zip(raw, native):
+            need(type(original) is list and len(original) >= 11 and type(parsed) is list and len(parsed) == 6
+                 and type(original[0]) is int and original[0] <= boundary and original[0] % hour == 0
+                 and parsed[0] == original[0]
+                 and type(original[6]) is int and original[6] == original[0] + hour - 1
+                 and (last is None or original[0] - last == hour), 'live_rule_history_grid')
+            last = original[0]
+            try:
+                values = tuple(float(value) for value in original[1:6])
+                parsed_values = tuple(float(value) for value in parsed[1:6])
+                need(values == parsed_values and all(isfinite(value) for value in values)
+                     and 0 < values[2] <= min(values[0], values[3]) <= max(values[0], values[3]) <= values[1]
+                     and values[4] >= 0, 'live_rule_history_values')
+            except (TypeError, ValueError, OverflowError) as error:
+                raise Blocked('live_rule_history_values') from error
+            if original[0] < boundary:
+                selected[original[0]] = (tuple(original[:11]), (original[0], *values))
+        return selected
+
+    older, recent = page(older_raw, older_native), page(recent_raw, recent_native)
+    overlap = older.keys() & recent.keys()
+    need(boundary-hour in recent and overlap and all(older[key] == recent[key] for key in overlap),
+         'live_rule_history_overlap')
+    combined = {**older, **recent}
+    ordered = sorted(combined)
+    need(0 < len(ordered) <= 1500 and ordered[-1] == boundary - hour
+         and all(right-left == hour for left,right in zip(ordered,ordered[1:])), 'live_rule_history_grid')
+    return tuple(combined[key][1] for key in ordered)
 
 def closed_flow_rows(raw, native, boundary):
     hour = 3_600_000
@@ -131,12 +178,871 @@ class ClosedPanelWitness:
             self.rows[pair] = rows
 
 
-def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False):
+def _strict_chunk_error_body(response):
+    """Read one bounded HTTP/1.1 chunked body; reject unprovable framing."""
+    from http.client import HTTPResponse
+    import time
+    if not isinstance(response, HTTPResponse) or response.version != 11 or response.chunked is not True:
+        raise ValueError('chunk_transport')
+    raw = response.fp
+    if raw is None or not hasattr(raw, 'read1') or not hasattr(raw, 'raw') or not hasattr(raw.raw, '_sock'):
+        raise ValueError('chunk_transport')
+    sock = raw.raw._sock
+    previous_timeout = sock.gettimeout()
+    deadline = time.monotonic() + 3.0
+    total = 0
+    def read(n):
+        nonlocal total
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('chunk_deadline')
+        if total >= 131_072:
+            raise ValueError('chunk_wire_limit')
+        sock.settimeout(remaining)
+        part = raw.read1(min(n, 131_072-total))
+        if not part:
+            raise EOFError('chunk_truncated')
+        total += len(part)
+        return part
+    def exact(n):
+        result = bytearray()
+        while len(result) < n:
+            result.extend(read(n-len(result)))
+        return bytes(result)
+    def line():
+        result = bytearray()
+        while len(result) <= 8192:
+            result.extend(read(1))
+            if result.endswith(b'\r\n'):
+                return bytes(result[:-2])
+            if result[-1:] == b'\n':
+                raise ValueError('chunk_line')
+        raise ValueError('chunk_line_limit')
+    body = bytearray()
+    try:
+        while True:
+            header = line()
+            if len(header) > 8 or not re.fullmatch(b'[0-9A-Fa-f]+', header):
+                raise ValueError('chunk_size')
+            size = int(header, 16)
+            if size > 65_536-len(body):
+                raise ValueError('chunk_body_limit')
+            if size == 0:
+                while True:
+                    trailer = line()
+                    if not trailer:
+                        return bytes(body)
+                    name, separator, value = trailer.partition(b':')
+                    if (not separator or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name)
+                            or any((byte < 32 and byte != 9) or byte == 127 for byte in value)):
+                        raise ValueError('chunk_trailer')
+            body.extend(exact(size))
+            if exact(2) != b'\r\n':
+                raise ValueError('chunk_separator')
+    finally:
+        sock.settimeout(previous_timeout)
+
+
+import http.client,io,socket,ssl,time
+
+class _HistoryResolver:
+    def __init__(self,lookup=None,ttl=60,negative_ttl=1):
+        self.lookup=lookup or socket.getaddrinfo;self.ttl=ttl;self.negative_ttl=negative_ttl
+        self.lock=threading.Lock();self.records={};self.calls={};self.active=0
+    def resolve(self,host,port,deadline):
+        key=(host,port)
+        with self.lock:
+            rec=self.records.get(key)
+            stale = rec is not None and not rec['event'].is_set() and time.monotonic()-rec['started'] >= 5
+            expired = rec is not None and rec['event'].is_set() and time.monotonic()-rec['at'] >= (self.negative_ttl if rec['error'] else self.ttl)
+            if (rec is None or stale or expired) and self.active < 2:
+                rec={'event':threading.Event(),'value':None,'error':None,'at':0,'started':time.monotonic()}
+                self.records[key]=rec;self.calls[key]=self.calls.get(key,0)+1
+                self.active += 1
+                def work(target=rec):
+                    try:target['value']=self.lookup(host,port,type=socket.SOCK_STREAM)
+                    except Exception as exc:target['error']=type(exc).__name__
+                    finally:
+                        target['at']=time.monotonic();target['event'].set()
+                        with self.lock:self.active -= 1
+                try:threading.Thread(target=work,daemon=True).start()
+                except Exception as exc:
+                    self.active -= 1
+                    rec['error']=type(exc).__name__;rec['at']=time.monotonic();rec['event'].set()
+            if rec is None:return None,'DNS_BUSY'
+        wait=max(0,min(.75,deadline-time.monotonic()))
+        if not rec['event'].wait(wait):return None,'DNS_PENDING'
+        if rec['error']:return None,'DNS_FAILED'
+        if time.monotonic()-rec['at']>=self.ttl:return None,'DNS_EXPIRED'
+        return rec['value'],None
+
+class _HistoryDeadlineReader(io.RawIOBase):
+    def __init__(self,sock,deadline):self.sock=sock;self.deadline=deadline
+    def readable(self):return True
+    def readinto(self,buf):
+        remaining=self.deadline-time.monotonic()
+        if remaining<=0:raise TimeoutError('deadline')
+        self.sock.settimeout(min(2,remaining));return self.sock.recv_into(buf)
+
+class _HistorySocketAdapter:
+    def __init__(self,sock,deadline):self.sock=sock;self.deadline=deadline
+    def makefile(self,mode):return io.BufferedReader(_HistoryDeadlineReader(self.sock,self.deadline))
+
+def _history_strict_chunks(raw,limit):
+    wire_limit=4_100_000 if limit==2_000_000 else 131_072
+    total=0;body=bytearray()
+    def read(n):
+        nonlocal total
+        if total>=wire_limit:raise ValueError('wire_limit')
+        part=raw.read1(min(n,wire_limit-total))
+        if not part:raise EOFError('truncated')
+        total+=len(part);return part
+    def exact(n):
+        out=bytearray()
+        while len(out)<n:out.extend(read(n-len(out)))
+        return bytes(out)
+    def line():
+        out=bytearray()
+        while len(out)<=8192:
+            out.extend(read(1))
+            if out.endswith(b'\r\n'):return bytes(out[:-2])
+            if out[-1:]==b'\n':raise ValueError('line')
+        raise ValueError('line_limit')
+    while True:
+        header=line()
+        if len(header)>8 or not re.fullmatch(b'[0-9A-Fa-f]+',header):raise ValueError('size')
+        size=int(header,16)
+        if size>limit-len(body):raise ValueError('body_limit')
+        if size==0:
+            while True:
+                trailer=line()
+                if not trailer:return bytes(body)
+                name,sep,value=trailer.partition(b':')
+                if not sep or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+",name) or any((b<32 and b!=9) or b==127 for b in value):
+                    raise ValueError('trailer')
+        body.extend(exact(size))
+        if exact(2)!=b'\r\n':raise ValueError('separator')
+
+
+_HISTORY_HOST = 'fapi.binance.com'
+_HISTORY_RESOLVER = _HistoryResolver(ttl=60)
+
+
+class _HistoryNotIssued(Exception):
+    """The protected history request was stopped before its first HTTP write."""
+
+
+def _history_connect(addresses, deadline):
+    """Establish verified TLS without sending any HTTP application bytes."""
+    sock = None
+    try:
+        for family, kind, proto, _, address in addresses:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('history_connect_deadline')
+            candidate = None
+            try:
+                candidate = socket.socket(family, kind, proto)
+                candidate.settimeout(min(2, remaining))
+                candidate.connect(address)
+                sock = candidate
+                break
+            except OSError:
+                if candidate is not None:
+                    candidate.close()
+        if sock is None:
+            raise ConnectionError('history_connect_failed')
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('history_tls_deadline')
+        sock.settimeout(min(2, remaining))
+        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=_HISTORY_HOST)
+        return sock
+    except BaseException:
+        if sock is not None:
+            sock.close()
+        raise
+
+class ClosedHistoryPrefetch:
+    """Fetch only old public candles before the next native decision window."""
+
+    lead_ms = 120_000
+    _instance_lock = threading.Lock()
+    _instance = None
+
+    def __init__(self, markets, candle_limit, clock_ms, plan, *, fetch=None, state_dir=None):
+        self.markets = dict(markets)
+        self.limit = candle_limit
+        self.clock_ms, self.plan = clock_ms, plan
+        self._uses_default_fetch = fetch is None
+        self.fetch = fetch or self._public_fetch
+        self.state_dir = Path(state_dir) if state_dir is not None else None
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._entries, self._attempted = {}, {}
+        self._rate_blocked = set()
+        self._claim_priors = {}
+
+    def _path(self, pair):
+        return self.state_dir / ('closed_history_prefetch_' + h(pair) + '.json')
+
+    def _claim_already_unavailable(self, pair, boundary):
+        """Skip an obviously unavailable claim; the later locked claim decides."""
+        if self.state_dir is None:
+            return False
+        try:
+            prior = read_fixed(self.state_dir / ('closed_history_attempt_' + h(pair) + '.json'),
+                               os.geteuid(), 4096)
+            return (type(prior) is not dict or set(prior) != {'pair','boundary'}
+                    or prior['pair'] != pair or type(prior['boundary']) is not int
+                    or prior['boundary'] <= 0 or prior['boundary'] % 3_600_000
+                    or prior['boundary'] >= boundary)
+        except FileNotFoundError:
+            return False
+        except Exception:
+            return True
+
+    def _claim_request(self, pair, boundary):
+        """Persist a bounded per-pair attempt before a public request leaves."""
+        if type(boundary) is not int or boundary <= 0 or boundary % 3_600_000:
+            return False
+        if self.state_dir is None:
+            return True  # Isolated injection; live binding provides a state directory.
+        import fcntl, stat
+        fd = None
+        try:
+            if not self.state_dir.is_absolute() or self.state_dir.resolve() != self.state_dir:
+                return False
+            lock = self.state_dir / 'closed_history_attempt.lock'
+            fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+            meta = os.fstat(fd)
+            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.geteuid()
+                    or meta.st_nlink != 1 or meta.st_mode & 0o022):
+                return False
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
+            prior = None
+            try:
+                prior = read_fixed(path, os.geteuid(), 4096)
+                if (type(prior) is not dict or set(prior) != {'pair', 'boundary'}
+                        or prior['pair'] != pair or type(prior['boundary']) is not int
+                        or prior['boundary'] <= 0 or prior['boundary'] % 3_600_000):
+                    return False
+                if prior['boundary'] >= boundary:
+                    return False
+            except FileNotFoundError:
+                pass
+            atomic_bytes(path, encoded({'pair': pair, 'boundary': boundary}).encode(), maximum=4096)
+            self._claim_priors[(pair, boundary)] = prior
+            return True
+        except Exception:
+            return False  # An unknown or unwritable attempt never authorizes another fetch.
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _release_unissued_claim(self, pair, boundary):
+        """Release only when this lease knows the request was not issued."""
+        if self.state_dir is None:
+            return
+        try:
+            key = (pair, boundary)
+            if key not in self._claim_priors:
+                return
+            prior = self._claim_priors.pop(key)
+            path = self.state_dir / ('closed_history_attempt_' + h(pair) + '.json')
+            if read_fixed(path, os.geteuid(), 4096) != {'pair': pair, 'boundary': boundary}:
+                return
+            if prior is not None:
+                atomic_bytes(path, encoded(prior).encode(), maximum=4096)
+            else:
+                path.unlink()
+                fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+        except Exception:
+            pass  # An uncertain release cannot authorize a repeat.
+
+    @contextmanager
+    def _request_lease(self):
+        """Serialize optional public prefetch, including rate-limit persistence."""
+        if self.state_dir is None:
+            yield True  # Test injection; live binding supplies the state directory.
+            return
+        import fcntl, stat
+        fd = None
+        acquired = False
+        try:
+            if self.state_dir.is_absolute() and self.state_dir.resolve() == self.state_dir:
+                fd = os.open(self.state_dir / 'closed_history_io.lock',
+                             os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+                meta = os.fstat(fd)
+                if (stat.S_ISREG(meta.st_mode) and meta.st_uid == os.geteuid()
+                        and meta.st_nlink == 1 and not meta.st_mode & 0o022):
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquired = True
+        except Exception:
+            acquired = False
+        try:
+            yield acquired
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _persist(self, record):
+        if self.state_dir is None:
+            return
+        body = dict(record, raw=[list(row) for row in record['raw']])
+        atomic_bytes(self._path(record['pair']), encoded(dict(body, record_sha256=h(body))).encode(),
+                     maximum=2_100_000)
+
+    def _rate_guard(self):
+        if self.state_dir is None:
+            return False
+        if os.path.lexists(self.state_dir / 'closed_history_uncertain.json'):
+            return True  # An unresolved public request cannot be assumed unthrottled.
+        try:
+            value = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+            return (type(value) is not dict or type(value.get('until_ms')) is not int
+                    or self.clock_ms() < value['until_ms'])
+        except FileNotFoundError:
+            return False
+        except Exception:
+            return True  # A damaged guard cannot grant new public requests.
+
+    def status(self):
+        """Report guards only; CLEAR does not certify source or page availability."""
+        if self.state_dir is None:
+            return {'state':'UNCONFIGURED'}
+        try:
+            if (not self.state_dir.is_absolute() or self.state_dir.resolve() != self.state_dir
+                    or not self.state_dir.is_dir()):
+                return {'state':'STATUS_UNAVAILABLE'}
+            path = self.state_dir / 'closed_history_uncertain.json'
+            if os.path.lexists(path):
+                intent = read_fixed(path, os.geteuid(), 4096)
+                if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                        'required','since','request_id'} or type(intent.get('pair')) is not str
+                        or intent['pair'] not in self.markets or type(intent.get('boundary')) is not int
+                        or intent['boundary'] <= 0 or intent['boundary'] % 3_600_000
+                        or type(intent.get('revision_sha256')) is not str
+                        or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                        or type(intent.get('required')) is not int or intent['required'] <= self.limit-1
+                        or type(intent.get('since')) is not int
+                        or intent['since'] != intent['boundary']-(intent['required']+1)*3_600_000
+                        or type(intent.get('request_id')) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])):
+                    return {'state':'STATUS_UNAVAILABLE'}
+                return {'state':'UNKNOWN_PENDING', 'pair':intent['pair'],
+                        'boundary':intent['boundary'], 'request_id':intent['request_id']}
+            try:
+                guard = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+                guard_present = True
+            except FileNotFoundError:
+                guard = None
+                guard_present = False
+            if guard_present:
+                if (type(guard) is not dict or type(guard.get('until_ms')) is not int
+                        or type(guard.get('status')) is not int or guard['status'] not in (403,418,429,503)):
+                    return {'state':'STATUS_UNAVAILABLE'}
+                if self.clock_ms() < guard['until_ms']:
+                    return {'state':'RATE_LIMITED', 'until_ms':guard['until_ms'], 'status':guard['status']}
+            # Recheck the marker after reading the guard; this is an observation,
+            # not a synchronization or permission decision.
+            if os.path.lexists(path):
+                return {'state':'STATUS_UNAVAILABLE'}
+            return {'state':'CLEAR'}
+        except Exception:
+            return {'state':'STATUS_UNAVAILABLE'}
+
+    def _persist_rate_guard(self, boundary, error, intent=None):
+        if self.state_dir is None:
+            return True
+        retry = error.headers.get('Retry-After') if error.headers else None
+        until = boundary
+        if type(retry) is str and len(retry) <= 10 and retry.isdecimal():
+            until = max(until, self.clock_ms()+int(retry)*1000)
+        elif error.code == 418:
+            # Without a ban expiry, no later automated request is justified.
+            until = 2**63-1
+        path = self.state_dir / 'closed_history_rate_guard.json'
+        with self._instance_lock:
+            try:
+                prior = read_fixed(path, os.geteuid(), 4096)
+                if type(prior.get('until_ms')) is not int:
+                    return False  # A damaged guard remains closed.
+                until = max(until, prior['until_ms'])
+            except FileNotFoundError:
+                pass
+            except Exception:
+                return False
+            record = {'until_ms':until, 'status':error.code}
+            if intent is not None:
+                record.update({'intent_sha256':h(intent), 'boundary':boundary})
+            atomic_bytes(path, encoded(record).encode(), maximum=4096)
+            return True
+
+    def _begin_uncertain(self, pair, boundary, pin, required, since):
+        intent = {'pair':pair, 'boundary':boundary, 'revision_sha256':pin,
+                  'required':required, 'since':since, 'request_id':os.urandom(16).hex()}
+        if self.state_dir is None:
+            return intent
+        path = self.state_dir / 'closed_history_uncertain.json'
+        try:
+            if os.path.lexists(path):
+                return None
+            atomic_bytes(path, encoded(intent).encode(), maximum=4096)
+            return intent
+        except Exception:
+            return None
+
+    def _finish_uncertain(self, intent):
+        if self.state_dir is None:
+            return True
+        path = self.state_dir / 'closed_history_uncertain.json'
+        try:
+            if read_fixed(path, os.geteuid(), 4096) != intent:
+                return False
+            path.unlink()
+            fd = os.open(self.state_dir, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            return True
+        except Exception:
+            return False
+
+    def _recover_uncertain_page(self):
+        """Resolve a completed request only from its exact protected page."""
+        if self.state_dir is None:
+            return
+        try:
+            intent = read_fixed(self.state_dir / 'closed_history_uncertain.json', os.geteuid(), 4096)
+            if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                    'required','since','request_id'} or type(intent['request_id']) is not str
+                    or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                    or type(intent['pair']) is not str or not intent['pair']
+                    or type(intent['revision_sha256']) is not str
+                    or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                    or type(intent['boundary']) is not int or intent['boundary'] <= 0
+                    or intent['boundary'] % 3_600_000 or type(intent['required']) is not int
+                    or type(intent['since']) is not int):
+                return
+            pair, boundary = intent['pair'], intent['boundary']
+            value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
+            proof = value.pop('record_sha256')
+            raw = value['raw']
+            if (h(value) != proof or any(value.get(k) != intent[k] for k in intent)
+                    or type(value.get('market_id')) is not str
+                    or not re.fullmatch('[A-Z0-9]{3,30}', value['market_id'])
+                    or intent['required'] <= self.limit-1 or intent['required'] > min(1499, 2*self.limit-3)
+                    or intent['since'] != boundary-(intent['required']+1)*3_600_000
+                    or type(value.get('observed_ms')) is not int
+                    or not boundary-self.lead_ms <= value['observed_ms'] < boundary
+                    or self.clock_ms() < value['observed_ms']
+                    or type(raw) is not list or not raw or any(type(row) is not list for row in raw)):
+                return
+            if not self._finish_uncertain(intent):
+                return
+            # The original receipt resolves the old request independently of
+            # today's plan. Only the matching current plan may consume its page.
+            initial = self.plan()
+            if (type(initial) is tuple and len(initial) == 2 and type(initial[1]) is dict
+                    and initial[0] == intent['revision_sha256'] and pair in initial[1]
+                    and type(initial[1][pair]) is int and initial[1][pair] > self.limit-1
+                    and self.markets.get(pair) == value['market_id'] and self.plan() == initial
+                    and boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000):
+                value['raw'] = tuple(tuple(row) for row in raw)
+                with self._lock:
+                    self._entries[(boundary,pair,intent['revision_sha256'],intent['required'])] = value
+        except Exception:
+            return  # Missing or inconsistent original remains UNKNOWN.
+
+    def _recover_uncertain_guard(self):
+        """Clear only a rate-limit receipt bound to the exact interrupted request."""
+        if self.state_dir is None:
+            return
+        try:
+            intent = read_fixed(self.state_dir / 'closed_history_uncertain.json', os.geteuid(), 4096)
+            guard = read_fixed(self.state_dir / 'closed_history_rate_guard.json', os.geteuid(), 4096)
+            if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                    'required','since','request_id'} or type(intent['boundary']) is not int
+                    or type(intent['request_id']) is not str
+                    or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                    or type(guard) is not dict or guard.get('intent_sha256') != h(intent)
+                    or guard.get('boundary') != intent['boundary']
+                    or type(guard.get('status')) is not int or guard['status'] not in (403,418,429,503)
+                    or type(guard.get('until_ms')) is not int or guard['until_ms'] < intent['boundary']):
+                return
+            self._finish_uncertain(intent)
+        except Exception:
+            return  # An absent, stale or inconsistent receipt remains UNKNOWN.
+
+    def restore(self, boundary):
+        """Restore only the current signed plan and exact pre-boundary public page."""
+        if (self.state_dir is None or type(boundary) is not int
+                or not boundary-self.lead_ms <= self.clock_ms() < boundary+3_600_000):
+            return
+        try:
+            excluded = set()
+            uncertain = self.state_dir / 'closed_history_uncertain.json'
+            if os.path.lexists(uncertain):
+                intent = read_fixed(uncertain, os.geteuid(), 4096)
+                if (type(intent) is not dict or set(intent) != {'pair','boundary','revision_sha256',
+                        'required','since','request_id'} or type(intent['pair']) is not str
+                        or intent['pair'] not in self.markets or type(intent['request_id']) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', intent['request_id'])
+                        or type(intent['revision_sha256']) is not str
+                        or not re.fullmatch('[0-9a-f]{64}', intent['revision_sha256'])
+                        or type(intent['boundary']) is not int or intent['boundary'] <= 0
+                        or intent['boundary'] % 3_600_000 or type(intent['required']) is not int
+                        or intent['required'] <= self.limit-1 or type(intent['since']) is not int
+                        or intent['since'] != intent['boundary']-(intent['required']+1)*3_600_000):
+                    return
+                excluded.add(intent['pair'])
+            initial = self.plan()
+            pin, requirements = initial
+            if type(pin) is not str or not re.fullmatch('[0-9a-f]{64}', pin) or type(requirements) is not dict:
+                return
+            for pair, required in sorted(requirements.items()):
+                if (pair in excluded or type(required) is not int
+                        or required <= self.limit-1 or pair not in self.markets):
+                    continue
+                try:
+                    value = read_fixed(self._path(pair), os.geteuid(), 2_100_000)
+                    proof = value.pop('record_sha256')
+                    raw = value['raw']
+                    recorded_required = value['required']
+                    # The current maximum may have grown after the original
+                    # decision. Restore the same page; each rule checks its own window.
+                    if (h(value) != proof or value['pair'] != pair or value['market_id'] != self.markets[pair]
+                            or value['boundary'] != boundary or value['revision_sha256'] != pin
+                            or type(recorded_required) is not int or recorded_required <= self.limit-1
+                            or value['since'] != boundary-(recorded_required+1)*3_600_000
+                            or type(value['observed_ms']) is not int
+                            or not boundary-self.lead_ms <= value['observed_ms'] < boundary
+                            or self.clock_ms() < value['observed_ms']
+                            or type(raw) is not list or not raw or any(type(row) is not list for row in raw)
+                            or self.plan() != initial):
+                        continue
+                    value['raw'] = tuple(tuple(row) for row in raw)
+                    with self._lock:
+                        self._entries[(boundary,pair,pin,recorded_required)] = value
+                except (OSError, ValueError, KeyError, TypeError, AttributeError, Blocked):
+                    continue
+        except Exception:
+            # Optional recovery must never stop the native worker from starting.
+            return
+
+    @staticmethod
+    def _public_fetch(symbol, since, limit, *, addresses=None, prepared=None, send_guard=None):
+        """One bounded HTTPS fetch; any uncertain failure remains guarded."""
+        import urllib.parse
+        from email.message import Message
+        from urllib.error import HTTPError
+
+        host = _HISTORY_HOST
+        query = urllib.parse.urlencode({'symbol':symbol, 'interval':'1h', 'startTime':since, 'limit':limit})
+        path = '/fapi/v1/klines?' + query
+        if prepared is None:
+            deadline = time.monotonic() + 3
+            if addresses is None:
+                addresses, problem = _HISTORY_RESOLVER.resolve(host, 443, deadline)
+                if problem:
+                    raise RuntimeError('history_dns_' + problem)
+            sock = _history_connect(addresses, deadline)
+        else:
+            sock, _ = prepared
+            # The connection budget is separate from durable claim/marker I/O.
+            # Give the already-protected send and response their own deadline.
+            deadline = time.monotonic() + 3
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('history_send_deadline')
+            sock.settimeout(min(2, remaining))
+            request = ('GET ' + path + ' HTTP/1.1\r\nHost: ' + host
+                       + '\r\nAccept: application/json\r\nAccept-Encoding: identity'
+                       + '\r\nUser-Agent: quant-fabric-history/1\r\nConnection: close\r\n\r\n').encode('ascii')
+            if send_guard is not None and not send_guard():
+                raise _HistoryNotIssued('history_send_window_closed')
+            sock.sendall(request)
+            response = http.client.HTTPResponse(_HistorySocketAdapter(sock, deadline))
+            response.begin()
+            status, headers = response.status, response.headers
+            url = 'https://' + host + path
+            if status in (403, 418, 429):
+                # The original bank persists these guards directly from headers.
+                raise HTTPError(url, status, 'history HTTP status', headers, io.BytesIO())
+            content_encodings = headers.get_all('Content-Encoding', [])
+            if status == 200 and content_encodings and (len(content_encodings) != 1 or content_encodings[0].strip().lower() != 'identity'):
+                raise ValueError('history_content_encoding')
+            limit_bytes = 2_000_000 if status == 200 else 65_536
+            lengths = headers.get_all('Content-Length', [])
+            encodings = headers.get_all('Transfer-Encoding', [])
+            if encodings:
+                if (lengths or len(encodings) != 1 or encodings[0].strip().lower() != 'chunked'
+                        or response.version != 11 or not response.chunked):
+                    raise ValueError('history_framing')
+                body = _history_strict_chunks(response.fp, limit_bytes)
+            else:
+                if (len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal()
+                        or len(lengths[0]) > 8):
+                    raise ValueError('history_framing')
+                expected = int(lengths[0])
+                if expected > limit_bytes:
+                    raise ValueError('history_body_limit')
+                body = response.read(limit_bytes + 1)
+                if len(body) != expected or response.length != 0:
+                    raise ValueError('history_truncated')
+            if status != 200:
+                normalized = Message()
+                normalized['Content-Length'] = str(len(body))
+                for retry in headers.get_all('Retry-After', []):
+                    normalized['Retry-After'] = retry
+                raise HTTPError(url, status, 'history HTTP status', normalized, io.BytesIO(body))
+            return json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite')))
+        finally:
+            if sock is not None:
+                sock.close()
+
+    def collect(self, boundary):
+        """Called off the trading loop; each result stays bound to its plan."""
+        with self._request_lease() as acquired:
+            if acquired:
+                self._collect_locked(boundary)
+
+    def _collect_locked(self, boundary):
+        hour = 3_600_000
+        now = self.clock_ms()
+        if (type(boundary) is not int or boundary % hour or not boundary-self.lead_ms <= now < boundary
+                or type(self.limit) is not int or self.limit < 3):
+            return
+        self._recover_uncertain_guard()
+        self._recover_uncertain_page()
+        self.restore(boundary)  # Read completed peers even while a request/guard blocks new fetches.
+        if self._rate_guard():
+            return
+        try:
+            initial = self.plan()
+        except Exception:
+            return
+        if type(initial) is not tuple or len(initial) != 2:
+            return
+        pin, requirements = initial
+        if type(pin) is not str or not re.fullmatch('[0-9a-f]{64}',pin) or type(requirements) is not dict:
+            return
+        with self._lock:
+            self._entries = {key:value for key,value in self._entries.items() if key[0] >= boundary}
+            self._attempted = {key:value for key,value in self._attempted.items() if key[0] >= boundary}
+            self._rate_blocked = {at for at in self._rate_blocked if at >= boundary}
+        for pair, required in sorted(requirements.items()):
+            if self._stop.is_set():
+                break
+            symbol = self.markets.get(pair)
+            if (type(symbol) is not str or not re.fullmatch('[A-Z0-9]{3,30}',symbol)
+                    or type(required) is not int or required <= self.limit-1
+                    or required > min(1499, 2*self.limit-3)):
+                continue
+            since = boundary - (required+1)*hour
+            if since < 0:
+                continue
+            key = (boundary,pair,pin,required)
+            with self._lock:
+                if boundary in self._rate_blocked:
+                    break
+                if key in self._entries or key in self._attempted:
+                    continue
+                if self._stop.is_set() or self.clock_ms() >= boundary:
+                    break
+            addresses = None
+            prepared = None
+            if self._uses_default_fetch:
+                if self._claim_already_unavailable(pair, boundary):
+                    continue
+                # A DNS miss cannot issue an HTTP request. Resolve before the
+                # durable claim/unknown marker so a slow resolver does not
+                # freeze all pairs as an ambiguous completed request.
+                addresses, problem = _HISTORY_RESOLVER.resolve(_HISTORY_HOST, 443, time.monotonic()+0.8)
+                if problem or not addresses:
+                    break
+                deadline = time.monotonic()+3
+                try:
+                    prepared = (_history_connect(addresses, deadline), deadline)
+                except Exception:
+                    break  # No HTTP request or durable claim exists yet.
+            now = self.clock_ms()
+            with self._lock:
+                if boundary in self._rate_blocked:
+                    if prepared is not None: prepared[0].close()
+                    break
+                if key in self._entries or key in self._attempted:
+                    if prepared is not None: prepared[0].close()
+                    continue
+                if self._stop.is_set() or self.clock_ms() >= boundary:
+                    if prepared is not None: prepared[0].close()
+                    break
+                if not self._claim_request(pair, boundary):
+                    if prepared is not None: prepared[0].close()
+                    continue
+                self._attempted[key] = now
+            if (self._stop.is_set() or self.clock_ms() >= boundary
+                    or (prepared is not None and time.monotonic() >= prepared[1])):
+                self._release_unissued_claim(pair, boundary)
+                if prepared is not None: prepared[0].close()
+                break
+            try:
+                if self._stop.is_set():
+                    self._release_unissued_claim(pair, boundary)
+                    break
+                intent = self._begin_uncertain(pair, boundary, pin, required, since)
+                if intent is None:
+                    self._release_unissued_claim(pair, boundary)
+                    break
+                raw = (self.fetch(symbol,since,self.limit,addresses=addresses,prepared=prepared,
+                                  send_guard=lambda:not self._stop.is_set() and self.clock_ms() < boundary)
+                       if self._uses_default_fetch else self.fetch(symbol,since,self.limit))
+                self._claim_priors.pop((pair, boundary), None)
+                observed = self.clock_ms()
+                if (self._stop.is_set() or not boundary-self.lead_ms <= observed < boundary or type(raw) is not list
+                        or not raw or self.plan() != initial or self.clock_ms() >= boundary):
+                    self._finish_uncertain(intent)  # The HTTP response is known, but not usable.
+                    continue
+                frozen = tuple(tuple(row) for row in raw if type(row) is list)
+                if len(frozen) != len(raw):
+                    self._finish_uncertain(intent)
+                    continue
+                record = {'pair':pair,'market_id':symbol,'boundary':boundary,'revision_sha256':pin,
+                          'required':required,'since':since,'request_id':intent['request_id'],
+                          'observed_ms':observed,'raw':frozen}
+                self._persist(record)
+                if not self._finish_uncertain(intent):
+                    break
+                with self._lock:
+                    self._entries[key] = record
+            except _HistoryNotIssued:
+                if self._uses_default_fetch and self._finish_uncertain(intent):
+                    self._release_unissued_claim(pair, boundary)
+                else:
+                    self._claim_priors.pop((pair, boundary), None)
+                break
+            except Exception as exc:
+                self._claim_priors.pop((pair, boundary), None)
+                from urllib.error import HTTPError
+                if isinstance(exc, HTTPError) and exc.code in (403, 418, 429):
+                    with self._lock:
+                        self._rate_blocked.add(boundary)
+                    try:
+                        if self._persist_rate_guard(boundary, exc, intent):
+                            self._finish_uncertain(intent)
+                    except Exception:
+                        pass
+                    break
+                if isinstance(exc, HTTPError) and type(exc.code) is int and 400 <= exc.code <= 599:
+                    try:
+                        headers = list(exc.headers.items()) if exc.headers else []
+                        retries = [str(value).strip() for name, value in headers
+                                   if str(name).lower() == 'retry-after']
+                        lengths = [str(value).strip() for name, value in headers
+                                   if str(name).lower() == 'content-length']
+                        encodings = [str(value).strip().lower() for name, value in headers
+                                     if str(name).lower() == 'transfer-encoding']
+                        if exc.fp is None:
+                            break
+                        retry = None
+                        if retries:
+                            if (exc.code != 503 or len(retries) != 1
+                                    or not retries[0].isascii() or not retries[0].isdecimal()
+                                    or len(retries[0]) > 10 or int(retries[0]) < 1):
+                                break
+                            retry = retries[0]
+                        # The standard chunk decoder tolerates malformed
+                        # termination; validate its raw stream before clearing.
+                        if encodings:
+                            if lengths or encodings != ['chunked']:
+                                break
+                            body = _strict_chunk_error_body(exc.fp)
+                        else:
+                            if (len(lengths) != 1 or not lengths[0].isascii()
+                                    or not lengths[0].isdecimal() or len(lengths[0]) > 5
+                                    or int(lengths[0]) > 65_536):
+                                break
+                            expected = int(lengths[0])
+                            body = exc.read(65_537)
+                            if type(body) is not bytes or len(body) != expected:
+                                break
+                        if retry is not None:
+                            with self._lock:
+                                self._rate_blocked.add(boundary)
+                            guard_error = SimpleNamespace(code=503,headers={'Retry-After':retry})
+                            if self._persist_rate_guard(boundary, guard_error, intent):
+                                self._finish_uncertain(intent)
+                            break
+                    except Exception:
+                        break
+                    if self._finish_uncertain(intent):
+                        continue  # A complete non-limit HTTP response, with no retry instruction.
+                break  # Unknown response stays unresolved; do not touch other pairs.
+            finally:
+                if prepared is not None:
+                    prepared[0].close()
+
+    def get(self, pair, boundary):
+        with self._lock:
+            matches = [value for (at,p,_,_),value in self._entries.items() if at == boundary and p == pair]
+            return dict(matches[-1]) if matches else None
+
+    def start(self):
+        def run():
+            while not self._stop.is_set():
+                now = self.clock_ms()
+                boundary = (now//3_600_000+1)*3_600_000
+                if now % 3_600_000 < 60_000:
+                    self.restore(boundary-3_600_000)
+                    delay = 2
+                elif boundary-self.lead_ms <= now < boundary:
+                    try:
+                        self.collect(boundary)
+                    except Exception:
+                        pass
+                    delay = 10
+                else:
+                    delay = min(30, max(0.1,(boundary-self.lead_ms-now)/1000))
+                self._stop.wait(delay)
+        with self._instance_lock:
+            if self._thread is not None:
+                return self._thread
+            previous = type(self)._instance
+            if previous is not None and previous is not self:
+                previous.stop()
+            type(self)._instance = self
+            with self._request_lease() as acquired:
+                if acquired:
+                    self._recover_uncertain_guard()
+                    self._recover_uncertain_page()
+            self.restore(self.clock_ms() // 3_600_000 * 3_600_000)
+            self._thread = threading.Thread(target=run, name='qf-closed-history-prefetch', daemon=True)
+            self._thread.start()
+            return self._thread
+
+    def stop(self):
+        self._stop.set()
+
+
+def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_candles=False, history_prefetch=None,
+                         legacy_limit=None):
     """Expose the raw fields of the selected CCXT candle response, within its own hour."""
     from freqtrade.enums import CandleType
 
     if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 120:
         raise RuntimeError("closed_flow_ttl")
+    if legacy_limit is not None and (not capture_candles or type(legacy_limit) is not int
+                                     or not 2 <= legacy_limit <= 1500):
+        raise RuntimeError("closed_flow_legacy_limit")
     api = exchange._api_async
     markets = {}
     for pair in pairs:
@@ -154,7 +1060,11 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     request = ContextVar("qf_closed_flow_request", default=None)
     views, conflicts = {}, set()
     candles, candle_conflicts = {}, set()
+    extended, extended_conflicts = {}, set()
+    native_pages = {}
     panel = ClosedPanelWitness() if capture_candles else None
+    legacy_panel = ClosedPanelWitness() if legacy_limit is not None else None
+    legacy_candles, legacy_conflicts = {}, set()
     pending_candles = {}
     process = exchange._process_ohlcv_df if capture_candles else None
     active_hour = -1
@@ -162,9 +1072,11 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
     def parse_with_flow(ohlcvs, market=None, timeframe="1m", since=None, limit=None, tail=False):
         native = parse(ohlcvs, market, timeframe, since, limit, tail)
         pending = request.get()
-        if (pending is not None and timeframe == "1h" and since is None and isinstance(market, dict)
+        if (pending is not None and timeframe == "1h" and since == pending["since"] and isinstance(market, dict)
                 and market.get("symbol") == pending["pair"] and market.get("id") == markets[pending["pair"]]):
             pending["raw"] = ohlcvs
+            pending["limit"] = limit
+            pending["parsed"] = native
         return native
 
     async def history_with_flow(pair, timeframe, candle_type, since_ms=None):
@@ -176,13 +1088,18 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             conflicts.clear()
             candles.clear()
             candle_conflicts.clear()
+            extended.clear()
+            extended_conflicts.clear()
+            native_pages.clear()
+            legacy_candles.clear()
+            legacy_conflicts.clear()
             pending_candles.clear()
             active_hour = hour
         deadline = hour + ttl_seconds * 1000
         if (pair not in markets or timeframe != "1h" or candle_type != CandleType.FUTURES
                 or since_ms is not None or hour != active_hour or now >= deadline):
             return await history(pair, timeframe, candle_type, since_ms)
-        pending = {"pair": pair}
+        pending = {"pair": pair, "since": None}
         token = request.set(pending)
         try:
             native = await history(pair, timeframe, candle_type, since_ms)
@@ -190,11 +1107,42 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             request.reset(token)
 
         raw = pending.get("raw")
-        if (isinstance(raw, list) and native[:3] == (pair, timeframe, candle_type)
+        if (native[:3] == (pair, timeframe, candle_type)
                 and hour == active_hour and hour <= clock_ms() < deadline):
+            if not isinstance(raw, list) or pending.get("parsed") is not native[3]:
+                # A missing or later matching parse cannot prove this response.
+                # Quarantine earlier witnesses while returning the SDK data unchanged.
+                views.pop(pair, None); conflicts.add(pair)
+                candles.pop(pair, None); candle_conflicts.add(pair)
+                extended.pop(pair, None); extended_conflicts.add(pair)
+                native_pages.pop(pair, None); pending_candles.pop(pair, None)
+                legacy_candles.pop(pair, None); legacy_conflicts.add(pair)
+                for witness in (panel, legacy_panel):
+                    if witness is not None:
+                        if witness.hour != hour:
+                            witness.hour = hour
+                            witness.rows.clear(); witness.conflicts.clear()
+                        witness.rows.pop(pair, None); witness.conflicts.add(pair)
+                return native
             if capture_candles:
+                older = None
+                if history_prefetch is not None:
+                    try:
+                        item = history_prefetch.get(pair,hour)
+                        if (item is not None and item['pair'] == pair and item['market_id'] == markets[pair]
+                                and item['boundary'] == hour and type(item['required']) is int
+                                and item['since'] == hour-(item['required']+1)*3_600_000
+                                and hour-history_prefetch.lead_ms <= item['observed_ms'] < hour):
+                            old_raw = [list(row) for row in item['raw']]
+                            old_native = parse(old_raw, api.markets[pair], timeframe, item['since'], None, False)
+                            older = (old_raw, old_native, item['revision_sha256'])
+                        elif item is not None:
+                            extended_conflicts.add(pair)
+                    except Exception:
+                        extended_conflicts.add(pair)
+                        older = None  # Optional prefetched data cannot replace the native feed.
                 # Bind the native response to the SDK cache call for that list.
-                pending_candles[pair] = (native[3], raw)
+                pending_candles[pair] = (native[3], raw, older, pending.get("limit"), pending.get("parsed"))
             else:
                 record_flow(pair, raw, native[3], hour)
         return native
@@ -231,6 +1179,49 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 return frame
             record_flow(pair, witnessed[1], ticks, hour)
             panel.capture(pair, hour, witnessed[1], ticks)
+            if legacy_panel is not None:
+                try:
+                    actual_limit = exchange.ohlcv_candle_limit(timeframe, c_type)
+                    if (witnessed[4] is not ticks
+                            or type(actual_limit) is not int or type(witnessed[3]) is not int
+                            or witnessed[3] != actual_limit or actual_limit < legacy_limit
+                            or len(ticks) < legacy_limit or len(ticks) > actual_limit
+                            or len(witnessed[1]) != len(ticks)):
+                        raise ValueError('legacy_window_unprovable')
+                    # The last closed candle needs its own finality check even
+                    # when the response also contains a currently forming bar.
+                    if exchange._candle_is_final(hour-3_600_000, timeframe, hour, fetch_start_ms):
+                        short_raw = witnessed[1][-legacy_limit:]
+                        short_ticks = ticks[-legacy_limit:]
+                        short = tuple(tuple(row[:6]) for row in short_ticks if row[0] < hour)
+                        prior = legacy_candles.get(pair)
+                        if pair not in legacy_conflicts and short:
+                            seen = {row[0]:row for row in prior or ()}
+                            if any(row[0] in seen and seen[row[0]] != row for row in short):
+                                legacy_candles.pop(pair,None)
+                                legacy_conflicts.add(pair)
+                            elif prior is None or len(short) >= len(prior):
+                                legacy_candles[pair] = short
+                        legacy_panel.capture(pair, hour, short_raw, short_ticks)
+                except Exception:
+                    legacy_candles.pop(pair,None)
+                    legacy_conflicts.add(pair)  # Optional proof never blocks the native feed.
+            # Preserve the witnessed response; the SDK owns and may mutate its lists.
+            native_pages[pair] = ([list(row) for row in witnessed[1]], [list(row) for row in ticks])
+            if witnessed[2] is not None:
+                try:
+                    extra = merge_closed_candle_pages(witnessed[2][0], witnessed[2][1], witnessed[1], ticks, hour)
+                except Blocked:
+                    extended.pop(pair, None)
+                    extended_conflicts.add(pair)
+                else:
+                    record = (witnessed[2][2],extra)
+                    previous_extra = extended.get(pair)
+                    if previous_extra is not None and previous_extra != record:
+                        extended.pop(pair, None)
+                        extended_conflicts.add(pair)
+                    elif pair not in extended_conflicts:
+                        extended[pair] = record
             previous = candles.get(pair)
             if pair not in candle_conflicts and previous != selected:
                 seen = {row[0]: row for row in previous or ()}
@@ -249,6 +1240,28 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
                 and candles.keys() == markets.keys()):
             return MappingProxyType(dict(candles))
         return None
+
+    def legacy_snapshot(boundary, requested_pairs):
+        if (legacy_panel is None or boundary != active_hour
+                or not boundary <= clock_ms() < boundary + ttl_seconds * 1000
+                or type(requested_pairs) not in (list, tuple) or not requested_pairs
+                or any(type(pair) is not str for pair in requested_pairs)
+                or len(set(requested_pairs)) != len(requested_pairs)
+                or not set(requested_pairs) <= markets.keys() or legacy_panel.hour != boundary):
+            return None
+        if any(pair in legacy_conflicts or pair in candle_conflicts or pair in legacy_panel.conflicts
+               or pair not in legacy_candles or pair not in legacy_panel.rows for pair in requested_pairs):
+            return None
+        prices = {pair:legacy_candles[pair] for pair in requested_pairs}
+        panels = {pair:legacy_panel.rows[pair] for pair in requested_pairs}
+        if any([row[0] for row in prices[pair]] != [row[0] for row in panels[pair]]
+               for pair in requested_pairs):
+            return None
+        if boundary != active_hour or not boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            return None
+        return MappingProxyType({'prices':MappingProxyType(prices), 'panels':MappingProxyType(panels)})
+
+    candle_snapshot.legacy = legacy_snapshot
 
     def snapshot(boundary):
         deadline = boundary + ttl_seconds * 1000
@@ -273,11 +1286,45 @@ def _observe_closed_flow(exchange, pairs, ttl_seconds, clock_ms, *, capture_cand
             return MappingProxyType(dict(panel.rows))
         return None
 
+    def history_snapshot(boundary, revision_sha256):
+        if boundary == active_hour and boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            if history_prefetch is not None:
+                for pair, (fresh_raw, fresh_ticks) in tuple(native_pages.items()):
+                    if pair in extended or pair in extended_conflicts or pair in candle_conflicts:
+                        continue
+                    try:
+                        item = history_prefetch.get(pair, boundary)
+                        if item is None:
+                            continue
+                        if (item['pair'] != pair or item['market_id'] != markets[pair]
+                                or item['boundary'] != boundary or item['revision_sha256'] != revision_sha256
+                                or type(item['required']) is not int
+                                or item['since'] != boundary-(item['required']+1)*3_600_000
+                                or not boundary-history_prefetch.lead_ms <= item['observed_ms'] < boundary):
+                            extended_conflicts.add(pair)
+                            continue
+                        old_raw = [list(row) for row in item['raw']]
+                        old_native = parse(old_raw, api.markets[pair], '1h', item['since'], None, False)
+                        extra = merge_closed_candle_pages(old_raw, old_native, fresh_raw, fresh_ticks, boundary)
+                        extended[pair] = (revision_sha256, extra)
+                    except Exception:
+                        extended_conflicts.add(pair)
+                        continue
+            return MappingProxyType({pair:rows for pair,(pin,rows) in extended.items() if pin == revision_sha256})
+        return None
+
+    def history_conflicts(boundary, revision_sha256):
+        if boundary != active_hour or not boundary <= clock_ms() < boundary + ttl_seconds * 1000:
+            return None
+        return frozenset(extended_conflicts | candle_conflicts |
+                         {pair for pair, (pin, _) in extended.items() if pin != revision_sha256})
+
+    history_snapshot.conflicts = history_conflicts
     api.parse_ohlcvs = parse_with_flow
     exchange._async_get_candle_history = history_with_flow
     if process is not None:
         exchange._process_ohlcv_df = process_with_witness
-    return snapshot, candle_snapshot, panel_snapshot
+    return snapshot, candle_snapshot, panel_snapshot, history_snapshot
 
 
 class ClosedRuleMarket:
@@ -285,11 +1332,13 @@ class ClosedRuleMarket:
 
     columns = ('date', 'open', 'high', 'low', 'close', 'volume')
 
-    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type):
+    def __init__(self, provider, witnessed, pairs, timeframe, boundary, interval, candle_type, *,
+                 window_rows=None, extended=None):
         import numpy as np
         import pandas as pd
 
         frames, original = {}, {}
+        self.extended_pairs = set()
         for pair in pairs:
             raw = provider.ohlcv(pair, timeframe, candle_type=candle_type)
             frame = raw.loc[raw['date'] < boundary, list(self.columns)].reset_index(drop=True)
@@ -299,8 +1348,46 @@ class ClosedRuleMarket:
             need(pair in witnessed and witnessed[pair], 'live_rule_candle_provenance_unavailable')
             rows = pd.DataFrame(witnessed[pair], columns=self.columns)
             rows['date'] = pd.to_datetime(rows['date'], unit='ms', utc=True)
+            history = (extended or {}).get(pair)
+            if history is not None:
+                need(type(history) is tuple and 0 < len(history) <= 1500,
+                     'live_rule_history_extension_invalid')
+                extra = pd.DataFrame(history, columns=self.columns)
+                extra['date'] = pd.to_datetime(extra['date'], unit='ms', utc=True)
+                timeline = pd.date_range(extra['date'].iloc[0], boundary-interval, freq=interval, tz=timezone.utc)
+                extra_values = extra[list(self.columns[1:])].to_numpy(dtype='<f8')
+                need(pd.DatetimeIndex(extra['date']).as_unit('ns').equals(timeline.as_unit('ns'))
+                     and np.isfinite(extra_values).all()
+                     and (extra_values[:,2] > 0).all() and (extra_values[:,4] >= 0).all()
+                     and (extra_values[:,2] <= np.minimum(extra_values[:,0],extra_values[:,3])).all()
+                     and (np.maximum(extra_values[:,0],extra_values[:,3]) <= extra_values[:,1]).all(),
+                     'live_rule_history_extension_grid')
+                # Every fresh witnessed candle must match the supplemental
+                # page, and its overlap with the actual SDK cache must match.
+                fresh = extra.loc[extra['date'] >= rows['date'].iloc[0]].reset_index(drop=True)
+                need(pd.DatetimeIndex(fresh['date']).as_unit('ns').equals(
+                     pd.DatetimeIndex(rows['date']).as_unit('ns'))
+                     and np.array_equal(fresh[list(self.columns[1:])].to_numpy(dtype='<f8'),
+                                        rows[list(self.columns[1:])].to_numpy(dtype='<f8')),
+                     'live_rule_history_witness_changed')
+                start = max(frame['date'].iloc[0], extra['date'].iloc[0])
+                cached = frame.loc[frame['date'] >= start].reset_index(drop=True)
+                selected = extra.loc[extra['date'] >= start].reset_index(drop=True)
+                need(not cached.empty and pd.DatetimeIndex(cached['date']).as_unit('ns').equals(
+                     pd.DatetimeIndex(selected['date']).as_unit('ns'))
+                     and np.array_equal(cached[list(self.columns[1:])].to_numpy(dtype='<f8'),
+                                        selected[list(self.columns[1:])].to_numpy(dtype='<f8')),
+                     'live_rule_history_cache_changed')
+                frames[pair] = extra
+                rows = extra
+                self.extended_pairs.add(pair)
             original[pair] = rows
         first = max(frame['date'].iloc[0] for cohort in (frames, original) for frame in cohort.values())
+        if window_rows is not None:
+            need(type(window_rows) is int and window_rows > 0, 'live_rule_candle_window_changed')
+            frozen_first = boundary - window_rows * interval
+            need(first <= frozen_first, 'live_rule_candle_window_changed')
+            first = frozen_first
         timeline = pd.date_range(first, boundary - interval, freq=interval, tz=timezone.utc)
         pins = {}
         self.frames = {}
@@ -378,6 +1465,7 @@ def closed_panel_snapshot(capture, pairs, boundary_ms):
 # These signed adapters read the whole witnessed panel once for each peer
 # and only read the result. Other signed code keeps its own evaluation path.
 _FROZEN_PANEL_REUSE_SOURCES = frozenset({
+    '1778413d3e9df09f7bf6a0bc60a0269257ffc35083c349e647e54a79793ff462',
     '1175fab38d2179eca37dbabd18f5b890ec577c52f20205f6e4bc6e97aa0f289c',
     'cfe9d20563eb89e1ab8496b21e977a98174714314caf198bd8dbb6df621c6f37',
     '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
@@ -455,27 +1543,106 @@ class LiveRuleEvaluator:
              'live_rule_market_scope_unavailable')
         pairs = [pair for pair in binding['pairs'] if pair in needed]
         boundary_ms = int(boundary.timestamp() * 1000)
+        existing = self._prior_decision(decision_path)
+        writer_keys = ('run_id', 'writer_package_sha256')
+        base_scope = {'run_id': binding['run_id'], 'writer_package_sha256': binding['package_sha256'],
+                      'revision_sha256': pin, 'boundary': stamp(boundary)}
+        if existing is not None and all(existing[key] == base_scope[key] for key in writer_keys):
+            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
+                 'live_rule_decision_regressed')
+        reuse = existing is not None and all(existing[key] == value for key,value in base_scope.items())
+        prior_unavailable = ({rule['package_sha256'] for rule in existing['rules']
+                              if rule.get('data_unavailable') == 'CANDLE_HISTORY_UNAVAILABLE'}
+                             if reuse else set())
+        prior_results = {rule['package_sha256']:rule for rule in existing['rules']} if reuse else {}
+        prior_extended = any(rule.get('used_extended_history') is True for rule in prior_results.values())
         market = None
+        rule_markets = {}
         if pairs:
             capture = getattr(bot, '_qf_closed_candle_snapshot', None)
             witnessed = capture(boundary_ms) if callable(capture) else None
             need(witnessed is not None, 'live_rule_candle_provenance_unavailable')
+            capture_history = getattr(bot, '_qf_closed_history_snapshot', None)
+            extended = capture_history(boundary_ms, pin) if callable(capture_history) else None
+            # A missing optional page may be reconstructed from the exact
+            # previously evaluated evidence, but never across a known conflict.
+            conflicts = getattr(capture_history, 'conflicts', None)
+            if reuse and prior_extended and extended is not None and callable(conflicts):
+                rejected = conflicts(boundary_ms, pin)
+                if isinstance(rejected, frozenset):
+                    saved = self._history_recovery(existing)
+                    if saved is not None:
+                        extended = dict(extended)
+                        for pair, rows in saved.items():
+                            if pair not in extended and pair not in rejected:
+                                extended[pair] = rows
             market = ClosedRuleMarket(bot.dataprovider, witnessed, pairs, timeframe, boundary, interval,
                                       CandleType.FUTURES)
+            # A short-history peer outside a rule's own scope must not truncate
+            # that rule.  Keep each rule's peers together on one closed grid.
+            scoped = {}
+            for source in members:
+                if source['package_sha256'] in prior_unavailable:
+                    continue
+                scope_pairs = tuple(pair for pair in pairs if pair in source['pairs'])
+                prior = prior_results.get(source['package_sha256'], {})
+                rows = prior.get('frozen_market_rows') if prior_unavailable or prior_extended else None
+                use_extra = prior.get('used_extended_history') is True
+                scope_key = (scope_pairs, rows, use_extra)
+                if scope_key not in scoped:
+                    scoped[scope_key] = (market if not scope_pairs or (not use_extra and rows is None and scope_pairs == tuple(pairs)) else
+                        ClosedRuleMarket(bot.dataprovider, witnessed, scope_pairs, timeframe, boundary, interval,
+                                         CandleType.FUTURES, window_rows=rows,
+                                         extended=extended if use_extra else None))
+                rule_markets[source['package_sha256']] = scoped[scope_key]
         flow = getattr(bot, '_qf_closed_flow_snapshot', None)
         panel = getattr(bot, '_qf_closed_panel_snapshot', None)
+        results = None
+        unavailable = set(prior_unavailable)
+        history_fallbacks = {}
+        if not reuse:
+            results = []
+            for source, files in account.verified_rule_members(members):
+                try:
+                    result = self._signals(source, files, rule_markets[source['package_sha256']],
+                                           now, boundary, interval, flow, panel=panel,
+                                           exit_only=source['package_sha256'] in exit_only)
+                except RuleWarmupUnavailable as error:
+                    package = source['package_sha256']
+                    if extended and any(pair in extended for pair in source['pairs']):
+                        try:
+                            extra_market = ClosedRuleMarket(bot.dataprovider, witnessed, source['pairs'], timeframe,
+                                boundary, interval, CandleType.FUTURES, extended=extended,
+                                window_rows=error.evidence['startup_candle_count']+1)
+                            result = self._signals(source, files, extra_market, now, boundary, interval, flow,
+                                                   panel=panel, exit_only=source['package_sha256'] in exit_only)
+                        except RuleWarmupUnavailable as still_short:
+                            error = still_short
+                        except Blocked:
+                            # The optional extension cannot suppress the
+                            # independently valid rules on this first decision.
+                            pass
+                        else:
+                            result['used_extended_history'] = True
+                            rule_markets[package] = extra_market
+                            history_fallbacks[package] = self._history_unavailable(source, error, exit_only)
+                            results.append(result)
+                            continue
+                    unavailable.add(package)
+                    result = self._history_unavailable(source, error, exit_only)
+                results.append(result)
+            if unavailable or any(result.get('used_extended_history') is True for result in results):
+                for result in results:
+                    if result['package_sha256'] not in unavailable and result['signals']:
+                        result['frozen_market_rows'] = rule_markets[result['package_sha256']].rows
+        market_pin = self._market_pin(market, rule_markets, members, unavailable,
+                                      prior_extended if reuse else bool(history_fallbacks))
         scope = {'schema_version': 1, 'run_id': binding['run_id'],
                  'writer_package_sha256': binding['package_sha256'],
                  'revision': revision['revision'], 'revision_sha256': pin, 'boundary': stamp(boundary),
-                 'valid_until': stamp(deadline), 'market_sha256': None if market is None else market.sha256}
-        existing = self._prior_decision(decision_path)
+                 'valid_until': stamp(deadline), 'market_sha256': market_pin}
         packages = [source['package_sha256'] for source in members]
-        writer_keys = ('run_id', 'writer_package_sha256')
-        if existing is not None and all(existing[key] == scope[key] for key in writer_keys):
-            need(utc(existing['boundary']) <= boundary and existing['revision'] <= revision['revision'],
-                 'live_rule_decision_regressed')
-        scope_keys = (*writer_keys, 'revision_sha256', 'boundary')
-        if existing is not None and all(existing[key] == scope[key] for key in scope_keys):
+        if reuse:
             need([rule['package_sha256'] for rule in existing['rules']] == packages
                  and all((rule.get('exit_only') is True
                           and all(signal['entry'] is None for signal in rule['signals'].values()))
@@ -501,13 +1668,24 @@ class LiveRuleEvaluator:
             self._check_current(pin, members, exit_only, boundary, deadline)
             decision = existing
         else:
-            results = [self._signals(source, files, market, now, boundary, interval, flow,panel=panel,
-                                     exit_only=source['package_sha256'] in exit_only)
-                       for source, files in account.verified_rule_members(members)]
-            self._check_current(pin, members, exit_only, boundary, deadline)
             receipt = dict(scope, rules=results)
+            if history_fallbacks:
+                history_pairs = {pair for package in history_fallbacks
+                                 for pair in rule_markets[package].extended_pairs}
+                receipt['history_pages'] = {pair: extended[pair] for pair in sorted(history_pairs)}
             decision = dict(receipt, decision_sha256=h(receipt))
-            atomic_bytes(decision_path, encoded(decision).encode(), maximum=self.receipt_limit)
+            raw = encoded(decision).encode()
+            if history_fallbacks and len(raw) > self.receipt_limit:
+                # Keep the decisions already computed from the ordinary window.
+                # Only optional history that cannot be retained is unavailable.
+                unavailable.update(history_fallbacks)
+                scope['market_sha256'] = self._market_pin(market, rule_markets, members, unavailable, False)
+                results = [history_fallbacks.get(result['package_sha256'], result) for result in results]
+                receipt = dict(scope, rules=results)
+                decision = dict(receipt, decision_sha256=h(receipt))
+                raw = encoded(decision).encode()
+            self._check_current(pin, members, exit_only, boundary, deadline)
+            atomic_bytes(decision_path, raw, maximum=self.receipt_limit)
         state = {'state': 'SIGNALS_EVALUATED', 'boundary': scope['boundary'],
                  'decision_sha256': decision['decision_sha256'], 'rule_count': len(members)}
         if self.process_ticks is not None and 'validation_weights' in revision:
@@ -516,6 +1694,37 @@ class LiveRuleEvaluator:
             if pricing is not None:
                 state['native_target_pricing'] = pricing
         return state
+
+    @staticmethod
+    def _history_unavailable(source, error, exit_only):
+        package = source['package_sha256']
+        result = {'package_sha256': package, 'source_sha256': source['strategy_sha256'],
+                  'params_sha256': source['params_sha256'], 'config_sha256': source['config_fragment_sha256'],
+                  'closed_flow_sha256': None, 'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
+                  'unavailable_evidence': error.evidence,
+                  'signals': {pair: {'entry': None, 'exit_long': False, 'exit_short': False}
+                              for pair in source['pairs']}}
+        if package in exit_only:
+            result['exit_only'] = True
+        return result
+
+    @staticmethod
+    def _market_pin(market, rule_markets, members, unavailable, extended):
+        if market is None:
+            return None
+        scoped = bool(unavailable) or extended
+        if not scoped and all(selected is market for selected in rule_markets.values()):
+            return market.sha256
+        rules = {}
+        for source in members:
+            package = source['package_sha256']
+            if package in unavailable:
+                rules[package] = 'CANDLE_HISTORY_UNAVAILABLE'
+            elif scoped and not source['pairs']:
+                rules[package] = 'EMPTY_SCOPE'
+            else:
+                rules[package] = rule_markets[package].sha256
+        return h({'schema_version': 2, 'common': None if scoped else market.sha256, 'rules': rules})
 
     def _native_validation(self, bot, decision, revision, market):
         from executor.position_policy import NET_VALIDATION_ENVELOPE, live_validation_envelope, live_validation_pairs
@@ -654,6 +1863,29 @@ class LiveRuleEvaluator:
         members = {source['package_sha256'] for source in active_now} | set(exit_only)
         return [source for source in published if source['package_sha256'] in members], exit_only
 
+    def _history_recovery(self, decision):
+        pages = decision.get('history_pages')
+        if pages is None:
+            try:
+                path = Path(self.account.guard.state) / 'live_rule_history_recovery.json'
+                saved = read_fixed(path, os.geteuid(), self.receipt_limit)
+                if (type(saved) is not dict or set(saved) != {'decision_sha256', 'pages', 'pages_sha256'}
+                        or saved['decision_sha256'] != decision['decision_sha256']
+                        or type(saved['pages']) is not dict or h(saved['pages']) != saved['pages_sha256']):
+                    return None
+                pages = saved['pages']
+            except (OSError, TypeError, ValueError, KeyError):
+                return None
+        if type(pages) is not dict:
+            return None
+        material = {}
+        for pair, rows in pages.items():
+            if (type(pair) is not str or type(rows) is not list or not 0 < len(rows) <= 1500
+                    or any(type(row) is not list or len(row) != 6 for row in rows)):
+                return None
+            material[pair] = tuple(tuple(row) for row in rows)
+        return material
+
     def _prior_decision(self, path):
         try:
             raw = read_fixed_bytes(path, os.geteuid(), self.receipt_limit)
@@ -707,7 +1939,13 @@ class LiveRuleEvaluator:
                       'runmode': RunMode.LIVE, 'dry_run': False, 'candle_type_def': market.candle_type,
                       'stake_currency': 'USDT', 'exchange': {'name': 'binance', 'pair_whitelist': list(pairs)}}
             strategy = StrategyResolver.load_strategy(config)
-            need(market.rows > strategy.startup_candle_count, 'live_rule_candle_warmup')
+            if market.rows <= strategy.startup_candle_count:
+                # Parameters are loaded by the SDK at bot start.  When the
+                # history is already insufficient, load and verify them
+                # without invoking strategy hooks that need unavailable data.
+                strategy.ft_load_hyper_params(False)
+                self.source_check(source, strategy, input_root=input_root)
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             provider = RuleDataProvider(market, pairs, config['runmode'],
                                         reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
             strategy.dp = provider
@@ -734,7 +1972,16 @@ class LiveRuleEvaluator:
             attach_panel = getattr(strategy,'bind_closed_panel',None)
             if callable(attach_panel):
                 boundary_ms = int(boundary.timestamp()*1000)
-                selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                try:
+                    selected_panel = closed_panel_snapshot(panel,pairs,boundary_ms)
+                except Blocked:
+                    if market.extended_pairs:
+                        raise Blocked('live_rule_extended_panel_unavailable') from None
+                    raise
+                if market.extended_pairs:
+                    need(all([row[0] for row in selected_panel[pair]] ==
+                             [int(value.timestamp()*1000) for value in market.frames[pair]['date']]
+                             for pair in pairs), 'live_rule_extended_panel_unavailable')
                 provider.bind_closed_panel(selected_panel)
 
                 def panel_fields(requested):
@@ -744,6 +1991,8 @@ class LiveRuleEvaluator:
                 attach_panel(panel_fields)
             strategy.ft_bot_start()
             self.source_check(source, strategy, input_root=input_root)
+            if market.rows <= strategy.startup_candle_count:
+                raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             strategy.bot_loop_start(current_time=now)
             with _reuse_frozen_panel(source, strategy, provider):
                 strategy.analyze(list(pairs))

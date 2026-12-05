@@ -14,6 +14,7 @@ ZERO = Decimal(0)
 RULE_CLOSE_REASONS = {'exit_signal', 'qf_signed_retirement'}
 EQUAL_VALIDATION_ENVELOPE = 'EQUAL_PER_PAIR_VALIDATION_ENVELOPE_V1'
 VALIDATION_ENVELOPE_METHODS = (EQUAL_VALIDATION_ENVELOPE, NET_VALIDATION_ENVELOPE)
+UNAVAILABLE_CANDLES = 'CANDLE_HISTORY_UNAVAILABLE'
 
 
 def _require(condition, code):
@@ -25,12 +26,45 @@ def _quantity(value):
     return format(value, 'f') if value else '0'
 
 
+def _check_unavailable_rule(rule):
+    evidence = rule.get('unavailable_evidence')
+    _require(rule['data_unavailable'] == UNAVAILABLE_CANDLES
+             and type(evidence) is dict and set(evidence) == {'rows','startup_candle_count','market_sha256'}
+             and type(evidence['rows']) is int and type(evidence['startup_candle_count']) is int
+             and 0 < evidence['rows'] <= evidence['startup_candle_count']
+             and sha(evidence['market_sha256'])
+             and all(item == {'entry': None, 'exit_long': False, 'exit_short': False}
+                     for item in rule['signals'].values()), 'live_net_unavailable_signal_changed')
+
+
 def _sum_targets(contributions):
     totals = {}
     for positions in contributions.values():
         for symbol, quantity in positions.items():
             totals[symbol] = totals.get(symbol, ZERO) + number(quantity)
     return {symbol: _quantity(total) for symbol, total in sorted(totals.items())}
+
+
+def unavailable_rule_stocks(targets):
+    """Locate retained unavailable-rule longs and pairs requiring isolation."""
+    limits, unsupported, affected = {}, set(), set()
+    contributions = targets['contributions']
+    unavailable = targets.get('unavailable_rules', {})
+    _require(type(unavailable) is dict, 'live_net_unavailable_scope_changed')
+    for package, symbols in unavailable.items():
+        _require(package in contributions, 'live_net_unavailable_scope_changed')
+        _require(type(symbols) is list and symbols == sorted(set(symbols)),
+                 'live_net_unavailable_scope_changed')
+        for symbol in symbols:
+            affected.add(symbol)
+            amount = number(contributions[package].get(symbol, '0'))
+            if any(number(cells.get(symbol, '0')) < 0 for cells in contributions.values()):
+                unsupported.add(symbol)
+            elif amount > 0:
+                limits.setdefault(symbol, set()).add(package)
+            elif amount < 0:
+                unsupported.add(symbol)
+    return limits, unsupported, affected
 
 
 def validation_weights(members):
@@ -99,9 +133,17 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
     selected = {symbol for package, symbol in entries if package in weights.get(symbol, {})}
     _require(type(envelopes) is dict and set(envelopes) == selected, 'live_net_validation_envelopes_required')
     netted = method == NET_VALIDATION_ENVELOPE
+    unavailable_symbols = {symbol for rule in decision['rules'] if 'data_unavailable' in rule
+                           for symbol in rule['signals']
+                           if rule['package_sha256'] in weights.get(symbol,{})}
     quantities = {}
     for symbol in sorted(selected):
         if envelopes[symbol] is None:
+            continue
+        # A missing eligible vote cannot receive a share, and a fractional
+        # minimum envelope cannot create an executable fresh position. Avoid
+        # persisting that unfilled desire as if it were existing exposure.
+        if netted and symbol in idle_symbols and symbol in unavailable_symbols:
             continue
         quantity = number(envelopes[symbol])
         _, digits, exponent = quantity.as_tuple()
@@ -202,6 +244,14 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     scope = {'schema_version': 1, 'run_id': writer[0], 'writer_package_sha256': writer[1],
              'revision': revision['revision'], 'revision_sha256': pin, 'boundary': decision['boundary'],
              'decision_sha256': decision_pin, 'sizes_sha256': digest(sizes)}
+    unavailable_rules = {}
+    for rule in decision['rules']:
+        if 'data_unavailable' not in rule:
+            continue
+        _check_unavailable_rule(rule)
+        unavailable_rules[rule['package_sha256']] = sorted(rule['signals'])
+    if unavailable_rules:
+        scope['unavailable_rules'] = unavailable_rules
     if 'validation_weights' in revision:
         scope['validation_envelopes'] = validation_envelopes
     if idle_validation_pairs is not None:
@@ -245,6 +295,8 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
     for member, rule in zip(members, decision['rules']):
         package = member['package_sha256']
         signals = rule['signals']
+        if 'data_unavailable' in rule:
+            _check_unavailable_rule(rule)
         exit_only = package in exit_scope
         _require(set(signals) == set(member['pairs'])
                  and rule['source_sha256'] == member['strategy_sha256']
@@ -470,7 +522,8 @@ def _fresh_net_after_protection(targets, symbol, protected_at):
 
 
 def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs,
-                           expiry_projections=None, timed_limits=None, unproved_timed_stock=()):
+                           expiry_projections=None, timed_limits=None, unproved_timed_stock=(),
+                           unavailable_short_reductions=()):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -535,7 +588,12 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),
                'effective_target_quantity': _quantity(effective), 'trade_id': ids[0] if len(ids) == 1 else None,
                'order_ids': [order_id for order_id, _, _ in sorted(pending)]}
-        if (symbol in unknown_pairs or len(ids) > 1 or len(pending) > 1
+        # Missing history may spare a proven short reduction only. A working
+        # order or an opposite target still requires the original isolation.
+        blocked_short = (symbol in unavailable_short_reductions
+                         and not (len(ids) == 1 and ids[0] in target_trade_ids
+                                  and not pending and holding < target <= ZERO))
+        if (symbol in unknown_pairs or blocked_short or len(ids) > 1 or len(pending) > 1
                 or (pending and pending[0][1] not in ids) or (holding and not ids)):
             row.update(state='UNKNOWN', in_flight_quantity=None, residual_quantity=None)
         elif ids and ids[0] not in target_trade_ids:

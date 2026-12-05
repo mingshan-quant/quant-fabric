@@ -1,0 +1,99 @@
+import asyncio,base64,hashlib,json,os,resource,socket,ssl,threading,time,unittest
+from datetime import datetime,timedelta,timezone
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+import ccxt
+from freqtrade.enums import CandleType
+import test_live_rule_exit_evaluation as fixture
+from executor import account_native_ordinary as m
+from executor.account_native_client import h
+from executor.daily_probe_ctl import Blocked
+
+fixture.BOUNDARY=datetime(2026,12,4,13,tzinfo=timezone.utc)
+BD=int(fixture.BOUNDARY.timestamp()*1000);PAIR=fixture.PAIR
+E=Path('/tmp/evidence')
+original=json.loads((E/'R145_HUB_SIGNED_EXIT_INPUT_RO.json').read_bytes())
+entry=original['originals']['strategy.py'];source=base64.b64decode(entry['data'],validate=True)
+assert original['status']=='VERIFIED' and hashlib.sha256(source).hexdigest()==entry['sha256']
+older,recent,single=[json.loads((E/name).read_bytes())['result'] for name in
+    ('R168_ETHUSDT_older.json','R168_ETHUSDT_recent.json','R168_ETHUSDT_single.json')]
+results={};received=[]
+class Handler(BaseHTTPRequestHandler):
+ def do_GET(self):
+  received.append(self.path);body=json.dumps(older,separators=(',',':')).encode()
+  self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+ def log_message(self,*a):pass
+server=ThreadingHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=True
+ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain(os.environ['QF_TEST_CERT'],os.environ['QF_TEST_KEY'])
+server.socket=ctx.wrap_socket(server.socket,server_side=True)
+t=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);t.start()
+def lookup(*a,**kw):
+ return [(socket.AF_INET,socket.SOCK_STREAM,0,'',('127.0.0.1',server.server_port))]
+def run_case(self,variant):
+ candidate=self.member('d'*64,'RegisteredWarmup',False,fixture.BOUNDARY+timedelta(hours=1))
+ candidate['strategy_class']='QFFrozenReturnCostProbe';candidate['strategy_sha256']=entry['sha256']
+ p=self.blobs/(entry['sha256']+'.blob');p.write_bytes(source);p.chmod(0o444)
+ self.revision['rules'].append(candidate);pin=h(self.revision);bank=None
+ if variant=='C':
+  context=ssl.create_default_context(cafile=os.environ['QF_TEST_CERT'])
+  bank=m.ClosedHistoryPrefetch({PAIR:'ETHUSDT'},500,lambda:BD-2000,lambda:(pin,{PAIR:674}),state_dir=str(self.state))
+  with patch.object(m,'_HISTORY_RESOLVER',m._HistoryResolver(lookup=lookup)),patch.object(m.ssl,'create_default_context',return_value=context):
+   bank.collect(BD)
+  self.assertIsNotNone(bank.get(PAIR,BD));self.assertEqual(bank.status()['state'],'CLEAR')
+ raw=single if variant=='B' else recent
+ api=ccxt.binanceusdm();api.markets={PAIR:{'symbol':PAIR,'id':'ETHUSDT','linear':True,'swap':True,'settle':'USDT'}}
+ parsed=api.parse_ohlcvs(raw,api.markets[PAIR],'1h')
+ frame=self.pd.DataFrame([(datetime.fromtimestamp(r[0]/1000,timezone.utc),*r[1:]) for r in parsed],
+                         columns=['date','open','high','low','close','volume'])
+ self.bot.dataprovider.ohlcv=lambda *a,**kw:frame
+ if variant!='C':
+  self.bot._qf_closed_candle_snapshot=lambda _:{PAIR:parsed}
+ else:
+  async def history(pair,timeframe,candle_type,since):
+   ticks=api.parse_ohlcvs(recent,api.markets[pair],timeframe,since,None,False)
+   return pair,timeframe,candle_type,ticks,True
+  ex=SimpleNamespace(_api_async=api,_async_get_candle_history=history,
+      _process_ohlcv_df=lambda pair,tf,ct,ticks,cache,drop,fetch_start:ticks,
+      _candle_is_final=lambda *a:True)
+  _,candle_snapshot,_,history_snapshot=m._observe_closed_flow(
+      ex,[PAIR],60,lambda:BD+10000,capture_candles=True,history_prefetch=bank)
+  async def observe():
+   arrived=await ex._async_get_candle_history(PAIR,'1h',CandleType.FUTURES,None)
+   ex._process_ohlcv_df(PAIR,'1h',CandleType.FUTURES,arrived[3],True,arrived[4],BD+10000)
+  asyncio.run(observe());self.bot._qf_closed_candle_snapshot=candle_snapshot
+  self.bot._qf_closed_history_snapshot=history_snapshot
+  self.assertEqual(len(history_snapshot(BD,pin)[PAIR]),675)
+  self.assertEqual(dict(history_snapshot(BD,'f'*64)),{})
+ self.publish(None);self.evaluate([self.active,candidate])
+ receipt=json.loads(self.receipt.read_bytes());rule=receipt['rules'][1]
+ self.assertEqual(rule['source_sha256'],entry['sha256'])
+ if variant=='A':self.assertEqual(rule.get('data_unavailable'),'CANDLE_HISTORY_UNAVAILABLE')
+ else:self.assertNotIn('data_unavailable',rule)
+ if variant=='C':self.assertTrue(rule.get('used_extended_history'))
+ results[variant]={'source_sha256':rule['source_sha256'],'unavailable':rule.get('data_unavailable'),
+     'signals':rule['signals'],'used_extended_history':rule.get('used_extended_history',False),
+     'page_requests':len(received),'rows':len(raw)}
+for variant in 'ABC':
+ setattr(fixture.LiveRuleExitEvaluation,'test_r313_'+variant,lambda self,v=variant:run_case(self,v))
+start=time.monotonic();cpu=time.process_time()
+suite=unittest.defaultTestLoader.loadTestsFromNames(
+    ['test_live_rule_exit_evaluation.LiveRuleExitEvaluation.test_r313_'+v for v in 'ABC'])
+result=unittest.TextTestRunner(verbosity=2).run(suite)
+if result.wasSuccessful():
+ assert results['B']['signals']==results['C']['signals'] and len(received)==1
+ api=ccxt.binanceusdm();negative={}
+ conflicting=[list(row) for row in recent];conflicting[0][5]=str(float(conflicting[0][5])+1)
+ for name,left,right in [('overlap_conflict',older,conflicting),('out_of_order',list(reversed(older)),recent)]:
+  try:
+   m.merge_closed_candle_pages(left,api.parse_ohlcvs(left,None,'1h'),
+                               right,api.parse_ohlcvs(right,None,'1h'),BD)
+  except Blocked:
+   negative[name]='REJECTED'
+  else:
+   raise AssertionError(name+' was accepted')
+ print(json.dumps({'cases':results,'wall_seconds':time.monotonic()-start,'cpu_seconds':time.process_time()-cpu,
+     'rss_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'requests':received,'negative':negative},sort_keys=True))
+server.shutdown();server.server_close();t.join()
+raise SystemExit(not result.wasSuccessful())

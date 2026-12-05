@@ -403,6 +403,8 @@ class SharedBootstrap(unittest.TestCase):
                       begin_entry=lambda *a: self.fail('daily entry must retain its existing account permit'))
         with patch.dict(sys.modules, modules), patch.object(boot, 'verify_engine_runtime', return_value={}), \
              patch.object(boot, 'atomic'), patch.object(boot, 'analysis_cursor', return_value={}), \
+             patch('executor.account_native_ordinary.reduce_published_target', return_value=None), \
+             patch('executor.account_native_ordinary.enter_published_target', return_value=None), \
              patch('executor.account_native_client.install_cancel_terminal_hooks', return_value={}):
             boot.install_hooks({'mode':'LIVE', 'run_id':'live-fixture', 'pairs':[PAIR]}, guard, daily=daily, ordinary=ordinary)
             bot = object.__new__(Bot)
@@ -411,12 +413,15 @@ class SharedBootstrap(unittest.TestCase):
             bot.dataprovider = NS(get_analyzed_dataframe=lambda *_: (None, None))
             bot.exchange = Exchange()
             bot._qf_live_wire = NS(recover=lambda *a: [])
+            bot._qf_closed_history_prefetch = NS(status=lambda:{'state':'UNKNOWN_PENDING',
+                'pair':PAIR,'boundary':216*3600000,'request_id':'a'*32})
             bot.process()
             self.assertEqual(bot.strategy_ticks, 1)
             self.assertEqual(events, ['original_exit', 'daily_step', 'rule_read'])
             self.assertEqual(boot.atomic.call_args.args[1]['live_rule_inputs'], {
                 'state':'INPUTS_UNAVAILABLE', 'revision_sha256':'a'*64, 'reason':'live_rule_worker_source_changed',
             })
+            self.assertEqual(boot.atomic.call_args.args[1]['history_prefetch']['state'], 'UNKNOWN_PENDING')
             token = request.set('qf-dp-fixture')
             try: bot.execute_entry(PAIR, 20, 2000, enter_tag='qf-dp-fixture')
             finally: request.reset(token)

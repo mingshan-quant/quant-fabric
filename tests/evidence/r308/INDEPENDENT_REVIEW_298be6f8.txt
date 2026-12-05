@@ -1,0 +1,64 @@
+# Review of 298be6f8: prepare history TLS before persistent request claim
+
+I worked only from the diff, post-image and evidence JSON you pasted. I ran nothing. This is not production approval.
+
+## Verdict
+
+I found no blocking safety defect in the shown code. Moving TCP and TLS ahead of `_claim_request` and `_begin_uncertain` does what the commit says: connect and certificate failures no longer create a durable claim or marker. In the evidence, `badcert` and `refused` go from A (claims 1, marker true) to C (claims 0, CLEAR). The 2 s handshake stall goes from A (UNKNOWN_PENDING) to C (CLEAR). `killconnect` leaves no claim or marker. There is one real liveness issue (F1), worth fixing before merge, plus two minor ones.
+
+## Findings
+
+**F1 (medium, liveness): a send-deadline failure becomes a false UNKNOWN_PENDING, and the window for it is now wider.**
+- The 3 s `deadline` now starts before `_history_connect`. It covers DNS-free connect, TLS, lock wait, `_claim_request`, the post-claim check, `_begin_uncertain` (a durable write) and then send and read.
+- The post-claim check `time.monotonic() >= prepared[1]` runs before `_begin_uncertain`. If the marker write uses up the rest of the deadline, `_public_fetch` raises `TimeoutError('history_send_deadline')` before `sendall`.
+- The generic `except Exception` then breaks with the marker still in place. The result is UNKNOWN_PENDING when we know no request bytes were sent, and it blocks all pairs until recovery.
+- Before this commit, the deadline started inside `fetch`, after the marker, so that window was tiny.
+- Fix: raise a distinct not-sent exception (for example `_HistoryNotSent`) for every check before `sendall`. Handle it by finishing or releasing the intent as unissued rather than leaving it unknown.
+- Optionally, give send and read a fresh bounded budget after the marker, so slow fsync time is not taken out of the response-read time.
+- Missing test: stall `_begin_uncertain` past the deadline and assert claims 0, no marker and requests 0.
+
+**F2 (low): the prepared socket is not closed under try/finally between creation and the main `try`.**
+The close calls are spread across individual branches. An exception from any of these leaves the socket open until GC, and the traceback keeps the frame alive:
+- `self.clock_ms()` at `now = ...`
+- `_claim_request`
+- `_release_unissued_claim` in the post-claim deadline branch, which releases before it closes
+
+One outer `try: ... finally: close` from `prepared = ...` through the end of the iteration would replace all five scattered closes. Double close is already harmless, because `_public_fetch`'s finally closes and then the collector's finally closes again, and `SSLSocket.close` is idempotent.
+
+**F3 (low, unverified impact): there is no backoff on connect or TLS failure.**
+- DNS has `negative_ttl=1`, but a failed `_history_connect` simply breaks. The next `collect` tries a full TCP and TLS attempt again.
+- Before this commit, a marker froze retries. Now nothing does.
+- If `collect` runs often inside the 120 s lead window, this keeps opening connections to `fapi.binance.com`. That costs no HTTP weight, but it does count toward connection and WAF exposure.
+- Missing evidence: I did not see how often `collect` is called. A short in-process connect-failure cooldown would close this.
+
+## Checked and OK
+
+**Socket lifecycle in `_history_connect`**
+- Each failed candidate is closed.
+- If the TLS handshake fails, `wrap_socket` has already detached the raw socket, so `sock.close()` on the detached object is a harmless no-op.
+- The `TimeoutError` raised at the top of the loop falls outside the inner `except OSError` and reaches the outer cleanup, as intended.
+
+**Every early exit after a prepared connection closes the socket.** This covers rate-blocked, already-entry/attempted, stop/boundary, claim refused, post-claim stop/boundary/deadline (with release), and the stop or `intent is None` paths inside `try` (through `finally`).
+
+**Partial send**
+- Any exception from `sendall` onward stays unknown and is never cleared. That is correct, because SSL `sendall` cannot report how many bytes went out.
+- If the server drops the idle prepared connection before send (RST or EPIPE on the first write), the result is also unknown. That is conservative and acceptable, and it is no worse than before.
+
+**HTTPError bodies are read after the socket closes.** Both the 403/418/429 path and the normalized 4xx/5xx path build `HTTPError` over `io.BytesIO`, so the handler's `exc.read` and `_strict_chunk_error_body` never touch the closed socket.
+
+**Concurrency**
+- Two collectors racing before the claim can at most both complete a handshake. Only one passes `_claim_request` and the other closes its socket, so no HTTP is sent twice.
+- Injected `fetch` (`_uses_default_fetch` false) is unchanged and is never passed `prepared`.
+
+**Stop latency is unchanged.** Connect and handshake still block for up to about 3 s plus overrun without checking `_stop`. The difference is that stop is now honoured after connect and before any durable state is written.
+
+## Evidence gaps
+
+- I did not see the bodies of `_claim_request`, `_begin_uncertain`, `_release_unissued_claim`, `_finish_uncertain`, `_recover_uncertain_page`, `_recover_uncertain_guard` or `_request_lease`. My view of original bank recovery rests only on the third JSON: kill -9 after marker or guard recovers to RATE_LIMITED 429 or CLEAR with `requests 1`. I could not tie the JSON runs to this exact commit or reproduce them.
+- The handshake per-operation timeout is pre-existing: a slow-drip TLS server can push past `deadline` because each recv gets up to 2 s. The post-claim deadline check catches this, but only as "release and break".
+- Tests I would want added:
+  - the F1 marker-stall case
+  - stop set while connect is in progress
+  - RST on the idle prepared connection before send
+  - a ResourceWarning or fd-count check on every close path
+  - two collectors racing on the same key

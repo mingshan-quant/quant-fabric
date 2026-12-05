@@ -75,6 +75,32 @@ def trade_counts(base):
     return dict(zip(('trade_count','order_count','open_trade_count','open_order_count'),row))
 
 
+def history_prefetch_view(value):
+    """Expose only the bounded diagnostic fields from a bound worker heartbeat."""
+    unavailable = {'state':'STATUS_UNAVAILABLE'}
+    if type(value) is not dict or type(value.get('state')) is not str:
+        return unavailable
+    state = value['state']
+    if state in ('CLEAR','STATUS_UNAVAILABLE','UNCONFIGURED'):
+        return {'state':state} if set(value) == {'state'} else unavailable
+    if state == 'UNKNOWN_PENDING':
+        if (set(value) != {'state','pair','boundary','request_id'}
+                or type(value['pair']) is not str or not 0 < len(value['pair']) <= 128
+                or not value['pair'].isprintable() or type(value['boundary']) is not int
+                or value['boundary'] <= 0 or value['boundary'] % 3_600_000
+                or type(value['request_id']) is not str
+                or not re.fullmatch('[0-9a-f]{32}',value['request_id'])):
+            return unavailable
+        return dict(value)
+    if state == 'RATE_LIMITED':
+        if (set(value) != {'state','until_ms','status'} or type(value['until_ms']) is not int
+                or not 0 <= value['until_ms'] <= 2**63-1
+                or type(value['status']) is not int or value['status'] not in (403,418,429,503)):
+            return unavailable
+        return dict(value)
+    return unavailable
+
+
 class Controller:
     def __init__(self,root=ROOT,*,clock=None,run=command,reader_factory=None,systemd_directory=Path('/etc/systemd/system')):
         self.root=Path(root);self.cfg=self.root/'09_configs/research_executor_v1'
@@ -378,22 +404,32 @@ class Controller:
                 if (bound and value.get('run_id') and loaded.get('dry_run')is False
                         and re.fullmatch('[0-9a-f]{64}',value['package_sha256'])):
                     result.update(trade_counts(base))
-                if bound and fresh and gate.get('live_rule_revision_sha256'):
-                    result['live_rule_revision_sha256'] = gate['live_rule_revision_sha256']
+                if bound and fresh:
+                    revision = gate.get('live_rule_revision_sha256')
+                    if revision:
+                        result['live_rule_revision_sha256'] = revision
                     try:
                         heartbeat = read_fixed(base/'state/guardian_heartbeat.json',65532,50000)
                         inputs = heartbeat.get('live_rule_inputs')
                         at = datetime.fromisoformat(heartbeat['at'].replace('Z','+00:00'))
                         if (0 <= (self.clock()-at).total_seconds() <= 20
                                 and heartbeat['run_id'] == value['run_id']
-                                and heartbeat['process_start_ticks'] == loaded['process_start_ticks']
-                                and type(inputs) is dict
-                                and inputs.get('revision_sha256') == result['live_rule_revision_sha256']):
-                            result['live_rule_inputs'] = inputs
+                                and heartbeat['process_start_ticks'] == loaded['process_start_ticks']):
+                            if (revision and type(inputs) is dict
+                                    and inputs.get('revision_sha256') == revision):
+                                result['live_rule_inputs'] = inputs
+                            if ('history_prefetch' in heartbeat
+                                    and type(value.get('run_id')) is str
+                                    and re.fullmatch('live-[0-9a-f]{32}',value['run_id'])
+                                    and type(loaded['process_start_ticks']) is int
+                                    and type(heartbeat['process_start_ticks']) is int
+                                    and loaded['process_start_ticks'] > 0):
+                                result['history_prefetch'] = history_prefetch_view(heartbeat['history_prefetch'])
                     except (OSError, ValueError, KeyError, TypeError, AttributeError):
                         pass
             except(OSError,ValueError,KeyError,sqlite3.Error):pass
         return result
+
 
     def worker_switch(self,value):
         if value.get('package_sha256'):

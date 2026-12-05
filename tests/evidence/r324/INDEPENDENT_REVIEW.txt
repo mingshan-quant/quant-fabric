@@ -1,0 +1,73 @@
+# R322 review: decision-bound history recovery — **NO GO**
+
+I only read the frozen files. I ran nothing and did not check SHA256SUMS. Where I describe test results, they come from the evidence files, not from me running the tests. The earlier R315 NO GO issues still apply, because this change doesn't touch them.
+
+## Blocking 1 — A damaged history page on disk is treated as "missing", and the backup quietly replaces it
+
+The freeze says: "历史页仍存在但冲突时不得以备份覆盖冲突" ("if the history page is still present but conflicts, the backup must not override it"). The code doesn't keep that promise.
+
+- **Startup load drops bad pages silently.** `restore()` skips any saved page that fails a check: checksum, pair, market id, boundary, revision, `observed_ms`, or plan (`account_native_ordinary.py:722-731`). It doesn't record the pair as conflicting. It only skips it with `continue`.
+- **The observer treats a missing entry as absent, not conflicting.** When `get()` returns `None`, `history_snapshot` just moves on (`:1222-1224`). `history_with_flow` sets `older = None` (`:1106-1113`). Neither adds the pair to `extended_conflicts`. So `history_conflicts` (`:1245-1246`) never reports it.
+- **The evaluator then fills the gap from the backup.** `:1503` loads backup rows for any pair that is `not in extended and not in rejected`.
+- **An existing test shows the first half.** `tests/test_native_closed_flow.py:1511-1516` edits the saved page (BTCUSDT→ETHUSDT) and confirms that `restore` returns `None`. That is the same state that triggers backup recovery.
+
+**Minimal reproduction:**
+1. First decision D at boundary B uses the extended history for PAIR. The backup is written.
+2. The worker restarts within the signal TTL window.
+3. Change one byte in `closed_history_prefetch_<h(PAIR)>.json`, for example `market_id`, without fixing `record_sha256`.
+4. `restore` skips the file, `get` returns `None`, PAIR is absent and has no conflict, and `:1503` loads the backup. The fresh-witness, cache and market-digest checks all pass, because the backup is identical to the original data. The evaluator reports `SIGNALS_EVALUATED` for D.
+
+Under R317 the same corruption blocked with `live_rule_candle_window_changed`. Now it passes and leaves no trace. The tests miss this because the evaluator test uses a fake `capture.conflicts` (`test_live_rule_exit_evaluation.py:393-394`), and no test connects the real `restore` to recovery.
+
+**Minimal fix:** recover only when the page provably doesn't exist (no file at `_path(pair)` and no pending request marker). Any page that exists but is rejected should be reported through `history_conflicts`.
+
+## Blocking 2 — "Never across a known conflict" only holds within one process
+
+- All conflict tracking lives in memory: `conflicts`, `candle_conflicts` and `extended_conflicts` (`:1057-1059`). It is wiped on every new hour (`:1079-1086`) and on every process start.
+- **Reproduction:** in process P1, a second data refresh produces a different merged page (`:1168-1170`) or a failed merge (`:1162-1164`). PAIR is marked as conflicting, and reuse correctly blocks.
+- The process crashes and restarts as P2 within the TTL, and the saved page is gone or damaged (as in Blocking 1). P2's first fresh data matches the backup over the overlap window. `rejected` is now `frozenset()`, so recovery succeeds.
+- The comment at `:1493-1494` and the freeze's restart requirement (重启) both assume this is detected. It isn't.
+
+**Fix:** save conflicts to disk, keyed by (boundary, revision, pair), before any reuse can use the backup.
+
+## Blocking 3 — The evidence doesn't meet the freeze's own acceptance criteria
+
+- The README admits there was no real crash, no full consumer integration, and no CPU, timing or memory measurement. The freeze explicitly requires 耗时CPU内存 (time, CPU and memory) and restart coverage.
+- **The test was loosened after it failed.** FIRST_FAILURE.txt (`:105-111`) shows that a tampered *unused* row with a recomputed checksum was **accepted** (`Blocked not raised`). The current test (`:414-416`) edits a row without recomputing the checksum, so it now only checks the accidental-damage case. The README discloses that this is by design (the market digest protects only the rows actually used), but no test covers the deliberate-tamper case on its own.
+- I can't confirm that the 87 passing tests in SUITE.txt match the frozen file hashes.
+
+## Non-blocking findings
+
+1. **Delay between the control check and publish.** `_check_current` (`:1615`), then the backup write of up to 4 MB with fsync (`:1619`), then the decision publish (`:1620`). That widens the gap between checking control and publishing, and the decision can land after `deadline`. The consumer re-checks control and `valid_until` (`live_account_v1.py:913-916`), so this is mostly covered there. Doing the backup before `_check_current` closes the gap.
+2. **Disk space.** A *successful* backup can use the last free space, so the decision write that follows fails with ENOSPC. That is a new way to fail. Disk footprint is otherwise bounded: one file of at most 4 MB, replaced each time. A stale backup is harmless because its decision hash won't match.
+3. **The backup is skipped silently, with no diagnostic:**
+   - When the payload is over 4 MB (`:1778`). At about 90 KB per pair for 1500 rows, that's roughly 40+ pairs.
+   - When a rule extended only some of its pairs (`:1773`).
+
+   In both cases recovery simply isn't available, so this affects availability, not safety.
+4. **Cost on every reuse.** Each reuse reads up to 4 MB, parses the JSON, recomputes `h()`, and rebuilds the pandas grids for every evaluation in the window (`:1785-1795`, `:1520`). Memory and time are unmeasured.
+5. **Unkeyed checksums.** The backup checksum is self-referential, and so is the decision receipt hash (`:1807-1809`). Any writer with the same user can forge both consistently. That trust model existed before R322.
+6. **Loose type checks.** `_history_recovery` doesn't type-check row elements (a `bool` becomes `1.0`, numeric strings are accepted). The market digest still binds the values, so this is harmless.
+7. **Wording vs. code.** The freeze says backups are "按决策哈希隔离" (isolated by decision hash). The code uses a single file whose content carries the hash. It works the same, but the wording doesn't match.
+
+## What held up
+
+- Reuse requires the same run, package, revision and boundary (`:1473-1478`).
+- The original receipt is never rewritten, and the decision hash and signals stay the same (test `:403-404`).
+- Pairs that are present or pinned to a different revision are never overwritten (`:1503`, `:1239`, `:1245-1246`).
+- The rows actually used are bound by the original market digest (`:1579-1583`, `:1595`), the fresh witness, and the overlap with the cached data (`:1293-1306`).
+- The decision window is enforced (`:1462`, test `:427-429`).
+- The exit-only and member checks are unchanged (`:1590-1594`). Rules that were unavailable before stay skipped (`:1511-1512`).
+- Rollback is safe: the receipt schema is unchanged and R317 ignores the extra file.
+
+## Still unverified
+
+- A real crash or restart between the backup write and the decision publish.
+- Concurrent workers or lock overlap.
+- An end-to-end run with the real observer and the real recovery together.
+- Old-position exits under a recovery-blocked boundary.
+- Peak RSS and CPU time.
+- Behaviour with live data and real orders.
+- Post-cost return, drawdown, and time from candidate to live (already marked UNKNOWN).
+
+To move this to a scoped GO, Blockings 1 and 2 need fixing, with a test that connects the real `restore` to the observer and the evaluator and includes a restart.

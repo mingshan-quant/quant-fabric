@@ -1,0 +1,127 @@
+# Adversarial review: history prefetch transport and resolver draft
+
+This review is based only on reading the pasted diff and harness output. I ran nothing and checked nothing against `main`, so any claim about code outside the diff is marked as missing evidence. This is not a production approval.
+
+## Verdict
+
+The DNS-preflight change does what it claims. Addresses resolved before the claim are the same ones used for the connect, and harness case C confirms one lookup and one request. However, the same reasoning that justified moving DNS ahead of the durable marker also applies to connect and TLS. The draft leaves those as permanent UNKNOWN. That, plus the coupling of recovery to the current plan, is the main problem.
+
+## Findings
+
+### F1 (high, liveness): Failures before any request bytes are sent become permanent UNKNOWN
+
+In `_collect_locked`, `_begin_uncertain` runs before `self.fetch(...)`. Inside `_public_fetch`, these failures all happen before `sendall` starts:
+
+- `ConnectionError('history_connect_failed')`
+- `TimeoutError('history_connect_deadline' / 'history_tls_deadline' / 'history_send_deadline')`
+- `ssl.SSLError` from the handshake
+
+Python's client does not send 0-RTT data, so in all of these cases the request provably never left. They still reach the generic `break` with the marker left in place. After that:
+
+- `_rate_guard()` returns True because the marker exists, so no further fetch happens for any pair at any boundary.
+- `_recover_uncertain_page` needs a persisted page carrying this `request_id`, and none exists.
+- `_recover_uncertain_guard` needs a guard bound to this intent, and none exists.
+
+I found no other clearing path in the diff (missing evidence for the rest of the repo). One TCP RST or one TLS timeout therefore disables the prefetch until someone intervenes by hand. Rules that depend on extended history then stay `CANDLE_HISTORY_UNAVAILABLE`.
+
+**Fix:** Have `_public_fetch` accept an `on_before_send` callback and call `_begin_uncertain` there, after TLS is up and immediately before `sendall`. Alternatively, raise a typed `_HistoryNotIssued` for anything before `sendall` and let `collect` call `_finish_uncertain`. In either case, a `sendall` that raises after a partial send correctly stays UNKNOWN.
+
+The harness has no connect-refused or handshake-failure case. Add both.
+
+### F2 (medium): Once headers are parsed, throttle status is known, but body problems still leave UNKNOWN
+
+The marker's stated purpose is that "an unresolved public request cannot be assumed unthrottled." Once `response.begin()` returns, the status line and every header, including `Retry-After`, are already in hand. Even so:
+
+| Case after headers are parsed | Current result |
+|---|---|
+| gzip 200 (asserted in the harness) | `ValueError` → UNKNOWN |
+| 200 with bad framing, chunk extension, truncated body, mid-body timeout, or `json.loads` failure | UNKNOWN |
+| 200 whose JSON is not a list | `_finish_uncertain` ("known, but not usable") |
+| 503 with `Retry-After: 0` | rejected by `int(...) < 1` → UNKNOWN |
+| 503 with two `Retry-After` headers | UNKNOWN |
+| `self.plan()` raises after the response, or `_persist` raises (e.g. disk full) | generic `except` → `break` → UNKNOWN |
+
+The gzip 200 and the non-list 200 are the same kind of event (a known response that can't be used), yet they resolve differently.
+
+**Decision needed:** either state explicitly why a complete body is required before a status can be trusted (for example, distrust of a truncating middlebox), or classify outcomes once headers are parsed. If the strict reading is kept, the gzip200 assertion is documenting a liveness cost, not a safety property, and should be labeled that way.
+
+### F3 (medium): Clearing the UNKNOWN marker depends on the current plan
+
+`_recover_uncertain_page` only finishes the marker if all of these hold:
+
+- `initial[0] == intent['revision_sha256']`
+- the pair is still in the plan
+- its `required` is still greater than `limit-1`
+- `self.plan() == initial`
+
+The proof that the request completed is the hashed record bound to `request_id`, and that proof does not depend on the current plan. After any revision change, a correctly persisted response can never clear its marker. That reproduces the F1 freeze.
+
+**Fix:** Check the record against the intent alone to finish the marker. Keep the plan, revision, and time-window checks only on the step that inserts into `_entries`.
+
+### F4 (low/medium, latency): File I/O while holding the lock the async loop needs
+
+`_claim_request` (open, `flock`, `read_fixed`, `atomic_bytes`) runs inside `with self._lock`. `get()` takes the same lock and is called from `history_with_flow` on the SDK event loop. An fsync stall on the state volume therefore blocks the trading loop.
+
+**Fix:** Claim outside `_lock`, then re-check membership under the lock.
+
+### F5 (low): Resolver concurrency
+
+The logic is sound:
+
+- Workers capture `target=rec`, so a replaced stale record can't be overwritten.
+- The `active < 2` cap bounds leaked daemon threads.
+- When both slots are hung, callers get `DNS_PENDING`, which fails closed.
+- When thread start fails, `active` is decremented under the lock already held.
+
+Smaller points:
+
+- The worker sets `event` before decrementing `active`, so a fast caller can briefly see `DNS_BUSY`. This is harmless.
+- `rec['value']` is one shared list returned to every caller. It is only iterated, but returning a `tuple(...)` would avoid accidental mutation.
+- `ttl=60` ignores the record's real TTL. That is acceptable because TLS pins `server_hostname`.
+- `hung_recovery` simulates staleness by editing `started` and `at`. It never races two real threads into `resolve()`. Add a test with true concurrent callers.
+
+### F6 (low): Framing details
+
+These parts look correct:
+
+- The per-read deadline cannot be stretched by a slow-drip server.
+- Duplicate CL and TE headers are rejected.
+- CL and TE together are rejected.
+- The HTTP version and chunked flag are cross-checked.
+- `parse_constant` rejects NaN and Infinity.
+- The raw socket is closed if `wrap_socket` raises.
+
+Edge cases:
+
+- Chunk extensions are rejected (RFC-valid, so UNKNOWN; see F2).
+- `wire_limit` is inferred from `limit == 2_000_000`, which is a fragile coupling. Pass it explicitly.
+- A 2 MB body sent in tiny chunks can exceed 4.1 MB of wire bytes and fall into UNKNOWN.
+- `line()` allows 8193 bytes (off by one, harmless).
+- `_persist_rate_guard` uses `isdecimal()` without `isascii()`. This is inconsistent with the other checks but safe under latin-1 header decoding.
+- An HTTP-date `Retry-After` on a 429 only guards until the boundary.
+- `_strict_chunk_error_body` relies on the private `raw.raw._sock`. It is reachable only through injected fetches, because the default path always normalizes to `Content-Length`. It duplicates `_history_strict_chunks`, and one of the two should be removed.
+
+### F7 (outside the requested focus, flagged only): Unsynchronized `extended` dict
+
+`history_snapshot` mutates `extended` without a lock and iterates `extended.items()`. Meanwhile `process_with_witness` mutates it from the SDK path. If these run on different threads, this is a "dict changed size during iteration" risk. I did not verify the threading model (missing evidence).
+
+## Harness coverage gaps
+
+Missing cases:
+
+- connect refused or timed out
+- TLS handshake failure
+- partial `sendall`
+- `Retry-After: 0`
+- recovery after a revision change
+- `_persist` failure
+- truly concurrent `resolve()` calls
+
+As written, the A/C cases prove only the DNS-preflight regression and nothing about the cases above.
+
+## Requested before re-review
+
+1. Fix F1 by marking the request after TLS and before send, or by using a typed not-issued exception, with tests.
+2. Make an explicit decision on F2, and fix the gzip200 inconsistency.
+3. Decouple F3 recovery from the current plan.
+4. Answer whether any manual or operator path for clearing `UNKNOWN_PENDING` exists outside this diff. If none does, F1 and F3 together leave the prefetch permanently disabled.

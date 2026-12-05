@@ -40,6 +40,12 @@ def need(ok, reason):
     if not ok: raise ContractError(reason)
 
 
+def support_file_limit(name):
+    # Only the exact ordinary executor artifact needs the larger bound.
+    return 200000 if name in ('executor/account_native_ordinary.py',
+                              'qf_daily_support/executor/account_native_ordinary.py') else 100000
+
+
 def protected(path, *, owner, maximum):
     path=Path(path)
     need(path.is_absolute() and path.resolve()==path, 'native_profile_physical_path')
@@ -140,7 +146,7 @@ def rotation_worker_profile(configured, runtime_release, *, owner):
             need((baseline[ordinary], updated[ordinary]) == REVIEWED_WORKER_ORDINARY_CLOSE_TRANSITION,
                  'native_rotation_worker_unreviewed_ordinary')
         for path in (runtime_release / ordinary, profile_release / 'live-input-support' / ordinary):
-            need(sha256(protected(path, owner=owner, maximum=100000)) == updated[ordinary],
+            need(sha256(protected(path, owner=owner, maximum=support_file_limit(ordinary))) == updated[ordinary],
                  'native_rotation_worker_ordinary_source_mismatch')
     parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
     need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
@@ -289,7 +295,7 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
     for relative in sorted(available):
         expected=cfg['support_sha256'][relative]
         need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
-        data=protected(root/relative,owner=owner,maximum=100000)
+        data=protected(root/relative,owner=owner,maximum=support_file_limit(relative))
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
         if (official is not None and official != OFFICIAL_FT10_ENGINE
                 and relative in ('executor/account_native_client.py', 'executor/daily_native_intents.py')):
@@ -350,7 +356,7 @@ def check_profile(inp, record, *, owner):
         expected.add('daily_config.json')
     need(set(record['native_prepared_files'])==expected, 'native_prepared_fixed_files_required')
     for name,digest in record['native_prepared_files'].items():
-        need(sha256(protected(inp/name,owner=owner,maximum=100000))==digest,
+        need(sha256(protected(inp/name,owner=owner,maximum=support_file_limit(name)))==digest,
              'native_prepared_source_changed')
     need(sha256(canonical(record['account_gate_scope']))==record['account_gate_config_sha256'],
          'native_scope_binding_changed')
