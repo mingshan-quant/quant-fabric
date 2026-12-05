@@ -1,0 +1,135 @@
+{
+  "scope": "SYNTHETIC_REVIEW_ONLY",
+  "source_sha256": {
+    "cost_reprice.py": "8e13bfd15823c1c4e79e7893c2e22c325084ee9639196e07d2005844ad4da49b",
+    "reprice_counterexamples.py": "f1f0c0b6a91a8b6ecc09acea3a5e9964ab11ad0f4afb8f3fa7e16d2b44ba1b20"
+  },
+  "reviewer_script_sha256": "e7131b485b1206ce48dd6130fa937c6432f51399454fd25a79b711b25187bd63",
+  "checks": [
+    {
+      "name": "missing_fee_cannot_be_positive",
+      "actual": [
+        3,
+        null,
+        null
+      ],
+      "expected": [
+        3,
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "missing_fee_notional_cannot_be_positive",
+      "actual": [
+        3,
+        null
+      ],
+      "expected": [
+        3,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "negative_fee_input_is_not_a_rebate_profit",
+      "actual": [
+        3,
+        null
+      ],
+      "expected": [
+        3,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "incomplete_funding_keeps_total_unknown",
+      "actual": [
+        1,
+        null,
+        null
+      ],
+      "expected": [
+        1,
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "open_inventory_preserves_known_lower_bound_without_total_positive",
+      "actual": [
+        3,
+        1,
+        1,
+        2,
+        null,
+        null
+      ],
+      "expected": [
+        3,
+        1,
+        1,
+        2,
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "duplicate_funding_id_not_double_counted",
+      "actual": [
+        1,
+        null
+      ],
+      "expected": [
+        1,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "duplicate_leg_id_not_double_counted",
+      "actual": [
+        1,
+        null
+      ],
+      "expected": [
+        1,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "name": "placeholder_fee_source_cannot_be_called_complete",
+      "actual": [
+        0,
+        3,
+        null
+      ],
+      "expected": [
+        0,
+        3,
+        null
+      ],
+      "passed": true
+    }
+  ],
+  "passed": 8,
+  "limitations": [
+    {
+      "case": "UNKNOWN_source_marker",
+      "complete_candidates": 0,
+      "positive_count": null,
+      "requires_upstream_provenance": true
+    },
+    {
+      "case": "same_count_different_candidate_set",
+      "denominator": 3,
+      "positive_count": 3,
+      "requires_independent_expected_candidate_identity_manifest": true
+    }
+  ]
+}

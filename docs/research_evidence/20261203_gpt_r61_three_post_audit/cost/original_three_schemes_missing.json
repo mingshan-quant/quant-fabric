@@ -1,0 +1,52 @@
+{
+  "schema": "cost_reprice_input/v1",
+  "experiment_id": "LEDGER2308_ORIGINALS_MISSING",
+  "expected_candidate_count": 3,
+  "max_quote_age_ms": 0,
+  "fee_observations": [],
+  "quotes": [],
+  "candidates": [
+    {
+      "candidate_id": "single_weekly",
+      "source": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7367549456",
+      "capital_budget_usdt": "600",
+      "price_basis": "OPEN_PROXY_UNRESOLVED",
+      "funding_coverage_complete": false,
+      "legs": [],
+      "funding_events": [],
+      "historical_report_only": {
+        "fee_bps_per_side": "70",
+        "net_usdt": "109.31",
+        "status": "Main_report_not_independently_replayed"
+      }
+    },
+    {
+      "candidate_id": "staggered_seven_weekly",
+      "source": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7367549456",
+      "capital_budget_usdt": "600",
+      "price_basis": "OPEN_PROXY_UNRESOLVED",
+      "funding_coverage_complete": false,
+      "legs": [],
+      "funding_events": [],
+      "historical_report_only": {
+        "fee_bps_per_side": "70",
+        "net_usdt": "19.49",
+        "status": "Main_report_not_independently_replayed"
+      }
+    },
+    {
+      "candidate_id": "daily_full_rebalance",
+      "source": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7367549456",
+      "capital_budget_usdt": "600",
+      "price_basis": "OPEN_PROXY_UNRESOLVED",
+      "funding_coverage_complete": false,
+      "legs": [],
+      "funding_events": [],
+      "historical_report_only": {
+        "fee_bps_per_side": "70",
+        "net_usdt": "-199.77",
+        "status": "Main_report_not_independently_replayed"
+      }
+    }
+  ]
+}

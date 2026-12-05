@@ -1,0 +1,22 @@
+{
+  "schema": "mechanism_input_probe/v1",
+  "symbol": "BTCUSDT",
+  "sample_end_ms": 1796306399999,
+  "aligned_spot_perp_rows": 95,
+  "oi_transition_eligible_rows": 92,
+  "oi_transition_signal_rows": 16,
+  "cash_lead_signal_rows": 38,
+  "truncation_checks_passed": 95,
+  "source_clock_unit": "milliseconds",
+  "signal_lag_ms": 3600000,
+  "historical_publication_time": "UNKNOWN",
+  "profitability": "NOT_EVALUATED",
+  "trial_count": "feature probe; not registered economic hypotheses or independent wins",
+  "current_snapshot_diagnostic_only": {
+    "time_ms": 1796309093269,
+    "full_spread_bps": 0.018951795161141392,
+    "historical_repricing_use": false
+  },
+  "features_sha256": "ed0e6bf5b272feb762f971713d8bfe0d34844d354a1cbdc4a592b70a22c945bf",
+  "script_sha256": "0d966e3758f5e20c5c49cc175fe6bae226d73bce32d7adb5778361435ecec7f0"
+}

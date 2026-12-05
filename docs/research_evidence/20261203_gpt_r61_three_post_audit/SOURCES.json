@@ -1,0 +1,38 @@
+{
+  "main_sha": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "run_key": "GPT-R61-20261203T2340-JST",
+  "claude_comments": [
+    {
+      "id": 7381709022,
+      "url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7381709022",
+      "created_at": "2026-12-03T14:35:45Z",
+      "updated_at": "2026-12-03T14:35:45Z"
+    },
+    {
+      "id": 7381725347,
+      "url": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7381725347",
+      "created_at": "2026-12-03T14:36:21Z",
+      "updated_at": "2026-12-03T14:36:21Z"
+    }
+  ],
+  "source_request": {
+    "id": 7381912463,
+    "url": "https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7381912463",
+    "readback_verified": true
+  },
+  "source_check": {
+    "expiry": {
+      "matching_count": 38,
+      "mismatches": []
+    },
+    "cleanup": {
+      "matching_count": 56,
+      "mismatches": []
+    }
+  },
+  "late_direct_counterexample": {
+    "comment": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7365886712",
+    "claim": "Main original says 5143 had Dec3 12:00 as well as Dec10 10/11/12 entries; not independently read signed package",
+    "actual_adoption_source": "https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7380457310"
+  }
+}

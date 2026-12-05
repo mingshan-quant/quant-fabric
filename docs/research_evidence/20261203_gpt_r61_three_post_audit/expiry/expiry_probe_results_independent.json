@@ -1,0 +1,131 @@
+{
+  "commit": "bf49c2d0289faf9b133043571f0c9f0e344c8a52",
+  "environment": "cloud GPT scratch, synthetic fixtures, exact extracted functions, no SDK integration",
+  "source_sha256": {
+    "executor/freqtrade_bootstrap.py": "4050217ce0619f245479492acef5ee3ea6b130e9d8f26369ee8ffa8ff8384874",
+    "executor/native_test_rotation.py": "a2f3819233fafedd5f69ce80531ac1cf12ce649a5448829f19a1c0313498997d",
+    "executor/live_first_entry_v1.py": "20ebe12be1bf40fa49ed1998251c9f661b0ccfa3cab29345c114e9a016548946",
+    "producer/freqai_frozen_strategy.py": "56002ccfcb57fd076c5b775841bc8237bd45c8da8a6aa761ae36afdd4ecbabf8",
+    "producer/contract_v1.py": "63e0be3772de8a48604b0af0cdbca19735079abf09dd1604f39a1b90260f5d60",
+    "executor/execution_environment.py": "02175e9d3a86f21757e4e8bdc0bd63339dd8e52edf0aa4243a264324afd7d904",
+    "executor/position_policy.py": "dc4426b72ea3c954c6e878b68e3f40ed0629d4c5e7b536f08b2a530dc3f9a98f"
+  },
+  "checks": 17,
+  "passed": 17,
+  "results": [
+    {
+      "name": "manifest_parser_has_no_global_maximum_lifetime",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "manifest_one_second_before_expiry",
+      "actual": "ACCEPT",
+      "expected": "ACCEPT",
+      "passed": true
+    },
+    {
+      "name": "manifest_at_expiry",
+      "actual": "manifest_expired_or_future",
+      "expected": "manifest_expired_or_future",
+      "passed": true
+    },
+    {
+      "name": "fresh_control_one_second_before_admission_expiry",
+      "actual": [
+        true,
+        "PASS"
+      ],
+      "expected": [
+        true,
+        "PASS"
+      ],
+      "passed": true
+    },
+    {
+      "name": "fresh_control_cannot_extend_admission_expiry",
+      "actual": [
+        false,
+        "entry_control_closed"
+      ],
+      "expected": [
+        false,
+        "entry_control_closed"
+      ],
+      "passed": true
+    },
+    {
+      "name": "flat_rotation_only_receives_package_expiry_at_current_callsite",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "flat_rotation_at_effective_entry_deadline_would_be_immediate",
+      "actual": "EXPIRED_PACKAGE_FLAT",
+      "expected": "EXPIRED_PACKAGE_FLAT",
+      "passed": true
+    },
+    {
+      "name": "effective_expiry_preserves_open_position",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "effective_expiry_preserves_open_order",
+      "actual": null,
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "renewal_genuine_forward_fit_same_lifetime",
+      "actual": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "renewal_extend_same_fit_deadline",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "renewal_rename_same_numeric_fit",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "renewal_new_fit_longer_lifetime",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "renewal_expired_forward_fit",
+      "actual": false,
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "model_clock_expired",
+      "actual": 0,
+      "expected": 0,
+      "passed": true
+    },
+    {
+      "name": "signal_candle_reaches_expiry",
+      "actual": 0,
+      "expected": 0,
+      "passed": true
+    },
+    {
+      "name": "expired_model_keeps_original_horizon_exit",
+      "actual": "freqai_horizon_due",
+      "expected": "freqai_horizon_due",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "path": "tools/alpha_factory.py",
+    "expected_blob": "f7b5282f2d44d3e37b25173dedea701d178d9f65",
+    "observed_blob": "f7b5282f2d44d3e37b25173dedea701d178d9f65",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409"
+  },
+  {
+    "path": "tools/alpha_grammar.py",
+    "expected_blob": "7312861d25b000b1ac211c0d2593a5c5affb51c4",
+    "observed_blob": "7312861d25b000b1ac211c0d2593a5c5affb51c4",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "506f348de43cdbcd65b26ef093215484e4c33a9ad54d5fabb4ebba1fef25e484"
+  },
+  {
+    "path": "producer/research_funding_clock.py",
+    "expected_blob": "4226d2bf82d660178d5c9c01a143024e53f767bc",
+    "observed_blob": "4226d2bf82d660178d5c9c01a143024e53f767bc",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "2ef46e1051404a052c3fdb9ac555b6ec08503ccb503fde54374824b6f92aa860"
+  },
+  {
+    "path": "docs/research_evidence/20261203_gpt_r57_goal_funnel/external_mechanism.md",
+    "expected_blob": "6db8b5de91da42bb89d2fdf590f6bdef41d4a52e",
+    "observed_blob": "6db8b5de91da42bb89d2fdf590f6bdef41d4a52e",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "3c3abd7486476976dac7b273a5c5f1cd9f906017ab45c81284e577ebf1b6005a"
+  },
+  {
+    "path": "docs/research_evidence/20261203_gpt_r57_goal_funnel/external_mechanism_data.json",
+    "expected_blob": "63e92b2f1923793bd8ef1d6824fed85d8aa2a344",
+    "observed_blob": "63e92b2f1923793bd8ef1d6824fed85d8aa2a344",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "f36e8c57b4b6c2db80586f2ed717a9f72df94b38d72a9330c5945a4b77ac2c44"
+  },
+  {
+    "path": "producer/research_profiles/mark_price_deviation_reversion.json",
+    "expected_blob": "353e439f8f6948b840fcd4d27669703e0e9a164c",
+    "observed_blob": "353e439f8f6948b840fcd4d27669703e0e9a164c",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "1f3539b38831e647b1a633787b2d948ead9273a280b9b412f93d33906148a30b"
+  },
+  {
+    "path": "SOP.md",
+    "expected_blob": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "observed_blob": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "76862caf4c3e744730cabf1733ae08735de6a1d8417e5ba40d01d8b987479413"
+  },
+  {
+    "path": "ROLES_SCOREBOARD.md",
+    "expected_blob": "b1a9062e65715b11b95054bc8953345c46566004",
+    "observed_blob": "b1a9062e65715b11b95054bc8953345c46566004",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "e4c1aa008f35777d5094f96b9eff689dc73e2f3291eff59f33e0c92b677265b0"
+  },
+  {
+    "path": "docs/GPT_REVIEW.md",
+    "expected_blob": "5322f919661d8d3b1ba52856d6a5e438e5024d30",
+    "observed_blob": "5322f919661d8d3b1ba52856d6a5e438e5024d30",
+    "match": true,
+    "normalization": "removed_transport_extra_LF",
+    "sha256": "e041565827958f06ff45f205ce8c21c339500e836a1331f229b8f7856cca017c"
+  }
+]
