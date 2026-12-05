@@ -874,7 +874,7 @@ def _profile_queue(value):
             "fixed_development_queue_v1", "fixed_development_queue_tail_v1"):
         return None
     entries = value.get("profiles")
-    if (set(value) - {"sealed_interval_utc", "generated_space_continuations", "generated_archive_supply", "archive_seeds"} != {"schema", "profiles"}
+    if (set(value) - {"sealed_interval_utc", "generated_space_continuations", "generated_archive_supply", "archive_seeds", "automatic_tail"} != {"schema", "profiles"}
             or not isinstance(entries, list) or not entries
             or type(value.get("generated_space_continuations", {})) is not dict):
         raise ValueError("research_queue_schema")
@@ -1007,8 +1007,8 @@ def next_node_research(root, previous):
     return node_research(root, interval=windows[0])
 
 
-def freeze_node_research(root, configuration):
-    queue = research_queue(root)
+def freeze_node_research(root, configuration, *, reviewed_queue=None):
+    queue = research_queue(root) if reviewed_queue is None else _profile_queue(reviewed_queue)
     if queue is not None:
         if configuration not in queue:
             raise ValueError("research_queue_changed_before_freeze")

@@ -78,6 +78,76 @@ class ReviewedQueue(unittest.TestCase):
         self.assertEqual(Path(publications[-1][0]["path"]).parent.name, version)
         self.assertEqual(I.current(root)["input_version"], version)
 
+    def test_reservation_snapshot_with_original_seed_publisher(self):
+        base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
+        base.setUp()
+        self.addCleanup(base.doCleanups)
+        root = base.root
+        old_version = I.current(root)["input_version"]
+        old_publications = I.committed_native_inputs(root)
+        profile = S.load(ROOT / 'producer/node_research_v1.json')
+        profile.update(schema_version=2, training_clock="FIXED_CLOSED_UTC_WINDOW",
+                       training_interval="20260111-20260117", preheat_hours=240,
+                       minimum_training_days=6, pairs=["AAVE/USDT:USDT"])
+        profile = C.research_configuration(profile)
+        entry = {"value": profile, "sha256": S.digest(S.canonical(profile) + b"\n")}
+        left = int(I.day("20260101").timestamp() * 1000)
+        right = int(I.day("20260117").timestamp() * 1000)
+        hours = range(left, right, 3600000)
+        candles = [[stamp, 100., 102., 98., 101., 1.] for stamp in hours]
+        events = [dict(symbol="AAVEUSDT", fundingTime=stamp, fundingRate="0.0001",
+                       markPrice="101", rateType="Regular") for stamp in hours[::8]]
+        payloads = {f"AAVE_USDT_USDT-1h-{kind}.json": S.canonical(value) + b"\n"
+                    for kind, value in (("futures", candles), ("mark", candles), ("funding_rate", events))}
+        raw = S.canonical(dict(schema_version=1, download_timerange="20260101-20260117",
+                               archive_manifest_sha256="f" * 64,
+                               files={name: dict(bytes=len(body), sha256=S.digest(body))
+                                      for name, body in payloads.items()})) + b"\n"
+        seed = S.digest(raw)
+        path = root / I.archive_seed_manifest(seed)
+        S.exclusive(path, raw)
+        for name, body in payloads.items():
+            S.exclusive(path.with_name(name), body)
+        config = root / C.NODE_RESEARCH_PATH
+        S.atomic(config, dict(schema="fixed_development_queue_v1", profiles=[entry],
+                             archive_seeds={entry["sha256"]: seed}))
+        import research_reservation_snapshot as R
+        def with_reservation(plan):
+            R.capture(root, plan)
+            plan['plan_id'] = S.digest(plan['identity'])
+            plan['execution_id'] = plan['plan_id'] + '-%04d' % plan['attempt']
+            return plan
+        plan = with_reservation(I.make_native_plan(root))
+        self.assertEqual(plan["identity"]["sources"][I.archive_seed_manifest(seed)], seed)
+        wrong = path.with_name("AAVE_USDT_USDT-1h-funding_rate.json")
+        wrong.write_bytes(S.canonical(events[:-1]) + b"\n")
+        with patch.object(I.subprocess, "run", return_value=CompletedProcess([], 0, "2026.10\n", "")), \
+             patch.object(I.subprocess, "Popen", side_effect=AssertionError("archive_must_not_download")), \
+             patch("urllib.request.urlopen", side_effect=AssertionError("archive_must_not_access_network")):
+            self.assertEqual(I.child(root, plan, sys.executable), 1)
+            failed = S.load(root / f"state/input_download/{plan['execution_id']}.receipt.json")
+            self.assertEqual(failed["failure_reason"], "input_archive_seed_file")
+            self.assertEqual(I.current(root)["input_version"], old_version)
+            wrong.write_bytes(payloads[wrong.name])
+            plan = with_reservation(I.make_native_plan(root, attempt=2))
+            self.assertEqual(I.child(root, plan, sys.executable), 0)
+        receipt = S.load(root / f"state/input_download/{plan['execution_id']}.receipt.json")
+        self.assertEqual(receipt["seed"]["archive_seed_sha256"], seed)
+        self.assertEqual(receipt["funding_completion"][wrong.name]["event_count"], len(events))
+        original_config = config.read_bytes()
+        sealed = json.loads(original_config)
+        sealed['sealed_interval_utc'] = ['2026-01-05T00:00:00Z','2026-01-07T00:00:00Z']
+        S.atomic(config, sealed)
+        with self.assertRaisesRegex(ValueError, 'download_source_changed'):
+            I.publish(root, plan, receipt)
+        config.write_bytes(original_config)
+        version = I.publish(root, plan, receipt)
+        self.assertEqual(I.publish(root, plan, receipt), version)
+        publications = I.committed_native_inputs(root)
+        self.assertEqual(publications[:-1], old_publications)
+        self.assertEqual(Path(publications[-1][0]["path"]).parent.name, version)
+        self.assertEqual(I.current(root)["input_version"], version)
+
     def test_resident_takes_each_declared_arm_and_keeps_restart_identity(self):
         self.exercise_queue(append_compression=False)
 

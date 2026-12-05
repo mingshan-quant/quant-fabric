@@ -66,6 +66,19 @@ class Node(unittest.TestCase):
    with self.subTest(schema_version=version):
     v=json.loads(p.read_text());v['schema_version']=version;p.write_text(json.dumps(v));self.git('add','.');self.git('commit','-qm','synthetic retired installation schema')
     with self.assertRaisesRegex(ValueError,'node_installation_allowlist'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+ def test_tail_sources_are_required_and_old_fixed_release_is_supported(self):
+  self.source_fixture()
+  for name in ('core/producer/automatic_research_tail.py','core/producer/research_reservation_snapshot.py'):
+   self.assertIn(N.installed_source_name(name),N.installation_plan(self.r,self.git('rev-parse','HEAD'))['files'])
+  self.git('rm','core/producer/automatic_research_tail.py');self.git('commit','-qm','missing tail module')
+  with self.assertRaisesRegex(ValueError,'node_source_set'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+ def test_legacy_list_cannot_hide_new_input_dependencies(self):
+  self.source_fixture();p=self.r/'producer/node_installation_v1.json';policy=json.loads(p.read_text());policy['source_files']=list(N.LEGACY_SOURCE_FILES);p.write_text(json.dumps(policy))
+  self.git('add','.');self.git('commit','-qm','invalid legacy dependency')
+  with self.assertRaisesRegex(ValueError,'node_legacy_source_requires_tail_modules'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+  previous=self.r/'core/producer/input_versions.py';previous.write_text('# original legacy source without new imports\n')
+  self.git('rm','core/producer/automatic_research_tail.py','core/producer/research_reservation_snapshot.py');self.git('add','.');self.git('commit','-qm','genuine legacy shape')
+  self.assertEqual(N.installation_plan(self.r,self.git('rev-parse','HEAD'))['installation'],'NOT_PERFORMED')
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast
