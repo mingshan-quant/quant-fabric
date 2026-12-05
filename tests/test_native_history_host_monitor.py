@@ -384,6 +384,18 @@ class HostCustody(unittest.TestCase):
                     self.assertFalse(any(row[0] == 'exec' and row[6] == H.READ_PLAN_MEMORY_CODE
                                          for row in self.engine.calls))
 
+    def test_plan_memory_does_not_treat_available_slots_as_claims(self):
+        self.setup_plan_memory()
+        self.engine.plan_memory_proof.update(budget_slots=2, capacity=2, additional=2)
+        self.tick()
+        self.assertEqual((self.count('create'), self.count('start')), (1, 1))
+        self.engine.created['State'].update(Status='exited', Running=False)
+        self.tick()
+        count = self.count('exec')
+        self.tick()
+        self.assertEqual(self.count('exec'), count+1)
+        self.assertEqual(self.state['native_history']['phase'], 'EXITED_PUBLISHED')
+
     def test_two_original_custodies_recover_after_interrupted_first_create(self):
         first,parent,contract=fixture()
         second=dict(first,experiment_id='second',running_record_id='2'*64,

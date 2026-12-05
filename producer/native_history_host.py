@@ -419,6 +419,9 @@ class Monitor:
         pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
         identity = request['request']['sha256']
         custody = self.state.get(self.slot, {})
+        if (custody.get('request_sha256') == identity and custody.get('phase') == 'EXITED_PUBLISHED'
+                and request['phase'] == 'EXITED' and custody.get('completion') == request['host_exit']):
+            return
         contract = self._request_contract(request)
         expected = expected_descriptor(contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:
@@ -436,9 +439,6 @@ class Monitor:
                     container_id=completed['container_id'], phase='EXIT_PUBLISH_INTENT')
             else:
                 custody = self._create(request, cache, contract=contract)
-        if (custody.get('phase') == 'EXITED_PUBLISHED' and request['phase'] == 'EXITED'
-                and custody.get('completion') == request['host_exit']):
-            return
         self._observe_child(request, custody, expected)
 
     def _request_contract(self, request):
@@ -455,9 +455,12 @@ class Monitor:
         if proof['memory_bytes'] == normal['Memory']:
             return self.contract
         memory = scope['memory_bytes']
-        need(proof['memory_bytes'] == memory and all(type(proof.get(key)) is int and proof[key] == value
-             for key, value in {'budget_slots': 1, 'capacity': 1, 'active': 0, 'additional': 1}.items()),
-             'history_plan_memory_single_slot')
+        capacity = proof.get('capacity')
+        # Capacity describes headroom. This descriptor still matches one original plan.
+        need(proof['memory_bytes'] == memory and type(capacity) is int and capacity > 0
+             and all(type(proof.get(key)) is int and proof[key] == value for key, value in {
+                 'budget_slots': capacity, 'active': 0, 'additional': capacity}.items()),
+             'history_plan_memory_initial_budget')
         return dict(self.contract, HostConfig=dict(normal, Memory=memory, MemorySwap=2 * memory))
 
     def _create(self, request, cache=None, *, contract=None):
