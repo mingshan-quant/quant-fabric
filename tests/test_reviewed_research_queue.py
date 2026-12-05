@@ -134,15 +134,13 @@ class ReviewedQueue(unittest.TestCase):
         receipt = S.load(root / f"state/input_download/{plan['execution_id']}.receipt.json")
         self.assertEqual(receipt["seed"]["archive_seed_sha256"], seed)
         self.assertEqual(receipt["funding_completion"][wrong.name]["event_count"], len(events))
-        conflicting = dict(profile, training_interval='20250101-20250107',
-                           reserved_intervals=['20260105-20260107'])
-        conflicting = C.research_configuration(conflicting)
-        raw = S.canonical(conflicting) + b'\n'
-        path = root/'freeze/research_configs'/(S.digest(raw)+'.json')
-        S.exclusive(path, raw)
-        with self.assertRaisesRegex(ValueError, 'research_reserved_overlap'):
+        original_config = config.read_bytes()
+        sealed = json.loads(original_config)
+        sealed['sealed_interval_utc'] = ['2026-01-05T00:00:00Z','2026-01-07T00:00:00Z']
+        S.atomic(config, sealed)
+        with self.assertRaisesRegex(ValueError, 'download_source_changed'):
             I.publish(root, plan, receipt)
-        path.unlink()
+        config.write_bytes(original_config)
         version = I.publish(root, plan, receipt)
         self.assertEqual(I.publish(root, plan, receipt), version)
         publications = I.committed_native_inputs(root)

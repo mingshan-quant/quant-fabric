@@ -108,19 +108,33 @@ def assert_no_overlap(root, span, *, initial=None):
         for path, record in initial.items():
             if entries.get(path) != record:
                 raise ValueError('research_reservation_original_changed')
-    declared = C.research_reserved_windows(root)
-    if C.research_reserved_overlap(declared, [span]) is not None:
-        raise ValueError('research_reserved_overlap')
-    for record in entries.values():
-        for interval in record['reserved']:
-            if '/' in interval:
-                left, right = C._sprint_interval(interval.split('/'))
-            else:
-                left, right = (C.datetime.strptime(v, '%Y%m%d').replace(tzinfo=C.timezone.utc)
-                               for v in interval.split('-'))
-            if span[0] < right and left < span[1]:
-                raise ValueError('research_reserved_overlap')
+    # Fixed-window development may reuse released private holdouts; immutable
+    # history above is provenance, not an automatic global exclusion. Only
+    # explicit global seals and active frozen comparison seals block this input.
+    _, slot = C._read_research_slot(root)
+    if slot is not None:
+        queue = C._profile_queue(slot)
+        intervals = []
+        if queue is not None:
+            if 'sealed_interval_utc' in slot:
+                intervals.append(C._sprint_interval(slot['sealed_interval_utc']))
+            for entry in queue:
+                intervals.extend(profile_seals(entry['value']))
+        if any(span[0] < right and left < span[1] for left,right in intervals):
+            raise ValueError('research_reserved_overlap')
     return entries
+
+
+def profile_seals(profile):
+    sprint = profile.get('comparison_sprint', {})
+    if sprint.get('state') != 'FROZEN_METHOD_NOT_RANKING' or 'data' not in sprint:
+        return []
+    return [C._sprint_interval(sprint['data'].get('sealed_interval_utc'))]
+
+
+def check_profile_seals(profile, span):
+    if any(span[0] < right and left < span[1] for left,right in profile_seals(profile)):
+        raise ValueError('research_reserved_overlap')
 
 
 def capture(root, plan):
@@ -130,6 +144,7 @@ def capture(root, plan):
                  for v in (left, right))
     initial = assert_no_overlap(root, span)
     identity = plan['identity']
+    check_profile_seals(identity['research_configuration']['value'], span)
     if 'research_reservation_snapshot' in identity:
         raise ValueError('research_reservation_duplicate_snapshot')
     for path, record in initial.items():
@@ -153,3 +168,4 @@ def verify_for_publication(root, plan):
     span = tuple(C.datetime.strptime(v, '%Y%m%d').replace(tzinfo=C.timezone.utc)
                  for v in (left, right))
     assert_no_overlap(root, span, initial=initial)
+    check_profile_seals(identity['research_configuration']['value'], span)

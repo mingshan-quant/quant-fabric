@@ -124,3 +124,27 @@ class AutomaticTail(unittest.TestCase):
   self.assertNotEqual(I.current(self.root)['input_version'],before)
   receipt=S.load(self.root/f"state/input_download/{calls[0]['execution_id']}.receipt.json")
   self.assertEqual(receipt['seed']['state'],'NATIVE_FIXED_CLOSED_WINDOW')
+ def test_private_holdout_can_be_development_data_without_changing_its_marker(self):
+  # The existing fixed-development rule permits reusing released OOS data;
+  # the generated-history queue-level exclusion remains unchanged.
+  self.profile=C.research_configuration(dict(self.profile,reserved_intervals=['20260112-20260114']))
+  self.entry={'value':self.profile,'sha256':S.digest(S.canonical(self.profile)+b'\n')}
+  first=self.seed('20260101','20260117');second=self.seed('20260102','20260118')
+  rule=dict(schema='closed_seeded_tail_v1',template=self.profile,first_end='20260118',step_days=1)
+  S.atomic(self.root/C.NODE_RESEARCH_PATH,dict(schema='fixed_development_queue_v1',profiles=[self.entry],archive_seeds={self.entry['sha256']:first},automatic_tail=rule))
+  reserved=C.research_reserved_windows(self.root)
+  self.assertEqual(C.research_reserved_overlap(reserved,[(I.day('20260112'),I.day('20260118'))]),'20260112-20260114')
+  p=I.make_native_plan(self.root)
+  with patch.object(I.subprocess,'run',return_value=CompletedProcess([],0,'2026.10\n','')),patch.object(I.subprocess,'Popen',side_effect=AssertionError('seed must not download')):
+   self.assertEqual(I.child(self.root,p,sys.executable),0)
+   I.publish(self.root,p,S.load(self.root/f"state/input_download/{p['execution_id']}.receipt.json"))
+   acquired=[]
+   def run(root,plan,python):acquired.append(plan);self.assertEqual(I.child(root,plan,python),0)
+   with patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'1'}),patch.object(I,'_download_admission',return_value={'ok':True}):
+    result=I.advance(self.root,sys.executable,at=I.day('20260119'),run=run)
+  self.assertIn('PUBLISH',result['state']);self.assertEqual(len(acquired),1)
+  generated=acquired[0]['identity']['research_configuration']['value']
+  self.assertEqual(generated['reserved_intervals'],['20260112-20260114'])
+  self.assertEqual(generated['purpose'],'DEVELOPMENT_ONLY')
+  rules=I.current(self.root)['rules'];self.assertEqual(rules['ranges']['out_of_sample_reserved'],'20260112-20260114')
+  self.assertEqual(rules['new_input_scope']['historical_data_use'],'CURRENT_DEVELOPMENT_ONLY_NOT_OLD_OOS_VALIDATION')

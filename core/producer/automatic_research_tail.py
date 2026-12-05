@@ -78,17 +78,13 @@ def generate(root, static_slot, slot, at):
             continue
         timerange = left.strftime('%Y%m%d')+'-'+end.strftime('%Y%m%d')
         value = dict(profile, training_interval=start.strftime('%Y%m%d')+'-'+end.strftime('%Y%m%d'))
-        # A template's own reserved windows protect preheat as well as training.
-        overlap = False
-        for interval in R._intervals(value):
-            if '/' in interval:
-                reserve_left, reserve_right = C._sprint_interval(interval.split('/'))
-            else:
-                reserve_left, reserve_right = (I.day(part) for part in interval.split('-'))
-            if left < reserve_right and reserve_left < end:
-                overlap = True
-                break
-        if overlap:
+        # Historical private holdouts may be reused as development data;
+        # explicit frozen comparison seals remain protected.
+        try:
+            R.check_profile_seals(value, (left,end))
+        except ValueError as exc:
+            if str(exc) != 'research_reserved_overlap':
+                raise
             end += timedelta(days=rule['step_days'])
             continue
         value = C.research_configuration(value)
