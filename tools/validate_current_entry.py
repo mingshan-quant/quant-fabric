@@ -40,10 +40,11 @@ CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md'
 def retired_navigation_link(parts):
     """Keep old execution manuals out of current navigation; raw evidence is allowed."""
     path=unquote(parts.path)
+    repository=r'/(?:aba415319ming|quant-fabric-labs)/quant-fabric'
     if parts.hostname=='github.com':
-        match=re.fullmatch(r'/aba415319ming/quant-fabric/(?:blob|raw|tree)/([^/]+)/(.+)',path)
+        match=re.fullmatch(repository+r'/(?:blob|raw|tree)/([^/]+)/(.+)',path)
     elif parts.hostname=='raw.githubusercontent.com':
-        match=re.fullmatch(r'/aba415319ming/quant-fabric/([^/]+)/(.+)',path)
+        match=re.fullmatch(repository+r'/([^/]+)/(.+)',path)
     else:return False
     if not match:return False
     ref,name=match.groups()
