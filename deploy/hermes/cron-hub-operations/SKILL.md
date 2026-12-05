@@ -8,7 +8,7 @@ trigger: >-
 
 # Hub巡查与日报核证
 
-职责正本见[Hermes职责](https://github.com/aba415319ming/quant-fabric/blob/main/ROLES_SCOREBOARD.md)，共同互督依[AGENTS](https://github.com/aba415319ming/quant-fabric/blob/main/AGENTS.md)⑨。本技能只提供既有任务的只读诊断与投递追踪，不授予生产施工、交易、授权或调度修改权限。
+职责正本见[Hermes职责](https://github.com/quant-fabric-labs/quant-fabric/blob/main/ROLES_SCOREBOARD.md)，共同互督依[AGENTS](https://github.com/quant-fabric-labs/quant-fabric/blob/main/AGENTS.md)⑨。本技能只提供既有任务的只读诊断与投递追踪，不授予生产施工、交易、授权或调度修改权限。
 
 ## 读取与解释
 
