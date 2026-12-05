@@ -397,6 +397,29 @@ def _safe_failure_signature(root, name, terminal_id):
         return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
 
 
+def _small_state_json(path, default, maximum):
+    """Read one regular, single-link state file without waiting on a FIFO."""
+    import os
+    import stat
+    path=Path(path)
+    try:
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    except FileNotFoundError:
+        return default
+    try:
+        st=os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>maximum:
+            raise ValueError('fine_bridge_state_boundary')
+        with os.fdopen(fd,'rb',closefd=False) as stream:
+            raw=stream.read(maximum+1)
+        after=os.stat(path,follow_symlinks=False)
+        if len(raw)!=st.st_size or (st.st_dev,st.st_ino)!=(after.st_dev,after.st_ino):
+            raise ValueError('fine_bridge_state_changed')
+        return json.loads(raw)
+    finally:
+        os.close(fd)
+
+
 def advance_one(root, *, minimum_trades):
     """Prepare at most one request; retain each attempt as a separate original."""
     import re
@@ -419,7 +442,7 @@ def advance_one(root, *, minimum_trades):
         if (state.is_symlink() or holds_path.is_symlink() or holds_dir.is_symlink() or limits_path.is_symlink()
                 or limits_dir.is_symlink() or events.is_symlink()):
             raise ValueError('fine_bridge_scan_boundary')
-        cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0})
+        cursor = _small_state_json(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0},S.MAX_STATE)
         if (type(cursor) is not dict or set(cursor) != {'schema','last_key','sequence'}
                 or cursor['schema'] != 'qf.fine-analysis-cursor.v2'
                 or type(cursor['sequence']) is not int or cursor['sequence'] < 0
@@ -428,7 +451,7 @@ def advance_one(root, *, minimum_trades):
         candidates = discover_candidates(root, minimum_trades=minimum_trades, exclude_prepared=True)
         if not candidates:
             return {'state':'NO_CANDIDATES','candidates':0}
-        holds=S.load(holds_path,{'schema':'qf.fine-analysis-holds.v1','entries':{}})
+        holds=_small_state_json(holds_path,{'schema':'qf.fine-analysis-holds.v1','entries':{}},S.MAX_STATE)
         if (type(holds) is not dict or set(holds)!={'schema','entries'}
                 or holds['schema']!='qf.fine-analysis-holds.v1' or type(holds['entries']) is not dict):
             raise ValueError('fine_bridge_holds_changed')
@@ -440,7 +463,7 @@ def advance_one(root, *, minimum_trades):
                     or not (value['retry_after'] is None or type(value['retry_after']) in (int,float)
                             and math.isfinite(value['retry_after']))):
                 raise ValueError('fine_bridge_holds_changed')
-        limits=S.load(limits_path,{'schema':'qf.fine-analysis-limits.v1','entries':{}})
+        limits=_small_state_json(limits_path,{'schema':'qf.fine-analysis-limits.v1','entries':{}},S.MAX_STATE)
         if (type(limits) is not dict or set(limits)!={'schema','entries'}
                 or limits['schema']!='qf.fine-analysis-limits.v1' or type(limits['entries']) is not dict):
             raise ValueError('fine_bridge_limits_changed')
@@ -474,7 +497,7 @@ def advance_one(root, *, minimum_trades):
             if path.is_symlink():
                 raise ValueError('fine_bridge_holds_boundary')
             if path.exists():
-                record=S.load(path,None)
+                record=_small_state_json(path,None,S.MAX_STATE)
                 if (type(record) is not dict or set(record)!={'schema','hold'}
                         or record['schema']!='qf.fine-analysis-candidate-hold.v1'):
                     raise ValueError('fine_bridge_holds_changed')
@@ -496,7 +519,7 @@ def advance_one(root, *, minimum_trades):
             if path.is_symlink():
                 raise ValueError('fine_bridge_limits_boundary')
             if path.exists():
-                record=S.load(path,None)
+                record=_small_state_json(path,None,S.MAX_STATE)
                 if (type(record) is not dict or set(record)!={'schema','times'}
                         or record['schema']!='qf.fine-analysis-rolling-limit.v1'
                         or type(record['times']) is not list or len(record['times'])>6
@@ -523,7 +546,7 @@ def advance_one(root, *, minimum_trades):
             candidate=eligible[key]
             try:
                 limit_path,times=rolling_limit(key)
-            except (OSError,ValueError) as error:
+            except Exception as error:
                 import sys
                 print('fine_analysis_limit_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
                 continue
@@ -531,7 +554,7 @@ def advance_one(root, *, minimum_trades):
                 continue
             try:
                 hold=candidate_hold(key)
-            except (OSError,ValueError) as error:
+            except Exception as error:
                 import sys
                 print('fine_analysis_hold_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
                 continue

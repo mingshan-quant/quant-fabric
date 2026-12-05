@@ -284,6 +284,34 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_extreme_or_fifo_candidate_state_cannot_block_other_candidate(self):
+        import os,signal,time
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        for mode in ('integer','deep','fifo'):
+            with self.subTest(mode=mode), TemporaryDirectory() as temp:
+                root=Path(temp).resolve()
+                for name in ('state','records','freeze'):(root/name).mkdir()
+                directory=root/'state/fine-analysis-rolling-limits-30';directory.mkdir()
+                target=directory/(bridge.F.digest('bad')+'.json')
+                if mode=='fifo':os.mkfifo(target)
+                elif mode=='deep':target.write_text('['*1100+'0'+']'*1100)
+                else:target.write_text('{"schema":"qf.fine-analysis-rolling-limit.v1","times":['+'9'*400+']}')
+                good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
+                def expired(*_):raise TimeoutError('candidate_state_blocked')
+                previous=signal.signal(signal.SIGALRM,expired)
+                signal.setitimer(signal.ITIMER_REAL,3)
+                started=time.monotonic()
+                try:
+                    with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad','good']),patch.object(bridge,'persist_request',return_value=good):
+                        self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'good')
+                finally:
+                    signal.setitimer(signal.ITIMER_REAL,0)
+                    signal.signal(signal.SIGALRM,previous)
+                self.assertLess(time.monotonic()-started,2)
+                self.assertTrue(target.exists())
+
     def test_state_symlink_rejected_before_any_lock_or_write(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
