@@ -930,6 +930,25 @@ def _native_after_registered(root, delivery_wait, python, run):
     return _run_catalogue_job(root,job,python,run)
 
 
+def _fine_when_waiting(root, action):
+    """Prepare one diagnostic request only while the original research waits."""
+    if (os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
+            or type(action) is not str or not action.startswith('WAIT_')):
+        return action
+    try:
+        if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
+            return action
+        from producer import fine_analysis_bridge
+        result = fine_analysis_bridge.advance_one(root, minimum_trades=30)
+        if result.get('state') in ('CREATED_OR_RECOVERED', 'EXISTING'):
+            return 'PROGRESS'
+    except Exception as error:
+        # A diagnostic preparation failure never replaces the original wait.
+        # The resident's managed stderr preserves the failure class for review.
+        print('fine_analysis_prepare_error:', type(error).__name__, file=sys.stderr, flush=True)
+    return action
+
+
 def native_iteration(root, *, python=PY, run=run_research):
     """Keep queue order; registered evaluation owns its own slot and write fences."""
     from producer import runtime_context_v1 as R
@@ -946,7 +965,7 @@ def native_iteration(root, *, python=PY, run=run_research):
         action=_native_after_registered(root,delivery_wait,python,run)
     if scan_advanced and action=="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
         return "PROGRESS"
-    return action
+    return _fine_when_waiting(root, action)
 
 
 def _observe_native_failure(root, error, *, research_only):

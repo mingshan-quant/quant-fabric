@@ -1,0 +1,53 @@
+"""The original owner may prepare a diagnostic request only on a safe wait."""
+from contextlib import nullcontext
+from pathlib import Path
+import os
+import sys
+import unittest
+from unittest.mock import patch
+
+HERE=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(HERE),str(HERE/'core/producer'),str(HERE/'producer')]
+import loop as L
+from producer import fine_analysis_bridge as B, runtime_context_v1 as R
+
+
+class FineWaitSchedulerTest(unittest.TestCase):
+    def setUp(self):
+        self.env=patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'1'})
+        self.env.start();self.addCleanup(self.env.stop)
+    def test_progress_and_nonwait_never_scan(self):
+        with patch.object(B,'advance_one') as advance:
+            self.assertEqual(L._fine_when_waiting('/tmp','PROGRESS'),'PROGRESS')
+            self.assertEqual(L._fine_when_waiting('/tmp','DOWNLOAD_RUNNING'),'DOWNLOAD_RUNNING')
+        advance.assert_not_called()
+    def test_pause_or_pressure_leave_original_wait(self):
+        with patch.object(B,'advance_one') as advance,patch.object(L.S,'control',return_value={'pause_new':True}):
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_PAUSE'),'WAIT_PAUSE')
+        advance.assert_not_called()
+        with patch.object(B,'advance_one') as advance,patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':False}):
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+        advance.assert_not_called()
+    def test_one_creation_advances_but_failure_preserves_wait(self):
+        with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'CREATED_OR_RECOVERED'}) as advance:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_HOST_CHILD_CAPACITY'),'PROGRESS')
+            advance.assert_called_once_with('/tmp',minimum_trades=30)
+        with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',side_effect=ValueError('broken')):
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+        with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'INSPECT'}):
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+        with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'NO_CANDIDATES'}):
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+    def test_other_resident_mode_never_scans(self):
+        with patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'0'}),patch.object(B,'advance_one') as advance:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
+        advance.assert_not_called()
+    def test_native_loop_prioritizes_original_and_invokes_on_wait(self):
+        with patch.object(R,'native_policy'),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'_native_before_registered',return_value=('PROGRESS',None)),patch.object(L,'_fine_when_waiting') as fine:
+            self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
+            fine.assert_not_called()
+        with patch.object(R,'native_policy'),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'_native_before_registered',return_value=(None,None)),patch.object(L,'_native_registered_evaluation',return_value=None),patch.object(L,'_native_after_registered',return_value='WAIT_RESOURCE'),patch.object(L,'_fine_when_waiting',return_value='PROGRESS') as fine:
+            self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
+            fine.assert_called_once_with(Path('/tmp'),'WAIT_RESOURCE')
+
+if __name__=='__main__':unittest.main()
