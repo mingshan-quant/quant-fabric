@@ -31,3 +31,21 @@ class FixedBInput(unittest.TestCase):
   f=Fixture.FreshCatalogue('test_fresh_reserves_original_queue_once_and_keeps_old_D24');f.setUp();self.addCleanup(f.doCleanups)
   S.atomic(f.root/C.NODE_RESEARCH_PATH,bconfig())
   with self.assertRaisesRegex(ValueError,'input_expression_b_original_changed'):I.make_native_plan(f.root,f.at)
+
+class PreparedBPlan(unittest.TestCase):
+ def test_prepared_identity_rebuild_and_reject_wrong_structure(self):
+  v=bconfig();member={'legacy_param_id':'QFExpressionPanel','pair':PAIRS[0], 'member_id':'m',
+      'mechanism_semantic_sha256':'UNKNOWN','mechanism_structural_sha256':'c'*64}
+  catalogue={'catalogue_id':'catalogue','identity':{'members':[member]}}
+  context={'research_configuration':v,'expression_originals':{'source':b'source','profile':{},'packet':b'p','pit':b'i','config':b'c'}}
+  structural={'sha256':'c'*64,'scheme':'STRUCTURAL_AST_WITH_EXACT_EMBEDDED_TEXT_V1','python_ast_version':'3.14'}
+  renderer={'source_sha256':'d'*64,'source':'source','strategy_class':'QFThinX'}
+  with patch('producer.expression_b_structural_v1.fixed_b',return_value=structural), patch.object(C,'research_pair',return_value=context), patch.object(R,'_fresh_input',return_value=({'fee':.0035},{'criteria':'original'})), patch.object(R,'_expression_isolated_renderer',return_value=renderer), patch.object(R,'_local_binding',return_value={'input_version':'b'*64}):
+   first=R._expression_b_prepared_plan(context,catalogue,member)
+   self.assertEqual(first,R._expression_b_prepared_plan(context,catalogue,member))
+   self.assertEqual(first['history_status'],'UNKNOWN_NOT_RESET');self.assertEqual(first['qualification'],'NOT_GRANTED')
+   bad=dict(member,mechanism_structural_sha256='f'*64)
+   with self.assertRaisesRegex(ValueError,'expression_b_prepared_identity'):
+    R._expression_b_prepared_plan(context,{'catalogue_id':'catalogue','identity':{'members':[bad]}},bad)
+   with self.assertRaisesRegex(ValueError,'expression_b_prepared_catalogue'):
+    R._expression_b_prepared_plan(context,catalogue,bad)

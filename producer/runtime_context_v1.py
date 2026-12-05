@@ -1122,6 +1122,34 @@ def _unsupported_expression_member(member):
             or "research_expression" in member or "expression" in row)
 
 
+def _expression_b_prepared_plan(context, catalogue, member):
+    """Rebuild a B research identity without registering or authorizing a job."""
+    from producer import expression_b_structural_v1 as Structural
+    if (context.get('research_configuration', {}).get('research_expression_b') is not True
+            or member not in catalogue.get('identity', {}).get('members', [])
+            or member.get('legacy_param_id') != 'QFExpressionPanel'):
+        raise ValueError('expression_b_prepared_catalogue')
+    raw = context.get('expression_originals', {})
+    try:
+        structural = Structural.fixed_b(raw['source'])
+        if (member['mechanism_structural_sha256'] != structural['sha256']
+                or member['mechanism_semantic_sha256'] != 'UNKNOWN'):
+            raise ValueError('expression_b_prepared_identity')
+        paired = C.research_pair(context, member['pair'])
+        economic, evaluation = _fresh_input(paired)
+        rendered = _expression_isolated_renderer(raw['profile'], raw['packet'], raw['pit'], raw['source'], raw['config'])
+    except (KeyError, TypeError) as exc:
+        raise ValueError('expression_b_prepared_originals') from exc
+    identity = {'version': 'qf.expression-b-prepared-plan.v1',
+                'catalogue_id': catalogue['catalogue_id'], 'member_id': member['member_id'],
+                'structural': structural, 'mechanism_semantic_sha256': 'UNKNOWN',
+                'strategy_sha256': rendered['source_sha256'], 'economic': economic, 'evaluation': evaluation}
+    return {'plan_id': S.digest(identity), 'identity': identity, 'binding': _local_binding(paired),
+            'strategy_source': rendered['source'], 'strategy_class': rendered['strategy_class'],
+            'history_status': 'UNKNOWN_NOT_RESET', 'state': 'PREPARED_UNREGISTERED',
+            'formal_reports': 'NOT_EXECUTED', 'qualification': 'NOT_GRANTED'}
+
+
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
     if _unsupported_expression_member(member):
         raise ValueError("native_expression_profile_not_declared")
