@@ -8,6 +8,7 @@ import re
 
 
 TEST = re.compile(r"test_[A-Za-z0-9_]+\.py\Z")
+PASSIVE_MARKDOWN = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9_-]*/)*README\.md\Z")
 OUTCOMES = {
     "passed", "failed", "error", "skipped", "expected_failure", "unexpected_success"
 }
@@ -15,9 +16,9 @@ OUTCOMES = {
 
 def read_policy(raw):
     data = json.loads(raw)
-    if set(data) != {"version", "suites", "test_roots", "protected"} or data["version"] != 1:
+    if set(data) != {"version", "suites", "test_roots", "protected", "passive"} or data["version"] != 1:
         raise ValueError("unsupported protected policy")
-    for key in ("suites", "test_roots", "protected"):
+    for key in ("suites", "test_roots", "protected", "passive"):
         values = data[key]
         if (not isinstance(values, list) or not values or len(values) != len(set(values))
                 or not all(isinstance(value, str) and len(value) <= 240 for value in values)):
@@ -112,24 +113,7 @@ def dependencies(files, protected):
     return visited
 
 
-def touches_test_control(path, data):
-    tree = ast.parse(data, filename=path)
-    modules = {"builtins", "ctypes", "importlib", "inspect", "runpy", "unittest", "pytest"}
-    members = {"modules", "meta_path", "path_hooks", "settrace", "setprofile",
-               "stdout", "__stdout__", "__dict__", "_exit", "dup2", "fork"}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import) and any(name.name.split(".")[0] in modules for name in node.names):
-            return True
-        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] in modules:
-            return True
-        if isinstance(node, ast.Attribute) and node.attr in members:
-            return True
-        if isinstance(node, ast.Name) and node.id in {"__import__", "eval", "exec", "compile"}:
-            return True
-    return False
-
-
-def review_reasons(policy, base_files, head_files, changed):
+def review_reasons(policy, base_files, head_files, changed, *, base_modes, head_modes):
     reasons = []
     declared = {path for path in base_files.keys() | head_files.keys()
                 if any(fnmatchcase(path, pattern) for pattern in policy["protected"])}
@@ -140,18 +124,17 @@ def review_reasons(policy, base_files, head_files, changed):
     indirect = (changed & dependency_paths) - explicit
     if indirect:
         reasons.append("protected Python dependencies: " + ", ".join(sorted(indirect)))
-    tests = {path for path in changed if is_test_source(policy, path)
-             and (path in base_files or not TEST.fullmatch(PurePosixPath(path).name))}
+    tests = {path for path in changed if is_test_source(policy, path)}
     if tests:
         reasons.append("test sources or fixtures changed: " + ", ".join(sorted(tests)))
-    # A module with test-process control must not receive ordinary unattended
-    # acceptance merely because no execution or governance path was edited.
-    control = {path for path in changed - declared - dependency_paths
-               if path.endswith(".py") and not is_test_source(policy, path)
-               and any(touches_test_control(path, snapshot[path])
-                       for snapshot in (base_files, head_files) if path in snapshot)}
-    if control:
-        reasons.append("test process controls touched: " + ", ".join(sorted(control)))
+    # Workers report their own results. Only known passive Markdown edits can
+    # use the automatic lane, including when syntax or the dependency graph is unknown.
+    unclassified = {path for path in changed - declared - dependency_paths - tests
+                    if not (PASSIVE_MARKDOWN.fullmatch(path)
+                            and any(fnmatchcase(path, rule) for rule in policy["passive"])
+                            and base_modes.get(path) == head_modes.get(path) == 0o444)}
+    if unclassified:
+        reasons.append("outside passive Markdown edits: " + ", ".join(sorted(unclassified)))
     return reasons
 
 

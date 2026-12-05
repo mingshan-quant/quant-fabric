@@ -195,13 +195,25 @@ def strict_pr(client, pull, base, head):
         raise ValueError("candidate does not contain current main")
 
 
-def assess(client, pull, base, head, baseline, head_tree, run=execute):
+def platform_changes(client, pull):
+    records = list(client.listing(f"/pulls/{pull['number']}/files"))
+    if len(records) != pull["changed_files"]:
+        raise ValueError("GitHub did not return the complete PR file list")
+    paths = {record["filename"] for record in records}
+    paths.update(record["previous_filename"] for record in records if record["status"] == "renamed")
+    return paths
+
+
+def assess(client, pull, base, head, baseline, head_tree, run=execute, *, expected_paths=None):
     policy = read_policy(baseline.files["gate/policy.json"])
     changed = changes(baseline, head_tree)
     if not changed:
         raise ValueError("candidate has no effective change")
+    if expected_paths is not None and changed != expected_paths:
+        raise ValueError("GitHub PR files and isolated archive changes disagree")
     old_jobs, new_jobs = choose_tests(policy, baseline.files, head_tree.files, changed)
-    reasons = review_reasons(policy, baseline.files, head_tree.files, changed)
+    reasons = review_reasons(policy, baseline.files, head_tree.files, changed,
+                             base_modes=baseline.modes, head_modes=head_tree.modes)
     approval = independent(client, pull, base, head) if reasons else None
     old, old_res = run(baseline, old_jobs)
     primary, primary_res = run(overlay_tests(policy, baseline, head_tree), old_jobs)
@@ -297,7 +309,8 @@ def evaluate_pr(client, pull, base, parent, runtime, run, force):
             if exact and pending and independent(client, pull, base, head) is None:
                 return
         head_tree = unpack(client.archive(head))
-        evidence = assess(client, pull, base, head, parent, head_tree, run)
+        evidence = assess(client, pull, base, head, parent, head_tree, run,
+                          expected_paths=platform_changes(client, pull))
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         failure = type(error).__name__
         if isinstance(error, ValueError):
