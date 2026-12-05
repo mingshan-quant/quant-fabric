@@ -679,3 +679,55 @@ def advance_one(root, *, minimum_trades):
             S.exclusive(events/(prior_id+'.recovered.json'), S.canonical(recovered)+b'\n', single_link=True)
         S.atomic(state,{'schema':'qf.fine-analysis-cursor.v2','last_key':name_key,'sequence':sequence})
         return dict(attempt, candidates=len(candidates), event_id=event_id)
+
+
+def persist_isolated_analysis_original(root, experiment_id, *, minimum_trades,
+                                       expected_request_id, variant_source, pit_manifest,
+                                       expected_variant_sha256, expected_pit_sha256,
+                                       analysis_kind, invocation_sha256, output_bytes):
+    """Retain isolated diagnostic bytes' identity; never register a job or qualify it.
+
+    The source request is revalidated through the existing original terminal path.
+    PIT semantics, variant lineage and actual execution remain explicitly unverified.
+    The bytes of diagnostics are not persisted here; caller preserves those originals.
+    """
+    import hashlib
+    import re
+    def sha(raw):
+        return hashlib.sha256(raw).hexdigest()
+    def hexdigest(value):
+        return type(value) is str and re.fullmatch(r'[0-9a-f]{64}',value) is not None
+    if (analysis_kind not in ('lookahead','recursive')
+            or not all(hexdigest(x) for x in (expected_request_id,expected_variant_sha256,
+                                                expected_pit_sha256,invocation_sha256))
+            or type(variant_source) is not bytes or not 0<len(variant_source)<=50000
+            or type(pit_manifest) is not bytes or not 0<len(pit_manifest)<=8000000
+            or type(output_bytes) is not bytes or not 0<len(output_bytes)<=8000000):
+        raise ValueError('isolated_analysis_input_invalid')
+    if sha(variant_source)!=expected_variant_sha256 or sha(pit_manifest)!=expected_pit_sha256:
+        raise ValueError('isolated_analysis_input_changed')
+    root=_checked_root(root)
+    S=F._core_supply(root)
+    with S.snapshot_writes(root), _bridge_lock(root/'state'/'.fine-analysis-requests.lock'):
+        request=request_for_terminal(root,experiment_id,minimum_trades=minimum_trades)
+        body={k:v for k,v in request.items() if k not in ('request_id','isolated_originals','selection_minimum_trades')}
+        if (request.get('request_id')!=expected_request_id or F.digest(body)!=expected_request_id
+                or request.get('economic_qualification')!='NOT_GRANTED'
+                or any(not hexdigest(request.get(k)) for k in ('registration_record_id','result_record_id',
+                                                                 'terminal_record_id','packet_sha256','strategy_sha256'))):
+            raise ValueError('isolated_analysis_request_changed')
+        identity=dict(schema='qf.isolated-analysis-original.v1',request_id=expected_request_id,
+                      registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],
+                      terminal_record_id=request['terminal_record_id'],packet_sha256=request['packet_sha256'],
+                      original_strategy_sha256=request['strategy_sha256'],variant_strategy_sha256=expected_variant_sha256,
+                      pit_manifest_sha256=expected_pit_sha256,analysis_kind=analysis_kind,
+                      invocation_sha256=invocation_sha256)
+        record=dict(**identity,output_sha256=sha(output_bytes),pit_provenance='UNVERIFIED',
+                    variant_lineage='UNVERIFIED',execution_receipt='UNVERIFIED',
+                    consumer='NOT_CONNECTED',economic_qualification='NOT_GRANTED')
+        directory=root/'freeze'/'isolated-analysis-originals'
+        directory.mkdir(exist_ok=True)
+        if directory.resolve(strict=True)!=directory:raise ValueError('isolated_analysis_directory_boundary')
+        path=directory/(F.digest(identity)+'.json')
+        state=_persist_original(S,path,S.canonical(record)+b'\n','isolated_analysis_original_changed')
+        return dict(state=state,record=record)
