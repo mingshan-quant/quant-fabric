@@ -34,10 +34,10 @@ class DevelopmentSample(unittest.TestCase):
         (self.originals / f'{pin}.{suffix}').write_bytes(raw)
         return pin
 
-    def request(self, *, gross='4.00', net='2.10', cutoff=45):
+    def request(self, *, gross='4.00', net='2.10', cutoff=45, strategy=None):
         stamp = lambda minutes: package.C.rfc3339_z(self.now + timedelta(minutes=minutes))
         history = 'a' * 64
-        files = {'strategy.py': b'class QFDevelopment:\n    pass\n', 'params.json': b'{}',
+        files = {'strategy.py': strategy if strategy is not None else b'class QFDevelopment:\n    pass\n', 'params.json': b'{}',
                  'config_fragment.json': b'{"pairs":["BTC/USDT:USDT","ETH/USDT:USDT"],"timeframe":"1h"}'}
         strategy_pins = {name: self.put(raw, 'blob') for name, raw in files.items()}
         model = self.put(dict(schema='qf.live.development-cost-model.v1', commission_multiplier=2,
@@ -58,6 +58,34 @@ class DevelopmentSample(unittest.TestCase):
         return self.put(dict(schema='qf.native.development-package.v1', strategy_class='QFDevelopment',
             not_after=stamp(cutoff), files=dict(strategy_pins, **{'evidence.json':evidence}),
             freeze_sha256=freeze, registration_sha256=registration, evaluation_sha256=evaluation))
+
+    def test_development_source_above_old_limit_is_bound_and_recovered(self):
+        source = b'class QFDevelopment:\n    pass\n' + b'#' * (50828 - len(b'class QFDevelopment:\n    pass\n'))
+        pin = self.request(strategy=source)
+        path = self.root / 'config/forward_prepare.json'
+        supply.atomic(path, dict(development_sample_sha256=pin, paper_engine='2026.11',
+                                 generated_return_selection=None))
+        first = transport.native_prepare_forward_paper(self.root, signer=self.signer)
+        self.assertEqual(first['development_sample']['state'], 'DEVELOPMENT_PACKAGE_QUEUED')
+        queue, row, archive, manifest = transport._native_package_rows(self.root)[0]
+        import zipfile
+        with zipfile.ZipFile(archive) as z:
+            self.assertEqual(z.read('strategy.py'), source)
+        self.assertEqual(manifest['files']['strategy.py']['sha256'], supply.digest(source))
+        self.assertEqual(transport.native_prepare_forward_paper(self.root, signer=self.signer), first)
+        saved = self.originals / (supply.digest(source) + '.blob')
+        saved.write_bytes(source[:-1])
+        with self.assertRaises(ValueError):
+            package._development_inputs(self.root, pin)
+
+    def test_development_source_member_contract_boundary(self):
+        allowed = b'#' * 1_000_000
+        request = self.request(strategy=allowed)
+        _, files, _, _ = package._development_inputs(self.root, request)
+        self.assertEqual(files['strategy.py'], allowed)
+        oversized = self.request(strategy=b'#' * 1_000_001)
+        with self.assertRaisesRegex(ValueError, 'development_original'):
+            package._development_inputs(self.root, oversized)
 
     def test_forward_work_uses_original_signer_and_reuses_identical_archive(self):
         pin = self.request()
