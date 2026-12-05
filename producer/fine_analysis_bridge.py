@@ -408,9 +408,10 @@ def advance_one(root, *, minimum_trades):
     S = F._core_supply(root)
     state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
     holds_path = root/'state'/('fine-analysis-holds-'+str(minimum_trades)+'.json')
+    limits_path = root/'state'/('fine-analysis-limits-'+str(minimum_trades)+'.json')
     events = root/'records'/'fine-analysis-attempts'
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
-        if state.is_symlink() or holds_path.is_symlink() or events.is_symlink():
+        if state.is_symlink() or holds_path.is_symlink() or limits_path.is_symlink() or events.is_symlink():
             raise ValueError('fine_bridge_scan_boundary')
         cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0})
         if (type(cursor) is not dict or set(cursor) != {'schema','last_key','sequence'}
@@ -433,6 +434,16 @@ def advance_one(root, *, minimum_trades):
                     or not (value['retry_after'] is None or type(value['retry_after']) in (int,float)
                             and math.isfinite(value['retry_after']))):
                 raise ValueError('fine_bridge_holds_changed')
+        limits=S.load(limits_path,{'schema':'qf.fine-analysis-limits.v1','entries':{}})
+        if (type(limits) is not dict or set(limits)!={'schema','entries'}
+                or limits['schema']!='qf.fine-analysis-limits.v1' or type(limits['entries']) is not dict):
+            raise ValueError('fine_bridge_limits_changed')
+        for key,value in limits['entries'].items():
+            if (not re.fullmatch('[a-f0-9]{64}',str(key)) or type(value) is not dict
+                    or set(value)!={'start','attempts'} or type(value['start']) not in (int,float)
+                    or not math.isfinite(value['start']) or type(value['attempts']) is not int
+                    or not 1<=value['attempts']<=6):
+                raise ValueError('fine_bridge_limits_changed')
         keys=[F.digest(x) for x in candidates]
         eligible=dict(zip(keys,candidates))
         ordered=[F.digest(x) for x in getattr(candidates,'full_order',candidates)]
@@ -445,6 +456,12 @@ def advance_one(root, *, minimum_trades):
         for key in ordered[start:]+ordered[:start]:
             if key not in eligible:continue
             candidate=eligible[key]
+            limit=limits['entries'].get(key)
+            if limit and now<limit['start']:
+                limit['start']=now
+                S.atomic(limits_path,limits)
+            if limit and limit['attempts']>=6 and now<limit['start']+86400:
+                continue
             hold=holds['entries'].get(key)
             sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
             if len(pending.get(key,[]))>=3:
@@ -483,6 +500,12 @@ def advance_one(root, *, minimum_trades):
             raise ValueError('fine_bridge_scan_boundary')
         prior_unfinished = _unfinished_attempts(root).get(name_key, [])
         event_id=uuid.uuid4().hex
+        limit=limits['entries'].get(name_key)
+        if not limit or now>=limit['start']+86400:
+            limits['entries'][name_key]=dict(start=now,attempts=1)
+        else:
+            limit['attempts']+=1
+        S.atomic(limits_path,limits)
         started=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,
                      phase='STARTED',experiment_id=safe_name,experiment_key=name_key,
                      sequence=sequence,started_at=started_at,minimum_trades=minimum_trades,

@@ -284,6 +284,56 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_old_unbounded_hold_migrates_to_daily_retry(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            key=bridge.F.digest('bad');signature=bridge._failure_signature(root,'bad',None)
+            S.atomic(root/'state/fine-analysis-holds-30.json',{'schema':'qf.fine-analysis-holds.v1','entries':{key:{'signature':signature,'attempts':3,'retry_after':None}}})
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'persist_request',side_effect=ValueError('broken')) as persist,patch('time.time',return_value=1000.0):
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                self.assertEqual(persist.call_count,1)
+
+    def test_corrupt_daily_limit_fails_without_attempting(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            (root/'state/fine-analysis-limits-30.json').write_text('{}')
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'persist_request') as persist:
+                with self.assertRaisesRegex(ValueError,'fine_bridge_limits_changed'):
+                    bridge.advance_one(root,minimum_trades=30)
+                persist.assert_not_called()
+
+    def test_signature_changes_cannot_bypass_daily_candidate_limit(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        for mode in ('alternating','changing'):
+            with self.subTest(mode=mode), TemporaryDirectory() as temp:
+                root=Path(temp).resolve()
+                for name in ('state','records','freeze'):(root/name).mkdir()
+                clock=[1000.0]
+                def sig(*_):
+                    tick=int((clock[0]-1000)/30)
+                    return bridge.F.digest(tick%2 if mode=='alternating' else tick)
+                with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'_failure_signature',side_effect=sig),patch.object(bridge,'persist_request',side_effect=ValueError('fixed')) as persist,patch('time.time',side_effect=lambda:clock[0]):
+                    for _ in range(100):
+                        bridge.advance_one(root,minimum_trades=30);clock[0]+=30
+                    self.assertEqual(persist.call_count,6)
+                    clock[0]=500
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                    self.assertEqual(persist.call_count,6)
+                    clock[0]+=86400
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                    self.assertEqual(persist.call_count,7)
+
     def test_code_change_changes_failure_signature(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
