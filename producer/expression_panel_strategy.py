@@ -61,12 +61,14 @@ class QFExpressionPanel(IStrategy):
 
     @staticmethod
     def _cacheable_frame(frame):
-        # Pandas deep copies retain mutable objects in object cells. Cache only
-        # native immutable values; unfamiliar inputs retain original evaluation.
+        # Only immutable scalar cells may be cached.
         if type(frame) is not pd.DataFrame or frame.attrs:
             return False
         scalars = (str, bytes, int, float, bool, type(None))
         def safe(values, dtype):
+            if type(dtype) is pd.StringDtype:
+                return all(type(v) is str or v is pd.NA or
+                           (type(v) is float and np.isnan(v)) for v in np.asarray(values, dtype=object))
             if isinstance(dtype, np.dtype):
                 if dtype.kind == "O":
                     return all(type(v) in scalars and not
@@ -80,7 +82,8 @@ class QFExpressionPanel(IStrategy):
             if (type(axis) not in (pd.Index, pd.RangeIndex, pd.DatetimeIndex, pd.TimedeltaIndex)
                     or type(axis.name) not in scalars or not safe(axis, axis.dtype)):
                 return False
-        return all(safe(frame.iloc[:, i] if isinstance(dtype, np.dtype) and dtype.kind in "Of" else (), dtype)
+        return all(safe(frame.iloc[:, i] if type(dtype) is pd.StringDtype or
+                        (isinstance(dtype, np.dtype) and dtype.kind in "Of") else (), dtype)
                    for i, dtype in enumerate(frame.dtypes))
 
     def _evaluate_panel(self, peers, clocks, funding):
@@ -101,9 +104,7 @@ class QFExpressionPanel(IStrategy):
                 and all(frame.equals(prior) for frame, prior in zip(ordered, cached[2]))):
             return cached[3]
         points = evaluate_panel(self.panel_spec, peers, clocks, funding=funding)
-        # Own snapshots: a DataProvider may revise a frame in place without
-        # changing any timestamp. Cache only the pure points, never an SDK
-        # analyzed frame or anything shared by another strategy instance.
+        # Own snapshots even when a provider revises values at the same clock.
         snapshots = tuple(frame.copy(deep=True) for frame in ordered)
         for frame in snapshots:
             frame.index = frame.index.copy(deep=True)
