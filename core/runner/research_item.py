@@ -263,6 +263,48 @@ def warm_backtest_launcher():
     return launch
 
 
+def _cpu_budget_bound(*, logical=None, cgroup_root=Path('/sys/fs/cgroup'),
+                      cgroup_file=Path('/proc/self/cgroup')):
+    """Conservative capacity bound, honoring visible cgroup-v2 ancestors.
+
+    Unknown hierarchy falls back to the old logical-core upper bound. A full
+    logical-core period is added for bandwidth scheduling at interval edges.
+    """
+    logical = max(1, os.cpu_count() or 1) if logical is None else logical
+    if type(logical) is not int or logical < 1: raise ValueError('cpu_budget_logical')
+    fallback={'cores':float(logical),'edge_seconds':0.0,'source':'UNKNOWN_LOGICAL_CORES'}
+    try:
+        rows=Path(cgroup_file).read_text().splitlines()
+        paths=[r[3:] for r in rows if r.startswith('0::')]
+        if len(paths)!=1 or not paths[0].startswith('/') or '..' in Path(paths[0]).parts:
+            return fallback
+        root=Path(cgroup_root).resolve(strict=True)
+        leaf=(root/paths[0].lstrip('/')).resolve(strict=True)
+        if not leaf.is_relative_to(root):return fallback
+        limits=[];node=leaf
+        while True:
+            parts=(node/'cpu.max').read_text().split()
+            if len(parts)!=2: return fallback
+            quota,period=parts;period=int(period)
+            if period<=0:return fallback
+            if quota!='max':
+                quota=int(quota)
+                if quota<=0:return fallback
+                burst_path=node/'cpu.max.burst'
+                burst=int(burst_path.read_text().strip()) if burst_path.exists() else 0
+                if burst<0:return fallback
+                limits.append((quota/period, logical*period/1_000_000 + burst/1_000_000))
+            if node==root:break
+            node=node.parent
+        if not limits:return {'cores':float(logical),'edge_seconds':0.0,'source':'CGROUP_V2_UNLIMITED'}
+        cores=min(float(logical),*(x[0] for x in limits))
+        # Any one ancestor bounds consumption; select its own edge allowance.
+        candidates=[x for x in limits if x[0]==cores]
+        edge=min(x[1] for x in candidates) if candidates else 0.0
+        return {'cores':cores,'edge_seconds':edge,'source':'CGROUP_V2_QUOTA'}
+    except (OSError,ValueError,OverflowError):return fallback
+
+
 def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None, backtest_launcher=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
@@ -330,6 +372,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         raise ValueError('native_h9_prior_csv_requires_inspection')
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
+    cpu_bound = _cpu_budget_bound()
     allowance = auxiliary_limits
     if HISTORICAL_JOB:
         import history_runtime as H
@@ -392,7 +435,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
                 pass
             elapsed = time.monotonic() - wall
             timed_out = elapsed > (allowance["wall_seconds"] if allowance else 300)
-            if allowance and elapsed * max(1, os.cpu_count() or 1) > allowance["cpu_seconds"]:
+            if allowance and elapsed * cpu_bound["cores"] + cpu_bound["edge_seconds"] > allowance["cpu_seconds"]:
                 resource_stop = "historical_conservative_cpu_budget"
             if timed_out or resource_stop:
                 # Only descendants of this freshly created process; never historical PIDs.
@@ -437,7 +480,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         # A wall*logical-core upper bound prevents missed short-lived samples
         # from creating free CPU. Keep observed CPU separate from charged budget.
         result["cpu_seconds_budget_charge"] = max(result["cpu_seconds"],
-            math.ceil(result["wall_seconds"] * max(1, os.cpu_count() or 1) * 1000) / 1000)
+            math.ceil((result["wall_seconds"] * cpu_bound["cores"] + cpu_bound["edge_seconds"]) * 1000) / 1000)
+        result["cpu_budget_capacity"] = cpu_bound
     S.atomic(path, receipt)
     if HISTORICAL_JOB:
         H.settle_stage(ROOT, HISTORICAL_JOB, tag, binding, result)
