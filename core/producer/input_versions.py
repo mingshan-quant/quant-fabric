@@ -23,6 +23,27 @@ FILE_LIMIT = 64 * 1024**2
 FUNDING_PAGE_LIMIT = 1000
 FUNDING_EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
 FUNDING_TIME_CONTRACT = "EXACT_MS_V1"
+EXPRESSION_B_ORIGINALS = {
+    'profile':'a3159fc97e244171afcf2bc04f0ebed2cea1e4fcd6aee1c0ba714baf92711607',
+    'packet':'66d36077c79cdea13864ba904b5f1a5362d26b531bab190da7aa61b59cacc67b',
+    'pit':'b89c84f6060c7f1701ca65460190a90c900bee253afeaa297c53cd8f90ae2ac9',
+    'source':'e5e2beccf926be08c3cde09ed1b0f332ee36f6ab0113727212c85709f1754c78',
+    'config':'e0e366439e25000fcef6987af1a254722621495594f77c2b46f1f546f0e6fe28',
+    'funding_index':'c7382e799dda09488f8c98b857487496fc6ccb17879fde679138ac1ddd0f5406',
+}
+
+
+def expression_b_originals(root):
+    """Read this one frozen research bundle; never select or register a job."""
+    result={}
+    for name,digest in EXPRESSION_B_ORIGINALS.items():
+        path=safe(root,'freeze/expression-b-originals/'+name)
+        if not path.is_file() or path.is_symlink() or not 0<path.stat().st_size<=8_000_000:
+            raise ValueError('input_expression_b_original_changed')
+        raw=path.read_bytes()
+        if S.digest(raw)!=digest:raise ValueError('input_expression_b_original_changed')
+        result[name]=raw
+    return result
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
@@ -310,6 +331,22 @@ def resolve(root, job=None):
             "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in
                 (input_names(manifest) if manifest["identity"].get("research_configuration") is not None else S.DATA_NAMES)},
             "input_version": version, "manifest": manifest}
+    if manifest['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+        from producer import runtime_context_v1 as R
+        pins=manifest['identity'].get('expression_originals')
+        if type(pins) is not dict or set(pins)!=set(EXPRESSION_B_ORIGINALS):
+            raise ValueError('input_expression_b_original_changed')
+        raw={}
+        for name,digest in EXPRESSION_B_ORIGINALS.items():
+            pin=pins[name];relative='expression-b/'+name
+            if type(pin) is not dict or set(pin)!={'path','bytes','sha256'} or pin.get('path')!=relative or pin.get('sha256')!=digest:
+                raise ValueError('input_expression_b_original_changed')
+            path=safe(root,str((base/relative).relative_to(root)))
+            if not path.is_file() or path.is_symlink() or path.stat().st_size!=pin['bytes'] or S.file_hash(path)!=digest:
+                raise ValueError('input_expression_b_original_changed')
+            raw[name]=path.read_bytes()
+        R._expression_isolated_binding(json.loads(raw['profile']),raw['packet'],raw['pit'],raw['source'],raw['config'])
+        result['expression_originals']=dict(raw,profile=json.loads(raw['profile']))
     if manifest["identity"].get("research_configuration") is not None:
         import continuing_plan as C
         result = C.research_context(root, result)
@@ -464,6 +501,9 @@ def make_native_plan(root, at=None, attempt=1):
         base = old["config_path"].parent
         sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
         sources[frozen_configuration] = configuration["sha256"]
+        if value.get('research_expression_b') is True:
+            expression_b_originals(root)
+            sources.update({'freeze/expression-b-originals/'+name:digest for name,digest in EXPRESSION_B_ORIGINALS.items()})
         identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=_configured_native_profile(value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
@@ -754,6 +794,17 @@ def publish(root, plan, receipt):
             raise ValueError("download_source_changed")
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
+    expression_originals=None
+    if plan['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+        from producer import runtime_context_v1 as R
+        expression_originals=expression_b_originals(root)
+        R._expression_isolated_binding(json.loads(expression_originals['profile']),expression_originals['packet'],
+            expression_originals['pit'],expression_originals['source'],expression_originals['config'])
+        identity['expression_originals']={}
+        for name,raw in expression_originals.items():
+            relative='expression-b/'+name
+            S.exclusive(stage/relative,raw)
+            identity['expression_originals'][name]={'path':relative,'bytes':len(raw),'sha256':S.digest(raw)}
     sources = receipt.get('funding_completion', {})
     for source in sources.values():
         parent=source.get('archive_parent')
@@ -817,6 +868,10 @@ def publish(root, plan, receipt):
                                   "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
     if identity.get("research_configuration") is not None:
         configuration = identity["research_configuration"]["value"]
+        if configuration.get('research_expression_b') is True:
+            derived=R._expression_isolated_native_config(json.loads(expression_originals['profile']),expression_originals['packet'],
+                expression_originals['pit'],expression_originals['source'],expression_originals['config'])
+            cfg=dict(derived['economic'],datadir=str(destination))
         cfg["exchange"]["pair_whitelist"] = configuration["pairs"]
         cfg["fee"] = configuration["fee_per_side"]
         cfg.pop("startup_candle_count", None)

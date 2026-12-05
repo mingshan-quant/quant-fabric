@@ -22,6 +22,9 @@ LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
+EXPRESSION_B_PAIRS = [s+'/USDT:USDT' for s in ('1000PEPE','AAVE','ADA','ALGO','APT','ARB','ATOM','AVAX','BCH','BNB','BTC','DOGE','DOT','ETC','ETH','FIL','INJ','JUP','LINK','LTC','NEAR','OP','SAND','SOL','SUI','TRX','UNI','WIF','XLM','XRP')]
+EXPRESSION_B_FUNDING_INDEX = 'c7382e799dda09488f8c98b857487496fc6ccb17879fde679138ac1ddd0f5406'
+EXPRESSION_B_SOURCE_SHA256 = 'e5e2beccf926be08c3cde09ed1b0f332ee36f6ab0113727212c85709f1754c78'
 
 UTC_HOUR_SEASONALITY = '''"""Previous natural days' same-entry-UTC-hour response; no hour selection."""
 from datetime import timedelta
@@ -475,7 +478,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if 'funding_time_contract' in value and (value['schema_version']!=2
@@ -580,6 +583,16 @@ def research_configuration(value):
     if minimum_days < criteria["walk_forward_folds"] + 1:
         raise ValueError("research_configuration_training_folds")
     rows = value["coordinates"]
+    if 'research_expression_b' in value:
+        allowed=fields|{'training_clock','minimum_training_days','funding_time_contract','funding_archive_index_sha256','research_expression_b'}
+        if (set(value)!=allowed or value['research_expression_b'] is not True or value['schema_version']!=2
+                or value.get('training_clock')!='FIXED_CLOSED_UTC_WINDOW'
+                or value['training_interval']!='20260115-20260228' or value['preheat_hours']!=312
+                or value['fee_per_side']!=.0035 or value['pairs']!=EXPRESSION_B_PAIRS or rows!=[]
+                or value.get('funding_time_contract')!='EXACT_MS_V1'
+                or value.get('funding_archive_index_sha256')!=EXPRESSION_B_FUNDING_INDEX):
+            raise ValueError('research_expression_b_configuration')
+        return value
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
     if "utc_hour_seasonality" in value:
@@ -1156,7 +1169,7 @@ def research_context(root, context):
     if (identity["timerange"] != configuration["training_interval"]
             or set(context["data_sha256"]) != expected or set(identity.get("download_raw", {})) != expected
             or cfg.get("dry_run") is not True or cfg.get("trading_mode") != "futures"
-            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != 1
+            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != (12 if configuration.get('research_expression_b') is True else 1)
             or cfg.get("timeframe") != "1h" or cfg.get("fee") != configuration["fee_per_side"]
             or cfg.get("exchange", {}).get("pair_whitelist") != configuration["pairs"]
             or rules["ranges"]["out_of_sample_reserved"] != (
@@ -1171,6 +1184,16 @@ def research_context(root, context):
 
 def research_catalogue(root, context):
     configuration = context["research_configuration"];members=[]
+    if configuration.get('research_expression_b') is True:
+        member={'coordinate':[], 'row':{'param_id':'QFExpressionPanel'}, 'legacy_param_id':'QFExpressionPanel',
+                'family':'expression', 'pair':configuration['pairs'][0],
+                'mechanism_semantic_sha256':EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
+                'eligible':True,'reason':'FIXED_B_RESEARCH_ONLY_NOT_ADMITTED','missing_hours':0}
+        member['member_id']=S.digest(member);members.append(member)
+        identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],
+            members=members,input_version=context['input_version'],order='FROZEN_FIXED_B_ONLY',
+            global_total_trials='UNKNOWN_NOT_RESET',first_discovery_countable=False)
+        return {'catalogue_id':S.digest(identity),'identity':identity}
     for family in configuration.get("family_priority", ("trend", "mean_reversion", "breakout")):
         for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
             _, legacy, fast, slow, roi, stop = coordinate

@@ -1371,7 +1371,10 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
     "producer/public_market_proxy_v1.py":"public_market_proxy_v1",
     "producer/research_funding_clock.py":"producer.research_funding_clock",
-    "producer/funding_source_lineage_v1.py":"producer.funding_source_lineage_v1"}
+    "producer/funding_source_lineage_v1.py":"producer.funding_source_lineage_v1",
+    "producer/expression_inputs_v1.py":"producer.expression_inputs_v1",
+    "producer/expression_snapshot_v1.py":"producer.expression_snapshot_v1",
+    "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1"}
 
 
 def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
@@ -1459,6 +1462,12 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
     elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
         raise ValueError('local_funding_parent_module_missing')
+    expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py')
+    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+        for relative in expression_modules:
+            if relative not in manifest['files']:
+                raise ValueError('local_expression_b_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
     configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION
     extra=[]
