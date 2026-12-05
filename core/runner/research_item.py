@@ -98,6 +98,54 @@ def observation_command(args, item_dir, binding):
     """Source-pinned observer inside this same child, not another job lifecycle."""
     funding = binding.get('research_funding_clock')
     pin = binding.get('backtest_observation')
+    f8 = binding.get('f8_recursive_adapter');f8_setup=''
+    if f8 is not None:
+        names=('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1',
+               'expression_f8_recursive_proof_v1','expression_f8_recursive_child_v1')
+        if (type(f8) is not dict or set(f8)!={'modules','contract'} or funding is None
+                or args[:3]!=['-m','freqtrade','recursive-analysis'] or pin is not None
+                or type(f8['modules']) is not list or len(f8['modules'])!=len(names)
+                or type(f8['contract']) is not dict
+                or f8['contract'].get('candidate_hash')!=binding.get('candidate_hash')
+                or f8['contract'].get('attempt_id')!=binding.get('attempt_id')
+                or binding.get('stage_tag')!='f8_recursive_'+str(f8['contract'].get('clock_ms'))):
+            raise ValueError('f8_child_runner_contract')
+        contract=f8['contract'];clock=contract.get('clock_ms')
+        if (type(clock) is not int or clock%3600000 or clock<200*3600000
+                or args.count('--timerange')!=1 or args.count('--datadir')!=1
+                or args.count('--strategy-path')!=1 or args.count('--strategy')!=1
+                or args.count('--startup-candle')!=1
+                or args[args.index('--timerange')+1]!=str(clock//1000-200*3600)+'-'+str(clock//1000+3600)
+                or args[args.index('--datadir')+1]!=contract.get('data_root')
+                or args[args.index('--startup-candle')+1:]!=['192','199','256','288','312']):
+            raise ValueError('f8_child_runner_arguments')
+        name=args[args.index('--strategy')+1]
+        strategy=Path(contract.get('strategy_path',''))
+        if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)
+                or strategy.parent!=Path(item_dir)/'execution'/'strategies'
+                or str(strategy.parent)!=args[args.index('--strategy-path')+1]
+                or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
+            raise ValueError('f8_child_runner_strategy')
+        pieces=['import producer,sys,types,hashlib,json;']
+        for name,entry in zip(names,f8['modules']):
+            if (type(entry) is not dict or set(entry)!={'path','bytes','sha256'}
+                    or type(entry.get('path')) is not str or type(entry.get('bytes')) is not int
+                    or not isinstance(entry.get('sha256'),str)):
+                raise ValueError('f8_child_runner_source')
+            path=Path(entry['path'])
+            if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or path.name!=name+'.py' or path.stat().st_size!=entry['bytes']
+                    or sha256_file(path)!=entry['sha256']):
+                raise ValueError('f8_child_runner_source')
+            qualified='producer.'+name
+            pieces.append('p='+repr(str(path))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(entry['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(entry['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("f8_child_runner_source"));'
+                'm=types.ModuleType('+repr(qualified)+');m.__file__=p;'
+                'exec(compile(b,p,"exec"),m.__dict__);sys.modules[m.__name__]=m;setattr(producer,'+repr(name)+',m);')
+        payload=repr(S.canonical(f8['contract']).decode())
+        pieces.append('m.install(json.loads('+payload+'));')
+        f8_setup=''.join(pieces)
     funding_setup = None
     if funding is not None:
         allowed = ('backtesting', 'lookahead-analysis', 'recursive-analysis')
@@ -143,7 +191,7 @@ def observation_command(args, item_dir, binding):
             'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);')
         contract = repr(S.canonical(funding['contract']).decode())
         if pin is None:
-            return ['-c', code+'m.run(json.loads('+contract+'))'] + args[2:]
+            return ['-c', f8_setup+code+'m.run(json.loads('+contract+'))'] + args[2:]
         funding_setup = code+'funding_state=m.install(json.loads('+contract+'))\n'
     if pin is None:
         return args

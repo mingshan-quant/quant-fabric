@@ -1,0 +1,27 @@
+"""Source-pinned child injection rejects source and invocation substitution."""
+import copy,hashlib,pathlib,subprocess,sys,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+import research_item as Core
+
+class F8Runner(unittest.TestCase):
+ def test_pinned_child_and_tamper_boundaries(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
+   name='QFThinNR0123456789abcdef';source=strategy/'qfthin_nr0123456789abcdef.py';source.write_text('pass\n')
+   paths=[]
+   for namepart in ('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1','expression_f8_recursive_proof_v1','expression_f8_recursive_child_v1'):
+    p=root/(namepart+'.py');p.write_text('def install(c): print("CHILD_OK")\n' if namepart.endswith('child_v1') else 'pass\n');data=p.read_bytes();paths.append({'path':str(p),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+   funding=root/'research_funding_clock.py';funding.write_text('def run(contract): print("FUNDING_OK")\n');data=funding.read_bytes();fund={'path':str(funding),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
+   clock=1768431600000;contract={'data_root':str(root),'clock_ms':clock,'strategy_path':str(source),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64}
+   binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'f8_recursive_'+str(clock),'research_funding_clock':fund,'f8_recursive_adapter':{'modules':paths,'contract':contract}}
+   args=['-m','freqtrade','recursive-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',name,'--timerange',str(clock//1000-200*3600)+'-'+str(clock//1000+3600),'--startup-candle','192','199','256','288','312']
+   command=Core.observation_command(args,item,binding);self.assertEqual(command[0],'-c')
+   completed=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertEqual(completed.returncode,0,completed.stderr);self.assertIn('CHILD_OK',completed.stdout);self.assertIn('FUNDING_OK',completed.stdout)
+   altered=copy.deepcopy(binding);altered['f8_recursive_adapter']['contract']['attempt_id']='d'*64
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_contract'):Core.observation_command(args,item,altered)
+   badargs=list(args);badargs[badargs.index('--timerange')+1]='1-2'
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_arguments'):Core.observation_command(badargs,item,binding)
+   Path(paths[-1]['path']).write_text('changed\n')
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)
+   completed=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertNotEqual(completed.returncode,0);self.assertIn('f8_child_runner_source',completed.stderr)

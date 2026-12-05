@@ -14,6 +14,7 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
  'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py','producer/funding_source_lineage_v1.py',
  'producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py',
+ 'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
@@ -516,10 +517,18 @@ def _stage_spec(root,job,execution,tag,interval):
  import supply_core as S
  root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
- analysis=(h9 or configured) and tag in('lookahead','recursive')
+ f8match=re.fullmatch(r'f8_recursive_([0-9]{13})',tag)
+ f8_clock=int(f8match.group(1)) if f8match else None
+ if f8_clock is not None:
+  from producer import expression_f8_recursive_proof_v1 as F8Proof
+  _need(execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' and configured
+   and f8_clock in F8Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])[1],
+   'f8_recursive_stage_scope')
+ analysis=(h9 or configured) and (tag in('lookahead','recursive') or f8_clock is not None)
  allowed=(tuple(t for t,_ in _local_stages(job,None))
           if h9 or job.get('research_folds') is not None else ('main','cost2x','wf1','wf2'))
  if h9 or configured:allowed+=('lookahead','recursive')
+ if f8_clock is not None:allowed+=(tag,)
  _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
@@ -574,10 +583,29 @@ def _stage_spec(root,job,execution,tag,interval):
  elif analysis:
   from analysis_gate_v1 import configured_analysis_argv
   _need(interval==job['timerange'],'configured_analysis_interval')
-  args=configured_analysis_argv(root,job['item'],tag,cfg,interval,strategy=strategy)
+  args=configured_analysis_argv(root,job['item'],'recursive' if f8_clock is not None else tag,cfg,interval,strategy=strategy)
+  if f8_clock is not None:
+   args[args.index('--userdir')+1]=str(stage/'user_data')
  if b_window is not None:
   _need(args.count('--timerange')==1,'expression_b_stage_timerange')
   args[args.index('--timerange')+1]=b_window['execution_interval']
+ if f8_clock is not None:
+  from producer import expression_f8_recursive_child_v1 as F8Child
+  from producer import expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
+  from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
+  modules=(F8Inputs,F8Snapshot,F8Structural,F8Proof,F8Child);pins=[]
+  for module in modules:
+   path=Path(module.__file__).resolve();relative='producer/'+path.name
+   expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'f8_recursive_source_changed')
+   pins.append({'path':str(path),'bytes':expected['bytes'],'sha256':expected['sha256']})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  binding['f8_recursive_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],'clock_ms':f8_clock,
+   'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],
+   'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id']}}
+  args[args.index('--timerange')+1]=str(f8_clock//1000-200*3600)+'-'+str(f8_clock//1000+3600)
+  args+=['--startup-candle','192','199','256','288','312']
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if h9:
@@ -607,6 +635,49 @@ def _stage_spec(root,job,execution,tag,interval):
     auxiliary_limits={'wall_seconds':300,'cpu_seconds':400})
   if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
  return result
+
+
+def _f8_recursive_evidence(root,job,execution):
+ """Reconstruct and check seven same-attempt Core receipts; never grants trading."""
+ import supply_core as S
+ from producer import expression_f8_recursive_proof_v1 as Proof, expression_f8_recursive_child_v1 as Child
+ root=Path(root);item=root/'items'/job['item']
+ _need(execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8','f8_recursive_evidence_scope')
+ _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet']);traces=[]
+ def pairs(rows):
+  result={}
+  for key,value in rows:
+   if key in result:raise ValueError('f8_recursive_duplicate_json_key')
+   result[key]=value
+  return result
+ def bad_constant(_):raise ValueError('f8_recursive_nonfinite_json')
+ for clock in clocks:
+  tag='f8_recursive_'+str(clock);expected=_stage_spec(root,job,execution,tag,job['timerange'])
+  intent=item/(tag+'.local_intent.json');running=item/(tag+'.local_running.json');checkpoint=item/(tag+'.execution.json')
+  for path in (intent,running,checkpoint):
+   _need(path.is_file() and not path.is_symlink() and path.resolve()==path,'f8_recursive_receipt_missing')
+  saved=S.load(intent);run=S.load(running);receipt=S.load(checkpoint);invocation=expected['core_invocation'];digest=S.digest(invocation)
+  _need(S.canonical(saved)==S.canonical(expected) and type(run)is dict and run.get('checkpoint_path')==str(checkpoint)
+   and run.get('attempt_id')==job['attempt_id'] and type(run.get('receipt'))is dict
+   and run['receipt'].get('status')=='RUNNING' and run['receipt'].get('binding')==digest
+   and type(receipt)is dict and receipt.get('status')=='EXITED' and receipt.get('binding')==digest
+   and receipt.get('invocation')==invocation and receipt.get('pid')==run['receipt'].get('pid')
+   and receipt.get('born')==run['receipt'].get('born'),'f8_recursive_receipt_changed')
+  result=receipt.get('result');_need(type(result)is dict and result.get('exit_code')==0
+   and result.get('timed_out')is False and result.get('resource_stop')is None
+   and result.get('attempt_id')==job['attempt_id'] and result.get('invocation_binding')==digest,
+   'f8_recursive_exit_invalid')
+  for stream in ('stdout','stderr'):
+   path=item/(tag+'.'+stream+'.txt')
+   try:_,actual,raw=_metrics_regular_file(path,keep_bytes=True,max_bytes=16000000)
+   except (OSError,ValueError) as exc:raise ValueError('f8_recursive_log_changed') from exc
+   _need(result.get(stream+'_path')==str(path) and result.get(stream+'_sha256')==actual,'f8_recursive_log_changed')
+   if stream=='stdout':stdout=raw
+  lines=[line[len(Child.MARKER):] for line in stdout.decode('utf-8').splitlines() if line.startswith(Child.MARKER)]
+  _need(len(lines)==1,'f8_recursive_trace_missing')
+  try:traces.append(json.loads(lines[0],object_pairs_hook=pairs,parse_constant=bad_constant))
+  except (ValueError,TypeError) as exc:raise ValueError('f8_recursive_trace_invalid') from exc
+ return Proof.validate_coverage(execution['context']['expression_originals']['packet'],traces)
 
 
 def _prune_finished_stage_dirs(stage):
@@ -653,7 +724,7 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
  item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
  artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
- analysis=(h9 or configured) and tag in('lookahead','recursive')
+ analysis=(h9 or configured) and (tag in('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None)
  if h9:_native_h9_budget(execution,core)
  if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')

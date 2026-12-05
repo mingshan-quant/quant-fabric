@@ -30,3 +30,37 @@ p=R.loaded_execution(r,m);assert 'producer/funding_source_lineage_v1.py' not in 
 '''
   p=subprocess.run([sys.executable,'-I','-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=20)
   self.assertEqual(p.returncode,0,p.stderr);self.assertIn('LEGACY_MANIFEST_READ',p.stdout)
+
+class F8LoadedExecution(BLoadedExecution):
+ def test_active_f8_loads_and_attests_both_new_modules(self):
+  f=self.f;f.runtime();os.environ['QF_NATIVE_TEST_RESIDENT']='1'
+  state=S.state_locked(f.root);state.setdefault('native_test',{})['active_plan']={'manifest':'freeze/f8-loaded-fixture.json'};S.save_state(f.root,state)
+  S.atomic(f.root/'freeze/f8-loaded-fixture.json',{'research_configuration':{'value':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'}}})
+  body='''import importlib.util,pathlib,sys
+r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r/'producer'),str(r/'runner'),str(r)]
+from producer import runtime_context_v1 as R
+import research_item as Core
+p=R.loaded_execution(r,Core)
+need={'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py'}
+assert need<=set(p['loaded_files'])
+import os
+from producer import expression_snapshot_v1 as Snap,expression_f8_recursive_child_v1 as Child
+cls=Snap.BoundPeerProvider;old=vars(cls)['_check_signals']
+def refused(expected):
+ try:R.loaded_execution(r,Core)
+ except ValueError as error:assert str(error)==expected,str(error)
+ else:raise AssertionError('tampering accepted')
+Snap.staticmethod=lambda f:f;refused('local_loaded_decorator_changed');del Snap.staticmethod
+cls._check_signals=old.__func__;refused('local_loaded_decorator_changed');cls._check_signals=old
+cls._check_signals=staticmethod(lambda frame,dates: None);refused('local_loaded_function_changed');cls._check_signals=old
+old_install=Child.install;Child.install=lambda value: None;refused('local_loaded_function_changed');Child.install=old_install
+source=r/'producer/expression_snapshot_v1.py';original=source.read_bytes();manifest_path=r/'NODE_SOURCE_MANIFEST.json';manifest=R.S.load(manifest_path)
+for decorators in (b'@staticmethod\\n    @staticmethod',b'@contextmanager\\n    @staticmethod',b'@staticmethod\\n    @contextmanager'):
+ changed=original.replace(b'@staticmethod',decorators,1);source.write_bytes(changed)
+ manifest['files']['producer/expression_snapshot_v1.py'].update(bytes=len(changed),sha256=R.S.file_hash(source));R.S.atomic(manifest_path,manifest);os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=R.S.file_hash(manifest_path)
+ refused('local_loaded_decorator_changed')
+source.write_bytes(original);manifest['files']['producer/expression_snapshot_v1.py'].update(bytes=len(original),sha256=R.S.file_hash(source));R.S.atomic(manifest_path,manifest);os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=R.S.file_hash(manifest_path)
+assert R.loaded_execution(r,Core)==p;print('F8_ACTUAL_LOADED_CLOSURE_PASS')
+'''
+  child=subprocess.run([sys.executable,'-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=20)
+  self.assertEqual(child.returncode,0,child.stderr);self.assertIn('F8_ACTUAL_LOADED_CLOSURE_PASS',child.stdout)

@@ -1458,7 +1458,9 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_inputs_v1.py":"producer.expression_inputs_v1",
     "producer/expression_snapshot_v1.py":"producer.expression_snapshot_v1",
     "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1",
-    "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1"}
+    "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1",
+    "producer/expression_f8_recursive_child_v1.py":"producer.expression_f8_recursive_child_v1",
+    "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1"}
 
 
 def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
@@ -1547,6 +1549,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
     elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
         raise ValueError('local_funding_parent_module_missing')
     expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
+    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_variant')=='F8_DECISION_ONLY_V1':
+        expression_modules+=('producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py')
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
         for relative in expression_modules:
             if relative not in manifest['files']:
@@ -1663,15 +1667,23 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
                     check_body(value,node.body,code[node.name],qual+node.name+".")
                 elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
                     if node.decorator_list:
-                        if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
-                                or node.decorator_list[0].id!="contextmanager"
-                                or module.__dict__.get("contextmanager") is not contextlib.contextmanager
-                                or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
-                                or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
-                                or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
-                                or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
-                            raise ValueError("local_loaded_decorator_changed")
-                        value = value.__wrapped__
+                        if (len(node.decorator_list)==1 and isinstance(node.decorator_list[0],ast.Name)
+                                and node.decorator_list[0].id=='staticmethod'):
+                            if (not qual or ('staticmethod' in module.__dict__ and module.__dict__['staticmethod'] is not staticmethod)
+                                    or type(value) is not staticmethod or type(value.__func__) is not types.FunctionType
+                                    or hasattr(value.__func__,'__wrapped__')):
+                                raise ValueError("local_loaded_decorator_changed")
+                            value=value.__func__
+                        else:
+                            if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
+                                    or node.decorator_list[0].id!="contextmanager"
+                                    or module.__dict__.get("contextmanager") is not contextlib.contextmanager
+                                    or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
+                                    or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
+                                    or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
+                                    or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
+                                raise ValueError("local_loaded_decorator_changed")
+                            value = value.__wrapped__
                     defaults = tuple(literal_default(n) for n in node.args.defaults) or None
                     kwdefaults = {a.arg:literal_default(n) for a,n in zip(node.args.kwonlyargs,node.args.kw_defaults) if n is not None} or None
                     actual = value.__code__ if type(value) is types.FunctionType else None
