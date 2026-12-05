@@ -79,6 +79,7 @@ class ClosedPeerSnapshot:
             frame['quote_volume']=[r[6] for r in rows];frame['count']=[r[7] for r in rows]
             self._original[pair]=frame
         self.profile_id=profile['profile_id']
+        self._pins=dict(pins)
 
     def snapshot(self, provider, *, target_pair, target_frame, decision_ms):
         if target_pair not in self._original or not callable(getattr(provider,'get_pair_dataframe',None)):
