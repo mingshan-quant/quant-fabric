@@ -75,6 +75,29 @@ def _entries(root):
                     raise ValueError('research_reservation_profile_identity')
                 reserved = _intervals(value)
             result[str(path.relative_to(root))] = {'sha256':S.digest(raw), 'reserved':reserved}
+    # The original strategy rules carry a separate out-of-sample reservation,
+    # including versions which predate embedded research configurations.
+    rule_paths = [(root/'freeze/rules.json', None)]
+    for relative in list(result):
+        if relative.endswith('/MANIFEST.json'):
+            manifest_path = root/relative
+            manifest = json.loads(_regular(manifest_path))
+            expected = manifest.get('rules_file_sha256')
+            if type(expected) is not str or not HEX.fullmatch(expected):
+                raise ValueError('research_reservation_rules_identity')
+            rule_paths.append((manifest_path.with_name('rules.json'), expected))
+    for path, expected in rule_paths:
+        if expected is None and not path.exists():
+            continue
+        raw = _regular(path)
+        digest = S.digest(raw)
+        if expected is not None and digest != expected:
+            raise ValueError('research_reservation_rules_identity')
+        rules = json.loads(raw)
+        interval = rules.get('ranges', {}).get('out_of_sample_reserved')
+        if type(interval) is not str or not re.fullmatch(r'\d{8}-\d{8}', interval):
+            raise ValueError('research_reservation_rules_identity')
+        result[str(path.relative_to(root))] = {'sha256':digest, 'reserved':[interval]}
     return result
 
 

@@ -112,6 +112,16 @@ class LocalHost(unittest.TestCase):
      with self.subTest(config=changed),self.assertRaisesRegex(ValueError,'native_ft11_forward_paper_policy'):
       N.native_signer_profile(self.root,forward=changed)
 
+ def test_tail_modules_missing_or_tampered_are_rejected(self):
+  self.source_fixture();self.assertTrue(N._local_source_contract(self.root))
+  for name in ('producer/automatic_research_tail.py','producer/research_reservation_snapshot.py'):
+   path=self.root/name;raw=path.read_bytes()
+   path.write_bytes(raw+b'\n# altered\n')
+   with self.assertRaisesRegex(ValueError,'local_source_bytes_mode'):N._local_source_contract(self.root)
+   path.unlink()
+   with self.assertRaisesRegex(ValueError,'local_source_extra_or_missing_files'):N._local_source_contract(self.root)
+   path.write_bytes(raw)
+  self.assertTrue(N._local_source_contract(self.root))
  def test_exact_manifest_requires_profile_and_41_products(self):
   manifest=self.fixture();self.assertEqual(N._local_source_contract(self.root),manifest)
   for change in('profile','missing','extra','symlink'):

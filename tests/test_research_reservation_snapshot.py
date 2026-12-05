@@ -42,13 +42,33 @@ class Reservations(unittest.TestCase):
         version=S.digest(identity)
         path=self.root/'state/native_input_versions'/version/'MANIFEST.json'
         path.parent.mkdir(parents=True)
-        path.write_bytes(S.canonical({'version':version,'identity':identity})+b'\n')
+        rules=S.canonical({'ranges':{'out_of_sample_reserved':'20260301-20260731'}})+b'\n'
+        (path.parent/'rules.json').write_bytes(rules)
+        path.write_bytes(S.canonical({'version':version,'identity':identity,'rules_file_sha256':S.digest(rules)})+b'\n')
         with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
             R.assert_no_overlap(self.root,span,initial=original)
         path.write_bytes(path.read_bytes()+b' ')
         # Unchanged semantic data still remains a conflict, not a pass.
         with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
             R.assert_no_overlap(self.root,span,initial=original)
+
+    def test_original_rules_reservation_is_not_lost(self):
+        rules=self.root/'freeze/rules.json'
+        rules.write_bytes(S.canonical({'ranges':{'out_of_sample_reserved':'20261210-20261212'}})+b'\n')
+        with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
+            R.assert_no_overlap(self.root,(utc('20261201'),utc('20261220')))
+
+    def test_version_rules_hash_is_required(self):
+        identity={'scope':'legacy'};version=S.digest(identity)
+        path=self.root/'data/input_versions'/version/'MANIFEST.json';path.parent.mkdir(parents=True)
+        rules=S.canonical({'ranges':{'out_of_sample_reserved':'20261210-20261212'}})+b'\n'
+        (path.parent/'rules.json').write_bytes(rules)
+        path.write_bytes(S.canonical({'version':version,'identity':identity,'rules_file_sha256':S.digest(rules)})+b'\n')
+        with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
+            R.assert_no_overlap(self.root,(utc('20261201'),utc('20261220')))
+        (path.parent/'rules.json').write_bytes(rules+b' ')
+        with self.assertRaisesRegex(ValueError,'research_reservation_rules_identity'):
+            R.assert_no_overlap(self.root,(utc('20261201'),utc('20261220')))
 
     def test_name_and_bytes_are_pinned(self):
         p=self.add(self.profile);p.write_bytes(p.read_bytes()+b' ')
