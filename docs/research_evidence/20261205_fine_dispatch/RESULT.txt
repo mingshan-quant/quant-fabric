@@ -1,0 +1,8 @@
+冻结 https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7429607385 。A 为 main 10afe9f491991e0f1e7bde4cbec3c2a5e7e06fe8。B 为 #1102 abfeaa37ed7f14e655663e0ac222e014483faab4。两版 core/producer/loop.py 对照，A 无本轮请求准备入口，B 新增 _fine_when_waiting。与 B 同文件的更新提交 5c0e6abbaee5995ad8b0dabaa4e55c81884427ec 已逐字核同。
+在 B 的 checkout 根目录运行：PYTHONPATH=.:core/producer:producer python /path/to/verify_wait_dispatch.py
+脚本 SHA256 4612b1f9dd4d4c403f5fd2335e93cd6c9a749f56d16a0694d030664401e9aa07
+云席复跑结果：
+[{"input_actions": {"PROGRESS": 100}, "preparation_dispatches": 0}, {"input_actions": {"PROGRESS": 99, "WAIT_HOST_CHILD_CAPACITY": 1}, "preparation_dispatches": 1}, {"input_actions": {"WAIT_HOST_CHILD_CAPACITY": 100}, "preparation_dispatches": 100}]
+wall 0.1610 s; user 0.0988 s; system 0.0616 s; peak rss 20332 KiB
+第一次计时尝试未找到 /usr/bin/time（退出127，未开始实验）；改用 Python 标准库计时。上述 CPU 与内存仅为这一次隔离验证进程。资源健康、持久写入和 advance_one 均为桩，所测是原调度会给“准备请求”几次机会，现场是否发生饥饿、正式双验结果均未知。
+C 为在 Mini 隔离开原消费者直接处理未消费对象。已有真实 e839 / 0dc6a6a5 的准备/恢复 https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7426285852 。本席仅有原回执，无此候选原数据挂载、原报告ZIP和可运行容器，未完成C臂正式双验。另题 SDK 的结果不替该题。
