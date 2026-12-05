@@ -60,6 +60,8 @@ class CurrentEntry(unittest.TestCase):
         targets=(
             'https://github.com/aba415319ming/quant-fabric/blob/a5a8332e6f1e581c5822b92b2c5aa7f21b238e3c/docs/archive/entry-pre-r53-9a8a0d9e/AGENTS.md',
             'https://github.com/aba415319ming/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json',
+            'https://github.com/quant-fabric-labs/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json',
+            'https://raw.githubusercontent.com/quant-fabric-labs/quant-fabric/6959856e05ef37fe73bd5867a85218bdd028ccdd/SOP.md',
             'https://raw.githubusercontent.com/aba415319ming/quant-fabric/6959856e05ef37fe73bd5867a85218bdd028ccdd/SOP.md')
         for target in targets:
             with self.subTest(target=target):
