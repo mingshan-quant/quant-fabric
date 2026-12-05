@@ -522,7 +522,8 @@ def _fresh_net_after_protection(targets, symbol, protected_at):
 
 
 def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknown_pairs,
-                           expiry_projections=None, timed_limits=None, unproved_timed_stock=()):
+                           expiry_projections=None, timed_limits=None, unproved_timed_stock=(),
+                           unavailable_short_reductions=()):
     """Explain each delta using the original exchange position and open order."""
     verified = reconcile(snapshot, venue)
     _require(verified['reconciled'], 'live_net_account_unreconciled')
@@ -587,7 +588,12 @@ def reconcile_rule_targets(targets, snapshot, venue, *, target_trade_ids, unknow
         row = {'target_quantity': _quantity(target), 'position_quantity': _quantity(holding),
                'effective_target_quantity': _quantity(effective), 'trade_id': ids[0] if len(ids) == 1 else None,
                'order_ids': [order_id for order_id, _, _ in sorted(pending)]}
-        if (symbol in unknown_pairs or len(ids) > 1 or len(pending) > 1
+        # Missing history may spare a proven short reduction only. A working
+        # order or an opposite target still requires the original isolation.
+        blocked_short = (symbol in unavailable_short_reductions
+                         and not (len(ids) == 1 and ids[0] in target_trade_ids
+                                  and not pending and holding < target <= ZERO))
+        if (symbol in unknown_pairs or blocked_short or len(ids) > 1 or len(pending) > 1
                 or (pending and pending[0][1] not in ids) or (holding and not ids)):
             row.update(state='UNKNOWN', in_flight_quantity=None, residual_quantity=None)
         elif ids and ids[0] not in target_trade_ids:

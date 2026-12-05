@@ -145,6 +145,57 @@ class LiveNetTargets(unittest.TestCase):
             root, None, target, snapshot, NOW, unavailable={PAIR:{B}})
         self.assertEqual((capped, unproved), ({PAIR:{A:'1'}}, {PAIR}))
 
+    def test_unavailable_empty_rule_only_spares_a_proven_short_reduction(self):
+        from unittest.mock import Mock
+        from executor.live_account_v1 import LiveAccountRoot
+
+        missing = 'f' * 64
+        published = revision(1, [A, B, missing])
+        later = NOW + timedelta(hours=1)
+        loaded = {'live_rule_timed_exit_v1': True}
+        cases = [
+            ('reduce', signal(), None, None, {1}, set(), loaded, 'REDUCE'),
+            ('missing_stock', signal('short'), None, None, {1}, set(), loaded, 'UNKNOWN'),
+            ('increase', signal(), signal('short'), None, {1}, set(), loaded, 'UNKNOWN'),
+            ('reverse', signal(), signal('long', exit_short=True), None, {1}, set(), loaded, 'UNKNOWN'),
+            ('pending', signal(), None, '0.1', {1}, set(), loaded, 'UNKNOWN'),
+            ('unproved', signal(), None, None, set(), set(), loaded, 'UNKNOWN'),
+            ('unresolved', signal(), None, None, {1}, {PAIR}, loaded, 'UNKNOWN'),
+            ('legacy', signal(), None, None, {1}, set(), {}, 'UNKNOWN'),
+        ]
+        for name, missing_entry, new_signal, working, owned, unknown, capability, expected in cases:
+            with self.subTest(name=name):
+                initial = receipt(published, NOW, [signal('short'), signal('short'), missing_entry])
+                sizes = {A: {PAIR: '1'}, B: {PAIR: '1'}}
+                if missing_entry['entry']:
+                    sizes[missing] = {PAIR: '1'}
+                previous = apply_rule_decision(published, initial, sizes, None, now=NOW)
+                signals = [signal(exit_short=True), new_signal or signal(), signal()]
+                if name == 'reverse':
+                    signals[:2] = [new_signal, signal()]
+                decision = receipt(published, later, signals)
+                decision['rules'][-1].update(data_unavailable=UNAVAILABLE_CANDLES,
+                    unavailable_evidence={'rows': 499, 'startup_candle_count': 674, 'market_sha256': '9' * 64})
+                decision['decision_sha256'] = digest({key: value for key, value in decision.items()
+                                                      if key != 'decision_sha256'})
+                sizes = {package: {PAIR: '3'} for package, selected in zip((A, B), signals)
+                         if selected['entry']}
+                targets = apply_rule_decision(published, decision, sizes, previous, now=later)
+                snapshot, venue = self.stock('-3' if missing_entry['entry'] else '-2', working=working)
+                root = object.__new__(LiveAccountRoot)
+                root.venue = venue
+                root._rule_entry_records = Mock(return_value={})
+                root._expired_entry_packages = Mock(return_value={})
+                root._expiry_projections = Mock(return_value={})
+                for retain in (True, False):
+                    rows, _, _ = root._reconcile_rule_decision(
+                        None, targets, snapshot, owned, unknown, later, capability, retain=retain)
+                    row = rows[PAIR]
+                    self.assertEqual(row['state'], expected)
+                    self.assertEqual(row['residual_quantity'], '1' if expected == 'REDUCE' else None)
+                    root._expiry_projections.assert_called_with(
+                        None, targets, snapshot, owned, {PAIR}, retain=retain)
+
     def test_unavailable_rule_is_capped_to_proven_stock_without_reopening(self):
         from types import SimpleNamespace
         from executor.live_account_v1 import LiveAccountRoot

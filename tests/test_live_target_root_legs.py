@@ -105,6 +105,68 @@ class LiveTargetRootLegs(unittest.TestCase):
         with self.gate.tx() as c:
             return self.gate._row(c,client)
 
+    def test_short_reduction_reuses_original_offer_when_empty_rule_has_no_history(self):
+        from executor.account_native_client import atomic
+        from test_live_net_quantity import LiveNetQuantity
+
+        LiveNetQuantity.setUpClass()
+        exchange = LiveNetQuantity.CachedExchange(.001, '.001', '.001', None)
+        self.trade['is_short'] = True
+        self.leg('qf-open', '101', action='OPEN', amount='0.012', filled='0.012',
+                 price='1000', status='closed', side='sell')
+        root = LiveAccountRoot.__new__(LiveAccountRoot)
+        root.gate, root.record, root.uid = self.gate, self.root.record, self.root.uid
+        root.base, root.clock, root.owner = self.worker.parent, self.root.clock, os.getuid()
+        root.consumer = SimpleNamespace(directory=root.base)
+        root.venue = dict(quantities={PAIR:'-0.012'}, open_orders=[], modes_ok=True)
+        root.venue_source_sha256 = sha256(b'{}')
+        for directory in ('state', 'control', 'live_sources'):
+            (root.base/directory).mkdir()
+        self.worker.rename(root.base/'state'/self.worker.name)
+        (root.base/'live_sources'/'LATEST.json').write_bytes(b'{}')
+        revision, decision = '8' * 64, '9' * 64
+        missing, retained = '3' * 64, '4' * 64
+        targets = dict(run_id=RUN, revision=1, boundary=SIGNAL, decision_sha256=decision,
+                       contributions={missing:{}, retained:{PAIR:'-0.006'}}, targets={PAIR:'-0.006'},
+                       unavailable_rules={missing:[PAIR]})
+        targets['targets_sha256'] = digest(targets)
+        until = stamp(self.now + timedelta(seconds=15))
+        loaded = {'live_rule_timed_exit_v1': True}
+        control = dict(run_id=RUN, package_sha256=PACKAGE, observed_at=SIGNAL, valid_until=until,
+                       reconciliation='PASS', new_entries_allowed=False, live_rule_revision_sha256=revision,
+                       snapshot_sha256=self.snapshot['snapshot_sha256'],
+                       live_venue={'source_sha256':root.venue_source_sha256})
+        atomic(root.base/'control'/'entry_gate.json', control)
+        with self.gate.tx() as db:
+            db.execute("UPDATE account_gate_intents SET state='SETTLED'")
+            db.execute('CREATE TABLE live_rule_publications(scope,run_id,revision,revision_sha256)')
+            db.execute('INSERT INTO live_rule_publications VALUES (?,?,1,?)',(self.gate.scope,RUN,revision))
+            db.execute('CREATE TABLE live_rule_net_targets(scope,run_id,revision,boundary,targets_sha256,body)')
+            db.execute('INSERT INTO live_rule_net_targets VALUES (?,?,1,?,?,?)',
+                       (self.gate.scope,RUN,SIGNAL,targets['targets_sha256'],encoded(targets)))
+            rows, _, _ = root._reconcile_rule_decision(
+                db, targets, self.snapshot, {TRADE_ID}, set(), self.now, loaded, retain=True)
+        self.assertEqual(rows[PAIR]['state'], 'REDUCE')
+        plan = dict(run_id=RUN, writer_package_sha256=PACKAGE, boundary=SIGNAL, valid_until=until,
+                    revision_sha256=revision, decision_sha256=decision, targets_sha256=targets['targets_sha256'],
+                    native_snapshot_sha256=self.snapshot['snapshot_sha256'],
+                    venue_source_sha256=root.venue_source_sha256, pairs=rows)
+        plan['net_plan_sha256'] = digest(plan)
+        quote = dict(pair=PAIR, side='buy', order_type='limit', rate='2000', source_sha256='6'*64,
+                     observed_at=SIGNAL, valid_until=until)
+        args = dict(exchange=exchange, quote=quote, leverage='1', stoploss='-.1', timed_loaded=loaded)
+        original = root.retain_rule_net_order(self.snapshot, control, plan, PAIR, **args)
+        order = original['order']
+        self.assertEqual((original['state'], order['trade_id'], order['side'], order['reduce_only'],
+                          order['amount'], order['target_quantity']),
+                         ('READY', TRADE_ID, 'buy', True, '0.006', '-0.006'))
+        self.assertEqual(root.retain_rule_net_order(self.snapshot, control, plan, PAIR, **args), original)
+        with closing(sqlite3.connect(root.base/'state'/self.worker.name)) as db, db:
+            db.execute("INSERT INTO account_native_requests VALUES ('qf-unknown',?,'UNKNOWN',NULL)",
+                       (encoded({'pair':PAIR}),))
+        with self.assertRaisesRegex(ContractError, 'live_net_offer_original_request_pending'):
+            root.retain_rule_net_order(self.snapshot, control, plan, PAIR, **args)
+
     def test_net_add_terminal_fill_is_attributed_once_to_the_new_rule_shares(self):
         self.leg('qf-open', '101', action='OPEN', amount='0.006', filled='0.006', price='1000', status='closed')
         self.leg('qf-add', '102', action='ADD', amount='0.008', filled='0.004', price='1000', status='canceled')
