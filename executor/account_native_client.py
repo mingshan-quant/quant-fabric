@@ -12,7 +12,6 @@ from executor.daily_probe_ctl import Blocked,encoded,utc,stamp,dec
 from executor.position_policy import is_dynamic, LEGACY_POLICY
 
 MAX_MESSAGE_BYTES = 16384
-RULE_SOURCE_BYTES = 1_000_000  # Original signed package member bound.
 
 def need(ok,why):
     if not ok:raise Blocked(why)
@@ -20,14 +19,6 @@ def need(ok,why):
 
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
-
-def _live_target_order(body):
-    position = body.get('position_plan')
-    if type(position) is dict and 'live_target_order' in position:
-        target = position['live_target_order']
-        need(type(target) is dict, 'account_live_target_order_invalid')
-        return target
-    return None
 
 
 def _without_signal_context(body):
@@ -64,31 +55,6 @@ def _protected_document(raw):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
 
 
-
-
-def net_activation_enabled(control_path, owner, binding):
-    try:
-        activation = read_fixed(Path(control_path).with_name('live_rule_net_activation.json'),owner,2000)
-    except FileNotFoundError:
-        return False
-    need(activation == dict(schema_version=1, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
-                            source_commit=binding['account_gate_scope']['source_commit']),
-         'live_net_activation_binding')
-    return True
-
-
-def net_entry_deadline(binding, control, control_path, owner):
-    """Return the lifetime of the protected signed-net publication."""
-    from executor.execution_environment import entry_deadline
-
-    if not net_activation_enabled(control_path, owner, binding):
-        return entry_deadline(binding)
-    pin = control.get('live_rule_revision_sha256')
-    need(binding['mode'] == 'LIVE' and control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
-         and type(pin) is str and re.fullmatch(r'[0-9a-f]{64}',pin)
-         and type(control.get('live_rule_entry_until')) is str,
-         'account_live_net_entry_authority_unavailable')
-    return utc(control['live_rule_entry_until'])
 
 
 def check_entry_control(binding,control,*,now):
@@ -162,106 +128,9 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-
-    def live_rule_inputs(self, connection):
-        """Read the Root-published rule inputs inside the original Worker transaction."""
-        need(self.environment == 'LIVE' and connection.in_transaction, 'live_rule_worker_transaction_required')
-        main = next(filename for _, name, filename in connection.execute('PRAGMA database_list') if name == 'main')
-        need(main and Path(main) == self.db, 'live_rule_worker_original_db_required')
-        path = Path(self.guard.control)
-        try:
-            control = read_fixed(path, self.owner, 50_000)
-            check_entry_control(self.binding, control, now=self.clock())
-            pin = control.get('live_rule_revision_sha256')
-            revision = self._read_rule_revision(path.parent, pin)
-        except Blocked:
-            raise
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise Blocked('live_rule_worker_revision_unreadable') from error
-        connection.execute('''CREATE TABLE IF NOT EXISTS main.live_rule_cursor (
-            run_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, revision_sha256 TEXT NOT NULL)''')
-        cursor = connection.execute('SELECT revision,revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
-                                    (self.binding['run_id'],)).fetchone()
-        if cursor:
-            number, previous_pin = cursor
-            need(revision['revision'] >= number, 'live_rule_worker_revision_regressed')
-            ancestor, ancestor_pin = revision, pin
-            while ancestor['revision'] > number:
-                index, ancestor_pin = ancestor['revision'], ancestor.get('previous_revision_sha256')
-                ancestor = self._read_rule_revision(path.parent, ancestor_pin)
-                need(ancestor['revision'] == index - 1, 'live_rule_worker_revision_gap_changed')
-            need(ancestor_pin == previous_pin, 'live_rule_worker_revision_conflict')
-        now = self.clock()
-        check_entry_control(self.binding,control,now=now)
-        try:
-            need(utc(revision['staged_at']) <= utc(now), 'live_rule_worker_revision_future')
-            eligible = [source for source in revision['rules']
-                        if utc(source['source_at']) <= utc(now) < utc(source['expires_at'])]
-        except Blocked:
-            raise
-        except (ValueError, KeyError, TypeError) as error:
-            raise Blocked('live_rule_worker_revision_unreadable') from error
-        if not cursor or cursor != (revision['revision'], pin):
-            connection.execute('''INSERT INTO main.live_rule_cursor VALUES (?,?,?)
-                ON CONFLICT(run_id) DO UPDATE SET revision=excluded.revision,revision_sha256=excluded.revision_sha256''',
-                               (self.binding['run_id'], revision['revision'], pin))
-        return revision, eligible
-
-    def _read_rule_revision(self, directory, pin):
-        need(type(pin) is str and re.fullmatch(r'[0-9a-f]{64}', pin), 'live_rule_worker_revision_missing')
-        try:
-            raw = read_fixed_bytes(directory / 'rule-revisions' / (pin + '.json'), self.owner, 4_000_000)
-            need(hashlib.sha256(raw).hexdigest() == pin, 'live_rule_worker_revision_binding')
-            revision = _protected_document(raw)
-            need(type(revision) is dict and type(revision.get('schema_version')) is int
-                 and revision['schema_version'] == 1 and type(revision.get('revision')) is int
-                 and revision['revision'] > 0 and revision.get('writer_run_id') == self.binding['run_id']
-                 and revision.get('writer_package_sha256') == self.binding['package_sha256']
-                 and h(revision) == pin and type(revision.get('rules')) is list,
-                 'live_rule_worker_revision_binding')
-            return revision
-        except Blocked:
-            raise
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise Blocked('live_rule_worker_revision_unreadable') from error
-
-    def live_rule_payloads(self, connection):
-        """Read the selected signed inputs as bytes for the rule evaluator."""
-        revision, members = self.iter_live_rule_payloads(connection)
-        return revision, list(members)
-
-    def iter_live_rule_payloads(self, connection):
-        """Stream one member at a time inside the original Worker transaction."""
-        revision, eligible = self.live_rule_inputs(connection)
-        return revision, self.verified_rule_members(eligible)
-
-    def verified_rule_members(self, eligible):
-        """Read immutable, content-addressed members selected by a verified revision."""
-        directory = Path(self.guard.control).parent / 'rule-sources'
-        try:
-            for source in eligible:
-                files = {}
-                for name, field in (('strategy.py', 'strategy_sha256'), ('params.json', 'params_sha256'),
-                                    ('config_fragment.json', 'config_fragment_sha256')):
-                    pin = source.get(field)
-                    need(type(pin) is str and re.fullmatch(r'[0-9a-f]{64}', pin), 'live_rule_worker_source_pin')
-                    raw = read_fixed_bytes(directory / (pin + '.blob'), self.owner, RULE_SOURCE_BYTES)
-                    need(hashlib.sha256(raw).hexdigest() == pin, 'live_rule_worker_source_changed')
-                    files[name] = raw
-                yield source, files
-        except Blocked:
-            raise
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise Blocked('live_rule_worker_source_unreadable') from error
-
     def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
-        if _live_target_order({'position_plan': position_plan}) is not None:
-            need(self.environment == 'LIVE' and is_dynamic(self.cfg)
-                 and self.cfg.get('entry_mode') == 'STRATEGY'
-                 and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
-                 'account_live_target_writer_required')
         utc(slot)
         result={'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
             'signal_at':slot,'run_id':self.binding['run_id'],'package_sha256':self.binding['package_sha256'],
@@ -304,76 +173,6 @@ class WorkerPermit:
             if len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
                 result = _without_signal_context(result)
         return result
-
-    def _check_live_target_control(self,body,target,control,*,now):
-        """Check the original offer, separate from the permission to consume it."""
-        from executor.execution_environment import order_id_valid
-
-        try:
-            need(self.environment == 'LIVE' and is_dynamic(self.cfg)
-                 and self.cfg.get('entry_mode') == 'STRATEGY'
-                 and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
-                 'account_live_target_writer_required')
-            check_entry_control(self.binding,control,now=now)
-            need(control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1'
-                 and control.get('reconciliation') == 'PASS' and control.get('new_entries_allowed') is True
-                 and not any(control.get(key) for key in ('live_retirement','live_retirement_hold',
-                                                         'live_retirement_error','live_maintenance_sha256')),
-                 'account_current_entry_control_closed')
-            need(encoded(target) == encoded(control.get('live_target_order'))
-                 and body['run_id'] == target['run_id'] == self.binding['run_id']
-                 and body['package_sha256'] == target['writer_package_sha256'] == self.binding['package_sha256']
-                 and target['revision_sha256'] == control.get('live_rule_revision_sha256')
-                 and all(type(target[key]) is str and re.fullmatch(r'[0-9a-f]{64}',target[key])
-                         for key in ('revision_sha256','decision_sha256'))
-                 and body['client_order_id'] == target['client_order_id'] and body['pair'] == target['pair']
-                 and body['signal_at'] == target['signal_at'],
-                 'account_live_target_offer_changed')
-            signal = utc(body['signal_at'])
-            need(signal <= now < min(utc(target['valid_until']),
-                                     net_entry_deadline(self.binding,control,self.guard.control,self.owner),
-                                     signal+timedelta(seconds=self.cfg['signal_ttl_seconds'])),
-                 'account_live_target_offer_expired')
-
-            action, side, ordertype = (target[k] for k in ('action','side','order_type'))
-            amount, rate, leverage = (dec(target[k]) for k in ('amount','rate','leverage'))
-            held, desired = (dec(target[k]) for k in ('position_quantity','target_quantity'))
-            signed = amount if side == 'buy' else -amount
-            order = body['order_plan']
-            need(action in ('OPEN','ADD') and side in ('buy','sell') and ordertype in ('market','limit')
-                 and target['reduce_only'] is False and not dec(target['in_flight_quantity'])
-                 and amount > 0 and rate > 0 and leverage >= 1
-                 and (desired-held)*signed > 0 and abs(signed) <= abs(desired-held)
-                 and ((ordertype == 'market' and target['limit_price'] is None)
-                      or (ordertype == 'limit' and dec(target['limit_price']) == rate))
-                 and order['ordertype'] == ordertype and dec(order['amount']) == amount and dec(order['price']) == rate
-                 and dec(body['leverage']) == leverage
-                 and body['position_plan']['side'] == ('long' if side == 'buy' else 'short'),
-                 'account_live_target_order_invalid')
-            original = target['target_trade']
-            if action == 'OPEN':
-                need(not held and target['trade_id'] is None and original is None,
-                     'account_live_target_original_trade_changed')
-            else:
-                need(held*signed > 0 and type(original) is dict
-                     and type(target['trade_id']) is int and type(original['id']) is int
-                     and original['id'] == target['trade_id'] > 0 and original['pair'] == body['pair']
-                     and original['is_short'] is (side == 'sell') and dec(original['leverage']) == leverage
-                     and order_id_valid(original['entry_order_id'], 'LIVE'),
-                     'account_live_target_original_trade_changed')
-        except Blocked:
-            raise
-        except (ArithmeticError, AttributeError, KeyError, TypeError, ValueError) as error:
-            raise Blocked('account_live_target_order_invalid') from error
-
-    def _check_live_target_cursor(self,c,target):
-        try:
-            cursor = c.execute('SELECT revision_sha256 FROM main.live_rule_cursor WHERE run_id=?',
-                               (self.binding['run_id'],)).fetchone()
-        except sqlite3.OperationalError as error:
-            raise Blocked('account_live_target_rule_cursor_changed') from error
-        need(cursor == (target['revision_sha256'],),'account_live_target_rule_cursor_changed')
-
     def _permit(self,body,*,retain_original=False):
         if retain_original:
             raw=read_fixed_bytes(self.permit,self.owner)
@@ -392,8 +191,7 @@ class WorkerPermit:
             need(now<utc(self.binding['expires_at']),'account_original_writer_expired')
         source_bound=self.environment=='TEST' and 'entry_source' in body
         commission_bound=self.binding.get('execution_commission_read') is not None or 'commission_quote' in body
-        target = _live_target_order(body)
-        if source_bound or commission_bound or target is not None:
+        if source_bound or commission_bound:
             # Permits persist the decision made by Root. At consumption time the
             # projected source must still be selected, even before A expires.
             control=read_fixed(self.guard.control,self.owner,50_000)
@@ -401,8 +199,6 @@ class WorkerPermit:
             check_entry_control(self.binding,control,now=now)
             need(control.get('reconciliation')=='PASS' and control.get('new_entries_allowed')is True,
                  'account_current_entry_control_closed')
-        if target is not None:
-            self._check_live_target_control(body,target,control,now=now)
         if source_bound:
             source=body['entry_source']
             account=control.get('account_gate')
@@ -440,20 +236,7 @@ class WorkerPermit:
             current, original = _without_signal_context(body), _without_signal_context(row['body'])
             need(all(original[k]==current[k] for k in current if k not in ('notional','fee_rate','order_plan')),
                  'account_frozen_intent_changed')
-            if _live_target_order(row['body']) is not None:
-                need(all(original.get(k)==current.get(k) for k in ('notional','fee_rate','order_plan')),
-                     'account_frozen_intent_changed')
             body=row['body']
-        target = _live_target_order(body)
-        if target is not None:
-            if row is not None and row['phase'] != 'REQUESTED':
-                raise Blocked('account_dispatch_already_consumed_no_retry')
-            try:
-                control = read_fixed(self.guard.control,self.owner,50_000)
-            except FileNotFoundError:
-                return False
-            self._check_live_target_control(body,target,control,now=utc(self.clock()))
-            self._check_live_target_cursor(c,target)
         if row is None:
             need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
             original=encoded(body)
@@ -504,32 +287,13 @@ class WorkerPermit:
             original=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(client_id,)).fetchone()
             need(original in (None,('NO_CREATE',None)),'account_original_no_create_required')
             return self.abort(c,client_id,'ORIGINAL_DAILY_NO_CREATE_PROOF')
-    def before_create(self,client_id,kwargs,*,target_trade=None):
+    def before_create(self,client_id,kwargs):
+        if kwargs.get('reduceOnly') is True:return
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             row=self.row(c,client_id)
-            target = None if row is None else _live_target_order(row['body'])
-            if kwargs.get('reduceOnly') is True and target is None and target_trade is None:return
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
             position=row['body'].get('position_plan')
-            if target is None:
-                need(target_trade is None and kwargs.get('initial_order') is not False,
-                     'account_final_native_order_bound')
-            else:
-                self._check_live_target_cursor(c,target)
-                opening = target['action'] == 'OPEN'
-                need(kwargs.get('initial_order') is opening and kwargs.get('reduceOnly') is False
-                     and kwargs.get('side') == target['side'] and kwargs.get('ordertype') == target['order_type']
-                     and dec(kwargs['amount']) == dec(target['amount']) and dec(kwargs['rate']) == dec(target['rate'])
-                     and dec(kwargs['leverage']) == dec(target['leverage']), 'account_live_target_final_order_changed')
-                if opening:
-                    need(target_trade is None, 'account_live_target_original_trade_changed')
-                else:
-                    need(type(target_trade) is dict and 'position_quantity' in target_trade
-                         and encoded({k:v for k,v in target_trade.items() if k != 'position_quantity'})
-                         == encoded(target['target_trade'])
-                         and dec(target_trade['position_quantity']) == dec(target['position_quantity']),
-                         'account_live_target_original_trade_changed')
             if self.retain_paper_permit:
                 side={'long':'buy','short':'sell'}.get(position.get('side')) if type(position) is dict else None
                 need(side is not None and kwargs.get('side')==side,'account_paper_order_direction_binding')
@@ -537,8 +301,8 @@ class WorkerPermit:
                 need(kwargs.get('side') in (('buy','sell') if self.environment=='LIVE' else ('buy',)),
                      'account_final_native_order_bound')
             need(kwargs.get('pair')==row['body']['pair']
-                 and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional']),
-                 'account_final_native_order_bound')
+                 and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
+                 and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
             plan=row['body'].get('order_plan')
             if plan is not None:
                 need(kwargs['ordertype']==plan['ordertype'] and dec(kwargs['amount'])==dec(plan['amount'])
