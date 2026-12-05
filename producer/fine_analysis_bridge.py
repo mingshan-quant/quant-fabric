@@ -5,8 +5,38 @@ confers qualification. The caller must persist and schedule requests separately.
 """
 import json
 import math
+from contextlib import contextmanager
 from pathlib import Path
 from producer import freqai_research as F, freqai_historical_run as H
+
+
+def _checked_root(root):
+    root=Path(root).resolve(strict=True)
+    state=root/'state'
+    if state.is_symlink() or not state.is_dir() or state.resolve(strict=True)!=state:
+        raise ValueError('fine_bridge_scan_boundary')
+    return root
+
+
+@contextmanager
+def _bridge_lock(path):
+    """Use the existing flock namespace without following a lock-file link."""
+    import fcntl
+    import os
+    import stat
+    path=Path(path)
+    fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+    try:
+        st=os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_uid!=os.getuid():
+            raise ValueError('fine_bridge_lock_boundary')
+        fcntl.flock(fd,fcntl.LOCK_EX)
+        current=os.stat(path,follow_symlinks=False)
+        if (current.st_dev,current.st_ino)!=(st.st_dev,st.st_ino):
+            raise ValueError('fine_bridge_lock_changed')
+        yield
+    finally:
+        os.close(fd)
 
 
 def _verified_report(root, output, *, experiment_id, registration_id, running_id, recipe_key):
@@ -84,12 +114,12 @@ def persist_request(root, experiment_id, *, minimum_trades):
     """Revalidate and durably preserve one request for the original terminal."""
     import json
     import re
-    root = Path(root).resolve(strict=True)
+    root = _checked_root(root)
     freeze = root/'freeze'
     if freeze.resolve(strict=True) != freeze or not freeze.is_dir():
         raise ValueError('fine_bridge_directory_boundary')
     S = F._core_supply(root)
-    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-requests.lock'):
+    with S.snapshot_writes(root), _bridge_lock(root/'state'/'.fine-analysis-requests.lock'):
         request = request_for_terminal(root, experiment_id, minimum_trades=minimum_trades)
         body = {k: v for k, v in request.items() if k not in ('request_id', 'isolated_originals', 'selection_minimum_trades')}
         terminal, request_id = body['terminal_record_id'], request['request_id']
@@ -179,12 +209,12 @@ def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_tra
 
 def persist_source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_trades):
     """Append a deterministic relation, or verify the existing immutable one."""
-    root = Path(root).resolve(strict=True)
+    root = _checked_root(root)
     freeze = root/'freeze'
     if freeze.resolve(strict=True) != freeze or not freeze.is_dir():
         raise ValueError('fine_relation_directory_boundary')
     S = F._core_supply(root)
-    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-source-relations.lock'):
+    with S.snapshot_writes(root), _bridge_lock(root/'state'/'.fine-source-relations.lock'):
         relation = source_relation(root, experiment_id, packet_pin, receipt_pin, minimum_trades=minimum_trades)
         directory = freeze/'fine-source-relations'
         directory.mkdir(exist_ok=True)
@@ -427,10 +457,7 @@ def advance_one(root, *, minimum_trades):
     import uuid
     if type(minimum_trades) is not int or not 0 < minimum_trades <= 2_147_483_647:
         raise ValueError('fine_bridge_minimum_trades')
-    root = Path(root).resolve(strict=True)
-    state_dir=root/'state'
-    if state_dir.is_symlink() or not state_dir.is_dir() or state_dir.resolve(strict=True)!=state_dir:
-        raise ValueError('fine_bridge_scan_boundary')
+    root = _checked_root(root)
     S = F._core_supply(root)
     state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
     holds_path = root/'state'/('fine-analysis-holds-'+str(minimum_trades)+'.json')
@@ -438,7 +465,7 @@ def advance_one(root, *, minimum_trades):
     limits_path = root/'state'/('fine-analysis-limits-'+str(minimum_trades)+'.json')
     limits_dir = root/'state'/('fine-analysis-rolling-limits-'+str(minimum_trades))
     events = root/'records'/'fine-analysis-attempts'
-    with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
+    with S.snapshot_writes(root), _bridge_lock(root/'state'/'.fine-analysis-scan.lock'):
         if (state.is_symlink() or holds_path.is_symlink() or holds_dir.is_symlink() or limits_path.is_symlink()
                 or limits_dir.is_symlink() or events.is_symlink()):
             raise ValueError('fine_bridge_scan_boundary')

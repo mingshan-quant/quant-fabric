@@ -284,6 +284,28 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_bridge_lock_rejects_links_without_touching_target(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve();victim=root/'victim';victim.write_bytes(b'')
+            for name in ('.fine-analysis-scan.lock','.fine-analysis-requests.lock','.fine-source-relations.lock'):
+                path=root/name;path.symlink_to(victim)
+                with self.assertRaises(OSError):
+                    with bridge._bridge_lock(path):pass
+                self.assertEqual(victim.read_bytes(),b'')
+
+    def test_bridge_lock_and_original_flock_are_mutually_exclusive(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            path=Path(temp)/'lock'
+            with bridge._bridge_lock(path):
+                with self.assertRaises(BlockingIOError):
+                    with S.lock(path,wait=False):pass
+            with S.lock(path,wait=False):pass
+
     def test_extreme_or_fifo_candidate_state_cannot_block_other_candidate(self):
         import os,signal,time
         from tempfile import TemporaryDirectory
