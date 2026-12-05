@@ -1,0 +1,69 @@
+{
+  "scope": "OFFLINE_UNMODIFIED_ORIGINAL_METHODS_WITH_PERMISSIVE_ADMISSION_AND_SLOT_FIXTURES",
+  "commit": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "source_pins": {
+    "executor/account_native_client.py": {
+      "git_blob_sha": "cafa5506e2d08aef30a912585f8272419534cdd2",
+      "sha256": "7f89ca48ada029691acdecd221b06576d30cf759b12d03105296588024f83e0f"
+    },
+    "executor/execution_environment.py": {
+      "git_blob_sha": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+      "sha256": "02175e9d3a86f21757e4e8bdc0bd63339dd8e52edf0aa4243a264324afd7d904"
+    },
+    "executor/live_first_entry_v1.py": {
+      "git_blob_sha": "b40894511c0b1030dfcd878c9bd93bbc3ecd0f3f",
+      "sha256": "20ebe12be1bf40fa49ed1998251c9f661b0ccfa3cab29345c114e9a016548946"
+    },
+    "executor/position_policy.py": {
+      "git_blob_sha": "1e2c5c796e064d3e5f025623caf3e2aaf82a62ac",
+      "sha256": "9aaa9db2550ffc5deb313629db282d1e080349f4fb16257cadd47b82c3aa3706"
+    },
+    "producer/contract_v1.py": {
+      "git_blob_sha": "c1009887f741ed4d14d51fffb59137952e2da50b",
+      "sha256": "63e0be3772de8a48604b0af0cdbca19735079abf09dd1604f39a1b90260f5d60"
+    },
+    "executor/live_account_v1.py": {
+      "git_blob_sha": "65c96ed8374ca44f75d0f7c6626942e80df38184",
+      "sha256": "5942d028bee3ab94b08855c25385d467a501e1d19ab74ed7ccd151e3fab9c5f2"
+    },
+    "executor/live_net_targets.py": {
+      "git_blob_sha": "172dcbd2ef2931300bb03e5abb82a3c336e7ea4b",
+      "sha256": "443fa5220ff0efd4b9ddc58f7969f69330d0978f518ec591dce16182e1a3aa6d"
+    },
+    "executor/account_gate_v1.py": {
+      "git_blob_sha": "782c1ad4317e84692ccb8f9b0ddb3b493b7081cf",
+      "sha256": "2a905812ed9ca0388ef2ca472c368bd82e1d05b5fcf228a6d22ddd8899fa614a"
+    }
+  },
+  "minimum_validation_weights_branch_exercised": false,
+  "fixed_clock": "2026-12-04T00:00:00Z",
+  "changed_clock": "2026-12-04T00:02:00Z",
+  "old_member_expires_at": "2026-12-04T00:01:00Z",
+  "original_revision": "df03697e36a4fd9c023e59c77d730f2ef8822833d5a1bc02ef21224e494ce4e1",
+  "keep_expired_A_add_valid_B": {
+    "error": "live_rule_signed_member_binding",
+    "committed_revision_count": 1
+  },
+  "publish_only_valid_B": {
+    "state": "STAGED",
+    "revision": 2,
+    "sha256": "b51ba3c77b47313097d54f75bcd5cee6f36e5291277f6c9661796535137fd04e"
+  },
+  "same_original_revision_after_A_expiry": {
+    "target": "10",
+    "retired_packages": []
+  },
+  "new_revision_omitting_A": {
+    "target": "0",
+    "retired_packages": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "counterexample": "Cannot retain expired A in a new rule revision even with all upstream admission checks passing; excluding A changes its desired contribution to zero without an A exit signal.",
+  "limits": [
+    "Raw desired target is not an exchange fill or proof of actual force close.",
+    "No fixture claims adoption, authorization, signature validation, or current exposure.",
+    "Original entry_deadline function is used; the fixture has no shorter admission expiry."
+  ],
+  "pass": true
+}

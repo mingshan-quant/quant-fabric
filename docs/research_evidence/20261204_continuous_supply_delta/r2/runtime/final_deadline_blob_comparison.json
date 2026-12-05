@@ -1,0 +1,54 @@
+{
+  "baseline": "94b25b822461b875253eb9ea39634a8f5d076861",
+  "final_frozen_head": "7f9bc6e49d530c0870bcef159f66b0466bb6771f",
+  "files": [
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "baseline_blob": "ed8646b2c0fb2e3d0d1b4d9ae2986e1d8d8ad502",
+      "final_blob": "ed8646b2c0fb2e3d0d1b4d9ae2986e1d8d8ad502",
+      "unchanged": true
+    },
+    {
+      "path": "executor/account_native_client.py",
+      "baseline_blob": "cafa5506e2d08aef30a912585f8272419534cdd2",
+      "final_blob": "cafa5506e2d08aef30a912585f8272419534cdd2",
+      "unchanged": true
+    },
+    {
+      "path": "executor/live_orders_v1.py",
+      "baseline_blob": "2ced7ad441f0a8a5c7428b916201d038f5a41c60",
+      "final_blob": "2ced7ad441f0a8a5c7428b916201d038f5a41c60",
+      "unchanged": true
+    },
+    {
+      "path": "executor/freqtrade_supervisor.py",
+      "baseline_blob": "4ec8360178dd8654b818bad2775ffc71250aae5f",
+      "final_blob": "4ec8360178dd8654b818bad2775ffc71250aae5f",
+      "unchanged": true
+    },
+    {
+      "path": "executor/execution_environment.py",
+      "baseline_blob": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+      "final_blob": "a83c22bf9ce5054b32873614964fc4f1f625057d",
+      "unchanged": true
+    },
+    {
+      "path": "executor/position_policy.py",
+      "baseline_blob": "1e2c5c796e064d3e5f025623caf3e2aaf82a62ac",
+      "final_blob": "1e2c5c796e064d3e5f025623caf3e2aaf82a62ac",
+      "unchanged": true
+    },
+    {
+      "path": "executor/daily_probe_ctl.py",
+      "baseline_blob": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+      "final_blob": "4977d6dda8031e84d4496bd71f07bb7cbeee5ddb",
+      "unchanged": true
+    },
+    {
+      "path": "producer/contract_v1.py",
+      "baseline_blob": "c1009887f741ed4d14d51fffb59137952e2da50b",
+      "final_blob": "c1009887f741ed4d14d51fffb59137952e2da50b",
+      "unchanged": true
+    }
+  ]
+}

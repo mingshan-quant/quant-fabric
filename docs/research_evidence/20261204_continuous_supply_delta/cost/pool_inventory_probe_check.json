@@ -1,0 +1,9 @@
+{
+  "scope": "SYNTHETIC_SHAPE_CHECK_NOT_FIELD_DATA",
+  "passed": [
+    "retired_member_retained",
+    "missing_member_keeps_denominator",
+    "unknown_bytes_and_eta_not_zero"
+  ],
+  "script_sha256": "b1aabbdb27f8ae24f59a9748ba216bcf401ba667c0c1c9699d652b6efb247f44"
+}

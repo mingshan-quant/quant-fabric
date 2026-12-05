@@ -1,0 +1,49 @@
+{
+  "scope": "All 14 changed executor files in frozen PR1064, plus fetched dependencies. Direct AST calls only. Not dynamic-call or runtime adoption evidence.",
+  "call_sites": [
+    {
+      "path": "executor/live_ctl.py",
+      "line": 377,
+      "call": "stage_rule_revision"
+    },
+    {
+      "path": "executor/live_ctl.py",
+      "line": 379,
+      "call": "publish_rule_inputs"
+    },
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "line": 1563,
+      "call": "observe_live_rule_inputs"
+    },
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "line": 1565,
+      "call": "reduce_published_target"
+    },
+    {
+      "path": "executor/freqtrade_bootstrap.py",
+      "line": 1567,
+      "call": "enter_published_target"
+    },
+    {
+      "path": "executor/freqtrade_native_supervisor.py",
+      "line": 1341,
+      "call": "published_rule_control"
+    },
+    {
+      "path": "executor/freqtrade_native_supervisor.py",
+      "line": 1344,
+      "call": "project_rule_net_order"
+    },
+    {
+      "path": "executor/live_account_v1.py",
+      "line": 556,
+      "call": "published_rule_control"
+    }
+  ],
+  "no_direct_runtime_call_found": [
+    "prepare_rule_net_targets",
+    "retain_rule_net_order"
+  ]
+}

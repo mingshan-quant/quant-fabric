@@ -1,0 +1,25 @@
+{
+  "source_head": "558ef957f72d2caea61347d485494deed89df3a4",
+  "source_blob": "bd03b4bfda15c6b77c1ebdc259776ce401d00e56",
+  "source_sha256": "ecc391a0896dacc3c159d6298c9245d5636e124d9152952b6ea2dbbaeaaa7c26",
+  "scope": "EXACT_FUNCTION_ONLY_NOT_SDK_OR_FIELD",
+  "prior_probe_result_sha256": "be7094ad24926fb535c2ec21aef16f097534f9c3b8790fab3e4a97ea5b83e558",
+  "expiry_preserves_target": {
+    "ETH/USDT:USDT": "1"
+  },
+  "retired_packages": [],
+  "after_plan": {
+    "ETH/USDT:USDT": {
+      "target_quantity": "1",
+      "position_quantity": "1",
+      "effective_target_quantity": "1",
+      "trade_id": 1,
+      "order_ids": [],
+      "state": "AT_TARGET",
+      "in_flight_quantity": "0",
+      "residual_quantity": "0"
+    }
+  },
+  "expired_A_original_exit_receipt_rejected": "live_net_rule_members_changed",
+  "limitation": "Upstream current source filtering independently read; no official SDK, Root integrated invocation, exchange, or fee exercised."
+}
