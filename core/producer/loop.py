@@ -380,11 +380,62 @@ def iteration(root, *, run=None, guard=guardrails, package_fn=None):
     return "PROGRESS"
 
 
+def _fine_analysis_native(root,analysis,plan):
+    """Reconstruct the existing F8 execution profile without claiming its identity."""
+    from producer import runtime_context_v1 as R
+    context=R.local_context(root,analysis['input_version']);catalogue=R._fresh_catalogue(root,context)
+    label=plan['identity']['profile']
+    members=[m for m in catalogue['identity']['members'] if m.get('legacy_param_id')==label]
+    if len(members)!=1:raise ValueError('fine_analysis_native_catalogue')
+    state=S.state_locked(root);native=R._fresh_candidate(root,context,catalogue,members[0],state,R._fresh_history(root))
+    if (native['strategy_sha256']!=plan['identity']['strategy_sha256']
+        or native['strategy_source']!=plan['strategy_source']):
+        raise ValueError('fine_analysis_native_source_changed')
+    _,fields=R._local_fields(root,state,plan=native)
+    return native,fields
+
+
+def _fine_analysis_fields(root,analysis):
+    """Rebuild a scoped original-terminal analysis reservation, without granting it."""
+    from producer import fine_analysis_plan_v1 as A
+    if (type(analysis) is not dict or set(analysis)!={'experiment_id','input_version','pit_manifest_path'}
+        or any(type(analysis[k]) is not str or not analysis[k] for k in analysis)):
+        raise ValueError('fine_analysis_reservation_spec')
+    plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
+    proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'])
+    if proof.get('plan_id')!=plan['plan_id'] or proof.get('pit_projection')!='VERIFIED':
+        raise ValueError('fine_analysis_pit_plan_changed')
+    identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)
+    fields.update(stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
+        analysis_plan_id=plan['plan_id'],analysis_native_plan_id=native['plan_id'],
+        analysis_request_id=identity['request_id'],analysis_terminal_id=identity['terminal_record_id'],
+        analysis_experiment_id=analysis['experiment_id'],analysis_input_version=analysis['input_version'],
+        analysis_pit_manifest_path=analysis['pit_manifest_path'],analysis_execution_timerange=identity['timerange'],
+        candidate_hash=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan['plan_id']}))
+    return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
+
+
 def _local_job_binding(root,job):
     """Closed job keys and exact persistent lifecycle, before any local route."""
     from producer import runtime_context_v1 as R
     if type(job)is not dict:raise ValueError("local_full_persistent_job_binding")
-    state=S.state_locked(root);_,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
+    state=S.state_locked(root)
+    if job.get('stage')=='FINE_ANALYSIS':
+        spec={'experiment_id':job.get('analysis_experiment_id'),'input_version':job.get('analysis_input_version'),
+              'pit_manifest_path':job.get('analysis_pit_manifest_path')}
+        _,expected=_fine_analysis_fields(root,spec)
+        rows=[row for row in state['supply']['jobs'] if row.get('candidate_hash')==expected['candidate_hash']]
+        lifecycle={'item','batch_id','attempt_id','status','reserved_at','starting_at','pid','born','started_at',
+                   'research_exit','ended_at','result_sha256','reason','observed_at'}
+        if (len(rows)!=1 or job!=rows[0] or set(job)-set(expected)-lifecycle
+            or any(type(job.get(k)) is not type(v) or job.get(k)!=v for k,v in expected.items())
+            or not {'item','batch_id','attempt_id','status','reserved_at'}<=set(job)
+            or job['status'] not in {'FINE_ANALYSIS_RESERVED','FINE_ANALYSIS_RUNNING',
+                'FINE_ANALYSIS_RECONCILE_REQUIRED','FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
+            or job['attempt_id']!=S.digest({'candidate_hash':job['candidate_hash'],'item':job['item'],'batch_id':job['batch_id']})):
+            raise ValueError('fine_analysis_job_binding')
+        return rows[0]
+    _,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
     rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]
     lifecycle={"item","batch_id","attempt_id","status","reserved_at","starting_at","pid","born","started_at",
         "research_exit","ended_at","result_sha256","economic_evidence","reason","observed_at"}
@@ -415,14 +466,28 @@ def _local_freeze(path,raw):
     else:S.exclusive(path,raw)
 
 
-def _local_reserve(root,R):
+def _local_reserve(root,R,*,analysis=None):
     """One frozen-plan reservation under the original writer/queue protocol."""
     import re
     root = Path(root)
     with S.lock(root/"state/.core-write.lock"):
         state = S.state_locked(root);supply = state["supply"]
-        plan,fields = R._local_fields(root,state)
-        jobs = supply["jobs"];local = R.local_pointer(state)
+        jobs=supply["jobs"];native=R.local_pointer(state)
+        native_book=state.get('native_test',{})
+        if type(native_book) is not dict:raise ValueError('native_test_state')
+        analysis_book=native_book.get('fine_analysis')
+        if analysis is None:
+            if type(analysis_book) is dict and analysis_book.get('reservation_intent') is not None:
+                raise BlockingIOError('fine_analysis_intent_requires_reconciliation')
+            plan,fields=R._local_fields(root,state);local=native;reserved_status='RESERVED'
+        else:
+            if type(native) is dict and native.get('reservation_intent') is not None:
+                raise BlockingIOError('local_intent_requires_reconciliation')
+            plan,fields=_fine_analysis_fields(root,analysis)
+            if analysis_book is None:
+                analysis_book={};state.setdefault('native_test',{})['fine_analysis']=analysis_book
+            if type(analysis_book) is not dict:raise ValueError('fine_analysis_reservation_state')
+            local=analysis_book;reserved_status='FINE_ANALYSIS_RESERVED'
         if type(local) is not dict:
             raise ValueError("local_predeclared_pointer_required")
         intent = local.get("reservation_intent")
@@ -432,12 +497,15 @@ def _local_reserve(root,R):
             if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
             if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
             return matches[0]
-        if any(j.get("status") in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"} for j in jobs):
+        if analysis is not None and any(j.get('status')=='FINE_ANALYSIS_RESERVED' for j in jobs):
+            raise BlockingIOError('fine_analysis_existing_reservation')
+        if any(j.get("status") in {"STARTING","RESEARCHING","RECONCILE_REQUIRED","FINE_ANALYSIS_RUNNING","FINE_ANALYSIS_RECONCILE_REQUIRED"} for j in jobs):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
         h9=plan.get('native_profile')==R.NATIVE_H9_PROFILE
-        source = R.C._safe(root,('freeze/native_h9_inputs/'+fields['native_h9_version']+'/strategy.py')
+        source = R.C._safe(root,('freeze/fine-analysis-sources/'+plan['plan_id']+'.py') if analysis is not None
+            else ('freeze/native_h9_inputs/'+fields['native_h9_version']+'/strategy.py')
             if h9 else "strategies/qfthin_"+fields["param_id"].lower()+".py")
         if h9 and (not source.is_file()or S.file_hash(source)!=plan['strategy_sha256']
                    or source.read_bytes()!=plan['strategy_source'].encode()):
@@ -479,7 +547,7 @@ def _local_reserve(root,R):
                     item_highwater=max(item_highwater,int(row["item"]))
             item=str(item_highwater+1);number=batch_highwater+1
             if int(item)>999999999 or number>999999999:raise ValueError("local_allocation_bound")
-            job=dict(fields,item=item,batch_id="B"+str(number),status="RESERVED",reserved_at=S.now())
+            job=dict(fields,item=item,batch_id="B"+str(number),status=reserved_status,reserved_at=S.now())
             job["attempt_id"]=S.digest({"candidate_hash":fields["candidate_hash"],"item":item,"batch_id":job["batch_id"]})
             intent={"plan_id":plan["plan_id"],"job":job,"number":number,"source_sha256":plan["strategy_sha256"]}
             if len(S.canonical(intent))>16384:raise ValueError("local_reservation_intent_bound")
@@ -487,7 +555,7 @@ def _local_reserve(root,R):
         job=intent["job"]
         if (set(intent)!={"plan_id","job","number","source_sha256"}or intent["plan_id"]!=plan["plan_id"]
                 or set(job)!=set(fields)|{"item","batch_id","attempt_id","status","reserved_at"}
-                or any(job.get(k)!=v for k,v in fields.items())or job.get("status")!="RESERVED"
+                or any(job.get(k)!=v for k,v in fields.items())or job.get("status")!=reserved_status
                 or intent["source_sha256"]!=plan["strategy_sha256"]or job["batch_id"]!="B"+str(intent["number"])
                 or job["attempt_id"]!=S.digest({"candidate_hash":fields["candidate_hash"],"item":job["item"],"batch_id":job["batch_id"]})):
             raise ValueError("local_reservation_intent_changed")
