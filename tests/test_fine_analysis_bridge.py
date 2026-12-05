@@ -136,7 +136,7 @@ class FineBridgeReportTest(unittest.TestCase):
                       'invocation_binding':supply_core.digest(invocation)}
             output={'evidence':evidence,'coarse_replay':copy.deepcopy(binding['coarse_replay']),
                     'metrics':{'trades':31},'runner':{'artifacts':[]}}
-            with patch.object(bridge.H,'_regular',return_value=b'{"request":{}}'), \
+            with patch.object(bridge,'_small_regular_file',return_value=b'{"request":{}}'), \
                  patch.object(bridge.H,'pinned',return_value=request), \
                  patch.object(bridge.F,'_core_supply',return_value=supply_core), \
                  patch.object(node,'exact_backtest_metrics',return_value=(output['metrics'],evidence)):
@@ -284,6 +284,29 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_original_request_fifo_is_inspected_without_blocking_next(self):
+        import os,signal,time
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            stage=root/'records/bad/native_history';stage.mkdir(parents=True)
+            fifo=stage/'REQUEST.json';os.mkfifo(fifo)
+            good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
+            def expired(*_):raise TimeoutError('original_fifo_blocked')
+            previous=signal.signal(signal.SIGALRM,expired)
+            signal.setitimer(signal.ITIMER_REAL,3);started=time.monotonic()
+            try:
+                with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad','good']),patch.object(bridge,'persist_request',return_value=good):
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'good')
+            finally:
+                signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,previous)
+            self.assertLess(time.monotonic()-started,2)
+            self.assertTrue(fifo.exists())
+
     def test_bridge_lock_rejects_links_without_touching_target(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
@@ -547,6 +570,7 @@ class FineBridgeRetryHoldTest(unittest.TestCase):
                     self.assertEqual(len(list((root/'records/fine-analysis-attempts').glob('*.finished.json'))),3)
 
     def test_repeated_failure_is_bounded_until_original_changes(self):
+        import json
         from tempfile import TemporaryDirectory
         from pathlib import Path
         from core.producer import supply_core as S
@@ -561,7 +585,7 @@ class FineBridgeRetryHoldTest(unittest.TestCase):
                 self.assertEqual(persist.call_count,3)
                 self.assertEqual(len(list((root/'records/fine-analysis-attempts').glob('*.json'))),6)
                 stage=root/'records/bad/native_history';stage.mkdir(parents=True)
-                (stage/'REQUEST.json').write_text('{}')
+                (stage/'REQUEST.json').write_text(json.dumps({'plan':{'path':str(root/'freeze/plan.json')}}))
                 self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
                 self.assertEqual(persist.call_count,4)
 

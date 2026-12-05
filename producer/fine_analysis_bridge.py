@@ -52,7 +52,7 @@ def _verified_report(root, output, *, experiment_id, registration_id, running_id
         raise ValueError('fine_bridge_execution_identity')
     if output['coarse_replay'] != binding.get('coarse_replay'):
         raise ValueError('fine_bridge_coarse_binding')
-    host_exit = json.loads(H._regular(stage/'HOST_EXIT.json', 65_536))
+    host_exit = json.loads(_small_regular_file(stage/'HOST_EXIT.json', 65_536))
     original = json.loads(H.pinned(host_exit['request'], limit=1_000_000).read_bytes())
     invocation = dict(argv=original['argv'], input_binding=original['binding'],
                       execution_config_sha256=evidence['execution_config_sha256'])
@@ -264,7 +264,7 @@ def _unfinished_attempts(root):
         attempt_id=path.name.removesuffix('.started.json')
         if not re.fullmatch('[a-f0-9]{32}',attempt_id):
             raise ValueError('fine_bridge_attempt_identity')
-        started=json.loads(H._regular(path,50_000))
+        started=json.loads(_small_regular_file(path,50_000))
         if (type(started) is not dict or started.get('event_id')!=attempt_id
                 or started.get('phase')!='STARTED'
                 or not re.fullmatch('[a-f0-9]{64}',str(started.get('experiment_key')))):
@@ -274,7 +274,7 @@ def _unfinished_attempts(root):
             target=directory/(attempt_id+'.'+phase+'.json')
             if target.is_symlink():raise ValueError('fine_bridge_attempt_changed')
             if target.exists():
-                record=json.loads(H._regular(target,50_000))
+                record=json.loads(_small_regular_file(target,50_000))
                 if (type(record) is not dict or record.get('event_id')!=attempt_id
                         or record.get('phase')!=('FINISHED' if phase=='finished' else 'FOLLOWED_BY_RETRY')):
                     raise ValueError('fine_bridge_attempt_changed')
@@ -284,7 +284,7 @@ def _unfinished_attempts(root):
                     retry_id=record.get('retry_event_id')
                     if not re.fullmatch('[a-f0-9]{32}',str(retry_id)):
                         raise ValueError('fine_bridge_attempt_changed')
-                    retry=json.loads(H._regular(directory/(retry_id+'.finished.json'),50_000))
+                    retry=json.loads(_small_regular_file(directory/(retry_id+'.finished.json'),50_000))
                     if (retry.get('event_id')!=retry_id or retry.get('phase')!='FINISHED'
                             or retry.get('experiment_key')!=started['experiment_key']):
                         raise ValueError('fine_bridge_attempt_changed')
@@ -302,7 +302,7 @@ def _already_prepared(root, name, terminal, result):
         return False
     path=Path(root).resolve()/'freeze'/'fine-analysis-requests'/(terminal_id+'.json')
     try:
-        raw=H._regular(path, 50_000)
+        raw=_small_regular_file(path, 50_000)
         request=json.loads(raw)
         S=F._core_supply(root)
         if type(request) is not dict or S.canonical(request)+b'\n' != raw:
@@ -321,7 +321,7 @@ def _already_prepared(root, name, terminal, result):
         return (request_id==F.digest(body) and body==expected
                 and terminal_id==F.digest({k:v for k,v in terminal.items() if k!='record_id'})
                 and result['record_id']==F.digest({k:v for k,v in result.items() if k!='record_id'}))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
         return False
 
 
@@ -388,13 +388,13 @@ def _failure_signature(root, name, terminal_id):
     if isinstance(terminal_id,str) and re.fullmatch('[a-f0-9]{64}',terminal_id):
         watch.append(root/'freeze/fine-analysis-requests'/(terminal_id+'.json'))
     try:
-        request=json.loads(H._regular(stage/'REQUEST.json',1_000_000))
+        request=json.loads(_small_regular_file(stage/'REQUEST.json',1_000_000))
         plan=Path(request['plan']['path'])
         parent=plan.parent
         if (parent.parent==root/'freeze/coarse-books'
                 and re.fullmatch('[a-f0-9]{64}',parent.name)):
             watch.append(parent)
-    except (OSError,ValueError,KeyError,TypeError):
+    except FileNotFoundError:
         pass
     rows=[]
     for origin in watch:
@@ -427,27 +427,31 @@ def _safe_failure_signature(root, name, terminal_id):
         return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
 
 
-def _small_state_json(path, default, maximum):
-    """Read one regular, single-link state file without waiting on a FIFO."""
+def _small_regular_file(path, maximum):
+    """Read one regular, single-link file without waiting on a FIFO."""
     import os
     import stat
     path=Path(path)
-    try:
-        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
-    except FileNotFoundError:
-        return default
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
         st=os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>maximum:
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not 1<=st.st_size<=maximum:
             raise ValueError('fine_bridge_state_boundary')
         with os.fdopen(fd,'rb',closefd=False) as stream:
             raw=stream.read(maximum+1)
         after=os.stat(path,follow_symlinks=False)
         if len(raw)!=st.st_size or (st.st_dev,st.st_ino)!=(after.st_dev,after.st_ino):
             raise ValueError('fine_bridge_state_changed')
-        return json.loads(raw)
+        return raw
     finally:
         os.close(fd)
+
+
+def _small_state_json(path, default, maximum):
+    try:
+        return json.loads(_small_regular_file(path,maximum))
+    except FileNotFoundError:
+        return default
 
 
 def advance_one(root, *, minimum_trades):
@@ -590,7 +594,7 @@ def advance_one(root, *, minimum_trades):
                 if not hold or hold['attempts']<3:
                     prior_signatures=[]
                     for prior_id in pending[key]:
-                        prior=json.loads(H._regular(events/(prior_id+'.started.json'),50_000))
+                        prior=json.loads(_small_regular_file(events/(prior_id+'.started.json'),50_000))
                         if re.fullmatch('[a-f0-9]{64}',str(prior.get('watch_signature'))):
                             prior_signatures.append(prior['watch_signature'])
                     hold=dict(signature=sig,attempts=3,retry_after=now+86400)
