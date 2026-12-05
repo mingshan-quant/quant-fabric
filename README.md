@@ -22,16 +22,6 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 
 ## 目录边界
 
-[席位、领取和独立复核](agents/OPERATIONS.md)归 `agents/`，[目标与量法](GOALS.md)归根目录。受保护 base 定义 `gate/` 的测试入口及审查分级。业务收敛按实际消费者进行，目标目录的职责如下。
-
-| 目标目录 | 边界与当前入口 |
-| --- | --- |
-| `research/` | 发现、出题、粗筛、细筛、核验。当前由 [producer](producer/INTERFACE.md) 和 [core](core/README.md) 接续。 |
-| `portfolio/` | 组合、风险分配、目标仓位、资金管理。当前随已加载策略与分配入口生效。 |
-| `execution/` | 下单、管仓、对账和恢复。当前入口在 `executor/` 和 `runtime/hub/`。 |
-| `feedback/` | 实际费用、成交及研究迭代。当前由 `runtime/hub/` 发布并由 `producer/`、`core/` 持久处置。 |
-| `contracts/` | 跨部件接口和版本契约。现有文件在 `schemas/` 与各实际协议入口。 |
-| `ops/` | 部署与运维。当前参见 [部署](deploy/README.md) 和 [恢复](docs/REBUILD.md)。 |
-| `tests/` | 跨部件联调及当前实现的验证。 |
+[席位、领取和独立复核](agents/OPERATIONS.md)归 `agents/`，[目标与量法](GOALS.md)归根目录。业务目录以实际消费者和现有文件为准。
 
 现行工程说明、运行入口和恢复方法从 [docs](docs/ENGINEERING_CORE.md)、[部署](deploy/README.md)及[工程工具](tools/cloud/README.md)取。仓库文件预算在 `governance/`，Freqtrade 依赖与补丁在 `third_party/`。
