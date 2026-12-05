@@ -9,7 +9,7 @@ class ExpressionInputs(unittest.TestCase):
   for s in self.pool:
    pair=s[:-4]+'/USDT:USDT';name=pair.replace('/','_').replace(':','_')+'-1h-futures.json';prices=[[0,1,2,1,2,10],[3600000,1,2,1,2,11]];raw=encode(prices)
    self.futures[name]=raw;members[name]={'bytes':len(raw),'sha256':sha(raw)};self.rows[pair]=[r+[20,2] for r in prices]
-  self.packet=encode({'pool':self.pool,'path_members':members,'input_source':'f'*64});self.source=b'original-source';self.pit={'packet_sha256':sha(self.packet),'fingerprint':'f'*64,'pairs':self.rows}
+  self.packet=encode({'pool':self.pool,'path_members':members,'input_source':'f'*64,'data_start_ms':0,'data_end_ms':7200000});self.source=b'original-source';self.pit={'packet_sha256':sha(self.packet),'fingerprint':'f'*64,'pairs':self.rows}
  def run_case(self,pit=None,files=None,source=None):
   data=gzip.compress(encode(self.pit if pit is None else pit),mtime=0);source=self.source if source is None else source
   return E.validate(self.packet,self.futures if files is None else files,data,source,packet_sha256=sha(self.packet),pit_sha256=sha(data),strategy_sha256=sha(self.source))
@@ -36,6 +36,22 @@ class ExpressionInputs(unittest.TestCase):
     elif mutation=='negative':rows[0][6]=-1
     else:rows[0][7]=float('nan')
     with self.assertRaises(ValueError):self.run_case(pit=p)
+ def test_self_consistent_shift_and_boundaries_rejected(self):
+  for mode in ('shift','missing','extra','fractional_boundary'):
+   with self.subTest(mode=mode):
+    packet=json.loads(self.packet);pit=copy.deepcopy(self.pit);files=dict(self.futures)
+    pair=next(iter(pit['pairs']));name=pair.replace('/','_').replace(':','_')+'-1h-futures.json'
+    prices=json.loads(files[name]);rows=pit['pairs'][pair]
+    if mode=='shift':
+     for row in prices:row[0]+=3600000
+     for row in rows:row[0]+=3600000
+    elif mode=='missing':prices.pop();rows.pop()
+    elif mode=='extra':prices.append([7200000,1,2,1,2,11]);rows.append([7200000,1,2,1,2,11,20,2])
+    else:packet['data_end_ms']-=1
+    files[name]=encode(prices);packet['path_members'][name]={'bytes':len(files[name]),'sha256':sha(files[name])}
+    rawpacket=encode(packet);pit['packet_sha256']=sha(rawpacket);rawpit=gzip.compress(encode(pit),mtime=0)
+    with self.assertRaises(ValueError):
+     E.validate(rawpacket,files,rawpit,self.source,packet_sha256=sha(rawpacket),pit_sha256=sha(rawpit),strategy_sha256=sha(self.source))
  def test_pit_fingerprint_and_packet_mismatch(self):
   for key in ('fingerprint','packet_sha256'):
    p=copy.deepcopy(self.pit);p[key]='0'*64

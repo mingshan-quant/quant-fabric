@@ -62,6 +62,11 @@ def validate(packet_bytes, futures_bytes, pit_gzip, strategy_bytes, *, packet_sh
             or type(packet.get('input_source')) is not str
             or re.fullmatch(r'[a-f0-9]{64}', packet['input_source']) is None):
         raise ValueError('expression_input_identity')
+    lo, hi = packet.get('data_start_ms'), packet.get('data_end_ms')
+    if (type(lo) is not int or type(hi) is not int or lo < 0 or hi <= lo
+            or lo % 3600000 or hi % 3600000 or (hi - lo) // 3600000 > 200000):
+        raise ValueError('expression_input_window_invalid')
+    expected_rows = (hi - lo) // 3600000
     pairs = {}
     for symbol in packet['pool']:
         if type(symbol) is not str or not re.fullmatch(r'[A-Z0-9]+USDT', symbol) or len(symbol) <= 4:
@@ -82,12 +87,12 @@ def validate(packet_bytes, futures_bytes, pit_gzip, strategy_bytes, *, packet_sh
                 or len(data) != pin.get('bytes') or _sha(data) != pin.get('sha256')):
             raise ValueError('expression_input_price_pin:' + pair)
         prices, rows = _json(data), pit['pairs'][pair]
-        if type(prices) is not list or type(rows) is not list or not rows or len(prices) != len(rows):
+        if type(prices) is not list or type(rows) is not list or not rows or len(prices) != len(rows) or len(rows) != expected_rows:
             raise ValueError('expression_input_rows:' + pair)
         prior = None
-        for price, row in zip(prices, rows):
+        for index, (price, row) in enumerate(zip(prices, rows)):
             if (type(row) is not list or len(row) != 8 or type(price) is not list or len(price) != 6
-                    or type(row[0]) is not int or row[0] % 3600000 or row[:6] != price
+                    or type(row[0]) is not int or row[0] != lo + index * 3600000 or row[:6] != price
                     or any(not _number(x) for x in row[1:])
                     or row[6] < 0 or row[7] < 0 or not float(row[7]).is_integer()
                     or (prior is not None and row[0] - prior != 3600000)):
