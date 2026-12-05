@@ -35,6 +35,10 @@ SOURCE_PINS = {
     "runner/download_data.ps1": "909cb785d9767afccec53078877e8115ef061771dae16945fef1be305a9aee55",
     "config/qfthin_dl.json": "a9b59e5e7bb93b1485ec51b76858db9c52a743b8054937fb550a3cdfe54bdf13",
 }
+CHILD_ERROR_CLASSES = frozenset({
+    "ModuleNotFoundError", "ImportError", "FileNotFoundError", "PermissionError",
+    "ValueError", "TypeError", "OSError", "TimeoutError", "RuntimeError", "KeyError",
+})
 NATIVE_PROFILE = {"mode": "TEST", "live": False, "engine": "2026.10",
                   "platform": "linux/arm64",
                   "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
@@ -1554,7 +1558,7 @@ def advance(root, python, *, at=None, run=None):
                     if (type(detail) is dict and set(detail) == {"state", "error_class"}
                             and detail["state"] == "INPUT_CHILD_EXCEPTION"
                             and type(detail["error_class"]) is str
-                            and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,99}", detail["error_class"])):
+                            and detail["error_class"] in CHILD_ERROR_CLASSES):
                         diagnostic["error_class"] = detail["error_class"]
                 except (ValueError, TypeError):
                     pass

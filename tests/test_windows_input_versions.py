@@ -59,6 +59,19 @@ class InputTests(unittest.TestCase):
             self.assertEqual(again['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
             self.assertEqual(launch.call_count, 1)
             self.assertEqual((self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')).read_bytes(), saved)
+
+    def test_forged_child_error_class_is_only_hashed(self):
+        plan = self.plan()
+        def failed(argv, **kwargs):
+            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"SecretLikeText"}\n')
+            return SimpleNamespace(returncode=1)
+        with patch.object(I, '_download_admission', return_value={'ok': True}), \
+             patch.object(I.subprocess, 'run', side_effect=failed):
+            result = I.advance(self.root, sys.executable, at=self.at)
+        self.assertEqual(result['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+        path = self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')
+        self.assertNotIn('error_class', S.load(path))
+        self.assertNotIn(b'SecretLikeText', path.read_bytes())
     def stage(self, plan, *, code=0):
         directory = self.root/"data/input_staging"/plan["execution_id"]/"futures"
         directory.mkdir(parents=True)
