@@ -1125,19 +1125,28 @@ def _unsupported_expression_member(member):
 def _expression_b_prepared_plan(context, catalogue, member):
     """Rebuild a B research identity without registering or authorizing a job."""
     from producer import expression_b_structural_v1 as Structural
+    is_f8=context.get('research_configuration', {}).get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+    label='QFExpressionPanelF8' if is_f8 else 'QFExpressionPanel'
     if (context.get('research_configuration', {}).get('research_expression_b') is not True
             or member not in catalogue.get('identity', {}).get('members', [])
-            or member.get('legacy_param_id') != 'QFExpressionPanel'):
+            or member.get('legacy_param_id') != label):
         raise ValueError('expression_b_prepared_catalogue')
     raw = context.get('expression_originals', {})
     try:
-        structural = Structural.fixed_b(raw['source'])
+        selected=Structural.fixed_f8(raw['source']) if is_f8 else raw['source']
+        structural = Structural.structure(selected) if is_f8 else Structural.fixed_b(selected)
         if (member['mechanism_structural_sha256'] != structural['sha256']
+                or member['mechanism_source_sha256'] != S.digest(selected)
                 or member['mechanism_semantic_sha256'] != 'UNKNOWN'):
             raise ValueError('expression_b_prepared_identity')
         paired = C.research_pair(context, member['pair'])
         economic, evaluation = _fresh_input(paired)
         rendered = _expression_isolated_renderer(raw['profile'], raw['packet'], raw['pit'], raw['source'], raw['config'])
+        if is_f8:
+            param='NR'+S.digest({'base_binding':rendered['binding'],'variant_sha256':Structural.F8_SOURCE_SHA256})[:16]
+            rendered['strategy_class']='QFThin'+param
+            rendered['source']=selected.decode('utf-8')+'\n\nclass '+rendered['strategy_class']+'(QFExpressionPanel):\n    pass\n'
+            rendered['source_sha256']=S.digest(rendered['source'].encode())
     except (KeyError, TypeError) as exc:
         raise ValueError('expression_b_prepared_originals') from exc
     identity = {'version': 'qf.expression-b-prepared-plan.v1',
@@ -1153,12 +1162,16 @@ def _expression_b_prepared_plan(context, catalogue, member):
 def _fresh_expression_b_candidate(root, context, catalogue, member, state, index):
     prepared = _expression_b_prepared_plan(context, catalogue, member)
     economic = prepared['identity']['economic']; evaluation = prepared['identity']['evaluation']
-    identity = {'version': C.NODE_RESEARCH_VERSION, 'profile': 'FIXED_EXPRESSION_B',
+    is_f8=context['research_configuration'].get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+    identity = {'version': C.NODE_RESEARCH_VERSION, 'profile': 'FIXED_EXPRESSION_F8' if is_f8 else 'FIXED_EXPRESSION_B',
         'mechanism_semantic_sha256': 'UNKNOWN', 'mechanism_structural': prepared['identity']['structural'],
         'original_source_sha256': member['mechanism_source_sha256'], 'pair': member['pair'],
         'execution_config': economic['execution_config'], 'timerange': economic['timerange'],
         'data_sha256': economic['data_sha256'], 'engine': economic['engine'],
         'engine_manifest_digest': economic['engine_manifest_digest'], 'rule': evaluation}
+    if is_f8:
+        identity['original_source_sha256']=S.digest(context['expression_originals']['source'])
+        identity['variant_source_sha256']=member['mechanism_source_sha256']
     for key in ('public_market_metadata_sha256', 'research_funding'):
         if key in economic: identity[key] = economic[key]
     plan_id = S.digest(identity); source = prepared['strategy_source']; binding = prepared['binding']
@@ -1171,6 +1184,9 @@ def _fresh_expression_b_candidate(root, context, catalogue, member, state, index
     queries = [[candidate_hash, S.digest(identity['data_sha256']), binding['evaluation_sha256']]]
     matches = [index[tuple(q)] for q in queries if tuple(q) in index]
     relative = 'freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
+    question=dict(economic,pair=member['pair'],mechanism_structural=prepared['identity']['structural'],
+                  original_source_sha256=identity['original_source_sha256'])
+    if is_f8:question['variant_source_sha256']=identity['variant_source_sha256']
     return {'plan_id':plan_id,'identity':identity,'binding':binding,
         'catalogue_ref':{'path':relative,'sha256':S.digest(S.canonical(catalogue)+b'\n'),
                          'catalogue_id':catalogue['catalogue_id']},
@@ -1182,13 +1198,12 @@ def _fresh_expression_b_candidate(root, context, catalogue, member, state, index
         'independent_supply_not_feedback_application':True,
         'research_configuration':context['manifest']['identity']['research_configuration'],
         'execution_pairs':context['research_configuration']['pairs'],
-        'research_question_sha256':S.digest(dict(economic,pair=member['pair'],
-            mechanism_structural=prepared['identity']['structural'],original_source_sha256=member['mechanism_source_sha256']))}
+        'research_question_sha256':S.digest(question)}
 
 
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
     if (context.get('research_configuration',{}).get('research_expression_b') is True
-            and member.get('legacy_param_id') == 'QFExpressionPanel'):
+            and member.get('legacy_param_id') == ('QFExpressionPanelF8' if context['research_configuration'].get('research_expression_variant')=='F8_DECISION_ONLY_V1' else 'QFExpressionPanel')):
         if settled_original_funding: raise ValueError('expression_b_original_funding_not_supported')
         return _fresh_expression_b_candidate(root, context, catalogue, member, state, index)
     if _unsupported_expression_member(member):

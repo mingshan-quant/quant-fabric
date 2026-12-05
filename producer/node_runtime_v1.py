@@ -536,7 +536,7 @@ def _stage_spec(root,job,execution,tag,interval):
   cfg,normalization=configured_analysis_config(cfg,strategy=strategy)
   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
- b_window=(_expression_b_window(interval) if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_B' else None)
+ b_window=(_expression_b_window(interval) if execution['plan']['identity'].get('profile') in ('FIXED_EXPRESSION_B','FIXED_EXPRESSION_F8') else None)
  if b_window is not None:binding['expression_b_economic_window']=b_window
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  if job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1':

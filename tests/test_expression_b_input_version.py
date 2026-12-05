@@ -35,7 +35,7 @@ class FixedBInput(unittest.TestCase):
 class PreparedBPlan(unittest.TestCase):
  def test_prepared_identity_rebuild_and_reject_wrong_structure(self):
   v=bconfig();member={'legacy_param_id':'QFExpressionPanel','pair':PAIRS[0], 'member_id':'m',
-      'mechanism_semantic_sha256':'UNKNOWN','mechanism_structural_sha256':'c'*64}
+      'mechanism_semantic_sha256':'UNKNOWN','mechanism_structural_sha256':'c'*64,'mechanism_source_sha256':S.digest(b'source')}
   catalogue={'catalogue_id':'catalogue','identity':{'members':[member]}}
   context={'research_configuration':v,'expression_originals':{'source':b'source','profile':{},'packet':b'p','pit':b'i','config':b'c'}}
   structural={'sha256':'c'*64,'scheme':'STRUCTURAL_AST_WITH_EXACT_EMBEDDED_TEXT_V1','python_ast_version':'3.14'}

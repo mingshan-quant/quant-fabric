@@ -31,3 +31,15 @@ def fixed_b(raw):
     if sys.version_info[:2]!=(3,14):
         raise ValueError('expression_b_structure_python_version')
     return structure(raw)
+
+
+F8_SOURCE_SHA256 = 'f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
+F8_SUFFIX = b"\n_qf_before_causal_indicators=QFExpressionPanel.populate_indicators\ndef _qf_decision_only_indicators(self,dataframe,metadata):\n    out=_qf_before_causal_indicators(self,dataframe,metadata)\n    inactive=~out['panel_rebalance'].astype(bool)\n    out.loc[inactive,'panel_score']=np.nan\n    out.loc[inactive,'panel_eligible_count']=0\n    out.loc[inactive,'panel_unavailable']=''\n    return out\nQFExpressionPanel.populate_indicators=_qf_decision_only_indicators\n"
+
+def fixed_f8(original):
+    """Rebuild the fixed experimental variant; no behavioral equivalence claim."""
+    fixed_b(original)
+    result=original+F8_SUFFIX
+    if hashlib.sha256(result).hexdigest()!=F8_SOURCE_SHA256:
+        raise ValueError('expression_f8_source_changed')
+    return result

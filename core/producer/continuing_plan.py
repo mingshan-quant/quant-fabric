@@ -478,7 +478,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b", "research_expression_variant"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if 'funding_time_contract' in value and (value['schema_version']!=2
@@ -583,9 +583,13 @@ def research_configuration(value):
     if minimum_days < criteria["walk_forward_folds"] + 1:
         raise ValueError("research_configuration_training_folds")
     rows = value["coordinates"]
+    if 'research_expression_variant' in value and 'research_expression_b' not in value:
+        raise ValueError('research_expression_b_configuration')
     if 'research_expression_b' in value:
         allowed=fields|{'training_clock','minimum_training_days','funding_time_contract','funding_archive_index_sha256','research_expression_b'}
-        if (set(value)!=allowed or value['research_expression_b'] is not True or value['schema_version']!=2
+        variant=value.get('research_expression_variant')
+        if variant is not None:allowed.add('research_expression_variant')
+        if (set(value)!=allowed or variant not in (None,'F8_DECISION_ONLY_V1') or value['research_expression_b'] is not True or value['schema_version']!=2
                 or value.get('training_clock')!='FIXED_CLOSED_UTC_WINDOW'
                 or value['training_interval']!='20260115-20260228' or value['preheat_hours']!=312
                 or value['fee_per_side']!=.0035 or value['pairs']!=EXPRESSION_B_PAIRS or rows!=[]
@@ -1189,16 +1193,19 @@ def research_catalogue(root, context):
         originals=context.get('expression_originals')
         if type(originals) is not dict or type(originals.get('source')) is not bytes:
             raise ValueError('research_expression_b_originals_required')
-        structural=Structural.fixed_b(originals['source'])
-        member={'coordinate':[], 'row':{'param_id':'QFExpressionPanel'}, 'legacy_param_id':'QFExpressionPanel',
+        is_f8=configuration.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+        selected=Structural.fixed_f8(originals['source']) if is_f8 else originals['source']
+        structural=Structural.structure(selected) if is_f8 else Structural.fixed_b(selected)
+        label='QFExpressionPanelF8' if is_f8 else 'QFExpressionPanel'
+        member={'coordinate':[], 'row':{'param_id':label}, 'legacy_param_id':label,
                 'family':'expression', 'pair':configuration['pairs'][0],
-                'mechanism_semantic_sha256':'UNKNOWN','mechanism_source_sha256':EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
+                'mechanism_semantic_sha256':'UNKNOWN','mechanism_source_sha256':Structural.F8_SOURCE_SHA256 if is_f8 else EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
                 'mechanism_structural_sha256':structural['sha256'],'mechanism_structural_scheme':structural['scheme'],
                 'mechanism_structural_python':structural['python_ast_version'],
-                'eligible':True,'reason':'FIXED_B_RESEARCH_ONLY_NOT_ADMITTED','missing_hours':0}
+                'eligible':True,'reason':'FIXED_F8_RESEARCH_ONLY_NOT_ADMITTED' if is_f8 else 'FIXED_B_RESEARCH_ONLY_NOT_ADMITTED','missing_hours':0}
         member['member_id']=S.digest(member);members.append(member)
         identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],
-            members=members,input_version=context['input_version'],order='FROZEN_FIXED_B_ONLY',
+            members=members,input_version=context['input_version'],order='FROZEN_FIXED_F8_ONLY' if is_f8 else 'FROZEN_FIXED_B_ONLY',
             global_total_trials='UNKNOWN_NOT_RESET',first_discovery_countable=False)
         return {'catalogue_id':S.digest(identity),'identity':identity}
     for family in configuration.get("family_priority", ("trend", "mean_reversion", "breakout")):
