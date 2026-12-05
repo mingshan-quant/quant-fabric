@@ -284,6 +284,74 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_legacy_fixed_window_migrates_without_resetting_quota(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            key=bridge.F.digest('bad')
+            S.atomic(root/'state/fine-analysis-limits-30.json',{'schema':'qf.fine-analysis-limits.v1','entries':{key:{'start':1.0,'attempts':6}}})
+            clock=[1000.0]
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'persist_request',side_effect=ValueError('broken')) as persist,patch('time.time',side_effect=lambda:clock[0]):
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                persist.assert_not_called()
+                clock[0]+=86400
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,1)
+
+    def test_rolling_window_does_not_double_spend_at_boundary(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            clock=[1000.0]
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'_failure_signature',side_effect=lambda *_:bridge.F.digest(clock[0])),patch.object(bridge,'persist_request',side_effect=ValueError('broken')) as persist,patch('time.time',side_effect=lambda:clock[0]):
+                for _ in range(6):
+                    bridge.advance_one(root,minimum_trades=30);clock[0]+=30
+                clock[0]=1000+86400
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,7)
+                clock[0]+=1
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                self.assertEqual(persist.call_count,7)
+                clock[0]=1030+86400
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+                self.assertEqual(persist.call_count,8)
+
+    def test_many_other_limit_files_do_not_fill_one_state_file(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            directory=root/'state/fine-analysis-rolling-limits-30';directory.mkdir()
+            hold_dir=root/'state/fine-analysis-candidate-holds-30';hold_dir.mkdir()
+            for i in range(4800):
+                (directory/(format(i,'064x')+'.json')).write_text('{"schema":"qf.fine-analysis-rolling-limit.v1","times":[]}')
+                (hold_dir/(format(i,'064x')+'.json')).write_text('{"schema":"qf.fine-analysis-candidate-hold.v1","hold":null}')
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['new']),patch.object(bridge,'persist_request',side_effect=ValueError('broken')):
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'INSPECT')
+            self.assertEqual(len(list(directory.glob('*.json'))),4801)
+            self.assertEqual(len(list(hold_dir.glob('*.json'))),4801)
+
+    def test_bad_candidate_limit_does_not_block_good_candidate(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            directory=root/'state/fine-analysis-rolling-limits-30';directory.mkdir()
+            (directory/(bridge.F.digest('bad')+'.json')).write_text('{}')
+            good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad','good']),patch.object(bridge,'persist_request',return_value=good):
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'good')
+
     def test_old_unbounded_hold_migrates_to_daily_retry(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path

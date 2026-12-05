@@ -408,10 +408,13 @@ def advance_one(root, *, minimum_trades):
     S = F._core_supply(root)
     state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
     holds_path = root/'state'/('fine-analysis-holds-'+str(minimum_trades)+'.json')
+    holds_dir = root/'state'/('fine-analysis-candidate-holds-'+str(minimum_trades))
     limits_path = root/'state'/('fine-analysis-limits-'+str(minimum_trades)+'.json')
+    limits_dir = root/'state'/('fine-analysis-rolling-limits-'+str(minimum_trades))
     events = root/'records'/'fine-analysis-attempts'
     with S.snapshot_writes(root), S.lock(root/'state'/'.fine-analysis-scan.lock'):
-        if state.is_symlink() or holds_path.is_symlink() or limits_path.is_symlink() or events.is_symlink():
+        if (state.is_symlink() or holds_path.is_symlink() or holds_dir.is_symlink() or limits_path.is_symlink()
+                or limits_dir.is_symlink() or events.is_symlink()):
             raise ValueError('fine_bridge_scan_boundary')
         cursor = S.load(state, {'schema':'qf.fine-analysis-cursor.v2','last_key':None,'sequence':0})
         if (type(cursor) is not dict or set(cursor) != {'schema','last_key','sequence'}
@@ -452,17 +455,83 @@ def advance_one(root, *, minimum_trades):
         pending=_unfinished_attempts(root)
         terminals=getattr(candidates,'terminal_ids',{})
         now=time.time()
+        limits_dir.mkdir(exist_ok=True)
+        if limits_dir.resolve(strict=True)!=limits_dir:
+            raise ValueError('fine_bridge_limits_boundary')
+        holds_dir.mkdir(exist_ok=True)
+        if holds_dir.resolve(strict=True)!=holds_dir:
+            raise ValueError('fine_bridge_holds_boundary')
+        def save_hold(key,value):
+            path=holds_dir/(key+'.json')
+            if path.is_symlink():
+                raise ValueError('fine_bridge_holds_boundary')
+            S.atomic(path,{'schema':'qf.fine-analysis-candidate-hold.v1','hold':value})
+        def candidate_hold(key):
+            path=holds_dir/(key+'.json')
+            if path.is_symlink():
+                raise ValueError('fine_bridge_holds_boundary')
+            if path.exists():
+                record=S.load(path,None)
+                if (type(record) is not dict or set(record)!={'schema','hold'}
+                        or record['schema']!='qf.fine-analysis-candidate-hold.v1'):
+                    raise ValueError('fine_bridge_holds_changed')
+                value=record['hold']
+            else:
+                value=holds['entries'].get(key)
+                if value is not None:
+                    save_hold(key,value)
+            if value is not None and (type(value) is not dict
+                    or set(value)!={'signature','attempts','retry_after'}
+                    or not re.fullmatch('[a-f0-9]{64}',str(value['signature']))
+                    or type(value['attempts']) is not int or not 1<=value['attempts']<=3
+                    or not (value['retry_after'] is None or type(value['retry_after']) in (int,float)
+                            and math.isfinite(value['retry_after']))):
+                raise ValueError('fine_bridge_holds_changed')
+            return value
+        def rolling_limit(key):
+            path=limits_dir/(key+'.json')
+            if path.is_symlink():
+                raise ValueError('fine_bridge_limits_boundary')
+            if path.exists():
+                record=S.load(path,None)
+                if (type(record) is not dict or set(record)!={'schema','times'}
+                        or record['schema']!='qf.fine-analysis-rolling-limit.v1'
+                        or type(record['times']) is not list or len(record['times'])>6
+                        or any(type(t) not in (int,float) or not math.isfinite(t) for t in record['times'])):
+                    raise ValueError('fine_bridge_limits_changed')
+                times=record['times']
+            elif key in limits['entries']:
+                # Legacy fixed-window state has no per-attempt timestamps.
+                # Carry every count forward for a full window conservatively.
+                times=[now]*limits['entries'][key]['attempts']
+                S.atomic(path,{'schema':'qf.fine-analysis-rolling-limit.v1','times':times})
+            else:
+                times=[]
+            # Rebase future entries after a clock rollback; never grant extra
+            # attempts merely because the wall clock moved backwards.
+            normalized=[min(t,now) for t in times if t>now-86400]
+            if normalized!=times:
+                S.atomic(path,{'schema':'qf.fine-analysis-rolling-limit.v1','times':normalized})
+            return path,normalized
         name_key=name=signature=watch_error=None
+        selected_limit_path=selected_times=selected_hold=None
         for key in ordered[start:]+ordered[:start]:
             if key not in eligible:continue
             candidate=eligible[key]
-            limit=limits['entries'].get(key)
-            if limit and now<limit['start']:
-                limit['start']=now
-                S.atomic(limits_path,limits)
-            if limit and limit['attempts']>=6 and now<limit['start']+86400:
+            try:
+                limit_path,times=rolling_limit(key)
+            except (OSError,ValueError) as error:
+                import sys
+                print('fine_analysis_limit_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
                 continue
-            hold=holds['entries'].get(key)
+            if len(times)>=6:
+                continue
+            try:
+                hold=candidate_hold(key)
+            except (OSError,ValueError) as error:
+                import sys
+                print('fine_analysis_hold_error:',key,type(error).__name__,str(error)[:128],file=sys.stderr,flush=True)
+                continue
             sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
             if len(pending.get(key,[]))>=3:
                 if not hold or hold['attempts']<3:
@@ -471,8 +540,8 @@ def advance_one(root, *, minimum_trades):
                         prior=json.loads(H._regular(events/(prior_id+'.started.json'),50_000))
                         if re.fullmatch('[a-f0-9]{64}',str(prior.get('watch_signature'))):
                             prior_signatures.append(prior['watch_signature'])
-                    holds['entries'][key]=dict(signature=sig,attempts=3,retry_after=now+86400)
-                    S.atomic(holds_path,holds)
+                    hold=dict(signature=sig,attempts=3,retry_after=now+86400)
+                    save_hold(key,hold)
                     if not prior_signatures or all(previous==sig for previous in prior_signatures):
                         continue
                 else:
@@ -481,12 +550,13 @@ def advance_one(root, *, minimum_trades):
                         continue
                     # Persist the retry boundary before recovery, so another
                     # abrupt process loss cannot erase the backoff.
-                    holds['entries'][key]=dict(signature=sig,attempts=3,retry_after=now+86400)
-                    S.atomic(holds_path,holds)
+                    hold=dict(signature=sig,attempts=3,retry_after=now+86400)
+                    save_hold(key,hold)
             if (hold and hold['signature']==sig and key not in pending
                     and hold['retry_after'] is not None and now<hold['retry_after']):
                 continue
             name_key,name,signature,watch_error=key,candidate,sig,error
+            selected_limit_path,selected_times,selected_hold=limit_path,times,hold
             break
         if name is None:
             return {'state':'WAIT_FINE_RETRY','candidates':len(candidates)}
@@ -500,12 +570,8 @@ def advance_one(root, *, minimum_trades):
             raise ValueError('fine_bridge_scan_boundary')
         prior_unfinished = _unfinished_attempts(root).get(name_key, [])
         event_id=uuid.uuid4().hex
-        limit=limits['entries'].get(name_key)
-        if not limit or now>=limit['start']+86400:
-            limits['entries'][name_key]=dict(start=now,attempts=1)
-        else:
-            limit['attempts']+=1
-        S.atomic(limits_path,limits)
+        S.atomic(selected_limit_path,{'schema':'qf.fine-analysis-rolling-limit.v1',
+                                      'times':selected_times+[now]})
         started=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,
                      phase='STARTED',experiment_id=safe_name,experiment_key=name_key,
                      sequence=sequence,started_at=started_at,minimum_trades=minimum_trades,
@@ -524,16 +590,14 @@ def advance_one(root, *, minimum_trades):
                      'error':(type(error).__name__+': '+str(error)[:256]).encode('utf-8','backslashreplace').decode('utf-8')}
         event=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,phase='FINISHED',sequence=sequence,started_at=started_at,finished_at=S.now(),**attempt)
         S.exclusive(events/(event_id+'.finished.json'), S.canonical(event)+b'\n', single_link=True)
-        old=holds['entries'].get(name_key)
+        old=selected_hold
         if attempt['state']=='INSPECT':
             current=signature if watch_error is not None else _safe_failure_signature(root,name,terminals.get(name))[0]
             count=min(3,old['attempts']+1) if old and old['signature']==current else 1
-            holds['entries'][name_key]=dict(signature=current,attempts=count,
-                retry_after=time.time()+(86400 if count==3 else 30*(2**(count-1))))
-            S.atomic(holds_path,holds)
+            save_hold(name_key,dict(signature=current,attempts=count,
+                retry_after=time.time()+(86400 if count==3 else 30*(2**(count-1)))))
         elif old:
-            del holds['entries'][name_key]
-            S.atomic(holds_path,holds)
+            save_hold(name_key,None)
         for prior_id in prior_unfinished:
             recovered=dict(schema='qf.fine-analysis-retry.v1',event_id=prior_id,
                            phase='FOLLOWED_BY_RETRY',retry_event_id=event_id,
