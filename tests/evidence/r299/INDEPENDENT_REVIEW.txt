@@ -1,0 +1,99 @@
+# R299 独立审计：屏障写失败误判未发送的修复方案
+
+**结论：不得采用。** 10 个单进程场景的结果与 C 规则一致，研究正例成立。但证明写入只在测试脚本里实现，没有并入原唯一写者。读后写也没有原子性，未发送证明没有绑定本次尝试，A/B 对照和重启后重发也没有实测。
+
+本次审计只依据你给的文本，未运行任何东西，也未读仓库文件。`atomic_bytes` 和 `read_fixed` 的持久化语义（是否同步父目录）未核，列为缺证。
+
+## 一、结果与 C 规则相符的部分
+
+| 场景 | 阶段 | 服务端请求数 | 判定 | 评价 |
+|---|---|---|---|---|
+| DNS 失败、拒连、TLS 失败 | NOT_SENT_COMPLETE | 0 | UNISSUED | 都在屏障之前，判定正确 |
+| 证明写失败 | PRE_SEND | 0 | UNKNOWN | 正确 |
+| 证明写后被杀 | NOT_SENT_COMPLETE | 0 | UNISSUED | 正确，前提是 `atomic_bytes` 持久化（缺证） |
+| 屏障写失败 | PRE_SEND | 0 | UNKNOWN | R298 的误判已修 |
+| 屏障前被杀 | PRE_SEND | 0 | UNKNOWN | 保守，正确 |
+| 屏障后被杀 | MAY_SEND | 0 | UNKNOWN | 正确 |
+| 发送后断线 | MAY_SEND | 1 | UNKNOWN | 正确 |
+| 伪声明 | MAY_SEND | 1 | UNKNOWN | 伪声明被拒 |
+| 错身份、损坏 | — | — | UNKNOWN | 只测了 `state()` |
+
+**transport 侧核对：**
+- 白名单只允许三类错误：`DNS_FAILED`、`ConnectionError`、`SSLCertVerificationError`。
+- `ConnectionError` 是按类名精确匹配的，transport 里只有 `no_address` 会产生它。连接超时被内层 `except OSError` 吞掉后，也归到 `no_address`。
+- 握手在屏障之前，所以除下面第 2 项外，白名单里的错误都发生在屏障之前。
+- `sent=True` 设在 `sendall` 之前，任何发送期异常都判 UNKNOWN，方向保守。
+
+## 二、具体的误判未发送和重发风险
+
+### 1. 并发读后写没有原子性，会推翻 MAY_SEND
+证明写入的步骤是：先读 `stage==PRE_SEND`，再调用 `store(NOT_SENT_COMPLETE)`。这里没有锁，也没有比较后交换（CAS）。
+
+**反例：**
+1. P1 和 P2 用同一个 request_id。
+2. P1 遇到 DNS 失败，读到 PRE_SEND。
+3. P2 执行屏障，写入 MAY_SEND，然后真实发送。
+4. P1 写入 NOT_SENT_COMPLETE，把 MAY_SEND 覆盖掉。
+5. 结果判为 UNISSUED，重启后允许重发，造成重复请求。
+
+这正是"发送后伪声明推翻 MAY_SEND"的并发版本，测试未覆盖。修复需要单写者锁（flock），从 PRE_SEND 一直持有到证明落盘；或者用带版本号的比较后交换。
+
+### 2. 屏障本身抛白名单异常
+如果 `gate()` 抛出 `ConnectionError` 或 `SSLCertVerificationError`，transport 返回 `INTENT_UNRESOLVED`、`sent:False`，正好落进白名单。比如屏障要经 IPC 或 Hub 落盘时就可能这样。
+
+现在唯一挡住它的是测试脚本里的进程内变量 `attempt[0]`。transport 的返回值里没有"屏障已尝试"这个字段，接入生产调用方时这层保护不会自动带过去。
+
+**建议：**
+- transport 内部在调用 gate 之前先置位，并在返回值里带出这个字段。
+- 屏障阶段的异常单独给一个状态，例如 `GATE_UNRESOLVED`，永远不进白名单。
+
+### 3. `gate` 是可选参数
+`gate=None` 时 transport 不经屏障直接发送。只要调用方漏传 gate，再叠加一次结果张冠李戴（返回值不含 request_id，Resolver 又是多线程共享），就会对已发送的请求写出 NOT_SENT_COMPLETE。
+
+**建议：** gate 改为必填，返回值带上 request_id，调用方核对一致后才进入证明路径。
+
+### 4. 证明没有绑定写 PRE_SEND 的那次尝试
+证明的条件只有 `stage==PRE_SEND` 和 request_id 相符，不能证明当前进程就是写 PRE_SEND 的那个。
+
+**反例：**
+1. P1 写入 MAY_SEND 后发送。如果 `atomic_bytes` 不同步父目录，掉电后阶段回退成 PRE_SEND。
+2. 重启后，任何对同一 request_id 再调 `fetch` 的路径遇到 DNS 失败，都会写 NOT_SENT_COMPLETE。
+3. 前一次真实发送因此被洗成 UNISSUED。
+
+这违反了"证明须先于屏障"的要求：新进程证明的是自己这次没发，不是前一次没发。
+
+**建议：** PRE_SEND 带上本次尝试的随机数（nonce），加上 boot id 和 pid；证明必须与本进程亲手写入的 nonce 一致。
+
+### 5. 重放与绑定范围不足
+- 测试脚本的 intent 只有 `request_id`。
+- 原 `write_intent` 写的是 `{host, request_id}`，也不含 path、方法和请求体哈希。
+- 后果：同一 request_id 下，针对 /drop 的未发送证明可以被挪给另一个请求用。
+
+## 三、与"原唯一写者"不符，按验收不得采用
+- **intent 格式不符：** 测试脚本用 `store` 写 `{'request_id':…}`，没有用原 `write_intent`。原 intent 含 `host`，而证明条件要求 `intent=={'request_id':…}` 精确相等，接到原写者上证明永远不会触发。这个方向是安全的，但说明 C 从未在原路径上跑过。
+- **写者不符：** stage 的写者、`state()` 判定、gate 全部是测试脚本自造。原守卫、claim、限流和签名都没有接入。
+- **两个判定函数不一致：** `state()` 允许 intent 带多余键，证明写入却要求精确相等。
+
+## 四、验收项缺口
+
+| 验收项 | 现状 |
+|---|---|
+| A/B/C 对照 | 只跑了 C，A 和 B 都没跑，错误声明反例也只对 C 做过 |
+| 证明后重启恢复、其他未知不重发 | 只算了 `state()`，没有真正重启后重试并核服务端请求数 |
+| 错身份 | 没经过 `fetch`：`intent_changed`（握手后发送前 intent 被改）和 `INTENT_MISMATCH` 都没跑 |
+| 哈希 | 只有 transport 的 sha256；输入脚本、输出、镜像 digest、Python 和 OpenSSL 版本都没记 |
+| 资源 | 子进程 RSS 没记；`ru_maxrss` 在 Linux 上单位是 KiB、在 macOS 上是字节，须注明平台 |
+| 请求数计数 | 只计 `do_GET`，且在子进程退出后 `sleep(.05)` 才取数，"发送后断线"一项存在竞态，建议改成等待到确定的计数 |
+| 未覆盖分支 | DNS_PENDING、DNS_EXPIRED、连接和握手截止超时、INVALID_INPUT、证明原子写中途被杀、两进程并发、掉电持久化、gate=None |
+| 资金费净收益、回撤、实盘前置时间 | 按要求记 UNKNOWN，属实 |
+
+另外，`result.json` 里的 `sent:false` 在屏障写失败场景下与 `gate_attempted:true` 并存。下游如果读这个字段而不读阶段，就会误判，应改名或删除。
+
+## 五、采用前的最低条件
+1. 证明写入并入原唯一写者，用锁或比较后交换。
+2. 证明绑定本次尝试的 nonce。
+3. gate 必填，并由 transport 自己上报屏障已尝试。
+4. 补跑 A/B 对照、并发、重启重试计数和持久化场景。
+5. 补齐各项哈希与环境记录。
+
+在此之前，R299 只能作为研究结论：C 规则在单进程内成立。

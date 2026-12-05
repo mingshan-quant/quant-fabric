@@ -98,12 +98,13 @@ class LiveRuleExitEvaluation(unittest.TestCase):
                                    dataprovider=SimpleNamespace(ohlcv=lambda *a, **kw:frame),
                                    _qf_closed_candle_snapshot=lambda _: {PAIR:witness})
 
-    def member(self, package, name, exit_signal, expiry, *, strategy=STRATEGY):
-        fragment = dict(pairs=[PAIR], timeframe='1h', trading_mode='futures', margin_mode='isolated')
+    def member(self, package, name, exit_signal, expiry, *, strategy=STRATEGY, pairs=None):
+        pairs = [PAIR] if pairs is None else pairs
+        fragment = dict(pairs=pairs, timeframe='1h', trading_mode='futures', margin_mode='isolated')
         body = dict(strategy_sha256=strategy.format(name=name, exit_signal=int(exit_signal)).encode(),
                     config_fragment_sha256=json.dumps(fragment).encode(), params_sha256=b'{}')
         member = dict(package_sha256=package, strategy_class=name, params_mode='DEFAULTS',
-                      pairs=[PAIR], timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
+                      pairs=pairs, timeframe='1h', source_at=stamp(BOUNDARY-timedelta(days=1)),
                       expires_at=stamp(expiry))
         for key, raw in body.items():
             pin = hashlib.sha256(raw).hexdigest()
@@ -165,6 +166,445 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         self.assertEqual(self.evaluate()['rule_count'],1)
         self.assertEqual([rule['package_sha256'] for rule in json.loads(self.receipt.read_bytes())['rules']],
                          [ACTIVE])
+
+    def test_rule_scope_keeps_long_history_and_binds_its_full_window(self):
+        long_pair = 'BTC/USDT:USDT'
+        self.binding['pairs'] = [PAIR, long_pair]
+        self.worker.binding['pairs'] = self.binding['pairs']
+        long_rule = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+                                strategy=STRATEGY.replace('startup_candle_count = 1',
+                                                          'startup_candle_count = 4'),
+                                pairs=[long_pair])
+        self.revision['rules'] = [self.active, long_rule]
+        original = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=offset), 100+offset, 102+offset, 98+offset, 101+offset, 5)
+                for offset in range(-6, 0)]
+        extended = self.pd.DataFrame(rows, columns=['date','open','high','low','close','volume'])
+        frames = {PAIR: original, long_pair: extended}
+        witness = {pair: [[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False, name=None)]
+                   for pair, frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair, *args, **kwargs: frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _: witness
+        self.publish(None)
+        status = self.evaluate([self.active, long_rule])
+        self.assertEqual(status['rule_count'], 2)
+        self.assertEqual(self.evaluate([self.active, long_rule]), status)
+        saved = self.receipt.read_bytes()
+        # Change a long-only candle outside the common short window; both its
+        # cache and witness change, so only the scoped receipt pin detects it.
+        frames[long_pair].loc[0, 'close'] += 1
+        witness[long_pair][0][4] += 1
+        with self.assertRaisesRegex(Blocked, 'live_rule_decision_market_changed'):
+            self.evaluate([self.active, long_rule])
+        self.assertEqual(self.receipt.read_bytes(), saved)
+
+    def test_empty_rule_scope_keeps_the_original_common_market_behavior(self):
+        empty = self.member('e'*64, 'EmptyRule', False, BOUNDARY+timedelta(seconds=30), pairs=[])
+        self.revision['rules'] = [self.active, empty]
+        self.publish(None)
+        result = self.evaluate([self.active, empty])
+        self.assertEqual(result['rule_count'], 2)
+        self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['signals'], {})
+        self.assertEqual(self.evaluate([self.active, empty]), result)
+
+    def test_short_candidate_history_is_recorded_and_frozen_for_this_boundary(self):
+        long_pair = 'BTC/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR, long_pair]
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'), pairs=[long_pair])
+        self.revision['rules'] = [self.active, candidate]
+        short = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extended = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR: extended, long_pair: short.copy()}
+        def make_witness():
+            return {pair:[[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False, name=None)]
+                    for pair,frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs: frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _:make_witness()
+        self.publish(None)
+        result = self.evaluate([self.active, candidate])
+        saved = self.receipt.read_bytes()
+        receipt = json.loads(saved)
+        self.assertEqual(receipt['rules'][0]['signals'][PAIR]['entry'], 'long')
+        self.assertEqual(receipt['rules'][1]['data_unavailable'], 'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(receipt['rules'][1]['signals'][long_pair],
+                         {'entry':None, 'exit_long':False, 'exit_short':False})
+        # Recovery is deferred until the next boundary; it cannot produce a
+        # second decision or change the other rule's receipt in this window.
+        frames[long_pair] = extended.copy()
+        self.assertEqual(self.evaluate([self.active, candidate]), result)
+        self.assertEqual(self.receipt.read_bytes(), saved)
+
+    def test_short_history_cannot_bypass_source_verification(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        self.revision['rules'] = [candidate]
+        self.publish(None)
+        with patch.object(self.evaluator, 'source_check', side_effect=RuntimeError('source mismatch')):
+            with self.assertRaisesRegex(RuntimeError, 'source mismatch'):
+                self.evaluate([candidate])
+        self.assertFalse(self.receipt.exists())
+
+    def test_shared_pair_history_recovery_keeps_available_rules_original_window(self):
+        shared = 'BTC/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR,shared]
+        self.active = self.member(ACTIVE, 'ActiveRule', False, BOUNDARY+timedelta(seconds=30),
+                                  pairs=[PAIR,shared])
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'), pairs=[shared])
+        self.revision['rules'] = [self.active,candidate]
+        short = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR:long.copy(),shared:short.copy()}
+        def witness():
+            return {pair:[[int(row[0].timestamp()*1000), *row[1:]]
+                          for row in frame.itertuples(index=False,name=None)] for pair,frame in frames.items()}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs:frames[pair]
+        self.bot._qf_closed_candle_snapshot = lambda _:witness()
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        saved = self.receipt.read_bytes()
+        self.assertEqual(json.loads(saved)['rules'][0]['frozen_market_rows'],3)
+        frames[shared] = long.copy()
+        self.assertEqual(self.evaluate([self.active,candidate]),status)
+        self.assertEqual(self.receipt.read_bytes(),saved)
+        frames[shared].loc[frames[shared].index[-1],'close'] += 1
+        with self.assertRaisesRegex(Blocked,'live_rule_decision_market_changed'):
+            self.evaluate([self.active,candidate])
+
+    def test_short_sidecar_loads_real_sdk_parameters_before_unavailable(self):
+        strategy = STRATEGY.replace('from freqtrade.strategy import IStrategy',
+                                    'from freqtrade.strategy import IStrategy, IntParameter')
+        strategy = strategy.replace('    startup_candle_count = 1',
+                                    "    startup_candle_count = 4\n    buy_len = IntParameter(1, 10, default=2, space='buy')")
+        candidate = self.member('d'*64, 'SidecarRule', False, BOUNDARY+timedelta(seconds=30),
+                                strategy=strategy)
+        raw = json.dumps({'strategy_name':'SidecarRule','params':{'buy':{'buy_len':7}},
+                          'ft_stratparam_v':1}).encode()
+        pin = hashlib.sha256(raw).hexdigest()
+        (self.blobs/(pin+'.blob')).write_bytes(raw)
+        (self.blobs/(pin+'.blob')).chmod(0o444)
+        candidate.update(params_mode='OFFICIAL_SIDECAR',params_sha256=pin)
+        self.revision['rules'] = [self.active, candidate]
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        self.assertEqual(status['rule_count'],2)
+        result = json.loads(self.receipt.read_bytes())['rules'][1]
+        self.assertEqual(result['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(result['unavailable_evidence']['startup_candle_count'],4)
+
+    def test_short_panel_rule_does_not_require_unavailable_panel_or_start_hook(self):
+        strategy = STRATEGY.replace('    startup_candle_count = 1',
+            '''    startup_candle_count = 4
+
+    def bind_closed_panel(self, panel):
+        self.panel = panel
+
+    def bot_start(self, **kwargs):
+        raise RuntimeError('must not start with insufficient history')''')
+        candidate = self.member('d'*64,'PanelRule',False,BOUNDARY+timedelta(seconds=30),strategy=strategy)
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extended = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:extended}
+        self.publish(None)
+        status = self.evaluate([self.active,candidate])
+        self.assertEqual(status['rule_count'],2)
+        self.assertEqual(json.loads(self.receipt.read_bytes())['rules'][1]['data_unavailable'],
+                         'CANDLE_HISTORY_UNAVAILABLE')
+
+    def test_start_hook_increasing_warmup_cannot_emit_signal(self):
+        strategy = STRATEGY.replace('    def populate_indicators', '''    def bot_start(self, **kwargs):
+        self.startup_candle_count = 4
+
+    def populate_indicators''')
+        candidate = self.member('d'*64,'ChangedWarmup',False,BOUNDARY+timedelta(seconds=30),strategy=strategy)
+        self.revision['rules'] = [self.active,candidate]
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        rule = json.loads(self.receipt.read_bytes())['rules'][1]
+        self.assertEqual(rule['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
+        self.assertEqual(rule['unavailable_evidence']['startup_candle_count'],4)
+        self.assertIsNone(rule['signals'][PAIR]['entry'])
+
+    def test_extended_history_must_match_fresh_witness_and_sdk_cache(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
+        self.publish(None)
+        result = self.evaluate([self.active,candidate])
+        self.assertEqual(result['rule_count'],2)
+        receipt = json.loads(self.receipt.read_bytes())
+        self.assertNotIn('data_unavailable',receipt['rules'][1])
+        altered = list(long)
+        last = list(altered[-1]); last[4] += 1; altered[-1] = tuple(last)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:tuple(altered)}
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
+        original = self.bot.dataprovider.ohlcv()
+        broken = original.copy(); broken.loc[broken.index[-1],'close'] += 1
+        self.bot.dataprovider.ohlcv = lambda *args,**kwargs:broken
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_provenance_changed'):
+            self.evaluate([self.active,candidate])
+        older_cache = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        older_cache.loc[0,'close'] += 1  # Outside the short fresh witness.
+        self.bot.dataprovider.ohlcv = lambda *args,**kwargs:older_cache
+        with self.assertRaisesRegex(Blocked,'live_rule_history_cache_changed'):
+            self.evaluate([self.active,candidate])
+
+    def test_extended_history_cannot_change_a_short_rule_signal(self):
+        sensitive = STRATEGY.replace("dataframe['enter_long'] = 1",
+                                     "dataframe['enter_long'] = (dataframe['close'] - dataframe['close'].min() >= 4).astype(int)")
+        self.active = self.member(ACTIVE,'ActiveRule',False,BOUNDARY+timedelta(seconds=30),strategy=sensitive)
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        long = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:long}
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        active, extended = json.loads(self.receipt.read_bytes())['rules']
+        self.assertIsNone(active['signals'][PAIR]['entry'])
+        self.assertEqual(extended['signals'][PAIR]['entry'],'long')
+        self.assertTrue(extended['used_extended_history'])
+        self.assertEqual((active['frozen_market_rows'],extended['frozen_market_rows']),(3,5))
+
+    def test_simulated_restart_loses_conflict_before_real_evaluator_reuse(self):
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        self.revision['rules'] = [self.active, candidate]
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages, conflicts = [{PAIR:history}], [frozenset()]
+        def capture(_, pin): return pages[0]
+        capture.conflicts = lambda _, pin: conflicts[0]
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        original = self.evaluate([self.active,candidate])
+        receipt = self.receipt.read_bytes()
+        pages[0] = {}; conflicts[0] = frozenset({PAIR})
+        with self.assertRaisesRegex(Blocked, 'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        # Model restart by replacing evaluator and losing only the volatile
+        # conflict set. The protected receipt retains its own history.
+        self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
+        conflicts[0] = frozenset()
+        self.assertEqual(self.evaluate([self.active,candidate]), original)
+        self.assertEqual(self.receipt.read_bytes(), receipt)
+        changed = list(history)
+        changed[-1] = (*changed[-1][:4], changed[-1][4]+1, changed[-1][5])
+        pages[0] = {PAIR:tuple(changed)}
+        with self.assertRaisesRegex(Blocked, 'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+
+    def test_missing_history_reuses_only_matching_legacy_backup_without_conflict(self):
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages, conflicts = [{PAIR:history}], [frozenset()]
+        def capture(_, pin): return pages[0]
+        capture.conflicts = lambda _, pin: conflicts[0]
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        first = self.evaluate([self.active,candidate])
+        original = self.receipt.read_bytes()
+        backup = self.state/'live_rule_history_recovery.json'
+        self.assertFalse(backup.exists())
+        legacy = json.loads(original)
+        pages_at_decision = legacy.pop('history_pages')
+        del legacy['decision_sha256']
+        legacy['decision_sha256'] = h(legacy)
+        original = json.dumps(legacy,sort_keys=True,separators=(',',':')).encode()
+        self.receipt.write_bytes(original)
+        saved = json.dumps({'decision_sha256': legacy['decision_sha256'], 'pages': pages_at_decision,
+                            'pages_sha256': h(pages_at_decision)},sort_keys=True,separators=(',',':')).encode()
+        backup.write_bytes(saved)
+        first['decision_sha256'] = legacy['decision_sha256']
+        pages[0] = {}
+        self.assertEqual(self.evaluate([self.active,candidate]),first)
+        self.assertEqual(self.receipt.read_bytes(),original)
+        conflicts[0] = frozenset({PAIR})
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        conflicts[0] = frozenset()
+        changed = list(history); changed[-1] = (*changed[-1][:4],changed[-1][4]+1,changed[-1][5])
+        pages[0] = {PAIR:tuple(changed)}
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        pages[0] = {}
+        bad = json.loads(saved); bad['pages'][PAIR][0][1] += 1
+        backup.write_text(json.dumps(bad))
+        with self.assertRaises(Blocked): self.evaluate([self.active,candidate])
+        bad = json.loads(saved); bad['pages'][PAIR][-1][4] += 1
+        bad['pages_sha256'] = h(bad['pages'])
+        backup.write_text(json.dumps(bad))
+        with self.assertRaisesRegex(Blocked,'live_rule_history_witness_changed'):
+            self.evaluate([self.active,candidate])
+        bad = json.loads(saved); bad['decision_sha256'] = 'f'*64
+        backup.write_text(json.dumps(bad))
+        with self.assertRaisesRegex(Blocked,'live_rule_candle_window_changed'):
+            self.evaluate([self.active,candidate])
+        backup.write_bytes(saved)
+        # A protected-file error in an obsolete sidecar must not invalidate
+        # fresh, independently witnessed history for the same signed inputs.
+        backup.chmod(0o666)
+        pages[0] = {PAIR:history}
+        self.assertEqual(self.evaluate([self.active,candidate]),first)
+        self.assertEqual(self.receipt.read_bytes(),original)
+        self.now = BOUNDARY+timedelta(seconds=61)
+        with self.assertRaisesRegex(Blocked,'live_rule_outside_decision_window'):
+            self.evaluate([self.active,candidate])
+        self.assertEqual(self.receipt.read_bytes(),original)
+
+    def test_embedded_history_uses_only_pages_consumed_by_the_rule(self):
+        peer = 'BTC/USDT:USDT' if PAIR != 'BTC/USDT:USDT' else 'ETH/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR,peer]
+        self.active = self.member(ACTIVE, 'ActiveRule', True, BOUNDARY+timedelta(seconds=30))
+        candidate = self.member('d'*64, 'MixedWarmup', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'),pairs=[PAIR,peer])
+        members = [self.active,candidate]
+        self.revision['rules'] = members
+        original = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        extended = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR:original,peer:extended}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs:frames[pair]
+        def observed(frame):
+            return [[int(row[0].timestamp()*1000), *row[1:]] for row in frame.itertuples(index=False,name=None)]
+        witness = {pair:observed(frame) for pair,frame in frames.items()}
+        history = tuple(tuple(row) for row in observed(extended))
+        pages = {PAIR:history}
+        self.bot._qf_closed_candle_snapshot = lambda _:witness
+        def capture(_,pin):
+            return pages
+        capture.conflicts = lambda _,pin:frozenset()
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        first = self.evaluate(members)
+        saved = self.receipt.read_bytes()
+        receipt = json.loads(saved)
+        self.assertEqual(set(receipt['history_pages']),{PAIR})
+        self.assertTrue(receipt['rules'][0]['signals'][PAIR]['exit_long'])
+        self.assertTrue(receipt['rules'][1]['used_extended_history'])
+        self.assertEqual(receipt['rules'][1]['frozen_market_rows'],5)
+        pages.clear()
+        self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
+        self.assertEqual(self.evaluate(members),first)
+        self.assertEqual(self.receipt.read_bytes(),saved)
+
+    def test_history_one_byte_over_limit_preserves_the_original_exit(self):
+        self.active = self.member(ACTIVE, 'ActiveRule', True, BOUNDARY+timedelta(seconds=30))
+        candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1', 'startup_candle_count = 4'))
+        members = [self.active,candidate]
+        self.revision['rules'] = members
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        pages = {}
+        self.bot._qf_closed_history_snapshot = lambda _,pin:pages
+        self.publish(None)
+        short = self.evaluate(members)
+        short_receipt = self.receipt.read_bytes()
+        self.receipt.unlink()
+        pages[PAIR] = history
+        self.evaluate(members)
+        full_receipt = self.receipt.read_bytes()
+        self.assertIn('history_pages',json.loads(full_receipt))
+        self.assertGreater(len(full_receipt),len(short_receipt))
+        self.receipt.unlink()
+        self.evaluator.receipt_limit = len(full_receipt)-1
+        with patch.object(self.evaluator,'_signals',wraps=self.evaluator._signals) as evaluate:
+            self.assertEqual(self.evaluate(members),short)
+        self.assertEqual(sum(call.args[0]['package_sha256']==ACTIVE for call in evaluate.call_args_list),1)
+        self.assertTrue(json.loads(self.receipt.read_bytes())['rules'][0]['signals'][PAIR]['exit_long'])
+        self.assertEqual(self.receipt.read_bytes(),short_receipt)
+        self.assertEqual(self.evaluate(members),short)
+
+    def test_extended_rules_use_their_own_frozen_warmup_windows(self):
+        short = self.member('d'*64,'ShortWarmup',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        long = self.member('e'*64,'LongWarmup',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 5'))
+        self.revision['rules'] = [self.active,short,long]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        history = tuple((int(at.timestamp()*1000),*values) for at,*values in rows)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history}
+        self.publish(None)
+        status = self.evaluate([self.active,short,long])
+        rules = json.loads(self.receipt.read_bytes())['rules']
+        self.assertEqual([rule['frozen_market_rows'] for rule in rules],[3,5,6])
+        self.assertEqual(self.evaluate([self.active,short,long]),status)
+
+    def test_sufficient_saved_page_reuses_decision_when_requirement_decreases(self):
+        from executor.account_native_ordinary import ClosedHistoryPrefetch
+        boundary = int(BOUNDARY.timestamp()*1000)
+        hour = 3_600_000
+        clock = [boundary-2000]
+        required = [6]
+        raw = [[boundary+i*hour, str(100+i), str(102+i), str(98+i), str(101+i), '5',
+                boundary+(i+1)*hour-1, '10', 1, '1', '1'] for i in range(-7,-2)]
+        plan = lambda:('a'*64,{PAIR:required[0]})
+        kwargs = dict(markets={PAIR:'BTCUSDT'},candle_limit=5,clock_ms=lambda:clock[0],
+                      plan=plan,state_dir=self.state)
+        bank = ClosedHistoryPrefetch(**kwargs,fetch=lambda *args:raw)
+        bank.collect(boundary)
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        def history_from(bank):
+            saved = bank.get(PAIR,boundary)
+            older = [tuple([row[0],*map(float,row[1:6])]) for row in saved['raw']]
+            recent = [(boundary+i*hour,100+i,102+i,98+i,101+i,5) for i in (-2,-1)]
+            return tuple(older+recent)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(bank)}
+        self.publish(None)
+        result = self.evaluate([self.active,candidate])
+        self.assertTrue(json.loads(self.receipt.read_bytes())['rules'][1]['used_extended_history'])
+        clock[0] = boundary+2000
+        required[0] = 5
+        restored = ClosedHistoryPrefetch(**kwargs)
+        restored.restore(boundary)
+        self.assertIsNotNone(restored.get(PAIR,boundary))
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(restored)}
+        self.assertEqual(self.evaluate([self.active,candidate]),result)
+        required[0] = 7  # A new rule can require more without invalidating the prior decision.
+        restored_again = ClosedHistoryPrefetch(**kwargs)
+        restored_again.restore(boundary)
+        self.assertIsNotNone(restored_again.get(PAIR,boundary))
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:history_from(restored_again)}
+        self.assertEqual(self.evaluate([self.active,candidate]),result)
+
+    def test_bad_optional_history_does_not_block_other_rules_first_decision(self):
+        candidate = self.member('d'*64,'LongRule',False,BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'))
+        self.revision['rules'] = [self.active,candidate]
+        rows = [(BOUNDARY+timedelta(hours=offset),100+offset,102+offset,98+offset,101+offset,5)
+                for offset in range(-6,0)]
+        extra = [(int(at.timestamp()*1000),*values) for at,*values in rows]
+        changed = list(extra[-1]); changed[4] += 1; extra[-1] = tuple(changed)
+        self.bot._qf_closed_history_snapshot = lambda _,pin:{PAIR:tuple(extra)}
+        self.publish(None)
+        self.evaluate([self.active,candidate])
+        active, missing = json.loads(self.receipt.read_bytes())['rules']
+        self.assertEqual(active['signals'][PAIR]['entry'],'long')
+        self.assertEqual(missing['data_unavailable'],'CANDLE_HISTORY_UNAVAILABLE')
 
     def test_signed_panel_rule_receipt_reuses_only_the_same_closed_activity(self):
         from executor.daily_probe_ctl import utc

@@ -1,0 +1,30 @@
+PATH /opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/rootfs/freqtrade/freqtrade/exchange/exchange.py SHA256 78d0485b0ce4298e7ff9f2804362e7f421665eaadb25ac969f654a642d7bf9c0
+141:         "ohlcv_params": {},
+242:         self.build_ft_has(exchange_conf)
+288:         ccxt_config = self._ccxt_config
+289:         ccxt_config = deep_merge_dicts(exchange_conf.get("ccxt_config", {}), ccxt_config)
+290:         ccxt_config = deep_merge_dicts(exchange_conf.get("ccxt_sync_config", {}), ccxt_config)
+292:         self._api = self._init_ccxt(exchange_conf, True, ccxt_config)
+294:         ccxt_async_config = self._ccxt_config
+295:         ccxt_async_config = deep_merge_dicts(
+296:             exchange_conf.get("ccxt_config", {}), ccxt_async_config
+298:         ccxt_async_config = deep_merge_dicts(
+299:             exchange_conf.get("ccxt_async_config", {}), ccxt_async_config
+301:         self._api_async = self._init_ccxt(exchange_conf, False, ccxt_async_config)
+317:             self._ws_async = self._init_ccxt(exchange_conf, False, ccxt_async_config)
+449:             sanitized = sanitize_config({"exchange": {"ccxt_config": ccxt_kwargs}})
+450:             logger.info("Applying additional ccxt config: %s", sanitized["exchange"]["ccxt_config"])
+469:     def _ccxt_config(self) -> dict:
+1046:     def build_ft_has(self, exchange_conf: ExchangeConfig) -> None:
+1049:         and with exchange_conf._ft_has_params if available.
+1055:         if exchange_conf.get("_ft_has_params"):
+1056:             self._ft_has = deep_merge_dicts(exchange_conf.get("_ft_has_params"), self._ft_has)
+3232:             params = deepcopy(self._ft_has.get("ohlcv_params", {}))
+3454:                 # from_id overrules with exchange set to id paginate
+3631:             # Fetch first elements using timebased method to get an ID to paginate on
+PATH /opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/rootfs/freqtrade/freqtrade/exchange/binance.py SHA256 0ce3cb6e8a7a567546d4d06c460e5c2ba166c37768289ccdc83f6a6e838c8cc3
+PATH /opt/quant-fabric/06_services/research-executor-v1/releases/r162-net-timed-settlement-64f995f1/executor/freqtrade_bootstrap.py SHA256 21247dcc4d1869bc709f505f0937a058b3f18857e1411654c9b58b6363bca36c
+1239:                     or any(credentials.get(k) for k in ('apiKey','privateKey','walletAddress','ccxt_config',
+1240:                                                        'ccxt_sync_config','ccxt_async_config'))
+PATH /opt/quant-fabric/06_services/research-executor-v1/releases/r162-net-timed-settlement-64f995f1/executor/freqtrade_consumer.py SHA256 fc9b59427d1d7319a1f9f3834ac90c165db3aff7d87b6dd6d71543efb4d63b36
+227:         result['exchange'].update(enable_ws=False,ccxt_config={'maxRetriesOnFailure':0,

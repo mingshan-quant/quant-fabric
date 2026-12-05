@@ -1091,6 +1091,40 @@ class LivePreparation(unittest.TestCase):
             'credentials_identity':{'dev':1,'ino':1,'size':1,'mtime_ns':'1793955600123456789','ctime_ns':'1793955600987654321'},
             'live_switch_file':'/opt/quant-fabric/09_configs/research_executor_v1/live_switch.json'}
         path=self.root/'live-profile.json';path.write_bytes(canonical(cfg));path.chmod(0o600);return path
+    def test_ordinary_support_size_bound_and_physical_file_checks(self):
+        import os
+        from executor.native_prepare_profile import protected, support_file_limit
+        from producer.contract_v1 import ContractError
+        ordinary='executor/account_native_ordinary.py'
+        prepared='qf_daily_support/'+ordinary
+        self.assertEqual(support_file_limit(ordinary),200000)
+        self.assertEqual(support_file_limit(prepared),200000)
+        for other in ('executor/account_native_client.py','evil/'+ordinary,ordinary+'.bak'):
+            self.assertEqual(support_file_limit(other),100000)
+        root=self.root.resolve()
+        file=root/'source.py'
+        file.write_bytes(b'x'*200000);file.chmod(0o600)
+        self.assertEqual(len(protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))),200000)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit('executor/account_native_client.py'))
+        file.write_bytes(b'x'*200001)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+        from executor.freqtrade_native_supervisor import _read
+        from executor.freqtrade_bootstrap import NATIVE_BOOTSTRAP_BYTES
+        file.write_bytes(b'x'*200000)
+        self.assertEqual(len(_read(file,maximum=NATIVE_BOOTSTRAP_BYTES,owner=os.geteuid())),200000)
+        file.write_bytes(b'x'*200001)
+        with self.assertRaises(Exception):
+            _read(file,maximum=NATIVE_BOOTSTRAP_BYTES,owner=os.geteuid())
+        file.write_bytes(b'x')
+        alias=root/'alias.py';alias.symlink_to(file)
+        with self.assertRaises(ContractError):
+            protected(alias,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+        alias.unlink();os.link(file,alias)
+        with self.assertRaises(ContractError):
+            protected(file,owner=os.geteuid(),maximum=support_file_limit(ordinary))
+
     def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_consumer import Consumer
@@ -1266,6 +1300,99 @@ class StatusCounts(unittest.TestCase):
         def read(path,*_):return self.gate if path.name=='entry_gate.json'else self.loaded
         with patch.object(self.controller,'state',return_value=self.value),patch('executor.live_ctl.read_fixed',side_effect=read):
             return self.controller.status()
+
+    def test_prefetch_diagnostic_requires_fresh_bound_worker_heartbeat(self):
+        from executor.live_ctl import history_prefetch_view
+        pin = 'd'*64
+        self.gate['live_rule_revision_sha256'] = pin
+        self.loaded['process_start_ticks'] = 123
+        heartbeat = {'at':NOW.isoformat(),'run_id':self.value['run_id'],'process_start_ticks':123,
+                     'live_rule_inputs':{'revision_sha256':pin}}
+        diagnostic = {'state':'UNKNOWN_PENDING','pair':'BTC/USDT:USDT',
+                      'boundary':216*3600000,'request_id':'a'*32}
+        def inspect():
+            def read(path,*_):
+                return {'entry_gate.json':self.gate,'loaded_runtime.json':self.loaded,
+                        'guardian_heartbeat.json':heartbeat}[path.name]
+            with patch.object(self.controller,'state',return_value=self.value), \
+                 patch('executor.live_ctl.read_fixed',side_effect=read), \
+                 patch('executor.live_ctl.trade_counts',return_value={}):
+                return self.controller.status()
+        self.assertNotIn('history_prefetch',inspect())  # Older workers keep their output shape.
+        heartbeat['history_prefetch'] = diagnostic
+        self.assertEqual(inspect()['history_prefetch'],diagnostic)
+        heartbeat['live_rule_inputs'] = {'state':'INPUTS_UNAVAILABLE'}
+        self.assertEqual(inspect()['history_prefetch'],diagnostic)
+        self.gate.pop('live_rule_revision_sha256')
+        no_revision = inspect()
+        self.assertEqual(no_revision['history_prefetch'], diagnostic)
+        self.assertNotIn('live_rule_inputs', no_revision)
+        self.gate['live_rule_revision_sha256'] = pin
+        for change in ('run','process','stale'):
+            with self.subTest(change=change):
+                original = dict(heartbeat)
+                if change == 'run': heartbeat['run_id'] = 'live-'+'f'*32
+                elif change == 'process': heartbeat['process_start_ticks'] = 456
+                else: heartbeat['at'] = (NOW-timedelta(seconds=21)).isoformat()
+                self.assertNotIn('history_prefetch',inspect())
+                heartbeat.clear(); heartbeat.update(original)
+        for invalid_tick in (None, 0, True):
+            with self.subTest(invalid_tick=invalid_tick):
+                self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = invalid_tick
+                self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
+        heartbeat['process_start_ticks'] = 123.0
+        self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = 1
+        heartbeat['process_start_ticks'] = True
+        self.assertNotIn('history_prefetch',inspect())
+        self.loaded['process_start_ticks'] = heartbeat['process_start_ticks'] = 123
+        for invalid_run in (None, '', 'live-fixture'):
+            with self.subTest(invalid_run=invalid_run):
+                self.value['run_id'] = self.gate['run_id'] = self.loaded['run_id'] = heartbeat['run_id'] = invalid_run
+                self.assertNotIn('history_prefetch',inspect())
+        self.value['run_id'] = self.gate['run_id'] = self.loaded['run_id'] = heartbeat['run_id'] = 'live-'+'a'*32
+        heartbeat['at'] = (NOW+timedelta(seconds=1)).isoformat()
+        self.assertNotIn('history_prefetch',inspect())
+        heartbeat['at'] = NOW.isoformat()
+        heartbeat['history_prefetch'] = dict(diagnostic, extra='must-not-leak')
+        self.assertEqual(inspect()['history_prefetch'],{'state':'STATUS_UNAVAILABLE'})
+        for state in ({'state':'CLEAR'}, {'state':'UNCONFIGURED'},
+                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':429},
+                      {'state':'RATE_LIMITED','until_ms':9999999999999,'status':503}):
+            self.assertEqual(history_prefetch_view(state),state)
+        for bad in ({'state':'UNKNOWN_PENDING','pair':'BTC','boundary':True,'request_id':'a'*32},
+                    {'state':'RATE_LIMITED','until_ms':1,'status':True},None):
+            self.assertEqual(history_prefetch_view(bad),{'state':'STATUS_UNAVAILABLE'})
+
+    def test_real_prefetch_status_roundtrips_through_status_view(self):
+        from executor.account_native_ordinary import ClosedHistoryPrefetch
+        from executor.live_ctl import history_prefetch_view
+        from urllib.error import HTTPError
+        root = self.root/'state'
+        root.mkdir()
+        boundary = 216*3600000
+        bank = ClosedHistoryPrefetch({'BTC/USDT':'BTCUSDT'},60,lambda:boundary-2000,
+            lambda:('a'*64,{'BTC/USDT':96}),state_dir=str(root))
+        clear = bank.status()
+        self.assertEqual(clear, {'state':'CLEAR'})
+        self.assertEqual(history_prefetch_view(clear),clear)
+        intent = bank._begin_uncertain('BTC/USDT',boundary,'a'*64,96,boundary-97*3600000)
+        pending = bank.status()
+        self.assertEqual(pending, {'state':'UNKNOWN_PENDING','pair':'BTC/USDT',
+            'boundary':boundary,'request_id':intent['request_id']})
+        self.assertEqual(history_prefetch_view(pending),pending)
+        self.assertTrue(bank._finish_uncertain(intent))
+        self.assertTrue(bank._persist_rate_guard(boundary,
+            HTTPError('https://example.invalid',429,'limited',{'Retry-After':'3600'},None)))
+        limited = bank.status()
+        self.assertEqual(limited['state'],'RATE_LIMITED')
+        self.assertEqual(limited['status'],429)
+        self.assertEqual(history_prefetch_view(limited),limited)
+        (root/'closed_history_rate_guard.json').write_text('broken')
+        self.assertEqual(history_prefetch_view(bank.status()),{'state':'STATUS_UNAVAILABLE'})
+        no_directory = ClosedHistoryPrefetch({},60,lambda:boundary-2000,lambda:('a'*64,{}))
+        self.assertEqual(history_prefetch_view(no_directory.status()),{'state':'UNCONFIGURED'})
 
     def assert_counts(self,result,expected):
         self.assertEqual([result[k]for k in ('trade_count','order_count','open_trade_count','open_order_count')],expected)

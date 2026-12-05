@@ -1,0 +1,5 @@
+# R310 separate network budget and claim peek
+
+Freeze https://github.com/aba415319ming/quant-fabric/pull/1101#issuecomment-7421951469. Synthetic TLS A=121a2d1f, B=A plus fresh send/read budget, C=B plus read-only existing-claim peek. When marker persistence was delayed 3.2 seconds, A left UNKNOWN without a GET while B/C returned a 675-row merged page. In the second run the local server recorded two TLS handshakes over two attempts for A/B on existing or corrupt claim, and zero for C. All variants kept UNKNOWN after a sent disconnect and RATE_LIMITED after 429/503. First run's handshake counter was sampled too early; both raw runs remain. Source 3721fa1e070a8a347be793385663ec7bdc437012a39784c5d2a719a25b3f468a passed 121-test suite and isolated page/429 SIGKILL recovery.
+
+These are sequential local cases, not a per-variant throughput test, a real exchange or complete race matrix. The subsequent R311 independent reviewer identified a boundary/stop recheck gap after marker creation; R310 alone is not approved. Corrupt claim gives CLEAR status but no page, which does not prove data availability. Net profit, drawdown and actual production lead time UNKNOWN.

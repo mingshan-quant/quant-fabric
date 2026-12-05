@@ -1,0 +1,125 @@
+PATH /opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/official-site/ccxt/async_support/binance.py SHA256 6556b252c08cb7b3f4b1a26e0d20c497d47d0d4e8998982d66fe35ccbd194072
+4988:     async def fetch_ohlcv(self, symbol: str, timeframe: str = '1m', since: Int = None, limit: Int = None, params: dict = {}) -> list[list]:
+4989:         """
+4990:         fetches historical candlestick data containing the open, high, low, and close price, and the volume of a market
+4991: 
+4992:         https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market#klines  # spot
+4993:         https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/market-data#kline-candlestick-data  # option
+4994:         https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data#kline-candlestick-data  # swap
+4995:         https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Index-Price-Kline-Candlestick-Data  # swap index
+4996:         https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Mark-Price-Kline-Candlestick-Data  # swap mark
+4997:         https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Premium-Index-Kline-Data  # swap premium
+4998:         https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-coin-m-futures/api/rest-api/market-data#kline-candlestick-data  # future
+4999:         https://developers.binance.com/docs/derivatives/coin-margined-futures/market-data/rest-api/Index-Price-Kline-Candlestick-Data  # future index
+5000:         https://developers.binance.com/docs/derivatives/coin-margined-futures/market-data/rest-api/Mark-Price-Kline-Candlestick-Data  # future mark
+5001:         https://developers.binance.com/docs/derivatives/coin-margined-futures/market-data/rest-api/Premium-Index-Kline-Data  # future premium
+5002: 
+5003:         :param str symbol: unified symbol of the market to fetch OHLCV data for
+5004:         :param str timeframe: the length of time each candle represents
+5005:         :param int [since]: timestamp in ms of the earliest candle to fetch
+5006:         :param int [limit]: the maximum amount of candles to fetch
+5007:         :param dict [params]: extra parameters specific to the exchange API endpoint
+5008:         :param str [params.price]: "mark" or "index" for mark price and index price candles
+5009:         :param int [params.until]: timestamp in ms of the latest candle to fetch
+5010:         :param boolean [params.paginate]: default False, when True will automatically paginate by calling self endpoint multiple times. See in the docs all the [available parameters](https://github.com/ccxt/ccxt/wiki/Manual#pagination-params)
+5011:         :returns int[][]: A list of candles ordered as timestamp, open, high, low, close, volume
+5012:         """
+5013:         if self.markets is None:
+5014:             await self.load_markets()
+5015:         paginate, paramsPaginate = self.handle_option_bool_and_params(params, 'fetchOHLCV', 'paginate', False)
+5016:         if paginate:
+5017:             return await self.fetch_paginated_call_deterministic('fetchOHLCV', symbol, since, limit, timeframe, paramsPaginate, 1000)
+5018:         market = self.market(symbol)
+5019:         # binance docs say that the default limit 500, max 1500 for futures, max 1000 for spot markets
+5020:         # the reality is that the time range wider than 500 candles won't work right
+5021:         defaultLimit = 500
+5022:         maxLimit = 1000
+5023:         price = self.safe_string(paramsPaginate, 'price')
+5024:         until = self.safe_integer(paramsPaginate, 'until')
+5025:         paramsOmitted = self.omit(paramsPaginate, ['price', 'until'])
+5026:         limitRequested = limit
+5027:         if since is not None and until is not None and limit is None:
+5028:             limitRequested = maxLimit
+5029:         limitValue = defaultLimit if (limitRequested is None) else min(limitRequested, maxLimit)
+5030:         request = {
+5031:             'interval': self.safe_string(self.timeframes, timeframe, timeframe),
+5032:             'limit': limitValue,
+5033:         }
+5034:         marketId = market['id']
+5035:         if marketId is None:
+5036:             raise ExchangeError(self.id + ' fetchOHLCV() missing marketId')
+5037:         if price == 'index':
+5038:             parts = marketId.split('_')
+5039:             pair = self.safe_string(parts, 0)
+5040:             request['pair'] = pair   # Index price takes this argument instead of symbol
+5041:         else:
+5042:             request['symbol'] = marketId
+5043:         # const duration = this.parseTimeframe (timeframe);
+5044:         if since is not None:
+5045:             request['startTime'] = since
+5046:             #
+5047:             # It didn't work before without the endTime
+5048:             # https://github.com/ccxt/ccxt/issues/8454
+5049:             #
+5050:             if self.safe_bool(market, 'inverse', False):
+5051:                 if since > 0:
+5052:                     duration = self.parse_timeframe(timeframe)
+5053:                     endTime = self.sum(since, limitValue * duration * 1000 - 1)
+5054:                     now = self.milliseconds()
+5055:                     request['endTime'] = min(now, endTime)
+5056:         if until is not None:
+5057:             request['endTime'] = until
+5058:         response = None
+5059:         if self.safe_bool(market, 'option', False):
+5060:             response = await self.eapiPublicGetKlines(self.extend(request, paramsOmitted))
+5061:         elif price == 'mark':
+5062:             if self.safe_bool(market, 'inverse', False):
+5063:                 response = await self.dapiPublicGetMarkPriceKlines(self.extend(request, paramsOmitted))
+5064:             else:
+5065:                 response = await self.fapiPublicGetMarkPriceKlines(self.extend(request, paramsOmitted))
+5066:         elif price == 'index':
+5067:             if self.safe_bool(market, 'inverse', False):
+5068:                 response = await self.dapiPublicGetIndexPriceKlines(self.extend(request, paramsOmitted))
+5069:             else:
+5070:                 response = await self.fapiPublicGetIndexPriceKlines(self.extend(request, paramsOmitted))
+5071:         elif price == 'premiumIndex':
+5072:             if self.safe_bool(market, 'inverse', False):
+5073:                 response = await self.dapiPublicGetPremiumIndexKlines(self.extend(request, paramsOmitted))
+5074:             else:
+5075:                 response = await self.fapiPublicGetPremiumIndexKlines(self.extend(request, paramsOmitted))
+5076:         elif self.safe_bool(market, 'linear', False):
+5077:             response = await self.fapiPublicGetKlines(self.extend(request, paramsOmitted))
+5078:         elif self.safe_bool(market, 'inverse', False):
+5079:             response = await self.dapiPublicGetKlines(self.extend(request, paramsOmitted))
+5080:         else:
+5081:             response = await self.publicGetKlines(self.extend(request, paramsOmitted))
+5082:         #
+5083:         #     [
+5084:         #         [1591478520000,"0.02501300","0.02501800","0.02500000","0.02500000","22.19000000",1591478579999,"0.55490906",40,"10.92900000","0.27336462","0"],
+5085:         #         [1591478580000,"0.02499600","0.02500900","0.02499400","0.02500300","21.34700000",1591478639999,"0.53370468",24,"7.53800000","0.18850725","0"],
+5086:         #         [1591478640000,"0.02500800","0.02501100","0.02500300","0.02500800","154.14200000",1591478699999,"3.85405839",97,"5.32300000","0.13312641","0"],
+5087:         #     ]
+5088:         #
+5089:         # options (eapi)
+5090:         #
+5091:         #     [
+5092:         #         {
+5093:         #             "open": "32.2",
+5094:         #             "high": "32.2",
+5095:         #             "low": "32.2",
+5096:         #             "close": "32.2",
+5097:         #             "volume": "0",
+5098:         #             "interval": "5m",
+5099:         #             "tradeCount": 0,
+5100:         #             "takerVolume": "0",
+5101:         #             "takerAmount": "0",
+5102:         #             "amount": "0",
+5103:         #             "openTime": 1677096900000,
+5104:         #             "closeTime": 1677097200000
+5105:         #         }
+5106:         #     ]
+5107:         #
+5108:         return self.parse_ohlcvs(self.to_array(response), market, timeframe, since, limitValue)
+5109: 
+PATH /opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/official-site/ccxt/async_support/binanceusdm.py SHA256 e428299db6221d08a0cf01969d6a4a746e0221b856deb3eb2947420fb84251c2
+PATH /opt/quant-fabric/06_services/freqtrade/official-2026.11-linux-amd64-342adf39b52d753acd04a696c2c8f908c1457ef847457da9582bfe1f2c9e7365/official-site/ccxt/base/exchange.py SHA256 b9593362e4adb47d3ef1f94601e77d787bf669a70c1663d65deef5ec4d900c69

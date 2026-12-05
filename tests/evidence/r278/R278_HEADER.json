@@ -1,0 +1,1 @@
+{"parent_cpu_seconds": 0.053184, "parent_max_rss": 16089088, "results": [{"elapsed": 5.006081125, "killed": true, "label": "A"}, {"elapsed": 3.007665958, "killed": true, "label": "B"}, {"elapsed": 5.007447083000001, "killed": true, "label": "C"}], "wall_seconds": 5.014101167}

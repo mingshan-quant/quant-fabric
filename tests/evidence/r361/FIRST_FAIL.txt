@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/case.py", line 367, in __init__
+    testMethod = getattr(self, methodName)
+AttributeError: 'LiveTargetWorkerPermit' object has no attribute 'test_live_target_order_requires_exact_root_offer'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/macmini/.codex/worktrees/audit4-original-fill-identity/分布式量化协作组/tests/evidence/r361/anchor_compare.py", line 14, in <module>
+    fixture=LiveTargetWorkerPermit('test_live_target_order_requires_exact_root_offer');fixture.setUp()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/case.py", line 372, in __init__
+    raise ValueError("no such test method in %s: %s" %
+ValueError: no such test method in <class 'test_live_target_worker_permit.LiveTargetWorkerPermit'>: test_live_target_order_requires_exact_root_offer
+        0.04 real         0.02 user         0.01 sys
+            19333120  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2357  page reclaims
+                  18  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  20  voluntary context switches
+                  26  involuntary context switches
+           521927497  instructions retired
+           174782116  cycles elapsed
+            13287856  peak memory footprint

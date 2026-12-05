@@ -1,0 +1,19 @@
+{"children_cpu_s": 0.164468, "children_peak_rss": 25526272, "results": {"conflict": {"after": false, "before": true, "exit": -9}, "control": {"after": true, "before": true, "exit": 0}, "restart": {"after": true, "before": true, "exit": 0}}, "wall_s": 0.171847}
+        0.23 real         0.17 user         0.05 sys
+            25526272  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               12541  page reclaims
+                  69  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  10  voluntary context switches
+                 109  involuntary context switches
+           787235821  instructions retired
+           275670799  cycles elapsed
+            18547096  peak memory footprint

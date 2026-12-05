@@ -834,6 +834,33 @@ class LiveAccountRoot(NativeAccountRoot):
                 continue
         return quotes
 
+    def _reconcile_rule_decision(self, connection, targets, snapshot, trade_ids, unknown, now,
+                                 loaded, *, retain):
+        from executor.live_net_targets import reconcile_rule_targets, unavailable_rule_stocks
+
+        unavailable, unsupported, affected = unavailable_rule_stocks(targets)
+        effective, timed_limits, unproved = targets, {}, set()
+        unknown = set(unknown)
+        reduction_only = set()
+        if loaded and loaded.get('live_rule_timed_exit_v1') is True:
+            effective, timed_limits, unproved = self._timed_target_inputs(
+                connection, targets, snapshot, now, unavailable=unavailable)
+            unknown.update(unproved & affected)
+            unavailable_stock = {symbol for member, symbols in targets.get('unavailable_rules', {}).items()
+                                 for symbol in symbols if number(targets['contributions'][member].get(symbol, '0'))}
+            reduction_only = {symbol for symbol in unsupported - unavailable_stock
+                              if number(targets['targets'].get(symbol, '0')) <= 0}
+        else:
+            unknown.update(affected)
+        expiry = self._expiry_projections(connection, targets, snapshot, trade_ids,
+                                          unknown | unsupported, retain=retain)
+        rows = reconcile_rule_targets(
+            effective, snapshot, self.venue, target_trade_ids=trade_ids,
+            unknown_pairs=unknown | (unsupported - reduction_only), expiry_projections=expiry,
+            timed_limits=timed_limits, unproved_timed_stock=unproved,
+            unavailable_short_reductions=reduction_only)
+        return rows, effective, timed_limits
+
     def prepare_rule_net_targets(self, snapshot, control, loaded, *, sizes=None, target_trade_ids=None,
                                  validation_envelopes=None, price_initial=False, batch_book=None):
         """Record desired quantities and return a fresh reconciled net plan.
@@ -845,7 +872,7 @@ class LiveAccountRoot(NativeAccountRoot):
         from executor.account_native_root import connect_ro
         from executor.freqtrade_consumer import _json
         from executor.live_net_targets import (NET_VALIDATION_ENVELOPE, _idle_validation_symbols,
-                                              apply_rule_decision, reconcile_rule_targets,
+                                              apply_rule_decision,
                                               validation_resets_after_protection)
 
         now = self.clock()
@@ -1058,13 +1085,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
                                     targets['targets_sha256'], encoded(targets)))
-            expiry = self._expiry_projections(connection, targets, snapshot, target_trade_ids, unknown, retain=True)
-            effective,timed_limits,unproved = targets,{},set()
-            if loaded.get('live_rule_timed_exit_v1') is True:
-                effective,timed_limits,unproved = self._timed_target_inputs(connection,targets,snapshot,now)
-            rows = reconcile_rule_targets(effective, snapshot, self.venue, target_trade_ids=target_trade_ids,
-                                          unknown_pairs=unknown,expiry_projections=expiry,timed_limits=timed_limits,
-                                          unproved_timed_stock=unproved)
+            rows, _, _ = self._reconcile_rule_decision(
+                connection, targets, snapshot, target_trade_ids, unknown, now, loaded, retain=True)
         basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
                  'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
                  'decision_sha256': targets['decision_sha256'],
@@ -1228,19 +1250,38 @@ class LiveAccountRoot(NativeAccountRoot):
                 expired.setdefault(symbol,set()).add(package)
         return expired
 
-    def _timed_target_inputs(self, connection, targets, snapshot, now):
+    def _timed_target_inputs(self, connection, targets, snapshot, now, *, unavailable=None):
         """Limit old desired contributions to their surviving original stock."""
         from fractions import Fraction
 
         intended = targets['contributions']
+        unavailable = unavailable or {}
+        for symbol, packages in unavailable.items():
+            if not packages or not set(packages) <= intended.keys():
+                raise ContractError('live_rule_unavailable_scope_changed')
+            if any(number(intended[package].get(symbol,'0')) <= 0 for package in packages):
+                raise ContractError('live_rule_unavailable_stock_unsupported')
         watched = {symbol for cells in intended.values() for symbol,value in cells.items() if number(value)>0}
         if not watched:
             return targets, {}, set()
         records = self._rule_entry_records(connection,snapshot,watched)
         trade_ids = {trade['pair']:trade['id'] for trade in snapshot['trades'] if trade['is_open']}
         expired = self._expired_entry_packages(targets,trade_ids,records,now)
+        timed_expired = {symbol:set(packages) for symbol,packages in expired.items()}
+        for symbol, packages in unavailable.items():
+            if symbol not in watched:
+                raise ContractError('live_rule_unavailable_scope_changed')
+            expired.setdefault(symbol,set()).update(packages)
         limits, unproved = {}, set()
         for symbol, packages in expired.items():
+            packages = set(packages)
+            missing = set(unavailable.get(symbol, ()))
+            if missing and any(number(cells.get(symbol,'0')) < 0 for cells in intended.values()):
+                unproved.add(symbol)
+                packages = timed_expired.get(symbol, set())
+                missing.clear()
+                if not packages:
+                    continue
             trade_id = trade_ids.get(symbol)
             holding = number(self.venue['quantities'].get(symbol,'0'))
             if holding and trade_id is None:
@@ -1255,6 +1296,13 @@ class LiveAccountRoot(NativeAccountRoot):
             for lot in stock.values():
                 member = lot['package']
                 owned[member] = owned.get(member,Fraction(0)) + Fraction(*lot['quantity'])
+            # Unlike an expired clock, unavailable input cannot authorize
+            # assigning unproved existing stock to the unavailable member.
+            if missing and sum(owned.values(), Fraction(0)) != Fraction(holding):
+                unproved.add(symbol)
+                packages = timed_expired.get(symbol, set())
+                if not packages:
+                    continue
             for member in packages:
                 amount = owned.get(member,Fraction(0))
                 # Round retained stock up before deriving a reduction.
@@ -1580,7 +1628,7 @@ class LiveAccountRoot(NativeAccountRoot):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
-        from executor.live_net_targets import reconcile_rule_targets, target_order_offer
+        from executor.live_net_targets import target_order_offer
         from executor.position_policy import live_net_order_quantity
 
         now = self.clock()
@@ -1719,13 +1767,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_offer_original_request_pending')
             if timed is None:
                 managed = {identity['id']} if identity is not None else set()
-                expiry = self._expiry_projections(connection, targets, snapshot, managed, set(), retain=False)
-                effective,timed_limits,unproved = targets,{},set()
-                if timed_loaded and timed_loaded.get('live_rule_timed_exit_v1') is True:
-                    effective,timed_limits,unproved = self._timed_target_inputs(connection,targets,snapshot,now)
-                proved = reconcile_rule_targets(effective, snapshot, self.venue,
-                    target_trade_ids=managed,unknown_pairs=set(),expiry_projections=expiry,timed_limits=timed_limits,
-                    unproved_timed_stock=unproved)
+                proved, effective, timed_limits = self._reconcile_rule_decision(
+                    connection, targets, snapshot, managed, (), now, timed_loaded, retain=False)
                 if proved.get(symbol) != delta:
                     raise ContractError('live_net_offer_reconciled_delta_changed')
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers (

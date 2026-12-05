@@ -1,0 +1,1 @@
+{"variant": "B", "tests": 1, "failures": 0, "errors": 0, "source_sha256": "4fdeb717d57e65b83918c26fcb1646798ffa8a841f8cdcf9dfb73d480c486e95", "wall_seconds": 0.2422205419279635, "cpu_seconds": 0.236358665, "peak_rss_kib": 42612, "python": "3.14.10"}

@@ -1,0 +1,2 @@
+R316 冻结：沿 #1101 独审的 R314 缺证，验证收盘 grace、生产 TLS 默认校验和失败传播；原候选与公开历史输入不变，原现役与账户不动。A=499 基线、B=直接675、C=bank→原 observer→评估器；模拟 limit=500 页仍由原单页重建，绝不冒充独立交易所回执。
+本地 TLS 使用真实 create_default_context 和仅测试证书环境，核 DNS host/port 与 HTTP Host，错误 CA 必须拒；调用官方 Freqtrade Exchange 的 _candle_is_final 与原 grace 方法，BD-1h 尚未过 grace 时不得形成决策，已过 grace 可评估；篡改策略在675行下必须以具体源码校验原因拒绝。补 429、418、503、重叠缺口、重复行、错 revision、追加未收盘及每变体请求计数，均不得把不合格历史或错误响应当成功；B/C 闭合 OHLCV 和分析帧哈希一致。输入/脚本/输出哈希、墙钟 CPU RSS 留证；真实资金费净收益/回撤/晋级时延 UNKNOWN。常规3小时本轮6分钟，独审等待不压缩；原真实 signer/consumer、全部延迟和非施工者同版审前 NO GO。无钥、无实盘订单或现场改动。

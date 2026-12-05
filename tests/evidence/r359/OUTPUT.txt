@@ -1,0 +1,19 @@
+{"boundary": 777600000, "cases_sha256": {"disjoint": "add5a6cd4a994ef22bd8aa0edfaa4169dcc72a5777c6e0b3de81494d732da40b", "duplicate": "ad48d8106c0abbc88e653a9eaa074f7907292d35b00dfe8c57273c51661f058a", "gap": "a59e1639edc4c40056affa308769a8a119c33899df02f010d4d3cdf5807c8c36", "panel_changed": "2131c6230bce6e0be139fee9f21ad5e3ec9841e03c2cd5bed640699c4f693650", "price_changed": "8872f5558feb0e1e4018b15f349e29079eae806131c1fd14fe76742eb6a3abdb", "same": "0e690d2c8c85d2bf63a6fe4d79581b6b76428a390f95b048daff8f7552f8e8c9", "short_consistent": "bdda0a58abc984efedf55624606a219ba6e8581172917b1ba1965471fa722dc6"}, "groups": {"memory": {"cpu_s": 5.000000000001531e-06, "results": {"disjoint": "ACCEPT_UNCHECKED", "duplicate": "ACCEPT_UNCHECKED", "gap": "ACCEPT_UNCHECKED", "panel_changed": "ACCEPT_UNCHECKED", "price_changed": "ACCEPT_UNCHECKED", "same": "ACCEPT_UNCHECKED", "short_consistent": "ACCEPT_UNCHECKED"}, "rss_cumulative": 12173312, "wall_s": 4.875000000001406e-06}, "overlap": {"cpu_s": 0.00017499999999999807, "results": {"disjoint": "INVALID_UNKNOWN", "duplicate": "INVALID_UNKNOWN", "gap": "INVALID_UNKNOWN", "panel_changed": "CONFLICT", "price_changed": "CONFLICT", "same": "MATCH", "short_consistent": "MATCH"}, "rss_cumulative": 12206080, "wall_s": 0.00017524999999999832}, "whole_hash": {"cpu_s": 0.00040799999999999864, "results": {"disjoint": "INVALID_UNKNOWN", "duplicate": "INVALID_UNKNOWN", "gap": "INVALID_UNKNOWN", "panel_changed": "DIFFERENT", "price_changed": "DIFFERENT", "same": "MATCH", "short_consistent": "DIFFERENT"}, "rss_cumulative": 12206080, "wall_s": 0.0004092499999999999}}, "original_sha256": "0e690d2c8c85d2bf63a6fe4d79581b6b76428a390f95b048daff8f7552f8e8c9"}
+        0.02 real         0.01 user         0.00 sys
+            12288000  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1655  page reclaims
+                  18  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  18  involuntary context switches
+           255148069  instructions retired
+            86398793  cycles elapsed
+             7209368  peak memory footprint
