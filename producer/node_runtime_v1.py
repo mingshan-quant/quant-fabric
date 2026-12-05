@@ -680,12 +680,16 @@ def _f8_recursive_evidence(root,job,execution):
  return Proof.validate_coverage(execution['context']['expression_originals']['packet'],traces)
 
 
+def _f8_process_failed(row):
+ result=row['core_result']
+ return result['exit_code']!=0 or result['timed_out'] or bool(result.get('resource_stop'))
+
+
 def _run_f8_recursive_stages(root,job,execution,core,diagnostics):
  """Run same-attempt evidence stages; coverage is never authorization."""
  if execution['plan']['identity'].get('profile')!='FIXED_EXPRESSION_F8':return None
  _need(type(diagnostics)is list and len(diagnostics)==2,'f8_prior_diagnostics_missing')
- if any(row['core_result']['exit_code']!=0 or row['core_result']['timed_out']
-        or row['core_result'].get('resource_stop') for row in diagnostics):
+ if any(_f8_process_failed(row) for row in diagnostics):
   return {'stages':[],'coverage':{'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}}
  from producer import expression_f8_recursive_proof_v1 as Proof
  _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
@@ -990,6 +994,10 @@ def _inside_worker(root,item):
     lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
    if job.get('execution_pairs'):
     for tag in ('lookahead','recursive'):
+     if (tag=='recursive' and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+         and _f8_process_failed(record['lookahead'])):
+      record[tag]={'skipped':True,'reason':'PRIOR_DIAGNOSTIC_FAILED','cpu_seconds':0}
+      break
      record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
     record['analysis_cpu_seconds']=sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive'))
     record['completed_at']=S.now()
@@ -1121,6 +1129,10 @@ def validate_local_result(root,job):
   economic=expected['economic_evidence']
  if job.get('execution_pairs'):
   for tag in ('lookahead','recursive'):
+   if (tag=='recursive' and plan['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+       and _f8_process_failed(record['lookahead'])):
+    _need(record[tag]=={'skipped':True,'reason':'PRIOR_DIAGNOSTIC_FAILED','cpu_seconds':0},'f8_recursive_skip_changed')
+    break
    _validate_native_h9_stage(root,job,execution,core,record[tag],tag,job['timerange'])
   _need(record.get('analysis_cpu_seconds')==sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive')),
    'joint_analysis_CPU_changed')
@@ -1133,8 +1145,7 @@ def validate_local_result(root,job):
    rows=f8['stages'];_need(len(rows)<=len(clocks),'f8_recursive_stage_count')
    if not rows:
     _need(f8['coverage']=={'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}
-     and any(record[tag]['core_result']['exit_code']!=0 or record[tag]['core_result']['timed_out']
-      or record[tag]['core_result'].get('resource_stop') for tag in ('lookahead','recursive')),
+     and any(_f8_process_failed(record[tag]) for tag in ('lookahead','recursive')),
      'f8_recursive_prior_status')
    for clock,row in zip(clocks,rows):
     tag='f8_recursive_'+str(clock)

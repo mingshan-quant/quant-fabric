@@ -26,3 +26,7 @@ class F8Worker(unittest.TestCase):
  def test_prior_diagnostic_failure_stops_before_first_stage(self):
   good={'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None}};bad={'core_result':{'exit_code':1,'timed_out':False,'resource_stop':None}}
   result,calls,n=self.invoke([],[good,bad]);self.assertEqual(calls,[]);self.assertEqual(n,0);self.assertEqual(result['coverage']['reason'],'DIAGNOSTIC_FAILED')
+ def test_process_outcome_not_diagnostic_qualification(self):
+  for result in ({'exit_code':1,'timed_out':False,'resource_stop':None},{'exit_code':0,'timed_out':True,'resource_stop':None},{'exit_code':0,'timed_out':False,'resource_stop':'OOM'}):
+   self.assertTrue(N._f8_process_failed({'core_result':result,'analysis_status':'UNKNOWN'}))
+  self.assertFalse(N._f8_process_failed({'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None},'analysis_status':'UNKNOWN'}))
