@@ -19,8 +19,13 @@ from email.utils import parsedate_to_datetime
 
 LOG_LIMIT = 5_000_000  # each stream; at most about 10 MB per service
 GH = "/Users/macmini/.local/bin/gh"
-REPOSITORY = "aba415319ming/quant-fabric"
-COMMENT_QUERY = ('query($number:Int!,$after:String) { repository(owner:"aba415319ming", name:"quant-fabric") { '
+REPOSITORY_OWNER = "quant-fabric-labs"
+REPOSITORY_NAME = "quant-fabric"
+REPOSITORY = f"{REPOSITORY_OWNER}/{REPOSITORY_NAME}"
+HISTORICAL_REPOSITORY = "aba415319ming/quant-fabric"
+ISSUE_LINK_PREFIX = r"https://github\.com/(?:" + "|".join(map(re.escape, (REPOSITORY, HISTORICAL_REPOSITORY))) + r")/issues/"
+REPOSITORY_QUERY = f'repository(owner:"{REPOSITORY_OWNER}", name:"{REPOSITORY_NAME}")'
+COMMENT_QUERY = ('query($number:Int!,$after:String) { ' + REPOSITORY_QUERY + ' { '
     'issue(number:$number) { url comments(first:100,after:$after) { '
     'pageInfo { hasNextPage endCursor } edges { cursor node { id url createdAt updatedAt author { login } body } } } } } }')
 EDIT_QUERY = COMMENT_QUERY.replace('query(', 'query RevisionMetadata(', 1).replace(
@@ -366,7 +371,7 @@ def current_issue():
     header=next((line for line in body.splitlines() if line.strip()), "").replace("**", "")
     fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
     if len(fields)!=1:raise ValueError("queue_current_issue_missing_or_ambiguous")
-    match=re.match(r"\s*(?:\[[^\]]*\]\()?https://github\.com/aba415319ming/quant-fabric/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
+    match=re.match(r"\s*(?:\[[^\]]*\]\()?" + ISSUE_LINK_PREFIX + r"([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
     if not match:raise ValueError("queue_current_issue_missing_or_ambiguous")
     links=[match[1]]
     return int(links[0])
@@ -378,7 +383,7 @@ def _fingerprint(node):
 
 
 def _number(url, issue):
-    match = re.fullmatch(r"https://github\.com/aba415319ming/quant-fabric/issues/"+str(issue)+r"#issuecomment-([1-9][0-9]*)",url)
+    match = re.fullmatch(ISSUE_LINK_PREFIX+str(issue)+r"#issuecomment-([1-9][0-9]*)",url)
     if not match:raise ValueError("comment_source_url_mismatch")
     return int(match[1])
 
@@ -441,7 +446,7 @@ def collect_old_volume(origin):
     """Index new and edited originals through the first observed old tail; never POST."""
     issue=origin["issue_number"]
     if "through_id" not in origin:
-        query=('query($number:Int!){repository(owner:"aba415319ming",name:"quant-fabric"){'
+        query=('query($number:Int!){' + REPOSITORY_QUERY + '{'
                'issue(number:$number){url state comments(last:1){nodes{url}}}}}')
         value,cutoff=_json_command([GH,"api","graphql","-f","query="+query,"-F","number="+str(issue)],server_start=True)
         result=value["data"]["repository"]["issue"]
@@ -878,6 +883,9 @@ def field_command(claude, root, settings, read_directories=(), issue=None, publi
     rules=[]
     for rule in value["permissions"]["allow"]:
         if "comments[-8:]" in rule:continue
+        # The resident launch agent can still pass its pinned, pre-transfer settings.
+        rule = rule.replace(f"repos/{HISTORICAL_REPOSITORY}/issues/", f"repos/{REPOSITORY}/issues/")
+        rule = rule.replace(f"--repo {HISTORICAL_REPOSITORY} ", f"--repo {REPOSITORY} ")
         if "/issues/228" in rule or "issue view 228" in rule:
             if issue is None:continue
             rule=rule.replace("/issues/228","/issues/"+str(issue)).replace("issue view 228","issue view "+str(issue))
