@@ -1670,8 +1670,8 @@ class LiveRuleEvaluator:
         else:
             receipt = dict(scope, rules=results)
             if history_fallbacks:
-                history_pairs = {pair for source in members if source['package_sha256'] in history_fallbacks
-                                 for pair in source['pairs']}
+                history_pairs = {pair for package in history_fallbacks
+                                 for pair in rule_markets[package].extended_pairs}
                 receipt['history_pages'] = {pair: extended[pair] for pair in sorted(history_pairs)}
             decision = dict(receipt, decision_sha256=h(receipt))
             raw = encoded(decision).encode()

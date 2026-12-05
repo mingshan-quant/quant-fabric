@@ -472,6 +472,42 @@ class LiveRuleExitEvaluation(unittest.TestCase):
             self.evaluate([self.active,candidate])
         self.assertEqual(self.receipt.read_bytes(),original)
 
+    def test_embedded_history_uses_only_pages_consumed_by_the_rule(self):
+        peer = 'BTC/USDT:USDT' if PAIR != 'BTC/USDT:USDT' else 'ETH/USDT:USDT'
+        self.binding['pairs'] = self.worker.binding['pairs'] = [PAIR,peer]
+        self.active = self.member(ACTIVE, 'ActiveRule', True, BOUNDARY+timedelta(seconds=30))
+        candidate = self.member('d'*64, 'MixedWarmup', False, BOUNDARY+timedelta(seconds=30),
+            strategy=STRATEGY.replace('startup_candle_count = 1','startup_candle_count = 4'),pairs=[PAIR,peer])
+        members = [self.active,candidate]
+        self.revision['rules'] = members
+        original = self.bot.dataprovider.ohlcv()
+        rows = [(BOUNDARY+timedelta(hours=i),100+i,102+i,98+i,101+i,5) for i in range(-6,0)]
+        extended = self.pd.DataFrame(rows,columns=['date','open','high','low','close','volume'])
+        frames = {PAIR:original,peer:extended}
+        self.bot.dataprovider.ohlcv = lambda pair,*args,**kwargs:frames[pair]
+        def observed(frame):
+            return [[int(row[0].timestamp()*1000), *row[1:]] for row in frame.itertuples(index=False,name=None)]
+        witness = {pair:observed(frame) for pair,frame in frames.items()}
+        history = tuple(tuple(row) for row in observed(extended))
+        pages = {PAIR:history}
+        self.bot._qf_closed_candle_snapshot = lambda _:witness
+        def capture(_,pin):
+            return pages
+        capture.conflicts = lambda _,pin:frozenset()
+        self.bot._qf_closed_history_snapshot = capture
+        self.publish(None)
+        first = self.evaluate(members)
+        saved = self.receipt.read_bytes()
+        receipt = json.loads(saved)
+        self.assertEqual(set(receipt['history_pages']),{PAIR})
+        self.assertTrue(receipt['rules'][0]['signals'][PAIR]['exit_long'])
+        self.assertTrue(receipt['rules'][1]['used_extended_history'])
+        self.assertEqual(receipt['rules'][1]['frozen_market_rows'],5)
+        pages.clear()
+        self.evaluator = LiveRuleEvaluator(SimpleNamespace(account=self.worker),verify_evaluated_rule_source)
+        self.assertEqual(self.evaluate(members),first)
+        self.assertEqual(self.receipt.read_bytes(),saved)
+
     def test_history_one_byte_over_limit_preserves_the_original_exit(self):
         self.active = self.member(ACTIVE, 'ActiveRule', True, BOUNDARY+timedelta(seconds=30))
         candidate = self.member('d'*64, 'LongRule', False, BOUNDARY+timedelta(seconds=30),
