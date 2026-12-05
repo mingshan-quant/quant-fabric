@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "suites": [
+    "tests/test_native_operational_snapshot.py",
+    "tests/test_daily_consumer_binding.py",
+    "tests/test_native_history_host_monitor.py",
+    "tests/test_r55_entry_docs.py"
+  ],
+  "test_roots": ["gate", "tests"],
+  "passive": ["README.md", "**/README.md"],
+  "protected": [
+    "AGENTS.md", "GOALS.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
+    "ROLES_SCOREBOARD.md", ".github/**", ".claude/**", ".codex/**", "agents/**", "gate/**", "governance/**",
+    "execution/**", "executor/**", "portfolio/**", "runtime/**", "deploy/**", "ops/**",
+    "contracts/**", "schemas/**",
+    "pyproject.toml", "requirements*.txt", "uv.lock", "poetry.lock",
+    "**/*credential*", "**/*signer*", "**/*signing*", "**/*funds*", "**/*private_key*",
+    "**/*risk*", "**/*reconcil*", "**/*recovery*", "**/*[_.]order*"
+  ]
+}
