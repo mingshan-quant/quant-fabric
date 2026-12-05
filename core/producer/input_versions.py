@@ -63,6 +63,8 @@ def native_plan(plan):
         configuration = C.research_configuration(configured["value"])
         if plan['identity'].get('funding_time_contract') != configuration.get('funding_time_contract'):
             raise ValueError('native_funding_time_contract_identity')
+        if plan['identity'].get('funding_archive_index_sha256') != configuration.get('funding_archive_index_sha256'):
+            raise ValueError('native_funding_archive_index_identity')
         if type(profile) is not dict or "engine" not in profile:
             raise ValueError("native_input_profile")
         expected = _configured_native_profile(configuration["pairs"], version=profile["engine"])
@@ -467,6 +469,8 @@ def make_native_plan(root, at=None, attempt=1):
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
         if value.get('funding_time_contract') == FUNDING_TIME_CONTRACT:
             identity['funding_time_contract'] = FUNDING_TIME_CONTRACT
+        if value.get('funding_archive_index_sha256') is not None:
+            identity['funding_archive_index_sha256'] = value['funding_archive_index_sha256']
         if queue is not None:
             identity["reviewed_profile_order"] = order
             # Publication already rechecks every source after the download.
@@ -751,6 +755,11 @@ def publish(root, plan, receipt):
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
     sources = receipt.get('funding_completion', {})
+    for source in sources.values():
+        parent=source.get('archive_parent')
+        if parent is not None and (type(parent) is not dict or type(parent.get('index')) is not dict
+                or parent['index'].get('sha256')!=plan['identity'].get('funding_archive_index_sha256')):
+            raise ValueError('input_funding_parent_index_identity')
     typed_sources = {name:source for name,source in sources.items()
                      if source.get('event_identity') == FUNDING_EVENT_IDENTITY}
     if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange']):
@@ -921,6 +930,11 @@ def _complete_reviewed_funding(base, funding, timerange):
                 return False
             if count < FUNDING_PAGE_LIMIT:
                 cursor = right
+        if 'archive_parent' in source:
+            if len(source['pages']) != 1:return False
+            from producer import funding_source_lineage_v1 as Parent
+            captured=safe(base,source['pages'][0]['path']).read_bytes()
+            Parent.verify(base,source['archive_parent'],symbol,left,right,captured)
         raw = json.loads(safe(base, "raw/futures/" + name).read_bytes())
         selected = [[row[0], row[1]] for row in raw if left <= row[0] < right]
         if (cursor < right or len(rows) != source["rows"] or rows != selected
@@ -1188,7 +1202,7 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
 
 
 def complete_public_funding(
-    root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None,
+    root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None, archive_parents=None,
 ):
     """Fill missing public files, never missing events, via the same official API.
 
@@ -1203,6 +1217,13 @@ def complete_public_funding(
     def public_read(url):
         with urllib.request.urlopen(url,timeout=20) as response:return response.read(FILE_LIMIT+1)
     read = read or public_read;stage=stage_path(root,plan);records={}
+    if archive_parents is None:archive_parents={}
+    if type(archive_parents) is not dict or not set(archive_parents)<=set(input_names(plan)):
+        raise ValueError('input_funding_parent_scope')
+    if any(type(p) is not dict or type(p.get('index')) is not dict
+           or p['index'].get('sha256')!=plan['identity'].get('funding_archive_index_sha256')
+           for p in archive_parents.values()):
+        raise ValueError('input_funding_parent_index_identity')
     left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
     for name in input_names(plan):
         path=stage/'futures'/name
@@ -1222,6 +1243,10 @@ def complete_public_funding(
                         failure_detail['http_status'] = exc.code
                 raise
             if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
+            if name in archive_parents:
+                if pages:raise ValueError('input_funding_parent_multiple_pages')
+                from producer import funding_source_lineage_v1 as Parent
+                Parent.verify(stage,archive_parents[name],symbol,left,right,raw)
             count, next_cursor = _project_funding_page(raw, symbol, cursor, right, rows,
                                                      event_state=events)
             relative='public-funding/'+symbol+'/'+str(cursor)+'.json'
@@ -1276,6 +1301,7 @@ def complete_public_funding(
                        'event_count':len(events),'rate_types':sorted({e['rateType'] for e in events.values()}),
                        'raw_replay_required':raw_required}
         if time_contract is not None:records[name]['time_resolution_contract']=time_contract
+        if name in archive_parents:records[name]['archive_parent']=archive_parents[name]
         if original_sdk is not None:records[name]['original_sdk_projection']=original_sdk
     return records
 

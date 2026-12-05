@@ -137,6 +137,8 @@ def make_binding(data_root, manifest, pairs, *, manifest_bytes=None):
             # Old pages stay legal/readable, but their time-only pagination
             # and missing type never establish a stock-dividend contract.
             selected[pair]["rate_type_coverage"] = "LEGACY_NOT_STOCK_VERIFIED"
+        if 'archive_parent' in source:
+            selected[pair]['archive_parent'] = source['archive_parent']
     binding = {"method": CONTRACT, "data_root": str(root), "pairs": selected,
                "manifest": {"path": "MANIFEST.json", "bytes": len(raw),
                             "sha256": sha256(raw).hexdigest()}}
@@ -178,6 +180,18 @@ def load_events(binding, *, manifest_bytes=None):
         if typed and any(selected.get(key) != source.get(key) for key in (
                 "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")):
             raise ValueError("research_funding_original_binding")
+        if selected.get('archive_parent') != source.get('archive_parent'):
+            raise ValueError('research_funding_original_binding')
+        if 'archive_parent' in source:
+            if len(selected['pages'])!=1:
+                raise ValueError('research_funding_parent_pages')
+            from producer import funding_source_lineage_v1 as Parent
+            parent=source['archive_parent']
+            if (type(parent) is not dict or type(parent.get('index')) is not dict
+                    or parent['index'].get('sha256')!=manifest.get('identity',{}).get('funding_archive_index_sha256')
+                    or typed and (parent.get('start_ms')!=source.get('start_ms') or parent.get('end_ms')!=source.get('end_ms'))):
+                raise ValueError('research_funding_parent_identity')
+            Parent.verify(root,parent,symbol,parent['start_ms'],parent['end_ms'],_read_pin(root,selected['pages'][0]))
         time_contract=source.get('time_resolution_contract')
         if time_contract not in (None,'EXACT_MS_V1') or selected.get('time_resolution_contract')!=time_contract:
             raise ValueError('research_funding_time_contract')

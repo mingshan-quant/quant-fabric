@@ -475,12 +475,16 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if 'funding_time_contract' in value and (value['schema_version']!=2
             or value['funding_time_contract']!='EXACT_MS_V1'):
         raise ValueError('research_funding_time_contract')
+    if 'funding_archive_index_sha256' in value and (value.get('funding_time_contract')!='EXACT_MS_V1'
+            or type(value['funding_archive_index_sha256']) is not str
+            or re.fullmatch(r'[0-9a-f]{64}',value['funding_archive_index_sha256']) is None):
+        raise ValueError('research_funding_archive_index')
     # This metadata is read by the existing offline evaluator, not a new node
     # execution recipe. Old frozen configurations and their criteria stay intact.
     if "comparison_sprint" in value:
@@ -1083,7 +1087,16 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
                 or cfg.get('max_open_trades')!=12 or cfg.get('fee')!=.0035
                 or cfg.get('exchange',{}).get('pair_whitelist')!=pairs or set(data)!=expected):
             raise ValueError('research_expression_b_context_invalid')
+        pins=manifest.get('identity',{}).get('files')
+        if type(pins) is not dict or set(pins)!=expected:
+            raise ValueError('research_expression_b_manifest_files')
+        root=Path(cfg['datadir']).resolve(strict=True)
         for name in expected:
+            entry=pins.get(name);path=root/'futures'/name
+            if (type(entry) is not dict or entry.get('sha256')!=data[name]
+                    or path.is_symlink() or not path.is_file() or path.resolve()!=path
+                    or S.file_hash(path)!=data[name]):
+                raise ValueError('research_expression_b_input_file_changed')
             if name.endswith(('-futures.json','-mark.json')):
                 pin=packet.get('path_members',{}).get(name,{})
                 if data[name]!=pin.get('sha256'):

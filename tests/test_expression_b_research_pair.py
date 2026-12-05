@@ -1,5 +1,6 @@
 """Synthetic B context: no configuration registration, writer, or orders."""
-import copy,json,unittest
+import copy,hashlib,json,tempfile,unittest
+from pathlib import Path
 from unittest.mock import patch
 import continuing_plan as C
 from producer import runtime_context_v1 as R
@@ -8,11 +9,13 @@ from producer import research_funding_clock as F
 class FixedBPair(unittest.TestCase):
  def setUp(self):
   self.pairs=[f'X{i:02d}/USDT:USDT' for i in range(30)];pool=[f'X{i:02d}USDT' for i in range(30)]
-  names={p.replace('/','_').replace(':','_')+'-1h-'+k+'.json':'a'*64 for p in self.pairs for k in ('futures','mark','funding_rate')}
+  digest=hashlib.sha256(b'a').hexdigest();names={p.replace('/','_').replace(':','_')+'-1h-'+k+'.json':digest for p in self.pairs for k in ('futures','mark','funding_rate')}
+  temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.directory=Path(temp.name);(self.directory/'futures').mkdir()
+  for name in names:(self.directory/'futures'/name).write_bytes(b'a')
   self.packet={'pool':pool,'path_members':{name:{'sha256':h} for name,h in names.items()}}
   self.raw=json.dumps(self.packet).encode()
   self.context={'research_configuration':{'pairs':self.pairs,'research_expression_b':True,'funding_time_contract':'EXACT_MS_V1'},'expression_originals':{'profile':{},'packet':self.raw,'pit':b'pit','source':b'source','config':b'config'},
-   'config':{'datadir':'/synthetic','dry_run':True,'dry_run_wallet':600.,'available_capital':600.,'stake_amount':40.,'max_open_trades':12,'fee':.0035,'exchange':{'pair_whitelist':self.pairs}},'data_sha256':names,'manifest':{'identity':{'funding_time_contract':'EXACT_MS_V1'}}}
+   'config':{'datadir':str(self.directory),'dry_run':True,'dry_run_wallet':600.,'available_capital':600.,'stake_amount':40.,'max_open_trades':12,'fee':.0035,'exchange':{'pair_whitelist':self.pairs}},'data_sha256':names,'manifest':{'identity':{'funding_time_contract':'EXACT_MS_V1','files':{k:{'sha256':v} for k,v in names.items()}}}}
   a=patch.object(R,'_expression_isolated_binding',return_value={'profile_id':'1'*64});a.start();self.addCleanup(a.stop)
   b=patch.object(F,'make_binding',return_value={'method':F.CONTRACT});b.start();self.addCleanup(b.stop)
  def test_one_anchor_keeps_all_data_and_original_budget(self):
@@ -29,3 +32,9 @@ class FixedBPair(unittest.TestCase):
    elif change=='price':c['data_sha256'][next(iter(c['data_sha256']))]='b'*64
    elif change=='funding':c['research_configuration'].pop('funding_time_contract')
    with self.subTest(change=change),self.assertRaises(ValueError):C.research_pair(c,self.pairs[1] if change=='anchor' else self.pairs[0])
+ def test_funding_declaration_and_actual_bytes_must_match_manifest(self):
+  name=next(x for x in self.context['data_sha256'] if x.endswith('funding_rate.json'))
+  altered=copy.deepcopy(self.context);altered['data_sha256'][name]='b'*64
+  with self.assertRaises(ValueError):C.research_pair(altered,self.pairs[0])
+  path=self.directory/'futures'/name;path.write_bytes(b'changed')
+  with self.assertRaises(ValueError):C.research_pair(self.context,self.pairs[0])
