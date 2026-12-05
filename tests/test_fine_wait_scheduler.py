@@ -52,8 +52,10 @@ class FineWaitSchedulerTest(unittest.TestCase):
             self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
             fine.assert_not_called()
         with patch.object(R,'native_policy'),patch.object(L,'snapshot_writes',return_value=nullcontext()),patch.object(L,'_native_before_registered',return_value=(None,None)),patch.object(L,'_native_registered_evaluation',return_value=None),patch.object(L,'_native_after_registered',return_value='WAIT_RESOURCE'),patch.object(L,'_fine_when_waiting',return_value='PROGRESS') as fine:
-            self.assertEqual(L.native_iteration('/tmp'),'PROGRESS')
-            fine.assert_called_once_with(Path('/tmp'),'WAIT_RESOURCE')
+            self.assertEqual(L.native_iteration('/tmp'), 'WAIT_RESOURCE')
+            fine.assert_not_called()
+            self.assertEqual(L.native_iteration('/tmp', research_only=True), 'PROGRESS')
+            fine.assert_called_once_with(Path('/tmp'), 'WAIT_RESOURCE')
     def test_fine_progress_keeps_original_wait_and_error_fields(self):
         from producer import native_daily_summary as daily
         class Stop:
@@ -70,5 +72,21 @@ class FineWaitSchedulerTest(unittest.TestCase):
         self.assertEqual(args['next_check_seconds'],0)
         self.assertNotIn('native_error',args)
         self.assertNotIn('native_reason',args)
+
+    def test_signed_resident_keeps_original_observation_fields(self):
+        class Stop:
+            calls = 0
+            def is_set(self):
+                self.calls += 1
+                return self.calls > 1
+        with patch.object(R, 'native_mode', return_value=True), patch.object(R, 'bootstrap_native'), \
+             patch.object(R.C, 'research_queue', return_value=None), patch.object(L.S, 'lock', return_value=nullcontext()), \
+             patch.object(L, 'snapshot_writes', return_value=nullcontext()), patch.object(L, 'SideWork'), \
+             patch.object(L, 'native_iteration', return_value='PROGRESS') as iteration, patch.object(L.S, 'observe') as observe:
+            L.native_resident('/tmp', signer=object(), opener=object(), stop=Stop())
+        self.assertFalse(iteration.call_args.kwargs['research_only'])
+        self.assertEqual(set(observe.call_args.kwargs),
+                         {'action', 'native_error', 'native_reason', 'checked_at', 'next_check_seconds'})
+
 
 if __name__=='__main__':unittest.main()

@@ -956,7 +956,7 @@ def _fine_when_waiting(root, action):
     return action
 
 
-def native_iteration(root, *, python=PY, run=run_research):
+def native_iteration(root, *, python=PY, run=run_research, research_only=False):
     """Keep queue order; registered evaluation owns its own slot and write fences."""
     from producer import runtime_context_v1 as R
     root=Path(root);R.native_policy(root)
@@ -972,7 +972,7 @@ def native_iteration(root, *, python=PY, run=run_research):
         action=_native_after_registered(root,delivery_wait,python,run)
     if scan_advanced and action=="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
         return "PROGRESS"
-    return _fine_when_waiting(root, action)
+    return _fine_when_waiting(root, action) if research_only else action
 
 
 def _observe_native_failure(root, error, *, research_only):
@@ -1021,20 +1021,19 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
             observe_research("BEFORE_FIRST_ITERATION")
             while not stop.is_set():
                 try:
-                    result=native_iteration(root,python=python)
+                    result=native_iteration(root,python=python,research_only=research_only)
                 except (BlockingIOError,ValueError,OSError) as exc:
                     result=_observe_native_failure(root,exc,research_only=research_only)
-                fine_progress = type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
+                fine_progress = research_only and type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
                 visible_result = result.split('|',1)[1] if fine_progress else result
+                observation = dict(action=visible_result, checked_at=S.now(),
+                                   next_check_seconds=0 if result == 'PROGRESS' or fine_progress else 30)
+                if result == 'PROGRESS':
+                    observation.update(native_error=None, native_reason=None)
+                if research_only:
+                    observation['fine_preparation'] = 'PREPARED' if fine_progress else None
                 with snapshot_writes(root):
-                    if result=="PROGRESS":
-                        S.observe(root,action=result,native_error=None,native_reason=None,
-                                  fine_preparation=None,checked_at=S.now(),next_check_seconds=0)
-                    elif fine_progress:
-                        S.observe(root,action=visible_result,fine_preparation='PREPARED',
-                                  next_check_seconds=0,checked_at=S.now())
-                    else:
-                        S.observe(root,action=result,fine_preparation=None,next_check_seconds=30,checked_at=S.now())
+                    S.observe(root, **observation)
                 observe_research(visible_result)
                 if result!="PROGRESS" and not fine_progress:
                     try:
