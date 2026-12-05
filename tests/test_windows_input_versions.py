@@ -41,6 +41,24 @@ class InputTests(unittest.TestCase):
         self.pin_patch = patch.object(I, "SOURCE_PINS", self.pins); self.pin_patch.start()
     def tearDown(self): self.pin_patch.stop(); self.tmp.cleanup()
     def plan(self, at=None): return I.make_plan(self.root, at or self.at)
+
+    def test_child_pre_receipt_failure_is_recorded_without_relaunch(self):
+        plan = self.plan()
+        def failed(argv, **kwargs):
+            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"ModuleNotFoundError"}\n')
+            return SimpleNamespace(returncode=1)
+        with patch.object(I, '_download_admission', return_value={'ok': True}), \
+             patch.object(I.subprocess, 'run', side_effect=failed) as launch:
+            first = I.advance(self.root, sys.executable, at=self.at)
+            self.assertEqual(first['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+            diagnostic = S.load(self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json'))
+            self.assertEqual(diagnostic['returncode'], 1)
+            self.assertEqual(diagnostic['error_class'], 'ModuleNotFoundError')
+            saved = (self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')).read_bytes()
+            again = I.advance(self.root, sys.executable, at=self.at)
+            self.assertEqual(again['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+            self.assertEqual(launch.call_count, 1)
+            self.assertEqual((self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')).read_bytes(), saved)
     def stage(self, plan, *, code=0):
         directory = self.root/"data/input_staging"/plan["execution_id"]/"futures"
         directory.mkdir(parents=True)
