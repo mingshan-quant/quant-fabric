@@ -5,9 +5,9 @@ from producer import fine_analysis_plan_v1 as P
 
 class FinePlan(unittest.TestCase):
  def setUp(self):
-  self.packet=b'packet';self.source='class Fake: pass\n';self.body=dict(registration_record_id='r',result_record_id='s',terminal_record_id='t',packet_sha256=hashlib.sha256(self.packet).hexdigest(),strategy_sha256='o',timerange='1768431600-1772236800',fee_multiplier=2,economic_qualification='NOT_GRANTED')
+  self.packet=b'packet';self.config=b'{"fee":0.007}';self.source='class Fake: pass\n';self.body=dict(registration_record_id='r',result_record_id='s',terminal_record_id='t',packet_sha256=hashlib.sha256(self.packet).hexdigest(),strategy_sha256='o',timerange='1768431600-1772236800',fee_multiplier=2,execution_config_sha256=hashlib.sha256(self.config).hexdigest(),economic_qualification='NOT_GRANTED')
   self.req=dict(self.body,request_id=P.Bridge.F.digest(self.body),isolated_originals={},selection_minimum_trades=1)
-  self.context={'research_configuration':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'},'expression_originals':{'packet':self.packet}}
+  self.context={'research_configuration':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1','fee_per_side':0.0035},'expression_originals':{'packet':self.packet,'config':self.config}}
   self.member={'legacy_param_id':'QFExpressionPanelF8'};self.catalogue={'identity':{'members':[self.member]}}
   self.prepared={'plan_id':'p','identity':{'strategy_sha256':hashlib.sha256(self.source.encode()).hexdigest(),'economic':{'timerange':'20260115-20260228'}},'strategy_source':self.source}
   for obj,name,value in [(P.Bridge,'request_for_terminal',self.req),(P.R,'local_context',self.context),(P.R,'_fresh_catalogue',self.catalogue),(P.R,'_expression_b_prepared_plan',self.prepared)]:
@@ -31,3 +31,8 @@ class FinePlan(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'fine_analysis_window_or_cost_changed'):P.prepare('/synthetic','experiment','input')
   self.body['timerange']='1768431600-1772236800';self.body['fee_multiplier']=1;self.req.update(self.body,request_id=P.Bridge.F.digest(self.body))
   with self.assertRaisesRegex(ValueError,'fine_analysis_window_or_cost_changed'):P.prepare('/synthetic','experiment','input')
+ def test_bad_original_config_or_fee_rejected(self):
+  self.context['expression_originals']['config']=b'{}'
+  with self.assertRaisesRegex(ValueError,'fine_analysis_original_config_changed'):P.prepare('/synthetic','experiment','input')
+  self.context['expression_originals']['config']=self.config;self.context['research_configuration']['fee_per_side']=0.003
+  with self.assertRaisesRegex(ValueError,'fine_analysis_fee_changed'):P.prepare('/synthetic','experiment','input')
