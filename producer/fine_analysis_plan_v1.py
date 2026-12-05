@@ -73,8 +73,9 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     if hashlib.sha256(source).hexdigest()!=prepared['identity']['strategy_sha256']:
         raise ValueError('fine_analysis_source_changed')
     scientific_identity=dict(schema='qf.fine-analysis-science.v1',profile=label,
-        packet_sha256=request['packet_sha256'],strategy_sha256=hashlib.sha256(source).hexdigest(),
-        economic=prepared['identity']['economic'],evaluation=prepared['identity']['evaluation'])
+        packet_sha256=request['packet_sha256'],structural=prepared['identity']['structural'],
+        economic=prepared['identity']['economic'],
+        evaluation={k:v for k,v in prepared['identity']['evaluation'].items() if k!='budget'})
     identity=dict(schema='qf.fine-analysis-plan.v1',scientific_identity_sha256=Bridge.F.digest(scientific_identity),
                   request_id=request['request_id'],
                   registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],

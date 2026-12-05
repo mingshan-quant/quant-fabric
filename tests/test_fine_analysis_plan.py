@@ -9,13 +9,22 @@ class FinePlan(unittest.TestCase):
   self.req=dict(self.body,request_id=P.Bridge.F.digest(self.body),isolated_originals={},selection_minimum_trades=1)
   self.context={'research_configuration':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1','fee_per_side':0.0035},'expression_originals':{'packet':self.packet,'config':self.config}}
   self.member={'legacy_param_id':'QFExpressionPanelF8'};self.catalogue={'identity':{'members':[self.member]}}
-  self.prepared={'plan_id':'p','identity':{'strategy_sha256':hashlib.sha256(self.source.encode()).hexdigest(),'economic':{'timerange':'20260115-20260228'},'evaluation':{'scope':'synthetic'}},'strategy_source':self.source}
+  self.prepared={'plan_id':'p','identity':{'strategy_sha256':hashlib.sha256(self.source.encode()).hexdigest(),'economic':{'timerange':'20260115-20260228'},'evaluation':{'scope':'synthetic'},'structural':{'scheme':'synthetic','sha256':'same'}},'strategy_source':self.source}
   lineage=patch.object(P,'_funding_lineage',return_value={'scope':'synthetic'});lineage.start();self.addCleanup(lineage.stop)
   for obj,name,value in [(P.Bridge,'request_for_terminal',self.req),(P.R,'local_context',self.context),(P.R,'_fresh_catalogue',self.catalogue),(P.R,'_expression_b_prepared_plan',self.prepared)]:
    patcher=patch.object(obj,name,return_value=value);patcher.start();self.addCleanup(patcher.stop)
  def test_terminal_bound_and_no_grant(self):
   plan=P.prepare('/synthetic','experiment','input');self.assertEqual(plan['identity']['terminal_record_id'],'t');self.assertEqual(plan['state'],'PREPARED_UNREGISTERED');self.assertEqual(plan['qualification'],'NOT_GRANTED')
   first=plan['plan_id'];science=plan['identity']['scientific_identity_sha256'];self.body['terminal_record_id']='other';self.req.update(self.body,request_id=P.Bridge.F.digest(self.body));other=P.prepare('/synthetic','experiment','input');self.assertNotEqual(other['plan_id'],first);self.assertEqual(other['identity']['scientific_identity_sha256'],science)
+ def test_resource_budget_does_not_create_new_science_identity(self):
+  self.prepared['identity']['evaluation']['budget']={'per_stage_wall_seconds':300}
+  before=P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256']
+  self.prepared['identity']['evaluation']['budget']={'per_stage_wall_seconds':10}
+  self.assertEqual(P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256'],before)
+ def test_comment_changes_exact_source_but_not_structural_identity(self):
+  before=P.prepare('/synthetic','experiment','input');self.prepared['strategy_source']+='# comment\n'
+  self.prepared['identity']['strategy_sha256']=hashlib.sha256(self.prepared['strategy_source'].encode()).hexdigest()
+  after=P.prepare('/synthetic','experiment','input');self.assertNotEqual(after['plan_id'],before['plan_id']);self.assertEqual(after['identity']['scientific_identity_sha256'],before['identity']['scientific_identity_sha256'])
  def test_foreign_packet_and_missing_member_rejected(self):
   self.context['expression_originals']['packet']=b'other'
   with self.assertRaisesRegex(ValueError,'fine_analysis_original_packet_changed'):P.prepare('/synthetic','experiment','input')
