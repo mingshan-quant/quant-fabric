@@ -42,13 +42,16 @@ class Cases(unittest.TestCase):
   target=p/(b.F.digest('bad')+'.json');target.write_text('null')
   self.assertEqual(self.go()['experiment_id'],'good');self.assertEqual(target.read_text(),'null')
  def test_disappears_after_read_fails_not_missing(self):
+  import contextlib,io
   p=self.root/'state/fine-analysis-rolling-limits-30';p.mkdir()
   target=p/(b.F.digest('bad')+'.json');target.write_text('{"schema":"qf.fine-analysis-rolling-limit.v1","times":[1000]}')
   raw=target.read_bytes();real=os.stat
   def stat(path,*args,**kwargs):
-   if Path(path)==target and kwargs.get('follow_symlinks') is False:raise FileNotFoundError('simulated post read disappearance')
+   if Path(path)==target and kwargs.get('follow_symlinks') is False:raise FileNotFoundError(errno.ENOENT,'simulated post read disappearance')
    return real(path,*args,**kwargs)
-  with patch('os.stat',side_effect=stat):
+  errors=io.StringIO()
+  with patch('os.stat',side_effect=stat),contextlib.redirect_stderr(errors):
    self.assertEqual(self.go()['experiment_id'],'good')
+  self.assertIn('fine_bridge_state_changed',errors.getvalue())
   self.assertEqual(target.read_bytes(),raw)
 if __name__=='__main__':unittest.main()
