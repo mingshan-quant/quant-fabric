@@ -378,6 +378,7 @@ def closed_panel_snapshot(capture, pairs, boundary_ms):
 # These signed adapters read the whole witnessed panel once for each peer
 # and only read the result. Other signed code keeps its own evaluation path.
 _FROZEN_PANEL_REUSE_SOURCES = frozenset({
+    '1778413d3e9df09f7bf6a0bc60a0269257ffc35083c349e647e54a79793ff462',
     '1175fab38d2179eca37dbabd18f5b890ec577c52f20205f6e4bc6e97aa0f289c',
     'cfe9d20563eb89e1ab8496b21e977a98174714314caf198bd8dbb6df621c6f37',
     '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
