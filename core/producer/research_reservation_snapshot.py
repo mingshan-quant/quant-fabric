@@ -46,7 +46,8 @@ def _entries(root):
             raise ValueError('research_reservation_file_changed')
         profile = C.research_configuration(json.loads(raw))
         result[str(path.relative_to(root))] = {'sha256':path.stem,
-                                              'reserved':_intervals(profile)}
+                                              'reserved':_intervals(profile),
+                                              'sealed':[x for x in _intervals(profile) if '/' in x]}
     # A frozen input embeds its own configuration; a missing separate frozen
     # config file must not make its reserved window disappear.
     for subdir in ('state/native_input_versions', 'data/input_versions'):
@@ -74,7 +75,8 @@ def _entries(root):
                 if S.digest(S.canonical(value)+b'\n') != reference['sha256']:
                     raise ValueError('research_reservation_profile_identity')
                 reserved = _intervals(value)
-            result[str(path.relative_to(root))] = {'sha256':S.digest(raw), 'reserved':reserved}
+            result[str(path.relative_to(root))] = {'sha256':S.digest(raw), 'reserved':reserved,
+                                                 'sealed':[x for x in reserved if '/' in x]}
     # The original strategy rules carry a separate out-of-sample reservation,
     # including versions which predate embedded research configurations.
     rule_paths = [(root/'freeze/rules.json', None)]
@@ -97,7 +99,7 @@ def _entries(root):
         interval = rules.get('ranges', {}).get('out_of_sample_reserved')
         if type(interval) is not str or not re.fullmatch(r'\d{8}-\d{8}', interval):
             raise ValueError('research_reservation_rules_identity')
-        result[str(path.relative_to(root))] = {'sha256':digest, 'reserved':[interval]}
+        result[str(path.relative_to(root))] = {'sha256':digest, 'reserved':[interval], 'sealed':[]}
     return result
 
 
@@ -108,20 +110,17 @@ def assert_no_overlap(root, span, *, initial=None):
         for path, record in initial.items():
             if entries.get(path) != record:
                 raise ValueError('research_reservation_original_changed')
-    # Fixed-window development may reuse released private holdouts; immutable
-    # history above is provenance, not an automatic global exclusion. Only
-    # explicit global seals and active frozen comparison seals block this input.
-    _, slot = C._read_research_slot(root)
-    if slot is not None:
-        queue = C._profile_queue(slot)
-        intervals = []
-        if queue is not None:
-            if 'sealed_interval_utc' in slot:
-                intervals.append(C._sprint_interval(slot['sealed_interval_utc']))
-            for entry in queue:
-                intervals.extend(profile_seals(entry['value']))
-        if any(span[0] < right and left < span[1] for left,right in intervals):
-            raise ValueError('research_reserved_overlap')
+    # Respect exactly the current queue's declared reserved intervals and
+    # seals. Historical private OOS is provenance, not a new global rule;
+    # an explicit frozen comparison seal remains protected.
+    declared = C.research_reserved_windows(root)
+    if C.research_reserved_overlap(declared, [span]) is not None:
+        raise ValueError('research_reserved_overlap')
+    for record in entries.values():
+        for interval in record['sealed']:
+            left,right = C._sprint_interval(interval.split('/'))
+            if span[0] < right and left < span[1]:
+                raise ValueError('research_reserved_overlap')
     return entries
 
 
@@ -133,8 +132,16 @@ def profile_seals(profile):
 
 
 def check_profile_seals(profile, span):
-    if any(span[0] < right and left < span[1] for left,right in profile_seals(profile)):
-        raise ValueError('research_reserved_overlap')
+    # A new candidate's own OOS and explicit seal are never silently reused.
+    for interval in _intervals(profile):
+        if '/' in interval:
+            left,right = C._sprint_interval(interval.split('/'))
+        else:
+            left,right = (C.datetime.strptime(v, '%Y%m%d').replace(tzinfo=C.timezone.utc)
+                          for v in interval.split('-'))
+        if span[0] < right and left < span[1]:
+            raise ValueError('research_reserved_overlap')
+
 
 
 def capture(root, plan):

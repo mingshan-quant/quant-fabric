@@ -78,8 +78,7 @@ def generate(root, static_slot, slot, at):
             continue
         timerange = left.strftime('%Y%m%d')+'-'+end.strftime('%Y%m%d')
         value = dict(profile, training_interval=start.strftime('%Y%m%d')+'-'+end.strftime('%Y%m%d'))
-        # Historical private holdouts may be reused as development data;
-        # explicit frozen comparison seals remain protected.
+        # The candidate's own OOS and explicit frozen seals stay protected.
         try:
             R.check_profile_seals(value, (left,end))
         except ValueError as exc:

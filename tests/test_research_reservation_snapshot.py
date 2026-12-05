@@ -65,6 +65,11 @@ class Reservations(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
             R.check_profile_seals(profile,(utc('20261201'),utc('20261220')))
         R.check_profile_seals(profile,(utc('20261101'),utc('20261120')))
+    def test_candidate_own_old_oos_is_not_implicitly_released_by_date(self):
+        profile={'reserved_intervals':['20250105-20250107']}
+        with self.assertRaisesRegex(ValueError,'research_reserved_overlap'):
+            R.check_profile_seals(profile,(utc('20250101'),utc('20250110')))
+        R.check_profile_seals(profile,(utc('20250201'),utc('20250210')))
     def test_name_and_bytes_are_pinned(self):
         p=self.add(self.profile);p.write_bytes(p.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'research_reservation_file_changed'):
