@@ -323,17 +323,41 @@ class ClosedDayPanel:
 
 
 def drain_coarse_child(pit, now):
- """Finish an owned coarse child without dispatching its successor."""
- if pit is None or pit.coarse is None:return 'DRAINED'
+ """Finish owned PIT children without dispatching their successors."""
+ if pit is None:return 'DRAINED'
  coarse=pit.coarse
  prior=pit.state.get('pit_archive',{}).get('coarse_blocks',{})
- if coarse.child is None:
-  return 'UNKNOWN' if prior.get('status')=='RUNNING' else 'DRAINED'
- result=coarse.tick(prior,now)
- if result is None:return 'WAIT'
- pit.save(coarse_blocks=result)
- if result.get('status')=='RUNNING':return 'WAIT'
- return 'DRAINED' if result.get('status') in ('RAN','FAILED','START_NOT_RELEASED') else 'UNKNOWN'
+ waiting=False
+ if coarse is not None:
+  if coarse.child is None:
+   if prior.get('status')=='RUNNING':return 'UNKNOWN'
+  else:
+   result=coarse.tick(prior,now)
+   if result is None:waiting=True
+   else:
+    pit.save(coarse_blocks=result)
+    if result.get('status')=='RUNNING':waiting=True
+    elif result.get('status') not in ('RAN','FAILED','START_NOT_RELEASED'):return 'UNKNOWN'
+  if coarse.fine_child is not None:
+   if coarse.fine_child.poll() is None:waiting=True
+   else:
+    pit.tick_fine_delivery(now)
+    if coarse.fine_child is not None:return 'UNKNOWN'
+ if pit.child is not None:
+  if pit.child.poll() is None:waiting=True
+  else:
+   pit.finish_collector_child(now)
+   if pit.child is not None:return 'UNKNOWN'
+ prior=pit.state.get('pit_archive',{})
+ if prior.get('phase')=='UNKNOWN_ORPHANED' or (prior.get('phase')=='STARTING' and pit.child is None):return 'UNKNOWN'
+ if pit.venue_child is not None:
+  if not prior.get('venue_pending'):return 'UNKNOWN'
+  if pit.venue_child.poll() is None:waiting=True
+  else:
+   pit.venue_step(prior,now)
+   if pit.venue_child is not None:return 'UNKNOWN'
+ elif prior.get('venue_pending'):return 'UNKNOWN'
+ return 'WAIT' if waiting else 'DRAINED'
 
 
 class CoarseBlocks:
@@ -1195,6 +1219,26 @@ class PublicPIT:
    fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
   if fine is not None:self.save(fine_delivery=fine)
 
+ def finish_collector_child(self,now):
+  prior=self.state.get('pit_archive',{})
+  code=self.child.poll()
+  if code is None:return False
+  _,stderr=self.child.communicate()
+  self.child=None
+  if code in (0,75):
+   receipt=self.result(prior)
+   if receipt is None:
+    self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+   else:
+    need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
+    self.finish(prior,receipt,now)
+  else:
+   observed=self.manifest()
+   stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
+   self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
+             last_error=stderr[-2048:].decode(errors='replace'))
+  return True
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
@@ -1236,24 +1280,8 @@ class PublicPIT:
    if not publish_first:self.tick_fine_delivery(now)
    prior=self.state.get('pit_archive',{})
   if self.child is not None:
-   code=self.child.poll()
-   if code is None:return
-   _,stderr=self.child.communicate()
-   self.child=None
-   if code in (0,75):
-    receipt=self.result(prior)
-    if receipt is None:
-     self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
-    else:
-     need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
-     self.finish(prior,receipt,now)
-    return
-   if code:
-    observed=self.manifest()
-    stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
-    self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
-              last_error=stderr[-2048:].decode(errors='replace'))
-    return
+   self.finish_collector_child(now)
+   return
   if prior.get('phase')in ('STARTING','UNKNOWN_ORPHANED'):
    receipt=self.result(prior)
    if receipt is not None:self.finish(prior,receipt,now)
