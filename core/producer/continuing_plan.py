@@ -1059,6 +1059,38 @@ def research_folds(configuration):
 def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
+    if configuration.get('research_expression_b') is True:
+        # Deliberately unreachable from the current registered configuration
+        # schema/catalogue.  This isolates the original B full-account mapping
+        # while expression registration and runner integration remain closed.
+        from producer import runtime_context_v1 as R, research_funding_clock as Funding
+        from producer import expression_inputs_v1 as Inputs
+        originals=result.get('expression_originals')
+        if type(originals) is not dict or set(originals)!={'profile','packet','pit','source','config'}:
+            raise ValueError('research_expression_originals_required')
+        binding=R._expression_isolated_binding(originals['profile'],originals['packet'],originals['pit'],
+                                               originals['source'],originals['config'])
+        packet=Inputs._json(originals['packet']);pool=packet['pool']
+        pairs=[s[:-4]+'/USDT:USDT' for s in pool]
+        cfg=result['config'];manifest=result['manifest'];data=result['data_sha256']
+        expected={p.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
+                  for p in pairs for kind in ('futures','mark','funding_rate')}
+        if (len(pairs)!=30 or len(set(pairs))!=30 or configuration['pairs']!=pairs or pair!=pairs[0]
+                or configuration.get('funding_time_contract')!='EXACT_MS_V1'
+                or manifest.get('identity',{}).get('funding_time_contract')!='EXACT_MS_V1'
+                or cfg.get('dry_run') is not True or cfg.get('dry_run_wallet')!=600
+                or cfg.get('available_capital')!=600 or cfg.get('stake_amount')!=40
+                or cfg.get('max_open_trades')!=12 or cfg.get('fee')!=.0035
+                or cfg.get('exchange',{}).get('pair_whitelist')!=pairs or set(data)!=expected):
+            raise ValueError('research_expression_b_context_invalid')
+        for name in expected:
+            if name.endswith(('-futures.json','-mark.json')):
+                pin=packet.get('path_members',{}).get(name,{})
+                if data[name]!=pin.get('sha256'):
+                    raise ValueError('research_expression_b_market_changed')
+        Funding.make_binding(Path(cfg['datadir']),manifest,pairs)
+        result['expression_research_binding']=binding
+        return result
     if "execution_pairs" in configuration:
         selected = configuration["execution_pairs"];legacy = configuration["coordinates"][0][1]
         if pair != selected[0]:raise ValueError("research_joint_anchor")
