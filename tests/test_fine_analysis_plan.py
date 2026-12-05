@@ -10,6 +10,7 @@ class FinePlan(unittest.TestCase):
   self.context={'research_configuration':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1','fee_per_side':0.0035},'expression_originals':{'packet':self.packet,'config':self.config}}
   self.member={'legacy_param_id':'QFExpressionPanelF8'};self.catalogue={'identity':{'members':[self.member]}}
   self.prepared={'plan_id':'p','identity':{'strategy_sha256':hashlib.sha256(self.source.encode()).hexdigest(),'economic':{'timerange':'20260115-20260228'}},'strategy_source':self.source}
+  lineage=patch.object(P,'_funding_lineage',return_value={'scope':'synthetic'});lineage.start();self.addCleanup(lineage.stop)
   for obj,name,value in [(P.Bridge,'request_for_terminal',self.req),(P.R,'local_context',self.context),(P.R,'_fresh_catalogue',self.catalogue),(P.R,'_expression_b_prepared_plan',self.prepared)]:
    patcher=patch.object(obj,name,return_value=value);patcher.start();self.addCleanup(patcher.stop)
  def test_terminal_bound_and_no_grant(self):

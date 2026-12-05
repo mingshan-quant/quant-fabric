@@ -8,6 +8,31 @@ from decimal import Decimal, InvalidOperation
 from producer import fine_analysis_bridge as Bridge, runtime_context_v1 as R
 
 
+def _funding_lineage(context):
+    """Tie replay pages to original index or verified deterministic parent pages."""
+    raw=context['expression_originals']['funding_index']
+    if hashlib.sha256(raw).hexdigest()!='c7382e799dda09488f8c98b857487496fc6ccb17879fde679138ac1ddd0f5406':
+        raise ValueError('fine_analysis_funding_index_changed')
+    index=json.loads(raw);pairs=context['research_configuration']['pairs']
+    from producer.research_funding_clock import make_binding
+    binding=make_binding(context['config']['datadir'],context['manifest'],pairs)
+    direct=derived=0
+    for pair in pairs:
+        symbol=pair.split('/')[0]+'USDT';record=binding['pairs'][pair]
+        if record.get('time_resolution_contract')!='EXACT_MS_V1':
+            raise ValueError('fine_analysis_funding_clock_changed')
+        pins={(p['sha256'],p['bytes']) for p in index[symbol]}
+        for page in record['pages']:
+            if (page['sha256'],page['bytes']) in pins:direct+=1;continue
+            parent=record.get('archive_parent')
+            if (type(parent) is not dict or parent['index']['sha256']!=hashlib.sha256(raw).hexdigest()
+                    or (parent['page']['sha256'],parent['page']['bytes']) not in pins):
+                raise ValueError('fine_analysis_funding_parent_changed')
+            derived+=1
+    return {'pairs':len(pairs),'direct_pages':direct,'derived_pages':derived,
+            'funding_index_sha256':hashlib.sha256(raw).hexdigest(),'event_clock':'EXACT_MS_V1'}
+
+
 def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     """Make a typed, deterministic plan; preserve original request identity."""
     request=Bridge.request_for_terminal(root,experiment_id,minimum_trades=minimum_trades)
@@ -43,6 +68,7 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     window=_expression_b_window(prepared['identity']['economic']['timerange'])
     if request.get('fee_multiplier')!=2 or window['execution_interval']!=request['timerange']:
         raise ValueError('fine_analysis_window_or_cost_changed')
+    funding=_funding_lineage(context)
     source=prepared['strategy_source'].encode('utf-8')
     if hashlib.sha256(source).hexdigest()!=prepared['identity']['strategy_sha256']:
         raise ValueError('fine_analysis_source_changed')
@@ -56,4 +82,4 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     plan_id=Bridge.F.digest(identity)
     return dict(plan_id=plan_id,identity=identity,request=body,strategy_source=source.decode('utf-8'),
                 state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED',
-                cost_binding='FEE_PER_SIDE_VERIFIED_FUNDING_UNVERIFIED',pit_provenance='UNVERIFIED')
+                cost_binding='FEE_AND_FUNDING_SOURCE_BOUND',funding=funding,pit_provenance='UNVERIFIED')
