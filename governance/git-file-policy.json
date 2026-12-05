@@ -16,10 +16,13 @@
     "producer",
     "executor",
     "core",
-    "adapters"
+    "adapters",
+    "agents",
+    "gate"
   ],
   "allowed_root_files": [
     "SOP.md",
+    "GOALS.md",
     "README.md",
     "AGENTS.md",
     "CLAUDE.md",
