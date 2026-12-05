@@ -20,7 +20,22 @@ class PitLineage(unittest.TestCase):
  def call(self):
   return L.validate(self.manifest,self.base.packet,self.base.futures,self.pit,self.base.source,manifest_sha256=self.manifest_sha,packet_sha256=sha(self.base.packet),pit_sha256=sha(self.pit),strategy_sha256=sha(self.base.source))
  def test_positive_repeated_original(self):
-  a=self.call();self.assertEqual(a,self.call());self.assertEqual(a['checked_rows'],60);self.assertEqual(a['manifest_input_fingerprint'],'UNVERIFIED');self.assertEqual(a['economic_qualification'],'NOT_GRANTED')
+  a=self.call();self.assertEqual(a,self.call());self.assertEqual(a['checked_rows'],60);self.assertEqual(a['quote_decimal_rounding_rows'],0);self.assertEqual(a['manifest_input_fingerprint'],'UNVERIFIED');self.assertEqual(a['economic_qualification'],'NOT_GRANTED')
+ def test_decimal_rounding_is_exposed_and_overlap_conflict_rejected(self):
+  state=json.loads(self.manifest.read_bytes());task=state['tasks']['0'];path=Path(task['originals']['archive']['path'])
+  with zipfile.ZipFile(path) as z:body=z.read('k.csv').decode()
+  modified=body.replace(',20,2\n',',20.000000000000000001,2\n',1)
+  self.assertNotEqual(body,modified)
+  buf=io.BytesIO()
+  with zipfile.ZipFile(buf,'w') as z:z.writestr('k.csv',modified)
+  path.write_bytes(buf.getvalue());task['originals']['archive'].update(bytes=len(buf.getvalue()),sha256=sha(buf.getvalue()))
+  self.manifest.write_bytes(encode(state));self.manifest_sha=sha(self.manifest.read_bytes())
+  result=self.call();self.assertEqual(result['quote_decimal_rounding_rows'],1);self.assertEqual(result['archive_row_binding'],'VERIFIED_FLOAT64_PROJECTION')
+  second=copy.deepcopy(task);p2=self.root/'duplicate.zip';buf2=io.BytesIO()
+  with zipfile.ZipFile(buf2,'w') as z:z.writestr('k.csv',body)
+  p2.write_bytes(buf2.getvalue());second['originals']['archive']={'path':str(p2),'bytes':len(buf2.getvalue()),'sha256':sha(buf2.getvalue())};state['tasks']['duplicate']=second
+  self.manifest.write_bytes(encode(state));self.manifest_sha=sha(self.manifest.read_bytes())
+  with self.assertRaisesRegex(ValueError,'expression_pit_archive_conflict'):self.call()
  def test_archive_tamper(self):
   p=next(self.root.glob('*.zip'));p.write_bytes(p.read_bytes()+b'x')
   with self.assertRaisesRegex(ValueError,'pit_pin_changed'):self.call()

@@ -41,7 +41,7 @@ def validate(manifest_path, packet_bytes, futures_bytes, pit_gzip, strategy_byte
     lo, hi = packet.get('data_start_ms'), packet.get('data_end_ms')
     if type(lo) is not int or type(hi) is not int or lo >= hi:
         raise ValueError('expression_pit_window')
-    checked, archive_hashes = 0, set()
+    checked, quote_rounding_rows, archive_hashes = 0, 0, set()
     for symbol in packet['pool']:
         pair = symbol[:-4]+'/USDT:USDT'
         rows = pit['pairs'][pair]
@@ -54,6 +54,7 @@ def validate(manifest_path, packet_bytes, futures_bytes, pit_gzip, strategy_byte
         if not tasks:
             raise ValueError('expression_pit_archive_missing:' + pair)
         observed = {}
+        original_quotes = {}
         for task in tasks:
             pin = task['originals']['archive']
             archive_bytes = P.pinned(pin)
@@ -77,17 +78,21 @@ def validate(manifest_path, packet_bytes, futures_bytes, pit_gzip, strategy_byte
                     record = [stamp, *[float(v) for v in col[1:6]], float(quote), float(count)]
                 except (InvalidOperation, IndexError, ValueError, OverflowError) as error:
                     raise ValueError('expression_pit_archive_bar:' + pair) from error
-                if not valid or (stamp in observed and observed[stamp] != record):
+                if (not valid or (stamp in observed and observed[stamp] != record)
+                        or (stamp in original_quotes and original_quotes[stamp] != quote)):
                     raise ValueError('expression_pit_archive_conflict:' + pair)
                 observed[stamp] = record
+                original_quotes[stamp] = quote
         if observed != expected:
             raise ValueError('expression_pit_export_mismatch:' + pair)
+        quote_rounding_rows += sum(original_quotes[t] != Decimal(str(expected[t][6])) for t in expected)
         checked += len(rows)
     if _sha(_read_manifest(manifest_path)) != manifest_sha256:
         raise ValueError('expression_pit_manifest_changed_during_read')
     body = dict(schema='qf.expression-pit-lineage.v1', input_identity_sha256=base['identity_sha256'],
                 manifest_sha256=manifest_sha256, archive_sha256=sorted(archive_hashes),
-                checked_rows=checked, archive_row_binding='VERIFIED',
+                checked_rows=checked, archive_row_binding='VERIFIED_FLOAT64_PROJECTION',
+                quote_decimal_rounding_rows=quote_rounding_rows,
                 manifest_input_fingerprint='UNVERIFIED', strategy_lineage='UNVERIFIED',
                 economic_qualification='NOT_GRANTED')
     return dict(lineage_sha256=_sha(json.dumps(body,sort_keys=True,separators=(',',':')).encode()), **body)
