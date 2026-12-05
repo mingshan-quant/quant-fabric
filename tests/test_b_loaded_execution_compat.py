@@ -19,7 +19,7 @@ class BLoadedExecution(unittest.TestCase):
   self.f.test_loaded_module_bytes_path_function_and_tag_are_actually_checked()
  def test_old_manifest_without_new_modules_still_reads(self):
   f=self.f;f.runtime();path=f.root/'NODE_SOURCE_MANIFEST.json';manifest=S.load(path)
-  for name in ('producer/funding_source_lineage_v1.py','producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py'):
+  for name in ('producer/funding_source_lineage_v1.py','producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py'):
    manifest['files'].pop(name,None)
   S.atomic(path,manifest);os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(path)
   body='''import importlib.util,json,pathlib,sys

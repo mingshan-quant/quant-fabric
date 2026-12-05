@@ -10,7 +10,7 @@ class FundingLineageInstallation(unittest.TestCase):
   self.assertIn(name,N.SOURCE_FILES)
   self.assertEqual(policy['source_files'],list(N.SOURCE_FILES))
   self.assertEqual(R.EXECUTION_MODULES[name],'producer.funding_source_lineage_v1')
-  for name in ('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py'):
+  for name in ('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py'):
    self.assertIn(name,N.SOURCE_FILES);self.assertIn(name,R.EXECUTION_MODULES)
 
 class FundingLineageRunner(unittest.TestCase):

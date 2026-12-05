@@ -1,5 +1,6 @@
 """Fixed B schema/queue boundaries in synthetic fixtures; no real reservation."""
 import copy,unittest
+from unittest.mock import patch
 import continuing_plan as C
 from producer import runtime_context_v1 as R
 from tests.test_r55_node_research_config import configuration
@@ -19,10 +20,13 @@ class FixedBInput(unittest.TestCase):
    with self.subTest(changed=changed),self.assertRaises(ValueError):C.research_configuration(dict(v,**changed))
  def test_catalogue_contains_only_b_and_writer_guard_stays_closed(self):
   v=bconfig();ref={'value':v,'sha256':'a'*64}
-  context={'research_configuration':v,'manifest':{'identity':{'research_configuration':ref}},'input_version':'b'*64}
-  catalogue=C.research_catalogue(None,context);self.assertEqual(len(catalogue['identity']['members']),1)
+  context={'research_configuration':v,'manifest':{'identity':{'research_configuration':ref}},'input_version':'b'*64,'expression_originals':{'source':b'synthetic'}}
+  with patch('producer.expression_b_structural_v1.fixed_b',return_value={'sha256':'c'*64,'scheme':'STRUCTURAL_AST_WITH_EXACT_EMBEDDED_TEXT_V1','python_ast_version':'3.14'}):
+   catalogue=C.research_catalogue(None,context)
+  self.assertEqual(len(catalogue['identity']['members']),1)
   member=catalogue['identity']['members'][0];self.assertEqual(member['row']['param_id'],'QFExpressionPanel');self.assertTrue(R._unsupported_expression_member(member))
   self.assertEqual(member['mechanism_semantic_sha256'],'UNKNOWN');self.assertEqual(member['mechanism_source_sha256'],C.EXPRESSION_B_SOURCE_SHA256)
+  self.assertEqual(member['mechanism_structural_sha256'],'c'*64)
  def test_planner_refuses_b_without_fixed_originals(self):
   f=Fixture.FreshCatalogue('test_fresh_reserves_original_queue_once_and_keeps_old_D24');f.setUp();self.addCleanup(f.doCleanups)
   S.atomic(f.root/C.NODE_RESEARCH_PATH,bconfig())

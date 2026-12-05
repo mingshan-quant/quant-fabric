@@ -1374,7 +1374,8 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/funding_source_lineage_v1.py":"producer.funding_source_lineage_v1",
     "producer/expression_inputs_v1.py":"producer.expression_inputs_v1",
     "producer/expression_snapshot_v1.py":"producer.expression_snapshot_v1",
-    "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1"}
+    "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1",
+    "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1"}
 
 
 def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
@@ -1462,7 +1463,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
     elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
         raise ValueError('local_funding_parent_module_missing')
-    expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py')
+    expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
         for relative in expression_modules:
             if relative not in manifest['files']:
