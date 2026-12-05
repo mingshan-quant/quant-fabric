@@ -19,13 +19,15 @@ class FundingLineageRunner(unittest.TestCase):
   def pin(path):
    b=path.read_bytes();return {'path':str(path),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
   with tempfile.TemporaryDirectory() as d:
-   root=Path(d).resolve();clock=root/'research_funding_clock.py';clock.write_text('pass\n')
+   root=Path(d).resolve();clock=root/'research_funding_clock.py';clock.write_text('def run(contract):\n print("CLOCK_OK")\n')
    helper=root/'funding_source_lineage_v1.py';helper.write_text('pass\n')
    funding=dict(pin(clock),contract={'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{'BTC/USDT:USDT':{'archive_parent':{'index':{}}}}})
    args=['-m','freqtrade','backtesting','--cache','none']
    with self.assertRaises(ValueError):Runner.observation_command(args,root,{'research_funding_clock':funding})
    funding['lineage']=pin(helper)
    command=Runner.observation_command(args,root,{'research_funding_clock':funding});self.assertIn('funding_source_lineage_v1',command[1]);compile(command[1],'<child>','exec')
+   good=subprocess.run([sys.executable,*command],capture_output=True,text=True)
+   self.assertEqual(good.returncode,0,good.stderr);self.assertIn('CLOCK_OK',good.stdout)
    helper.write_text('changed\n')
    with self.assertRaises(ValueError):Runner.observation_command(args,root,{'research_funding_clock':funding})
    child=subprocess.run([sys.executable,*command],capture_output=True,text=True)
