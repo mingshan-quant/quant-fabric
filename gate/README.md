@@ -1,3 +1,5 @@
+**已停用：以下为迁移期历史说明，不再作为合入条件。**
+
 # 通用合入门禁
 
 门禁对正式仓 `quant-fabric-labs/quant-fabric` 的 `main` 使用 App 6069474 签发 `qf-ci / gate`。每轮冻结当前受保护 main 和 PR 完整 head。必需检查由 GitHub 绑定实际 App，合入前要求 head 包含最新 main。
