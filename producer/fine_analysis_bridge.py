@@ -447,6 +447,25 @@ def advance_one(root, *, minimum_trades):
             candidate=eligible[key]
             hold=holds['entries'].get(key)
             sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
+            if len(pending.get(key,[]))>=3:
+                if not hold or hold['attempts']<3:
+                    prior_signatures=[]
+                    for prior_id in pending[key]:
+                        prior=json.loads(H._regular(events/(prior_id+'.started.json'),50_000))
+                        if re.fullmatch('[a-f0-9]{64}',str(prior.get('watch_signature'))):
+                            prior_signatures.append(prior['watch_signature'])
+                    holds['entries'][key]=dict(signature=sig,attempts=3,retry_after=now+86400)
+                    S.atomic(holds_path,holds)
+                    if not prior_signatures or all(previous==sig for previous in prior_signatures):
+                        continue
+                else:
+                    if (hold['signature']==sig and hold['retry_after'] is not None
+                            and now<hold['retry_after']):
+                        continue
+                    # Persist the retry boundary before recovery, so another
+                    # abrupt process loss cannot erase the backoff.
+                    holds['entries'][key]=dict(signature=sig,attempts=3,retry_after=now+86400)
+                    S.atomic(holds_path,holds)
             if (hold and hold['signature']==sig and key not in pending
                     and hold['retry_after'] is not None and now<hold['retry_after']):
                 continue
@@ -466,7 +485,8 @@ def advance_one(root, *, minimum_trades):
         event_id=uuid.uuid4().hex
         started=dict(schema='qf.fine-analysis-attempt.v1',event_id=event_id,
                      phase='STARTED',experiment_id=safe_name,experiment_key=name_key,
-                     sequence=sequence,started_at=started_at,minimum_trades=minimum_trades)
+                     sequence=sequence,started_at=started_at,minimum_trades=minimum_trades,
+                     watch_signature=signature)
         S.exclusive(events/(event_id+'.started.json'), S.canonical(started)+b'\n', single_link=True)
         try:
             if watch_error is not None:

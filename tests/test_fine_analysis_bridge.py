@@ -168,6 +168,42 @@ class FineBridgeRotationTest(unittest.TestCase):
         self.assertEqual([a['state'],b['state'],c['state']],['INSPECT','CREATED_OR_RECOVERED','INSPECT'])
         self.assertNotEqual(a['event_id'],c['event_id'])
         self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.json'))),6)
+    def test_repeated_interrupt_does_not_starve_and_can_reconcile(self):
+        clock=[1000.0];broken=[True];attempts=[]
+        def prepare(root,name,*,minimum_trades):
+            attempts.append(name)
+            if name=='bad' and broken[0]:raise KeyboardInterrupt('simulated crash')
+            return {'state':'EXISTING','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+        with patch.object(bridge,'persist_request',side_effect=prepare),patch('time.time',side_effect=lambda:clock[0]):
+            for _ in range(3):
+                with self.assertRaises(KeyboardInterrupt):
+                    bridge.advance_one(self.root,minimum_trades=30)
+            self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'good')
+            self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'good')
+            self.assertEqual(attempts,['bad','bad','bad','good','good'])
+            clock[0]+=86400
+            with self.assertRaises(KeyboardInterrupt):
+                bridge.advance_one(self.root,minimum_trades=30)
+            self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'good')
+            broken[0]=False;clock[0]+=86400
+            result=bridge.advance_one(self.root,minimum_trades=30)
+        self.assertEqual((result['experiment_id'],result['state']),('bad','EXISTING'))
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.recovered.json'))),4)
+
+    def test_original_change_after_interrupts_retries_immediately(self):
+        broken=[True]
+        def prepare(root,name,*,minimum_trades):
+            if name=='bad' and broken[0]:raise KeyboardInterrupt('simulated crash')
+            return {'state':'EXISTING','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
+        with patch.object(bridge,'persist_request',side_effect=prepare):
+            for _ in range(3):
+                with self.assertRaises(KeyboardInterrupt):
+                    bridge.advance_one(self.root,minimum_trades=30)
+            (self.root/'records/bad/native_history').mkdir(parents=True)
+            broken[0]=False
+            self.assertEqual(bridge.advance_one(self.root,minimum_trades=30)['experiment_id'],'bad')
+        self.assertEqual(len(list((self.root/'records/fine-analysis-attempts').glob('*.recovered.json'))),3)
+
     def test_interruption_before_cursor_retries_the_same_original(self):
         from core.producer import supply_core
         real_atomic=supply_core.atomic
