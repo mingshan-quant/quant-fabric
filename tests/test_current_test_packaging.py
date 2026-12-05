@@ -73,6 +73,20 @@ class CurrentTestPackaging(unittest.TestCase):
             closed_snapshot=I.freeze_closed_snapshot(self.root,plan))
         return I.publish(self.root,plan,receipt)
 
+    def test_reviewed_queue_cannot_select_an_unrelated_test_candidate(self):
+        from tools import build_research_queue
+        slot = self.root/'config/node_research.json'
+        original = slot.read_bytes()
+        profiles = Path(__file__).resolve().parents[1]/'producer/research_profiles'
+        slot.write_bytes(build_research_queue.build(profiles))
+        before = F.S.state_locked(self.root)['native_test']['configured_candidate']
+        with self.f.scope():
+            self.assertIsNone(F.Gate.select_pending_configured_test(self.root))
+            self.assertEqual(F.S.state_locked(self.root)['native_test']['configured_candidate'], before)
+            self.assertEqual(self.f.signer.calls, 0)
+            slot.write_bytes(original)
+            self.assertEqual(F.Gate.select_pending_configured_test(self.root)['item'], self.f.job['item'])
+
     def test_current_day_small_sample_reaches_unique_TEST_package_without_rewriting(self):
         with self.f.scope():
             selected = F.Gate.select_pending_configured_test(self.root)

@@ -974,8 +974,6 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
     invalid_transport = (signer is not None or opener is not None) if research_only else (signer is None or opener is None)
     if not R.native_mode() or invalid_transport:
         raise ValueError("native_explicit_TEST_node_entry_required")
-    if not research_only and R.C.research_queue(root) is not None:
-        raise ValueError("reviewed_development_queue_requires_unsigned_research_resident")
     with S.lock(root/"state/.core-loop.lock",wait=False):
         with snapshot_writes(root):
             R.bootstrap_native(root)
