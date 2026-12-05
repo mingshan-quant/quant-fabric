@@ -1,6 +1,6 @@
 # 席位协作与回执
 
-从[工程入口](../AGENTS.md)读唯一总表 [#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。目标和授权见[GOALS](../GOALS.md)，其它边界沿[现行 SOP](../SOP.md)。[#949](https://github.com/quant-fabric-labs/quant-fabric/issues/949)只作现役互督与历史回执的来源，消费者仍在读取时保留入口，当前任务只在 #233 领取。
+从[工程入口](../AGENTS.md)读唯一总表 [#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。目标和授权见[GOALS](../GOALS.md)，其它边界沿[现行 SOP](../SOP.md)。[#949](https://github.com/quant-fabric-labs/quant-fabric/issues/949)只作现役互督与历史回执的来源，当前任务只在 #233 领取。备份告警和 Claude 现场核证两项消费者均读回完成接替后，才更新 #233 首行的现役互督仓名格式；此前保留旧地址格式与 #949 入口。
 
 ①先写落点；Mini/Hub现场（含实盘开关）仅本机Main做，云端不报现场。
 
@@ -18,7 +18,7 @@
 
 ### 席位与审查
 
-普通事项由 Claude 或 Codex 单席施工。GPT 做研究、审查和反例，按实际独立性认回执。必审事项由 Mac Codex 施工，非施工者云端 Claude 独立复核。Main维护唯一生产采用入口，工程合入依保护规则和机器回执。
+裁判明确判定在被动普通范围内的事项可由 Claude 或 Codex 单席施工，写真实席位和来源。其余正式施工经本机 Main 以 qf-main App 6069464 提交，保留实际作者与贡献回执。必审事项由 Mac Codex 施工，由非施工者云端 Claude 独立复核，必需检查由 qf-ci 独立签发。GPT 做研究、审查和反例，按实际独立性认回执。现场采用仅由本机 Main 负责，工程合入依 S11 与 S27。
 
 提交、head 更新、新差异等事件驱动派工、测试、复核和合入，定时仅补漏。领取在原项落真实席位与写域，回执包含原项、完整 base/head、结果、原件和下一验点。结论贴已授权原入口。原已读游标、人工暂停、失败及未决照实保留。
 
