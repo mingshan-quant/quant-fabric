@@ -2,10 +2,11 @@
 import json
 from pathlib import Path
 import sys
+import threading
 import unittest
 from subprocess import CompletedProcess
 from urllib.parse import parse_qs, urlsplit
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tests'), str(ROOT/'tools'), str(ROOT),
@@ -124,8 +125,21 @@ class ReviewedQueue(unittest.TestCase):
         extended = builder.build(ROOT/'producer/research_profiles', with_range_compression=True,
                                  with_mark_price_deviation=append_deviation, with_utc_hour=append_utc_hour)
         expected = json.loads(extended)['profiles'] if append_compression else entries
-        with self.assertRaisesRegex(ValueError,"requires_unsigned"):
-            L.native_resident(root,signer=object(),opener=object())
+        # The same resident may keep its existing transport while researching
+        # a reviewed queue; the original loop lock still has exactly one owner.
+        stop = threading.Event()
+        worker = Mock()
+        def tick(*args, **kwargs):
+            with self.assertRaises(BlockingIOError):
+                with S.lock(root/'state/.core-loop.lock', wait=False):
+                    pass
+            stop.set()
+            return 'PROGRESS'
+        with patch.object(L, 'SideWork', return_value=worker), \
+             patch.object(L, 'native_iteration', side_effect=tick):
+            L.native_resident(root, signer=object(), opener=lambda: None, stop=stop)
+        worker.start.assert_called_once()
+        worker.close.assert_called_once()
 
         acquired = []
         download_attempts = []
