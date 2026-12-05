@@ -8,9 +8,9 @@ class F8Worker(unittest.TestCase):
   self.job={'item':'synthetic','attempt_id':'a'*64,'timerange':'20260115-20260228'}
   self.execution={'plan':{'identity':{'profile':'FIXED_EXPRESSION_F8'}},'context':{'expression_originals':{'packet':b'fixture'}}}
   self.clocks=list(range(1000000000001,1000000000008))
- def invoke(self,rows):
+ def invoke(self,rows,diagnostics=None):
   with patch.object(P,'_pairs_and_clocks',return_value=([],self.clocks)),patch.object(N,'_original_api_stage',side_effect=rows) as stage,patch.object(N,'_f8_recursive_evidence',return_value={'qualification':'NOT_GRANTED'}) as evidence:
-   result=N._run_f8_recursive_stages('/synthetic',self.job,self.execution,object())
+   result=N._run_f8_recursive_stages('/synthetic',self.job,self.execution,object(),diagnostics if diagnostics is not None else [{'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None}}]*2)
    return result,stage.call_args_list,evidence.call_count
  def test_same_attempt_and_clock_order(self):
   row={'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None}}
@@ -23,3 +23,6 @@ class F8Worker(unittest.TestCase):
  def test_non_f8_does_not_launch(self):
   self.execution['plan']['identity']['profile']='FIXED_EXPRESSION_B'
   result,calls,n=self.invoke([]);self.assertIsNone(result);self.assertEqual(calls,[]);self.assertEqual(n,0)
+ def test_prior_diagnostic_failure_stops_before_first_stage(self):
+  good={'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None}};bad={'core_result':{'exit_code':1,'timed_out':False,'resource_stop':None}}
+  result,calls,n=self.invoke([],[good,bad]);self.assertEqual(calls,[]);self.assertEqual(n,0);self.assertEqual(result['coverage']['reason'],'DIAGNOSTIC_FAILED')

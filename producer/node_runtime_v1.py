@@ -680,9 +680,13 @@ def _f8_recursive_evidence(root,job,execution):
  return Proof.validate_coverage(execution['context']['expression_originals']['packet'],traces)
 
 
-def _run_f8_recursive_stages(root,job,execution,core):
+def _run_f8_recursive_stages(root,job,execution,core,diagnostics):
  """Run same-attempt evidence stages; coverage is never authorization."""
  if execution['plan']['identity'].get('profile')!='FIXED_EXPRESSION_F8':return None
+ _need(type(diagnostics)is list and len(diagnostics)==2,'f8_prior_diagnostics_missing')
+ if any(row['core_result']['exit_code']!=0 or row['core_result']['timed_out']
+        or row['core_result'].get('resource_stop') for row in diagnostics):
+  return {'stages':[],'coverage':{'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}}
  from producer import expression_f8_recursive_proof_v1 as Proof
  _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
  rows=[]
@@ -989,8 +993,9 @@ def _inside_worker(root,item):
      record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
     record['analysis_cpu_seconds']=sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive'))
     record['completed_at']=S.now()
-    f8_evidence=_run_f8_recursive_stages(root,job,execution,core)
+    f8_evidence=_run_f8_recursive_stages(root,job,execution,core,[record['lookahead'],record['recursive']])
     if f8_evidence is not None:record['f8_recursive_evidence']=f8_evidence
+    record['completed_at']=S.now()
    if configured_policy is not None:
     from analysis_gate_v1 import select_configured_test
     fields=R.C.research_result_fields(record,job)
@@ -1125,16 +1130,21 @@ def validate_local_result(root,job):
    _need(type(f8)is dict and type(f8.get('stages'))is list and type(f8.get('coverage'))is dict
     and f8['coverage'].get('qualification')=='NOT_GRANTED','f8_recursive_result_scope')
    _,clocks=F8Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
-   rows=f8['stages'];_need(0<len(rows)<=len(clocks),'f8_recursive_stage_count')
+   rows=f8['stages'];_need(len(rows)<=len(clocks),'f8_recursive_stage_count')
+   if not rows:
+    _need(f8['coverage']=={'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}
+     and any(record[tag]['core_result']['exit_code']!=0 or record[tag]['core_result']['timed_out']
+      or record[tag]['core_result'].get('resource_stop') for tag in ('lookahead','recursive')),
+     'f8_recursive_prior_status')
    for clock,row in zip(clocks,rows):
     tag='f8_recursive_'+str(clock)
     _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
     _need(row.get('analysis_status')==_expression_stage_conclusion(root,job,execution,tag,row),'f8_recursive_stage_conclusion')
-   if f8['coverage'].get('status')=='UNKNOWN':
+   if rows and f8['coverage'].get('status')=='UNKNOWN':
     result=rows[-1]['core_result']
     _need(f8['coverage']=={'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}
      and (result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop')),'f8_recursive_failed_status')
-   else:
+   elif rows:
     _need(len(rows)==len(clocks) and f8['coverage']==_f8_recursive_evidence(root,job,execution),'f8_recursive_result_changed')
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
  if 'configured_test_profile' in record:
