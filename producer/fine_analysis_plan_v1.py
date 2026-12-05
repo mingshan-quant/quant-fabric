@@ -41,4 +41,5 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
                   fee_multiplier=request['fee_multiplier'],profile=label)
     plan_id=Bridge.F.digest(identity)
     return dict(plan_id=plan_id,identity=identity,request=body,strategy_source=source.decode('utf-8'),
-                state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED')
+                state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED',
+                cost_binding='UNVERIFIED',pit_provenance='UNVERIFIED')
