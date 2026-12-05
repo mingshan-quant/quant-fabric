@@ -753,6 +753,9 @@ def publish(root, plan, receipt):
     for rel, digest in plan["identity"]["sources"].items():
         if S.file_hash(safe(root, rel)) != digest:
             raise ValueError("download_source_changed")
+    if "research_reservation_snapshot" in plan["identity"]:
+        import research_reservation_snapshot as reservations
+        reservations.verify_for_publication(root, plan)
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
     sources = receipt.get('funding_completion', {})
