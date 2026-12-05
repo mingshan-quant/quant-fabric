@@ -1387,3 +1387,10 @@ def test_books_do_not_depend_on_the_row_the_panel_starts_on():
                                                   any(not np.array_equal(i, j) for i, j in zip(one, two))):
                 flipped.append((a.expr, r))
     assert checked > 3000 and flipped == []
+
+
+def test_a_far_first_value_does_not_make_a_later_window_flat():
+    # Main 7441386432 on #1115: a first finite value of 1e6 used to scale the flatness test, so the window
+    # 1..6 counted as flat and returned its last row (6.0) instead of the mean, but only on the longer panel.
+    x = np.array([[1e6], [1.], [2.], [3.], [4.], [5.], [6.]])
+    assert A.ts_mean(x, 6)[-1, 0] == A.ts_mean(x[1:], 6)[-1, 0] == 3.5
