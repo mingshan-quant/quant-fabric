@@ -101,7 +101,6 @@ def validate(manifest_path, packet_bytes, futures_bytes, pit_gzip, strategy_byte
 def bind_variant(original, variant, *, original_sha256, suffix_sha256, variant_sha256):
     """Bind exact source prefix and exact appended bytes; do not infer semantic equivalence."""
     if (type(original) is not bytes or type(variant) is not bytes or not original
-            or len(original) > 50000 or len(variant) > 100000
             or _sha(original) != original_sha256 or _sha(variant) != variant_sha256
             or not variant.startswith(original) or len(variant) <= len(original)
             or _sha(variant[len(original):]) != suffix_sha256):

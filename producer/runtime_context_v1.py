@@ -450,7 +450,7 @@ def local_plan(root, state):
         raise ValueError("local_plan_original_changed")
     plan = S.load(path)
     source = plan.get("strategy_source")
-    if (type(source) is not str or len(source.encode()) > 50_000
+    if (type(source) is not str or not source
             or S.digest(source.encode()) != plan.get("strategy_sha256")
             or H.mechanism_semantic_hash(source) != plan["identity"]["mechanism_semantic_sha256"]
             or [n.name for n in ast.parse(source).body if isinstance(n,ast.ClassDef)] != ["QFThinD24"+pointer["plan_id"][:16]]):

@@ -700,7 +700,7 @@ def persist_isolated_analysis_original(root, experiment_id, *, minimum_trades,
     if (analysis_kind not in ('lookahead','recursive')
             or not all(hexdigest(x) for x in (expected_request_id,expected_variant_sha256,
                                                 expected_pit_sha256,invocation_sha256))
-            or type(variant_source) is not bytes or not 0<len(variant_source)<=50000
+            or type(variant_source) is not bytes or not variant_source
             or type(pit_manifest) is not bytes or not 0<len(pit_manifest)<=8000000
             or type(output_bytes) is not bytes or not 0<len(output_bytes)<=8000000):
         raise ValueError('isolated_analysis_input_invalid')

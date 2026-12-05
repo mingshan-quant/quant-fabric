@@ -43,7 +43,7 @@ def validate(packet_bytes, futures_bytes, pit_gzip, strategy_bytes, *, packet_sh
             raise ValueError('expression_input_pin_invalid')
     if (type(packet_bytes) is not bytes or not 0 < len(packet_bytes) <= 500000
             or type(pit_gzip) is not bytes or not 0 < len(pit_gzip) <= 8000000
-            or type(strategy_bytes) is not bytes or not 0 < len(strategy_bytes) <= 50000
+            or type(strategy_bytes) is not bytes or not strategy_bytes
             or type(futures_bytes) is not dict):
         raise ValueError('expression_input_bounds')
     if (_sha(packet_bytes) != packet_sha256 or _sha(pit_gzip) != pit_sha256

@@ -1332,7 +1332,7 @@ def _source_key(root, param, expected=None):
     if type(param) is not str or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
         raise ValueError("continuing_prior_identity")
     source = _safe(root, "strategies/qfthin_" + param.lower() + ".py")
-    if not source.is_file() or not 0 < source.stat().st_size <= 50_000:
+    if not source.is_file() or source.stat().st_size <= 0:
         raise ValueError("continuing_prior_source_missing_or_bound")
     if expected is not None and S.file_hash(source) != expected:
         raise ValueError("continuing_prior_source_changed")
