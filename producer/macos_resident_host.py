@@ -322,6 +322,44 @@ class ClosedDayPanel:
   return dict(intent,status=receipt['result']['status'],receipt=str(output),receipt_sha256=sha(raw))
 
 
+def drain_coarse_child(pit, now):
+ """Finish owned PIT children without dispatching their successors."""
+ if pit is None:return 'DRAINED'
+ coarse=pit.coarse
+ prior=pit.state.get('pit_archive',{}).get('coarse_blocks',{})
+ waiting=False
+ if coarse is not None:
+  if coarse.child is None:
+   if prior.get('status')=='RUNNING':return 'UNKNOWN'
+  else:
+   result=coarse.tick(prior,now)
+   if result is None:waiting=True
+   else:
+    pit.save(coarse_blocks=result)
+    if result.get('status')=='RUNNING':waiting=True
+    elif result.get('status') not in ('RAN','FAILED','START_NOT_RELEASED'):return 'UNKNOWN'
+  if coarse.fine_child is not None:
+   if coarse.fine_child.poll() is None:waiting=True
+   else:
+    pit.tick_fine_delivery(now)
+    if coarse.fine_child is not None:return 'UNKNOWN'
+ if pit.child is not None:
+  if pit.child.poll() is None:waiting=True
+  else:
+   pit.finish_collector_child(now)
+   if pit.child is not None:return 'UNKNOWN'
+ prior=pit.state.get('pit_archive',{})
+ if prior.get('phase')=='UNKNOWN_ORPHANED' or (prior.get('phase')=='STARTING' and pit.child is None):return 'UNKNOWN'
+ if pit.venue_child is not None:
+  if not prior.get('venue_pending'):return 'UNKNOWN'
+  if pit.venue_child.poll() is None:waiting=True
+  else:
+   pit.venue_step(prior,now)
+   if pit.venue_child is not None:return 'UNKNOWN'
+ elif prior.get('venue_pending'):return 'UNKNOWN'
+ return 'WAIT' if waiting else 'DRAINED'
+
+
 class CoarseBlocks:
  """Run bounded attempts on the original research journal outside the Host loop."""
 
@@ -1181,6 +1219,26 @@ class PublicPIT:
    fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
   if fine is not None:self.save(fine_delivery=fine)
 
+ def finish_collector_child(self,now):
+  prior=self.state.get('pit_archive',{})
+  code=self.child.poll()
+  if code is None:return False
+  _,stderr=self.child.communicate()
+  self.child=None
+  if code in (0,75):
+   receipt=self.result(prior)
+   if receipt is None:
+    self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+   else:
+    need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
+    self.finish(prior,receipt,now)
+  else:
+   observed=self.manifest()
+   stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
+   self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
+             last_error=stderr[-2048:].decode(errors='replace'))
+  return True
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
@@ -1222,24 +1280,8 @@ class PublicPIT:
    if not publish_first:self.tick_fine_delivery(now)
    prior=self.state.get('pit_archive',{})
   if self.child is not None:
-   code=self.child.poll()
-   if code is None:return
-   _,stderr=self.child.communicate()
-   self.child=None
-   if code in (0,75):
-    receipt=self.result(prior)
-    if receipt is None:
-     self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
-    else:
-     need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
-     self.finish(prior,receipt,now)
-    return
-   if code:
-    observed=self.manifest()
-    stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
-    self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
-              last_error=stderr[-2048:].decode(errors='replace'))
-    return
+   self.finish_collector_child(now)
+   return
   if prior.get('phase')in ('STARTING','UNKNOWN_ORPHANED'):
    receipt=self.result(prior)
    if receipt is not None:self.finish(prior,receipt,now)
@@ -1423,6 +1465,14 @@ def run(pin):
     except (OSError,ValueError):return hold('Host_RAM_key_or_start_unknown_inspect')
    while proc.poll()is None:
     if stop[0]:
+     # Keep an owned coarse child until its original terminal result is saved;
+     # calling only its tick cannot dispatch a successor.
+     try:drain=drain_coarse_child(pit,time.time())
+     except (ValueError,KeyError,TypeError,OSError) as error:
+      return hold('coarse_drain_exception:'+type(error).__name__)
+     if drain=='WAIT':
+      time.sleep(1);continue
+     if drain!='DRAINED':return hold('coarse_drain_original_state_unknown')
      # Only stop this Host monitor. The existing business container is not killed.
      state.update(state='HOST_MONITOR_DETACHED_BUSINESS_STATE_UNKNOWN',at_epoch=time.time());atomic(statefile,state);return 0
     if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
