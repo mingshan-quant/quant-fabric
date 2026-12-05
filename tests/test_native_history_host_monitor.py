@@ -47,6 +47,7 @@ class Engine:
     def __init__(self, request, parent, contract):
         self.request, self.parent, self.contract = deepcopy(request), parent, contract
         self.cache = None
+        self.plan_memory_proof = None
         self.created = None
         self.calls = []
         self.create_timeout = self.start_timeout = self.corrupt = False
@@ -56,6 +57,10 @@ class Engine:
         if args[0] == 'exec':
             if args[6] == H.READ_CODE:
                 value = dict(self.request,_prediction_cache_mount=self.cache) if self.cache else self.request
+            elif args[6] == H.READ_PLAN_MEMORY_CODE:
+                if args[7:] != [self.request['experiment_id'], self.request['request']['sha256']]:
+                    raise AssertionError('wrong request identity for memory proof')
+                value = self.plan_memory_proof
             elif args[6] == H.COMPLETE_CODE:
                 completion = json.loads(args[8])
                 self.request = dict(self.request, phase='EXITED', host_exit=completion)
@@ -65,6 +70,9 @@ class Engine:
         if args[0] == 'create':
             if self.created is not None: raise AssertionError('duplicate create')
             expected = H.expected_descriptor(self.contract, self.parent, self.request, IMAGE,self.cache)
+            if '--memory-swap' in args:
+                expected['HostConfig']['Memory'] = int(args[args.index('--memory')+1])
+                expected['HostConfig']['MemorySwap'] = int(args[args.index('--memory-swap')+1])
             self.created = dict(expected, Id=CID, Image=IMAGE,
                 Name='/'+H.child_name(self.request),
                 State=dict(Status='created', Running=False, Restarting=False, Dead=False,
@@ -313,6 +321,68 @@ class HostCustody(unittest.TestCase):
         self.tick()
         self.assertEqual(self.count('create'),0)
         self.assertEqual(self.state['native_history']['reason'],'history_slot_resources_differ_from_descriptor')
+
+    def setup_plan_memory(self):
+        request, parent, contract = fixture()
+        contract['HostConfig']['MemorySwap'] = 8 * 1024**3
+        parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+H.slot_policy(contract, 3))
+        memory = 2 * 1024**3
+        scope = dict(experiment_id=request['experiment_id'], plan_sha256='7'*64, memory_bytes=memory)
+        self.engine = Engine(request, parent, contract)
+        self.engine.plan_memory_proof = dict(request_sha256=request['request']['sha256'],
+            running_record_id=request['running_record_id'], plan_sha256=scope['plan_sha256'],
+            memory_bytes=memory, nano_cpus=2_000_000_000, budget_slots=1, capacity=1,
+            active=0, additional=1, ok=True)
+        self.state = {}
+        self.descriptor = dict(contract, plan_memory=scope)
+        self.restart_plan_memory()
+
+    def restart_plan_memory(self):
+        self.monitor = H.Monitor(parent=self.engine.parent, contract=self.descriptor, image=IMAGE,
+            call=self.engine.call, inspect=self.engine.inspect, state=self.state, persist=lambda state:None)
+
+    def test_plan_memory_recovers_the_same_child_after_an_unknown_create(self):
+        self.setup_plan_memory()
+        self.engine.create_timeout = True
+        self.tick()
+        self.assertEqual((self.count('create'), self.count('start')), (1, 0))
+        self.assertEqual(self.state['native_history']['phase'], 'CREATE_INTENT')
+        self.restart_plan_memory()
+        self.tick()
+        self.assertEqual((self.count('create'), self.count('start')), (1, 1))
+        self.assertEqual(self.engine.created['HostConfig']['Memory'], 2 * 1024**3)
+        self.assertEqual(self.engine.created['HostConfig']['MemorySwap'], 4 * 1024**3)
+        self.engine.created['State'].update(Status='exited', Running=False)
+        self.tick()
+        self.assertEqual(self.state['native_history']['phase'], 'EXITED_PUBLISHED')
+        self.assertEqual(self.engine.request['host_exit']['container_id'], CID)
+
+    def test_plan_memory_rejects_changed_inputs_and_other_live_peers(self):
+        for changed in ({'plan_sha256':'8'*64}, {'request_sha256':'9'*64}, {'running_record_id':'9'*64},
+                        {'nano_cpus':1_000_000_000}, {'memory_bytes':3*1024**3},
+                        {'active':1}, {'budget_slots':2}, {'capacity':True}):
+            with self.subTest(changed=changed):
+                self.setup_plan_memory()
+                self.engine.plan_memory_proof.update(changed)
+                self.tick()
+                self.assertEqual(self.count('create'), 0)
+                self.assertNotIn('phase', self.state['native_history'])
+
+    def test_plan_memory_keeps_the_default_for_other_plans_and_full_budget(self):
+        for selected in (False, True):
+            with self.subTest(selected=selected):
+                self.setup_plan_memory()
+                if selected:
+                    self.engine.plan_memory_proof['memory_bytes'] = 4 * 1024**3
+                else:
+                    self.descriptor['plan_memory']['experiment_id'] = 'different_plan'
+                self.tick()
+                args, = [row for row in self.engine.calls if row[0] == 'create']
+                self.assertEqual(args[args.index('--memory')+1], str(4 * 1024**3))
+                self.assertNotIn('--memory-swap', args)
+                if not selected:
+                    self.assertFalse(any(row[0] == 'exec' and row[6] == H.READ_PLAN_MEMORY_CODE
+                                         for row in self.engine.calls))
 
     def test_two_original_custodies_recover_after_interrupted_first_create(self):
         first,parent,contract=fixture()
