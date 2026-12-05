@@ -22,6 +22,9 @@ def fail_closed_confirmation(callback, *, on_error=None):
     @wraps(callback)
     def guarded(*args, **kwargs):
         try:
+            side = kwargs.get('side', args[7] if len(args) > 7 else None)
+            if side not in ('long', 'short'):
+                return False
             return callback(*args, **kwargs) is True
         except Exception as error:
             _report(on_error, 'confirm', error)

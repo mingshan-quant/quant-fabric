@@ -66,8 +66,8 @@ class ProviderTests(unittest.TestCase):
   for args in (('unknown','1h',''),(self.pair,'5m',''),(self.pair,'1h','mark')):
    with self.assertRaisesRegex(X.SnapshotError,'request_invalid'):provider.get_pair_dataframe(*args)
  def test_actual_analyzed_cache_requires_matching_closed_clock(self):
-  frames=self.snap();bound=X.BoundPeerProvider(frames,analyzed_provider=self.dp,target_pair=self.pair,decision_ms=7200000)
-  analyzed=self.target.copy();analyzed['enter_long']=[0,1];analyzed['enter_short']=[0,0];analyzed['panel_execution_ms']=[3600000,7200000]
+  frames=self.snap();analyzed=self.target.copy();analyzed['enter_long']=[0,1];analyzed['enter_short']=[0,0];analyzed['panel_execution_ms']=[3600000,7200000]
+  bound=X.BoundPeerProvider(frames,analyzed_provider=self.dp,target_pair=self.pair,decision_ms=7200000,reference_analyzed=analyzed)
   self.dp._set_cached_df(self.pair,'1h',analyzed,CandleType.FUTURES)
   with self.assertRaises(X.SnapshotError):bound.get_analyzed_dataframe(self.pair,'1h')
   self.dp._set_dataframe_max_index(self.pair,2);frame,_=bound.get_analyzed_dataframe(self.pair,'1h');self.assertEqual(len(frame),2)
@@ -76,13 +76,22 @@ class ProviderTests(unittest.TestCase):
   frame,_=bound.get_analyzed_dataframe(self.pair,'1h');self.assertEqual(len(frame),2)
   self.dp._set_cached_df(self.pair,'1h',analyzed,CandleType.FUTURES);self.dp._set_dataframe_max_index(self.pair,2)
   with self.assertRaisesRegex(X.SnapshotError,'request_invalid'):bound.get_analyzed_dataframe('WRONG/USDT:USDT','1h')
+  forged=analyzed.copy();forged.loc[1,'enter_short']=1;self.dp._set_cached_df(self.pair,'1h',forged,CandleType.FUTURES)
+  with self.assertRaisesRegex(X.SnapshotError,'signal_changed'):bound.get_analyzed_dataframe(self.pair,'1h')
+  self.dp._set_cached_df(self.pair,'1h',analyzed,CandleType.FUTURES)
   self.dp._set_dataframe_max_index(self.pair,1)
   with self.assertRaisesRegex(X.SnapshotError,'clock_invalid'):bound.get_analyzed_dataframe(self.pair,'1h')
-  future=X.BoundPeerProvider(self.snap(target=self.target.iloc[:1],decision=3600000),analyzed_provider=self.dp,target_pair=self.pair,decision_ms=3600000)
+  future=X.BoundPeerProvider(self.snap(target=self.target.iloc[:1],decision=3600000),analyzed_provider=self.dp,target_pair=self.pair,decision_ms=3600000,reference_analyzed=analyzed.iloc[:1])
   self.dp._set_dataframe_max_index(self.pair,2)
   with self.assertRaisesRegex(X.SnapshotError,'clock_invalid'):future.get_analyzed_dataframe(self.pair,'1h')
   changed=analyzed.copy();changed.loc[1,'close']=np.nextafter(float(changed.loc[1,'close']),float('inf'));self.dp._set_cached_df(self.pair,'1h',changed,CandleType.FUTURES)
   with self.assertRaisesRegex(X.SnapshotError,'original_mismatch'):bound.get_analyzed_dataframe(self.pair,'1h')
+ def test_caller_forged_reference_is_not_authenticated(self):
+  # This is a documented limitation, not a scientific admission test.
+  frames=self.snap();fake=self.target.copy();fake['enter_long']=[0,1];fake['enter_short']=[0,1];fake['panel_execution_ms']=[3600000,7200000]
+  self.dp._set_cached_df(self.pair,'1h',fake,CandleType.FUTURES);self.dp._set_dataframe_max_index(self.pair,2)
+  bound=X.BoundPeerProvider(frames,analyzed_provider=self.dp,target_pair=self.pair,decision_ms=7200000,reference_analyzed=fake)
+  accepted,_=bound.get_analyzed_dataframe(self.pair,'1h');self.assertEqual(accepted['enter_short'].iloc[-1],1)
  def test_official_provider_own_cutoff_is_preserved(self):
   from datetime import datetime,timezone
   self.dp._set_dataframe_max_date(datetime.fromtimestamp(3600,timezone.utc))
