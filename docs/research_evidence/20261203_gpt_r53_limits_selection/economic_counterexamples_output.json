@@ -1,0 +1,25 @@
+{
+  "scope": "SYNTHETIC_NOT_A_TRADE",
+  "same_contract_funding": {
+    "long": "-1.0000",
+    "short": "1.0000",
+    "net": "0.0000"
+  },
+  "unequal_net_funding": "-0.4000",
+  "compound_return": {
+    "1": "0.0010",
+    "2": "-0.0160"
+  },
+  "sequential_rule_handoff": {
+    "standalone_a_net": "-0.0050015",
+    "standalone_b_net": "-0.0050045",
+    "netted_frozen_ensemble_net": "0.009997",
+    "avoided_middle_sell_and_buy_cost": "0.0200030"
+  },
+  "assumptions": [
+    "same contract, mark price and settlement instant for funding",
+    "predefined net returns, current-equity resizing, no liquidation in compound example",
+    "rule A holds one unit t0-t1; B holds one unit t1-t2; ensemble keeps one unit t0-t2",
+    "ensemble, prices and per-side cost pre-specified; no other costs in this algebraic example"
+  ]
+}

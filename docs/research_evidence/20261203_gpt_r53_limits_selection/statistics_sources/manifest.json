@@ -1,0 +1,189 @@
+{
+  "commit": "3be0d1262476d83b2d4b90a40edfdbec31de5a44",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "git_blob_sha1": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c",
+      "bytes": 7143,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/AGENTS.md",
+      "local_sha256": "3286920a78d0c63e2e3287ab03e283a9dccdea1c849763f476d710896b83785d",
+      "verified_git_blob": true
+    },
+    {
+      "path": "PIPELINE.md",
+      "git_blob_sha1": "7e16e83006f005bae97b97014ed9002053ac8618",
+      "bytes": 13499,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/PIPELINE.md",
+      "local_sha256": "33ad9be7c8eeb3ab2e3c4e5ff1ec1ae16a2da6a86579ff45ec503b778bd6d898",
+      "verified_git_blob": true
+    },
+    {
+      "path": "SOP.md",
+      "git_blob_sha1": "43a7adade86e5fed06cb91f1d158b932f00eb965",
+      "bytes": 20300,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/SOP.md",
+      "local_sha256": "76862caf4c3e744730cabf1733ae08735de6a1d8417e5ba40d01d8b987479413",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/continuing_plan.py",
+      "git_blob_sha1": "c9b1d175a2e6b82b0c0ffe0d3818668661be784e",
+      "bytes": 92593,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/continuing_plan.py",
+      "local_sha256": "2788cd7d5ac0ec422b2ccc859c1a731605948195f161eb93bb6c93d3736e480f",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/generated_return_risk.py",
+      "git_blob_sha1": "f0cad77b33f7655ae5ff05d61f80955d16ffa222",
+      "bytes": 16601,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/generated_return_risk.py",
+      "local_sha256": "23c69d8d2e4fb4292f3ce49d35964fc92fafd9251a31b52a90609b2c1f78d76b",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/historical_research_v1.py",
+      "git_blob_sha1": "19ae0645d9e3852077c11377118e6c41182ca812",
+      "bytes": 13586,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/historical_research_v1.py",
+      "local_sha256": "cbbbc4afbc6db51aefa1820b422783d5cc247d3d2746a9ba4a7a0292e197f26c",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/pack_new.py",
+      "git_blob_sha1": "582eb10e27b468549988b4621aa8d64711818905",
+      "bytes": 63293,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/pack_new.py",
+      "local_sha256": "96f4deb97c7e24a23cdf68f6dc1ef9a5a00cbc9ae8c3da7235295aae6ef2b0cb",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/research_generator.py",
+      "git_blob_sha1": "7b988830d3c4769c627e0ff1084ea635357a0cb8",
+      "bytes": 45424,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/research_generator.py",
+      "local_sha256": "e0867f174167038d119946ecefb85fda3036965572b7051d14d62917352d8e57",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/producer/supply_core.py",
+      "git_blob_sha1": "d87ee454301d3442884fbf81ba74bc685cf1b452",
+      "bytes": 49221,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/producer/supply_core.py",
+      "local_sha256": "47d02c7cdd5f9a2d64777d450a21497c79e7d0c76c93122e0a56a7f2b53f67a1",
+      "verified_git_blob": true
+    },
+    {
+      "path": "core/runner/research_item.py",
+      "git_blob_sha1": "3909b691593bc2bbd60f7342d0c8b2a4a23f7832",
+      "bytes": 30004,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/core/runner/research_item.py",
+      "local_sha256": "b5afb3c6bcdbbe6f1d63fe0b4fa34349a7564fc941a91d1d21c1c312389a4b90",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/forward_paper_eligibility.py",
+      "git_blob_sha1": "61bcab5146da24bf66d871294f8dd92f1b59f185",
+      "bytes": 30477,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/forward_paper_eligibility.py",
+      "local_sha256": "f2e22e0c141d1de89862644a47d6145e23f5025c91a0482df29f8aaf354e6b30",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/freqai_research.py",
+      "git_blob_sha1": "4f179ccdeb9a66a2fbe19d6990b5fdd733ac4c62",
+      "bytes": 125967,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/freqai_research.py",
+      "local_sha256": "10ece3ac903c7e8241dc8e8da83d72bd203bd18da841297f023d4d3b02d37baa",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/generated_history_supply.py",
+      "git_blob_sha1": "38f1ea24b19599226177f4d978145e4f6849a78b",
+      "bytes": 180089,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/generated_history_supply.py",
+      "local_sha256": "95859f832a1f199320f451f7fced336b9fb6639a79faaf1a39b9a6ad14a28d8f",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/native_history_host.py",
+      "git_blob_sha1": "b3145a4597f88ea81f4fc8f24767dc1881f2dad4",
+      "bytes": 24581,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/native_history_host.py",
+      "local_sha256": "0ab676413bd142262c92a28928c95f67e85a6ddfc0e6f95e1c4d38a663879242",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/node_research_current.json",
+      "git_blob_sha1": "92f40a1692271813a1940582fc6bd062b74eacf5",
+      "bytes": 14946,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/node_research_current.json",
+      "local_sha256": "96d694671fd0b4b4ea655d77d8b974eb955fa19b9ff63bb5a423af642cc3d981",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/paper_forward_comparison.py",
+      "git_blob_sha1": "85fb08e860b718a5d98a44c569503188d0d006fa",
+      "bytes": 33245,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/paper_forward_comparison.py",
+      "local_sha256": "766150eb2e1a11c1af6de7dcc030553e5511afb085e5585dfccdcc3fbd37efeb",
+      "verified_git_blob": true
+    },
+    {
+      "path": "producer/research_evaluation.py",
+      "git_blob_sha1": "e585bce7a1eec895984159162af99e3bb8d71c98",
+      "bytes": 27347,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/producer/research_evaluation.py",
+      "local_sha256": "250b66733eddf6061dcf2cbe79ac5a9e346605221d8eac9628971954b91dc35f",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tests/test_research_sharpe.py",
+      "git_blob_sha1": "99a71c6f1bd95369ff020c9ddac5243c080e1a80",
+      "bytes": 12087,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tests/test_research_sharpe.py",
+      "local_sha256": "db3117839d893226ff89b8254790947d3b8554349ad6d3dbfa7fd4dd5f29f02f",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tools/alpha_factory.py",
+      "git_blob_sha1": "f7b5282f2d44d3e37b25173dedea701d178d9f65",
+      "bytes": 74794,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tools/alpha_factory.py",
+      "local_sha256": "68a9406bfbd9ccf7f814188d0bca583142185232b4231ef5c1581a52af9af409",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tools/research_batch.py",
+      "git_blob_sha1": "3aac949f955825f61f1e10b83651f01fe746c1c5",
+      "bytes": 27737,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tools/research_batch.py",
+      "local_sha256": "2a06d7514b834ef630efbe27075cc1218f0a7738b2e53c1ac4ea7ca66fee9111",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tools/research_pbo.py",
+      "git_blob_sha1": "dfe700cb101f2be8f47e5b649260e489ea0534a8",
+      "bytes": 14666,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tools/research_pbo.py",
+      "local_sha256": "f5208b46794b52be629cc9d166744edd12d6da0e96451b7467bf65ca84a43640",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tools/run_research_block.py",
+      "git_blob_sha1": "762d617559210e7b8fe41ec59256171a450a3054",
+      "bytes": 86239,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tools/run_research_block.py",
+      "local_sha256": "b22ff03dab164c9133254e01186d2d2874abe865e7c2cb6abb7cd9287ec0aaf0",
+      "verified_git_blob": true
+    },
+    {
+      "path": "tools/vec_panel_screen.py",
+      "git_blob_sha1": "a32b80be3fdc731d7c2b2ed55290c3ba68e67287",
+      "bytes": 40258,
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/3be0d1262476d83b2d4b90a40edfdbec31de5a44/tools/vec_panel_screen.py",
+      "local_sha256": "a37467ce1ae49c352fb189a91d39f15b9f6b73a5d7373727d247082794201b00",
+      "verified_git_blob": true
+    }
+  ]
+}

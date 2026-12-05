@@ -1,0 +1,17 @@
+{
+  "scope": "SYNTHETIC_NOT_A_TRADE",
+  "same_contract_funding": {
+    "long": "-1.0000",
+    "short": "1.0000",
+    "net": "0.0000"
+  },
+  "unequal_net_funding": "-0.4000",
+  "compound_return": {
+    "1": "0.0010",
+    "2": "-0.0160"
+  },
+  "assumptions": [
+    "same contract, mark price and settlement instant for funding",
+    "predefined net returns, current-equity resizing, no liquidation in compound example"
+  ]
+}
