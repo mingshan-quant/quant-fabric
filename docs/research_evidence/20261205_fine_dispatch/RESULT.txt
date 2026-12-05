@@ -6,3 +6,5 @@
 wall 0.1610 s; user 0.0988 s; system 0.0616 s; peak rss 20332 KiB
 第一次计时尝试未找到 /usr/bin/time（退出127，未开始实验）；改用 Python 标准库计时。上述 CPU 与内存仅为这一次隔离验证进程。资源健康、持久写入和 advance_one 均为桩，所测是原调度会给“准备请求”几次机会，现场是否发生饥饿、正式双验结果均未知。
 C 为在 Mini 隔离开原消费者直接处理未消费对象。已有真实 e839 / 0dc6a6a5 的准备/恢复 https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7426285852 。本席仅有原回执，无此候选原数据挂载、原报告ZIP和可运行容器，未完成C臂正式双验。另题 SDK 的结果不替该题。
+
+补证：同题0dc6a6a5系早期只读请求号，R388真正隔离持久化的版本记49edb84b。按原登记0d592ddc、结果5a55ff41、终态e0894258和消费者同版完整请求摘要取原件。见 https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7426109835 。R385六点前缀已实测，同题复用局部证据，正式双验仍未知。
