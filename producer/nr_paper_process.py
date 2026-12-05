@@ -324,7 +324,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
             return data
         original = prepared.parent/name
         _need(not source_is_readonly or os.statvfs(original).f_flag & os.ST_RDONLY, 'readonly_member_mount')
-        data = _raw(original)
+        data = _raw(original, 1000000 if name == 'strategy.py' else 524288)
         pin = {'bytes':len(data), 'sha256':core.digest(data)}
         if registered:
             ref = kw['outbox_metadata']['source_refs'][name]
@@ -404,7 +404,8 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     else:
         _window(record['generated_at'], record['expires_at'])
     for name in FILES:
-        data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name)
+        data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name,
+                    1000000 if name == 'strategy.py' else 524288)
         _need(manifest['files'][name] == {'bytes':len(data), 'sha256':core.digest(data)}, 'stage_file')
     return record
 
