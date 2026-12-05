@@ -284,6 +284,28 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_state_symlink_rejected_before_any_lock_or_write(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as temp:
+            base=Path(temp).resolve();root=base/'root';outside=base/'outside'
+            root.mkdir();outside.mkdir();(root/'state').symlink_to(outside,target_is_directory=True)
+            (root/'records').mkdir();(root/'freeze').mkdir()
+            with patch.object(bridge.F,'_core_supply') as core:
+                with self.assertRaisesRegex(ValueError,'fine_bridge_scan_boundary'):
+                    bridge.advance_one(root,minimum_trades=30)
+                core.assert_not_called()
+            self.assertEqual(list(outside.iterdir()),[])
+
+    def test_missing_state_rejected_before_supply(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as temp:
+            with patch.object(bridge.F,'_core_supply') as core:
+                with self.assertRaisesRegex(ValueError,'fine_bridge_scan_boundary'):
+                    bridge.advance_one(Path(temp),minimum_trades=30)
+                core.assert_not_called()
+
     def test_legacy_fixed_window_migrates_without_resetting_quota(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path

@@ -405,6 +405,9 @@ def advance_one(root, *, minimum_trades):
     if type(minimum_trades) is not int or not 0 < minimum_trades <= 2_147_483_647:
         raise ValueError('fine_bridge_minimum_trades')
     root = Path(root).resolve(strict=True)
+    state_dir=root/'state'
+    if state_dir.is_symlink() or not state_dir.is_dir() or state_dir.resolve(strict=True)!=state_dir:
+        raise ValueError('fine_bridge_scan_boundary')
     S = F._core_supply(root)
     state = root/'state'/('fine-analysis-cursor-'+str(minimum_trades)+'.json')
     holds_path = root/'state'/('fine-analysis-holds-'+str(minimum_trades)+'.json')
