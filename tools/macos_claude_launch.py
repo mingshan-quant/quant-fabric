@@ -19,11 +19,14 @@ from email.utils import parsedate_to_datetime
 
 LOG_LIMIT = 5_000_000  # each stream; at most about 10 MB per service
 GH = "/Users/macmini/.local/bin/gh"
-REPOSITORY_OWNER = "quant-fabric-labs"
-REPOSITORY_NAME = "quant-fabric"
-REPOSITORY = f"{REPOSITORY_OWNER}/{REPOSITORY_NAME}"
 HISTORICAL_REPOSITORY = "aba415319ming/quant-fabric"
-ISSUE_LINK_PREFIX = r"https://github\.com/(?:" + "|".join(map(re.escape, (REPOSITORY, HISTORICAL_REPOSITORY))) + r")/issues/"
+FORMAL_REPOSITORY = "quant-fabric-labs/quant-fabric"
+ISSUE_REPOSITORIES = (HISTORICAL_REPOSITORY, FORMAL_REPOSITORY)
+REPOSITORY = os.environ.get("QF_CLAUDE_GITHUB_REPOSITORY", HISTORICAL_REPOSITORY)
+if REPOSITORY not in ISSUE_REPOSITORIES:
+    raise ValueError("unsupported_field_check_repository")
+REPOSITORY_OWNER, REPOSITORY_NAME = REPOSITORY.split("/")
+ISSUE_LINK_PREFIX = r"https://github\.com/(?:" + "|".join(map(re.escape, ISSUE_REPOSITORIES)) + r")/issues/"
 REPOSITORY_QUERY = f'repository(owner:"{REPOSITORY_OWNER}", name:"{REPOSITORY_NAME}")'
 COMMENT_QUERY = ('query($number:Int!,$after:String) { ' + REPOSITORY_QUERY + ' { '
     'issue(number:$number) { url comments(first:100,after:$after) { '
