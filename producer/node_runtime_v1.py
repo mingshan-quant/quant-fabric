@@ -327,6 +327,8 @@ def exact_backtest_metrics(artifacts, invocation):
         count,trades = result.get("total_trades"),result.get("trades")
         if type(count) is not int or count < 0 or type(trades) is not list or len(trades) != count:
             raise ValueError("metrics_trade_count")
+        if 'expression_b_economic_window' in frozen:
+            _expression_b_check_trades(trades, frozen['expression_b_economic_window'])
         values = {"trades":count,"Absolute profit":result.get("profit_total_abs"),"Profit factor":result.get("profit_factor"),
             "Absolute drawdown":result.get("max_drawdown_abs"),"Total profit %":result.get("profit_total"),
             "Starting balance":result.get("starting_balance"),"Final balance":result.get("final_balance")}
@@ -487,6 +489,28 @@ def _native_h9_artifacts(item,tag,rows):
  _local_artifacts(item,tag,[a for a in rows if a not in matches])
 
 
+def _expression_b_window(interval):
+ """One prior signal candle; economic observation remains [start,end)."""
+ from datetime import datetime, timezone
+ if type(interval) is not str or re.fullmatch(r'[0-9]{8}-[0-9]{8}',interval) is None:
+  raise ValueError('expression_b_window_invalid')
+ try:
+  start,end=(int(datetime.strptime(x,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()) for x in interval.split('-'))
+ except ValueError as exc:raise ValueError('expression_b_window_invalid') from exc
+ if start>=end or start<3600:raise ValueError('expression_b_window_invalid')
+ return {'economic_interval':interval,'execution_interval':str(start-3600)+'-'+str(end),
+         'start_ms':start*1000,'end_ms':end*1000}
+
+
+def _expression_b_check_trades(trades,window):
+ if type(trades) is not list or type(window) is not dict:raise ValueError('expression_b_trade_window_invalid')
+ for trade in trades:
+  if type(trade) is not dict:raise ValueError('expression_b_trade_window_invalid')
+  a,b=trade.get('open_timestamp'),trade.get('close_timestamp')
+  if (type(a) is not int or type(b) is not int or not window['start_ms']<=a<=b<window['end_ms']):
+   raise ValueError('expression_b_trade_outside_economic_window')
+
+
 def _stage_spec(root,job,execution,tag,interval):
  import copy
  import supply_core as S
@@ -512,6 +536,8 @@ def _stage_spec(root,job,execution,tag,interval):
   cfg,normalization=configured_analysis_config(cfg,strategy=strategy)
   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
+ b_window=(_expression_b_window(interval) if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_B' else None)
+ if b_window is not None:binding['expression_b_economic_window']=b_window
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  if job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
   from producer import runtime_context_v1 as R
@@ -549,6 +575,9 @@ def _stage_spec(root,job,execution,tag,interval):
   from analysis_gate_v1 import configured_analysis_argv
   _need(interval==job['timerange'],'configured_analysis_interval')
   args=configured_analysis_argv(root,job['item'],tag,cfg,interval,strategy=strategy)
+ if b_window is not None:
+  _need(args.count('--timerange')==1,'expression_b_stage_timerange')
+  args[args.index('--timerange')+1]=b_window['execution_interval']
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if h9:
