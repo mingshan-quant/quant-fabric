@@ -89,12 +89,23 @@ class InputTests(unittest.TestCase):
         self.assertNotIn('error_class', S.load(path))
         self.assertNotIn(b'SecretLikeText', path.read_bytes())
 
+    @unittest.skipIf(os.name == 'nt', 'Windows retains the original tempfile capture')
     def test_child_stderr_is_drained_and_bounded_without_temporary_files(self):
         code = "import os; os.write(2, b'x' * 1048576)"
         with patch.object(tempfile, 'TemporaryFile', side_effect=AssertionError('unexpected temp file')):
             status, prefix = I._child_exit_evidence([sys.executable, '-c', code], self.root)
         self.assertEqual(status, 0)
         self.assertEqual(prefix, b'x' * 4097)
+
+    def test_child_exit_does_not_wait_for_inherited_stderr(self):
+        code = ("import subprocess,sys; "
+                "subprocess.Popen([sys.executable,'-c','import time;time.sleep(3)']); "
+                "sys.stderr.write('child exit');sys.stderr.flush()")
+        started = time.monotonic()
+        status, prefix = I._child_exit_evidence([sys.executable, '-c', code], self.root)
+        self.assertEqual(status, 0)
+        self.assertEqual(prefix, b'child exit')
+        self.assertLess(time.monotonic() - started, 2)
     def stage(self, plan, *, code=0):
         directory = self.root/"data/input_staging"/plan["execution_id"]/"futures"
         directory.mkdir(parents=True)

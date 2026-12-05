@@ -11,8 +11,10 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import re
+import select
 import subprocess
 import sys
+import tempfile
 import time
 import supply_core as S
 
@@ -1496,16 +1498,34 @@ def _download_admission(root):
 
 
 def _child_exit_evidence(argv, root):
-    """Drain child stderr without blocking it or filling a temporary filesystem."""
+    """Bound captured stderr and stop waiting when the direct child exits."""
+    if os.name == "nt":
+        # Windows pipe handles are not selectable; retain the previous capture
+        # until an equivalent bounded Windows reader is available.
+        with tempfile.TemporaryFile() as output:
+            result = subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=output,
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+            output.seek(0)
+            return result.returncode, output.read(4097)
     prefix = bytearray()
     with subprocess.Popen(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as child:
+        fd = child.stderr.fileno()
+        os.set_blocking(fd, False)
         while True:
-            chunk = child.stderr.read(8192)
-            if not chunk:
+            exited = child.poll() is not None
+            readable, _, _ = select.select([fd], [], [], 0 if exited else 0.05)
+            if readable:
+                try:
+                    chunk = os.read(fd, 8192)
+                except BlockingIOError:
+                    chunk = None
+                if chunk == b"":
+                    break
+                if chunk and len(prefix) < 4097:
+                    prefix.extend(chunk[:4097-len(prefix)])
+            if exited:
                 break
-            if len(prefix) < 4097:
-                prefix.extend(chunk[:4097-len(prefix)])
         return child.wait(), bytes(prefix)
 
 
