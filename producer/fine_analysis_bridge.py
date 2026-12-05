@@ -439,7 +439,10 @@ def _small_regular_file(path, maximum):
             raise ValueError('fine_bridge_state_boundary')
         with os.fdopen(fd,'rb',closefd=False) as stream:
             raw=stream.read(maximum+1)
-        after=os.stat(path,follow_symlinks=False)
+        try:
+            after=os.stat(path,follow_symlinks=False)
+        except FileNotFoundError as error:
+            raise ValueError('fine_bridge_state_changed') from error
         if len(raw)!=st.st_size or (st.st_dev,st.st_ino)!=(after.st_dev,after.st_ino):
             raise ValueError('fine_bridge_state_changed')
         return raw
@@ -528,8 +531,9 @@ def advance_one(root, *, minimum_trades):
             if path.is_symlink():
                 raise ValueError('fine_bridge_holds_boundary')
             migrate=False
-            if path.exists():
-                record=_small_state_json(path,None,S.MAX_STATE)
+            missing=object()
+            record=_small_state_json(path,missing,S.MAX_STATE)
+            if record is not missing:
                 if (type(record) is not dict or set(record)!={'schema','hold'}
                         or record['schema']!='qf.fine-analysis-candidate-hold.v1'):
                     raise ValueError('fine_bridge_holds_changed')
@@ -551,8 +555,9 @@ def advance_one(root, *, minimum_trades):
             if path.is_symlink():
                 raise ValueError('fine_bridge_limits_boundary')
             migrate=False
-            if path.exists():
-                record=_small_state_json(path,None,S.MAX_STATE)
+            missing=object()
+            record=_small_state_json(path,missing,S.MAX_STATE)
+            if record is not missing:
                 if (type(record) is not dict or set(record)!={'schema','times'}
                         or record['schema']!='qf.fine-analysis-rolling-limit.v1'
                         or type(record['times']) is not list or len(record['times'])>6

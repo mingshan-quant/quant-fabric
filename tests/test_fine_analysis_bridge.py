@@ -284,6 +284,44 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                     self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'bad0')
 
 class FineBridgeRetryHoldTest(unittest.TestCase):
+    def test_unknown_candidate_read_error_never_resets_its_state(self):
+        import errno
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        for number in (errno.EIO,errno.EACCES):
+            with self.subTest(errno=number), TemporaryDirectory() as temp:
+                root=Path(temp).resolve()
+                for name in ('state','records','freeze'):(root/name).mkdir()
+                directory=root/'state/fine-analysis-rolling-limits-30';directory.mkdir()
+                target=directory/(bridge.F.digest('bad')+'.json')
+                S.atomic(target,{'schema':'qf.fine-analysis-rolling-limit.v1','times':[1000]*6})
+                original=target.read_bytes();real=bridge._small_regular_file
+                def read(path,maximum):
+                    if path==target:raise OSError(number,'simulated read failure')
+                    return real(path,maximum)
+                good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
+                with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad','good']),patch.object(bridge,'_small_regular_file',side_effect=read),patch.object(bridge,'persist_request',return_value=good),patch('time.time',return_value=1000.0):
+                    self.assertEqual(bridge.advance_one(root,minimum_trades=30)['experiment_id'],'good')
+                self.assertEqual(target.read_bytes(),original)
+
+    def test_false_exists_cannot_reset_existing_limit(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from core.producer import supply_core as S
+        with TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            for name in ('state','records','freeze'):(root/name).mkdir()
+            directory=root/'state/fine-analysis-rolling-limits-30';directory.mkdir()
+            target=directory/(bridge.F.digest('bad')+'.json')
+            S.atomic(target,{'schema':'qf.fine-analysis-rolling-limit.v1','times':[1000]*6})
+            original=target.read_bytes();real=Path.exists
+            def exists(path):return False if path==target else real(path)
+            with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'discover_candidates',return_value=['bad']),patch.object(bridge,'persist_request') as persist,patch.object(Path,'exists',exists),patch('time.time',return_value=1000.0):
+                self.assertEqual(bridge.advance_one(root,minimum_trades=30)['state'],'WAIT_FINE_RETRY')
+                persist.assert_not_called()
+            self.assertEqual(target.read_bytes(),original)
+
     def test_candidate_migration_write_errors_are_not_suppressed(self):
         import errno
         from tempfile import TemporaryDirectory
