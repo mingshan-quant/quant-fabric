@@ -322,6 +322,20 @@ class ClosedDayPanel:
   return dict(intent,status=receipt['result']['status'],receipt=str(output),receipt_sha256=sha(raw))
 
 
+def drain_coarse_child(pit, now):
+ """Finish an owned coarse child without dispatching its successor."""
+ if pit is None or pit.coarse is None:return 'DRAINED'
+ coarse=pit.coarse
+ prior=pit.state.get('pit_archive',{}).get('coarse_blocks',{})
+ if coarse.child is None:
+  return 'UNKNOWN' if prior.get('status')=='RUNNING' else 'DRAINED'
+ result=coarse.tick(prior,now)
+ if result is None:return 'WAIT'
+ pit.save(coarse_blocks=result)
+ if result.get('status')=='RUNNING':return 'WAIT'
+ return 'DRAINED' if result.get('status') in ('RAN','FAILED','START_NOT_RELEASED') else 'UNKNOWN'
+
+
 class CoarseBlocks:
  """Run bounded attempts on the original research journal outside the Host loop."""
 
@@ -1423,6 +1437,14 @@ def run(pin):
     except (OSError,ValueError):return hold('Host_RAM_key_or_start_unknown_inspect')
    while proc.poll()is None:
     if stop[0]:
+     # Keep an owned coarse child until its original terminal result is saved;
+     # calling only its tick cannot dispatch a successor.
+     try:drain=drain_coarse_child(pit,time.time())
+     except (ValueError,KeyError,TypeError,OSError) as error:
+      return hold('coarse_drain_exception:'+type(error).__name__)
+     if drain=='WAIT':
+      time.sleep(1);continue
+     if drain!='DRAINED':return hold('coarse_drain_original_state_unknown')
      # Only stop this Host monitor. The existing business container is not killed.
      state.update(state='HOST_MONITOR_DETACHED_BUSINESS_STATE_UNKNOWN',at_epoch=time.time());atomic(statefile,state);return 0
     if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
