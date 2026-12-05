@@ -13,7 +13,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import time
 import supply_core as S
 
@@ -1496,6 +1495,20 @@ def _download_admission(root):
     return guard
 
 
+def _child_exit_evidence(argv, root):
+    """Drain child stderr without blocking it or filling a temporary filesystem."""
+    prefix = bytearray()
+    with subprocess.Popen(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as child:
+        while True:
+            chunk = child.stderr.read(8192)
+            if not chunk:
+                break
+            if len(prefix) < 4097:
+                prefix.extend(chunk[:4097-len(prefix)])
+        return child.wait(), bytes(prefix)
+
+
 def advance(root, python, *, at=None, run=None):
     """One finite data operation inside original iteration; side-work remains alive."""
     root = Path(root)
@@ -1546,12 +1559,8 @@ def advance(root, python, *, at=None, run=None):
             S.observe(root, input_update={"state": "DOWNLOAD_STARTING", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"], "at": S.now()})
             if run is None:
                 argv = [python, "-B", str(root/"producer/input_versions.py"), "--child", str(root), str(plan_path)]
-                with tempfile.TemporaryFile() as error_output:
-                    finished = subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=error_output,
-                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
-                    error_output.seek(0)
-                    error_bytes = error_output.read(4097)
-                diagnostic = {"execution_id": plan["execution_id"], "returncode": finished.returncode,
+                returncode, error_bytes = _child_exit_evidence(argv, root)
+                diagnostic = {"execution_id": plan["execution_id"], "returncode": returncode,
                               "stderr_prefix_sha256": S.digest(error_bytes[:4096]),
                               "stderr_truncated": len(error_bytes) > 4096}
                 try:

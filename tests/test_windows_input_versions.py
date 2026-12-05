@@ -62,11 +62,10 @@ class InputTests(unittest.TestCase):
 
     def test_child_pre_receipt_failure_is_recorded_without_relaunch(self):
         plan = self.plan()
-        def failed(argv, **kwargs):
-            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"ModuleNotFoundError"}\n')
-            return SimpleNamespace(returncode=1)
+        def failed(argv, root):
+            return 1, b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"ModuleNotFoundError"}\n'
         with patch.object(I, '_download_admission', return_value={'ok': True}), \
-             patch.object(I.subprocess, 'run', side_effect=failed) as launch:
+             patch.object(I, '_child_exit_evidence', side_effect=failed) as launch:
             first = I.advance(self.root, sys.executable, at=self.at)
             self.assertEqual(first['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
             diagnostic = S.load(self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json'))
@@ -80,16 +79,22 @@ class InputTests(unittest.TestCase):
 
     def test_forged_child_error_class_is_only_hashed(self):
         plan = self.plan()
-        def failed(argv, **kwargs):
-            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"SecretLikeText"}\n')
-            return SimpleNamespace(returncode=1)
+        def failed(argv, root):
+            return 1, b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"SecretLikeText"}\n'
         with patch.object(I, '_download_admission', return_value={'ok': True}), \
-             patch.object(I.subprocess, 'run', side_effect=failed):
+             patch.object(I, '_child_exit_evidence', side_effect=failed):
             result = I.advance(self.root, sys.executable, at=self.at)
         self.assertEqual(result['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
         path = self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')
         self.assertNotIn('error_class', S.load(path))
         self.assertNotIn(b'SecretLikeText', path.read_bytes())
+
+    def test_child_stderr_is_drained_and_bounded_without_temporary_files(self):
+        code = "import os; os.write(2, b'x' * 1048576)"
+        with patch.object(tempfile, 'TemporaryFile', side_effect=AssertionError('unexpected temp file')):
+            status, prefix = I._child_exit_evidence([sys.executable, '-c', code], self.root)
+        self.assertEqual(status, 0)
+        self.assertEqual(prefix, b'x' * 4097)
     def stage(self, plan, *, code=0):
         directory = self.root/"data/input_staging"/plan["execution_id"]/"futures"
         directory.mkdir(parents=True)
