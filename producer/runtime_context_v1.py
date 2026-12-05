@@ -1007,6 +1007,66 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
     return I.make_native_preheat_plan(root,input_version,target,attempt)
 
 
+_EXPRESSION_B_PACKET_SHA256='66d36077c79cdea13864ba904b5f1a5362d26b531bab190da7aa61b59cacc67b'
+_EXPRESSION_B_PIT_SHA256='b89c84f6060c7f1701ca65460190a90c900bee253afeaa297c53cd8f90ae2ac9'
+
+
+def _expression_isolated_binding(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Inspect one fixed B research identity; never reserve a native job."""
+    import hashlib
+    import json
+    from decimal import Decimal, InvalidOperation
+    from producer import expression_inputs_v1 as Inputs
+    from producer import expression_reference_runner_v1 as Reference
+    def digest(raw):
+        return hashlib.sha256(raw).hexdigest()
+    if type(profile) is not dict or type(profile.get('pins')) is not dict:
+        raise ValueError('expression_binding_profile')
+    body={k:v for k,v in profile.items() if k!='profile_id'}
+    try:
+        encoded=json.dumps(body,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    except (ValueError,TypeError) as exc:
+        raise ValueError('expression_binding_profile') from exc
+    pins=profile['pins']
+    if (profile.get('profile_id')!=digest(encoded) or profile.get('schema')!='qf.expression-profile-inputs.v1'
+            or profile.get('engine')!='2026.11' or profile.get('state')!='PREPARED_UNREGISTERED'
+            or profile.get('economic_qualification')!='NOT_GRANTED'):
+        raise ValueError('expression_binding_profile')
+    if any(type(raw) is not bytes for raw in (packet_bytes,pit_bytes,source_bytes,config_bytes)):
+        raise ValueError('expression_binding_bytes')
+    if (digest(source_bytes)!=Reference.ORIGINAL_B_SHA256 or pins.get('original_source')!=Reference.ORIGINAL_B_SHA256
+            or digest(config_bytes)!=Reference.ORIGINAL_CONFIG_SHA256 or pins.get('execution_config')!=Reference.ORIGINAL_CONFIG_SHA256
+            or digest(packet_bytes)!=_EXPRESSION_B_PACKET_SHA256 or pins.get('packet')!=_EXPRESSION_B_PACKET_SHA256
+            or digest(pit_bytes)!=_EXPRESSION_B_PIT_SHA256 or pins.get('pit')!=_EXPRESSION_B_PIT_SHA256):
+        raise ValueError('expression_binding_original_changed')
+    packet=Inputs._json(packet_bytes);config=Inputs._json(config_bytes)
+    if type(packet) is not dict or type(config) is not dict:
+        raise ValueError('expression_binding_shape')
+    try:
+        fee=Decimal(str(config['fee'])); original_fee=Decimal(str(packet['source_fee_per_side']))
+        if (not fee.is_finite() or not original_fee.is_finite() or original_fee<=0 or fee!=2*original_fee
+                or config.get('dry_run') is not True or config.get('timeframe')!='1h'
+                or config.get('trading_mode')!='futures'):
+            raise ValueError('expression_binding_cost_config')
+    except (KeyError,InvalidOperation,TypeError) as exc:
+        raise ValueError('expression_binding_cost_config') from exc
+    points=packet.get('rebalance_points')
+    if type(points) is not list or not points:
+        raise ValueError('expression_binding_clock')
+    previous=-1
+    for point in points:
+        if (type(point) is not dict or type(point.get('decision_candle_open_ms')) is not int
+                or type(point.get('executable_open_ms')) is not int
+                or point['executable_open_ms']!=point['decision_candle_open_ms']+3600000
+                or point['executable_open_ms']<=previous or point['executable_open_ms']%3600000
+                or type(point.get('long')) is not list or type(point.get('short')) is not list):
+            raise ValueError('expression_binding_clock')
+        previous=point['executable_open_ms']
+    return {'profile_id':profile['profile_id'],'packet_sha256':pins['packet'],'pit_sha256':pins['pit'],
+            'source_sha256':pins['original_source'],'config_sha256':pins['execution_config'],
+            'points':points,'writer':'NOT_CONNECTED','qualification':'NOT_GRANTED'}
+
+
 def _unsupported_expression_member(member):
     """Known expression capability is not yet supported by the native builder."""
     if type(member) is not dict or type(member.get("row")) is not dict:
