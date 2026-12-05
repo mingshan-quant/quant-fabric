@@ -65,6 +65,24 @@ class ProviderTests(unittest.TestCase):
   self.assertNotEqual(provider.get_pair_dataframe(self.pair,'1h').loc[0,'close'],12345)
   for args in (('unknown','1h',''),(self.pair,'5m',''),(self.pair,'1h','mark')):
    with self.assertRaisesRegex(X.SnapshotError,'request_invalid'):provider.get_pair_dataframe(*args)
+ def test_actual_analyzed_cache_requires_matching_closed_clock(self):
+  frames=self.snap();bound=X.BoundPeerProvider(frames,analyzed_provider=self.dp,target_pair=self.pair,decision_ms=7200000)
+  analyzed=self.target.copy();analyzed['enter_long']=[0,1];analyzed['enter_short']=[0,0];analyzed['panel_execution_ms']=[3600000,7200000]
+  self.dp._set_cached_df(self.pair,'1h',analyzed,CandleType.FUTURES)
+  with self.assertRaises(X.SnapshotError):bound.get_analyzed_dataframe(self.pair,'1h')
+  self.dp._set_dataframe_max_index(self.pair,2);frame,_=bound.get_analyzed_dataframe(self.pair,'1h');self.assertEqual(len(frame),2)
+  older=analyzed.iloc[:1].copy();older['date']=older['date']-pd.Timedelta(hours=1);long_cache=pd.concat([older,analyzed],ignore_index=True)
+  self.dp._set_cached_df(self.pair,'1h',long_cache,CandleType.FUTURES);self.dp._set_dataframe_max_index(self.pair,3)
+  frame,_=bound.get_analyzed_dataframe(self.pair,'1h');self.assertEqual(len(frame),2)
+  self.dp._set_cached_df(self.pair,'1h',analyzed,CandleType.FUTURES);self.dp._set_dataframe_max_index(self.pair,2)
+  with self.assertRaisesRegex(X.SnapshotError,'request_invalid'):bound.get_analyzed_dataframe('WRONG/USDT:USDT','1h')
+  self.dp._set_dataframe_max_index(self.pair,1)
+  with self.assertRaisesRegex(X.SnapshotError,'clock_invalid'):bound.get_analyzed_dataframe(self.pair,'1h')
+  future=X.BoundPeerProvider(self.snap(target=self.target.iloc[:1],decision=3600000),analyzed_provider=self.dp,target_pair=self.pair,decision_ms=3600000)
+  self.dp._set_dataframe_max_index(self.pair,2)
+  with self.assertRaisesRegex(X.SnapshotError,'clock_invalid'):future.get_analyzed_dataframe(self.pair,'1h')
+  changed=analyzed.copy();changed.loc[1,'close']=np.nextafter(float(changed.loc[1,'close']),float('inf'));self.dp._set_cached_df(self.pair,'1h',changed,CandleType.FUTURES)
+  with self.assertRaisesRegex(X.SnapshotError,'original_mismatch'):bound.get_analyzed_dataframe(self.pair,'1h')
  def test_official_provider_own_cutoff_is_preserved(self):
   from datetime import datetime,timezone
   self.dp._set_dataframe_max_date(datetime.fromtimestamp(3600,timezone.utc))

@@ -1,0 +1,22 @@
+import unittest
+from freqtrade.strategy.strategy_wrapper import strategy_safe_wrapper
+from producer.expression_callback_guard_v1 import fail_closed_confirmation,fail_closed_stake
+
+class CallbackGuards(unittest.TestCase):
+ def test_official_default_true_does_not_override_guard(self):
+  events=[]
+  def broken(*args,**kwargs):raise ValueError('missing frame')
+  guarded=strategy_safe_wrapper(fail_closed_confirmation(broken,on_error=lambda *x:events.append(x)),default_retval=True)
+  self.assertIs(guarded(),False);self.assertEqual(events,[('confirm','ValueError')])
+  def bad_reporter(*args):raise RuntimeError('sink broken')
+  self.assertIs(strategy_safe_wrapper(fail_closed_confirmation(broken,on_error=bad_reporter),default_retval=True)(),False)
+ def test_normal_confirmation_and_unexpected_truthy(self):
+  for value,expected in ((True,True),(False,False),(None,False),(1,False),('yes',False)):
+   with self.subTest(value=value):self.assertIs(strategy_safe_wrapper(fail_closed_confirmation(lambda:value),default_retval=True)(),expected)
+ def test_stake_exception_and_invalid_do_not_use_original_default(self):
+  def broken():raise RuntimeError('bad stake')
+  guarded=strategy_safe_wrapper(fail_closed_stake(broken),default_retval=40.0);self.assertEqual(guarded(),0.0)
+  for value in (float('nan'),float('inf'),-1,True,None,'1'):
+   with self.subTest(value=value):self.assertEqual(strategy_safe_wrapper(fail_closed_stake(lambda:value),default_retval=40.0)(),0.0)
+  self.assertEqual(strategy_safe_wrapper(fail_closed_stake(lambda:32.5),default_retval=40.0)(),32.5)
+if __name__=='__main__':unittest.main()

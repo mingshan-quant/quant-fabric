@@ -119,15 +119,53 @@ class BoundPeerProvider:
     """Serve a caller-supplied peer map without fallback to live data.
 
     This constructor does not authenticate the map. The caller must use a
-    separately verified snapshot. Analyzed-frame/order callbacks are absent;
-    runner integration must bind and review those APIs before using it.
+    separately verified snapshot. An optional analyzed provider is constrained
+    to one target and clock but its signal provenance is not authenticated.
+    Order APIs are absent; runner integration must be separately reviewed.
     """
-    def __init__(self, frames):
+    def __init__(self, frames, *, analyzed_provider=None, target_pair=None, decision_ms=None):
         if type(frames) is not dict or len(frames)!=30:
             raise SnapshotError('snapshot_provider_pool_invalid')
         self._frames={pair:frame.copy(deep=True) for pair,frame in frames.items()}
+        self._analyzed_provider=analyzed_provider
+        self._target_pair=target_pair
+        self._decision_ms=decision_ms
+        if analyzed_provider is not None:
+            if (target_pair not in self._frames or type(decision_ms) is not int
+                    or decision_ms < 0 or decision_ms % 3600000
+                    or not callable(getattr(analyzed_provider,'get_analyzed_dataframe',None))):
+                raise SnapshotError('snapshot_analyzed_binding_invalid')
+            dates=_dates(self._frames[target_pair])
+            if int(dates[-1].value//1000000)+3600000 != decision_ms:
+                raise SnapshotError('snapshot_analyzed_clock_invalid')
 
     def get_pair_dataframe(self, pair, timeframe=None, candle_type=''):
         if pair not in self._frames or timeframe not in (None,'1h') or candle_type not in ('','futures'):
             raise SnapshotError('snapshot_provider_request_invalid')
         return self._frames[pair].copy(deep=True)
+
+    def get_analyzed_dataframe(self, pair, timeframe):
+        if (self._analyzed_provider is None or pair != self._target_pair or timeframe != '1h'):
+            raise SnapshotError('snapshot_analyzed_request_invalid')
+        frame, updated = self._analyzed_provider.get_analyzed_dataframe(pair=pair, timeframe=timeframe)
+        dates=_dates(frame)
+        latest=self._decision_ms-3600000
+        if any(int(d.value//1000000)>latest for d in dates):
+            raise SnapshotError('snapshot_analyzed_clock_invalid')
+        earliest=_dates(self._frames[pair])[0]
+        frame=frame.loc[dates>=earliest].copy()
+        dates=_dates(frame)
+        millis=[int(d.value//1000000) for d in dates]
+        if millis[-1]!=latest:
+            raise SnapshotError('snapshot_analyzed_clock_invalid')
+        frozen=self._frames[pair].set_index('date').reindex(dates)
+        _compare(frame,frozen,'analyzed')
+        needed=('enter_long','enter_short','panel_execution_ms')
+        if any(k not in frame for k in needed):
+            raise SnapshotError('snapshot_analyzed_fields_missing')
+        for idx, timestamp in enumerate(millis):
+            row=frame.iloc[idx]
+            if (row['panel_execution_ms'] != timestamp+3600000
+                    or row['enter_long'] not in (0,1) or row['enter_short'] not in (0,1)):
+                raise SnapshotError('snapshot_analyzed_signal_invalid')
+        return frame.copy(deep=True),updated
