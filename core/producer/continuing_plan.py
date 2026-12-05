@@ -1070,11 +1070,17 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
         from producer import runtime_context_v1 as R, research_funding_clock as Funding
         from producer import expression_inputs_v1 as Inputs
         originals=result.get('expression_originals')
-        if type(originals) is not dict or set(originals)!={'profile','packet','pit','source','config'}:
+        if type(originals) is not dict or set(originals)!={'profile','packet','pit','source','config','funding_index'}:
             raise ValueError('research_expression_originals_required')
         binding=R._expression_isolated_binding(originals['profile'],originals['packet'],originals['pit'],
                                                originals['source'],originals['config'])
         packet=Inputs._json(originals['packet']);pool=packet['pool']
+        index_bytes=originals['funding_index'];index_sha=packet.get('exact_funding_index_sha256')
+        if type(index_bytes) is not bytes or S.digest(index_bytes)!=index_sha:
+            raise ValueError('research_expression_b_funding_index_changed')
+        index=Inputs._json(index_bytes)
+        if type(index) is not dict or set(index)!=set(pool):
+            raise ValueError('research_expression_b_funding_index_changed')
         pairs=[s[:-4]+'/USDT:USDT' for s in pool]
         cfg=result['config'];manifest=result['manifest'];data=result['data_sha256']
         expected={p.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
@@ -1082,6 +1088,8 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
         if (len(pairs)!=30 or len(set(pairs))!=30 or configuration['pairs']!=pairs or pair!=pairs[0]
                 or configuration.get('funding_time_contract')!='EXACT_MS_V1'
                 or manifest.get('identity',{}).get('funding_time_contract')!='EXACT_MS_V1'
+                or configuration.get('funding_archive_index_sha256')!=index_sha
+                or manifest.get('identity',{}).get('funding_archive_index_sha256')!=index_sha
                 or cfg.get('dry_run') is not True or cfg.get('dry_run_wallet')!=600
                 or cfg.get('available_capital')!=600 or cfg.get('stake_amount')!=40
                 or cfg.get('max_open_trades')!=12 or cfg.get('fee')!=.0035
@@ -1101,7 +1109,18 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
                 pin=packet.get('path_members',{}).get(name,{})
                 if data[name]!=pin.get('sha256'):
                     raise ValueError('research_expression_b_market_changed')
-        Funding.make_binding(Path(cfg['datadir']),manifest,pairs)
+        funding=Funding.make_binding(Path(cfg['datadir']),manifest,pairs)
+        for symbol,selected_pair in zip(pool,pairs):
+            original_pages=index[symbol];selected=funding['pairs'][selected_pair]
+            if type(original_pages) is not list or not original_pages:
+                raise ValueError('research_expression_b_funding_source_changed')
+            if 'archive_parent' in selected:
+                parent=selected['archive_parent']
+                if parent.get('index',{}).get('sha256')!=index_sha:
+                    raise ValueError('research_expression_b_funding_source_changed')
+            elif ([(p.get('sha256'),p.get('bytes')) for p in selected['pages']]
+                    != [(p.get('sha256'),p.get('bytes')) for p in original_pages]):
+                raise ValueError('research_expression_b_funding_source_changed')
         result['expression_research_binding']=binding
         return result
     if "execution_pairs" in configuration:
