@@ -1,0 +1,36 @@
+legacy writer SHA-256 b114ef83534a4115bdfbbe60b5a96ee404a60a5ff871ea47f7d38024cbe10c2d
+QF_COUNTER_SOURCE_ROOT=/tmp/qf-u8-counter/raw python -m unittest -v test_counts
+test_compact_summary_no_scientific_ids (test_counts.FeedbackAndCoverage.test_compact_summary_no_scientific_ids) ... ok
+test_native_feedback_clock_and_identity (test_counts.FeedbackAndCoverage.test_native_feedback_clock_and_identity) ... ok
+test_native_xs_layout_and_coordinate_coverage (test_counts.Native.test_native_xs_layout_and_coordinate_coverage) ... ok
+test_real_writer_retry_and_overwritten_receipt (test_counts.Native.test_real_writer_retry_and_overwritten_receipt) ... ok
+test_changed_coverage_cannot_reuse_certificate (test_counts.Operations.test_changed_coverage_cannot_reuse_certificate) ... ok
+test_conflicting_retransmission_and_orphan (test_counts.Operations.test_conflicting_retransmission_and_orphan) ... ok
+test_full_counts (test_counts.Operations.test_full_counts) ... ok
+test_missing_stream_and_bad_hash_stay_scoped (test_counts.Operations.test_missing_stream_and_bad_hash_stay_scoped) ... ok
+test_wrong_version (test_counts.Operations.test_wrong_version) ... ok
+test_zero_denominator (test_counts.Operations.test_zero_denominator) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.263s
+
+OK
+
+candidate writer SHA-256 ce91883317fb9ec96941a6ffa7af5c9334fe7c088653b8ae48830fc54850f00d
+QF_COUNTER_SOURCE_ROOT=/tmp/qf-u8-native-fix/tree python -m unittest -v test_counts
+test_compact_summary_no_scientific_ids (test_counts.FeedbackAndCoverage.test_compact_summary_no_scientific_ids) ... ok
+test_native_feedback_clock_and_identity (test_counts.FeedbackAndCoverage.test_native_feedback_clock_and_identity) ... ok
+test_native_xs_layout_and_coordinate_coverage (test_counts.Native.test_native_xs_layout_and_coordinate_coverage) ... ok
+test_real_writer_retry_and_overwritten_receipt (test_counts.Native.test_real_writer_retry_and_overwritten_receipt) ... ok
+test_changed_coverage_cannot_reuse_certificate (test_counts.Operations.test_changed_coverage_cannot_reuse_certificate) ... ok
+test_conflicting_retransmission_and_orphan (test_counts.Operations.test_conflicting_retransmission_and_orphan) ... ok
+test_full_counts (test_counts.Operations.test_full_counts) ... ok
+test_missing_stream_and_bad_hash_stay_scoped (test_counts.Operations.test_missing_stream_and_bad_hash_stay_scoped) ... ok
+test_wrong_version (test_counts.Operations.test_wrong_version) ... ok
+test_zero_denominator (test_counts.Operations.test_zero_denominator) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.265s
+
+OK
+

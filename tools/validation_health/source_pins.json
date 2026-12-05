@@ -1,0 +1,62 @@
+{
+  "AGENTS.md": {
+    "bytes": 7143,
+    "git_blob": "9f1d9dc8c41229ef20148e7fc0bbc975724e1f7c"
+  },
+  "PIPELINE.md": {
+    "bytes": 13499,
+    "git_blob": "7e16e83006f005bae97b97014ed9002053ac8618"
+  },
+  "SOP.md": {
+    "bytes": 20300,
+    "git_blob": "43a7adade86e5fed06cb91f1d158b932f00eb965"
+  },
+  "core/producer/consume_feedback.py": {
+    "bytes": 200756,
+    "git_blob": "bdcc78c97c93367d50c846cb0b57f4c964f76c56"
+  },
+  "core/producer/development_funnel.py": {
+    "bytes": 15243,
+    "git_blob": "6adb1f038423d5c745d1433e2d8b079143d877eb"
+  },
+  "core/producer/feedback_state.py": {
+    "bytes": 27321,
+    "git_blob": "54139a7c8c028e3dba4551ba897e5f534b3b19bb"
+  },
+  "core/producer/research_allocation.py": {
+    "bytes": 14260,
+    "git_blob": "b33d70fd6b2966c95e64cb2502a0b28d3df08288"
+  },
+  "core/producer/result_delivery.py": {
+    "bytes": 20348,
+    "git_blob": "005686532825f5f22394207451a2796acd296552"
+  },
+  "executor/research_result_v1.py": {
+    "bytes": 17536,
+    "git_blob": "a44dfb69bcb07e0269f28add14974b1a644a0111"
+  },
+  "producer/pit_history.py": {
+    "bytes": 60969,
+    "git_blob": "4b8ea5f164831f37c0bceb83319c078892d30575"
+  },
+  "tools/alpha_factory.py": {
+    "bytes": 74794,
+    "git_blob": "f7b5282f2d44d3e37b25173dedea701d178d9f65"
+  },
+  "tools/panel_from_pit.py": {
+    "bytes": 30151,
+    "git_blob": "60e40abc8722ba70f8e7af5dd886378cb78d714e"
+  },
+  "tools/research_batch.py": {
+    "bytes": 27737,
+    "git_blob": "3aac949f955825f61f1e10b83651f01fe746c1c5"
+  },
+  "tools/run_research_block.py": {
+    "bytes": 90548,
+    "git_blob": "ab77a6891751624d7a96f5490af42c8ee0f0eb9f"
+  },
+  "tools/vec_panel_screen.py": {
+    "bytes": 41853,
+    "git_blob": "1ff370fb97b4bc137cc091e9cdf829a35ed7e5c2"
+  }
+}

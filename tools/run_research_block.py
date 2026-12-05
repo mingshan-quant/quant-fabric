@@ -552,7 +552,7 @@ def inputs_of(index, spec, reserved):
                  **({"missing_kline_archives": sorted(missing_archives)} if missing_archives else {})))
 
 
-def two_stage(spec, once):
+def two_stage(spec, once, *, stage_evidence=None):
     """once(draws, seed) -> tool output. A first-stage BEATS is drawn again with the confirm count and a fresh
     seed; the second output stands. Returns (output, its family, the first stage or None)."""
     d = spec["draws"]
@@ -561,15 +561,18 @@ def two_stage(spec, once):
     if not (fam["status"] == "SCREENED" and fam.get("verdict") == "BEATS" and d["confirm"] > d["draws"]):
         return out, fam, None
     first = dict(draws=d["draws"], seed=SEED, verdict="BEATS", p=fam["p"])
+    if stage_evidence is not None:
+        stage_evidence["first_stage_coordinate_appearances"] = coordinate_appearances(out)
     out = once(d["confirm"], SEED + 1)
     return out, out["families"][0], first
 
 
-def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
+def run_xs(root, spec, reserved, workers, *, exact_settlements=None, stage_evidence=None):
     out, fam, first = two_stage(spec, lambda draws, seed: B.batch(
         root, windows=[tuple(P.clock(x) for x in spec["window"])], pools=[spec["pool"]], reserved=reserved,
         warmup=spec["warmup_hours"], draws=draws, seed=seed, fee_bps=spec["fee_bps"], capital=spec["capital"],
-        min_n=spec["min_n"], alpha=ALPHA, workers=workers, exact_settlements=exact_settlements))
+        min_n=spec["min_n"], alpha=ALPHA, workers=workers, exact_settlements=exact_settlements),
+        stage_evidence=stage_evidence)
     best = fam.get("best")
     return dict(tool=out, first_stage=first, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"],
                 p_exact=fam.get("p_exact"), incomplete_null=fam.get("incomplete_null"),
@@ -579,7 +582,7 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
                                    question_id=best["question_id"], net_usdt=best["net_usdt"]))
 
 
-def run_alpha(root, spec, reserved, *, exact_settlements=None):
+def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=None):
     """Load and evaluate one template family or one pinned grammar page using the same factory."""
     params = spec["params"]
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
@@ -602,7 +605,8 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
         rebalances=tuple(params["rebalances"]), q=params["quantile"], rho_max=params["rho_max"],
         min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"], draws=draws, seed=seed, alpha=ALPHA,
         verified_settlement_marks=L.settlement_marks_verified(report), window=spec["window"], pool=report["kept"],
-        extras=extra[0] if extra_options else None, attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
+        extras=extra[0] if extra_options else None, attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))),
+        stage_evidence=stage_evidence)
     ids = out["effective_ids"]
     best = fam.get("best")
     return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
@@ -620,13 +624,16 @@ def run_block(root, spec, index, reserved, workers=1):
     fp, reason, detail = inputs_of(index, spec, reserved)
     if reason:
         return fp, "WAIT", reason, None, dict(tool=dict(detail, status="WAIT_" + reason))
+    stage_evidence = {}
     try:
         xs = spec["generator"] == "xs_grid"
         exact = index.get("exact_settlements")
         if (exact is not None) != (spec.get("funding_mark_source") == EXACT_FUNDING_MARKS):
             raise ValueError("block_exact_funding_basis_mismatch")
-        res = (run_xs(root, spec, reserved, workers, exact_settlements=exact) if xs else
-               run_alpha(root, spec, reserved, exact_settlements=exact))
+        stage_options = dict(exact_settlements=exact, stage_evidence=stage_evidence)
+        res = (run_xs(root, spec, reserved, workers, **stage_options) if xs else
+               run_alpha(root, spec, reserved, **stage_options))
+        res.update(stage_evidence)
         if res["tool_status"] in WAITS:
             return fp, "WAIT", WAITS[res["tool_status"]], None, res
         if res["tool_status"] != "SCREENED" or res["tool"].get("schema") != spec["schemas"]["tool"]:
@@ -645,10 +652,10 @@ def run_block(root, spec, index, reserved, workers=1):
         if kline_extra_options(spec["generator"]) and isinstance(e, ValueError) and str(e).startswith(
             ("panel_extras_values:", "panel_extras_contract:", "panel_extras_missing:")
         ):
-            return fp, "WAIT", "KLINE_EXTRAS", None, dict(tool=dict(status="WAIT_KLINE_EXTRAS", detail=text))
+            return fp, "WAIT", "KLINE_EXTRAS", None, dict(tool=dict(status="WAIT_KLINE_EXTRAS", detail=text), **stage_evidence)
         if isinstance(e, ValueError) and str(e).startswith("panel_reserved_window"):
-            return fp, "WAIT", "RESERVED_WINDOW", None, dict(tool=dict(status="WAIT_RESERVED_WINDOW", detail=text))
-        return fp, "ERROR", None, text, dict(tool=dict(status="ERROR", detail=text))
+            return fp, "WAIT", "RESERVED_WINDOW", None, dict(tool=dict(status="WAIT_RESERVED_WINDOW", detail=text), **stage_evidence)
+        return fp, "ERROR", None, text, dict(tool=dict(status="ERROR", detail=text), **stage_evidence)
 
 
 def by_survivors(results):
@@ -868,6 +875,50 @@ def credited_ids(state, lines):
     return out
 
 
+def coordinate_appearances(out):
+    """Count terminal tool rows, including repeated questions. Never distribute an unobserved attempt."""
+    by_family, unscored, negative, redundant = {}, Counter(), Counter(), Counter()
+    summary = dict(coverage="UNKNOWN", by_family=by_family, unscored_by_family=unscored,
+                   scored_negative_by_family=negative, redundant_by_family=redundant)
+    if out.get("schema") == TOOL_SCHEMA["alpha"]:       # templates and grammar pages share factory rows
+        groups, key = [out], "family"
+    elif out.get("schema") == TOOL_SCHEMA["xs_grid"]:
+        groups, key = out.get("families"), "kind"
+    else:
+        return summary
+    if not isinstance(groups, list) or not groups:
+        return summary
+    observed, complete, listed = 0, True, False
+    for group in groups:
+        rows = group.get("rows") if isinstance(group, dict) else None
+        if not isinstance(rows, list):
+            complete = False
+            continue
+        listed = True
+        for row in rows:
+            family = row.get(key) if isinstance(row, dict) else None
+            if not isinstance(family, str) or not family:
+                complete = False
+                continue
+            status = row.get("status")
+            if not isinstance(status, str) or not status:
+                status, complete = "UNKNOWN", False
+            observed += 1
+            by_family.setdefault(family, Counter())[status] += 1
+            net = A._clean(row.get("net_usdt"))
+            if type(net) not in (int, float):
+                unscored[family] += 1
+            elif net < 0:
+                negative[family] += 1
+            if row.get("redundancy") == "REDUNDANT":
+                redundant[family] += 1
+    counts = out.get("counts")
+    declared = counts.get("coordinates") if isinstance(counts, dict) else None
+    if listed:
+        summary["coverage"] = "COMPLETE" if complete and type(declared) is int and declared == observed else "PARTIAL"
+    return summary
+
+
 def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None, attempt_start=None,
            uncommitted_receipt_sha256=None):
     """ids -> receipt -> line -> survivors -> handoff, in that order; returns (line, survivors appended).
@@ -879,6 +930,12 @@ def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=Non
     receipt = dict(schema=SCHEMA + "_RECEIPT", **B.SCOPE, block_id=block["block_id"], spec=block["spec"],
                    status=status, wait_reason=reason, error=error, input_fingerprint=fp,
                    first_stage=A._clean(res.get("first_stage")), output=A._clean(res["tool"]))
+    summary = line["coordinate_appearances"] = coordinate_appearances(receipt["output"])
+    if "first_stage_coordinate_appearances" in res:
+        first = line["first_stage_coordinate_appearances"] = res["first_stage_coordinate_appearances"]
+        summary["first_stage_coverage"] = first["coverage"]
+    elif receipt["first_stage"] is not None:
+        summary["first_stage_coverage"] = "UNKNOWN"
     if attempt_start is not None:
         line["attempt_start"] = receipt["attempt_start"] = {k: v for k, v in attempt_start.items() if k != "spec"}
     if "decision_reason" in res:
