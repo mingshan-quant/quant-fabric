@@ -151,10 +151,14 @@ def cs_rank(x):
 
 
 def ts_mean(x, d):
+    """Each window is summed on its own, so the value at r is the same bytes whatever row the panel starts on:
+    a prefix-sum shifted by the first finite value let a later start move a tied k/d score by one ulp and pick
+    a different coin into the book (recursive start-length counterexample, #949)."""
     out = np.full(x.shape, np.nan)
     if x.shape[0] >= d:
-        s1, _, flat = _moments(x, d)
-        out[d - 1:] = np.where(_bad(x, d), np.nan, np.where(flat, x[d - 1:], _ref(x) + s1))
+        _, _, flat = _moments(x, d)
+        win = np.lib.stride_tricks.sliding_window_view(np.where(np.isfinite(x), x, 0.0), d, axis=0)
+        out[d - 1:] = np.where(_bad(x, d), np.nan, np.where(flat, x[d - 1:], win.sum(-1) / d))
     return out
 
 

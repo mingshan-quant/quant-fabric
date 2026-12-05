@@ -1362,3 +1362,28 @@ def test_engine_equals_run_on_the_cash_after_liquidation_counterexample():
 
 def _status(res):
     return A._status(res)
+
+
+def test_books_do_not_depend_on_the_row_the_panel_starts_on():
+    # Recursive (start-length) check, #949: the live panel and the coarse/fine runs load different history
+    # starts. With a prefix sum shifted by each column's first finite value, ts_mean of a discrete score
+    # (sign, cs_rank: values k/d) moved by one ulp with the start, and the tie at the quantile edge picked a
+    # different coin: on main 14-18 of 282 expressions flipped 0.8-1.1% of their books on these panels.
+    p, cut, warm = _panel(T=900, N=30, seed=7), 150, 400
+    ms = p["ms"][cut]
+    q = {k: v[cut:] for k, v in p.items() if isinstance(v, np.ndarray)}
+    q["funding"] = [(e[e >= ms], r[e >= ms], m[e >= ms]) for e, r, m in p["funding"]]
+    full, late, ok = _mk(p), _mk(q), V.eligible(p["opn"], p["qvol"])
+    flipped, checked = [], 0
+    for a in A.enumerate_expressions(fields=set(A.FIELDS), both_signs=True):
+        node = A.parse(a.expr)
+        if A.lookback(node) + 168 > warm:
+            continue
+        x, y = full.eval(node), late.eval(node)
+        for r in range(cut + warm, p["ms"].size - 1, 24):
+            one, two = V.book(x[r], ok[r], 0.2, 6), V.book(y[r - cut], ok[r], 0.2, 6)
+            checked += 1
+            if (one is None) != (two is None) or (one is not None and
+                                                  any(not np.array_equal(i, j) for i, j in zip(one, two))):
+                flipped.append((a.expr, r))
+    assert checked > 3000 and flipped == []
