@@ -1370,7 +1370,8 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/input_versions.py":"input_versions", "producer/throughput.py":"throughput",
     "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
     "producer/public_market_proxy_v1.py":"public_market_proxy_v1",
-    "producer/research_funding_clock.py":"producer.research_funding_clock"}
+    "producer/research_funding_clock.py":"producer.research_funding_clock",
+    "producer/funding_source_lineage_v1.py":"producer.funding_source_lineage_v1"}
 
 
 def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
@@ -1453,6 +1454,11 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
             raise ValueError("local_active_plan_view_scope")
         active = plan_view.read(root, S.VERSION)
     active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
+    parent_helper='producer/funding_source_lineage_v1.py'
+    if parent_helper in manifest['files']:
+        modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
+    elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
+        raise ValueError('local_funding_parent_module_missing')
     h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
     configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION
     extra=[]

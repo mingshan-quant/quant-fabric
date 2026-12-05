@@ -12,7 +12,7 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 # Registered native history and paired-cost jobs are consumers of this same
 # installed runtime, including their dynamically loaded strategies and model.
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
- 'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py',
+ 'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py','producer/funding_source_lineage_v1.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
@@ -530,6 +530,13 @@ def _stage_spec(root,job,execution,tag,interval):
    source={k:retained[k] for k in ('bytes','sha256')}
    for p in contract['pairs'].values():del p['rate_type_coverage']
   binding['research_funding_clock']={'path':str(module),**source,'contract':contract}
+  if any('archive_parent' in value for value in contract['pairs'].values()):
+   helper=module.parent/'funding_source_lineage_v1.py'
+   expected=execution['loaded']['loaded_files'].get('producer/funding_source_lineage_v1.py')
+   _need(type(expected)is dict and helper.is_file() and not helper.is_symlink()
+    and helper.resolve()==helper and helper.stat().st_size==expected.get('bytes')
+    and S.file_hash(helper)==expected.get('sha256'),'research_funding_parent_source_changed')
+   binding['research_funding_clock']['lineage']={'path':str(helper),'bytes':expected['bytes'],'sha256':expected['sha256']}
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]

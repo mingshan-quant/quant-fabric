@@ -101,7 +101,8 @@ def observation_command(args, item_dir, binding):
     funding_setup = None
     if funding is not None:
         allowed = ('backtesting', 'lookahead-analysis', 'recursive-analysis')
-        if (type(funding) is not dict or set(funding) != {'path','bytes','sha256','contract'}
+        if (type(funding) is not dict or set(funding) not in ({'path','bytes','sha256','contract'},
+                                                               {'path','bytes','sha256','contract','lineage'})
                 or args[:2] != ['-m','freqtrade'] or len(args) < 3 or args[2] not in allowed
                 or args[2] == 'backtesting' and (args.count('--cache') != 1
                     or args.index('--cache')+1 >= len(args)
@@ -114,7 +115,30 @@ def observation_command(args, item_dir, binding):
                 or module.name != 'research_funding_clock.py' or module.stat().st_size != funding['bytes']
                 or sha256_file(module) != funding['sha256']):
             raise ValueError('research_funding_runner_source_changed')
-        code = ('import importlib.util,json;'
+        pairs=funding['contract'].get('pairs',{})
+        if type(pairs) is not dict or any(type(value) is not dict for value in pairs.values()):
+            raise ValueError('research_funding_runner_contract')
+        parent_needed=any('archive_parent' in value for value in pairs.values())
+        if parent_needed != ('lineage' in funding):
+            raise ValueError('research_funding_runner_lineage_binding')
+        lineage_code=''
+        if parent_needed:
+            lineage_pin=funding['lineage']
+            if type(lineage_pin) is not dict or set(lineage_pin)!={'path','bytes','sha256'}:
+                raise ValueError('research_funding_runner_lineage_binding')
+            helper=Path(lineage_pin['path'])
+            if (not helper.is_absolute() or helper.resolve()!=helper or helper.is_symlink()
+                    or helper.name!='funding_source_lineage_v1.py' or not helper.is_file()
+                    or helper.stat().st_size!=lineage_pin['bytes'] or sha256_file(helper)!=lineage_pin['sha256']):
+                raise ValueError('research_funding_runner_lineage_changed')
+            lineage_code=('import producer,sys,types,hashlib;'
+                'p='+repr(str(helper))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(lineage_pin['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(lineage_pin['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("research_funding_runner_lineage_changed"));'
+                'h=types.ModuleType("producer.funding_source_lineage_v1");h.__file__=p;'
+                'exec(compile(b,p,"exec"),h.__dict__);'
+                'sys.modules[h.__name__]=h;producer.funding_source_lineage_v1=h;')
+        code = (lineage_code+'import importlib.util,json;'
             's=importlib.util.spec_from_file_location("_qf_research_funding_clock",'+repr(str(module))+');'
             'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);')
         contract = repr(S.canonical(funding['contract']).decode())

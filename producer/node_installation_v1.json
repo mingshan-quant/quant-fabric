@@ -46,6 +46,7 @@
     "producer/research_evaluation.py",
     "producer/backtest_observation.py",
     "producer/research_funding_clock.py",
+    "producer/funding_source_lineage_v1.py",
     "producer/freqai_historical_strategy.py",
     "producer/freqai_multi_target_strategy.py",
     "producer/freqai_fit_observation.py",
