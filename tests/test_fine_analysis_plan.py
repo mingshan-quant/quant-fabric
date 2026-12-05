@@ -25,6 +25,24 @@ class FinePlan(unittest.TestCase):
   before=P.prepare('/synthetic','experiment','input');self.prepared['strategy_source']+='# comment\n'
   self.prepared['identity']['strategy_sha256']=hashlib.sha256(self.prepared['strategy_source'].encode()).hexdigest()
   after=P.prepare('/synthetic','experiment','input');self.assertNotEqual(after['plan_id'],before['plan_id']);self.assertEqual(after['identity']['scientific_identity_sha256'],before['identity']['scientific_identity_sha256'])
+ def test_dependency_data_clock_and_decorator_are_distinct(self):
+  from producer import expression_b_structural_v1 as Structural
+  a=Structural.structure(b'def f(x):\n return helper(x)\n')
+  b=Structural.structure(b'@staticmethod\ndef f(x):\n return helper(x)\n')
+  self.assertNotEqual(a['sha256'],b['sha256'])
+  self.prepared['identity']['structural']=a
+  self.prepared['identity']['economic'].update(execution_config={'external_parameter':1,'dependency_sha256':'a'},data_sha256={'pair':'a'})
+  self.prepared['identity']['evaluation']['clock']='1h'
+  before=P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256']
+  for key,value in [('external_parameter',2),('dependency_sha256','b')]:
+   cfg=self.prepared['identity']['economic']['execution_config'];old=cfg[key];cfg[key]=value
+   self.assertNotEqual(P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256'],before);cfg[key]=old
+  self.prepared['identity']['economic']['data_sha256']['pair']='b'
+  self.assertNotEqual(P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256'],before)
+  self.prepared['identity']['economic']['data_sha256']['pair']='a';self.prepared['identity']['evaluation']['clock']='4h'
+  self.assertNotEqual(P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256'],before)
+  self.prepared['identity']['evaluation']['clock']='1h';self.prepared['identity']['structural']=b
+  self.assertNotEqual(P.prepare('/synthetic','experiment','input')['identity']['scientific_identity_sha256'],before)
  def test_foreign_packet_and_missing_member_rejected(self):
   self.context['expression_originals']['packet']=b'other'
   with self.assertRaisesRegex(ValueError,'fine_analysis_original_packet_changed'):P.prepare('/synthetic','experiment','input')
