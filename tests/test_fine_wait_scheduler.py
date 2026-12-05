@@ -31,7 +31,7 @@ class FineWaitSchedulerTest(unittest.TestCase):
     def test_one_creation_advances_but_failure_preserves_wait(self):
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'CREATED_OR_RECOVERED'}) as advance:
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_HOST_CHILD_CAPACITY'),'FINE_PROGRESS|WAIT_HOST_CHILD_CAPACITY')
-            advance.assert_called_once_with('/tmp',minimum_trades=30)
+            advance.assert_called_once_with('/tmp',minimum_trades=1)
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',side_effect=ValueError('broken')):
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'INSPECT'}):

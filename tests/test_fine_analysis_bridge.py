@@ -45,6 +45,13 @@ class FineBridgeTest(unittest.TestCase):
     def test_missing_or_changed_report_rejected(self):
         with patch.object(bridge,'_verified_report',side_effect=ValueError('historical_input_changed')):
             with self.assertRaisesRegex(ValueError,'historical_input_changed'):self.request()
+    def test_one_trade_may_enter_diagnostics_but_zero_cannot(self):
+        metrics=self.row['result']['result']['output']['metrics'];metrics['trades']=1
+        one=bridge.request_for_terminal('/root','trial',minimum_trades=1)
+        self.assertEqual(one['trades'],1);self.assertEqual(one['economic_qualification'],'NOT_GRANTED')
+        metrics['trades']=0
+        with self.assertRaisesRegex(ValueError,'fine_bridge_insufficient_trades'):
+            bridge.request_for_terminal('/root','trial',minimum_trades=1)
     def test_original_chain_failure_propagates(self):
         with patch.object(bridge.F,'_offline_records',side_effect=ValueError('offline_recipe_already_registered')):
             with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):self.request()

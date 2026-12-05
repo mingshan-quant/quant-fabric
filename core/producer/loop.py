@@ -939,7 +939,7 @@ def _fine_when_waiting(root, action):
         if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
             return action
         from producer import fine_analysis_bridge
-        result = fine_analysis_bridge.advance_one(root, minimum_trades=30)
+        result = fine_analysis_bridge.advance_one(root, minimum_trades=1)
         try:
             with snapshot_writes(root):
                 S.observe_changed(root,fine_status=result.get('state'),
