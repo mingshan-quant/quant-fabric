@@ -13,8 +13,15 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import supply_core as S
+
+# The resident executes this file directly; Python otherwise puts only the
+# producer directory on sys.path, hiding the sibling producer package.
+if __name__ == "__main__" and not __package__:
+    # Do not put writable project files ahead of Python's standard library.
+    sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 SCOPE = "R40-new-closed-input-v1"
 ANCHOR = "20260901"
@@ -29,6 +36,10 @@ SOURCE_PINS = {
     "runner/download_data.ps1": "909cb785d9767afccec53078877e8115ef061771dae16945fef1be305a9aee55",
     "config/qfthin_dl.json": "a9b59e5e7bb93b1485ec51b76858db9c52a743b8054937fb550a3cdfe54bdf13",
 }
+CHILD_ERROR_CLASSES = frozenset({
+    "ModuleNotFoundError", "ImportError", "FileNotFoundError", "PermissionError",
+    "ValueError", "TypeError", "OSError", "TimeoutError", "RuntimeError", "KeyError",
+})
 NATIVE_PROFILE = {"mode": "TEST", "live": False, "engine": "2026.10",
                   "platform": "linux/arm64",
                   "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
@@ -1535,8 +1546,25 @@ def advance(root, python, *, at=None, run=None):
             S.observe(root, input_update={"state": "DOWNLOAD_STARTING", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"], "at": S.now()})
             if run is None:
                 argv = [python, "-B", str(root/"producer/input_versions.py"), "--child", str(root), str(plan_path)]
-                subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+                with tempfile.TemporaryFile() as error_output:
+                    finished = subprocess.run(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=error_output,
+                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+                    error_output.seek(0)
+                    error_bytes = error_output.read(4097)
+                diagnostic = {"execution_id": plan["execution_id"], "returncode": finished.returncode,
+                              "stderr_prefix_sha256": S.digest(error_bytes[:4096]),
+                              "stderr_truncated": len(error_bytes) > 4096}
+                try:
+                    detail = json.loads(error_bytes)
+                    if (type(detail) is dict and set(detail) == {"state", "error_class"}
+                            and detail["state"] == "INPUT_CHILD_EXCEPTION"
+                            and type(detail["error_class"]) is str
+                            and detail["error_class"] in CHILD_ERROR_CLASSES):
+                        diagnostic["error_class"] = detail["error_class"]
+                except (ValueError, TypeError):
+                    pass
+                S.exclusive(plan_path.with_name(plan["execution_id"] + ".child-exit.json"),
+                            S.canonical(diagnostic) + b"\n")
             else:
                 run(root, plan, python)
             receipt = S.load(receipt_path)
@@ -1580,5 +1608,6 @@ if __name__ == "__main__":
         if plan_path.resolve() != expected.resolve() or S.digest(plan["identity"]) != plan["plan_id"]:
             raise ValueError("input_plan_path")
         raise SystemExit(child(root, plan, sys.executable))
-    except Exception:
+    except Exception as exc:
+        print(json.dumps({"state": "INPUT_CHILD_EXCEPTION", "error_class": type(exc).__name__}), file=sys.stderr)
         raise SystemExit(1)

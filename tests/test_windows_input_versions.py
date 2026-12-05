@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -41,6 +42,54 @@ class InputTests(unittest.TestCase):
         self.pin_patch = patch.object(I, "SOURCE_PINS", self.pins); self.pin_patch.start()
     def tearDown(self): self.pin_patch.stop(); self.tmp.cleanup()
     def plan(self, at=None): return I.make_plan(self.root, at or self.at)
+
+    def test_direct_entry_does_not_shadow_standard_library(self):
+        root = self.root/'entry-shadow-test'
+        producer = root/'producer'
+        producer.mkdir(parents=True)
+        shutil.copyfile(I.__file__, producer/'input_versions.py')
+        (producer/'supply_core.py').write_text('')
+        marker = root/'SHADOW_EXECUTED'
+        (root/'argparse.py').write_text("from pathlib import Path; Path(%r).touch()\n" % str(marker))
+        probe = ("import runpy,sys; p=sys.argv[1]; sys.path.insert(0,sys.argv[2]); "
+                 "sys.argv=[p];\ntry: runpy.run_path(p,run_name='__main__')\n"
+                 "except SystemExit: pass\nimport argparse; print(argparse.__file__)\n")
+        result = subprocess.run([sys.executable, '-I', '-B', '-c', probe,
+                                 str(producer/'input_versions.py'), str(producer)],
+                                cwd=root, capture_output=True, text=True, check=True)
+        self.assertFalse(marker.exists())
+        self.assertNotEqual(Path(result.stdout.strip()).resolve(), (root/'argparse.py').resolve())
+
+    def test_child_pre_receipt_failure_is_recorded_without_relaunch(self):
+        plan = self.plan()
+        def failed(argv, **kwargs):
+            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"ModuleNotFoundError"}\n')
+            return SimpleNamespace(returncode=1)
+        with patch.object(I, '_download_admission', return_value={'ok': True}), \
+             patch.object(I.subprocess, 'run', side_effect=failed) as launch:
+            first = I.advance(self.root, sys.executable, at=self.at)
+            self.assertEqual(first['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+            diagnostic = S.load(self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json'))
+            self.assertEqual(diagnostic['returncode'], 1)
+            self.assertEqual(diagnostic['error_class'], 'ModuleNotFoundError')
+            saved = (self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')).read_bytes()
+            again = I.advance(self.root, sys.executable, at=self.at)
+            self.assertEqual(again['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+            self.assertEqual(launch.call_count, 1)
+            self.assertEqual((self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')).read_bytes(), saved)
+
+    def test_forged_child_error_class_is_only_hashed(self):
+        plan = self.plan()
+        def failed(argv, **kwargs):
+            kwargs['stderr'].write(b'{"state":"INPUT_CHILD_EXCEPTION","error_class":"SecretLikeText"}\n')
+            return SimpleNamespace(returncode=1)
+        with patch.object(I, '_download_admission', return_value={'ok': True}), \
+             patch.object(I.subprocess, 'run', side_effect=failed):
+            result = I.advance(self.root, sys.executable, at=self.at)
+        self.assertEqual(result['state'], 'DOWNLOAD_RECONCILE_REQUIRED')
+        path = self.root/'state/input_download'/(plan['execution_id']+'.child-exit.json')
+        self.assertNotIn('error_class', S.load(path))
+        self.assertNotIn(b'SecretLikeText', path.read_bytes())
     def stage(self, plan, *, code=0):
         directory = self.root/"data/input_staging"/plan["execution_id"]/"futures"
         directory.mkdir(parents=True)
