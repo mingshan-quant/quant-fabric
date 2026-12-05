@@ -1007,11 +1007,24 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
     return I.make_native_preheat_plan(root,input_version,target,attempt)
 
 
+def _unsupported_expression_member(member):
+    """Known expression capability is not yet supported by the native builder."""
+    if type(member) is not dict or type(member.get("row")) is not dict:
+        return False
+    row = member["row"]
+    label = row.get("param_id")
+    if type(label) is str and label.casefold().startswith("qfexpressionpanel"):
+        return True
+    return (member.get("mechanism_profile") == "EXPRESSION_PANEL"
+            or "research_expression" in member or "expression" in row)
+
+
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
-    # This generated expression profile is not a supported native coordinate.
-    # Passing its label to the legacy renderer silently produces another strategy.
-    if member.get("row", {}).get("param_id") == "QFExpressionPanel":
+    if _unsupported_expression_member(member):
         raise ValueError("native_expression_profile_not_declared")
+    if ("legacy_param_id" in member and type(member.get("row")) is dict
+            and member["row"].get("param_id") != member["legacy_param_id"]):
+        raise ValueError("native_catalogue_source_identity_mismatch")
     configured=context.get('research_configuration') is not None
     if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
                                         panel_kind=member.get('research_panel_kind','futures'))
@@ -1185,6 +1198,10 @@ def preregister_fresh(root,input_version):
         ordered.extend((m,None)for m in members if not m.get('feedback_only'))
         for member,parent in ordered:
             if not member['eligible']:continue
+            if _unsupported_expression_member(member):
+                waits.append(dict(legacy_param_id=member.get('legacy_param_id'),missing_hours=0,
+                                  reason='WAIT_NATIVE_EXPRESSION_PROFILE_UNSUPPORTED'))
+                continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
             if plan.get('research_question_sha256')in questions:continue
