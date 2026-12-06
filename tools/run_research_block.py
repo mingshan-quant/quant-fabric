@@ -438,9 +438,19 @@ def fee_binding(state, pin, spec, *, at=None):
         source=base64.b64decode(quote['source_base64'],validate=True)
         if len(source)!=quote['source_bytes'] or P.digest(source)!=quote['source_sha256']:
             raise ValueError('source_digest')
-        if Decimal(str(spec['fee_bps']))!=Decimal(quote['base_fee_bps']):raise ValueError('fee')
+        doc=json.loads(source);rates={}
+        for row in doc['original_sources']:
+            body=base64.b64decode(row['body_base64'],validate=True)
+            if P.digest(body)!=row['sha256'] or len(body)!=row['bytes'] or row['http_status']!=200 or row['endpoint']!='/fapi/v1/commissionRate':
+                raise ValueError('source_row')
+            value=json.loads(body);symbol=value['symbol'];rate=Decimal(value['takerCommissionRate'])
+            if symbol in rates or not rate.is_finite() or rate<0:raise ValueError('source_rate')
+            rates[symbol]=rate
+        selected=[rates[symbol] for symbol in pool]
+        if (Decimal(quote['base_fee_bps'])!=max(selected)*Decimal(10000)
+                or Decimal(str(spec['fee_bps']))!=Decimal(quote['base_fee_bps'])):raise ValueError('fee')
         if at is not None:
-            doc=json.loads(source);start=datetime.fromisoformat(quote['as_of']);end=datetime.fromisoformat(doc['valid_until'].replace('Z','+00:00'))
+            start=datetime.fromisoformat(quote['as_of']);end=datetime.fromisoformat(doc['valid_until'].replace('Z','+00:00'))
             if (start.tzinfo is None or end.tzinfo is None or at.tzinfo is None or not start<=at<end):raise ValueError('expired')
         return binding
     except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation,OSError) as error:

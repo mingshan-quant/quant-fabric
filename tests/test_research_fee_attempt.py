@@ -12,7 +12,11 @@ class FeeAttempt(unittest.TestCase):
     def test_original_pending_receipt_and_restart_preserve_same_pin(self):
         with tempfile.TemporaryDirectory() as tmp:
             state=Path(tmp).resolve();(state/'receipts').mkdir();(state/'fee-bindings').mkdir()
-            now=datetime.now(timezone.utc);source=json.dumps({'valid_until':(now+timedelta(hours=1)).isoformat()}).encode()
+            now=datetime.now(timezone.utc)
+            body=json.dumps({'symbol':'AAAUSDT','takerCommissionRate':'0.0005'}).encode()
+            source=json.dumps({'valid_until':(now+timedelta(hours=1)).isoformat(),'original_sources':[
+                {'body_base64':base64.b64encode(body).decode(),'bytes':len(body),'sha256':P.digest(body),
+                 'http_status':200,'endpoint':'/fapi/v1/commissionRate'}]}).encode()
             quote={'state':'QUOTE_BRIDGE','source_base64':base64.b64encode(source).decode(),
                    'source_sha256':P.digest(source),'source_bytes':len(source),'base_fee_bps':'5',
                    'as_of':(now-timedelta(seconds=1)).isoformat(),'pairs':['AAA/USDT:USDT'],
@@ -30,6 +34,22 @@ class FeeAttempt(unittest.TestCase):
                 R.fee_binding(state,pin,dict(spec,pool=['BBBUSDT']))
             with self.assertRaisesRegex(ValueError,'fee'):
                 R.fee_binding(state,pin,dict(spec,fee_bps=10))
+            fake=b'{"valid_until":"2099-01-01T00:00:00Z"}'
+            forged=dict(quote,source_base64=base64.b64encode(fake).decode(),source_bytes=len(fake),source_sha256=P.digest(fake))
+            forged_raw=P.canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':forged});forged_pin=P.digest(forged_raw)
+            (state/'fee-bindings'/f'{forged_pin}.json').write_bytes(forged_raw)
+            with self.assertRaisesRegex(ValueError,'block_fee_binding_invalid'):
+                R.fee_binding(state,forged_pin,spec)
+            wrong_body=json.dumps({'symbol':'AAAUSDT','takerCommissionRate':'0.0007'}).encode()
+            wrong_doc=json.loads(source);wrong_doc['original_sources'][0].update(
+                body_base64=base64.b64encode(wrong_body).decode(),bytes=len(wrong_body),sha256=P.digest(wrong_body))
+            wrong_source=json.dumps(wrong_doc).encode()
+            wrong_quote=dict(quote,source_base64=base64.b64encode(wrong_source).decode(),
+                             source_bytes=len(wrong_source),source_sha256=P.digest(wrong_source))
+            wrong_raw=P.canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':wrong_quote});wrong_pin=P.digest(wrong_raw)
+            (state/'fee-bindings'/f'{wrong_pin}.json').write_bytes(wrong_raw)
+            with self.assertRaisesRegex(ValueError,'fee'):
+                R.fee_binding(state,wrong_pin,spec)
             with self.assertRaisesRegex(ValueError,'expired'):
                 R.fee_binding(state,pin,spec,at=now+timedelta(days=1))
             path.write_bytes(raw+b' ')
