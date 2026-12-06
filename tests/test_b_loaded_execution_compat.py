@@ -14,6 +14,8 @@ class BLoadedExecution(unittest.TestCase):
    target=f.root/relative
    if not target.exists() and (repo/relative).is_file():
     target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(repo/relative,target)
+  mapped=f.root/'producer/research_allocation.py'
+  if not mapped.exists():shutil.copyfile(repo/'core/producer/research_allocation.py',mapped)
   shutil.copyfile(repo/'producer/node_runtime_v1.py',f.root/'producer/node_runtime_v1.py')
  def test_current_release_attests_real_loaded_modules(self):
   self.f.test_loaded_module_bytes_path_function_and_tag_are_actually_checked()
@@ -107,3 +109,30 @@ print('SYNTHETIC_ANALYSIS_LOADED_CLOSURE')
 '''
   child=subprocess.run([sys.executable,'-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=30)
   self.assertEqual(child.returncode,0,child.stderr);self.assertIn('SYNTHETIC_ANALYSIS_LOADED_CLOSURE',child.stdout)
+
+class V4PreflightLoadedExecution(BLoadedExecution):
+ def test_preflight_uses_original_loaded_closure_before_plan(self):
+  f=self.f;f.runtime();os.environ['QF_NATIVE_TEST_RESIDENT']='1'
+  body='''import pathlib,sys
+r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r/'producer'),str(r/'runner'),str(r/'tools'),str(r)]
+from producer import runtime_context_v1 as R
+import research_item as Core
+p=R.loaded_execution(r,Core,v4_research_preflight=True)
+need={'producer/fine_analysis_plan_v4_research.py','producer/fine_analysis_plan_v1.py','producer/fine_analysis_bridge.py','producer/freqai_research.py','producer/expression_preheat_research_v1.py','producer/expression_startup_identity_research_v1.py','producer/expression_closed_comparison_research_v1.py','tools/alpha_factory.py','tools/vec_panel_screen.py'}
+assert need<=set(p['loaded_files'])
+try:R.loaded_execution(r,Core,v4_research_preflight=True,analysis_job={})
+except ValueError as error:assert str(error)=='v4_preflight_scope'
+else:raise AssertionError('analysis circular preflight accepted')
+from producer import freqai_research as F
+old=F.request_for_terminal if hasattr(F,'request_for_terminal') else None
+from producer import fine_analysis_bridge as B
+old=B.request_for_terminal;B.request_for_terminal=lambda *a,**k:None
+try:R.loaded_execution(r,Core,v4_research_preflight=True)
+except ValueError:pass
+else:raise AssertionError('indirect bridge replacement accepted')
+B.request_for_terminal=old
+assert R.loaded_execution(r,Core,v4_research_preflight=True)==p
+print('V4_NONANALYSIS_PREFLIGHT_PASS')
+'''
+  child=subprocess.run([sys.executable,'-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=30)
+  self.assertEqual(child.returncode,0,child.stderr);self.assertIn('V4_NONANALYSIS_PREFLIGHT_PASS',child.stdout)

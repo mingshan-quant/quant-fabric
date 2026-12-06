@@ -1515,6 +1515,9 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "tools/research_batch.py":"research_batch","tools/panel_from_pit.py":"panel_from_pit",
     "tools/vec_panel_screen.py":"vec_panel_screen",
     "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1",
+    "producer/fine_analysis_plan_v4_research.py":"producer.fine_analysis_plan_v4_research",
+    "producer/expression_startup_identity_research_v1.py":"producer.expression_startup_identity_research_v1",
+    "producer/expression_closed_comparison_research_v1.py":"producer.expression_closed_comparison_research_v1",
     "producer/fine_analysis_plan_v1.py":"producer.fine_analysis_plan_v1",
     "producer/fine_analysis_bridge.py":"producer.fine_analysis_bridge",
     "producer/freqai_research.py":"producer.freqai_research",
@@ -1522,7 +1525,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/loop.py":"loop"}
 
 
-def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None):
+def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None, v4_research_preflight=False):
     """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
@@ -1532,6 +1535,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
     import sys
     import sysconfig
     import types
+    if type(v4_research_preflight) is not bool or (v4_research_preflight and (analysis_job is not None or plan_view is not None or native_h9)):
+        raise ValueError("v4_preflight_scope")
     if type(native_h9)is not bool or native_h9 and not native_mode():
         raise ValueError('native_h9_loaded_closure_scope')
     # Verify the objects actually used by this caller, not fresh aliases loaded
@@ -1618,6 +1623,22 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                          'producer/freqai_research.py','producer/freqai_historical_run.py'):
             if relative not in manifest['files']:raise ValueError('fine_analysis_loaded_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
+    if v4_research_preflight:
+        # The normal non-analysis loaded closure is extended before any v4 plan
+        # executes. Old/default releases never enter this explicitly scoped mode.
+        required_v4 = ('producer/loop.py','producer/fine_analysis_plan_v1.py',
+            'producer/fine_analysis_bridge.py','producer/freqai_research.py',
+            'producer/freqai_historical_run.py','producer/fine_analysis_plan_v4_research.py',
+            'producer/expression_preheat_research_v1.py','producer/expression_startup_identity_research_v1.py',
+            'producer/expression_closed_comparison_research_v1.py','tools/alpha_factory.py','tools/vec_panel_screen.py')
+        for relative in required_v4:
+            if relative not in manifest['files']: raise ValueError('v4_preflight_module_missing')
+            modules[relative] = importlib.import_module(EXECUTION_MODULES[relative])
+        from producer import fine_analysis_plan_v4_research as V4, fine_analysis_plan_v1 as Legacy
+        from producer import fine_analysis_bridge as Bridge, freqai_research as Frequency
+        from producer import expression_preheat_research_v1 as Preheat
+        if V4.Legacy is not Legacy or V4.Preheat is not Preheat or Legacy.Bridge is not Bridge or Bridge.F is not Frequency:
+            raise ValueError('v4_preflight_module_relationship')
     parent_helper='producer/funding_source_lineage_v1.py'
     if parent_helper in manifest['files']:
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')

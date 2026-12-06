@@ -5,53 +5,24 @@ version-aware writer and loader verify its binding in the same attempt.
 """
 import hashlib
 import json
-import importlib
-import types
 from pathlib import Path
 from producer import fine_analysis_plan_v1 as Legacy, expression_preheat_research_v1 as Preheat
 
 
-def prepare(root, experiment_id, input_version, *, source_root, manifest_path, manifest_sha256, minimum_trades=1):
+def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
     root = Path(root).resolve()
-    source_root = Path(source_root).resolve()
-    manifest_path = Path(manifest_path)
-    if (not manifest_path.is_absolute() or manifest_path.is_symlink() or not manifest_path.is_file()
-            or hashlib.sha256(manifest_path.read_bytes()).hexdigest() != manifest_sha256):
-        raise ValueError('v4_manifest_changed')
-    manifest = json.loads(manifest_path.read_bytes())
-    helper_names = ('producer/expression_preheat_research_v1.py', 'producer/expression_startup_identity_research_v1.py', 'producer/expression_closed_comparison_research_v1.py', 'producer/fine_analysis_plan_v4_research.py', 'tools/alpha_factory.py', 'tools/vec_panel_screen.py')
-    helpers = {}
-    for name in helper_names:
-        path = source_root/name
-        if path.is_symlink() or not path.is_file() or path.resolve() != path: raise ValueError('v4_helper_missing')
-        data = path.read_bytes(); digest = hashlib.sha256(data).hexdigest(); pin = manifest.get('files',{}).get(name)
-        if type(pin) is not dict or pin.get('sha256') != digest or pin.get('bytes') != len(data):
-            raise ValueError('v4_helper_manifest_changed')
-        helpers[name] = digest
-    loaded = {__name__:'producer/fine_analysis_plan_v4_research.py',
-              Legacy.__name__:'producer/fine_analysis_plan_v1.py',
-              Preheat.__name__:'producer/expression_preheat_research_v1.py',
-              'alpha_factory':'tools/alpha_factory.py', 'vec_panel_screen':'tools/vec_panel_screen.py'}
-    for module_name, relative in loaded.items():
-        module = importlib.import_module(module_name)
-        if Path(module.__file__).resolve() != source_root/relative: raise ValueError('v4_loaded_module_changed')
-        if relative not in helpers:
-            data=(source_root/relative).read_bytes();pin=manifest.get('files',{}).get(relative)
-            if type(pin)is not dict or pin.get('sha256')!=hashlib.sha256(data).hexdigest() or pin.get('bytes')!=len(data):
-                raise ValueError('v4_loaded_manifest_changed')
-    function_names = ((Legacy, 'prepare'), (Preheat, 'required'),
-                      (Preheat, 'recursive_startups_research'),
-                      (importlib.import_module('alpha_factory'), 'parse'),
-                      (importlib.import_module('alpha_factory'), 'lookback'))
-    for module, function_name in function_names:
-        function = getattr(module, function_name, None)
-        if not isinstance(function, types.FunctionType) or function.__globals__ is not module.__dict__:
-            raise ValueError('v4_loaded_function_changed')
-        source_path = Path(module.__file__).resolve()
-        code = compile(source_path.read_bytes(), str(source_path), 'exec', dont_inherit=True)
-        declared = [c for c in code.co_consts if isinstance(c, types.CodeType) and c.co_name == function_name]
-        if len(declared) != 1 or function.__code__ != declared[0] or function.__closure__ is not None:
-            raise ValueError('v4_loaded_function_changed')
+    # Use the existing non-analysis loader in this process before running the
+    # legacy plan or AST helpers. Its result is reconstructed, not supplied.
+    from producer import runtime_context_v1 as R
+    loaded = R.loaded_execution(root, runner, v4_research_preflight=True)
+    required = ('producer/fine_analysis_plan_v4_research.py', 'producer/fine_analysis_plan_v1.py',
+                'producer/fine_analysis_bridge.py', 'producer/freqai_research.py',
+                'producer/expression_preheat_research_v1.py', 'producer/expression_startup_identity_research_v1.py',
+                'producer/expression_closed_comparison_research_v1.py', 'tools/alpha_factory.py', 'tools/vec_panel_screen.py')
+    files = loaded['loaded_files']
+    if any(name not in files for name in required): raise ValueError('v4_loaded_closure_missing')
+    helpers = {name:files[name]['sha256'] for name in required}
+    manifest_sha256 = loaded['manifest_sha256']
     legacy = Legacy.prepare(root, experiment_id, input_version, minimum_trades=minimum_trades)
     identity = legacy['identity']
     if identity.get('schema') != 'qf.fine-analysis-plan.v3':
