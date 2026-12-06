@@ -38,11 +38,45 @@ class ActivityProjectionTest(unittest.TestCase):
   desc={'schema':'qf.expression-research-source.v3','experiment_id':'coarse-panel-'+'c'*64,
    'packet_sha256':'d'*64,'coarse_state':'freeze/coarse','template_path':'freeze/template.py',
    'funding_index_path':'freeze/index.json','expression':'ts_rank(trades,168)',
-   'activity_path':'freeze/activity.gz','activity_sha256':'e'*64}
+   'activity_path':'freeze/activity.gz','activity_sha256':'e'*64,
+   'activity_manifest_path':'freeze/pit/manifest.json','activity_manifest_sha256':'f'*64,
+   'activity_config_path':'freeze/original-config.json','activity_config_sha256':'1'*64}
   value['research_expression_generic']=desc;self.assertEqual(C.research_configuration(value),value)
-  for key,bad in [('activity_path','../activity.gz'),('activity_path','/tmp/activity.gz'),('activity_sha256','f'*63)]:
+  for key,bad in [('activity_path','../activity.gz'),('activity_path','/tmp/activity.gz'),('activity_sha256','f'*63),('activity_manifest_path','../manifest.json'),('activity_config_sha256','z'*64)]:
    altered=copy.deepcopy(value);altered['research_expression_generic'][key]=bad
    with self.subTest(key=key,bad=bad),self.assertRaises(ValueError):C.research_configuration(altered)
   altered=copy.deepcopy(value);del altered['research_expression_generic']['activity_sha256']
   with self.assertRaises(ValueError):C.research_configuration(altered)
+ def test_child_attaches_activity_to_target_and_peer(self):
+  import tempfile,types,sys
+  from contextlib import nullcontext
+  from pathlib import Path
+  from unittest.mock import patch
+  from producer import expression_generic_analysis_child_v1 as Child,backtest_observation as O
+  f=self.frame().iloc[:3].copy();pair='C00/USDT:USDT';end=(self.start+3*self.step)//1000
+  class Provider:
+   _config={'timerange':'1-'+str(end)}
+   def get_pair_dataframe(self,*args,**kwargs):return f.copy()
+  class Backtest:
+   config={'timerange':'1-'+str(end)}
+   def load_bt_data(self):return {pair:f.copy()},object()
+  class Timerange:
+   @staticmethod
+   def parse_timerange(value):return types.SimpleNamespace(stopts=int(value.split('-')[1]))
+  modules={}
+  for name in ('freqtrade','freqtrade.data','freqtrade.configuration','freqtrade.optimize'):
+   modules[name]=types.ModuleType(name)
+  for name,key,obj in [('freqtrade.data.dataprovider','DataProvider',Provider),('freqtrade.configuration.timerange','TimeRange',Timerange),('freqtrade.optimize.backtesting','Backtesting',Backtest)]:
+   m=types.ModuleType(name);setattr(m,key,obj);modules[name]=m
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();folder=root/'futures';folder.mkdir()
+   for name,raw in self.files.items():(folder/name).write_bytes(raw)
+   packet=root/'packet.json';packet.write_bytes(self.raw);pit=root/'activity.gz';pit.write_bytes(self.gz);source=root/'strategy.py';source.write_bytes(self.source)
+   contract={'data_root':str(root),'packet_path':str(packet),'packet_sha256':self.sha(self.raw),'strategy_path':str(source),'strategy_sha256':self.sha(self.source),
+    'candidate_hash':'b'*64,'attempt_id':'c'*64,'mode':'recursive-analysis','timerange':'1-'+str(end),
+    'activity_path':str(pit),'activity_sha256':self.sha(self.gz),'original_futures_dir':str(folder)}
+   with patch.dict(sys.modules,modules),patch.object(O,'precise_sdk_json_candles',return_value=nullcontext()):
+    Child.install(contract)
+    self.assertEqual(list(Provider().get_pair_dataframe(pair,'1h')['count']),[3.]*3)
+    self.assertEqual(list(Backtest().load_bt_data()[0][pair]['quote_volume']),[12.]*3)
 if __name__=='__main__':unittest.main()

@@ -8,12 +8,14 @@ from decimal import Decimal, InvalidOperation
 from producer import fine_analysis_bridge as Bridge, runtime_context_v1 as R
 
 
-def _generic_diagnostic_sources(root):
+def _generic_diagnostic_sources(root, *, activity=False):
     import supply_core as S
-    return {name:S.file_hash(R.C._safe(root,name)) for name in
+    names=(
         ('producer/expression_generic_analysis_child_v1.py','producer/expression_snapshot_v1.py',
          'producer/backtest_observation.py','producer/node_runtime_v1.py','producer/analysis_gate_v1.py',
-         'producer/research_funding_clock.py','producer/funding_source_lineage_v1.py','runner/research_item.py')}
+         'producer/research_funding_clock.py','producer/funding_source_lineage_v1.py','runner/research_item.py'))
+    if activity:names+=('producer/expression_generic_activity_v1.py','producer/expression_inputs_v1.py')
+    return {name:S.file_hash(R.C._safe(root,name)) for name in names}
 
 
 def _funding_lineage(context):
@@ -78,7 +80,7 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
         if len(members)!=1 or members[0].get('research_expression_generic') is not True:
             raise ValueError('fine_analysis_catalogue_identity')
         native=R._fresh_candidate(root,context,catalogue,members[0],S.state_locked(root),R._fresh_history(root))
-        diagnostic_sources=_generic_diagnostic_sources(root)
+        diagnostic_sources=_generic_diagnostic_sources(root,activity=generic.get('schema')=='qf.expression-research-source.v3')
         identity=dict(schema='qf.fine-analysis-plan.v3',diagnostic_sources=diagnostic_sources,request_id=request['request_id'],
             registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],
             terminal_record_id=request['terminal_record_id'],packet_sha256=request['packet_sha256'],

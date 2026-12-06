@@ -501,13 +501,16 @@ def research_configuration(value):
     if generic is not None:
         from producer import expression_preheat_research_v1 as ExpressionPreheat
         base={'schema','experiment_id','packet_sha256','coarse_state','template_path','funding_index_path','expression'}
-        if (type(generic)is not dict or set(generic) not in (base,base|{'activity_path','activity_sha256'})
+        activity={'activity_path','activity_sha256','activity_manifest_path','activity_manifest_sha256',
+                  'activity_config_path','activity_config_sha256'}
+        if (type(generic)is not dict or set(generic) not in (base,base|activity)
             or generic.get('schema') not in ('qf.expression-research-source.v1','qf.expression-research-source.v2','qf.expression-research-source.v3')
             or ((generic.get('schema')=='qf.expression-research-source.v3') != ('activity_path' in generic))
             or (generic.get('schema')=='qf.expression-research-source.v3' and
-                (type(generic.get('activity_path'))is not str or not generic['activity_path']
-                 or generic['activity_path'].startswith('/') or '..' in Path(generic['activity_path']).parts
-                 or type(generic.get('activity_sha256'))is not str or re.fullmatch(r'[a-f0-9]{64}',generic['activity_sha256']) is None))
+                (any(type(generic.get(k))is not str or not generic[k] or generic[k].startswith('/')
+                     or '..' in Path(generic[k]).parts for k in ('activity_path','activity_manifest_path','activity_config_path'))
+                 or any(type(generic.get(k))is not str or re.fullmatch(r'[a-f0-9]{64}',generic[k]) is None
+                        for k in ('activity_sha256','activity_manifest_sha256','activity_config_sha256'))))
             or type(generic.get('experiment_id'))is not str or re.fullmatch(r'coarse-panel-[a-f0-9]{64}',generic['experiment_id']) is None
             or type(generic.get('packet_sha256'))is not str or re.fullmatch(r'[a-f0-9]{64}',generic['packet_sha256']) is None
             or any(type(generic.get(k))is not str or not generic[k] or generic[k].startswith('/') or '..' in Path(generic[k]).parts for k in ('coarse_state','template_path','funding_index_path'))

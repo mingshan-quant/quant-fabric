@@ -500,14 +500,29 @@ def expression_analysis_originals(root,configuration):
     paths=[packet_rel,source['template_path'],source['funding_index_path'],config_rel,block_rel,receipt_rel]
     activity=None
     if source['schema']=='qf.expression-research-source.v3':
-        from producer import expression_inputs_v1 as Inputs
+        from producer import expression_pit_lineage_v1 as Lineage
+        import run_research_block as OriginalBlock
         activity_path=safe(root,source['activity_path']);activity_raw=activity_path.read_bytes()
         if S.digest(activity_raw)!=source['activity_sha256']:
             raise ValueError('expression_analysis_activity_changed')
-        activity=Inputs.validate(packet_raw,futures,activity_raw,rendered['source'].encode(),
-            packet_sha256=source['packet_sha256'],pit_sha256=source['activity_sha256'],
-            strategy_sha256=rendered['source_sha256'])
-        paths.append(source['activity_path'])
+        manifest_path=safe(root,source['activity_manifest_path']);config_path=safe(root,source['activity_config_path'])
+        if (manifest_path.name!='manifest.json' or S.file_hash(manifest_path)!=source['activity_manifest_sha256']
+                or S.file_hash(config_path)!=source['activity_config_sha256']):
+            raise ValueError('expression_analysis_activity_source_changed')
+        original_config=json.loads(config_path.read_bytes());reserved=set()
+        if original_config.get('sealed_interval_utc'):reserved.add('/'.join(original_config['sealed_interval_utc']))
+        for profile in original_config['profiles']:reserved.update(profile['value'].get('reserved_intervals',[]))
+        index=OriginalBlock.manifest_index(manifest_path.parent)
+        index['exact_settlement_index_sha256']=packet['exact_funding_index_sha256']
+        receipt=json.loads(safe(root,receipt_rel).read_bytes())
+        fingerprint,reason,_=OriginalBlock.inputs_of(index,receipt['spec'],reserved)
+        if reason is not None or fingerprint!=packet['input_source']:
+            raise ValueError('expression_analysis_activity_fingerprint_changed')
+        activity=Lineage.validate(manifest_path,packet_raw,futures,activity_raw,rendered['source'].encode(),
+            manifest_sha256=source['activity_manifest_sha256'],packet_sha256=source['packet_sha256'],
+            pit_sha256=source['activity_sha256'],strategy_sha256=rendered['source_sha256'])
+        activity['fingerprint_recomputed']=fingerprint
+        paths.extend((source['activity_path'],source['activity_manifest_path'],source['activity_config_path']))
     sources={rel:S.file_hash(safe(root,rel)) for rel in paths}
     result={'request_id':request['request_id'],'terminal_record_id':request['terminal_record_id'],
             'packet_sha256':source['packet_sha256'],'strategy_sha256':rendered['source_sha256'],

@@ -10,7 +10,8 @@ def install(contract):
     import pandas as pd
     from producer.expression_snapshot_v1 import _dates, _compare
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
-    if (type(contract) is not dict or set(contract) not in (keys,keys|{'clock_ms'})
+    activity_keys={'activity_path','activity_sha256','original_futures_dir'}
+    if (type(contract) is not dict or set(contract) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
         raise ValueError('generic_analysis_contract')
     clock=contract.get('clock_ms')
@@ -24,18 +25,28 @@ def install(contract):
         if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('generic_analysis_source_changed')
         return raw
     packet=json.loads(pinned(contract['packet_path'],contract['packet_sha256']))
-    pinned(contract['strategy_path'],contract['strategy_sha256'])
+    strategy_bytes=pinned(contract['strategy_path'],contract['strategy_sha256'])
     from producer.backtest_observation import precise_sdk_json_candles
     _DECODER=precise_sdk_json_candles();_DECODER.__enter__()
     pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
     if len(pairs)!=30 or len(set(pairs))!=30:raise ValueError('generic_analysis_pool')
-    root=Path(contract['data_root']);references={}
+    root=Path(contract['data_root']);references={};original_bytes={}
     for pair in pairs:
         name=pair.replace('/','_').replace(':','_')+'-1h-futures.json';pin=packet['path_members'][name]
         raw=pinned(str(root/'futures'/name),pin['sha256'])
         if len(raw)!=pin['bytes']:raise ValueError('generic_analysis_original_changed')
         frame=pd.DataFrame(json.loads(raw),columns=['timestamp','open','high','low','close','volume'])
         frame['date']=pd.to_datetime(frame.pop('timestamp'),unit='ms',utc=True);references[pair]=frame.set_index('date')
+        if 'activity_path' in contract:
+            original_bytes[name]=pinned(str(Path(contract['original_futures_dir'])/name),pin['sha256'])
+    activity=None
+    if 'activity_path' in contract:
+        from producer.expression_generic_activity_v1 import GenericActivity
+        activity_raw=pinned(contract['activity_path'],contract['activity_sha256'])
+        packet_raw=pinned(contract['packet_path'],contract['packet_sha256'])
+        activity=GenericActivity(packet_raw,original_bytes,activity_raw,strategy_bytes,
+            packet_sha256=contract['packet_sha256'],pit_sha256=contract['activity_sha256'],
+            strategy_sha256=contract['strategy_sha256'])
     from freqtrade.data.dataprovider import DataProvider
     from freqtrade.configuration.timerange import TimeRange
     previous=DataProvider.get_pair_dataframe
@@ -50,8 +61,25 @@ def install(contract):
         _compare(frame,references[pair].reindex(dates),pair)
         if len(dates)>1 and any(dates[i]-dates[i-1]!=pd.Timedelta(hours=1) for i in range(1,len(dates))):
             raise ValueError('generic_analysis_peer_gap')
+        if activity is not None:frame=activity.augment(pair,frame,closed_before_ms=int(end.value//1000000))
         return frame
     DataProvider.get_pair_dataframe=bounded
+    if activity is not None:
+        from freqtrade.optimize.backtesting import Backtesting
+        prior_load=Backtesting.load_bt_data
+        def activity_data(self):
+            data,timerange=prior_load(self)
+            interval=TimeRange.parse_timerange(self.config.get('timerange'))
+            if not interval.stopts:raise ValueError('generic_analysis_end_missing')
+            end=pd.Timestamp(interval.stopts,unit='s',tz='UTC')
+            for pair,frame in data.items():
+                if pair not in references or frame.empty:continue
+                dates=_dates(frame)
+                if dates[-1]>end:raise ValueError('generic_analysis_future_row')
+                if dates[-1]==end:frame=frame.iloc[:-1].copy()
+                data[pair]=activity.augment(pair,frame,closed_before_ms=int(end.value//1000000))
+            return data,timerange
+        Backtesting.load_bt_data=activity_data
     if clock is not None:
         from freqtrade.optimize.backtesting import Backtesting
         from freqtrade.optimize.analysis.recursive import RecursiveAnalysis

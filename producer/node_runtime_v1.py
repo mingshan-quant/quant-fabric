@@ -32,6 +32,7 @@ SOURCE_FILES += (
     'producer/contract_v1.py',
     'producer/live_retirement_signer_v1.py',
 )
+SOURCE_FILES += ('producer/expression_generic_activity_v1.py',)
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -644,8 +645,6 @@ def _stage_spec(root,job,execution,tag,interval):
   args[args.index('--timerange')+1]=b_window['execution_interval']
  if job.get('stage')=='FINE_ANALYSIS' and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
   descriptor=execution['context']['research_configuration']['research_expression_generic']
-  if descriptor.get('schema')=='qf.expression-research-source.v3':
-   raise ValueError('generic_activity_adapter_not_connected')
   if descriptor.get('schema') in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
    packet_path=Path(root)/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
    _need(packet_path.is_file() and not packet_path.is_symlink() and S.file_hash(packet_path)==descriptor['packet_sha256'],
@@ -690,14 +689,18 @@ def _stage_spec(root,job,execution,tag,interval):
    'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
  if job.get('stage')=='FINE_ANALYSIS' and (tag in ('lookahead','recursive') or generic_clock is not None) and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
   from producer import expression_snapshot_v1 as Snapshot, backtest_observation as Observation, expression_generic_analysis_child_v1 as AnalysisChild
+  descriptor=execution['context']['research_configuration']['research_expression_generic']
+  modules=(Snapshot,Observation,AnalysisChild)
+  if descriptor.get('schema')=='qf.expression-research-source.v3':
+   from producer import expression_generic_activity_v1 as Activity, expression_inputs_v1 as Inputs
+   modules+=(Activity,Inputs)
   pins=[]
-  for module in (Snapshot,Observation,AnalysisChild):
+  for module in modules:
    path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
    _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
     and S.file_hash(path)==expected.get('sha256'),'generic_analysis_source_changed')
    pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
   source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
-  descriptor=execution['context']['research_configuration']['research_expression_generic']
   packet=root/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
   _need(packet.is_file() and not packet.is_symlink() and S.file_hash(packet)==descriptor['packet_sha256'],
    'generic_analysis_packet_changed')
@@ -705,6 +708,13 @@ def _stage_spec(root,job,execution,tag,interval):
    'packet_path':str(packet),'packet_sha256':descriptor['packet_sha256'],'strategy_path':str(source),
    'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],
    'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
+  if descriptor.get('schema')=='qf.expression-research-source.v3':
+   from producer import runtime_context_v1 as R
+   activity=R.C._safe(root,descriptor['activity_path'])
+   _need(activity.is_file() and not activity.is_symlink() and S.file_hash(activity)==descriptor['activity_sha256'],
+    'generic_activity_input_changed')
+   binding['generic_analysis_adapter']['contract'].update(activity_path=str(activity),activity_sha256=descriptor['activity_sha256'],
+    original_futures_dir=str(packet.parent/'futures'))
   if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
