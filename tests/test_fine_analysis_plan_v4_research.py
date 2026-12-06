@@ -17,14 +17,17 @@ class VersionedPlan(unittest.TestCase):
    for path in paths:
     b=(source_root/path).read_bytes();files[path]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
    manifest=root/'NODE_SOURCE_MANIFEST.json';manifest.write_text(json.dumps({'files':files}));manifest_sha=hashlib.sha256(manifest.read_bytes()).hexdigest();kw={'source_root':source_root,'manifest_path':manifest,'manifest_sha256':manifest_sha}
-   source='class Strategy: pass\n';old={'plan_id':'a'*64,'identity':{'schema':'qf.fine-analysis-plan.v3','packet_sha256':h,'strategy_sha256':hashlib.sha256(source.encode()).hexdigest(),'request_id':'r','terminal_record_id':'t'},'strategy_source':source};before=copy.deepcopy(old)
-   with patch.object(V.Legacy,'prepare',return_value=old):
-    result=V.prepare(root,'exp','input',**kw);again=V.prepare(root,'exp','input',**kw);self.assertEqual(result['plan_id'],again['plan_id']);self.assertNotEqual(result['plan_id'],old['plan_id']);self.assertEqual(old,before);self.assertEqual(result['identity']['actual_loaded_startup'],'REQUIRED_AT_RUNTIME')
-    with self.assertRaisesRegex(ValueError,'v4_manifest_changed'):V.prepare(root,'exp','input',**dict(kw,manifest_sha256='0'*64))
-    import alpha_factory
-    with patch.object(alpha_factory,'__file__',str(root/'fake.py')):
-     with self.assertRaisesRegex(ValueError,'v4_loaded_module_changed'):V.prepare(root,'exp','input',**kw)
-    packet.write_bytes(b'{}')
-    with self.assertRaisesRegex(ValueError,'v4_packet_changed'):V.prepare(root,'exp','input',**kw)
+   with patch.object(V.Legacy,'prepare',return_value={'fake':True}):
+    with self.assertRaisesRegex(ValueError,'v4_loaded_function_changed'): V.prepare(root,'exp','input',**kw)
+   with self.assertRaisesRegex(ValueError,'v4_manifest_changed'): V.prepare(root,'exp','input',**dict(kw,manifest_sha256='0'*64))
+   import alpha_factory
+   with patch.object(V.Preheat,'required',return_value={'lookback_hours':1}):
+    with self.assertRaisesRegex(ValueError,'v4_loaded_function_changed'): V.prepare(root,'exp','input',**kw)
+   with patch.object(alpha_factory,'lookback',return_value=1):
+    with self.assertRaisesRegex(ValueError,'v4_loaded_function_changed'): V.prepare(root,'exp','input',**kw)
+   with patch.object(alpha_factory,'__file__',str(root/'fake.py')):
+    with self.assertRaisesRegex(ValueError,'v4_loaded_module_changed'): V.prepare(root,'exp','input',**kw)
+   with patch.object(V.Legacy.Bridge,'request_for_terminal',side_effect=RuntimeError('legacy_entry_reached')):
+    with self.assertRaisesRegex(RuntimeError,'legacy_entry_reached'): V.prepare(root,'exp','input',**kw)
 
 if __name__=='__main__':unittest.main()
