@@ -1,6 +1,7 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
+from decimal import Decimal,InvalidOperation
 import argparse,base64,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
@@ -247,11 +248,15 @@ def read_research_fee_quote(call,volume,config_sha256,request):
   active=active_research_config(call,volume,with_writer=True)
   if active is None or sha(active[1])!=config_sha256:return {'state':'UNKNOWN'}
   writer,_=active
-  script=('import json,sys; from datetime import datetime; '
+  script=('import hashlib,json,sys; from datetime import datetime; from pathlib import Path; '
           'sys.path.insert(0,"/qf/runtime/producer"); '
-          'from research_fee_snapshot import bridge_current; '
-          'v=json.load(sys.stdin); v["at"]=datetime.fromisoformat(v["at"]); '
-          'print(json.dumps(bridge_current("/qf/runtime",**v),sort_keys=True))')
+          'v=json.load(sys.stdin); expected=v.pop("module_sha256"); '
+          'p=Path("/qf/runtime/producer/research_fee_snapshot.py"); raw=p.read_bytes(); '
+          'assert hashlib.sha256(raw).hexdigest()==expected; '
+          'scope={"__name__":"qf_fee_bridge","__file__":str(p)}; exec(compile(raw,str(p),"exec"),scope); '
+          'v["at"]=datetime.fromisoformat(v["at"]); '
+          'print(json.dumps(scope["bridge_current"]("/qf/runtime",**v),sort_keys=True))')
+  if not re.fullmatch('[a-f0-9]{64}',request['module_sha256']):return {'state':'UNKNOWN'}
   result=call(['exec','-i',writer,'python','-I','-B','-c',script],timeout=5,input=wire(request))
   if result.returncode or not 0<len(result.stdout)<=100000:return {'state':'UNKNOWN'}
   value=strict_json(result.stdout)
@@ -263,8 +268,27 @@ def read_research_fee_quote(call,volume,config_sha256,request):
        or value['candidate_fee_stage']!=request.get('candidate_fee_stage',True)
        or value['as_of']!=request['at'] or value['actual_costs']!='UNKNOWN'):
     return {'state':'UNKNOWN'}
+   document=strict_json(raw)
+   if (document['producer_id']!=request['producer'] or
+       any(document[k]!=request['scope'][k] for k in ('account_scope','reader_source_commit'))):
+    return {'state':'UNKNOWN'}
+   at=datetime.fromisoformat(request['at']);valid_until=datetime.fromisoformat(document['valid_until'].replace('Z','+00:00'))
+   if at.tzinfo is None or valid_until.tzinfo is None or at>=valid_until:return {'state':'UNKNOWN'}
+   rows={}
+   for source in document['original_sources']:
+    body=base64.b64decode(source['body_base64'],validate=True)
+    received=datetime.fromisoformat(source['received_at'].replace('Z','+00:00'))
+    if (len(body)!=source['bytes'] or sha(body)!=source['sha256'] or received.tzinfo is None or received>at
+        or source['endpoint']!='/fapi/v1/commissionRate' or source['http_status']!=200):return {'state':'UNKNOWN'}
+    row=strict_json(body);symbol=row['symbol']
+    if symbol in rows:return {'state':'UNKNOWN'}
+    rows[symbol]=Decimal(row['takerCommissionRate'])
+   rates=[rows[pair.replace('/USDT:USDT','USDT')] for pair in request['pairs']]
+   if (not rates or any(not rate.is_finite() or rate<0 for rate in rates)
+       or Decimal(value['base_fee_bps'])!=max(rates)*Decimal(10000)):
+    return {'state':'UNKNOWN'}
   return value
- except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.TimeoutExpired):
+ except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation,OSError,subprocess.TimeoutExpired):
   return {'state':'UNKNOWN'}
 
 
