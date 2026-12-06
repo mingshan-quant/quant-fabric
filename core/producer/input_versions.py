@@ -477,6 +477,13 @@ def expression_analysis_originals(root,configuration):
         or Decimal(str(configuration['fee_per_side']))!=Decimal(str(packet['source_fee_per_side']))):
         raise ValueError('expression_analysis_fee_changed')
     left,right=configuration['training_interval'].split('-');start=int((day(left)-timedelta(hours=configuration['preheat_hours'])).timestamp()*1000);end=int(day(right).timestamp()*1000)
+    packet_end=None
+    if source['schema']=='qf.expression-research-source.v2':
+        packet_end=packet.get('data_end_ms')
+        if (type(packet_end)is not int or packet_end%3600000 or not end-86400000<packet_end<=end
+                or packet.get('data_start_ms')!=start):
+            raise ValueError('expression_analysis_packet_window_changed')
+        end=packet_end
     members=packet['path_members'];clock=None
     for name,pin in members.items():
         if Path(name).name!=name:raise ValueError('expression_analysis_data_name')
@@ -487,7 +494,7 @@ def expression_analysis_originals(root,configuration):
             if clock is None:clock=times
             elif times!=clock:raise ValueError('expression_analysis_clock_changed')
     proof=Preheat.verify_clock(rendered['identity']['spec'],clock,download_start_ms=start,download_end_ms=end,
-                               preheat_hours=configuration['preheat_hours'])
+                               preheat_hours=configuration['preheat_hours'],packet_end_ms=packet_end)
     block_rel=source['coarse_state']+'/blocks.jsonl';receipt_rel=source['coarse_state']+'/receipts/'+packet['coarse_original_block']+'.json'
     paths=[packet_rel,source['template_path'],source['funding_index_path'],config_rel,block_rel,receipt_rel]
     sources={rel:S.file_hash(safe(root,rel)) for rel in paths}
