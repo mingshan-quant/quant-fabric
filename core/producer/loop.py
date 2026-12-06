@@ -419,7 +419,8 @@ def _fine_analysis_fields(root,analysis):
         raise ValueError('fine_analysis_reservation_spec')
     plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'])
-    if proof.get('plan_id')!=plan['plan_id'] or proof.get('pit_projection')!='VERIFIED':
+    evidence=('PACKET_BOUND' if plan['identity'].get('schema')=='qf.fine-analysis-plan.v2' else 'VERIFIED')
+    if proof.get('plan_id')!=plan['plan_id'] or proof.get('pit_projection')!=evidence:
         raise ValueError('fine_analysis_pit_plan_changed')
     identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)
     fields.update(stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
@@ -428,6 +429,7 @@ def _fine_analysis_fields(root,analysis):
         analysis_experiment_id=analysis['experiment_id'],analysis_input_version=analysis['input_version'],
         analysis_pit_manifest_path=analysis['pit_manifest_path'],analysis_execution_timerange=identity['timerange'],
         candidate_hash=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan['plan_id']}))
+    if evidence=='PACKET_BOUND':fields['analysis_input_evidence']='PACKET_BOUND'
     return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
 
 

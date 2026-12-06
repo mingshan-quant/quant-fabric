@@ -54,7 +54,6 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
         if len(members)!=1 or members[0].get('research_expression_generic') is not True:
             raise ValueError('fine_analysis_catalogue_identity')
         native=R._fresh_candidate(root,context,catalogue,members[0],S.state_locked(root),R._fresh_history(root))
-        if native['historical_dedup']!='UNKNOWN':raise ValueError('fine_analysis_historical_retest')
         identity=dict(schema='qf.fine-analysis-plan.v2',request_id=request['request_id'],
             registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],
             terminal_record_id=request['terminal_record_id'],packet_sha256=request['packet_sha256'],
@@ -63,7 +62,8 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
             economic_timerange=context['manifest']['identity']['timerange'],fee_multiplier=2,profile=members[0]['legacy_param_id'])
         return dict(plan_id=Bridge.F.digest(identity),identity=identity,request=body,strategy_source=native['strategy_source'],
             state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED',
-            cost_binding='FEE_AND_FUNDING_SOURCE_BOUND',pit_provenance='UNVERIFIED')
+            cost_binding='FEE_AND_FUNDING_SOURCE_BOUND',pit_provenance='UNVERIFIED',
+            historical_dedup=native['historical_dedup'])
     if context.get('research_configuration',{}).get('research_expression_b') is not True:
         raise ValueError('fine_analysis_profile_unsupported')
     originals=context.get('expression_originals',{})
@@ -119,7 +119,18 @@ def verify_pit(root, experiment_id, input_version, manifest_path, *, minimum_tra
     from pathlib import Path
     from producer import expression_pit_lineage_v1 as Pit
     plan=prepare(root,experiment_id,input_version,minimum_trades=minimum_trades)
-    context=R.local_context(root,input_version);originals=context['expression_originals']
+    context=R.local_context(root,input_version)
+    if context.get('research_configuration',{}).get('research_expression_generic') is not None:
+        import continuing_plan as C
+        descriptor=context['research_configuration']['research_expression_generic']
+        expected=C._safe(root,descriptor['funding_index_path'])
+        if Path(manifest_path).resolve(strict=True)!=expected:
+            raise ValueError('fine_analysis_generic_index_changed')
+        binding=C.research_pair(context,context['research_configuration']['pairs'][0])['expression_research_binding']
+        return dict(plan_id=plan['plan_id'],lineage=binding['identity'],pit_projection='PACKET_BOUND',
+            manifest_authority='UNVERIFIED',input_fingerprint_authority='UNVERIFIED',
+            writer='NOT_CONNECTED',qualification='NOT_GRANTED')
+    originals=context['expression_originals']
     profile=originals['profile'];profile=json.loads(profile) if type(profile) is bytes else profile
     if type(profile) is not dict:raise ValueError('fine_analysis_pit_profile')
     pins=profile['pins']
