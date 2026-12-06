@@ -197,6 +197,10 @@ def installation_plan(repo,commit):
    if name.endswith('.py'):
     source=git('show',commit+':'+name)
     _validate_main_846_source(source)
+  # The historical policy is only for authentic pre-integration history, not
+  # for a later commit that omits dynamically loaded dependencies from it.
+  try:git('merge-base','--is-ancestor',commit,'8466983dc3631c4fbeff9b08da6742b34f53e3dc')
+  except subprocess.CalledProcessError as error:raise ValueError('node_legacy_commit_not_historical') from error
  if required is not SOURCE_FILES and required is not MAIN_846_SOURCE_FILES:
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
