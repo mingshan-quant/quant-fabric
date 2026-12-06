@@ -249,14 +249,17 @@ def read_research_fee_quote(call,volume,config_sha256,request):
   if active is None or sha(active[1])!=config_sha256:return {'state':'UNKNOWN'}
   writer,_=active
   script=('import hashlib,json,sys; from datetime import datetime; from pathlib import Path; '
-          'sys.path.insert(0,"/qf/runtime/producer"); '
-          'v=json.load(sys.stdin); expected=v.pop("module_sha256"); '
+          'sys.path[:0]=["/qf/runtime","/qf/runtime/producer"]; '
+          'v=json.load(sys.stdin); expected=v.pop("module_sha256"); manifest_pin=v.pop("manifest_sha256"); '
+          'manifest=Path("/qf/runtime/NODE_SOURCE_MANIFEST.json").read_bytes(); '
+          'assert hashlib.sha256(manifest).hexdigest()==manifest_pin; '
+          'assert json.loads(manifest)["files"]["producer/research_fee_snapshot.py"]["sha256"]==expected; '
           'p=Path("/qf/runtime/producer/research_fee_snapshot.py"); raw=p.read_bytes(); '
           'assert hashlib.sha256(raw).hexdigest()==expected; '
           'scope={"__name__":"qf_fee_bridge","__file__":str(p)}; exec(compile(raw,str(p),"exec"),scope); '
           'v["at"]=datetime.fromisoformat(v["at"]); '
           'print(json.dumps(scope["bridge_current"]("/qf/runtime",**v),sort_keys=True))')
-  if not re.fullmatch('[a-f0-9]{64}',request['module_sha256']):return {'state':'UNKNOWN'}
+  if not all(re.fullmatch('[a-f0-9]{64}',request[k]) for k in ('module_sha256','manifest_sha256')):return {'state':'UNKNOWN'}
   result=call(['exec','-i',writer,'python','-I','-B','-c',script],timeout=5,input=wire(request))
   if result.returncode or not 0<len(result.stdout)<=100000:return {'state':'UNKNOWN'}
   value=strict_json(result.stdout)

@@ -1,16 +1,64 @@
 """Finite Host quote bridge checks, no Docker or production state."""
-import base64,json
+import base64,hashlib,json,shutil,subprocess,sys,tempfile
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from producer import macos_resident_host as host
 from tests.test_research_fee_snapshot import raw_quote
+from producer import node_runtime_v1 as node
 
 
 class ResearchFeeHostBridge(unittest.TestCase):
+    def test_real_isolated_guest_script_reads_original_transport_and_source_manifest(self):
+        source=Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve(); target=root/'producer'
+            shutil.copytree(source/'producer',target,ignore=shutil.ignore_patterns('__pycache__'))
+            for name in node.SOURCE_FILES:
+                if name.startswith('core/producer/'):
+                    dst=root/node.installed_source_name(name);dst.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(source/name,dst)
+            shutil.copyfile(source/'producer/contract_v1.py',target/'signed_wire_contract_v1.py')
+            for name in ('handoff','state/candidate_execution_commission','inbox/execution_commission'):
+                (root/name).mkdir(parents=True,exist_ok=True)
+            (root/'state/.core-pack.lock').write_bytes(b'')
+            raw=raw_quote();digest=host.sha(raw);(root/'state/candidate_execution_commission/CURRENT.json').write_bytes(raw)
+            (root/'handoff/HANDOFF.json').write_text(json.dumps({'producer_id':'synthetic'}))
+            (root/'inbox/execution_commission'/f'{digest}.json').write_bytes(raw)
+            offer={'state':'AVAILABLE','bytes':len(raw),'sha256':digest,'body_base64':base64.b64encode(raw).decode()}
+            wire=host.wire({'producer_id':'synthetic','execution_commission_candidate':offer});wh=host.sha(wire)
+            wirepath=f'inbox/execution_commission/{wh}.http.json';(root/wirepath).write_bytes(wire)
+            scope={'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'a'*40}
+            pairs=['ETH/USDT:USDT','BNB/USDT:USDT']
+            from tests.test_research_fee_snapshot import core
+            receipt={'scope_sha256':core.digest({'scope':scope,'producer_id':'synthetic','template':{'registered_rule_pairs':pairs}}),
+                     'original_ref':{'bytes':len(raw),'sha256':digest},
+                     'transport_ref':{'path':wirepath,'bytes':len(wire),'sha256':wh,
+                       'proof':{'http_content_encoding':'identity','http_wire_sha256':wh,'http_wire_bytes':len(wire),
+                                'path':'/api/research/status','request_sha256':'a'*64}}}
+            (root/'state/native_execution_commission_candidate.json').write_bytes(host.wire(receipt))
+            module=target/'research_fee_snapshot.py';mh=host.sha(module.read_bytes())
+            manifest=host.wire({'files':{'producer/research_fee_snapshot.py':{'sha256':mh}}})
+            (root/'NODE_SOURCE_MANIFEST.json').write_bytes(manifest)
+            config=b'config';writer='a'*64
+            request={'at':'2026-12-06T01:00:00+00:00','pairs':pairs,'authorized_pairs':pairs,
+                     'producer':'synthetic','scope':scope,'module_sha256':mh,'manifest_sha256':host.sha(manifest)}
+            observed=[]
+            def call(args,**kwargs):
+                script=args[-1].replace('/qf/runtime',str(root))
+                result=subprocess.run([sys.executable,'-I','-B','-c',script],input=kwargs['input'],capture_output=True)
+                observed.append(result);return result
+            with patch.object(host,'active_research_config',return_value=(writer,config)):
+                result=host.read_research_fee_quote(call,'qf-test',host.sha(config),request)
+                self.assertEqual(result.get('state'),'QUOTE_BRIDGE',observed[-1].stderr.decode())
+                self.assertEqual(result['base_fee_bps'],'5.0000')
+                self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),
+                                 dict(request,manifest_sha256='0'*64)),{'state':'UNKNOWN'})
+
     def test_only_pinned_unique_writer_is_queried_and_failure_is_unknown(self):
         request = {'at': '2026-12-06T01:00:00+00:00','pairs':['ETH/USDT:USDT'],
-                   'authorized_pairs':['ETH/USDT:USDT'],'module_sha256':'a'*64,
+                   'authorized_pairs':['ETH/USDT:USDT'],'module_sha256':'a'*64,'manifest_sha256':'b'*64,
                    'producer':'synthetic','scope':{'account_scope':['LIVE','binance','fixture'],
                                                    'reader_source_commit':'a'*40}}
         writer, config = 'a'*64, b'original config'
