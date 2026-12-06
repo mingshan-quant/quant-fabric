@@ -453,6 +453,51 @@ def current(root):
     return resolve(root, {"input_version": version}) if version else None
 
 
+def expression_analysis_originals(root,configuration):
+    """Rebuild generic analysis inputs from their original terminal and receipt."""
+    from producer import expression_renderer_research_v1 as Renderer, expression_preheat_research_v1 as Preheat
+    from producer import fine_analysis_bridge as Bridge
+    root=Path(root);source=configuration['research_expression_generic'];packet_rel='freeze/coarse-books/'+source['packet_sha256']+'/PACKET.json'
+    packet_path=safe(root,packet_rel);packet_raw=packet_path.read_bytes();packet=json.loads(packet_raw)
+    if S.digest(packet_raw)!=source['packet_sha256']:raise ValueError('expression_analysis_packet_changed')
+    template=safe(root,source['template_path']);template_raw=template.read_bytes()
+    coarse=safe(root,source['coarse_state']);index_path=safe(root,source['funding_index_path']);index_raw=index_path.read_bytes()
+    request=Bridge.request_for_terminal(root,source['experiment_id'],minimum_trades=1)
+    rendered=Renderer.render_from_original(root=root,coarse_state=coarse,experiment_id=source['experiment_id'],
+                                           packet_bytes=packet_raw,template_bytes=template_raw)
+    if (rendered['identity']['request_id']!=request['request_id'] or rendered['identity']['spec']['expression']!=source['expression']
+        or list(rendered['identity']['spec']['pairs'])!=configuration['pairs']
+        or S.digest(index_raw)!=packet.get('exact_funding_index_sha256')
+        or S.digest(index_raw)!=configuration.get('funding_archive_index_sha256')):
+        raise ValueError('expression_analysis_original_identity')
+    config_rel='records/'+source['experiment_id']+'/native_history/config.json';original_config=safe(root,config_rel).read_bytes()
+    if S.digest(original_config)!=request['execution_config_sha256']:raise ValueError('expression_analysis_config_changed')
+    cfg=json.loads(original_config)
+    if (Decimal(str(cfg['fee']))!=Decimal(str(packet['source_fee_per_side']))*2
+        or Decimal(str(configuration['fee_per_side']))!=Decimal(str(packet['source_fee_per_side']))):
+        raise ValueError('expression_analysis_fee_changed')
+    left,right=configuration['training_interval'].split('-');start=int((day(left)-timedelta(hours=configuration['preheat_hours'])).timestamp()*1000);end=int(day(right).timestamp()*1000)
+    members=packet['path_members'];clock=None
+    for name,pin in members.items():
+        if Path(name).name!=name:raise ValueError('expression_analysis_data_name')
+        path=safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/futures/'+name);raw=path.read_bytes()
+        if len(raw)!=pin['bytes'] or S.digest(raw)!=pin['sha256']:raise ValueError('expression_analysis_data_changed')
+        if name.endswith('-1h-futures.json'):
+            rows=json.loads(raw);times=[row[0] for row in rows]
+            if clock is None:clock=times
+            elif times!=clock:raise ValueError('expression_analysis_clock_changed')
+    proof=Preheat.verify_clock(rendered['identity']['spec'],clock,download_start_ms=start,download_end_ms=end,
+                               preheat_hours=configuration['preheat_hours'])
+    block_rel=source['coarse_state']+'/blocks.jsonl';receipt_rel=source['coarse_state']+'/receipts/'+packet['coarse_original_block']+'.json'
+    paths=[packet_rel,source['template_path'],source['funding_index_path'],config_rel,block_rel,receipt_rel]
+    sources={rel:S.file_hash(safe(root,rel)) for rel in paths}
+    return {'request_id':request['request_id'],'terminal_record_id':request['terminal_record_id'],
+            'packet_sha256':source['packet_sha256'],'strategy_sha256':rendered['source_sha256'],
+            'scientific_id':rendered['scientific_id'],'original_config_sha256':request['execution_config_sha256'],
+            'account':{k:cfg[k] for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades')},
+            'preheat':proof,'sources':sources,'config':cfg}
+
+
 def make_native_plan(root, at=None, attempt=1):
     """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
     root = Path(root)
@@ -504,9 +549,17 @@ def make_native_plan(root, at=None, attempt=1):
         if value.get('research_expression_b') is True:
             expression_b_originals(root)
             sources.update({'freeze/expression-b-originals/'+name:digest for name,digest in EXPRESSION_B_ORIGINALS.items()})
+        generic_originals=None
+        if value.get('research_expression_generic') is not None:
+            generic_originals=expression_analysis_originals(root,value)
+            sources.update(generic_originals['sources'])
         identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=_configured_native_profile(value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
+        if generic_originals is not None:
+            identity['expression_analysis_originals']={k:v for k,v in generic_originals.items() if k not in ('sources','config')}
+            identity['analysis_only']=True
+            identity['analysis_publication_contract']='MULTIPARENT_FUNDING_V1'
         if value.get('funding_time_contract') == FUNDING_TIME_CONTRACT:
             identity['funding_time_contract'] = FUNDING_TIME_CONTRACT
         if value.get('funding_archive_index_sha256') is not None:
@@ -644,6 +697,8 @@ def validate_data_batch(directory, plan):
 
 
 def _adopt(root, plan, version):
+    if plan.get('identity',{}).get('analysis_only') is True:
+        raise ValueError('analysis_input_adoption_forbidden')
     if native_preheat(plan):
         # This version is supplied only to BO2's explicit frozen plan. Never
         # reopen the 15 completed mechanisms through input_version_current.
@@ -762,6 +817,8 @@ def committed_native_inputs(root):
 def publish(root, plan, receipt, *, adopt=True):
     """Publish through the original input lock; analysis never changes the cursor."""
     if type(adopt) is not bool:raise ValueError('input_publication_mode')
+    if plan.get('identity',{}).get('analysis_only') is True and adopt:
+        raise ValueError('analysis_input_adoption_forbidden')
     if not adopt:
         with S.lock(Path(root)/'state/.core-input.lock',wait=False):
             return _publish(root,plan,receipt,adopt=False)
@@ -784,6 +841,11 @@ def _publish(root, plan, receipt, *, adopt):
     if intent:
         if (intent.get('publication_mode') == 'ANALYSIS_ONLY') != (not adopt):
             raise ValueError('input_publication_mode_changed')
+        if plan['identity'].get('analysis_publication_contract')=='MULTIPARENT_FUNDING_V1':
+            sources=receipt.get('funding_completion',{})
+            bindings={name:source.get('archive_parent') for name,source in sorted(sources.items())}
+            if intent.get('funding_parent_bindings_sha256')!=S.digest(bindings):
+                raise ValueError('input_publish_parent_conflict')
         destination = version_path(root, intent["version"], native=native)
         if destination.exists():
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
@@ -823,6 +885,12 @@ def _publish(root, plan, receipt, *, adopt):
             publication_file(stage/relative,raw)
             identity['expression_originals'][name]={'path':relative,'bytes':len(raw),'sha256':S.digest(raw)}
     sources = receipt.get('funding_completion', {})
+    generic = plan['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_generic')
+    if generic is not None:
+        expected={name for name in input_names(plan) if name.endswith('-funding_rate.json')}
+        if set(sources)!=expected or any(type(source.get('archive_parent')) is not dict
+                or type(source['archive_parent'].get('pages')) is not list for source in sources.values()):
+            raise ValueError('expression_analysis_funding_parents_required')
     for source in sources.values():
         parent=source.get('archive_parent')
         if parent is not None and (type(parent) is not dict or type(parent.get('index')) is not dict
@@ -832,6 +900,10 @@ def _publish(root, plan, receipt, *, adopt):
                      if source.get('event_identity') == FUNDING_EVENT_IDENTITY}
     if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange']):
         raise ValueError('input_funding_source_mismatch')
+    if generic is not None:
+        # Parent provenance changes the immutable version identity; otherwise
+        # an earlier version with identical projections could be returned.
+        identity['funding_parent_bindings']={name:sources[name]['archive_parent'] for name in sorted(sources)}
     configuration=plan['identity'].get('research_configuration',{}).get('value',{})
     if (any(source.get('raw_replay_required') for source in typed_sources.values())
             and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
@@ -889,6 +961,19 @@ def _publish(root, plan, receipt, *, adopt):
             derived=R._expression_isolated_native_config(json.loads(expression_originals['profile']),expression_originals['packet'],
                 expression_originals['pit'],expression_originals['source'],expression_originals['config'])
             cfg=dict(derived['economic'],datadir=str(destination))
+        if configuration.get('research_expression_generic') is not None:
+            from producer import runtime_context_v1 as R
+            original=expression_analysis_originals(root,configuration)
+            if {k:v for k,v in original.items() if k not in ('sources','config')}!=identity.get('expression_analysis_originals'):
+                raise ValueError('expression_analysis_original_identity')
+            historical=dict(original['config']);historical.pop('qf_panel_history',None);historical.pop('strategy',None)
+            # The original offline replay records its own egress endpoint. The
+            # published execution config carries no transport credentials or
+            # endpoint; preserve all economic fields and the original hash.
+            historical['exchange']=dict(historical['exchange'])
+            historical['exchange'].pop('ccxt_config',None)
+            historical['fee']=configuration['fee_per_side']
+            cfg=dict(R.execution_config(historical),datadir=str(destination))
         cfg["exchange"]["pair_whitelist"] = configuration["pairs"]
         cfg["fee"] = configuration["fee_per_side"]
         cfg.pop("startup_candle_count", None)
@@ -908,6 +993,7 @@ def _publish(root, plan, receipt, *, adopt):
     publication_file(stage / "MANIFEST.json", S.canonical(manifest)+b"\n")
     publication_intent={"version": version,"manifest_sha256": S.digest(S.canonical(manifest)+b"\n")}
     if not adopt:publication_intent['publication_mode']='ANALYSIS_ONLY'
+    if generic is not None:publication_intent['funding_parent_bindings_sha256']=S.digest(identity['funding_parent_bindings'])
     if intent:
         if intent!=publication_intent:raise ValueError('input_publish_intent_conflict')
     else:

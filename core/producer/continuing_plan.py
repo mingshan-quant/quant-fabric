@@ -478,7 +478,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b", "research_expression_variant"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b", "research_expression_variant", "research_expression_generic"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if 'funding_time_contract' in value and (value['schema_version']!=2
@@ -496,9 +496,24 @@ def research_configuration(value):
                 or draft.get("execution_scope") != "OFFLINE_EVALUATOR_ONLY"
                 or draft.get("rankings_enabled") is not False):
             raise ValueError("research_comparison_sprint_scope")
+    generic=value.get('research_expression_generic')
+    minimum_preheat=240
+    if generic is not None:
+        from producer import expression_preheat_research_v1 as ExpressionPreheat
+        if (type(generic)is not dict or set(generic)!={'schema','experiment_id','packet_sha256','coarse_state','template_path','funding_index_path','expression'}
+            or generic.get('schema')!='qf.expression-research-source.v1'
+            or type(generic.get('experiment_id'))is not str or re.fullmatch(r'coarse-panel-[a-f0-9]{64}',generic['experiment_id']) is None
+            or type(generic.get('packet_sha256'))is not str or re.fullmatch(r'[a-f0-9]{64}',generic['packet_sha256']) is None
+            or any(type(generic.get(k))is not str or not generic[k] or generic[k].startswith('/') or '..' in Path(generic[k]).parts for k in ('coarse_state','template_path','funding_index_path'))
+            or type(generic.get('expression'))is not str or value['schema_version']!=2
+            or value.get('training_clock')!='FIXED_CLOSED_UTC_WINDOW'
+            or value.get('funding_time_contract')!='EXACT_MS_V1' or 'research_expression_b' in value):
+            raise ValueError('research_expression_generic_configuration')
+        minimum_preheat=ExpressionPreheat.required({'expression':generic['expression']})['preheat_hours']
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
             or type(value["concurrency"]) is not int or value["concurrency"] != 1
-            or type(value["preheat_hours"]) is not int or not 240 <= value["preheat_hours"] <= 720
+            or type(value["preheat_hours"]) is not int or value["preheat_hours"] < minimum_preheat
+            or (generic is None and value["preheat_hours"]>720)
             or value["preheat_hours"] % 24
             or type(value["fee_per_side"]) not in (int, float)
             or not math.isfinite(value["fee_per_side"]) or not 0 < value["fee_per_side"] <= .01):
@@ -583,6 +598,9 @@ def research_configuration(value):
     if minimum_days < criteria["walk_forward_folds"] + 1:
         raise ValueError("research_configuration_training_folds")
     rows = value["coordinates"]
+    if generic is not None:
+        if rows!=[]:raise ValueError('research_expression_generic_configuration')
+        return value
     if 'research_expression_variant' in value and 'research_expression_b' not in value:
         raise ValueError('research_expression_b_configuration')
     if 'research_expression_b' in value:
@@ -1168,12 +1186,17 @@ def research_context(root, context):
     configuration = frozen_research(root, context["manifest"])
     if configuration is None:raise ValueError("research_configuration_required")
     cfg, rules, identity = context["config"], context["rules"], context["manifest"]["identity"]
+    generic=configuration.get('research_expression_generic')
+    account=identity.get('expression_analysis_originals',{}).get('account') if generic is not None else None
+    if generic is not None and (type(account)is not dict or any(cfg.get(k)!=account.get(k)
+            for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades'))):
+        raise ValueError('research_expression_account_changed')
     expected = {pair.replace("/", "_").replace(":", "_")+"-1h-"+kind+".json"
                 for pair in configuration["pairs"] for kind in I.KINDS}
     if (identity["timerange"] != configuration["training_interval"]
             or set(context["data_sha256"]) != expected or set(identity.get("download_raw", {})) != expected
             or cfg.get("dry_run") is not True or cfg.get("trading_mode") != "futures"
-            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != (12 if configuration.get('research_expression_b') is True else 1)
+            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != (account['max_open_trades'] if generic is not None else 12 if configuration.get('research_expression_b') is True else 1)
             or cfg.get("timeframe") != "1h" or cfg.get("fee") != configuration["fee_per_side"]
             or cfg.get("exchange", {}).get("pair_whitelist") != configuration["pairs"]
             or rules["ranges"]["out_of_sample_reserved"] != (

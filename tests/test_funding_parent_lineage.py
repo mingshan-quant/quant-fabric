@@ -45,3 +45,18 @@ class FundingParentLineage(unittest.TestCase):
  def test_parent_index_must_match_frozen_plan_identity(self):
   self.f.plan['identity']['funding_archive_index_sha256']='f'*64
   with self.assertRaises(ValueError):self.capture()
+ def test_multiple_pinned_pages_and_missing_or_conflicting_parent(self):
+  f=self.f
+  later=f.event(f.left+3600010,rate='0.02',mark='101')
+  page=S.canonical([later]);pin={'path':'archive/later.json','bytes':len(page),'sha256':S.digest(page)}
+  (f.stage/pin['path']).write_bytes(page)
+  entries=[self.parent['page'],pin]
+  index=S.canonical({'BTCUSDT':entries});idesc={'path':'archive/multi-index.json','bytes':len(index),'sha256':S.digest(index)}
+  (f.stage/idesc['path']).write_bytes(index);f.plan['identity']['funding_archive_index_sha256']=idesc['sha256']
+  parent={'index':idesc,'pages':entries,'start_ms':f.left,'end_ms':f.right}
+  result=self.capture([self.inside,later],parent)
+  self.assertEqual(result[f.name]['event_count'],2)
+  from producer import funding_source_lineage_v1 as P
+  with self.assertRaises(ValueError):P.verify(f.stage,dict(parent,pages=entries[:1]),'BTCUSDT',f.left,f.right,S.canonical([self.inside,later]))
+  (f.stage/pin['path']).write_bytes(page+b' ')
+  with self.assertRaises(ValueError):P.verify(f.stage,parent,'BTCUSDT',f.left,f.right,S.canonical([self.inside,later]))

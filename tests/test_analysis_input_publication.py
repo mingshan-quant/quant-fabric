@@ -53,3 +53,10 @@ class AnalysisInputPublication(unittest.TestCase):
   with S.lock(self.root/'state/.core-input.lock'):
    with self.assertRaises(BlockingIOError):I.publish(self.root,self.plan,self.receipt,adopt=False)
   self.assertEqual(S.state_locked(self.root),self.original)
+ def test_analysis_only_cannot_be_adopted_even_through_internal_entry(self):
+  self.plan['identity']['analysis_only']=True
+  with self.assertRaisesRegex(ValueError,'analysis_input_adoption_forbidden'):
+   I._adopt(self.root,self.plan,'0'*64)
+  with self.assertRaisesRegex(ValueError,'analysis_input_adoption_forbidden'):
+   I.publish(self.root,self.plan,self.receipt,adopt=True)
+  self.assertEqual(S.state_locked(self.root),self.original)
