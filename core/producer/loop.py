@@ -1072,12 +1072,12 @@ def _fine_analysis_cancel_unstarted(root,item,attempt):
 
 
 def _fine_analysis_discover(root):
-    """Find an original request with a matching published F8 input and PIT archive."""
+    """Find an original request with a matching published analysis input."""
     import json,re
     from producer import freqai_research as F
     root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
     manifest=root/'freeze/expression-b-originals/pit_manifest.json'
-    if not requests.is_dir() or not versions.is_dir() or not manifest.is_file() or manifest.is_symlink():return None
+    if not requests.is_dir() or not versions.is_dir():return None
     jobs=S.jobs(root);seen={j.get('analysis_request_id') for j in jobs if j.get('stage')=='FINE_ANALYSIS'}
     candidates=[]
     for path in sorted(requests.glob('*.json')):
@@ -1096,8 +1096,24 @@ def _fine_analysis_discover(root):
             path=folder/'MANIFEST.json'
             try:
                 if path.is_symlink() or not path.is_file() or path.stat().st_size>16000000:continue
-                value=json.loads(path.read_bytes());identity=value['identity'];config=identity['research_configuration']['value'];originals=identity['expression_originals']
-                if (config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+                value=json.loads(path.read_bytes());identity=value['identity'];config=identity['research_configuration']['value']
+                generic=config.get('research_expression_generic')
+                if type(generic) is dict:
+                    originals=identity['expression_analysis_originals']
+                    index=generic['funding_index_path']
+                    if (type(index) is not str or not index or Path(index).is_absolute() or '..' in Path(index).parts):continue
+                    source=root/index
+                    if source.is_symlink() or not source.is_file() or source.resolve()!=source:continue
+                    if (generic.get('experiment_id')==request.get('experiment_id')
+                        and generic.get('packet_sha256')==request.get('packet_sha256')
+                        and originals.get('request_id')==request.get('request_id')
+                        and originals.get('terminal_record_id')==request.get('terminal_record_id')
+                        and originals.get('packet_sha256')==request.get('packet_sha256')
+                        and originals.get('original_config_sha256')==request.get('execution_config_sha256')):
+                        return {'experiment_id':request['experiment_id'],'input_version':folder.name,'pit_manifest_path':str(source)}
+                    continue
+                originals=identity['expression_originals']
+                if (manifest.is_file() and not manifest.is_symlink() and config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
                     and originals['packet']['sha256']==request.get('packet_sha256')
                     and originals['config']['sha256']==request.get('execution_config_sha256')):
                     return {'experiment_id':request['experiment_id'],'input_version':folder.name,'pit_manifest_path':str(manifest)}

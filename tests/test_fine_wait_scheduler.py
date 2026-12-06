@@ -128,3 +128,32 @@ class FineInputDiscoveryTest(unittest.TestCase):
     request['request_id']='f'*64;path.write_text(json.dumps(request));self.assertIsNone(L._fine_analysis_discover(root))
     request['request_id']=bridge.F.digest({k:v for k,v in request.items() if k!='request_id'});path.write_text(json.dumps(request))
     identity['expression_originals']['packet']['sha256']='d'*64;(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}));self.assertIsNone(L._fine_analysis_discover(root))
+
+ def test_generic_original_request_and_source_matching(self):
+  import json,tempfile
+  from pathlib import Path
+  from producer import fine_analysis_bridge as bridge
+  from core.producer import supply_core
+  from tests.test_fine_analysis_bridge import FineBridgeTest
+  fixture=FineBridgeTest('test_stable_and_never_qualified');fixture.setUp();self.addCleanup(fixture.doCleanups)
+  output=fixture.row['result']['result']['output'];output['coarse_replay']['packet_sha256']='b'*64;output['evidence']['execution_config_sha256']='c'*64
+  fixture.row['latest']['record_id']='e'*64
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();(root/'state').mkdir();(root/'freeze').mkdir();(root/'freeze/index.json').write_text('{}')
+   version='a'*64;folder=root/'state/native_input_versions'/version;folder.mkdir(parents=True)
+   with patch.object(bridge.F,'_core_supply',return_value=supply_core):bridge.persist_request(root,'trial',minimum_trades=1)
+   path=root/'freeze/fine-analysis-requests'/('e'*64+'.json');request=json.loads(path.read_text())
+   generic={'experiment_id':'trial','packet_sha256':'b'*64,'funding_index_path':'freeze/index.json'}
+   orig={'request_id':request['request_id'],'packet_sha256':'b'*64,'original_config_sha256':'c'*64,'terminal_record_id':'e'*64}
+   identity={'research_configuration':{'value':{'research_expression_generic':generic}},'expression_analysis_originals':orig}
+   manifest=folder/'MANIFEST.json'
+   def write():manifest.write_text(json.dumps({'identity':identity}))
+   write()
+   with patch.object(L.S,'jobs',return_value=[]),patch.object(L.S,'state_locked',return_value={'input_version_current':version}):
+    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(root/'freeze/index.json')}
+    self.assertEqual(L._fine_analysis_discover(root),expected)
+    for key,bad in [('request_id','f'*64),('packet_sha256','f'*64),('original_config_sha256','f'*64),('terminal_record_id','f'*64)]:
+     old=orig[key];orig[key]=bad;write();self.assertIsNone(L._fine_analysis_discover(root));orig[key]=old
+    generic['funding_index_path']='../outside';write();self.assertIsNone(L._fine_analysis_discover(root));generic['funding_index_path']='freeze/index.json'
+    generic['experiment_id']='other';write();self.assertIsNone(L._fine_analysis_discover(root));generic['experiment_id']='trial';write()
+    with patch.object(L.S,'jobs',return_value=[{'stage':'FINE_ANALYSIS','analysis_request_id':request['request_id'],'status':'RECONCILE_REQUIRED'}]):self.assertIsNone(L._fine_analysis_discover(root))
