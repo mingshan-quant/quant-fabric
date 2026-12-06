@@ -13,6 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'core/producer'), str(ROOT)]
 import closed_day_source as C
+import run_research_block as R
 
 
 class ClosedDaySourceTest(unittest.TestCase):
@@ -65,6 +66,18 @@ class ClosedDaySourceTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'closed_day_source_changed'):
                     C.resolve(ref, root, root, root)
 
+
+    def test_rolling_window_crosses_quarter_without_splitting_identity(self):
+        start, end = '2026-03-30T01:00:00Z', '2026-04-03T23:00:00Z'
+        blocks = R.enumerate_blocks(['alpha:momentum'], C.P.clock(start), C.P.clock(end),
+                                    [['BTCUSDT', 'ETHUSDT']], fee_bps=10, capital=600,
+                                    min_n=2, draws=19, warmup=49, partial_quarters=True,
+                                    require_exact_marks=True, alpha_rebalances=[24])
+        self.assertEqual(len(blocks), 2)
+        rolling = R.rolling_closed_blocks(blocks, start, end)
+        self.assertEqual(len(rolling), 1)
+        self.assertEqual(rolling[0]['spec']['window'], [start, end])
+        self.assertEqual(rolling[0]['block_id'], R._sha(rolling[0]['spec']))
 
     def test_auto_missing_or_unclosed_day_does_not_publish(self):
         import datetime

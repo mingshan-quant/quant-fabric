@@ -374,6 +374,19 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
     return blocks
 
 
+
+def rolling_closed_blocks(blocks, start, end):
+    """One explicitly rolling scientific window per generator/cohort, across quarters."""
+    selected = {}
+    for block in blocks:
+        spec = dict(block['spec'])
+        key = (spec['generator'], tuple(spec['pool']))
+        if key not in selected:
+            spec['window'] = [B._iso(P.clock(start)), B._iso(P.clock(end))]
+            selected[key] = dict(spec=spec, block_id=_sha(spec))
+    return list(selected.values())
+
+
 def read_log_bytes(path):
     try:
         with Path(path).open("rb") as fh:
@@ -1716,7 +1729,7 @@ def main(argv=None):
         build = partial(enumerate_blocks, start_ms=P.clock(a.start), end_ms=P.clock(a.end), pools=pools,
                                   fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
                                   confirm=a.confirm_draws, warmup=a.warmup_hours,
-                                  partial_quarters=a.partial_quarters, require_exact_marks=exact is not None,
+                                  partial_quarters=(a.partial_quarters or bool(a.closed_day_auto_policy)), require_exact_marks=exact is not None,
                                   alpha_rebalances=a.alpha_rebalances)
         if a.closed_day_source:
             import closed_day_source as closed
@@ -1736,6 +1749,8 @@ def main(argv=None):
             original_build = build
             def build(generators):
                 result = original_build(generators)
+                if a.closed_day_auto_policy:
+                    result = rolling_closed_blocks(result, a.start, a.end)
                 for block in result:
                     if block['spec']['generator'] == 'xs_grid':
                         raise ValueError('closed_day_alpha_only')
