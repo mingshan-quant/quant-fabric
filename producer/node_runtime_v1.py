@@ -959,14 +959,18 @@ def _fine_analysis_context(root,job,core):
  loaded=R.loaded_execution(root,core,analysis_job=job)
  cache=FrozenPublicCache(os.environ.get('QF_PUBLIC_CACHE_DIR',''),R.C._safe(root,'freeze/public_egress.json'),
      ledger_sha256=os.environ.get('QF_PUBLIC_CACHE_LEDGER_SHA256'),freeze_sha256=os.environ.get('QF_PUBLIC_FREEZE_SHA256'))
- _need(cache.sha256==native['identity'].get('public_market_metadata_sha256')==R.public_input_pin(root),
-       'fine_analysis_public_cache_changed')
+ metadata_declared=native['identity'].get('public_market_metadata_sha256')
+ generic_unpinned=(native['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+                   and metadata_declared is None and R.public_input_pin(root) is None)
+ if not generic_unpinned:
+  _need(cache.sha256==metadata_declared==R.public_input_pin(root),'fine_analysis_public_cache_changed')
  source=R.C._safe(root,'freeze/fine-analysis-sources/'+job['analysis_plan_id']+'.py')
  _need(source.is_file() and not source.is_symlink() and S.file_hash(source)==job['strategy_sha256']
        and source.read_bytes()==prepared['strategy_source'].encode(),'fine_analysis_reserved_source_changed')
- return {'context':context,'plan':native,'loaded':loaded,'source':source,
-         'public_cache':{'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,
-                         'ledger_sha256':cache.ledger_sha256}}
+ public_cache={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,
+               'ledger_sha256':cache.ledger_sha256}
+ if generic_unpinned:public_cache['declaration']='EXECUTION_TIME_ONLY_NOT_PREDECLARED'
+ return {'context':context,'plan':native,'loaded':loaded,'source':source,'public_cache':public_cache}
 
 
 def _inside_fine_analysis(root,job,core):
