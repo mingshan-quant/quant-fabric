@@ -407,6 +407,17 @@ def _cpu_budget_bound(*, logical=None, cgroup_root='/sys/fs/cgroup',
     except (OSError,ValueError,OverflowError):return fallback
 
 
+def _fine_auxiliary_allowed(binding,args,tag,limits,configured):
+    generic=(re.fullmatch(r'generic_recursive_[0-9]{13}',tag) is not None
+             and type(binding.get('generic_analysis_adapter')) is dict
+             and len(args)>2 and args[2]=='recursive-analysis')
+    return (binding.get('fine_analysis_execution') is True and configured
+        and args[:2]==['-m','freqtrade'] and len(args)>2
+        and args[2] in ('lookahead-analysis','recursive-analysis') and binding.get('stage_tag')==tag
+        and (tag in ('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None or generic)
+        and limits=={'wall_seconds':None,'cpu_seconds':None})
+
+
 def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None, backtest_launcher=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
@@ -440,12 +451,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         standard=(auxiliary_limits=={"wall_seconds":300,"cpu_seconds":400}
                   and type(auxiliary_limits.get('wall_seconds')) is int
                   and type(auxiliary_limits.get('cpu_seconds')) is int)
-        fine=(INPUT_BINDING.get('fine_analysis_execution') is True and configured
-              and args[:2]==['-m','freqtrade'] and len(args)>2
-              and args[2] in ('lookahead-analysis','recursive-analysis')
-              and INPUT_BINDING.get('stage_tag')==tag
-              and (tag in ('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None)
-              and auxiliary_limits=={"wall_seconds":None,"cpu_seconds":None})
+        fine=_fine_auxiliary_allowed(INPUT_BINDING,args,tag,auxiliary_limits,configured)
         if HISTORICAL_JOB or not (standard or fine):raise ValueError("auxiliary_calibration_limits")
         invocation["auxiliary_limits"] = auxiliary_limits
     binding = S.digest(invocation)

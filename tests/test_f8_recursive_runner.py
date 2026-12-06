@@ -5,6 +5,30 @@ from unittest.mock import patch
 import research_item as Core
 
 class F8Runner(unittest.TestCase):
+ def test_generic_recursive_auxiliary_guard_is_narrow(self):
+  tag='generic_recursive_1795824000000';args=['-m','freqtrade','recursive-analysis']
+  binding={'fine_analysis_execution':True,'stage_tag':tag,'generic_analysis_adapter':{}}
+  limits={'wall_seconds':None,'cpu_seconds':None}
+  self.assertTrue(Core._fine_auxiliary_allowed(binding,args,tag,limits,True))
+  for changed in (dict(binding,stage_tag='other'),dict(binding,fine_analysis_execution=False),
+                  dict(binding,generic_analysis_adapter=None)):
+   self.assertFalse(Core._fine_auxiliary_allowed(changed,args,tag,limits,True))
+  self.assertFalse(Core._fine_auxiliary_allowed(binding,['-m','freqtrade','lookahead-analysis'],tag,limits,True))
+  self.assertFalse(Core._fine_auxiliary_allowed(binding,args,tag,limits,False))
+  self.assertFalse(Core._fine_auxiliary_allowed(binding,args,tag,{'wall_seconds':1,'cpu_seconds':None},True))
+ def test_generic_recursive_reaches_original_guard_without_spawn(self):
+  tag='generic_recursive_1795824000000';args=['-m','freqtrade','recursive-analysis']
+  binding={'fine_analysis_execution':True,'stage_tag':tag,'generic_analysis_adapter':{},
+   'configured_test_profile':'R55_CONFIGURED_STUDY_TEST_V1','configured_plan_id':'c'*64,
+   'attempt_id':'a'*64,'candidate_hash':'b'*64}
+  with tempfile.TemporaryDirectory() as item,patch.object(Core,'INPUT_BINDING',binding,create=True),\
+       patch.object(Core,'HISTORICAL_JOB',None),patch.object(Core,'HAVE_PSUTIL',True),\
+       patch.object(Core,'observation_command',return_value=args),\
+       patch.object(Core,'_cpu_budget_bound',side_effect=RuntimeError('REACHED_AFTER_GUARD')),\
+       patch.object(Core.subprocess,'Popen') as launch:
+   with self.assertRaisesRegex(RuntimeError,'REACHED_AFTER_GUARD'):
+    Core.run_freqtrade(args,tag,item,auxiliary_limits={'wall_seconds':None,'cpu_seconds':None})
+   launch.assert_not_called()
  def test_pinned_child_and_tamper_boundaries(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d).resolve();item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
