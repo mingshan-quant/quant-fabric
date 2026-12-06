@@ -8,6 +8,27 @@ import re
 TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
 
 
+def render_from_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes):
+    """Reconstruct selection from original terminal and receipt, not caller values."""
+    from producer import fine_analysis_bridge as Bridge
+    import run_research_block as R
+    if type(packet_bytes)is not bytes:raise ValueError('expression_renderer_packet')
+    try:packet=json.loads(packet_bytes)
+    except (UnicodeDecodeError,ValueError) as exc:raise ValueError('expression_renderer_packet') from exc
+    request=Bridge.request_for_terminal(root,experiment_id,minimum_trades=1)
+    if request.get('packet_sha256')!=hashlib.sha256(packet_bytes).hexdigest():
+        raise ValueError('expression_renderer_terminal_packet_changed')
+    try:
+        row,receipt_raw,_,selected=R.fine_book_source(coarse_state,packet['question_id'],
+            development_receipt=packet['coarse_original_receipt'])
+        if (row['block_id']!=packet['coarse_original_block']
+            or hashlib.sha256(receipt_raw).hexdigest()!=packet['coarse_original_receipt']):
+            raise ValueError('expression_renderer_receipt_changed')
+        min_n=row['spec']['min_n']
+    except (KeyError,TypeError) as exc:raise ValueError('expression_renderer_receipt_missing') from exc
+    return render(template_bytes=template_bytes,packet_bytes=packet_bytes,request=request,selected=selected,min_n=min_n)
+
+
 def render(*,template_bytes,packet_bytes,request,selected,min_n):
     """Use verified upstream records; caller must independently verify provenance."""
     from producer import freqai_research as F
