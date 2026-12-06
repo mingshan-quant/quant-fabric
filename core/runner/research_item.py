@@ -98,25 +98,34 @@ def observation_command(args, item_dir, binding):
     """Source-pinned observer inside this same child, not another job lifecycle."""
     funding = binding.get('research_funding_clock')
     pin = binding.get('backtest_observation')
-    f8 = binding.get('f8_recursive_adapter');f8_setup=''
+    f8_recursive=binding.get('f8_recursive_adapter');f8_analysis=binding.get('f8_analysis_adapter')
+    if f8_recursive is not None and f8_analysis is not None:raise ValueError('f8_child_runner_contract')
+    f8=f8_recursive if f8_recursive is not None else f8_analysis;f8_setup=''
     if f8 is not None:
         names=('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1',
-               'expression_f8_recursive_proof_v1','expression_f8_recursive_child_v1')
+               'expression_f8_recursive_proof_v1',
+               'expression_f8_recursive_child_v1' if f8_recursive is not None else 'expression_f8_analysis_child_v1')
         if (type(f8) is not dict or set(f8)!={'modules','contract'} or funding is None
-                or args[:3]!=['-m','freqtrade','recursive-analysis'] or pin is not None
+                or args[:2]!=['-m','freqtrade'] or len(args)<3
+                or args[2] not in (('recursive-analysis',) if f8_recursive is not None else ('lookahead-analysis','recursive-analysis'))
+                or pin is not None
                 or type(f8['modules']) is not list or len(f8['modules'])!=len(names)
                 or type(f8['contract']) is not dict
                 or f8['contract'].get('candidate_hash')!=binding.get('candidate_hash')
                 or f8['contract'].get('attempt_id')!=binding.get('attempt_id')
-                or binding.get('stage_tag')!='f8_recursive_'+str(f8['contract'].get('clock_ms'))):
+                or (f8_recursive is not None and binding.get('stage_tag')!='f8_recursive_'+str(f8['contract'].get('clock_ms')))
+                or (f8_analysis is not None and (f8['contract'].get('mode')!=args[2]
+                    or binding.get('stage_tag')!=('lookahead' if args[2]=='lookahead-analysis' else 'recursive')))):
             raise ValueError('f8_child_runner_contract')
         contract=f8['contract'];clock=contract.get('clock_ms')
-        if (type(clock) is not int or clock%3600000 or clock<200*3600000
-                or args.count('--timerange')!=1 or args.count('--datadir')!=1
+        if (args.count('--timerange')!=1 or args.count('--datadir')!=1
                 or args.count('--strategy-path')!=1 or args.count('--strategy')!=1
+                or args[args.index('--datadir')+1]!=contract.get('data_root')
+                or (f8_analysis is not None and args[args.index('--timerange')+1]!=contract.get('timerange'))):
+            raise ValueError('f8_child_runner_arguments')
+        if f8_recursive is not None and (type(clock) is not int or clock%3600000 or clock<200*3600000
                 or args.count('--startup-candle')!=1
                 or args[args.index('--timerange')+1]!=str(clock//1000-200*3600)+'-'+str(clock//1000+3600)
-                or args[args.index('--datadir')+1]!=contract.get('data_root')
                 or args[args.index('--startup-candle')+1:]!=['192','199','256','288','312']):
             raise ValueError('f8_child_runner_arguments')
         name=args[args.index('--strategy')+1]
@@ -383,10 +392,16 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
                 raise ValueError('native_h9_fixed_fresh_csv_path')
             fresh_csv=expected
     if auxiliary_limits is not None:
-        if (HISTORICAL_JOB or auxiliary_limits != {"wall_seconds": 300, "cpu_seconds": 400}
-                or type(auxiliary_limits.get("wall_seconds")) is not int
-                or type(auxiliary_limits.get("cpu_seconds")) is not int):
-            raise ValueError("auxiliary_calibration_limits")
+        standard=(auxiliary_limits=={"wall_seconds":300,"cpu_seconds":400}
+                  and type(auxiliary_limits.get('wall_seconds')) is int
+                  and type(auxiliary_limits.get('cpu_seconds')) is int)
+        fine=(INPUT_BINDING.get('fine_analysis_execution') is True and configured
+              and args[:2]==['-m','freqtrade'] and len(args)>2
+              and args[2] in ('lookahead-analysis','recursive-analysis')
+              and INPUT_BINDING.get('stage_tag')==tag
+              and (tag in ('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None)
+              and auxiliary_limits=={"wall_seconds":None,"cpu_seconds":None})
+        if HISTORICAL_JOB or not (standard or fine):raise ValueError("auxiliary_calibration_limits")
         invocation["auxiliary_limits"] = auxiliary_limits
     binding = S.digest(invocation)
     old = S.load(path, {})
@@ -482,8 +497,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             except psutil.NoSuchProcess:
                 pass
             elapsed = time.monotonic() - wall
-            timed_out = elapsed > (allowance["wall_seconds"] if allowance else 300)
-            if allowance and elapsed * cpu_bound["cores"] + cpu_bound["edge_seconds"] > allowance["cpu_seconds"]:
+            wall_limit=allowance["wall_seconds"] if allowance else 300
+            timed_out = wall_limit is not None and elapsed > wall_limit
+            if allowance and allowance["cpu_seconds"] is not None and elapsed * cpu_bound["cores"] + cpu_bound["edge_seconds"] > allowance["cpu_seconds"]:
                 resource_stop = "historical_conservative_cpu_budget"
             if timed_out or resource_stop:
                 # Only descendants of this freshly created process; never historical PIDs.

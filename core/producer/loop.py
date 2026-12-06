@@ -112,7 +112,21 @@ def run_research(root, job, python=PY, control_poll=None, *, admission=None):
             job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
             _local_job_binding(root,job)
             try:
-                admission = R.runner_context(root,job,runner,reservation_only=True)["guard"]
+                if job.get('stage')=='FINE_ANALYSIS':
+                    if job.get('status')!='FINE_ANALYSIS_RESERVED':
+                        raise ValueError('fine_analysis_not_reserved_no_replay')
+                    active=R.local_pointer(state)
+                    others=[j for j in state['supply']['jobs'] if j.get('candidate_hash')!=key]
+                    if (any(j.get('status') in {'STARTING','RESEARCHING','RECONCILE_REQUIRED'} for j in others)
+                        or type(active) is dict and any(j.get('local_plan_id')==active.get('plan_id')
+                            and j.get('status')=='RESERVED' for j in others)):
+                        raise BlockingIOError('fine_analysis_original_slot_busy')
+                    R.loaded_execution(root,runner,analysis_job=job)
+                    admission=R.execution_guard(root)
+                    if not admission['ok']:
+                        raise BlockingIOError('fine_analysis_resource_wait:'+str(admission.get('reason')))
+                else:
+                    admission = R.runner_context(root,job,runner,reservation_only=True)["guard"]
             except BlockingIOError as exc:
                 # The context checker remains read-only. Only the Loop records
                 # this admission decision, before any STARTING transition.
@@ -181,6 +195,8 @@ def finish_research(root, job, code):
 def recover(root, job):
     """Reattach observation to the original child; never use a stale PID or rerun an uncertain exit."""
     if job.get("local_plan_id"):
+        if job.get('stage')=='FINE_ANALYSIS' and job.get('pid') and job.get('born'):
+            if S.process_alive(job['pid'],job['born']) is not False:return job
         refusal=Path(root)/"items"/job["item"]/"worker_refusal.json"
         if (Path(root)/"items"/job["item"]/"result.json").is_file() or refusal.exists() or refusal.is_symlink():
             return _local_finish(root,job,None)
@@ -430,8 +446,8 @@ def _local_job_binding(root,job):
         if (len(rows)!=1 or job!=rows[0] or set(job)-set(expected)-lifecycle
             or any(type(job.get(k)) is not type(v) or job.get(k)!=v for k,v in expected.items())
             or not {'item','batch_id','attempt_id','status','reserved_at'}<=set(job)
-            or job['status'] not in {'FINE_ANALYSIS_RESERVED','FINE_ANALYSIS_RUNNING',
-                'FINE_ANALYSIS_RECONCILE_REQUIRED','FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
+            or job['status'] not in {'FINE_ANALYSIS_RESERVED','STARTING','RESEARCHING','RECONCILE_REQUIRED',
+                'FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
             or job['attempt_id']!=S.digest({'candidate_hash':job['candidate_hash'],'item':job['item'],'batch_id':job['batch_id']})):
             raise ValueError('fine_analysis_job_binding')
         return rows[0]
@@ -576,6 +592,21 @@ def _local_finish(root,job,code):
     R,runner=_local_runtime(root)
     _local_job_binding(root,job)
     path=R.C._safe(root,"items/"+job["item"]+"/result.json")
+    if job.get('stage')=='FINE_ANALYSIS':
+        if not path.is_file():
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_unknown_no_replay',observed_at=S.now())
+        import node_runtime_v1 as node
+        try:result=node.validate_fine_analysis_result(root,job,runner)
+        except (ValueError,OSError,KeyError,TypeError):
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_result_invalid_no_replay',observed_at=S.now())
+        if code is not None and (type(code)is not int or (code==0)!=(result['execution_status']=='COMPLETE')):
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_exit_result_conflict',observed_at=S.now())
+        state='FINE_ANALYSIS_RESULT_READY' if result['execution_status']=='COMPLETE' else 'FINE_ANALYSIS_FAILED'
+        return S.update_job(root,job['candidate_hash'],status=state,research_exit=code,
+            result_sha256=S.file_hash(path),ended_at=S.now(),reason='FINE_ANALYSIS_NOT_GRANTED')
     import node_runtime_v1 as node
     refusal_exit=code if code is not None else job.get("research_exit")
     try:refusal=node.local_worker_refusal(root,job,refusal_exit)
@@ -998,6 +1029,46 @@ def _native_after_registered(root, delivery_wait, python, run):
     return _run_catalogue_job(root,job,python,run)
 
 
+def _fine_analysis_pending(root):
+    """One analysis reservation shares the original resident's wait slot."""
+    rows=[j for j in S.jobs(root) if j.get('stage')=='FINE_ANALYSIS' and j.get('status')=='FINE_ANALYSIS_RESERVED']
+    if len(rows)>1:raise ValueError('fine_analysis_multiple_reservations')
+    return rows[0] if rows else None
+
+
+def _fine_analysis_discover(root):
+    """Find an original request with a matching published F8 input and PIT archive."""
+    import json,re
+    root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
+    manifest=root/'freeze/expression-b-originals/pit_manifest.json'
+    if not requests.is_dir() or not versions.is_dir() or not manifest.is_file() or manifest.is_symlink():return None
+    jobs=S.jobs(root);seen={j.get('analysis_request_id') for j in jobs if j.get('stage')=='FINE_ANALYSIS'}
+    candidates=[]
+    for path in sorted(requests.glob('*.json')):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>50000:continue
+        try:request=json.loads(path.read_bytes())
+        except (ValueError,OSError):continue
+        rid=request.get('request_id') if type(request)is dict else None
+        if (type(rid)is not str or re.fullmatch('[0-9a-f]{64}',rid) is None or rid in seen
+            or request.get('economic_qualification')!='NOT_GRANTED'):continue
+        if S.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
+        candidates.append(request)
+    current=S.state_locked(root).get('input_version_current');items=sorted(versions.iterdir(),key=lambda p:(p.name!=current,p.name))
+    for request in candidates:
+        for folder in items:
+            if not folder.is_dir() or folder.is_symlink() or re.fullmatch('[0-9a-f]{64}',folder.name) is None:continue
+            path=folder/'MANIFEST.json'
+            try:
+                if path.is_symlink() or not path.is_file() or path.stat().st_size>16000000:continue
+                value=json.loads(path.read_bytes());identity=value['identity'];config=identity['research_configuration']['value'];originals=identity['expression_originals']
+                if (config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+                    and originals['packet']['sha256']==request.get('packet_sha256')
+                    and originals['config']['sha256']==request.get('execution_config_sha256')):
+                    return {'experiment_id':request['experiment_id'],'input_version':folder.name,'pit_manifest_path':str(manifest)}
+            except (ValueError,OSError,KeyError,TypeError):continue
+    return None
+
+
 def _fine_when_waiting(root, action):
     """Prepare one diagnostic request only while the original research waits."""
     if (os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
@@ -1005,6 +1076,22 @@ def _fine_when_waiting(root, action):
         return action
     try:
         if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
+            return action
+        pending=_fine_analysis_pending(root)
+        if pending is not None:
+            from producer import freqai_historical_run as history
+            if history.history_compute_active(root,S.state_locked(root)):return action
+            run_research(root,pending,os.environ.get('QF_THIN_PYTHON',PY))
+            return 'FINE_ANALYSIS_PROGRESS|'+action
+        spec=_fine_analysis_discover(root)
+        if spec is not None:
+            from producer import runtime_context_v1 as R
+            job=_local_reserve(root,R,analysis=spec)
+            if job.get('status')=='FINE_ANALYSIS_RESERVED':
+                from producer import freqai_historical_run as history
+                if history.history_compute_active(root,S.state_locked(root)):return action
+                run_research(root,job,os.environ.get('QF_THIN_PYTHON',PY))
+                return 'FINE_ANALYSIS_PROGRESS|'+action
             return action
         from producer import fine_analysis_bridge
         result = fine_analysis_bridge.advance_one(root, minimum_trades=1)

@@ -53,6 +53,7 @@
     "producer/expression_b_structural_v1.py",
     "producer/expression_f8_recursive_child_v1.py",
     "producer/expression_f8_recursive_proof_v1.py",
+    "producer/expression_f8_analysis_child_v1.py",
     "producer/freqai_historical_strategy.py",
     "producer/freqai_multi_target_strategy.py",
     "producer/freqai_fit_observation.py",

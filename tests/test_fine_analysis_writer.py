@@ -37,3 +37,19 @@ class FineWriter(FreshCatalogue):
   other=copy.deepcopy(self.plan);other['plan_id']='d'*64
   with patch.object(A,'prepare',return_value=other),patch.object(A,'verify_pit',return_value={'plan_id':'d'*64,'pit_projection':'VERIFIED'}):
    with self.assertRaisesRegex(BlockingIOError,'local_existing_child'):L._local_reserve(self.root,R,analysis=self.analysis)
+ def test_unknown_status_cannot_restart_original_runner(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis);job=S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED')
+  with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(L.subprocess,'Popen') as launch:
+   with self.assertRaisesRegex(ValueError,'fine_analysis_not_reserved_no_replay'):L.run_research(self.root,job,python='/python')
+   launch.assert_not_called()
+ def test_live_child_recovery_waits_and_dead_unknown_never_replays(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis);job=S.update_job(self.root,job['candidate_hash'],status='RESEARCHING',pid=123,born=456.0)
+  with patch.object(S,'process_alive',return_value=True),patch.object(L,'run_research') as run:
+   self.assertEqual(L.recover(self.root,job),job);run.assert_not_called()
+  with patch.object(S,'process_alive',return_value=False),patch.object(L,'run_research') as run:
+   held=L.recover(self.root,job);self.assertEqual(held['status'],'RECONCILE_REQUIRED');run.assert_not_called()
+ def test_original_active_reservation_blocks_analysis_launch(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis);state=S.state_locked(self.root);pointer=state['native_test']['active_plan'];state['supply']['jobs'].append({'candidate_hash':'f'*64,'item':'10036','param_id':'P1','local_plan_id':pointer['plan_id'],'status':'RESERVED'});S.save_state(self.root,state)
+  with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(L.subprocess,'Popen') as launch:
+   with self.assertRaisesRegex(BlockingIOError,'fine_analysis_original_slot_busy'):L.run_research(self.root,job,python='/python')
+   launch.assert_not_called()

@@ -25,3 +25,21 @@ class F8Runner(unittest.TestCase):
    Path(paths[-1]['path']).write_text('changed\n')
    with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)
    completed=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertNotEqual(completed.returncode,0);self.assertIn('f8_child_runner_source',completed.stderr)
+ def test_analysis_adapter_pinned_mode_and_clock(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
+   strategy_name='QFThinNR0123456789abcdef';source=strategy/'qfthin_nr0123456789abcdef.py';source.write_text('pass\n')
+   paths=[]
+   for part in ('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1','expression_f8_recursive_proof_v1','expression_f8_analysis_child_v1'):
+    p=root/(part+'.py');p.write_text('def install(c): print("ANALYSIS_CHILD_OK")\n' if part.endswith('child_v1') else 'pass\n');raw=p.read_bytes();paths.append({'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+   funding=root/'research_funding_clock.py';funding.write_text('def run(c): print("FUNDING_OK")\n');raw=funding.read_bytes();fund={'path':str(funding),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
+   contract={'data_root':str(root),'strategy_path':str(source),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64,'mode':'lookahead-analysis','timerange':'100-200'}
+   binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'lookahead','research_funding_clock':fund,'f8_analysis_adapter':{'modules':paths,'contract':contract}}
+   args=['-m','freqtrade','lookahead-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',strategy_name,'--timerange','100-200']
+   command=Core.observation_command(args,item,binding);done=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertEqual(done.returncode,0,done.stderr);self.assertIn('ANALYSIS_CHILD_OK',done.stdout)
+   wrong=copy.deepcopy(binding);wrong['f8_analysis_adapter']['contract']['mode']='recursive-analysis'
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_contract'):Core.observation_command(args,item,wrong)
+   bad=list(args);bad[-1]='101-200'
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_arguments'):Core.observation_command(bad,item,binding)
+   Path(paths[-1]['path']).write_text('tampered\n')
+   with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)

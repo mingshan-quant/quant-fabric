@@ -64,3 +64,46 @@ assert R.loaded_execution(r,Core)==p;print('F8_ACTUAL_LOADED_CLOSURE_PASS')
 '''
   child=subprocess.run([sys.executable,'-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=20)
   self.assertEqual(child.returncode,0,child.stderr);self.assertIn('F8_ACTUAL_LOADED_CLOSURE_PASS',child.stdout)
+
+class FineAnalysisLoadedExecution(BLoadedExecution):
+ def test_analysis_closure_with_synthetic_binding(self):
+  f=self.f;f.runtime();os.environ['QF_NATIVE_TEST_RESIDENT']='1';repo=Path(__file__).resolve().parents[1]
+  for src,dest in [('core/producer/analysis_gate_v1.py','producer/analysis_gate_v1.py'),('producer/node_runtime_v1.py','producer/node_runtime_v1.py')]:
+   target=f.root/dest;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(repo/src,target)
+  manifest_path=f.root/'NODE_SOURCE_MANIFEST.json';manifest=S.load(manifest_path)
+  for name in ('producer/node_runtime_v1.py','producer/analysis_gate_v1.py'):
+   path=f.root/name;manifest['files'][name]={'bytes':path.stat().st_size,'sha256':S.file_hash(path),'mode':'100644'}
+  S.atomic(manifest_path,manifest);os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(manifest_path)
+  state=S.state_locked(f.root);job={'candidate_hash':'a'*64,'item':'123','param_id':'NR123','attempt_id':'b'*64,'analysis_experiment_id':'synthetic','analysis_input_version':'c'*64,'analysis_pit_manifest_path':'/synthetic'};state['supply']['jobs'].append(job);S.save_state(f.root,state)
+  body='''import pathlib,sys
+r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r/'producer'),str(r/'runner'),str(r)]
+from producer import runtime_context_v1 as R
+import research_item as Core,loop as L
+job=R.S.state_locked(r)['supply']['jobs'][-1]
+old1,old2,old3=L._local_job_binding,L._fine_analysis_fields,L._fine_analysis_native
+def binding(*a,**k):L._local_job_binding=old1;return job
+def fields(*a,**k):L._fine_analysis_fields=old2;return ({'plan_id':'synthetic'}, {})
+def native(*a,**k):
+ L._fine_analysis_native=old3
+ return ({'identity':{'version':R.C.NODE_RESEARCH_VERSION},'research_configuration':{'value':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'}}}, {})
+L._local_job_binding,L._fine_analysis_fields,L._fine_analysis_native=binding,fields,native
+p=R.loaded_execution(r,Core,analysis_job=job)
+assert 'producer/fine_analysis_plan_v1.py' in p['loaded_files']
+def refused():
+ try:R.loaded_execution(r,Core,analysis_job=job)
+ except ValueError:return
+ raise AssertionError('tampered loop default accepted')
+# Restore the narrow synthetic identity hooks before every call; they restore themselves before source attestation.
+def rerun_hooks():
+ L._local_job_binding,L._fine_analysis_fields,L._fine_analysis_native=binding,fields,native
+old=L.PY;L.PY='/tampered/python';rerun_hooks();refused();L.PY=old
+old=L.guardrails;L.guardrails=lambda *a:None;rerun_hooks();refused();L.guardrails=old
+old=L.run_research;L.run_research=lambda *a:None;rerun_hooks();refused();L.run_research=old
+old=L.native_iteration.__kwdefaults__['run'];L.native_iteration.__kwdefaults__['run']=lambda *a:None;rerun_hooks();refused();L.native_iteration.__kwdefaults__['run']=old
+import producer.node_runtime_v1 as alias
+old=alias._expression_stage_conclusion;alias._expression_stage_conclusion=lambda *a: 'PASS';rerun_hooks();refused();alias._expression_stage_conclusion=old
+rerun_hooks();assert R.loaded_execution(r,Core,analysis_job=job)==p
+print('SYNTHETIC_ANALYSIS_LOADED_CLOSURE')
+'''
+  child=subprocess.run([sys.executable,'-B','-c',body,str(f.root)],capture_output=True,text=True,timeout=30)
+  self.assertEqual(child.returncode,0,child.stderr);self.assertIn('SYNTHETIC_ANALYSIS_LOADED_CLOSURE',child.stdout)

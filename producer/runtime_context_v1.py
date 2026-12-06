@@ -1460,10 +1460,16 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1",
     "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1",
     "producer/expression_f8_recursive_child_v1.py":"producer.expression_f8_recursive_child_v1",
-    "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1"}
+    "producer/expression_f8_analysis_child_v1.py":"producer.expression_f8_analysis_child_v1",
+    "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1",
+    "producer/fine_analysis_plan_v1.py":"producer.fine_analysis_plan_v1",
+    "producer/fine_analysis_bridge.py":"producer.fine_analysis_bridge",
+    "producer/freqai_research.py":"producer.freqai_research",
+    "producer/freqai_historical_run.py":"producer.freqai_historical_run",
+    "producer/loop.py":"loop"}
 
 
-def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
+def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None):
     """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
@@ -1543,6 +1549,22 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
             raise ValueError("local_active_plan_view_scope")
         active = plan_view.read(root, S.VERSION)
     active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
+    if analysis_job is not None:
+        if native_h9 or plan_view is not None or not native_mode() or type(analysis_job)is not dict:
+            raise ValueError('fine_analysis_loaded_scope')
+        import loop as AnalysisLoop
+        rows=[j for j in S.state_locked(root)['supply']['jobs'] if j.get('candidate_hash')==analysis_job.get('candidate_hash')]
+        if len(rows)!=1 or rows[0].get('attempt_id')!=analysis_job.get('attempt_id'):
+            raise ValueError('fine_analysis_loaded_job_changed')
+        AnalysisLoop._local_job_binding(root,rows[0])
+        spec={'experiment_id':analysis_job['analysis_experiment_id'],'input_version':analysis_job['analysis_input_version'],
+              'pit_manifest_path':analysis_job['analysis_pit_manifest_path']}
+        prepared,_=AnalysisLoop._fine_analysis_fields(root,spec)
+        active_plan,_=AnalysisLoop._fine_analysis_native(root,spec,prepared)
+        for relative in ('producer/loop.py','producer/fine_analysis_plan_v1.py','producer/fine_analysis_bridge.py',
+                         'producer/freqai_research.py','producer/freqai_historical_run.py'):
+            if relative not in manifest['files']:raise ValueError('fine_analysis_loaded_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     parent_helper='producer/funding_source_lineage_v1.py'
     if parent_helper in manifest['files']:
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
@@ -1551,6 +1573,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
     expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_variant')=='F8_DECISION_ONLY_V1':
         expression_modules+=('producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py')
+        if analysis_job is not None:expression_modules+=('producer/expression_f8_analysis_child_v1.py',)
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
         for relative in expression_modules:
             if relative not in manifest['files']:
@@ -1568,6 +1591,11 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         main=sys.modules.get('__main__')
         if main is not None and Path(getattr(main,'__file__','')).resolve()==C._safe(root,'producer/node_runtime_v1.py'):
             extra.append(('producer/node_runtime_v1.py',main))
+        # The bridge and plan import the package-qualified module, which can
+        # coexist with the node's top-level module. Attest both actual objects.
+        alias=sys.modules.get('producer.node_runtime_v1')
+        if analysis_job is not None and alias is not None and alias is not modules['producer/node_runtime_v1.py']:
+            extra.append(('producer/node_runtime_v1.py',alias))
     # Bind each source-declared contextmanager to the standard wrapper and its
     # original function; the body/default checks below still apply after unwrap.
     # Never trust an arbitrary __wrapped__ chain or a per-function allowlist.
@@ -1594,6 +1622,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
                 name={'producer/node_runtime_v1.py':'node_runtime_v1',
                       'producer/analysis_gate_v1.py':'analysis_gate_v1','producer/history_runtime.py':'history_runtime'}[relative]
                 if module is sys.modules.get('__main__') and relative=='producer/node_runtime_v1.py':name='__main__'
+                if analysis_job is not None and relative=='producer/node_runtime_v1.py' and module is sys.modules.get('producer.node_runtime_v1'):
+                    name='producer.node_runtime_v1'
             if importlib.import_module(name) is not module:raise ValueError("local_canonical_module_not_actual")
         path = C._safe(root,relative)
         source,mode = read_once(path,262144)
@@ -1609,6 +1639,22 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         def literal_default(node):
             # Only source literals and the existing literal constant defaults;
             # never trust a mutated live global as the expected default.
+            if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id in ('guardrails','run_research'):
+                target=module.__dict__.get(node.id)
+                expected=next((c for c in compiled.co_consts if isinstance(c,types.CodeType) and c.co_name==node.id),None)
+                if (type(target) is not types.FunctionType or target.__globals__ is not module.__dict__
+                        or target.__code__!=expected or target.__code__.co_filename!=str(path.resolve())):
+                    raise ValueError('local_default_source_unknown')
+                return target
+            if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id=='PY':
+                assignments=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                             and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='PY']
+                expected=ast.parse("os.getenv('QF_THIN_PYTHON', sys.executable)",mode='eval').body
+                actual=module.__dict__.get('PY')
+                if (len(assignments)!=1 or ast.dump(assignments[0],include_attributes=False)!=ast.dump(expected,include_attributes=False)
+                        or type(actual) is not str or actual!=os.getenv('QF_THIN_PYTHON',sys.executable)):
+                    raise ValueError('local_default_source_unknown')
+                return actual
             if isinstance(node,ast.Name):
                 matches = [n.value for n in parsed.body if isinstance(n,ast.Assign)
                     and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id==node.id]

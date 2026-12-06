@@ -14,7 +14,7 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
  'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py','producer/funding_source_lineage_v1.py',
  'producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py',
- 'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py',
+ 'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py','producer/expression_f8_analysis_child_v1.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
@@ -531,7 +531,7 @@ def _stage_spec(root,job,execution,tag,interval):
  if f8_clock is not None:allowed+=(tag,)
  _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
- cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
+ cfg=local_backtest_config(execution['context'],cost2x=(tag=='cost2x' or job.get('stage')=='FINE_ANALYSIS'))
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
  normalization=None
  if h9:
@@ -606,8 +606,22 @@ def _stage_spec(root,job,execution,tag,interval):
    'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id']}}
   args[args.index('--timerange')+1]=str(f8_clock//1000-200*3600)+'-'+str(f8_clock//1000+3600)
   args+=['--startup-candle','192','199','256','288','312']
+ if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  from producer import expression_f8_analysis_child_v1 as AnalysisChild, expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
+  from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
+  modules=(F8Inputs,F8Snapshot,F8Structural,F8Proof,AnalysisChild);pins=[]
+  for module in modules:
+   path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'f8_analysis_source_changed')
+   pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  binding['f8_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
+   'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],
+   'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
+ if job.get('stage')=='FINE_ANALYSIS':data['INPUT_BINDING']['fine_analysis_execution']=True
  if h9:
   del data['INPUT_BINDING']['stage_tag']
   data['INPUT_BINDING'].update(native_h9_profile=NATIVE_H9_PROFILE,
@@ -632,7 +646,8 @@ def _stage_spec(root,job,execution,tag,interval):
   from analysis_gate_v1 import CONFIGURED_TEST_PROFILE
   result['configured_test_profile']=CONFIGURED_TEST_PROFILE
   result['core_invocation'].update(attempt_id=job['attempt_id'],
-    auxiliary_limits={'wall_seconds':300,'cpu_seconds':400})
+    auxiliary_limits=({'wall_seconds':None,'cpu_seconds':None} if job.get('stage')=='FINE_ANALYSIS'
+                      else {'wall_seconds':300,'cpu_seconds':400}))
   if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
  return result
 
@@ -685,7 +700,7 @@ def _f8_process_failed(row):
  return result['exit_code']!=0 or result['timed_out'] or bool(result.get('resource_stop'))
 
 
-def _run_f8_recursive_stages(root,job,execution,core,diagnostics):
+def _run_f8_recursive_stages(root,job,execution,core,diagnostics,*,analysis_job=None):
  """Run same-attempt evidence stages; coverage is never authorization."""
  if execution['plan']['identity'].get('profile')!='FIXED_EXPRESSION_F8':return None
  _need(type(diagnostics)is list and len(diagnostics)==2,'f8_prior_diagnostics_missing')
@@ -696,7 +711,8 @@ def _run_f8_recursive_stages(root,job,execution,core,diagnostics):
  rows=[]
  for clock in clocks:
   tag='f8_recursive_'+str(clock)
-  row=_original_api_stage(root,job,execution,core,tag,job['timerange']);rows.append(row)
+  options={'analysis_job':analysis_job} if analysis_job is not None else {}
+  row=_original_api_stage(root,job,execution,core,tag,job['timerange'],**options);rows.append(row)
   result=row['core_result']
   if result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop'):
    return {'stages':rows,'coverage':{'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}}
@@ -740,7 +756,7 @@ def _expression_stage_conclusion(root,job,execution,tag,row):
  return result
 
 
-def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None):
+def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None,analysis_job=None):
  import copy,resource
  import supply_core as S
  from producer import runtime_context_v1 as R
@@ -753,6 +769,7 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
  closure_options={'plan_view':plan_view}if plan_view is not None else{}
+ if analysis_job is not None:closure_options['analysis_job']=analysis_job
  _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_stage_source_changed')
  intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
  prior={k:(hasattr(core,k),getattr(core,k,None))for k in('ROOT','PY','INPUT_BINDING')}
@@ -890,6 +907,107 @@ def local_worker_refusal(root,job,code):
   raise ValueError('local_worker_refusal_invalid')from error
 
 
+def _fine_analysis_context(root,job,core):
+ """Rebuild the same original data/profile while leaving native active pointer alone."""
+ import loop as L
+ import supply_core as S
+ from producer import runtime_context_v1 as R
+ from public_market_proxy_v1 import FrozenPublicCache
+ rows=[j for j in S.jobs(root) if j.get('candidate_hash')==job.get('candidate_hash')]
+ _need(len(rows)==1 and rows[0].get('attempt_id')==job.get('attempt_id'),'fine_analysis_current_job_changed')
+ L._local_job_binding(root,rows[0])
+ spec={'experiment_id':job['analysis_experiment_id'],'input_version':job['analysis_input_version'],
+       'pit_manifest_path':job['analysis_pit_manifest_path']}
+ prepared,_=L._fine_analysis_fields(root,spec);native,_=L._fine_analysis_native(root,spec,prepared)
+ context=R.local_context(root,job['analysis_input_version'])
+ context=R.C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False),
+                           panel_kind=job.get('research_panel_kind','futures'))
+ loaded=R.loaded_execution(root,core,analysis_job=job)
+ cache=FrozenPublicCache(os.environ.get('QF_PUBLIC_CACHE_DIR',''),R.C._safe(root,'freeze/public_egress.json'),
+     ledger_sha256=os.environ.get('QF_PUBLIC_CACHE_LEDGER_SHA256'),freeze_sha256=os.environ.get('QF_PUBLIC_FREEZE_SHA256'))
+ _need(cache.sha256==native['identity'].get('public_market_metadata_sha256')==R.public_input_pin(root),
+       'fine_analysis_public_cache_changed')
+ source=R.C._safe(root,'freeze/fine-analysis-sources/'+job['analysis_plan_id']+'.py')
+ _need(source.is_file() and not source.is_symlink() and S.file_hash(source)==job['strategy_sha256']
+       and source.read_bytes()==prepared['strategy_source'].encode(),'fine_analysis_reserved_source_changed')
+ return {'context':context,'plan':native,'loaded':loaded,'source':source,
+         'public_cache':{'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,
+                         'ledger_sha256':cache.ledger_sha256}}
+
+
+def _inside_fine_analysis(root,job,core):
+ """One original attempt, two raw analyses; unknown exits are never replayed."""
+ import supply_core as S
+ from analysis_gate_v1 import configured_analysis_config
+ root=Path(root)
+ with S.lock(root/'state/.core-research.lock'):
+  execution=_fine_analysis_context(root,job,core);item=root/'items'/job['item'];directory=item/'execution';path=item/'result.json'
+  _need(not path.exists() and not directory.exists(),'fine_analysis_existing_work_requires_inspection')
+  cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+  S.exclusive(directory/'config_analysis.json',S.canonical(cfg)+b'\n')
+  S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['source'].read_bytes())
+  record=dict(schema='qf.fine-analysis-result.v1',item=job['item'],attempt_id=job['attempt_id'],
+      candidate_hash=job['candidate_hash'],analysis_plan_id=job['analysis_plan_id'],
+      analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
+      analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
+      diagnostic_scope='F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' else 'ORIGINAL_PROFILE',
+      execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'})
+  for tag in ('lookahead','recursive'):
+   row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);record['reports'][tag]=row
+   if row['core_result']['exit_code']!=0 or row['core_result']['timed_out'] or row['core_result'].get('resource_stop'):
+    record['execution_status']='FAILED';record['failed_stage']=tag;break
+  if len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+   record['decision_coverage']=_run_f8_recursive_stages(root,job,execution,core,
+       [record['reports']['lookahead'],record['reports']['recursive']],analysis_job=job)
+   if record['decision_coverage']['coverage'].get('status')=='UNKNOWN':
+    record['execution_status']='FAILED';record['failed_stage']=record['decision_coverage']['stages'][-1]['tag']
+  record['completed_at']=S.now();S.atomic(path,record)
+  return 0 if record['execution_status']=='COMPLETE' else 1
+
+
+def validate_fine_analysis_result(root,job,core):
+ """Revalidate original stage files; coverage alone never grants admission."""
+ import supply_core as S
+ execution=_fine_analysis_context(root,job,core);path=Path(root)/'items'/job['item']/'result.json';record=S.load(path)
+ _need(type(record)is dict and record.get('schema')=='qf.fine-analysis-result.v1'
+  and all(record.get(k)==job[k] for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id'))
+  and record.get('qualification')=='NOT_GRANTED' and record.get('source_code')==execution['loaded']
+  and record.get('diagnostic_scope')==('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' else 'ORIGINAL_PROFILE')
+  and record.get('public_cache')==execution['public_cache'] and record.get('execution_status') in ('COMPLETE','FAILED'),
+  'fine_analysis_result_identity')
+ from analysis_gate_v1 import configured_analysis_config
+ expected_cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+ cfgpath=Path(root)/'items'/job['item']/'execution/config_analysis.json'
+ _need(not cfgpath.is_symlink() and S.load(cfgpath)==expected_cfg and S.file_hash(cfgpath)==record.get('analysis_config_sha256'),
+       'fine_analysis_double_cost_config_changed')
+ reports=record.get('reports');_need(type(reports)is dict and list(reports) in (['lookahead'],['lookahead','recursive']),
+  'fine_analysis_reports_scope')
+ for tag,row in reports.items():_validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+ failed=next((tag for tag,row in reports.items() if row['core_result']['exit_code']!=0
+  or row['core_result']['timed_out'] or row['core_result'].get('resource_stop')),None)
+ coverage=record.get('decision_coverage');coverage_failed=None
+ if len(reports)==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  from producer import expression_f8_recursive_proof_v1 as Proof
+  _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
+  _need(type(coverage)is dict and type(coverage.get('stages'))is list and type(coverage.get('coverage'))is dict,
+        'fine_analysis_coverage_scope')
+  _need([row.get('tag') for row in coverage['stages']]==['f8_recursive_'+str(clock) for clock in clocks[:len(coverage['stages'])]]
+        and len(coverage['stages'])<=len(clocks) and not any(_f8_process_failed(row) for row in coverage['stages'][:-1]),
+        'fine_analysis_coverage_order')
+  for row in coverage['stages']:
+   _validate_native_h9_stage(root,job,execution,core,row,row['tag'],job['timerange'])
+  if coverage['coverage'].get('status')=='UNKNOWN':
+   _need(coverage['stages'] and coverage['coverage'].get('reason')=='STAGE_FAILED','fine_analysis_coverage_failed')
+   row=coverage['stages'][-1];result=row['core_result']
+   _need(result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop'),'fine_analysis_coverage_failed')
+   coverage_failed=row['tag']
+  else:_need(coverage['coverage']==_f8_recursive_evidence(root,job,execution),'fine_analysis_coverage_changed')
+ failed=failed or coverage_failed
+ _need((record['execution_status']=='FAILED' and failed==record.get('failed_stage')) or
+       (record['execution_status']=='COMPLETE' and failed is None and len(reports)==2),'fine_analysis_execution_status')
+ return record
+
+
 def _inside_worker(root,item):
  import resource
  _inside_local_check(root);root=Path(root)
@@ -900,6 +1018,7 @@ def _inside_worker(root,item):
  L._local_job_binding(root,job)
  _need(job['attempt_id']==os.environ.get('QF_JOB_ATTEMPT')and job['status']in('STARTING','RESEARCHING'),'local_worker_attempt')
  _,core=L._local_runtime(root)
+ if job.get('stage')=='FINE_ANALYSIS':return _inside_fine_analysis(root,job,core)
  # A reserved sole worker waits for the existing research owner. Lock
  # contention is not an unknown Freqtrade execution and creates no trial.
  with S.lock(root/'state/.core-research.lock'):

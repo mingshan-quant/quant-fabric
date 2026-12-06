@@ -16,6 +16,20 @@ class FineWaitSchedulerTest(unittest.TestCase):
     def setUp(self):
         self.env=patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'1'})
         self.env.start();self.addCleanup(self.env.stop)
+        self.pending=patch.object(L,'_fine_analysis_pending',return_value=None);self.pending.start();self.addCleanup(self.pending.stop)
+        self.discovery=patch.object(L,'_fine_analysis_discover',return_value=None);self.discovery.start();self.addCleanup(self.discovery.stop)
+    def test_reserved_analysis_uses_original_wait_slot(self):
+        from producer import freqai_historical_run as history
+        job={'stage':'FINE_ANALYSIS','status':'FINE_ANALYSIS_RESERVED','item':'12'}
+        with patch.object(L,'_fine_analysis_pending',return_value=job),patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L.S,'state_locked',return_value={}),patch.object(history,'history_compute_active',return_value=False),patch.object(L,'run_research',return_value=0) as run:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'FINE_ANALYSIS_PROGRESS|WAIT_RESOURCE');run.assert_called_once()
+        with patch.object(L,'_fine_analysis_pending',return_value=job),patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L.S,'state_locked',return_value={}),patch.object(history,'history_compute_active',return_value=True),patch.object(L,'run_research') as run:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE');run.assert_not_called()
+    def test_ready_spec_uses_original_writer_then_runner(self):
+        from producer import freqai_historical_run as history
+        spec={'experiment_id':'synthetic','input_version':'a'*64,'pit_manifest_path':'/synthetic/pit'};job={'stage':'FINE_ANALYSIS','status':'FINE_ANALYSIS_RESERVED'}
+        with patch.object(L,'_fine_analysis_discover',return_value=spec),patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L.S,'state_locked',return_value={}),patch.object(history,'history_compute_active',return_value=False),patch.object(L,'_local_reserve',return_value=job) as reserve,patch.object(L,'run_research',return_value=0) as run:
+            self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'FINE_ANALYSIS_PROGRESS|WAIT_RESOURCE');self.assertEqual(reserve.call_args.kwargs['analysis'],spec);run.assert_called_once()
     def test_progress_and_nonwait_never_scan(self):
         with patch.object(B,'advance_one') as advance:
             self.assertEqual(L._fine_when_waiting('/tmp','PROGRESS'),'PROGRESS')
@@ -90,3 +104,16 @@ class FineWaitSchedulerTest(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+class FineInputDiscoveryTest(unittest.TestCase):
+ def test_matches_only_original_packet_and_config(self):
+  import json,tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d).resolve();request_dir=root/'freeze/fine-analysis-requests';request_dir.mkdir(parents=True);originals=root/'freeze/expression-b-originals';originals.mkdir();(originals/'pit_manifest.json').write_text('{}')
+   version='a'*64;folder=root/'state/native_input_versions'/version;folder.mkdir(parents=True)
+   request={'experiment_id':'fixture','packet_sha256':'b'*64,'execution_config_sha256':'c'*64,'economic_qualification':'NOT_GRANTED'};request['request_id']=L.S.digest(request);(request_dir/'r.json').write_text(json.dumps(request))
+   identity={'research_configuration':{'value':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'}},'expression_originals':{'packet':{'sha256':'b'*64},'config':{'sha256':'c'*64}}};(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}))
+   with patch.object(L.S,'jobs',return_value=[]),patch.object(L.S,'state_locked',return_value={'input_version_current':version}):
+    self.assertEqual(L._fine_analysis_discover(root),{'experiment_id':'fixture','input_version':version,'pit_manifest_path':str(originals/'pit_manifest.json')})
+    identity['expression_originals']['packet']['sha256']='d'*64;(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}));self.assertIsNone(L._fine_analysis_discover(root))
