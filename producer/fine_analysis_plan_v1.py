@@ -56,12 +56,23 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
             raise ValueError('fine_analysis_generic_original_changed')
         start,end=context['manifest']['identity']['timerange'].split('-')
         to_epoch=lambda day:str(int(datetime.strptime(day,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()))
-        expected_end=to_epoch(end)
-        if generic.get('schema')=='qf.expression-research-source.v2':
+        expected_start=to_epoch(start);expected_end=to_epoch(end)
+        if generic.get('schema') in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
             import input_versions as I
             cutoff=I._analysis_cutoff(context['manifest'],int(expected_end)*1000)
             expected_end=str(cutoff//1000)
-        if request['timerange']!=to_epoch(start)+'-'+expected_end:
+        if generic.get('schema')=='qf.expression-research-source.v3':
+            from pathlib import Path
+            packet_path=Path(root)/'freeze'/'coarse-books'/generic['packet_sha256']/'PACKET.json'
+            if packet_path.is_symlink() or not packet_path.is_file() or S.file_hash(packet_path)!=generic['packet_sha256']:
+                raise ValueError('fine_analysis_generic_original_changed')
+            packet=json.loads(packet_path.read_bytes());points=packet.get('rebalance_points')
+            if (type(points)is not list or not points or type(points[0])is not dict
+                    or points[0].get('decision_candle_open_ms')!=(int(expected_start)-3600)*1000
+                    or points[0].get('executable_open_ms')!=int(expected_start)*1000):
+                raise ValueError('fine_analysis_generic_start_changed')
+            expected_start=str(int(expected_start)-3600)
+        if request['timerange']!=expected_start+'-'+expected_end:
             raise ValueError('fine_analysis_window_or_cost_changed')
         catalogue=R._fresh_catalogue(root,context);members=catalogue['identity']['members']
         if len(members)!=1 or members[0].get('research_expression_generic') is not True:

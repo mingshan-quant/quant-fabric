@@ -517,6 +517,29 @@ def _expression_b_check_trades(trades,window):
    raise ValueError('expression_b_trade_outside_economic_window')
 
 
+def _generic_exact_window(job,packet,source_schema):
+ """Bind the analysis CLI interval to the verified original request and packet."""
+ from datetime import datetime,timezone
+ _need(source_schema in ('qf.expression-research-source.v2','qf.expression-research-source.v3'),
+  'generic_exact_window_schema')
+ interval=job.get('timerange');original=job.get('analysis_execution_timerange')
+ _need(type(interval)is str and re.fullmatch(r'[0-9]{8}-[0-9]{8}',interval) is not None
+  and type(original)is str and re.fullmatch(r'[0-9]+-[0-9]+',original) is not None,
+  'generic_exact_window_identity')
+ try: left,right=(int(datetime.strptime(x,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()) for x in interval.split('-'))
+ except ValueError as exc:raise ValueError('generic_exact_window_identity') from exc
+ first=packet.get('rebalance_points',[])
+ _need(type(first)is list and bool(first) and type(first[0])is dict,'generic_exact_window_packet')
+ start=left if source_schema.endswith('.v2') else left-3600
+ end=packet.get('data_end_ms')
+ _need(type(end)is int and end%3600000==0 and (right-86400)*1000<end<=right*1000
+  and first[0].get('decision_candle_open_ms')==start*1000
+  and first[0].get('executable_open_ms')==start*1000+3600000
+  and original==str(start)+'-'+str(end//1000) and start<end//1000,
+  'generic_exact_window_changed')
+ return original
+
+
 def _generic_decision_clocks(root,execution):
  import supply_core as S
  descriptor=execution['context']['research_configuration']['research_expression_generic']
@@ -619,6 +642,19 @@ def _stage_spec(root,job,execution,tag,interval):
  if b_window is not None:
   _need(args.count('--timerange')==1,'expression_b_stage_timerange')
   args[args.index('--timerange')+1]=b_window['execution_interval']
+ if job.get('stage')=='FINE_ANALYSIS' and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  descriptor=execution['context']['research_configuration']['research_expression_generic']
+  if descriptor.get('schema')=='qf.expression-research-source.v3':
+   raise ValueError('generic_activity_adapter_not_connected')
+  if descriptor.get('schema') in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
+   packet_path=Path(root)/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+   _need(packet_path.is_file() and not packet_path.is_symlink() and S.file_hash(packet_path)==descriptor['packet_sha256'],
+    'generic_analysis_packet_changed')
+   original_window=_generic_exact_window(job,json.loads(packet_path.read_bytes()),descriptor['schema'])
+   binding['generic_original_request_window']=original_window
+   if generic_clock is None:
+    _need(args.count('--timerange')==1,'generic_exact_window_argv')
+    args[args.index('--timerange')+1]=original_window
  if f8_clock is not None:
   from producer import expression_f8_recursive_child_v1 as F8Child
   from producer import expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot

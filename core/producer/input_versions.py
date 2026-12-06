@@ -478,18 +478,19 @@ def expression_analysis_originals(root,configuration):
         raise ValueError('expression_analysis_fee_changed')
     left,right=configuration['training_interval'].split('-');start=int((day(left)-timedelta(hours=configuration['preheat_hours'])).timestamp()*1000);end=int(day(right).timestamp()*1000)
     packet_end=None
-    if source['schema']=='qf.expression-research-source.v2':
+    if source['schema'] in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
         packet_end=packet.get('data_end_ms')
         if (type(packet_end)is not int or packet_end%3600000 or not end-86400000<packet_end<=end
                 or packet.get('data_start_ms')!=start):
             raise ValueError('expression_analysis_packet_window_changed')
         end=packet_end
-    members=packet['path_members'];clock=None
+    members=packet['path_members'];clock=None;futures={}
     for name,pin in members.items():
         if Path(name).name!=name:raise ValueError('expression_analysis_data_name')
         path=safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/futures/'+name);raw=path.read_bytes()
         if len(raw)!=pin['bytes'] or S.digest(raw)!=pin['sha256']:raise ValueError('expression_analysis_data_changed')
         if name.endswith('-1h-futures.json'):
+            futures[name]=raw
             rows=json.loads(raw);times=[row[0] for row in rows]
             if clock is None:clock=times
             elif times!=clock:raise ValueError('expression_analysis_clock_changed')
@@ -497,12 +498,24 @@ def expression_analysis_originals(root,configuration):
                                preheat_hours=configuration['preheat_hours'],packet_end_ms=packet_end)
     block_rel=source['coarse_state']+'/blocks.jsonl';receipt_rel=source['coarse_state']+'/receipts/'+packet['coarse_original_block']+'.json'
     paths=[packet_rel,source['template_path'],source['funding_index_path'],config_rel,block_rel,receipt_rel]
+    activity=None
+    if source['schema']=='qf.expression-research-source.v3':
+        from producer import expression_inputs_v1 as Inputs
+        activity_path=safe(root,source['activity_path']);activity_raw=activity_path.read_bytes()
+        if S.digest(activity_raw)!=source['activity_sha256']:
+            raise ValueError('expression_analysis_activity_changed')
+        activity=Inputs.validate(packet_raw,futures,activity_raw,rendered['source'].encode(),
+            packet_sha256=source['packet_sha256'],pit_sha256=source['activity_sha256'],
+            strategy_sha256=rendered['source_sha256'])
+        paths.append(source['activity_path'])
     sources={rel:S.file_hash(safe(root,rel)) for rel in paths}
-    return {'request_id':request['request_id'],'terminal_record_id':request['terminal_record_id'],
+    result={'request_id':request['request_id'],'terminal_record_id':request['terminal_record_id'],
             'packet_sha256':source['packet_sha256'],'strategy_sha256':rendered['source_sha256'],
             'scientific_id':rendered['scientific_id'],'original_config_sha256':request['execution_config_sha256'],
             'account':{k:cfg[k] for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades')},
             'preheat':proof,'sources':sources,'config':cfg}
+    if activity is not None:result['activity_projection']=activity
+    return result
 
 
 def make_native_plan(root, at=None, attempt=1):
@@ -660,11 +673,11 @@ def timestamp_coverage(stamps, name, plan, left, right):
 
 
 def _analysis_cutoff(plan, calendar_end):
-    """Use the packet-bound half-open end only for the explicit v2 source."""
+    """Use the packet-bound half-open end only for explicit v2/v3 sources."""
     identity=plan.get('identity',{})
     config=identity.get('research_configuration',{}).get('value',{})
     source=config.get('research_expression_generic')
-    if not isinstance(source,dict) or source.get('schema')!='qf.expression-research-source.v2':
+    if not isinstance(source,dict) or source.get('schema') not in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
         return calendar_end
     original=identity.get('expression_analysis_originals',{})
     proof=original.get('preheat',{}) if isinstance(original,dict) else {}

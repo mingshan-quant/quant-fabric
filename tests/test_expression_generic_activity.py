@@ -29,4 +29,20 @@ class ActivityProjectionTest(unittest.TestCase):
   with self.assertRaises(ValueError):self.build(raw=json.dumps(packet).encode())
   changed=dict(self.files);name=next(iter(changed));changed[name]+=b' '
   with self.assertRaises(ValueError):self.build(files=changed)
+ def test_v3_descriptor_requires_bound_relative_activity_source(self):
+  from tests.test_r55_node_research_config import configuration
+  import continuing_plan as C
+  value=configuration();value.update(schema_version=2,training_clock='FIXED_CLOSED_UTC_WINDOW',minimum_training_days=6,
+   training_interval='20260115-20260228',reserved_intervals=['20270101-20270120'],preheat_hours=312,
+   fee_per_side=.0035,coordinates=[],funding_time_contract='EXACT_MS_V1',funding_archive_index_sha256='b'*64)
+  desc={'schema':'qf.expression-research-source.v3','experiment_id':'coarse-panel-'+'c'*64,
+   'packet_sha256':'d'*64,'coarse_state':'freeze/coarse','template_path':'freeze/template.py',
+   'funding_index_path':'freeze/index.json','expression':'ts_rank(trades,168)',
+   'activity_path':'freeze/activity.gz','activity_sha256':'e'*64}
+  value['research_expression_generic']=desc;self.assertEqual(C.research_configuration(value),value)
+  for key,bad in [('activity_path','../activity.gz'),('activity_path','/tmp/activity.gz'),('activity_sha256','f'*63)]:
+   altered=copy.deepcopy(value);altered['research_expression_generic'][key]=bad
+   with self.subTest(key=key,bad=bad),self.assertRaises(ValueError):C.research_configuration(altered)
+  altered=copy.deepcopy(value);del altered['research_expression_generic']['activity_sha256']
+  with self.assertRaises(ValueError):C.research_configuration(altered)
 if __name__=='__main__':unittest.main()

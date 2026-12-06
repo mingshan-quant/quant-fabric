@@ -79,6 +79,18 @@ class FineConsumer(unittest.TestCase):
    with self.subTest(mode=mode),self.assertRaises(ValueError):N._generic_validate_trace(bad,packet,clock,'a'*64,expected_startups=expected)
   packet['expression']='rank_mul(neg(sign(ret_1h)),ts_rank(ret_1h,24))'
   self.assertEqual(N._generic_recursive_startups(packet),(25,30,40))
+ def test_generic_exact_original_request_window(self):
+  packet={'data_end_ms':1796511600000,'rebalance_points':[{'decision_candle_open_ms':1795910400000,'executable_open_ms':1795914000000}]}
+  job={'timerange':'20261129-20261206','analysis_execution_timerange':'1795910400-1796511600'}
+  self.assertEqual(N._generic_exact_window(job,packet,'qf.expression-research-source.v2'),job['analysis_execution_timerange'])
+  for bad in ('1795906800-1796511600','1795910400-1796515200','1795910400-1796511601','1796511600-1795910400'):
+   with self.assertRaises(ValueError):N._generic_exact_window(dict(job,analysis_execution_timerange=bad),packet,'qf.expression-research-source.v2')
+  packet={'data_end_ms':1772236800000,'rebalance_points':[{'decision_candle_open_ms':1768431600000,'executable_open_ms':1768435200000}]}
+  job={'timerange':'20260115-20260228','analysis_execution_timerange':'1768431600-1772236800'}
+  self.assertEqual(N._generic_exact_window(job,packet,'qf.expression-research-source.v3'),job['analysis_execution_timerange'])
+  with self.assertRaises(ValueError):N._generic_exact_window(dict(job,analysis_execution_timerange='1768435200-1772236800'),packet,'qf.expression-research-source.v3')
+  packet['rebalance_points'][0]['executable_open_ms']+=3600000
+  with self.assertRaises(ValueError):N._generic_exact_window(job,packet,'qf.expression-research-source.v3')
  def test_generic_coverage_result_is_separate_and_revalidated(self):
   self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION';clock=1795824000000
   proof={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40','decision_count':1,
