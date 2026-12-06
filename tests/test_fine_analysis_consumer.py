@@ -15,12 +15,34 @@ class FineConsumer(unittest.TestCase):
   from analysis_gate_v1 import configured_analysis_config
   p=patch('analysis_gate_v1.configured_analysis_config',return_value=({},{}));p.start();self.addCleanup(p.stop)
  def row(self,tag,code=0):return {'tag':tag,'core_result':{'exit_code':code,'timed_out':False,'resource_stop':None}}
- def test_v4_unimplemented_worker_refuses_before_context_or_artifacts(self):
-  self.job['analysis_plan_schema']='qf.fine-analysis-plan.v4-research'
-  with patch.object(N,'_fine_analysis_context') as context:
-   with self.assertRaisesRegex(ValueError,'fine_analysis_v4_worker_not_connected'):N._inside_fine_analysis(self.root,self.job,object())
-   context.assert_not_called()
-  self.assertFalse((self.item/'execution').exists())
+ def test_v4_missing_marker_is_unknown_and_not_replayed(self):
+  import hashlib
+  self.job.update(analysis_plan_schema='qf.fine-analysis-plan.v4-research',strategy_sha256='f'*64)
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
+  self.execution['analysis_proposal']={'identity':{'packet_sha256':'e'*64,'startup_proposal':{'strategy_startup':168}}}
+  def stage(root,job,ex,core,tag,interval,**kw):
+   path=self.item/(tag+'.stdout.txt');path.write_text('missing marker\n')
+   return dict(self.row(tag),stdout_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+  with patch.object(N,'_original_api_stage',side_effect=stage) as run,patch.object(N,'_generic_decision_clocks',return_value=({'coarse_original_receipt':'d'*64},[1])):
+   with self.assertRaisesRegex(ValueError,'generic_v4_startup_missing'):N._inside_fine_analysis(self.root,self.job,object())
+   self.assertFalse((self.item/'result.json').exists());self.assertEqual(run.call_count,1)
+   with self.assertRaisesRegex(ValueError,'fine_analysis_existing_work_requires_inspection'):N._inside_fine_analysis(self.root,self.job,object())
+   self.assertEqual(run.call_count,1)
+ def test_v4_both_stages_consume_bound_marker_in_synthetic_fixture(self):
+  import hashlib,json
+  self.job.update(analysis_plan_schema='qf.fine-analysis-plan.v4-research',strategy_sha256='f'*64)
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
+  self.execution['analysis_proposal']={'identity':{'packet_sha256':'e'*64,'startup_proposal':{'strategy_startup':168}}}
+  expected={'schema':'qf.expression-startup-binding-research.v1','scope':'ISOLATED_UNAUTHENTICATED','qualification':'NOT_GRANTED',
+     'source_sha256':'f'*64,'packet_sha256':'e'*64,'receipt_sha256':'d'*64,'startup_hours':168,
+     'attempt_id':self.job['attempt_id'],'candidate_hash':self.job['candidate_hash']}
+  def stage(root,job,ex,core,tag,interval,**kw):
+   path=self.item/(tag+'.stdout.txt');path.write_text('QF_V4_STARTUP_BINDING_V1 '+json.dumps(expected)+'\n')
+   return dict(self.row(tag),stdout_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+  coverage={'status':'PASS','qualification':'NOT_GRANTED'}
+  with patch.object(N,'_original_api_stage',side_effect=stage) as run,patch.object(N,'_generic_decision_clocks',return_value=({'coarse_original_receipt':'d'*64},[1])),patch.object(N,'_run_generic_recursive_stages',return_value={'stages':[],'coverage':coverage}):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0);self.assertEqual(run.call_count,2)
+  record=json.loads((self.item/'result.json').read_bytes());self.assertEqual(record['qualification'],'NOT_GRANTED');self.assertEqual(record['bounded_recursive'],coverage)
  def test_two_stages_recorded_and_replay_refused(self):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)) as stage:
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0);self.assertEqual([c.args[4] for c in stage.call_args_list],['lookahead','recursive'])

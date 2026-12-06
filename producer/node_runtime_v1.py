@@ -1206,8 +1206,6 @@ def _fine_analysis_context(root,job,core):
 
 def _inside_fine_analysis(root,job,core):
  """One original attempt, two raw analyses; unknown exits are never replayed."""
- if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
-  raise ValueError('fine_analysis_v4_worker_not_connected')
  import supply_core as S
  from analysis_gate_v1 import configured_analysis_config
  root=Path(root)
