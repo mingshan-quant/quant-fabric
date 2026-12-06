@@ -693,7 +693,7 @@ def _stage_spec(root,job,execution,tag,interval):
   modules=(Snapshot,Observation,AnalysisChild)
   if descriptor.get('schema')=='qf.expression-research-source.v3':
    from producer import expression_generic_activity_v1 as Activity, expression_inputs_v1 as Inputs
-   modules+=(Activity,Inputs)
+   modules=(Snapshot,Observation,Inputs,Activity,AnalysisChild)
   pins=[]
   for module in modules:
    path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)

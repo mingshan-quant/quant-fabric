@@ -67,3 +67,26 @@ class F8Runner(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'f8_child_runner_arguments'):Core.observation_command(bad,item,binding)
    Path(paths[-1]['path']).write_text('tampered\n')
    with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)
+
+class GenericActivityCore(unittest.TestCase):
+ def test_five_module_actual_core_contract_and_negative(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp).resolve();item=root/'item';strategy=item/'execution/strategies';strategy.mkdir(parents=True);name='QFThinNR0123456789abcdef';src=strategy/'qfthin_nr0123456789abcdef.py';src.write_text('pass\n')
+   parts=('expression_snapshot_v1','backtest_observation','expression_inputs_v1','expression_generic_activity_v1','expression_generic_analysis_child_v1');pins=[]
+   for part in parts:
+    p=root/(part+'.py');p.write_text('def install(c): print("GENERIC_CHILD_OK")\n' if part.endswith('analysis_child_v1') else 'pass\n');raw=p.read_bytes();pins.append({'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+   fund=root/'research_funding_clock.py';fund.write_text('def run(c): print("FUNDING_OK")\n');raw=fund.read_bytes();fp={'path':str(fund),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
+   c={'data_root':str(root),'packet_path':str(root/'packet.json'),'packet_sha256':'d'*64,'strategy_path':str(src),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64,'mode':'lookahead-analysis','timerange':'100-200','activity_path':str(root/'activity.gz'),'activity_sha256':'e'*64,'original_futures_dir':str(root/'futures')}
+   binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'lookahead','research_funding_clock':fp,'generic_analysis_adapter':{'modules':pins,'contract':c}}
+   args=['-m','freqtrade','lookahead-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',name,'--timerange','100-200']
+   cmd=Core.observation_command(args,item,binding);result=subprocess.run([sys.executable,*cmd],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);self.assertIn('GENERIC_CHILD_OK',result.stdout)
+   for mode in ('missing','reordered','extra','partial_activity','wrong_attempt'):
+    bad=copy.deepcopy(binding)
+    if mode=='missing':bad['generic_analysis_adapter']['modules'].pop()
+    if mode=='reordered':bad['generic_analysis_adapter']['modules'][2:4]=reversed(bad['generic_analysis_adapter']['modules'][2:4])
+    if mode=='extra':bad['generic_analysis_adapter']['modules'].append(pins[0])
+    if mode=='partial_activity':del bad['generic_analysis_adapter']['contract']['activity_sha256']
+    if mode=='wrong_attempt':bad['generic_analysis_adapter']['contract']['attempt_id']='f'*64
+    with self.subTest(mode=mode),self.assertRaises(ValueError):Core.observation_command(args,item,bad)
+   Path(pins[3]['path']).write_text('tampered\n')
+   with self.assertRaises(ValueError):Core.observation_command(args,item,binding)

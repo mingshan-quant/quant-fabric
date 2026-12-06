@@ -103,13 +103,19 @@ def observation_command(args, item_dir, binding):
     f8=f8_recursive if f8_recursive is not None else f8_analysis;f8_setup=''
     generic=binding.get('generic_analysis_adapter')
     if generic is not None:
+        contract=generic.get('contract') if type(generic)is dict else None
+        activity_keys={'activity_path','activity_sha256','original_futures_dir'}
+        activity=type(contract)is dict and bool(activity_keys & set(contract))
+        names=('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1')
+        if activity:names=('expression_snapshot_v1','backtest_observation','expression_inputs_v1',
+                           'expression_generic_activity_v1','expression_generic_analysis_child_v1')
         if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
                 or set(generic)!={'modules','contract'} or type(generic['modules']) is not list
-                or len(generic['modules'])!=3 or type(generic['contract']) is not dict
+                or len(generic['modules'])!=len(names) or type(contract) is not dict
+                or (activity and not activity_keys<=set(contract))
                 or args[:2]!=['-m','freqtrade'] or len(args)<3
                 or args[2] not in ('lookahead-analysis','recursive-analysis')):
             raise ValueError('generic_child_runner_contract')
-        contract=generic['contract']
         generic_clock=contract.get('clock_ms')
         expected_tag=('generic_recursive_'+str(generic_clock) if generic_clock is not None else
                       'lookahead' if args[2]=='lookahead-analysis' else 'recursive')
@@ -132,7 +138,7 @@ def observation_command(args, item_dir, binding):
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('generic_child_runner_strategy')
         pieces=['import producer,sys,types,hashlib,json;']
-        for name,entry in zip(('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1'),generic['modules']):
+        for name,entry in zip(names,generic['modules']):
             if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
             path=Path(entry['path'])
             if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
