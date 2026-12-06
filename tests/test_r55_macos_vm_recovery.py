@@ -398,6 +398,34 @@ else:
   self.assertEqual(pit.state['pit_archive']['coarse_blocks']['status'],'RUNNING')
   self.assertEqual(pit.state['pit_archive']['fine_delivery']['state'],'FINE_COARSE_BOOK_DELIVERED')
 
+ def test_delivery_marker_survives_host_save_failure_and_turn_advances_once(self):
+  work=self.fine_fixture()/'fine-books'
+  H.atomic(work.parent/'handoff.json',{'current':[]})
+  coarse=self.monitor();coarse.development_fine=True
+  question,receipt='3'*64,'c'*64
+  directory=coarse.fine_directory(work,question,receipt,development=True);directory.mkdir(parents=True)
+  packet=H.wire(dict(question_id=question,coarse_original_receipt=receipt,selection_scope='DEVELOPMENT_FINE_ONLY'))
+  (directory/'PACKET.json').write_bytes(packet)
+  exported=dict(question=question,receipt_sha256=receipt,block_id='4'*64,packet_sha256=H.sha(packet),selection_scope='DEVELOPMENT_FINE_ONLY')
+  ready=dict(state='FINE_BOOK_READY',question=question,exported=exported);sent=[]
+  def publish(folder,book):
+   sent.append(book['packet_sha256'])
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256=book['packet_sha256'],receipt_sha256=receipt)
+  coarse.fine_publish=publish
+  pit=H.PublicPIT.__new__(H.PublicPIT);pit.coarse=coarse;pit.policy={'interval_seconds':60}
+  pit.state={'pit_archive':{'fine_delivery':ready,'shared_fine_delivery_turn':0}}
+  pit.settled_exit_hints=lambda now:()
+  def fail(**kwargs):raise OSError('isolated_host_save_failure')
+  pit.save=fail
+  with self.assertRaisesRegex(OSError,'isolated_host_save_failure'):
+   pit.tick_fine_delivery(1000,coarse=coarse,state_key='fine_delivery',delivery_next=1)
+  saved=[];pit.save=lambda **kwargs:saved.append(kwargs)
+  pit.tick_fine_delivery(1001,coarse=coarse,state_key='fine_delivery',delivery_next=1)
+  self.assertEqual(len(sent),1)
+  self.assertEqual(len(saved),1)
+  self.assertEqual(saved[0]['fine_delivery']['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(saved[0]['shared_fine_delivery_turn'],1)
+
  def test_development_ready_rechecks_by_and_keeps_its_legacy_export_available(self):
   work=self.fine_fixture()
   coarse=self.monitor()

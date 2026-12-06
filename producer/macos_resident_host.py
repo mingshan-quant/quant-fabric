@@ -1274,7 +1274,7 @@ class PublicPIT:
    self.save(**{key:dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180])})
    return False
 
- def tick_fine_delivery(self,now,*,coarse=None,state_key='fine_delivery'):
+ def tick_fine_delivery(self,now,*,coarse=None,state_key='fine_delivery',delivery_next=None):
   coarse=self.coarse if coarse is None else coarse
   waiting=self.state.get('pit_archive',{}).get(state_key,{})
   try:
@@ -1282,7 +1282,11 @@ class PublicPIT:
    fine=coarse.tick_fine(waiting,now,hints)
   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
    fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
-  if fine is not None:self.save(**{state_key:fine})
+  if fine is not None:
+   update={state_key:fine}
+   if delivery_next is not None and fine.get('state')=='FINE_COARSE_BOOK_DELIVERED':
+    update['shared_fine_delivery_turn']=delivery_next
+   self.save(**update)
 
  def tick_shared_coarse(self,now):
   """Two source-bound queues share one Host child/fine slot, without replacing either ledger."""
@@ -1311,12 +1315,18 @@ class PublicPIT:
     self.save(shared_coarse_status={'state':'UNKNOWN_FINE_CHILD','lane':fine,'observation':observed})
     return
   # Deliver an already exported book before claiming another coarse child.
-  for lane,key,fine in lanes:
+  delivery_turn=state.get('shared_fine_delivery_turn',0)
+  if type(delivery_turn)is not int or delivery_turn not in (0,1):delivery_turn=0
+  for index in (delivery_turn,1-delivery_turn):
+   lane,key,fine=lanes[index]
    ready=state.get(fine,{})
    if ready.get('state')=='FINE_BOOK_READY' and now>=ready.get('next_at',0):
-    self.tick_fine_delivery(now,coarse=lane,state_key=fine)
+    self.tick_fine_delivery(now,coarse=lane,state_key=fine,delivery_next=1-index)
     state=self.state.get('pit_archive',{})
-    if lane.fine_child is not None or state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
+    if lane.fine_child is not None:return
+    if state.get(fine,{}).get('state')=='FINE_COARSE_BOOK_DELIVERED':
+     return
+    if state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
   turn=state.get('shared_coarse_turn',0)
   if type(turn)is not int or not 0<=turn<4:turn=0
   # Include both fine planners in the same round robin so an always-ready
