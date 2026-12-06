@@ -44,8 +44,79 @@ SOURCE_FILES += ('core/producer/research_tail_shards.py',)
 PRE_FEE_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/research_fee_snapshot.py',)
 
+# Exact ordered policy from the pre-integration main release; never inferred from the current list.
+MAIN_846_SOURCE_FILES = (
+    'producer/closed_jobs_v1.py',
+    'producer/cost_quote_units_v2.py',
+    'producer/cost_quote_window_v2.py',
+    'producer/node_installation_v1.json',
+    'producer/node_runtime_v1.py',
+    'producer/forward_paper_eligibility.py',
+    'producer/paper_account_snapshot.py',
+    'producer/paper_forward_comparison.py',
+    'producer/freqai_research.py',
+    'producer/freqai_frozen_strategy.py',
+    'producer/native_daily_summary.py',
+    'core/producer/consume_cost_observation.py',
+    'core/producer/consume_cost_quote_v2.py',
+    'core/producer/consume_feedback.py',
+    'core/producer/continuing_plan.py',
+    'core/producer/contract_v1.py',
+    'core/producer/cost_application_preparer_v1.py',
+    'core/producer/cost_application_proposal_v1.py',
+    'core/producer/cost_application_runtime_v1.py',
+    'core/producer/cost_application_target_v1.py',
+    'core/producer/cost_feedback_v1.py',
+    'core/producer/feedback_state.py',
+    'core/producer/historical_research_v1.py',
+    'core/producer/history_runtime.py',
+    'core/producer/input_versions.py',
+    'core/producer/loop.py',
+    'core/producer/pack_new.py',
+    'core/producer/pair_context_v1.py',
+    'core/producer/refresh_hub_status.py',
+    'core/producer/result_delivery.py',
+    'core/producer/supply_core.py',
+    'core/producer/throughput.py',
+    'core/runner/research_item.py',
+    'core/producer/semantic_ast_v1.py',
+    'core/producer/analysis_gate_v1.py',
+    'core/producer/forward_paper_prepare.py',
+    'producer/freqai_historical_run.py',
+    'producer/paired_backtest.py',
+    'producer/research_evaluation.py',
+    'producer/backtest_observation.py',
+    'producer/research_funding_clock.py',
+    'producer/freqai_historical_strategy.py',
+    'producer/freqai_multi_target_strategy.py',
+    'producer/freqai_fit_observation.py',
+    'producer/freqai/QFMultiTargetRegressor.py',
+    'producer/freqai/QFCachedPredictionReader.py',
+    'producer/historical_trend_strategy.py',
+    'producer/historical_panel_strategy.py',
+    'producer/historical_return_strategy.py',
+    'producer/generated_history_supply.py',
+    'core/producer/research_generator.py',
+    'core/producer/research_allocation.py',
+    'core/producer/generated_return_package.py',
+    'core/producer/generated_return_replay.py',
+    'core/producer/generated_return_risk.py',
+    'producer/generated_return_probe.py',
+    'producer/contract_v1.py',
+    'producer/live_retirement_signer_v1.py',
+    'core/producer/automatic_research_tail.py',
+    'core/producer/research_reservation_snapshot.py',
+    'core/producer/research_tail_shards.py',
+    'core/producer/research_fee_snapshot.py',
+)
+
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
+
+def _validate_main_846_source(source):
+ omitted={Path(name).stem.encode() for name in SOURCE_FILES if name.endswith('.py') and name not in MAIN_846_SOURCE_FILES}
+ _need(not any(module in source for module in omitted),'node_legacy_source_requires_expression_module')
+
 def container_resources(node):
  # Serialized into the existing frozen guest_env; old installations keep their budget.
  value=node.get('container_resources',{'memory_bytes':4*1024**3,'nano_cpus':2_000_000_000})
@@ -114,12 +185,19 @@ def installation_plan(repo,commit):
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
- _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
+ _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES),list(MAIN_846_SOURCE_FILES)),'node_installation_allowlist')
  required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
            PRE_FEE_SOURCE_FILES if declared==list(PRE_FEE_SOURCE_FILES) else
-           SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else LEGACY_SOURCE_FILES)
+           SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else
+           LEGACY_SOURCE_FILES if declared==list(LEGACY_SOURCE_FILES) else MAIN_846_SOURCE_FILES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
- if required is not SOURCE_FILES:
+ if required is MAIN_846_SOURCE_FILES:
+  # The exact old policy must not be combined with newer omitted dependencies.
+  for name in required:
+   if name.endswith('.py'):
+    source=git('show',commit+':'+name)
+    _validate_main_846_source(source)
+ if required is not SOURCE_FILES and required is not MAIN_846_SOURCE_FILES:
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
    if name.endswith('.py'):
