@@ -43,22 +43,22 @@ class ResearchFeeHostBridge(unittest.TestCase):
             (root/'NODE_SOURCE_MANIFEST.json').write_bytes(manifest)
             config=b'config';writer='a'*64
             request={'at':'2026-12-06T01:00:00+00:00','pairs':pairs,'authorized_pairs':pairs,
-                     'producer':'synthetic','scope':scope,'module_sha256':mh,'manifest_sha256':host.sha(manifest)}
+                     'producer':'synthetic','scope':scope}
             observed=[]
             def call(args,**kwargs):
                 script=args[-1].replace('/qf/runtime',str(root))
                 result=subprocess.run([sys.executable,'-I','-B','-c',script],input=kwargs['input'],capture_output=True)
                 observed.append(result);return result
-            with patch.object(host,'active_research_config',return_value=(writer,config)):
+            with patch.object(host,'active_research_config',return_value=(writer,config)),patch.object(host,'MANIFEST',host.sha(manifest)):
                 result=host.read_research_fee_quote(call,'qf-test',host.sha(config),request)
                 self.assertEqual(result.get('state'),'QUOTE_BRIDGE',observed[-1].stderr.decode())
                 self.assertEqual(result['base_fee_bps'],'5.0000')
-                self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),
-                                 dict(request,manifest_sha256='0'*64)),{'state':'UNKNOWN'})
+                with patch.object(host,'MANIFEST','0'*64):
+                    self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),request),{'state':'UNKNOWN'})
 
     def test_only_pinned_unique_writer_is_queried_and_failure_is_unknown(self):
         request = {'at': '2026-12-06T01:00:00+00:00','pairs':['ETH/USDT:USDT'],
-                   'authorized_pairs':['ETH/USDT:USDT'],'module_sha256':'a'*64,'manifest_sha256':'b'*64,
+                   'authorized_pairs':['ETH/USDT:USDT'],
                    'producer':'synthetic','scope':{'account_scope':['LIVE','binance','fixture'],
                                                    'reader_source_commit':'a'*40}}
         writer, config = 'a'*64, b'original config'
@@ -75,7 +75,7 @@ class ResearchFeeHostBridge(unittest.TestCase):
             result=host.read_research_fee_quote(call,'qf-test',host.sha(config),request)
             self.assertEqual(result['state'],'QUOTE_BRIDGE')
             self.assertEqual(calls[0][0][:4],['exec','-i',writer,'python'])
-            self.assertEqual(json.loads(calls[0][1]['input']),request)
+            self.assertEqual(json.loads(calls[0][1]['input']),dict(request,manifest_sha256=host.MANIFEST))
             calls.clear()
             self.assertEqual(host.read_research_fee_quote(call,'qf-test','0'*64,request),{'state':'UNKNOWN'})
             self.assertEqual(calls,[])
