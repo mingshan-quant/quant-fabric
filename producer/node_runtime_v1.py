@@ -12,11 +12,19 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 # Registered native history and paired-cost jobs are consumers of this same
 # installed runtime, including their dynamically loaded strategies and model.
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
- 'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py',
+ 'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py','producer/funding_source_lineage_v1.py',
+ 'producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py',
+ 'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py','producer/expression_f8_analysis_child_v1.py',
+ 'producer/expression_generic_analysis_child_v1.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
- 'producer/generated_history_supply.py','core/producer/research_generator.py','core/producer/research_allocation.py')
+ 'producer/generated_history_supply.py','producer/fine_analysis_bridge.py','producer/fine_analysis_plan_v1.py','core/producer/research_generator.py','core/producer/research_allocation.py')
+SOURCE_FILES += ('producer/fine_analysis_plan_v4_research.py','producer/expression_startup_identity_research_v1.py',
+ 'producer/expression_closed_comparison_research_v1.py')
+SOURCE_FILES += ('producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
+ 'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py','producer/pit_history.py','core/producer/development_funnel.py',
+ 'tools/run_research_block.py','tools/alpha_factory.py','tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py')
 
 SOURCE_FILES += (
     'core/producer/generated_return_package.py',
@@ -26,6 +34,7 @@ SOURCE_FILES += (
     'producer/contract_v1.py',
     'producer/live_retirement_signer_v1.py',
 )
+SOURCE_FILES += ('producer/expression_generic_activity_v1.py',)
 
 LEGACY_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/automatic_research_tail.py',
@@ -92,6 +101,7 @@ def installed_source_name(git_path):
  # Both contracts have existing users. Keep the thin package protocol at its old path.
  if git_path == 'producer/contract_v1.py':
   return 'producer/signed_wire_contract_v1.py'
+ if git_path == 'core/producer/development_funnel.py':return git_path
  return git_path.removeprefix('core/')
 
 
@@ -248,9 +258,45 @@ def local_backtest_config(context, *, cost2x=False):
     return cfg
 
 
+def _metrics_regular_file(path, *, keep_bytes=False, max_bytes=None, copy_to=None):
+    """Read one stable regular file without blocking on a substituted FIFO."""
+    import stat
+    path = Path(path)
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+    fd = os.open(path, flags)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or (max_bytes is not None and before.st_size > max_bytes):
+            raise ValueError("metrics_regular_file_required")
+        digest = hashlib.sha256()
+        chunks = [] if keep_bytes else None
+        total = 0
+        while True:
+            chunk = os.read(fd, min(1024 * 1024, before.st_size - total + 1))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > before.st_size:
+                raise ValueError("metrics_regular_file_changed")
+            digest.update(chunk)
+            if copy_to is not None:
+                copy_to.write(chunk)
+            if chunks is not None:
+                chunks.append(chunk)
+        after = os.fstat(fd)
+        current = os.stat(path, follow_symlinks=False)
+        def identity(s):
+            return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+        if identity(before) != identity(after) or identity(after) != identity(current) or total != after.st_size:
+            raise ValueError("metrics_regular_file_changed")
+        return total, digest.hexdigest(), b"".join(chunks) if chunks is not None else None
+    finally:
+        os.close(fd)
+
+
 def exact_backtest_metrics(artifacts, invocation):
     """Financial metrics come from the unique stage-private original ZIP."""
-    import math,zipfile
+    import io,math,zipfile
     import supply_core as S
     import research_item as Core
     args,frozen = invocation["argv"],invocation["input_binding"]
@@ -274,17 +320,21 @@ def exact_backtest_metrics(artifacts, invocation):
     zipped = [a for a in artifacts if a["path"].endswith(".zip")]
     if len(zipped) != 1:raise ValueError("metrics_unique_fresh_zip_required")
     artifact = zipped[0];path = Path(artifact["path"])
-    if (path.is_symlink() or path.resolve().parent != directory or not path.is_file()
-            or path.stat().st_size != artifact["bytes"] or not 0 < path.stat().st_size <= 16_000_000
-            or Core.sha256_file(path) != artifact["sha256"]):raise ValueError("metrics_artifact_binding")
-    cfg_path = Path(arg("--config"));cfg_raw = cfg_path.read_bytes();cfg = document(cfg_raw)
+    if path.resolve().parent != directory:raise ValueError("metrics_artifact_binding")
+    size, artifact_hash, zip_raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=16_000_000)
+    if size != artifact["bytes"] or not size or artifact_hash != artifact["sha256"]:
+        raise ValueError("metrics_artifact_binding")
+    cfg_path = Path(arg("--config"))
+    _, _, cfg_raw = _metrics_regular_file(cfg_path, keep_bytes=True, max_bytes=16_000_000)
+    cfg = document(cfg_raw)
     if Core.sha256_bytes(cfg_raw) != invocation["execution_config_sha256"] or cfg.get("datadir") != arg("--datadir"):
         raise ValueError("metrics_execution_config_binding")
     for name,pin in frozen["data_sha256"].items():
         source = Path(arg("--datadir"))/"futures"/name
-        if (Path(name).name != name or source.is_symlink() or Core.sha256_file(source) != pin):
-            raise ValueError("metrics_data_changed")
-    with zipfile.ZipFile(path) as archive:
+        if Path(name).name != name:raise ValueError("metrics_data_changed")
+        _, data_hash, _ = _metrics_regular_file(source, max_bytes=2_000_000_000)
+        if data_hash != pin:raise ValueError("metrics_data_changed")
+    with zipfile.ZipFile(io.BytesIO(zip_raw)) as archive:
         members = archive.infolist();names = [i.filename for i in members]
         if (not 1 <= len(members) <= 16 or len(set(names)) != len(names)
                 or sum(i.file_size for i in members) > 64_000_000
@@ -322,6 +372,8 @@ def exact_backtest_metrics(artifacts, invocation):
         count,trades = result.get("total_trades"),result.get("trades")
         if type(count) is not int or count < 0 or type(trades) is not list or len(trades) != count:
             raise ValueError("metrics_trade_count")
+        if 'expression_b_economic_window' in frozen:
+            _expression_b_check_trades(trades, frozen['expression_b_economic_window'])
         values = {"trades":count,"Absolute profit":result.get("profit_total_abs"),"Profit factor":result.get("profit_factor"),
             "Absolute drawdown":result.get("max_drawdown_abs"),"Total profit %":result.get("profit_total"),
             "Starting balance":result.get("starting_balance"),"Final balance":result.get("final_balance")}
@@ -342,7 +394,8 @@ def exact_backtest_metrics(artifacts, invocation):
                     or cfg['available_capital'] != cfg['dry_run_wallet']
                     or result['starting_balance'] != cfg['dry_run_wallet']):
                 raise ValueError('metrics_observation_capital_binding')
-            from producer.backtest_observation import read_observation, observation_name
+            from producer.backtest_observation import read_observation, observation_name, MAX_BYTES
+            import tempfile
             grid = frozen.get('backtest_valuation_grid')
             options = {'engine': frozen['backtest_observation'].get('engine', '2026.10')}
             if 'backtest_valuation_grid' in frozen:
@@ -351,12 +404,17 @@ def exact_backtest_metrics(artifacts, invocation):
                 options.update(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
             observed = directory/observation_name(frozen)
             matches = [a for a in artifacts if a['path'] == str(observed)]
-            if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
-                    or observed.stat().st_size != matches[0]['bytes']
-                    or Core.sha256_file(observed) != matches[0]['sha256']):
-                raise ValueError('metrics_observation_original_required')
-            view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
-                final_balance=result['final_balance'],**options)
+            if len(matches) != 1:raise ValueError('metrics_observation_original_required')
+            with tempfile.TemporaryFile() as snapshot:
+                try:
+                    size, digest, _ = _metrics_regular_file(observed, max_bytes=MAX_BYTES, copy_to=snapshot)
+                except (OSError, ValueError) as exc:
+                    raise ValueError('metrics_observation_original_required') from exc
+                if not size or size != matches[0]['bytes'] or digest != matches[0]['sha256']:
+                    raise ValueError('metrics_observation_original_required')
+                snapshot.seek(0)
+                view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
+                    final_balance=result['final_balance'],source=snapshot,**options)
             from datetime import datetime
             frame = re.fullmatch(r'([1-9][0-9]*)([mhdw])',arg('--timeframe'))
             if (not frame or view.get('native_grid_step_seconds',view['grid_step_seconds']) !=
@@ -459,8 +517,11 @@ def _local_artifacts(item,tag,rows):
  directory=(Path(item)/'stages'/tag/'user_data/backtest_results').resolve()
  _need(len(rows)<=8 and sum(a['bytes']for a in rows)<=32000000,'local_artifact_total_bound')
  for a in rows:
-  p=Path(a['path']);_need(not p.is_symlink()and p.resolve().parent==directory and p.is_file()
-   and 0<p.stat().st_size<=16000000 and p.stat().st_size==a['bytes']and S.file_hash(p)==a['sha256'],'local_artifact_scope')
+  p=Path(a['path'])
+  _need(p.resolve().parent==directory,'local_artifact_scope')
+  try:size,digest,_=_metrics_regular_file(p,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('local_artifact_scope') from exc
+  _need(0<size==a['bytes'] and digest==a['sha256'],'local_artifact_scope')
 
 
 def _native_h9_artifacts(item,tag,rows):
@@ -473,18 +534,96 @@ def _native_h9_artifacts(item,tag,rows):
  _local_artifacts(item,tag,[a for a in rows if a not in matches])
 
 
+def _expression_b_window(interval):
+ """One prior signal candle; economic observation remains [start,end)."""
+ from datetime import datetime, timezone
+ if type(interval) is not str or re.fullmatch(r'[0-9]{8}-[0-9]{8}',interval) is None:
+  raise ValueError('expression_b_window_invalid')
+ try:
+  start,end=(int(datetime.strptime(x,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()) for x in interval.split('-'))
+ except ValueError as exc:raise ValueError('expression_b_window_invalid') from exc
+ if start>=end or start<3600:raise ValueError('expression_b_window_invalid')
+ return {'economic_interval':interval,'execution_interval':str(start-3600)+'-'+str(end),
+         'start_ms':start*1000,'end_ms':end*1000}
+
+
+def _expression_b_check_trades(trades,window):
+ if type(trades) is not list or type(window) is not dict:raise ValueError('expression_b_trade_window_invalid')
+ for trade in trades:
+  if type(trade) is not dict:raise ValueError('expression_b_trade_window_invalid')
+  a,b=trade.get('open_timestamp'),trade.get('close_timestamp')
+  if (type(a) is not int or type(b) is not int or not window['start_ms']<=a<=b<window['end_ms']):
+   raise ValueError('expression_b_trade_outside_economic_window')
+
+
+def _generic_exact_window(job,packet,source_schema):
+ """Bind the analysis CLI interval to the verified original request and packet."""
+ from datetime import datetime,timezone
+ _need(source_schema in ('qf.expression-research-source.v2','qf.expression-research-source.v3'),
+  'generic_exact_window_schema')
+ interval=job.get('timerange');original=job.get('analysis_execution_timerange')
+ _need(type(interval)is str and re.fullmatch(r'[0-9]{8}-[0-9]{8}',interval) is not None
+  and type(original)is str and re.fullmatch(r'[0-9]+-[0-9]+',original) is not None,
+  'generic_exact_window_identity')
+ try: left,right=(int(datetime.strptime(x,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()) for x in interval.split('-'))
+ except ValueError as exc:raise ValueError('generic_exact_window_identity') from exc
+ first=packet.get('rebalance_points',[])
+ _need(type(first)is list and bool(first) and type(first[0])is dict,'generic_exact_window_packet')
+ start=left if source_schema.endswith('.v2') else left-3600
+ end=packet.get('data_end_ms')
+ _need(type(end)is int and end%3600000==0 and (right-86400)*1000<end<=right*1000
+  and first[0].get('decision_candle_open_ms')==start*1000
+  and first[0].get('executable_open_ms')==start*1000+3600000
+  and original==str(start)+'-'+str(end//1000) and start<end//1000,
+  'generic_exact_window_changed')
+ return original
+
+
+def _generic_decision_clocks(root,execution):
+ import supply_core as S
+ descriptor=execution['context']['research_configuration']['research_expression_generic']
+ path=Path(root)/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+ _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==descriptor['packet_sha256'],
+  'generic_analysis_packet_changed')
+ packet=json.loads(path.read_bytes());points=packet.get('rebalance_points')
+ _need(type(points)is list and points,'generic_recursive_decisions');clocks=[]
+ for point in points:
+  _need(type(point)is dict and type(point.get('long'))is list and type(point.get('short'))is list,
+   'generic_recursive_decisions')
+  if not point['long'] and not point['short']:continue
+  clock=point.get('decision_candle_open_ms')
+  _need(type(clock)is int and clock%3600000==0 and (not clocks or clocks[-1]<clock),'generic_recursive_decisions')
+  clocks.append(clock)
+ _need(clocks,'generic_recursive_decisions')
+ return packet,clocks
+
+
 def _stage_spec(root,job,execution,tag,interval):
  import copy
  import supply_core as S
  root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
- analysis=(h9 or configured) and tag in('lookahead','recursive')
+ f8match=re.fullmatch(r'f8_recursive_([0-9]{13})',tag)
+ f8_clock=int(f8match.group(1)) if f8match else None
+ genericmatch=re.fullmatch(r'generic_recursive_([0-9]{13})',tag)
+ generic_clock=int(genericmatch.group(1)) if genericmatch else None
+ if generic_clock is not None:
+  _need(execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION' and configured
+   and generic_clock in _generic_decision_clocks(root,execution)[1],'generic_recursive_stage_scope')
+ if f8_clock is not None:
+  from producer import expression_f8_recursive_proof_v1 as F8Proof
+  _need(execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' and configured
+   and f8_clock in F8Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])[1],
+   'f8_recursive_stage_scope')
+ analysis=(h9 or configured) and (tag in('lookahead','recursive') or f8_clock is not None or generic_clock is not None)
  allowed=(tuple(t for t,_ in _local_stages(job,None))
           if h9 or job.get('research_folds') is not None else ('main','cost2x','wf1','wf2'))
  if h9 or configured:allowed+=('lookahead','recursive')
+ if f8_clock is not None:allowed+=(tag,)
+ if generic_clock is not None:allowed+=(tag,)
  _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
- cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
+ cfg=local_backtest_config(execution['context'],cost2x=(tag=='cost2x' or job.get('stage')=='FINE_ANALYSIS'))
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
  normalization=None
  if h9:
@@ -498,6 +637,8 @@ def _stage_spec(root,job,execution,tag,interval):
   cfg,normalization=configured_analysis_config(cfg,strategy=strategy)
   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
+ b_window=(_expression_b_window(interval) if execution['plan']['identity'].get('profile') in ('FIXED_EXPRESSION_B','FIXED_EXPRESSION_F8') else None)
+ if b_window is not None:binding['expression_b_economic_window']=b_window
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  if job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
   from producer import runtime_context_v1 as R
@@ -517,6 +658,13 @@ def _stage_spec(root,job,execution,tag,interval):
    source={k:retained[k] for k in ('bytes','sha256')}
    for p in contract['pairs'].values():del p['rate_type_coverage']
   binding['research_funding_clock']={'path':str(module),**source,'contract':contract}
+  if any('archive_parent' in value for value in contract['pairs'].values()):
+   helper=module.parent/'funding_source_lineage_v1.py'
+   expected=execution['loaded']['loaded_files'].get('producer/funding_source_lineage_v1.py')
+   _need(type(expected)is dict and helper.is_file() and not helper.is_symlink()
+    and helper.resolve()==helper and helper.stat().st_size==expected.get('bytes')
+    and S.file_hash(helper)==expected.get('sha256'),'research_funding_parent_source_changed')
+   binding['research_funding_clock']['lineage']={'path':str(helper),'bytes':expected['bytes'],'sha256':expected['sha256']}
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
@@ -527,9 +675,113 @@ def _stage_spec(root,job,execution,tag,interval):
  elif analysis:
   from analysis_gate_v1 import configured_analysis_argv
   _need(interval==job['timerange'],'configured_analysis_interval')
-  args=configured_analysis_argv(root,job['item'],tag,cfg,interval,strategy=strategy)
+  args=configured_analysis_argv(root,job['item'],'recursive' if f8_clock is not None or generic_clock is not None else tag,cfg,interval,strategy=strategy)
+  if f8_clock is not None or generic_clock is not None:
+   args[args.index('--userdir')+1]=str(stage/'user_data')
+ if b_window is not None:
+  _need(args.count('--timerange')==1,'expression_b_stage_timerange')
+  args[args.index('--timerange')+1]=b_window['execution_interval']
+ if job.get('stage')=='FINE_ANALYSIS' and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  descriptor=execution['context']['research_configuration']['research_expression_generic']
+  if descriptor.get('schema') in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
+   packet_path=Path(root)/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+   _need(packet_path.is_file() and not packet_path.is_symlink() and S.file_hash(packet_path)==descriptor['packet_sha256'],
+    'generic_analysis_packet_changed')
+   original_window=_generic_exact_window(job,json.loads(packet_path.read_bytes()),descriptor['schema'])
+   binding['generic_original_request_window']=original_window
+   if generic_clock is None:
+    _need(args.count('--timerange')==1,'generic_exact_window_argv')
+    args[args.index('--timerange')+1]=original_window
+ if f8_clock is not None:
+  from producer import expression_f8_recursive_child_v1 as F8Child
+  from producer import expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
+  from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
+  modules=(F8Inputs,F8Snapshot,F8Structural,F8Proof,F8Child);pins=[]
+  for module in modules:
+   path=Path(module.__file__).resolve();relative='producer/'+path.name
+   expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'f8_recursive_source_changed')
+   pins.append({'path':str(path),'bytes':expected['bytes'],'sha256':expected['sha256']})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  binding['f8_recursive_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],'clock_ms':f8_clock,
+   'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],
+   'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id']}}
+  args[args.index('--timerange')+1]=str(f8_clock//1000-200*3600)+'-'+str(f8_clock//1000+3600)
+  args+=['--startup-candle','192','199','256','288','312']
+ if generic_clock is not None:
+  args[args.index('--timerange')+1]=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   packet,_=_generic_decision_clocks(root,execution)
+   proposal=execution['analysis_proposal']['identity']
+   _generic_recursive_startups(packet,proposal)
+   args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
+  else:args+=['--startup-candle','25','30','40']
+ if (generic_clock is None and tag=='recursive' and job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'
+     and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'):
+  packet,_=_generic_decision_clocks(root,execution)
+  proposal=execution['analysis_proposal']['identity']
+  _generic_recursive_startups(packet,proposal)
+  args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
+ if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  from producer import expression_f8_analysis_child_v1 as AnalysisChild, expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
+  from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
+  modules=(F8Inputs,F8Snapshot,F8Structural,F8Proof,AnalysisChild);pins=[]
+  for module in modules:
+   path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'f8_analysis_source_changed')
+   pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  binding['f8_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
+   'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],
+   'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
+ if job.get('stage')=='FINE_ANALYSIS' and (tag in ('lookahead','recursive') or generic_clock is not None) and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  from producer import expression_snapshot_v1 as Snapshot, backtest_observation as Observation, expression_generic_analysis_child_v1 as AnalysisChild
+  descriptor=execution['context']['research_configuration']['research_expression_generic']
+  modules=(Snapshot,Observation,AnalysisChild)
+  if descriptor.get('schema')=='qf.expression-research-source.v3':
+   from producer import expression_generic_activity_v1 as Activity, expression_inputs_v1 as Inputs
+   modules=(Snapshot,Observation,Inputs,Activity,AnalysisChild)
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   from producer import expression_startup_identity_research_v1 as Startup
+   modules=modules[:-1]+(Startup,AnalysisChild)
+  pins=[]
+  for module in modules:
+   path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'generic_analysis_source_changed')
+   pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  packet=root/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+  _need(packet.is_file() and not packet.is_symlink() and S.file_hash(packet)==descriptor['packet_sha256'],
+   'generic_analysis_packet_changed')
+  binding['generic_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
+   'packet_path':str(packet),'packet_sha256':descriptor['packet_sha256'],'strategy_path':str(source),
+   'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],
+   'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
+  if descriptor.get('schema')=='qf.expression-research-source.v3':
+   from producer import runtime_context_v1 as R
+   activity=R.C._safe(root,descriptor['activity_path'])
+   _need(activity.is_file() and not activity.is_symlink() and S.file_hash(activity)==descriptor['activity_sha256'],
+    'generic_activity_input_changed')
+   binding['generic_analysis_adapter']['contract'].update(activity_path=str(activity),activity_sha256=descriptor['activity_sha256'],
+    original_futures_dir=str(packet.parent/'futures'))
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   original=json.loads(packet.read_bytes());receipt=packet.parent/'RECEIPT.json'
+   _need(receipt.is_file() and not receipt.is_symlink() and S.file_hash(receipt)==original.get('coarse_original_receipt'),
+    'generic_v4_receipt_changed')
+   proposal=execution['analysis_proposal']['identity'];_generic_recursive_startups(original,proposal)
+   package=root/'producer/__init__.py';package_pin=execution['loaded']['loaded_files'].get('producer/__init__.py')
+   _need(type(package_pin)is dict and package.is_file() and not package.is_symlink()
+    and S.file_hash(package)==package_pin.get('sha256'),'generic_v4_package_changed')
+   binding['generic_analysis_adapter']['contract'].update(v4_startup=json.loads(S.canonical(proposal['startup_proposal'])),
+    receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'],
+    source_root=str(root),package_sha256=package_pin['sha256'])
+  if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
+ if job.get('stage')=='FINE_ANALYSIS':data['INPUT_BINDING']['fine_analysis_execution']=True
  if h9:
   del data['INPUT_BINDING']['stage_tag']
   data['INPUT_BINDING'].update(native_h9_profile=NATIVE_H9_PROFILE,
@@ -554,9 +806,206 @@ def _stage_spec(root,job,execution,tag,interval):
   from analysis_gate_v1 import CONFIGURED_TEST_PROFILE
   result['configured_test_profile']=CONFIGURED_TEST_PROFILE
   result['core_invocation'].update(attempt_id=job['attempt_id'],
-    auxiliary_limits={'wall_seconds':300,'cpu_seconds':400})
+    auxiliary_limits=({'wall_seconds':None,'cpu_seconds':None} if job.get('stage')=='FINE_ANALYSIS'
+                      else {'wall_seconds':300,'cpu_seconds':400}))
   if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
  return result
+
+
+def _f8_recursive_evidence(root,job,execution):
+ """Reconstruct and check seven same-attempt Core receipts; never grants trading."""
+ import supply_core as S
+ from producer import expression_f8_recursive_proof_v1 as Proof, expression_f8_recursive_child_v1 as Child
+ root=Path(root);item=root/'items'/job['item']
+ _need(execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8','f8_recursive_evidence_scope')
+ _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet']);traces=[]
+ def pairs(rows):
+  result={}
+  for key,value in rows:
+   if key in result:raise ValueError('f8_recursive_duplicate_json_key')
+   result[key]=value
+  return result
+ def bad_constant(_):raise ValueError('f8_recursive_nonfinite_json')
+ for clock in clocks:
+  tag='f8_recursive_'+str(clock);expected=_stage_spec(root,job,execution,tag,job['timerange'])
+  intent=item/(tag+'.local_intent.json');running=item/(tag+'.local_running.json');checkpoint=item/(tag+'.execution.json')
+  for path in (intent,running,checkpoint):
+   _need(path.is_file() and not path.is_symlink() and path.resolve()==path,'f8_recursive_receipt_missing')
+  saved=S.load(intent);run=S.load(running);receipt=S.load(checkpoint);invocation=expected['core_invocation'];digest=S.digest(invocation)
+  _need(S.canonical(saved)==S.canonical(expected) and type(run)is dict and run.get('checkpoint_path')==str(checkpoint)
+   and run.get('attempt_id')==job['attempt_id'] and type(run.get('receipt'))is dict
+   and run['receipt'].get('status')=='RUNNING' and run['receipt'].get('binding')==digest
+   and type(receipt)is dict and receipt.get('status')=='EXITED' and receipt.get('binding')==digest
+   and receipt.get('invocation')==invocation and receipt.get('pid')==run['receipt'].get('pid')
+   and receipt.get('born')==run['receipt'].get('born'),'f8_recursive_receipt_changed')
+  result=receipt.get('result');_need(type(result)is dict and result.get('exit_code')==0
+   and result.get('timed_out')is False and result.get('resource_stop')is None
+   and result.get('attempt_id')==job['attempt_id'] and result.get('invocation_binding')==digest,
+   'f8_recursive_exit_invalid')
+  for stream in ('stdout','stderr'):
+   path=item/(tag+'.'+stream+'.txt')
+   try:_,actual,raw=_metrics_regular_file(path,keep_bytes=True,max_bytes=16000000)
+   except (OSError,ValueError) as exc:raise ValueError('f8_recursive_log_changed') from exc
+   _need(result.get(stream+'_path')==str(path) and result.get(stream+'_sha256')==actual,'f8_recursive_log_changed')
+   if stream=='stdout':stdout=raw
+  lines=[line[len(Child.MARKER):] for line in stdout.decode('utf-8').splitlines() if line.startswith(Child.MARKER)]
+  _need(len(lines)==1,'f8_recursive_trace_missing')
+  try:traces.append(json.loads(lines[0],object_pairs_hook=pairs,parse_constant=bad_constant))
+  except (ValueError,TypeError) as exc:raise ValueError('f8_recursive_trace_invalid') from exc
+ return Proof.validate_coverage(execution['context']['expression_originals']['packet'],traces)
+
+
+def _f8_process_failed(row):
+ result=row['core_result']
+ return result['exit_code']!=0 or result['timed_out'] or bool(result.get('resource_stop'))
+
+
+def _run_f8_recursive_stages(root,job,execution,core,diagnostics,*,analysis_job=None):
+ """Run same-attempt evidence stages; coverage is never authorization."""
+ if execution['plan']['identity'].get('profile')!='FIXED_EXPRESSION_F8':return None
+ _need(type(diagnostics)is list and len(diagnostics)==2,'f8_prior_diagnostics_missing')
+ if any(_f8_process_failed(row) for row in diagnostics):
+  return {'stages':[],'coverage':{'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}}
+ from producer import expression_f8_recursive_proof_v1 as Proof
+ _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
+ rows=[]
+ for clock in clocks:
+  tag='f8_recursive_'+str(clock)
+  options={'analysis_job':analysis_job} if analysis_job is not None else {}
+  row=_original_api_stage(root,job,execution,core,tag,job['timerange'],**options);rows.append(row)
+  result=row['core_result']
+  if result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop'):
+   return {'stages':rows,'coverage':{'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}}
+ return {'stages':rows,'coverage':_f8_recursive_evidence(root,job,execution)}
+
+
+def _generic_recursive_startups(packet,proposal=None):
+ # The historical contract includes 25/30/40. A v4 proposal instead fixes
+ # expression-specific lengths; the real instance still must be verified.
+ from producer import expression_preheat_research_v1 as P
+ lookback=P.required({'expression':packet.get('expression')})['lookback_hours']
+ if proposal is None:return tuple(sorted({25,30,40,max(24,lookback)}))
+ _need(type(proposal)is dict and proposal.get('schema')=='qf.fine-analysis-plan.v4-research',
+       'generic_v4_proposal_scope')
+ expected=P.recursive_startups_research({'expression':packet.get('expression')},strategy_startup=max(24,lookback))
+ _need(proposal.get('startup_proposal')==expected and proposal.get('actual_loaded_startup')=='REQUIRED_AT_RUNTIME',
+       'generic_v4_startup_changed')
+ return expected['effective']
+
+
+def _generic_validate_trace(trace,packet,clock,packet_sha256,*,expected_startups=(25,30,40),v4=False):
+ import struct
+ pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']];samples=trace.get('samples')
+ _need(type(expected_startups)is tuple and expected_startups==tuple(sorted(set(expected_startups)))
+  and (v4 or {25,30,40}<=set(expected_startups)) and all(type(x)is int and x>0 for x in expected_startups),
+  'generic_recursive_startups_invalid')
+ _need(len(pairs)==30 and len(set(pairs))==30 and trace.get('packet_sha256')==packet_sha256
+  and trace.get('clock_ms')==clock and type(samples)is list and len(samples)==30*len(expected_startups),'generic_recursive_trace_changed')
+ targets=[x for x in packet.get('rebalance_points',[]) if x.get('decision_candle_open_ms')==clock]
+ _need(len(targets)==1 and type(targets[0].get('long'))is list and type(targets[0].get('short'))is list
+  and len(set(targets[0]['long']))==len(targets[0]['long']) and len(set(targets[0]['short']))==len(targets[0]['short'])
+  and set(targets[0]['long']+targets[0]['short'])<=set(packet['pool'])
+  and not set(targets[0]['long'])&set(targets[0]['short']),'generic_recursive_targets_changed')
+ seen=set()
+ for sample in samples:
+  _need(type(sample)is dict and sample.get('pair') in pairs and sample.get('startup') in expected_startups
+   and type(sample.get('base_rows'))is int and sample['base_rows']>0
+   and type(sample.get('part_rows'))is int and sample['part_rows']>0,'generic_recursive_sample_invalid')
+  key=(sample['pair'],sample['startup']);_need(key not in seen,'generic_recursive_duplicate_sample');seen.add(key)
+  base=sample.get('base');part=sample.get('part')
+  _need(type(base)is dict and type(part)is dict and base==part and set(base)=={'clock_ms','score','eligible','rebalance','long','short'}
+   and all(type(base[k])is type(part[k]) for k in base)
+   and type(base['clock_ms'])is int and base['clock_ms']==clock and type(base['score'])in(int,float)
+   and math.isfinite(base['score']) and type(base['eligible'])is int and base['eligible']>0
+   and base['rebalance'] is True and type(base['long'])is bool and type(base['short'])is bool,
+   'generic_recursive_sample_changed')
+  _need(struct.pack('>d',base['score'])==struct.pack('>d',part['score']),'generic_recursive_sample_changed')
+  symbol=sample['pair'].split('/')[0]+'USDT'
+  _need(base['long']==(symbol in targets[0]['long']) and base['short']==(symbol in targets[0]['short']),
+   'generic_recursive_targets_changed')
+ _need(seen=={(pair,startup) for pair in pairs for startup in expected_startups},'generic_recursive_sample_missing')
+ return len(samples)
+
+
+def _v4_startup_evidence(root,job,execution,row):
+ """Read bound child loader records; this is coverage, not authorization."""
+ import supply_core as S
+ tag=row['tag'];path=Path(root)/'items'/job['item']/(tag+'.stdout.txt')
+ _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==row.get('stdout_sha256'),
+       'generic_v4_startup_output_changed')
+ prefix='QF_V4_STARTUP_BINDING_V1 '
+ lines=[line[len(prefix):] for line in path.read_text(encoding='utf-8').splitlines() if line.startswith(prefix)]
+ _need(lines,'generic_v4_startup_missing')
+ proposal=execution['analysis_proposal']['identity'];packet,_=_generic_decision_clocks(root,execution)
+ expected={'schema':'qf.expression-startup-binding-research.v1','scope':'ISOLATED_UNAUTHENTICATED',
+   'qualification':'NOT_GRANTED','source_sha256':job['strategy_sha256'],'packet_sha256':proposal['packet_sha256'],
+   'receipt_sha256':packet['coarse_original_receipt'],'startup_hours':proposal['startup_proposal']['strategy_startup'],
+   'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash']}
+ def unique(pairs):
+  value={}
+  for key,item in pairs:
+   if key in value:raise ValueError('generic_v4_startup_duplicate_key')
+   value[key]=item
+  return value
+ for raw in lines:
+  value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_v4_startup_nonfinite')))
+  _need(type(value)is dict and value==expected,'generic_v4_startup_binding_changed')
+ return {'count':len(lines),'startup_hours':expected['startup_hours'],'qualification':'NOT_GRANTED'}
+
+
+def _generic_recursive_evidence(root,job,execution,core,rows):
+ """Verify same-attempt, nonempty decision samples; never grant trading."""
+ import supply_core as S
+ packet,clocks=_generic_decision_clocks(root,execution);pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
+ proposal=execution.get('analysis_proposal') if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' else None
+ startups=_generic_recursive_startups(packet,proposal['identity'] if proposal is not None else None)
+ _need(len(pairs)==30 and len(set(pairs))==30 and len(rows)==len(clocks),'generic_recursive_coverage')
+ item=Path(root)/'items'/job['item'];count=0
+ for clock,row in zip(clocks,rows):
+  tag='generic_recursive_'+str(clock);_validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  if proposal is not None:_v4_startup_evidence(root,job,execution,row)
+  spec=_stage_spec(root,job,execution,tag,job['timerange']);running=S.load(item/(tag+'.local_running.json'))
+  receipt=S.load(item/(tag+'.execution.json'))
+  _need(type(running)is dict and running.get('attempt_id')==job['attempt_id']
+   and running.get('checkpoint_path')==str(item/(tag+'.execution.json'))
+   and running.get('receipt',{}).get('status')=='RUNNING'
+   and running['receipt'].get('binding')==S.digest(spec['core_invocation'])
+   and running['receipt'].get('pid')==receipt.get('pid') and running['receipt'].get('born')==receipt.get('born'),
+   'generic_recursive_running_changed')
+  result=row['core_result'];_need(result.get('exit_code')==0 and not result.get('timed_out')
+   and not result.get('resource_stop'),'generic_recursive_stage_failed')
+  text=(item/(tag+'.stdout.txt')).read_text(encoding='utf-8');prefix='QF_GENERIC_RECURSIVE_V1 '
+  lines=[line[len(prefix):] for line in text.splitlines() if line.startswith(prefix)]
+  _need(len(lines)==1,'generic_recursive_trace_missing')
+  def unique(items):
+   out={}
+   for key,value in items:
+    if key in out:raise ValueError('generic_recursive_duplicate_key')
+    out[key]=value
+   return out
+  trace=json.loads(lines[0],object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_recursive_nonfinite')))
+  count+=_generic_validate_trace(trace,packet,clock,
+   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'],expected_startups=startups,v4=proposal is not None)
+ result={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40',
+  'decision_count':len(clocks),'pair_count':len(pairs),'samples':count,'qualification':'NOT_GRANTED'}
+ if startups!=(25,30,40):
+  result.update(scope='ORIGINAL_DECISIONS_FULL_POOL_DECLARED_AND_STRATEGY',startup_candles=list(startups))
+ return result
+
+
+def _run_generic_recursive_stages(root,job,execution,core,reports):
+ if any(_f8_process_failed(row) for row in reports):
+  return {'stages':[],'coverage':{'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}}
+ _,clocks=_generic_decision_clocks(root,execution);rows=[]
+ for clock in clocks:
+  tag='generic_recursive_'+str(clock)
+  row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);rows.append(row)
+  if _f8_process_failed(row):
+   return {'stages':rows,'coverage':{'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}}
+ try:coverage=_generic_recursive_evidence(root,job,execution,core,rows)
+ except (ValueError,KeyError,TypeError,OSError) as exc:
+  coverage={'status':'UNKNOWN','reason':'EVIDENCE_INVALID','error':str(exc),'qualification':'NOT_GRANTED'}
+ return {'stages':rows,'coverage':coverage}
 
 
 def _prune_finished_stage_dirs(stage):
@@ -583,19 +1032,40 @@ def _prune_finished_stage_dirs(stage):
     try:os.close(fd)
     except OSError as error:diagnostic(error,'close')
 
-def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None):
+def _expression_stage_conclusion(root,job,execution,tag,row):
+ """F8 requires nonvacuous bound recursive evidence, not generic log text."""
+ from analysis_gate_v1 import native_h9_analysis_conclusion, CONFIGURED_ANALYSIS_POLICY
+ if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
+ else:strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
+ result=native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy)
+ if tag=='recursive' and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  # A trusted same-attempt seven-clock, 30-pair, nonempty proof producer has
+  # not yet been connected. A generic success sentence is demonstrably vacuous.
+  return 'UNKNOWN'
+ if (tag=='recursive' and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+     and result=='PASS'):
+  # A success sentence can describe an all-NaN, non-decision clock. It is
+  # not evidence of this candidate's decision-point recursive stability.
+  return 'UNKNOWN'
+ return result
+
+
+def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None,plan_view=None,analysis_job=None):
  import copy,resource
  import supply_core as S
  from producer import runtime_context_v1 as R
  item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
  artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
- analysis=(h9 or configured) and tag in('lookahead','recursive')
+ analysis=(h9 or configured) and (tag in('lookahead','recursive')
+  or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None
+  or re.fullmatch(r'generic_recursive_[0-9]{13}',tag) is not None)
  if h9:_native_h9_budget(execution,core)
  if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
  closure_options={'plan_view':plan_view}if plan_view is not None else{}
+ if analysis_job is not None:closure_options['analysis_job']=analysis_job
  _need(R.loaded_execution(root,core,**closure_options)==spec['source_code_before'],'local_stage_source_changed')
  intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
  prior={k:(hasattr(core,k),getattr(core,k,None))for k in('ROOT','PY','INPUT_BINDING')}
@@ -628,7 +1098,9 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
  if h9 and tag.startswith('wf'):
   row.update(copy.deepcopy(execution['plan']['identity']['folds'][int(tag[2:])-1]))
  for stream in('stdout','stderr'):
-  path=item/(tag+'.'+stream+'.txt');_need(path.stat().st_size<=16000000,'local_log_bound');row[stream+'_sha256']=S.file_hash(path)
+  path=item/(tag+'.'+stream+'.txt')
+  try:_,row[stream+'_sha256'],_=_metrics_regular_file(path,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('local_log_bound') from exc
  rows=original.get('artifacts',[])
  if analysis:_native_h9_artifacts(item,tag,rows)
  else:_local_artifacts(item,tag,rows)
@@ -638,13 +1110,7 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
    p=item/'lookahead.csv';_need(not p.is_symlink()and p.resolve()==p and p.is_file()
     and 0<p.stat().st_size<=50000,'native_h9_analysis_artifact_bound')
    row['analysis_artifacts']=[a for a in rows if a['path']==str(p)]
-  from analysis_gate_v1 import native_h9_analysis_conclusion
-  if h9:_,strategy,policy=_native_h9_parameters(execution['plan'],job)
-  else:
-   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
-   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
-  row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row,
-   analysis_config_policy=policy,strategy=strategy)
+  row['analysis_status']=_expression_stage_conclusion(root,job,execution,tag,row)
  elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
   row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
  if original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
@@ -737,6 +1203,245 @@ def local_worker_refusal(root,job,code):
   raise ValueError('local_worker_refusal_invalid')from error
 
 
+def _fine_analysis_engine(native,R):
+ """Apply the existing original runner's interpreter and engine identity checks."""
+ _need(str(Path(sys.executable).resolve())==str(Path(os.environ.get('QF_THIN_PYTHON','')).resolve()),
+       'local_runner_explicit_unsigned_job')
+ observed=R.engine_metadata();_,profile=R.configured_engine();identity=native['identity']
+ _need(identity.get('engine')==profile['version']==observed['freqtrade']
+       and (profile['version']=='2026.10' or identity.get('engine_manifest_digest')==profile['manifest_digest']),
+       'local_result_engine_binding')
+ return observed
+
+
+def _fine_analysis_context(root,job,core):
+ """Rebuild the same original data/profile while leaving native active pointer alone."""
+ import loop as L
+ import supply_core as S
+ from producer import runtime_context_v1 as R
+ from public_market_proxy_v1 import FrozenPublicCache
+ rows=[j for j in S.jobs(root) if j.get('candidate_hash')==job.get('candidate_hash')]
+ _need(len(rows)==1 and rows[0].get('attempt_id')==job.get('attempt_id'),'fine_analysis_current_job_changed')
+ L._local_job_binding(root,rows[0])
+ spec={'experiment_id':job['analysis_experiment_id'],'input_version':job['analysis_input_version'],
+       'pit_manifest_path':job['analysis_pit_manifest_path']}
+ if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
+ prepared,_=L._fine_analysis_fields(root,spec);native,_=L._fine_analysis_native(root,spec,prepared)
+ _fine_analysis_engine(native,R)
+ context=R.local_context(root,job['analysis_input_version'])
+ context=R.C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False),
+                           panel_kind=job.get('research_panel_kind','futures'))
+ loaded=R.loaded_execution(root,core,analysis_job=job)
+ cache=FrozenPublicCache(os.environ.get('QF_PUBLIC_CACHE_DIR',''),R.C._safe(root,'freeze/public_egress.json'),
+     ledger_sha256=os.environ.get('QF_PUBLIC_CACHE_LEDGER_SHA256'),freeze_sha256=os.environ.get('QF_PUBLIC_FREEZE_SHA256'))
+ metadata_declared=native['identity'].get('public_market_metadata_sha256')
+ generic_unpinned=(native['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+                   and metadata_declared is None and R.public_input_pin(root) is None)
+ if not generic_unpinned:
+  _need(cache.sha256==metadata_declared==R.public_input_pin(root),'fine_analysis_public_cache_changed')
+ source=R.C._safe(root,'freeze/fine-analysis-sources/'+job['analysis_plan_id']+'.py')
+ _need(source.is_file() and not source.is_symlink() and S.file_hash(source)==job['strategy_sha256']
+       and source.read_bytes()==prepared['strategy_source'].encode(),'fine_analysis_reserved_source_changed')
+ public_cache={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,
+               'ledger_sha256':cache.ledger_sha256}
+ if generic_unpinned:public_cache['declaration']='EXECUTION_TIME_ONLY_NOT_PREDECLARED'
+ result={'context':context,'plan':native,'loaded':loaded,'source':source,'public_cache':public_cache}
+ if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':result['analysis_proposal']=prepared
+ return result
+
+
+def _inside_fine_analysis(root,job,core):
+ """One original attempt, two raw analyses; unknown exits are never replayed."""
+ import supply_core as S
+ from analysis_gate_v1 import configured_analysis_config
+ root=Path(root)
+ with S.lock(root/'state/.core-research.lock'):
+  execution=_fine_analysis_context(root,job,core);item=root/'items'/job['item'];directory=item/'execution';path=item/'result.json'
+  _need(not path.exists() and not directory.exists(),'fine_analysis_existing_work_requires_inspection')
+  cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+  S.exclusive(directory/'config_analysis.json',S.canonical(cfg)+b'\n')
+  S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['source'].read_bytes())
+  record=dict(schema='qf.fine-analysis-result.v1',item=job['item'],attempt_id=job['attempt_id'],
+      candidate_hash=job['candidate_hash'],analysis_plan_id=job['analysis_plan_id'],
+      analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
+      analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
+      diagnostic_scope=('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+                        else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+                        else 'ORIGINAL_PROFILE'),
+      execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'},
+      bounded_recursive={'status':'UNKNOWN'})
+  for tag in ('lookahead','recursive'):
+   row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);record['reports'][tag]=row
+   if row['core_result']['exit_code']!=0 or row['core_result']['timed_out'] or row['core_result'].get('resource_stop'):
+    record['execution_status']='FAILED';record['failed_stage']=tag;break
+   if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':_v4_startup_evidence(root,job,execution,row)
+  if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+   record['decision_coverage']=_run_f8_recursive_stages(root,job,execution,core,
+       [record['reports']['lookahead'],record['reports']['recursive']],analysis_job=job)
+   if record['decision_coverage']['coverage'].get('status')=='UNKNOWN':
+    record['execution_status']='FAILED';record['failed_stage']=record['decision_coverage']['stages'][-1]['tag']
+   else:
+    record['bounded_recursive']={'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS',
+       'qualification':'NOT_GRANTED'}
+  if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+   record['decision_coverage']=_run_generic_recursive_stages(root,job,execution,core,
+       [record['reports']['lookahead'],record['reports']['recursive']])
+   if record['decision_coverage']['coverage'].get('status')!='PASS':
+    record['execution_status']='FAILED';record['failed_stage']='generic_recursive_coverage'
+   else:record['bounded_recursive']=record['decision_coverage']['coverage']
+  record['completed_at']=S.now();S.atomic(path,record)
+  return 0 if record['execution_status']=='COMPLETE' else 1
+
+
+def read_legacy_generic_result(root,job,source_root):
+ """Read a prior adapted result under its original source; never grant it."""
+ import supply_core as S
+ root=Path(root);source_root=Path(source_root)
+ _need(source_root.is_absolute() and source_root.resolve()==source_root and source_root.is_dir(),
+  'legacy_analysis_source_root')
+ _need(type(job)is dict and job.get('stage')=='FINE_ANALYSIS' and job.get('status') in ('FINE_ANALYSIS_FAILED','FINE_ANALYSIS_RESULT_READY')
+  and job.get('analysis_input_evidence')=='PACKET_BOUND','legacy_analysis_job_scope')
+ matches=[row for row in S.jobs(root) if row.get('item')==job.get('item')]
+ _need(len(matches)==1 and matches[0]==job,'legacy_analysis_job_changed')
+ item=root/'items'/job['item'];path=item/'result.json'
+ _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==job.get('result_sha256'),
+  'legacy_analysis_result_changed')
+ record=S.load(path);source=record.get('source_code',{}) if type(record)is dict else {}
+ failed=job['status']=='FINE_ANALYSIS_FAILED'
+ _need(record.get('schema')=='qf.fine-analysis-result.v1'
+  and record.get('diagnostic_scope')==('ORIGINAL_PROFILE' if failed else 'GENERIC_ADAPTED_FULL_POOL')
+  and record.get('execution_status')==('FAILED' if failed else 'COMPLETE')
+  and (not failed or record.get('failed_stage')=='lookahead')
+  and record.get('qualification')=='NOT_GRANTED'
+  and all(record.get(k)==job.get(k) for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id')),
+  'legacy_analysis_result_scope')
+ if not failed:
+  _need(record.get('decision_coverage')=={'status':'UNKNOWN'} and record.get('bounded_recursive')=={'status':'UNKNOWN'},
+   'legacy_analysis_result_scope')
+ manifest_path=source_root/'NODE_SOURCE_MANIFEST.json'
+ _need(manifest_path.is_file() and not manifest_path.is_symlink()
+  and S.file_hash(manifest_path)==source.get('manifest_sha256'),'legacy_analysis_manifest_changed')
+ manifest=S.load(manifest_path);_need(type(manifest)is dict and manifest.get('source_commit')==source.get('source_commit')
+  and manifest.get('source_tag')==source.get('source_tag'),'legacy_analysis_manifest_changed')
+ loaded=source.get('loaded_files');_need(type(loaded)is dict and loaded,'legacy_analysis_source_changed')
+ for relative,pin in loaded.items():
+  rel=Path(relative);p=source_root/rel
+  _need(not rel.is_absolute() and '..' not in rel.parts and p.resolve()==p and p.is_file() and not p.is_symlink()
+   and manifest.get('files',{}).get(relative)==pin and p.stat().st_size==pin.get('bytes')
+   and S.file_hash(p)==pin.get('sha256'),'legacy_analysis_source_changed')
+ reports=record.get('reports');_need(type(reports)is dict and list(reports)==(['lookahead'] if failed else ['lookahead','recursive']),
+  'legacy_analysis_reports_scope')
+ for tag,row in reports.items():
+  intent=item/(tag+'.local_intent.json');receipt=item/(tag+'.execution.json')
+  _need(intent.is_file() and receipt.is_file() and not intent.is_symlink() and not receipt.is_symlink()
+   and S.file_hash(intent)==row.get('intent_sha256') and S.file_hash(receipt)==row.get('core_receipt_sha256'),
+   'legacy_analysis_receipt_changed')
+  original=S.load(intent);exit_record=S.load(receipt);result=row.get('core_result',{})
+  adapter=original.get('data_context',{}).get('INPUT_BINDING',{}).get('generic_analysis_adapter')
+  _need(type(adapter)is dict and original.get('attempt_id')==job['attempt_id']
+   and original.get('candidate_hash')==job['candidate_hash'] and original.get('source_code_before')==source
+   and exit_record.get('status')=='EXITED' and exit_record.get('result')==result
+   and exit_record.get('invocation')==original.get('core_invocation')
+   and exit_record.get('binding')==result.get('invocation_binding')==S.digest(original.get('core_invocation'))
+   and result.get('attempt_id')==job['attempt_id'] and type(result.get('exit_code'))is int
+   and (result['exit_code']!=0 if failed else result['exit_code']==0),
+   'legacy_analysis_receipt_changed')
+  for name in ('stdout','stderr'):
+   file=item/(tag+'.'+name+'.txt')
+   _need(file.is_file() and not file.is_symlink() and result.get(name+'_path')==str(file)
+    and S.file_hash(file)==row.get(name+'_sha256')
+    and result.get(name+'_sha256')==row.get(name+'_sha256'),'legacy_analysis_log_changed')
+  if not failed and tag=='lookahead':
+   artifact=item/'lookahead.csv';refs=row.get('analysis_artifacts')
+   _need(artifact.is_file() and not artifact.is_symlink() and type(refs)is list and len(refs)==1
+    and refs[0]=={'path':str(artifact),'bytes':artifact.stat().st_size,'sha256':S.file_hash(artifact)}
+    and refs[0] in result.get('artifacts',[]),'legacy_analysis_artifact_changed')
+ return {'item':job['item'],'attempt_id':job['attempt_id'],'execution_status':record['execution_status'],
+  'recorded_scope':record['diagnostic_scope'],'corrected_scope':'GENERIC_ADAPTED_FULL_POOL',
+  'recursive_conclusion':'NOT_EXECUTED' if failed else 'UNKNOWN',
+  'source_manifest_sha256':source['manifest_sha256'],'qualification':'NOT_GRANTED',
+  'scope':'ORIGINAL_SOURCE_PINNED_READ_ONLY_NO_AUTHORITY'}
+
+
+def read_legacy_generic_failed_result(root,job,source_root):
+ _need(type(job)is dict and job.get('status')=='FINE_ANALYSIS_FAILED','legacy_analysis_job_scope')
+ return read_legacy_generic_result(root,job,source_root)
+
+
+def validate_fine_analysis_result(root,job,core):
+ """Revalidate original stage files; coverage alone never grants admission."""
+ import supply_core as S
+ execution=_fine_analysis_context(root,job,core);path=Path(root)/'items'/job['item']/'result.json';record=S.load(path)
+ _need(type(record)is dict and record.get('schema')=='qf.fine-analysis-result.v1'
+  and all(record.get(k)==job[k] for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id'))
+  and record.get('qualification')=='NOT_GRANTED' and record.get('source_code')==execution['loaded']
+  and record.get('diagnostic_scope')==('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+      else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+      else 'ORIGINAL_PROFILE')
+  and record.get('public_cache')==execution['public_cache'] and record.get('execution_status') in ('COMPLETE','FAILED'),
+  'fine_analysis_result_identity')
+ from analysis_gate_v1 import configured_analysis_config
+ expected_cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+ cfgpath=Path(root)/'items'/job['item']/'execution/config_analysis.json'
+ _need(not cfgpath.is_symlink() and S.load(cfgpath)==expected_cfg and S.file_hash(cfgpath)==record.get('analysis_config_sha256'),
+       'fine_analysis_double_cost_config_changed')
+ reports=record.get('reports');_need(type(reports)is dict and list(reports) in (['lookahead'],['lookahead','recursive']),
+  'fine_analysis_reports_scope')
+ for tag,row in reports.items():
+  _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' and not _f8_process_failed(row):
+   _v4_startup_evidence(root,job,execution,row)
+ failed=next((tag for tag,row in reports.items() if row['core_result']['exit_code']!=0
+  or row['core_result']['timed_out'] or row['core_result'].get('resource_stop')),None)
+ coverage=record.get('decision_coverage');coverage_failed=None
+ if len(reports)==2 and failed is None and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  from producer import expression_f8_recursive_proof_v1 as Proof
+  _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
+  _need(type(coverage)is dict and type(coverage.get('stages'))is list and type(coverage.get('coverage'))is dict,
+        'fine_analysis_coverage_scope')
+  _need([row.get('tag') for row in coverage['stages']]==['f8_recursive_'+str(clock) for clock in clocks[:len(coverage['stages'])]]
+        and len(coverage['stages'])<=len(clocks) and not any(_f8_process_failed(row) for row in coverage['stages'][:-1]),
+        'fine_analysis_coverage_order')
+  for row in coverage['stages']:
+   _validate_native_h9_stage(root,job,execution,core,row,row['tag'],job['timerange'])
+  if coverage['coverage'].get('status')=='UNKNOWN':
+   _need(coverage['stages'] and coverage['coverage'].get('reason')=='STAGE_FAILED','fine_analysis_coverage_failed')
+   row=coverage['stages'][-1];result=row['core_result']
+   _need(result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop'),'fine_analysis_coverage_failed')
+   coverage_failed=row['tag']
+  else:_need(coverage['coverage']==_f8_recursive_evidence(root,job,execution),'fine_analysis_coverage_changed')
+ if len(reports)==2 and failed is None and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  _,clocks=_generic_decision_clocks(root,execution)
+  _need(type(coverage)is dict and type(coverage.get('stages'))is list and type(coverage.get('coverage'))is dict,
+   'generic_recursive_coverage_scope')
+  rows=coverage['stages'];_need(len(rows)<=len(clocks)
+   and [row.get('tag') for row in rows]==['generic_recursive_'+str(c) for c in clocks[:len(rows)]]
+   and not any(_f8_process_failed(row) for row in rows[:-1]),'generic_recursive_coverage_order')
+  for row in rows:_validate_native_h9_stage(root,job,execution,core,row,row['tag'],job['timerange'])
+  value=coverage['coverage']
+  if value.get('status')=='PASS':
+   _need(value==_generic_recursive_evidence(root,job,execution,core,rows),'generic_recursive_coverage_changed')
+  elif value.get('reason')=='STAGE_FAILED':
+   _need(rows and _f8_process_failed(rows[-1]),'generic_recursive_coverage_failed');coverage_failed='generic_recursive_coverage'
+  elif value.get('reason')=='EVIDENCE_INVALID':
+   try:_generic_recursive_evidence(root,job,execution,core,rows)
+   except (ValueError,KeyError,TypeError,OSError) as exc:
+    _need(value.get('error')==str(exc),'generic_recursive_coverage_changed')
+   else:raise ValueError('generic_recursive_coverage_changed')
+   coverage_failed='generic_recursive_coverage'
+  else:raise ValueError('generic_recursive_coverage_changed')
+ failed=failed or coverage_failed
+ expected_bounded=({'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS','qualification':'NOT_GRANTED'}
+   if len(reports)==2 and not failed and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+   else coverage['coverage'] if len(reports)==2 and not failed
+     and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+   else {'status':'UNKNOWN'})
+ _need(record.get('bounded_recursive')==expected_bounded,'fine_analysis_bounded_recursive_changed')
+ _need((record['execution_status']=='FAILED' and failed==record.get('failed_stage')) or
+       (record['execution_status']=='COMPLETE' and failed is None and len(reports)==2),'fine_analysis_execution_status')
+ return record
+
+
 def _inside_worker(root,item):
  import resource
  _inside_local_check(root);root=Path(root)
@@ -747,6 +1452,7 @@ def _inside_worker(root,item):
  L._local_job_binding(root,job)
  _need(job['attempt_id']==os.environ.get('QF_JOB_ATTEMPT')and job['status']in('STARTING','RESEARCHING'),'local_worker_attempt')
  _,core=L._local_runtime(root)
+ if job.get('stage')=='FINE_ANALYSIS':return _inside_fine_analysis(root,job,core)
  # A reserved sole worker waits for the existing research owner. Lock
  # contention is not an unknown Freqtrade execution and creates no trial.
  with S.lock(root/'state/.core-research.lock'):
@@ -841,8 +1547,15 @@ def _inside_worker(root,item):
     lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
    if job.get('execution_pairs'):
     for tag in ('lookahead','recursive'):
+     if (tag=='recursive' and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+         and _f8_process_failed(record['lookahead'])):
+      record[tag]={'skipped':True,'reason':'PRIOR_DIAGNOSTIC_FAILED','cpu_seconds':0}
+      break
      record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
     record['analysis_cpu_seconds']=sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive'))
+    record['completed_at']=S.now()
+    f8_evidence=_run_f8_recursive_stages(root,job,execution,core,[record['lookahead'],record['recursive']])
+    if f8_evidence is not None:record['f8_recursive_evidence']=f8_evidence
     record['completed_at']=S.now()
    if configured_policy is not None:
     from analysis_gate_v1 import select_configured_test
@@ -953,7 +1666,10 @@ def validate_local_result(root,job):
    _need(row.get('research_funding_clock_sha256')==S.digest(funding),'research_funding_stage_binding')
   receipt=S.load(checkpoint);original=row['core_result']
   _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(expected['core_invocation'])and receipt.get('result')==original,'local_stage_exit_binding')
-  for stream in('stdout','stderr'):_need(S.file_hash(item/(tag+'.'+stream+'.txt'))==row[stream+'_sha256'],'local_stage_log_changed')
+  for stream in('stdout','stderr'):
+   try:_,digest,_=_metrics_regular_file(item/(tag+'.'+stream+'.txt'),max_bytes=16000000)
+   except (OSError,ValueError) as exc:raise ValueError('local_stage_log_changed') from exc
+   _need(digest==row[stream+'_sha256'],'local_stage_log_changed')
   _local_artifacts(item,tag,original['artifacts'])
   if row['metrics']is not None:
    metrics,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
@@ -966,9 +1682,34 @@ def validate_local_result(root,job):
   economic=expected['economic_evidence']
  if job.get('execution_pairs'):
   for tag in ('lookahead','recursive'):
+   if (tag=='recursive' and plan['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+       and _f8_process_failed(record['lookahead'])):
+    _need(record[tag]=={'skipped':True,'reason':'PRIOR_DIAGNOSTIC_FAILED','cpu_seconds':0},'f8_recursive_skip_changed')
+    break
    _validate_native_h9_stage(root,job,execution,core,record[tag],tag,job['timerange'])
   _need(record.get('analysis_cpu_seconds')==sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive')),
    'joint_analysis_CPU_changed')
+  f8=record.get('f8_recursive_evidence')
+  if plan['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+   from producer import expression_f8_recursive_proof_v1 as F8Proof
+   _need(type(f8)is dict and type(f8.get('stages'))is list and type(f8.get('coverage'))is dict
+    and f8['coverage'].get('qualification')=='NOT_GRANTED','f8_recursive_result_scope')
+   _,clocks=F8Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
+   rows=f8['stages'];_need(len(rows)<=len(clocks),'f8_recursive_stage_count')
+   if not rows:
+    _need(f8['coverage']=={'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}
+     and any(_f8_process_failed(record[tag]) for tag in ('lookahead','recursive')),
+     'f8_recursive_prior_status')
+   for clock,row in zip(clocks,rows):
+    tag='f8_recursive_'+str(clock)
+    _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+    _need(row.get('analysis_status')==_expression_stage_conclusion(root,job,execution,tag,row),'f8_recursive_stage_conclusion')
+   if rows and f8['coverage'].get('status')=='UNKNOWN':
+    result=rows[-1]['core_result']
+    _need(f8['coverage']=={'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}
+     and (result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop')),'f8_recursive_failed_status')
+   elif rows:
+    _need(len(rows)==len(clocks) and f8['coverage']==_f8_recursive_evidence(root,job,execution),'f8_recursive_result_changed')
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
  if 'configured_test_profile' in record:
   from analysis_gate_v1 import CONFIGURED_TEST_PROFILE,configured_analysis_config,frozen_job_family
@@ -1030,9 +1771,10 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   and receipt.get('result')==original,'native_h9_stage_exit_binding')
  for stream in('stdout','stderr'):
   path=item/(tag+'.'+stream+'.txt')
-  _need(path.is_file()and not path.is_symlink()and path.stat().st_size<=16000000
-   and original.get(stream+'_path')==str(path)
-   and S.file_hash(path)==row.get(stream+'_sha256')==original.get(stream+'_sha256'),'native_h9_stage_log_changed')
+  try:_,digest,_=_metrics_regular_file(path,max_bytes=16000000)
+  except (OSError,ValueError) as exc:raise ValueError('native_h9_stage_log_changed') from exc
+  _need(original.get(stream+'_path')==str(path)
+   and digest==row.get(stream+'_sha256')==original.get(stream+'_sha256'),'native_h9_stage_log_changed')
  if tag in('lookahead','recursive'):_native_h9_artifacts(item,tag,original.get('artifacts',[]))
  else:_local_artifacts(item,tag,original.get('artifacts',[]))
  if tag=='lookahead':_need(receipt.get('artifact_preimage')==expected['analysis_artifact_preimage'],'native_h9_csv_preimage')
@@ -1040,13 +1782,8 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   frozen=execution['plan']['identity']['folds'][int(tag[2:])-1]
   _need(all(row.get(k)==v for k,v in frozen.items()),'native_h9_fold_changed')
  if tag in('lookahead','recursive'):
-  from analysis_gate_v1 import native_h9_analysis_conclusion
-  if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
-  else:
-   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
-   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
   _need(row.get('metrics')is None and row.get('analysis_status')==
-   native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy),
+   _expression_stage_conclusion(root,job,execution,tag,row),
    'native_h9_analysis_output_changed')
  elif row.get('metrics')is not None:
   metric,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
@@ -1558,7 +2295,7 @@ def main():
   a=argparse.ArgumentParser();a.add_argument('--root',required=True);a.add_argument('--item');g=a.add_mutually_exclusive_group(required=True)
   for name in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-research','--inside-native-once'):g.add_argument(name,action='store_true')
   a.add_argument('--ca-file')
-  v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
+  v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner'),str(Path(v.root)/'tools')]
   if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1':
    sys.path.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'])
   if v.inside_native_once:
