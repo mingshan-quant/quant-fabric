@@ -50,6 +50,26 @@ class ResearchFeeSnapshot(unittest.TestCase):
         with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
             return fee.bind_task(self.root, task, quote, origin_root=self.root, **kwargs)
 
+    def test_read_only_bridge_checks_scope_clock_and_existing_lock(self):
+        state = self.root/'state'; state.mkdir(); lock = state/'.core-pack.lock'; lock.write_bytes(b'')
+        current = state/'candidate_execution_commission'; current.mkdir(); path = current/'CURRENT.json'
+        raw = raw_quote(); path.write_bytes(raw)
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        args = dict(scope=self.scope, producer='synthetic', authorized_pairs=self.pairs,
+                    pairs=self.pairs, at=self.at)
+        with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
+            result = fee.bridge_current(self.root, **args)
+            self.assertEqual((result['state'], result['base_fee_bps']), ('QUOTE_BRIDGE','5.0000'))
+            self.assertEqual(base64.b64decode(result['source_base64']), raw)
+            self.assertEqual(fee.bridge_current(self.root, **dict(args, pairs=['X/USDT:USDT']))['state'], 'UNKNOWN')
+            self.assertEqual(fee.bridge_current(self.root, **dict(args, at=self.at+timedelta(days=1)))['state'], 'UNKNOWN')
+            import fcntl
+            with lock.open('rb') as held:
+                fcntl.flock(held,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                self.assertEqual(fee.bridge_current(self.root, **args)['state'], 'UNKNOWN')
+        after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(before, after)
+
     def test_base_and_double_are_frozen_and_existing_task_is_unchanged(self):
         raw = raw_quote(); first = self.run_quote(raw)
         self.assertEqual((first['base_fee_bps'], first['double_fee_bps']), ('5.0000', '10.0000'))
@@ -151,6 +171,11 @@ class ResearchFeeSnapshot(unittest.TestCase):
                      original_ref=dict(bytes=len(raw),sha256=digest),
                      transport_ref=dict(path=wire_path,bytes=len(wire),sha256=wire_hash,proof=proof))
         (origin / 'state/native_execution_commission_candidate.json').write_bytes(core.canonical(state))
+        (origin / 'state/.core-pack.lock').write_bytes(b'')
+        current = origin/'state/candidate_execution_commission'; current.mkdir(); (current/'CURRENT.json').write_bytes(raw)
+        bridged=fee.bridge_current(origin,scope=self.scope,producer='synthetic',authorized_pairs=self.pairs,
+                                   pairs=self.pairs,at=self.at)
+        self.assertEqual((bridged['state'],bridged['transport_sha256']),('QUOTE_BRIDGE',wire_hash))
         args = dict(origin_root=origin, original_ref=state['original_ref'], scope=self.scope,
                     producer='synthetic', authorized_pairs=self.pairs, pairs=self.pairs, at=self.at)
         target = self.root / 'out'; target.mkdir()
@@ -190,6 +215,8 @@ class ResearchFeeSnapshot(unittest.TestCase):
         self.assertEqual(bound['quote']['base_fee_bps'],'5.0000')
         (origin / wire_path).write_bytes(wire+b'!')
         self.assertEqual(fee.snapshot(target,raw,**args)['state'],'UNKNOWN')
+        self.assertEqual(fee.bridge_current(origin,scope=self.scope,producer='synthetic',authorized_pairs=self.pairs,
+                                            pairs=self.pairs,at=self.at)['state'],'UNKNOWN')
 
 
 if __name__ == '__main__':

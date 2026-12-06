@@ -5,6 +5,7 @@ scope and authorized pairs from an original prepared rule; the existing
 execution-commission reader verifies the authenticated transport.
 """
 import base64
+import fcntl
 import hashlib
 import json
 import re
@@ -16,6 +17,49 @@ import generated_return_replay as replay
 import generated_return_package as package
 import supply_core as core
 from producer import freqai_research
+
+
+def bridge_current(origin_root, *, scope, producer, authorized_pairs, pairs, at,
+                   candidate_fee_stage=True):
+    """Read and validate the existing guest projection without modifying it.
+
+    The transport hash is the original authenticated-read evidence, not a
+    claim that this function verifies the response signature independently.
+    """
+    try:
+        root = Path(origin_root)
+        if (not root.is_absolute() or root.resolve() != root
+                or type(candidate_fee_stage) is not bool
+                or type(pairs) is not list or not pairs or len(set(pairs)) != len(pairs)
+                or type(authorized_pairs) is not list or not authorized_pairs
+                or len(set(authorized_pairs)) != len(authorized_pairs)
+                or not set(pairs) <= set(authorized_pairs)
+                or not isinstance(at, datetime) or at.tzinfo is None or at.utcoffset() is None):
+            raise ValueError('research_quote_input')
+        lock_path = root / 'state/.core-pack.lock'
+        if lock_path.is_symlink() or lock_path.resolve() != lock_path or not lock_path.is_file():
+            raise ValueError('research_quote_lock_unavailable')
+        with lock_path.open('rb') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+            leaf = 'candidate_execution_commission' if candidate_fee_stage else 'paper_execution_commission'
+            path = root / 'state' / leaf / 'CURRENT.json'
+            if path.is_symlink() or path.resolve() != path or not path.is_file() or not 0 < path.stat().st_size <= 50000:
+                raise ValueError('research_quote_original_missing')
+            raw = path.read_bytes()
+            transport = package.original_status_read(root, raw, scope, authorized_pairs,
+                                                     candidate_fee_stage=candidate_fee_stage)
+            _, gaps = replay.checked_quote(raw, scope, producer, pairs, at)
+            if gaps:
+                return {'state': 'UNKNOWN', 'reason': 'quote_unavailable', 'gaps': gaps}
+            rates = {pair: freqai_research._commission_tariff_roles(raw, pair)['taker'] for pair in pairs}
+            return {'state': 'QUOTE_BRIDGE', 'source_sha256': hashlib.sha256(raw).hexdigest(),
+                    'source_bytes': len(raw), 'source_base64': base64.b64encode(raw).decode('ascii'),
+                    'transport_sha256': transport['sha256'], 'authorized_pairs': list(authorized_pairs),
+                    'pairs': list(pairs), 'candidate_fee_stage': candidate_fee_stage,
+                    'as_of': at.isoformat(), 'base_fee_bps': str(max(rates.values()) * Decimal(10000)),
+                    'actual_costs': 'UNKNOWN'}
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError):
+        return {'state': 'UNKNOWN', 'reason': 'original_quote_unavailable'}
 
 
 def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
