@@ -517,6 +517,25 @@ def _expression_b_check_trades(trades,window):
    raise ValueError('expression_b_trade_outside_economic_window')
 
 
+def _generic_decision_clocks(root,execution):
+ import supply_core as S
+ descriptor=execution['context']['research_configuration']['research_expression_generic']
+ path=Path(root)/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+ _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==descriptor['packet_sha256'],
+  'generic_analysis_packet_changed')
+ packet=json.loads(path.read_bytes());points=packet.get('rebalance_points')
+ _need(type(points)is list and points,'generic_recursive_decisions');clocks=[]
+ for point in points:
+  _need(type(point)is dict and type(point.get('long'))is list and type(point.get('short'))is list,
+   'generic_recursive_decisions')
+  if not point['long'] and not point['short']:continue
+  clock=point.get('decision_candle_open_ms')
+  _need(type(clock)is int and clock%3600000==0 and (not clocks or clocks[-1]<clock),'generic_recursive_decisions')
+  clocks.append(clock)
+ _need(clocks,'generic_recursive_decisions')
+ return packet,clocks
+
+
 def _stage_spec(root,job,execution,tag,interval):
  import copy
  import supply_core as S
@@ -524,16 +543,22 @@ def _stage_spec(root,job,execution,tag,interval):
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
  f8match=re.fullmatch(r'f8_recursive_([0-9]{13})',tag)
  f8_clock=int(f8match.group(1)) if f8match else None
+ genericmatch=re.fullmatch(r'generic_recursive_([0-9]{13})',tag)
+ generic_clock=int(genericmatch.group(1)) if genericmatch else None
+ if generic_clock is not None:
+  _need(execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION' and configured
+   and generic_clock in _generic_decision_clocks(root,execution)[1],'generic_recursive_stage_scope')
  if f8_clock is not None:
   from producer import expression_f8_recursive_proof_v1 as F8Proof
   _need(execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' and configured
    and f8_clock in F8Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])[1],
    'f8_recursive_stage_scope')
- analysis=(h9 or configured) and (tag in('lookahead','recursive') or f8_clock is not None)
+ analysis=(h9 or configured) and (tag in('lookahead','recursive') or f8_clock is not None or generic_clock is not None)
  allowed=(tuple(t for t,_ in _local_stages(job,None))
           if h9 or job.get('research_folds') is not None else ('main','cost2x','wf1','wf2'))
  if h9 or configured:allowed+=('lookahead','recursive')
  if f8_clock is not None:allowed+=(tag,)
+ if generic_clock is not None:allowed+=(tag,)
  _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=(tag=='cost2x' or job.get('stage')=='FINE_ANALYSIS'))
@@ -588,8 +613,8 @@ def _stage_spec(root,job,execution,tag,interval):
  elif analysis:
   from analysis_gate_v1 import configured_analysis_argv
   _need(interval==job['timerange'],'configured_analysis_interval')
-  args=configured_analysis_argv(root,job['item'],'recursive' if f8_clock is not None else tag,cfg,interval,strategy=strategy)
-  if f8_clock is not None:
+  args=configured_analysis_argv(root,job['item'],'recursive' if f8_clock is not None or generic_clock is not None else tag,cfg,interval,strategy=strategy)
+  if f8_clock is not None or generic_clock is not None:
    args[args.index('--userdir')+1]=str(stage/'user_data')
  if b_window is not None:
   _need(args.count('--timerange')==1,'expression_b_stage_timerange')
@@ -611,6 +636,9 @@ def _stage_spec(root,job,execution,tag,interval):
    'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id']}}
   args[args.index('--timerange')+1]=str(f8_clock//1000-200*3600)+'-'+str(f8_clock//1000+3600)
   args+=['--startup-candle','192','199','256','288','312']
+ if generic_clock is not None:
+  args[args.index('--timerange')+1]=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)
+  args+=['--startup-candle','25','30','40']
  if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   from producer import expression_f8_analysis_child_v1 as AnalysisChild, expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
   from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
@@ -624,7 +652,7 @@ def _stage_spec(root,job,execution,tag,interval):
   binding['f8_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
    'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],
    'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
- if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+ if job.get('stage')=='FINE_ANALYSIS' and (tag in ('lookahead','recursive') or generic_clock is not None) and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
   from producer import expression_snapshot_v1 as Snapshot, backtest_observation as Observation, expression_generic_analysis_child_v1 as AnalysisChild
   pins=[]
   for module in (Snapshot,Observation,AnalysisChild):
@@ -641,6 +669,7 @@ def _stage_spec(root,job,execution,tag,interval):
    'packet_path':str(packet),'packet_sha256':descriptor['packet_sha256'],'strategy_path':str(source),
    'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],
    'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
+  if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if job.get('stage')=='FINE_ANALYSIS':data['INPUT_BINDING']['fine_analysis_execution']=True
@@ -741,6 +770,86 @@ def _run_f8_recursive_stages(root,job,execution,core,diagnostics,*,analysis_job=
  return {'stages':rows,'coverage':_f8_recursive_evidence(root,job,execution)}
 
 
+def _generic_validate_trace(trace,packet,clock,packet_sha256):
+ import struct
+ pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']];samples=trace.get('samples')
+ _need(len(pairs)==30 and len(set(pairs))==30 and trace.get('packet_sha256')==packet_sha256
+  and trace.get('clock_ms')==clock and type(samples)is list and len(samples)==90,'generic_recursive_trace_changed')
+ targets=[x for x in packet.get('rebalance_points',[]) if x.get('decision_candle_open_ms')==clock]
+ _need(len(targets)==1 and type(targets[0].get('long'))is list and type(targets[0].get('short'))is list
+  and len(set(targets[0]['long']))==len(targets[0]['long']) and len(set(targets[0]['short']))==len(targets[0]['short'])
+  and set(targets[0]['long']+targets[0]['short'])<=set(packet['pool'])
+  and not set(targets[0]['long'])&set(targets[0]['short']),'generic_recursive_targets_changed')
+ seen=set()
+ for sample in samples:
+  _need(type(sample)is dict and sample.get('pair') in pairs and sample.get('startup') in (25,30,40)
+   and type(sample.get('base_rows'))is int and sample['base_rows']>0
+   and type(sample.get('part_rows'))is int and sample['part_rows']>0,'generic_recursive_sample_invalid')
+  key=(sample['pair'],sample['startup']);_need(key not in seen,'generic_recursive_duplicate_sample');seen.add(key)
+  base=sample.get('base');part=sample.get('part')
+  _need(type(base)is dict and type(part)is dict and base==part and set(base)=={'clock_ms','score','eligible','rebalance','long','short'}
+   and all(type(base[k])is type(part[k]) for k in base)
+   and type(base['clock_ms'])is int and base['clock_ms']==clock and type(base['score'])in(int,float)
+   and math.isfinite(base['score']) and type(base['eligible'])is int and base['eligible']>0
+   and base['rebalance'] is True and type(base['long'])is bool and type(base['short'])is bool,
+   'generic_recursive_sample_changed')
+  _need(struct.pack('>d',base['score'])==struct.pack('>d',part['score']),'generic_recursive_sample_changed')
+  symbol=sample['pair'].split('/')[0]+'USDT'
+  _need(base['long']==(symbol in targets[0]['long']) and base['short']==(symbol in targets[0]['short']),
+   'generic_recursive_targets_changed')
+ _need(seen=={(pair,startup) for pair in pairs for startup in (25,30,40)},'generic_recursive_sample_missing')
+ return len(samples)
+
+
+def _generic_recursive_evidence(root,job,execution,core,rows):
+ """Verify same-attempt, nonempty decision samples; never grant trading."""
+ import supply_core as S
+ packet,clocks=_generic_decision_clocks(root,execution);pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
+ _need(len(pairs)==30 and len(set(pairs))==30 and len(rows)==len(clocks),'generic_recursive_coverage')
+ item=Path(root)/'items'/job['item'];count=0
+ for clock,row in zip(clocks,rows):
+  tag='generic_recursive_'+str(clock);_validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  spec=_stage_spec(root,job,execution,tag,job['timerange']);running=S.load(item/(tag+'.local_running.json'))
+  receipt=S.load(item/(tag+'.execution.json'))
+  _need(type(running)is dict and running.get('attempt_id')==job['attempt_id']
+   and running.get('checkpoint_path')==str(item/(tag+'.execution.json'))
+   and running.get('receipt',{}).get('status')=='RUNNING'
+   and running['receipt'].get('binding')==S.digest(spec['core_invocation'])
+   and running['receipt'].get('pid')==receipt.get('pid') and running['receipt'].get('born')==receipt.get('born'),
+   'generic_recursive_running_changed')
+  result=row['core_result'];_need(result.get('exit_code')==0 and not result.get('timed_out')
+   and not result.get('resource_stop'),'generic_recursive_stage_failed')
+  text=(item/(tag+'.stdout.txt')).read_text(encoding='utf-8');prefix='QF_GENERIC_RECURSIVE_V1 '
+  lines=[line[len(prefix):] for line in text.splitlines() if line.startswith(prefix)]
+  _need(len(lines)==1,'generic_recursive_trace_missing')
+  def unique(items):
+   out={}
+   for key,value in items:
+    if key in out:raise ValueError('generic_recursive_duplicate_key')
+    out[key]=value
+   return out
+  trace=json.loads(lines[0],object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_recursive_nonfinite')))
+  count+=_generic_validate_trace(trace,packet,clock,
+   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'])
+ return {'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40',
+  'decision_count':len(clocks),'pair_count':len(pairs),'samples':count,'qualification':'NOT_GRANTED'}
+
+
+def _run_generic_recursive_stages(root,job,execution,core,reports):
+ if any(_f8_process_failed(row) for row in reports):
+  return {'stages':[],'coverage':{'status':'UNKNOWN','reason':'DIAGNOSTIC_FAILED','qualification':'NOT_GRANTED'}}
+ _,clocks=_generic_decision_clocks(root,execution);rows=[]
+ for clock in clocks:
+  tag='generic_recursive_'+str(clock)
+  row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);rows.append(row)
+  if _f8_process_failed(row):
+   return {'stages':rows,'coverage':{'status':'UNKNOWN','reason':'STAGE_FAILED','qualification':'NOT_GRANTED'}}
+ try:coverage=_generic_recursive_evidence(root,job,execution,core,rows)
+ except (ValueError,KeyError,TypeError,OSError) as exc:
+  coverage={'status':'UNKNOWN','reason':'EVIDENCE_INVALID','error':str(exc),'qualification':'NOT_GRANTED'}
+ return {'stages':rows,'coverage':coverage}
+
+
 def _prune_finished_stage_dirs(stage):
  """Retire only empty CLI scaffolding after its stage evidence is verified."""
  import errno
@@ -790,7 +899,9 @@ def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher
  item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
  artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
  h9=_is_native_h9(job);configured=job.get('research_pair') is not None
- analysis=(h9 or configured) and (tag in('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None)
+ analysis=(h9 or configured) and (tag in('lookahead','recursive')
+  or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None
+  or re.fullmatch(r'generic_recursive_[0-9]{13}',tag) is not None)
  if h9:_native_h9_budget(execution,core)
  if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
@@ -1010,6 +1121,12 @@ def _inside_fine_analysis(root,job,core):
    else:
     record['bounded_recursive']={'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS',
        'qualification':'NOT_GRANTED'}
+  if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+   record['decision_coverage']=_run_generic_recursive_stages(root,job,execution,core,
+       [record['reports']['lookahead'],record['reports']['recursive']])
+   if record['decision_coverage']['coverage'].get('status')!='PASS':
+    record['execution_status']='FAILED';record['failed_stage']='generic_recursive_coverage'
+   else:record['bounded_recursive']=record['decision_coverage']['coverage']
   record['completed_at']=S.now();S.atomic(path,record)
   return 0 if record['execution_status']=='COMPLETE' else 1
 
@@ -1036,6 +1153,9 @@ def read_legacy_generic_result(root,job,source_root):
   and record.get('qualification')=='NOT_GRANTED'
   and all(record.get(k)==job.get(k) for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id')),
   'legacy_analysis_result_scope')
+ if not failed:
+  _need(record.get('decision_coverage')=={'status':'UNKNOWN'} and record.get('bounded_recursive')=={'status':'UNKNOWN'},
+   'legacy_analysis_result_scope')
  manifest_path=source_root/'NODE_SOURCE_MANIFEST.json'
  _need(manifest_path.is_file() and not manifest_path.is_symlink()
   and S.file_hash(manifest_path)==source.get('manifest_sha256'),'legacy_analysis_manifest_changed')
@@ -1125,9 +1245,31 @@ def validate_fine_analysis_result(root,job,core):
    _need(result['exit_code']!=0 or result['timed_out'] or result.get('resource_stop'),'fine_analysis_coverage_failed')
    coverage_failed=row['tag']
   else:_need(coverage['coverage']==_f8_recursive_evidence(root,job,execution),'fine_analysis_coverage_changed')
+ if len(reports)==2 and failed is None and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  _,clocks=_generic_decision_clocks(root,execution)
+  _need(type(coverage)is dict and type(coverage.get('stages'))is list and type(coverage.get('coverage'))is dict,
+   'generic_recursive_coverage_scope')
+  rows=coverage['stages'];_need(len(rows)<=len(clocks)
+   and [row.get('tag') for row in rows]==['generic_recursive_'+str(c) for c in clocks[:len(rows)]]
+   and not any(_f8_process_failed(row) for row in rows[:-1]),'generic_recursive_coverage_order')
+  for row in rows:_validate_native_h9_stage(root,job,execution,core,row,row['tag'],job['timerange'])
+  value=coverage['coverage']
+  if value.get('status')=='PASS':
+   _need(value==_generic_recursive_evidence(root,job,execution,core,rows),'generic_recursive_coverage_changed')
+  elif value.get('reason')=='STAGE_FAILED':
+   _need(rows and _f8_process_failed(rows[-1]),'generic_recursive_coverage_failed');coverage_failed='generic_recursive_coverage'
+  elif value.get('reason')=='EVIDENCE_INVALID':
+   try:_generic_recursive_evidence(root,job,execution,core,rows)
+   except (ValueError,KeyError,TypeError,OSError) as exc:
+    _need(value.get('error')==str(exc),'generic_recursive_coverage_changed')
+   else:raise ValueError('generic_recursive_coverage_changed')
+   coverage_failed='generic_recursive_coverage'
+  else:raise ValueError('generic_recursive_coverage_changed')
  failed=failed or coverage_failed
  expected_bounded=({'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS','qualification':'NOT_GRANTED'}
    if len(reports)==2 and not failed and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+   else coverage['coverage'] if len(reports)==2 and not failed
+     and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
    else {'status':'UNKNOWN'})
  _need(record.get('bounded_recursive')==expected_bounded,'fine_analysis_bounded_recursive_changed')
  _need((record['execution_status']=='FAILED' and failed==record.get('failed_stage')) or

@@ -110,12 +110,20 @@ def observation_command(args, item_dir, binding):
                 or args[2] not in ('lookahead-analysis','recursive-analysis')):
             raise ValueError('generic_child_runner_contract')
         contract=generic['contract']
+        generic_clock=contract.get('clock_ms')
+        expected_tag=('generic_recursive_'+str(generic_clock) if generic_clock is not None else
+                      'lookahead' if args[2]=='lookahead-analysis' else 'recursive')
         if (contract.get('candidate_hash')!=binding.get('candidate_hash')
                 or contract.get('attempt_id')!=binding.get('attempt_id') or contract.get('mode')!=args[2]
-                or binding.get('stage_tag')!=('lookahead' if args[2]=='lookahead-analysis' else 'recursive')
+                or binding.get('stage_tag')!=expected_tag
                 or any(args.count(flag)!=1 for flag in ('--timerange','--datadir','--strategy-path','--strategy'))
                 or args[args.index('--datadir')+1]!=contract.get('data_root')
                 or args[args.index('--timerange')+1]!=contract.get('timerange')):
+            raise ValueError('generic_child_runner_contract')
+        if generic_clock is not None and (type(generic_clock)is not int or generic_clock%3600000
+                or args[2]!='recursive-analysis' or args.count('--startup-candle')!=1
+                or args[args.index('--startup-candle')+1:]!=['25','30','40']
+                or contract['timerange']!=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)):
             raise ValueError('generic_child_runner_contract')
         strategy=Path(contract.get('strategy_path',''));name=args[args.index('--strategy')+1]
         if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)

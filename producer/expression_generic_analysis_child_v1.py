@@ -9,10 +9,13 @@ def install(contract):
     global _DECODER
     import pandas as pd
     from producer.expression_snapshot_v1 import _dates, _compare
-    if (type(contract) is not dict or set(contract)!={'data_root','packet_path','packet_sha256',
-            'strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
+    keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
+    if (type(contract) is not dict or set(contract) not in (keys,keys|{'clock_ms'})
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
         raise ValueError('generic_analysis_contract')
+    clock=contract.get('clock_ms')
+    if clock is not None and (contract['mode']!='recursive-analysis' or type(clock)is not int or clock%3600000):
+        raise ValueError('generic_analysis_clock')
     def pinned(path,digest):
         p=Path(path)
         if not p.is_absolute() or p.is_symlink() or p.resolve()!=p or not p.is_file():
@@ -49,6 +52,43 @@ def install(contract):
             raise ValueError('generic_analysis_peer_gap')
         return frame
     DataProvider.get_pair_dataframe=bounded
+    if clock is not None:
+        from freqtrade.optimize.backtesting import Backtesting
+        from freqtrade.optimize.analysis.recursive import RecursiveAnalysis
+        old_load=Backtesting.load_bt_data
+        def closed_data(self):
+            self.pairlists._whitelist=list(pairs);data,timerange=old_load(self)
+            interval=TimeRange.parse_timerange(self.config.get('timerange'))
+            if not interval.stopts or set(data)!=set(pairs):raise ValueError('generic_recursive_pool')
+            end=pd.Timestamp(interval.stopts,unit='s',tz='UTC')
+            for pair,frame in data.items():
+                dates=_dates(frame)
+                if dates[-1]>end:raise ValueError('generic_recursive_future')
+                if dates[-1]==end:data[pair]=frame.iloc[:-1].copy();dates=_dates(data[pair])
+                if dates[-1]+pd.Timedelta(hours=1)!=end:raise ValueError('generic_recursive_stale')
+            return data,timerange
+        Backtesting.load_bt_data=closed_data
+        prior=RecursiveAnalysis.analyze_indicators
+        def typed(row):
+            return {'clock_ms':int(pd.Timestamp(row['date']).value//1000000),'score':float(row['panel_score']),
+                'eligible':int(row['panel_eligible_count']),'rebalance':bool(row['panel_rebalance']),
+                'long':bool(row['panel_long']),'short':bool(row['panel_short'])}
+        def observe(self):
+            original_pair=self.pair_to_used;parts=self.partial_varHolder_array;prior(self);original_diff=dict(self.dict_recursive);samples=[]
+            try:
+                for pair in pairs:
+                    for part in parts:
+                        self.pair_to_used=pair;self.partial_varHolder_array=[part];self.dict_recursive={};prior(self)
+                        full=self.full_varHolder.indicators[pair];partial=part.indicators[pair]
+                        if full.empty or partial.empty:raise ValueError('generic_recursive_empty')
+                        samples.append({'pair':pair,'startup':part.startup_candle,'base_rows':len(full),'part_rows':len(partial),
+                            'base':typed(full.iloc[-1]),'part':typed(partial.iloc[-1]),'official_diff':dict(self.dict_recursive)})
+            finally:
+                self.pair_to_used=original_pair;self.partial_varHolder_array=parts;self.dict_recursive=original_diff
+            print('QF_GENERIC_RECURSIVE_V1 '+json.dumps({'packet_sha256':contract['packet_sha256'],'clock_ms':clock,
+                'samples':samples},sort_keys=True,separators=(',',':'),allow_nan=False),flush=True)
+        RecursiveAnalysis.analyze_indicators=observe
+        return
     if contract['mode']=='lookahead-analysis':
         from freqtrade.optimize.analysis.lookahead import LookaheadAnalysis
         from freqtrade.optimize.analysis.lookahead_helpers import LookaheadAnalysisSubFunctions

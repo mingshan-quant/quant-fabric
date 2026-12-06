@@ -27,8 +27,8 @@ class FineConsumer(unittest.TestCase):
    config.assert_called_once_with(self.execution['context'],cost2x=True)
  def test_generic_adapted_scope_is_not_reported_as_original(self):
   self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
-  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)),patch.object(N,'_validate_native_h9_stage'):
-   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
+  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1)),patch.object(N,'_validate_native_h9_stage'):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1)
    record=N.validate_fine_analysis_result(self.root,self.job,object())
    self.assertEqual(record['diagnostic_scope'],'GENERIC_ADAPTED_FULL_POOL')
  def test_generic_recursive_log_pass_is_not_decision_coverage(self):
@@ -36,6 +36,38 @@ class FineConsumer(unittest.TestCase):
   with patch('analysis_gate_v1.native_h9_analysis_conclusion',return_value='PASS'):
    self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'recursive',{}),'UNKNOWN')
    self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'lookahead',{}),'PASS')
+ def test_generic_recursive_requires_nonempty_exact_decision_samples(self):
+  import copy
+  clock=1795824000000;packet={'pool':['COIN%02dUSDT'%i for i in range(30)]};rows=[]
+  packet['rebalance_points']=[{'decision_candle_open_ms':clock,'long':[],'short':list(packet['pool'])}]
+  for symbol in packet['pool']:
+   for start in (25,30,40):
+    value={'clock_ms':clock,'score':.25,'eligible':30,'rebalance':True,'long':False,'short':True}
+    rows.append({'pair':symbol[:-4]+'/USDT:USDT','startup':start,'base_rows':49,'part_rows':start,
+                 'base':value.copy(),'part':value.copy(),'official_diff':{}})
+  trace={'packet_sha256':'a'*64,'clock_ms':clock,'samples':rows}
+  self.assertEqual(N._generic_validate_trace(trace,packet,clock,'a'*64),90)
+  for change in ('missing','empty','changed','future','duplicate','nonfinite','type','signed_zero'):
+   bad=copy.deepcopy(trace)
+   if change=='missing':bad['samples'].pop()
+   if change=='empty':bad['samples'][0]['part_rows']=0
+   if change=='changed':bad['samples'][0]['part']['score']=.5
+   if change=='future':bad['samples'][0]['base']['clock_ms']+=3600000;bad['samples'][0]['part']['clock_ms']+=3600000
+   if change=='duplicate':bad['samples'][1]=copy.deepcopy(bad['samples'][0])
+   if change=='nonfinite':bad['samples'][0]['base']['score']=float('nan');bad['samples'][0]['part']['score']=float('nan')
+   if change=='type':bad['samples'][0]['part']['rebalance']=1
+   if change=='signed_zero':bad['samples'][0]['base']['score']=0.0;bad['samples'][0]['part']['score']=-0.0
+   with self.subTest(change=change),self.assertRaises(ValueError):N._generic_validate_trace(bad,packet,clock,'a'*64)
+ def test_generic_coverage_result_is_separate_and_revalidated(self):
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION';clock=1795824000000
+  proof={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40','decision_count':1,
+         'pair_count':30,'samples':90,'qualification':'NOT_GRANTED'}
+  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)),\
+       patch.object(N,'_generic_decision_clocks',return_value=({},[clock])),\
+       patch.object(N,'_generic_recursive_evidence',return_value=proof),patch.object(N,'_validate_native_h9_stage'):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
+   record=N.validate_fine_analysis_result(self.root,self.job,object())
+   self.assertEqual(record['bounded_recursive'],proof);self.assertEqual(record['qualification'],'NOT_GRANTED')
  def test_first_failed_stops_second(self):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1)) as stage:
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1);self.assertEqual(stage.call_count,1)

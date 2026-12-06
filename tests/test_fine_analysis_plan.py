@@ -10,7 +10,8 @@ class GenericDiagnosticIdentity(unittest.TestCase):
   with tempfile.TemporaryDirectory() as name:
    root=Path(name)
    for path in ('producer/expression_generic_analysis_child_v1.py','producer/expression_snapshot_v1.py',
-                'producer/backtest_observation.py','runner/research_item.py'):
+                'producer/backtest_observation.py','producer/node_runtime_v1.py','producer/analysis_gate_v1.py',
+                'producer/research_funding_clock.py','producer/funding_source_lineage_v1.py','runner/research_item.py'):
     file=root/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text('original\n')
    before=P._generic_diagnostic_sources(root);(root/'producer/expression_snapshot_v1.py').write_text('changed\n')
    after=P._generic_diagnostic_sources(root)
