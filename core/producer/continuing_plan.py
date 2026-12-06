@@ -1098,6 +1098,25 @@ def research_folds(configuration):
 def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
+    if configuration.get('research_expression_generic') is not None:
+        # A generic expression consumes the entire frozen pool. Rebuild its
+        # source and data from original receipts before retaining the pool.
+        from producer import expression_input_research_v1 as Expression
+        import input_versions as I
+        source=configuration['research_expression_generic'];data=Path(result['config']['datadir']).resolve(strict=True)
+        root=data.parents[2]
+        if (pair!=configuration['pairs'][0] or data!=I.version_path(root,result['input_version'],native=True)
+                or result['manifest']['identity'].get('analysis_publication_contract')!='MULTIPARENT_FUNDING_V1'):
+            raise ValueError('research_expression_generic_context')
+        packet=I.safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/PACKET.json').read_bytes()
+        proof=Expression.bind_original(root=root,coarse_state=I.safe(root,source['coarse_state']),
+            experiment_id=source['experiment_id'],packet_bytes=packet,
+            template_bytes=I.safe(root,source['template_path']).read_bytes(),input_version=result['input_version'],
+            funding_index_path=I.safe(root,source['funding_index_path']))
+        if proof['identity']['request_id']!=result['manifest']['identity']['expression_analysis_originals']['request_id']:
+            raise ValueError('research_expression_generic_identity')
+        result['expression_research_binding']=proof
+        return result
     if configuration.get('research_expression_b') is True:
         # Deliberately unreachable from the current registered configuration
         # schema/catalogue.  This isolates the original B full-account mapping
