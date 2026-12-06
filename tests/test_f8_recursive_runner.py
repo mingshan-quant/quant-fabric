@@ -104,6 +104,10 @@ class GenericV4Core(unittest.TestCase):
    binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'generic_recursive_'+str(clock),'research_funding_clock':fp,'generic_analysis_adapter':{'modules':pins,'contract':c}}
    args=['-m','freqtrade','recursive-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',name,'--timerange',timerange,'--startup-candle','168','173','183','193']
    cmd=Core.observation_command(args,item,binding);stage=item/'stages/independent';stage.mkdir(parents=True);import os;env=dict(os.environ,PYTHONPATH='/nonexistent/polluted');result=subprocess.run([sys.executable,*cmd],cwd=stage,env=env,capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);self.assertIn('V4_CHILD_OK',result.stdout)
+   full=copy.deepcopy(binding);full['stage_tag']='recursive';del full['generic_analysis_adapter']['contract']['clock_ms']
+   Core.observation_command(args,item,full)
+   with self.assertRaises(ValueError):Core.observation_command(args[:-5],item,full)
+   with self.assertRaises(ValueError):Core.observation_command(args[:-1]+['194'],item,full)
    for kind in ('old_lengths','wrong_attempt','missing_module','missing_receipt','wrong_root','wrong_package'):
     changed=copy.deepcopy(binding);argv=list(args)
     if kind=='old_lengths':argv[-4:]=['25','30','40']

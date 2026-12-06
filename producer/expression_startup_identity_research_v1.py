@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 
-def bind_loaded_strategy(*, strategy, source_path, source_sha256, packet_bytes, packet_sha256, receipt_bytes):
+def bind_loaded_strategy(*, strategy, source_path, source_sha256, packet_bytes, packet_sha256, receipt_bytes, effective_startup=None):
     source = Path(source_path)
     if (not source.is_absolute() or source.is_symlink() or not source.is_file()
             or source.resolve() != source or type(source_sha256) is not str
@@ -37,7 +37,8 @@ def bind_loaded_strategy(*, strategy, source_path, source_sha256, packet_bytes, 
         warmup = spec.warmup_hours
         expected_pairs = tuple(symbol[:-4] + '/USDT:USDT' for symbol in packet['pool'])
         if (init_file != source or type(startup) is not int or startup < 1
-                or type(warmup) is not int or startup != warmup
+                or type(warmup) is not int or (startup != warmup if effective_startup is None else
+                    type(effective_startup) is not int or startup != effective_startup)
                 or spec.expression != packet['expression']
                 or spec.rebalance_hours != packet['period_hours']
                 or spec.quantile != chosen['quantile']
@@ -55,5 +56,5 @@ def bind_loaded_strategy(*, strategy, source_path, source_sha256, packet_bytes, 
     return {'schema': 'qf.expression-startup-binding-research.v1',
             'source_sha256': source_sha256, 'packet_sha256': packet_sha256,
             'receipt_sha256': packet['coarse_original_receipt'],
-            'startup_hours': startup, 'scope': 'ISOLATED_UNAUTHENTICATED',
+            'startup_hours': warmup, 'scope': 'ISOLATED_UNAUTHENTICATED',
             'qualification': 'NOT_GRANTED'}

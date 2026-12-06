@@ -34,14 +34,21 @@ def install(contract):
         receipt=pinned(contract['receipt_path'],contract['receipt_sha256'])
         proposal=contract['v4_startup']
         if (type(proposal)is not dict or type(proposal.get('strategy_startup'))is not int
-                or proposal.get('base_hours')!=proposal['strategy_startup']):
+                or proposal.get('base_hours')!=proposal['strategy_startup']
+                or type(proposal.get('requested')) is not list or not proposal['requested']
+                or any(type(n) is not int or n < proposal['strategy_startup'] for n in proposal['requested'])):
             raise ValueError('generic_v4_startup_contract')
         original_load=StrategyResolver.load_strategy
         def guarded_load(config):
             strategy=original_load(config)
+            effective=None
+            if contract['mode']=='recursive-analysis' and 'startup_candle_count' in config:
+                effective=config['startup_candle_count']
+                if type(effective) is not int or effective not in set(proposal['requested'])|{proposal['strategy_startup']}:
+                    raise ValueError('generic_v4_startup_changed')
             evidence=bind_loaded_strategy(strategy=strategy,source_path=contract['strategy_path'],
                 source_sha256=contract['strategy_sha256'],packet_bytes=pinned(contract['packet_path'],contract['packet_sha256']),
-                packet_sha256=contract['packet_sha256'],receipt_bytes=receipt)
+                packet_sha256=contract['packet_sha256'],receipt_bytes=receipt,effective_startup=effective)
             if evidence['startup_hours']!=proposal['strategy_startup']:
                 raise ValueError('generic_v4_startup_changed')
             print('QF_V4_STARTUP_BINDING_V1 '+json.dumps(dict(evidence,attempt_id=contract['attempt_id'],

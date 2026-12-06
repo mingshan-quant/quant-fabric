@@ -20,6 +20,10 @@ class BindingTest(unittest.TestCase):
             packet = json.dumps({'pool':[f'COIN{i}USDT' for i in range(30)],'expression':'expr','period_hours':168,'question_id':'q','coarse_original_receipt':hashlib.sha256(receipt).hexdigest(),'rebalance_points':[{'executable_open_ms':1},{'executable_open_ms':2}]}).encode()
             args = dict(strategy=strategy, source_path=str(source), source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(), packet_bytes=packet, packet_sha256=hashlib.sha256(packet).hexdigest(), receipt_bytes=receipt)
             self.assertEqual(B.bind_loaded_strategy(**args)['startup_hours'], 168)
+            strategy.startup_candle_count = 173
+            self.assertEqual(B.bind_loaded_strategy(**args, effective_startup=173)['startup_hours'], 168)
+            with self.assertRaisesRegex(ValueError, 'startup_instance_changed'):
+                B.bind_loaded_strategy(**args, effective_startup=183)
             strategy.startup_candle_count = 167
             with self.assertRaisesRegex(ValueError, 'startup_instance_changed'): B.bind_loaded_strategy(**args)
             strategy.startup_candle_count = 168

@@ -681,6 +681,12 @@ def _stage_spec(root,job,execution,tag,interval):
    _generic_recursive_startups(packet,proposal)
    args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
   else:args+=['--startup-candle','25','30','40']
+ if (generic_clock is None and tag=='recursive' and job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'
+     and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'):
+  packet,_=_generic_decision_clocks(root,execution)
+  proposal=execution['analysis_proposal']['identity']
+  _generic_recursive_startups(packet,proposal)
+  args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
  if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   from producer import expression_f8_analysis_child_v1 as AnalysisChild, expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
   from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof

@@ -141,6 +141,9 @@ def observation_command(args, item_dir, binding):
                 raise ValueError('generic_v4_import_root_changed')
             startup_args=[str(x) for x in requested]
         else:startup_args=['25','30','40']
+        if v4 and args[2]=='recursive-analysis' and (args.count('--startup-candle')!=1
+                or args[args.index('--startup-candle')+1:]!=startup_args):
+            raise ValueError('generic_child_runner_contract')
         if generic_clock is not None and (type(generic_clock)is not int or generic_clock%3600000
                 or args[2]!='recursive-analysis' or args.count('--startup-candle')!=1
                 or args[args.index('--startup-candle')+1:]!=startup_args
