@@ -988,7 +988,9 @@ def _inside_fine_analysis(root,job,core):
       candidate_hash=job['candidate_hash'],analysis_plan_id=job['analysis_plan_id'],
       analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
       analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
-      diagnostic_scope='F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' else 'ORIGINAL_PROFILE',
+      diagnostic_scope=('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+                        else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+                        else 'ORIGINAL_PROFILE'),
       execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'},
       bounded_recursive={'status':'UNKNOWN'})
   for tag in ('lookahead','recursive'):
@@ -1014,7 +1016,9 @@ def validate_fine_analysis_result(root,job,core):
  _need(type(record)is dict and record.get('schema')=='qf.fine-analysis-result.v1'
   and all(record.get(k)==job[k] for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id'))
   and record.get('qualification')=='NOT_GRANTED' and record.get('source_code')==execution['loaded']
-  and record.get('diagnostic_scope')==('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' else 'ORIGINAL_PROFILE')
+  and record.get('diagnostic_scope')==('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+      else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
+      else 'ORIGINAL_PROFILE')
   and record.get('public_cache')==execution['public_cache'] and record.get('execution_status') in ('COMPLETE','FAILED'),
   'fine_analysis_result_identity')
  from analysis_gate_v1 import configured_analysis_config

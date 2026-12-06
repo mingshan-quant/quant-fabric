@@ -25,6 +25,12 @@ class FineConsumer(unittest.TestCase):
   with patch.object(N,'local_backtest_config',return_value={}) as config,patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)):
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
    config.assert_called_once_with(self.execution['context'],cost2x=True)
+ def test_generic_adapted_scope_is_not_reported_as_original(self):
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
+  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)),patch.object(N,'_validate_native_h9_stage'):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
+   record=N.validate_fine_analysis_result(self.root,self.job,object())
+   self.assertEqual(record['diagnostic_scope'],'GENERIC_ADAPTED_FULL_POOL')
  def test_first_failed_stops_second(self):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1)) as stage:
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1);self.assertEqual(stage.call_count,1)
