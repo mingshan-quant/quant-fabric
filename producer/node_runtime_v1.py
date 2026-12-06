@@ -733,7 +733,7 @@ def _stage_spec(root,job,execution,tag,interval):
    package=root/'producer/__init__.py';package_pin=execution['loaded']['loaded_files'].get('producer/__init__.py')
    _need(type(package_pin)is dict and package.is_file() and not package.is_symlink()
     and S.file_hash(package)==package_pin.get('sha256'),'generic_v4_package_changed')
-   binding['generic_analysis_adapter']['contract'].update(v4_startup=proposal['startup_proposal'],
+   binding['generic_analysis_adapter']['contract'].update(v4_startup=json.loads(S.canonical(proposal['startup_proposal'])),
     receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'],
     source_root=str(root),package_sha256=package_pin['sha256'])
   if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
