@@ -55,6 +55,7 @@ def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
         result = {'state': 'QUOTE_SNAPSHOT', 'actual_costs': 'UNKNOWN',
                   'source_sha256': original_ref['sha256'], 'source_bytes': len(raw),
                   'transport_sha256': transport['sha256'],
+                  'candidate_fee_stage': candidate_fee_stage,
                   'authorized_pairs': list(authorized_pairs),
                   'valid_until': doc['valid_until'], 'as_of': at.isoformat(),
                   'taker_by_pair': {pair: str(value) for pair, value in rates.items()},
@@ -97,6 +98,8 @@ def bind_task(root, task_sha256, quote, *, at, origin_root=None, expected_bindin
                 or binding['quote'].get('state') != 'QUOTE_SNAPSHOT'):
             raise ValueError('research_fee_task_binding_changed')
         original = binding['quote']
+        if type(original.get('candidate_fee_stage')) is not bool:
+            raise ValueError('research_fee_task_origin_stage')
         source = Path(original['source_path'])
         if (source.is_symlink() or source.resolve() != source or not source.is_file()
                 or source.parent != root / 'research_fee_quotes'
@@ -158,7 +161,8 @@ def bind_task(root, task_sha256, quote, *, at, origin_root=None, expected_bindin
         document = freqai_research._commission_document(raw)
         scope = {key: document[key] for key in ('account_scope', 'reader_source_commit')}
         original = package.original_status_read(Path(origin_root), raw, scope,
-                                                quote['authorized_pairs'], candidate_fee_stage=True)
+                                                quote['authorized_pairs'],
+                                                candidate_fee_stage=quote['candidate_fee_stage'])
         if original['sha256'] != quote['transport_sha256']:
             raise ValueError('research_fee_transport_changed')
     except (ValueError, OSError, KeyError, TypeError, AttributeError):

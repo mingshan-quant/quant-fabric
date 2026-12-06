@@ -92,16 +92,27 @@ class ResearchFeeSnapshot(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'research_fee_task_original_changed'):
             self.bind(task, newer, expected_binding_sha256=first['binding_sha256'])
 
+    def test_snapshot_created_before_registration_pin_is_not_recreated(self):
+        quote=self.run_quote(raw_quote());task='7'*64
+        original=self.bind(task,quote)
+        path=self.root/'research_fee_tasks'/(task+'.json');before=path.read_bytes()
+        # Simulate caller interruption before its registration saved the pin.
+        with self.assertRaisesRegex(ValueError,'original_pin_required'):
+            self.bind(task,quote)
+        self.assertEqual(path.read_bytes(),before)
+        self.assertEqual(self.bind(task,quote,expected_binding_sha256=original['binding_sha256']),original)
+
     def test_concurrent_quote_candidates_never_overwrite_one_task(self):
         quotes = [self.run_quote(raw_quote()), self.run_quote(raw_quote('0.0007'))]
         def bind(quote):
             try:
-                return self.bind('d'*64, quote)
+                return fee.bind_task(self.root, 'd'*64, quote, at=self.at, origin_root=self.root)
             except ValueError as error:
                 self.assertTrue(any(x in str(error) for x in ('exclusive_output_conflict','original_pin_required')))
                 return None
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            results = list(executor.map(bind, quotes))
+        with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                results = list(executor.map(bind, quotes))
         raw = (self.root/'research_fee_tasks'/('d'*64+'.json')).read_bytes()
         stored = dict(json.loads(raw),binding_sha256=hashlib.sha256(raw).hexdigest())
         self.assertTrue(any(result == stored for result in results))
@@ -160,6 +171,23 @@ class ResearchFeeSnapshot(unittest.TestCase):
         forged['authorized_pairs']=self.pairs
         self.assertEqual(fee.bind_task(target,'9'*64,forged,at=self.at,origin_root=origin)['state'],'UNKNOWN')
         self.assertFalse((target/'research_fee_tasks'/('9'*64+'.json')).exists())
+        # The incumbent reader is a separate supported original path; keep the
+        # stage with the snapshot rather than silently changing it on bind.
+        state['scope_sha256']=core.digest(dict(scope=self.scope,producer_id='synthetic',
+                                             template=dict(registered_rule_pairs=self.pairs)))
+        incumbent_wire=core.canonical(dict(producer_id='synthetic',execution_commission=offer))
+        incumbent_hash=hashlib.sha256(incumbent_wire).hexdigest()
+        incumbent_path='inbox/execution_commission/'+incumbent_hash+'.http.json'
+        (origin/incumbent_path).write_bytes(incumbent_wire)
+        incumbent_proof=dict(http_content_encoding='identity',http_wire_sha256=incumbent_hash,
+                             http_wire_bytes=len(incumbent_wire),path='/api/research/status',request_sha256='a'*64)
+        state['transport_ref']=dict(path=incumbent_path,bytes=len(incumbent_wire),
+                                    sha256=incumbent_hash,proof=incumbent_proof)
+        (origin/'state/native_execution_commission.json').write_bytes(core.canonical(state))
+        incumbent=fee.snapshot(target,raw,**dict(args,candidate_fee_stage=False))
+        self.assertFalse(incumbent['candidate_fee_stage'])
+        bound=fee.bind_task(target,'8'*64,incumbent,at=self.at,origin_root=origin)
+        self.assertEqual(bound['quote']['base_fee_bps'],'5.0000')
         (origin / wire_path).write_bytes(wire+b'!')
         self.assertEqual(fee.snapshot(target,raw,**args)['state'],'UNKNOWN')
 
