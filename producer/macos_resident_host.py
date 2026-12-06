@@ -325,24 +325,30 @@ class ClosedDayPanel:
 def drain_coarse_child(pit, now):
  """Finish owned PIT children without dispatching their successors."""
  if pit is None:return 'DRAINED'
- coarse=pit.coarse
- prior=pit.state.get('pit_archive',{}).get('coarse_blocks',{})
  waiting=False
- if coarse is not None:
+ for coarse,state_key,fine_key in ((pit.coarse,'coarse_blocks','fine_delivery'),
+                                    (getattr(pit,'coarse_closed',None),'coarse_closed_blocks','fine_closed_delivery')):
+  if coarse is None:
+   prior=pit.state.get('pit_archive',{})
+   if prior.get(state_key,{}).get('status')=='RUNNING' or prior.get(fine_key,{}).get('state') in ('FINE_EXPORT_RUNNING','FINE_DEVELOPMENT_PLANNING'):return 'UNKNOWN'
+   continue
+  prior=pit.state.get('pit_archive',{}).get(state_key,{})
   if coarse.child is None:
    if prior.get('status')=='RUNNING':return 'UNKNOWN'
   else:
    result=coarse.tick(prior,now)
    if result is None:waiting=True
    else:
-    pit.save(coarse_blocks=result)
+    pit.save(**{state_key:result})
     if result.get('status')=='RUNNING':waiting=True
     elif result.get('status') not in ('RAN','FAILED','START_NOT_RELEASED'):return 'UNKNOWN'
   if coarse.fine_child is not None:
    if coarse.fine_child.poll() is None:waiting=True
    else:
-    pit.tick_fine_delivery(now)
+    pit.tick_fine_delivery(now,coarse=coarse,state_key=fine_key)
     if coarse.fine_child is not None:return 'UNKNOWN'
+  if coarse.fine_child is None and pit.state.get('pit_archive',{}).get(fine_key,{}).get('state') in ('FINE_EXPORT_RUNNING','FINE_DEVELOPMENT_PLANNING'):
+   return 'UNKNOWN'
  if pit.child is not None:
   if pit.child.poll() is None:waiting=True
   else:
@@ -413,11 +419,12 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     runpy.run_path(program,run_name='__main__')
 """
 
- def __init__(self,policy,root,call,permitted,interval,record_started,publish=None):
+ def __init__(self,policy,root,call,permitted,interval,record_started,publish=None,*,closed_lane=False,record_fine_started=None):
   need(type(policy)is dict and set(policy)-{'fine_panel'} in ({'research_volume','files'},{'research_config_source','files'})
        and type(policy.get('fine_panel',False)) is bool,'coarse_host_policy')
   self.fine_enabled=policy.get('fine_panel',False)
   self.fine_publish=publish
+  self.record_fine_started=record_fine_started
   self.fine_child=None
   self.volume=policy.get('research_volume')
   if 'research_volume' in policy:
@@ -432,8 +439,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
        and (('CLOSED_DAY.json' in self.pins or self.closed_auto)==('tools/closed_day_source.py' in self.pins))
        and ('CLOSED_DAY.json' not in self.pins or 'FUNDING.json' in self.pins),'coarse_closed_day_files')
   self.development_fine='core/producer/development_funnel.py' in self.pins
-  self.bundle=HERE/'pit-coarse'
-  self.state_root=root/'coarse-blocks'
+  self.bundle=HERE/('pit-coarse-closed' if closed_lane else 'pit-coarse')
+  self.state_root=root/('coarse-closed-blocks' if closed_lane else 'coarse-blocks')
   self.identity=sha(wire(policy))
   self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
   self.child=None
@@ -496,6 +503,23 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   if partial:args.append('--partial-quarters')
   if 'FUNDING.json' in self.pins:args+=['--exact-settlements',str(self.bundle/'FUNDING.json')]
   return args,spec['budget_seconds']
+
+ @staticmethod
+ def observe_fine_child(prior):
+  pid,identity=prior.get('pid'),prior.get('child_identity')
+  if type(pid)is not int or pid<=1 or type(identity)is not str or not re.fullmatch(r'qf-fine-(?:plan|[a-f0-9]{64})',identity):
+   return 'IDENTITY_UNKNOWN'
+  if sys.platform=='linux':
+   try:
+    with Path('/proc',str(pid),'cmdline').open('rb') as f:argv=f.read(4096)
+   except FileNotFoundError:return 'EXITED'
+   except OSError:return 'IDENTITY_UNKNOWN'
+   return 'PRESENT' if identity.encode() in argv.split(b'\0') else 'EXITED'
+  try:result=subprocess.run(['/bin/ps','-ww','-p',str(pid),'-o','command='],stdin=subprocess.DEVNULL,capture_output=True,timeout=2)
+  except (OSError,subprocess.TimeoutExpired):return 'IDENTITY_UNKNOWN'
+  if result.returncode==1 and not result.stdout and not result.stderr:return 'EXITED'
+  if result.returncode!=0 or not result.stdout:return 'IDENTITY_UNKNOWN'
+  return 'PRESENT' if identity.encode() in result.stdout.split() else 'EXITED'
 
  @staticmethod
  def observe_child(prior):
@@ -827,10 +851,14 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    except OSError:
     self.fine_output.close();self.fine_errors.close()
     raise
+   started=dict(state='FINE_EXPORT_RUNNING',question=question) if question else dict(state='FINE_DEVELOPMENT_PLANNING')
+   if self.record_fine_started is not None:
+    started.update(pid=self.fine_child.pid,child_identity='qf-fine-'+(question or 'plan'))
    with self.fine_child.stdin as release:
+    if self.record_fine_started is not None:self.record_fine_started(started)
     try:os.write(release.fileno(),b'1')
     except BrokenPipeError:pass
-  return dict(state='FINE_EXPORT_RUNNING',question=question) if question else dict(state='FINE_DEVELOPMENT_PLANNING')
+  return started
 
 
 BOOK_QUOTE_LEAD_SECONDS=3
@@ -843,7 +871,7 @@ class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None,fine_publish=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256','weekly_quote_schedule'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','coarse_closed_blocks','weekly_replay_inputs','weekly_venue_sha256','weekly_quote_schedule'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -874,6 +902,7 @@ class PublicPIT:
   self.child=None
   self.screen=None
   self.coarse=None
+  self.coarse_closed=None
   self.weekly={}
   self.weekly_errors={}
   self.next_weekly_check=0
@@ -943,9 +972,20 @@ class PublicPIT:
     self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
   if 'coarse_blocks' in policy:
    try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'],
-                                lambda started:self.save(coarse_blocks=started),publish=fine_publish)
+                                lambda started:self.save(coarse_blocks=started),publish=fine_publish,
+                                record_fine_started=(lambda started:self.save(fine_delivery=started)) if 'coarse_closed_blocks' in policy else None)
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
+  if 'coarse_closed_blocks' in policy:
+   try:
+    need(self.coarse is not None and call is not None,'closed_coarse_requires_original_host')
+    closed=CoarseBlocks(policy['coarse_closed_blocks'],self.root,call,permitted,policy['interval_seconds'],
+                        lambda started:self.save(coarse_closed_blocks=started),publish=fine_publish,closed_lane=True,
+                        record_fine_started=lambda started:self.save(fine_closed_delivery=started))
+    need(closed.closed_auto and closed.volume is not None,'closed_coarse_requires_active_config')
+    self.coarse_closed=closed
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    self.save(coarse_closed_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
 
  def screen_members_complete(self,statuses):
   return all(statuses.get(s,{}).get('state')=='ACQUIRED' for s in self.screen_feed['symbols'])
@@ -1234,14 +1274,69 @@ class PublicPIT:
    self.save(**{key:dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180])})
    return False
 
- def tick_fine_delivery(self,now):
-  waiting=self.state.get('pit_archive',{}).get('fine_delivery',{})
+ def tick_fine_delivery(self,now,*,coarse=None,state_key='fine_delivery'):
+  coarse=self.coarse if coarse is None else coarse
+  waiting=self.state.get('pit_archive',{}).get(state_key,{})
   try:
    hints=self.settled_exit_hints(now) if waiting.get('state')=='FINE_BOOK_READY' else ()
-   fine=self.coarse.tick_fine(waiting,now,hints)
+   fine=coarse.tick_fine(waiting,now,hints)
   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
    fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
-  if fine is not None:self.save(fine_delivery=fine)
+  if fine is not None:self.save(**{state_key:fine})
+
+ def tick_shared_coarse(self,now):
+  """Two source-bound queues share one Host child/fine slot, without replacing either ledger."""
+  lanes=((self.coarse,'coarse_blocks','fine_delivery'),
+         (self.coarse_closed,'coarse_closed_blocks','fine_closed_delivery'))
+  state=self.state.get('pit_archive',{})
+  live=[(lane,key,fine) for lane,key,fine in lanes if lane.child is not None or lane.fine_child is not None]
+  need(sum((lane.child is not None)+(lane.fine_child is not None) for lane,_,_ in lanes)<=1,
+       'shared_coarse_multiple_children')
+  if live:
+   lane,key,fine=live[0]
+   if lane.fine_child is not None:
+    self.tick_fine_delivery(now,coarse=lane,state_key=fine)
+   else:
+    result=lane.tick(state.get(key,{}),now)
+    if result is not None:self.save(**{key:result})
+   return
+  for lane,key,fine in lanes:
+   prior=state.get(key,{})
+   if prior.get('status')=='RUNNING':
+    result=lane.tick(prior,now)
+    if result is not None:self.save(**{key:result})
+    return
+   if state.get(fine,{}).get('state') in ('FINE_EXPORT_RUNNING','FINE_DEVELOPMENT_PLANNING'):
+    observed=lane.observe_fine_child(state.get(fine,{}))
+    self.save(shared_coarse_status={'state':'UNKNOWN_FINE_CHILD','lane':fine,'observation':observed})
+    return
+  # Deliver an already exported book before claiming another coarse child.
+  for lane,key,fine in lanes:
+   ready=state.get(fine,{})
+   if ready.get('state')=='FINE_BOOK_READY' and now>=ready.get('next_at',0):
+    self.tick_fine_delivery(now,coarse=lane,state_key=fine)
+    state=self.state.get('pit_archive',{})
+    if lane.fine_child is not None or state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
+  turn=state.get('shared_coarse_turn',0)
+  if type(turn)is not int or not 0<=turn<4:turn=0
+  # Include both fine planners in the same round robin so an always-ready
+  # coarse backlog cannot indefinitely starve delivery of either source.
+  for offset in range(4):
+   slot=(turn+offset)%4;lane,key,fine=lanes[slot//2]
+   state=self.state.get('pit_archive',{})
+   if slot%2:
+    self.tick_fine_delivery(now,coarse=lane,state_key=fine)
+    started=lane.fine_child is not None
+   else:
+    try:result=lane.tick(state.get(key,{}),now)
+    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+     result=dict(scope_sha256=lane.identity,status='COARSE_UNAVAILABLE',
+                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
+    if result is not None:self.save(**{key:result})
+    started=lane.child is not None
+   if started:
+    self.save(shared_coarse_turn=(slot+1)%4)
+    return
 
  def finish_collector_child(self,now):
   prior=self.state.get('pit_archive',{})
@@ -1288,7 +1383,12 @@ class PublicPIT:
       deadlines.append(now+self.policy['interval_seconds'])
     self.next_weekly_check=min(deadlines,default=math.inf)
     if seen!=prior.get('weekly_replay_inputs'):self.save(weekly_replay_inputs=seen)
-  if self.coarse is not None:
+  if self.coarse is not None and getattr(self,'coarse_closed',None) is not None:
+   try:self.tick_shared_coarse(now)
+   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+    self.save(shared_coarse_status={'state':'SHARED_UNAVAILABLE','reason':str(error)[:160]})
+   prior=self.state.get('pit_archive',{})
+  elif self.coarse is not None:
    coarse_prior=prior.get('coarse_blocks',{})
    publish_first=(prior.get('fine_delivery',{}).get('state')=='FINE_BOOK_READY'
                   and coarse_prior.get('status')!='RUNNING')

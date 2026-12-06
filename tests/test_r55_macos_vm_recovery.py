@@ -250,6 +250,22 @@ print(json.dumps(dict(state='FINE_BOOK_EXPORTED',question=question,block_id='3'*
   coarse.fine_child.wait(timeout=5)
   return coarse.tick_fine(prior,now)
 
+ def test_shared_fine_records_pid_before_releasing_child(self):
+  self.fine_fixture()
+  coarse=self.monitor();coarse.fine_publish=lambda *_:None;seen=[]
+  def record(started):
+   seen.append(dict(started))
+   self.assertEqual(started['pid'],coarse.fine_child.pid)
+   self.assertEqual(started['child_identity'],'qf-fine-'+'1'*64)
+   raise RuntimeError('simulated_persist_failure')
+  coarse.record_fine_started=record
+  with self.assertRaisesRegex(RuntimeError,'simulated_persist_failure'):
+   coarse.tick_fine({},1000)
+  self.assertEqual(len(seen),1)
+  self.assertEqual(coarse.fine_child.wait(timeout=5),76)
+  coarse.fine_output.close();coarse.fine_errors.close()
+  self.assertFalse((self.archive/'coarse-blocks'/'fine-books'/('1'*64)).exists())
+
  def test_fine_failed_first_candidate_does_not_starve_second_after_restart(self):
   work=self.fine_fixture()
   delivered=[]
