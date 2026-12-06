@@ -36,3 +36,21 @@ class FineConsumer(unittest.TestCase):
    result=N.validate_fine_analysis_result(self.root,self.job,object());self.assertEqual(result['qualification'],'NOT_GRANTED')
    (self.item/'execution/config_analysis.json').write_text('{"fee":0}')
    with self.assertRaisesRegex(ValueError,'fine_analysis_double_cost_config_changed'):N.validate_fine_analysis_result(self.root,self.job,object())
+ def test_f8_bounded_decisions_are_distinct_and_revalidated(self):
+  import json
+  from producer import expression_f8_recursive_proof_v1 as Proof
+  self.execution['plan']['identity']['profile']='FIXED_EXPRESSION_F8'
+  self.execution['context']['expression_originals']={'packet':b'fixture'}
+  coverage={'state':'COVERAGE_ONLY_NOT_A_RECEIPT','samples':1,'qualification':'NOT_GRANTED'}
+  rows=[self.row('f8_recursive_123')]
+  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)),patch.object(N,'_run_f8_recursive_stages',return_value={'stages':rows,'coverage':coverage}),patch.object(Proof,'_pairs_and_clocks',return_value=(['fixture'],[123])),patch.object(N,'_validate_native_h9_stage'),patch.object(N,'_f8_recursive_evidence',return_value=coverage):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
+   record=N.validate_fine_analysis_result(self.root,self.job,object())
+   self.assertEqual(record['bounded_recursive']['status'],'PASS');self.assertEqual(record['qualification'],'NOT_GRANTED')
+   path=self.item/'result.json';record['decision_coverage']['stages'][0]['tag']='f8_recursive_456';path.write_text(json.dumps(record))
+   with self.assertRaisesRegex(ValueError,'fine_analysis_coverage_order'):N.validate_fine_analysis_result(self.root,self.job,object())
+ def test_failed_recursive_does_not_run_seven_stages(self):
+  self.execution['plan']['identity']['profile']='FIXED_EXPRESSION_F8'
+  with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1 if tag=='recursive' else 0)),patch.object(N,'_run_f8_recursive_stages') as seven,patch.object(N,'_validate_native_h9_stage'):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1);seven.assert_not_called()
+   self.assertEqual(N.validate_fine_analysis_result(self.root,self.job,object())['bounded_recursive']['status'],'UNKNOWN')

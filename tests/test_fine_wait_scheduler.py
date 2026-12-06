@@ -109,11 +109,22 @@ class FineInputDiscoveryTest(unittest.TestCase):
  def test_matches_only_original_packet_and_config(self):
   import json,tempfile
   from pathlib import Path
+  from producer import fine_analysis_bridge as bridge
+  from core.producer import supply_core
+  from tests.test_fine_analysis_bridge import FineBridgeTest
+  fixture=FineBridgeTest('test_stable_and_never_qualified');fixture.setUp();self.addCleanup(fixture.doCleanups)
+  output=fixture.row['result']['result']['output'];output['coarse_replay']['packet_sha256']='b'*64;output['evidence']['execution_config_sha256']='c'*64
+  fixture.row['latest']['record_id']='e'*64
   with tempfile.TemporaryDirectory() as d:
-   root=Path(d).resolve();request_dir=root/'freeze/fine-analysis-requests';request_dir.mkdir(parents=True);originals=root/'freeze/expression-b-originals';originals.mkdir();(originals/'pit_manifest.json').write_text('{}')
+   root=Path(d).resolve();(root/'state').mkdir();(root/'freeze').mkdir();originals=root/'freeze/expression-b-originals';originals.mkdir();(originals/'pit_manifest.json').write_text('{}')
    version='a'*64;folder=root/'state/native_input_versions'/version;folder.mkdir(parents=True)
-   request={'experiment_id':'fixture','packet_sha256':'b'*64,'execution_config_sha256':'c'*64,'economic_qualification':'NOT_GRANTED'};request['request_id']=L.S.digest(request);(request_dir/'r.json').write_text(json.dumps(request))
+   with patch.object(bridge.F,'_core_supply',return_value=supply_core):bridge.persist_request(root,'trial',minimum_trades=1)
+   path=root/'freeze/fine-analysis-requests'/('e'*64+'.json');request=json.loads(path.read_text())
    identity={'research_configuration':{'value':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'}},'expression_originals':{'packet':{'sha256':'b'*64},'config':{'sha256':'c'*64}}};(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}))
    with patch.object(L.S,'jobs',return_value=[]),patch.object(L.S,'state_locked',return_value={'input_version_current':version}):
-    self.assertEqual(L._fine_analysis_discover(root),{'experiment_id':'fixture','input_version':version,'pit_manifest_path':str(originals/'pit_manifest.json')})
+    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(originals/'pit_manifest.json')}
+    self.assertEqual(L._fine_analysis_discover(root),expected)
+    path.write_text(json.dumps(request,indent=2));self.assertEqual(L._fine_analysis_discover(root),expected)
+    request['request_id']='f'*64;path.write_text(json.dumps(request));self.assertIsNone(L._fine_analysis_discover(root))
+    request['request_id']=bridge.F.digest({k:v for k,v in request.items() if k!='request_id'});path.write_text(json.dumps(request))
     identity['expression_originals']['packet']['sha256']='d'*64;(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}));self.assertIsNone(L._fine_analysis_discover(root))

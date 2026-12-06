@@ -951,16 +951,20 @@ def _inside_fine_analysis(root,job,core):
       analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
       analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
       diagnostic_scope='F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8' else 'ORIGINAL_PROFILE',
-      execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'})
+      execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'},
+      bounded_recursive={'status':'UNKNOWN'})
   for tag in ('lookahead','recursive'):
    row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);record['reports'][tag]=row
    if row['core_result']['exit_code']!=0 or row['core_result']['timed_out'] or row['core_result'].get('resource_stop'):
     record['execution_status']='FAILED';record['failed_stage']=tag;break
-  if len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+  if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
    record['decision_coverage']=_run_f8_recursive_stages(root,job,execution,core,
        [record['reports']['lookahead'],record['reports']['recursive']],analysis_job=job)
    if record['decision_coverage']['coverage'].get('status')=='UNKNOWN':
     record['execution_status']='FAILED';record['failed_stage']=record['decision_coverage']['stages'][-1]['tag']
+   else:
+    record['bounded_recursive']={'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS',
+       'qualification':'NOT_GRANTED'}
   record['completed_at']=S.now();S.atomic(path,record)
   return 0 if record['execution_status']=='COMPLETE' else 1
 
@@ -986,7 +990,7 @@ def validate_fine_analysis_result(root,job,core):
  failed=next((tag for tag,row in reports.items() if row['core_result']['exit_code']!=0
   or row['core_result']['timed_out'] or row['core_result'].get('resource_stop')),None)
  coverage=record.get('decision_coverage');coverage_failed=None
- if len(reports)==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
+ if len(reports)==2 and failed is None and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   from producer import expression_f8_recursive_proof_v1 as Proof
   _,clocks=Proof._pairs_and_clocks(execution['context']['expression_originals']['packet'])
   _need(type(coverage)is dict and type(coverage.get('stages'))is list and type(coverage.get('coverage'))is dict,
@@ -1003,6 +1007,10 @@ def validate_fine_analysis_result(root,job,core):
    coverage_failed=row['tag']
   else:_need(coverage['coverage']==_f8_recursive_evidence(root,job,execution),'fine_analysis_coverage_changed')
  failed=failed or coverage_failed
+ expected_bounded=({'status':'PASS','scope':'F8_SEVEN_DECISIONS_30_PAIRS_FIVE_STARTUPS','qualification':'NOT_GRANTED'}
+   if len(reports)==2 and not failed and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
+   else {'status':'UNKNOWN'})
+ _need(record.get('bounded_recursive')==expected_bounded,'fine_analysis_bounded_recursive_changed')
  _need((record['execution_status']=='FAILED' and failed==record.get('failed_stage')) or
        (record['execution_status']=='COMPLETE' and failed is None and len(reports)==2),'fine_analysis_execution_status')
  return record

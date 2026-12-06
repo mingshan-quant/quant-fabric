@@ -1039,6 +1039,7 @@ def _fine_analysis_pending(root):
 def _fine_analysis_discover(root):
     """Find an original request with a matching published F8 input and PIT archive."""
     import json,re
+    from producer import freqai_research as F
     root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
     manifest=root/'freeze/expression-b-originals/pit_manifest.json'
     if not requests.is_dir() or not versions.is_dir() or not manifest.is_file() or manifest.is_symlink():return None
@@ -1051,7 +1052,7 @@ def _fine_analysis_discover(root):
         rid=request.get('request_id') if type(request)is dict else None
         if (type(rid)is not str or re.fullmatch('[0-9a-f]{64}',rid) is None or rid in seen
             or request.get('economic_qualification')!='NOT_GRANTED'):continue
-        if S.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
+        if F.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
         candidates.append(request)
     current=S.state_locked(root).get('input_version_current');items=sorted(versions.iterdir(),key=lambda p:(p.name!=current,p.name))
     for request in candidates:
