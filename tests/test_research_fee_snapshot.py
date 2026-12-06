@@ -45,6 +45,11 @@ class ResearchFeeSnapshot(unittest.TestCase):
         with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
             return fee.snapshot(self.root, raw, **args)
 
+    def bind(self, task, quote, **kwargs):
+        kwargs.setdefault('at',self.at)
+        with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
+            return fee.bind_task(self.root, task, quote, origin_root=self.root, **kwargs)
+
     def test_base_and_double_are_frozen_and_existing_task_is_unchanged(self):
         raw = raw_quote(); first = self.run_quote(raw)
         self.assertEqual((first['base_fee_bps'], first['double_fee_bps']), ('5.0000', '10.0000'))
@@ -77,27 +82,28 @@ class ResearchFeeSnapshot(unittest.TestCase):
 
     def test_task_keeps_original_quote_after_refresh_and_restart(self):
         old = self.run_quote(raw_quote()); task = 'a'*64
-        first = fee.bind_task(self.root, task, old, at=self.at)
+        first = self.bind(task, old)
         newer = self.run_quote(raw_quote('0.0007'))
-        self.assertEqual(fee.bind_task(self.root, task, newer, at=self.at+timedelta(days=1)), first)
-        self.assertEqual(fee.bind_task(self.root, 'b'*64, newer, at=self.at)['quote']['base_fee_bps'], '7.0000')
-        self.assertEqual(fee.bind_task(self.root, 'c'*64, {'state':'UNKNOWN'}, at=self.at)['state'], 'UNKNOWN')
+        self.assertEqual(self.bind(task, newer, at=self.at+timedelta(days=1), expected_binding_sha256=first['binding_sha256']), first)
+        self.assertEqual(self.bind('b'*64, newer)['quote']['base_fee_bps'], '7.0000')
+        self.assertEqual(self.bind('c'*64, {'state':'UNKNOWN'})['state'], 'UNKNOWN')
         self.assertFalse((self.root/'research_fee_tasks'/('c'*64+'.json')).exists())
         Path(first['quote']['source_path']).write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError,'research_fee_task_original_changed'):
-            fee.bind_task(self.root, task, newer, at=self.at)
+            self.bind(task, newer, expected_binding_sha256=first['binding_sha256'])
 
     def test_concurrent_quote_candidates_never_overwrite_one_task(self):
         quotes = [self.run_quote(raw_quote()), self.run_quote(raw_quote('0.0007'))]
         def bind(quote):
             try:
-                return fee.bind_task(self.root, 'd'*64, quote, at=self.at)
+                return self.bind('d'*64, quote)
             except ValueError as error:
-                self.assertIn('exclusive_output_conflict', str(error))
+                self.assertTrue(any(x in str(error) for x in ('exclusive_output_conflict','original_pin_required')))
                 return None
         with ThreadPoolExecutor(max_workers=2) as executor:
             results = list(executor.map(bind, quotes))
-        stored = json.loads((self.root/'research_fee_tasks'/('d'*64+'.json')).read_bytes())
+        raw = (self.root/'research_fee_tasks'/('d'*64+'.json')).read_bytes()
+        stored = dict(json.loads(raw),binding_sha256=hashlib.sha256(raw).hexdigest())
         self.assertTrue(any(result == stored for result in results))
         self.assertTrue(all(result is None or result == stored for result in results))
         self.assertIn(stored['quote']['base_fee_bps'], ('5.0000', '7.0000'))
@@ -105,15 +111,15 @@ class ResearchFeeSnapshot(unittest.TestCase):
     def test_derived_fee_tampering_and_new_task_expiry_are_rejected(self):
         quote = self.run_quote(raw_quote()); bad = dict(quote,base_fee_bps='0.01',double_fee_bps='0.02')
         with self.assertRaisesRegex(ValueError,'research_fee_task_projection_changed'):
-            fee.bind_task(self.root,'e'*64,bad,at=self.at)
-        expired = fee.bind_task(self.root,'f'*64,quote,at=self.at+timedelta(minutes=10))
+            self.bind('e'*64,bad)
+        expired = self.bind('f'*64,quote,at=self.at+timedelta(minutes=10))
         self.assertEqual(expired['state'],'UNKNOWN')
         self.assertFalse((self.root/'research_fee_tasks'/('f'*64+'.json')).exists())
-        fee.bind_task(self.root,'e'*64,quote,at=self.at)
+        first = self.bind('e'*64,quote)
         path = self.root/'research_fee_tasks'/('e'*64+'.json'); value=json.loads(path.read_bytes())
         value['quote']['base_fee_bps']='0.01'; path.write_text(json.dumps(value))
-        with self.assertRaisesRegex(ValueError,'research_fee_task_projection_changed'):
-            fee.bind_task(self.root,'e'*64,quote,at=self.at)
+        with self.assertRaisesRegex(ValueError,'original_pin_required'):
+            self.bind('e'*64,quote,expected_binding_sha256=first['binding_sha256'])
 
     def test_original_transport_and_authorized_pair_scope_are_checked(self):
         raw = raw_quote(); digest = hashlib.sha256(raw).hexdigest()
@@ -141,6 +147,19 @@ class ResearchFeeSnapshot(unittest.TestCase):
         self.assertEqual((result['base_fee_bps'],result['double_fee_bps']),('5.0000','10.0000'))
         self.assertEqual(result['transport_sha256'],wire_hash)
         self.assertEqual(fee.snapshot(target,raw,**dict(args,pairs=self.pairs+['SOL/USDT:USDT']))['state'],'UNKNOWN')
+        # A 2-row response from a 1-pair authorized request does not authorize
+        # the second row, even if the in-memory quote fields are forged to match.
+        state['scope_sha256']=core.digest(dict(scope=self.scope,producer_id='synthetic',
+                                             template=dict(registered_rule_pairs=self.pairs[:1])))
+        (origin / 'state/native_execution_commission_candidate.json').write_bytes(core.canonical(state))
+        one=fee.snapshot(target,raw,**dict(args,authorized_pairs=self.pairs[:1],pairs=self.pairs[:1]))
+        forged=dict(one,taker_by_pair=dict(one['taker_by_pair'],**{self.pairs[1]:'0.0005'}),
+                    received_at_by_pair=dict(one['received_at_by_pair'],**{self.pairs[1]:'2026-12-06T00:59:59Z'}))
+        with self.assertRaisesRegex(ValueError,'research_fee_task_scope_changed'):
+            fee.bind_task(target,'9'*64,forged,at=self.at,origin_root=origin)
+        forged['authorized_pairs']=self.pairs
+        self.assertEqual(fee.bind_task(target,'9'*64,forged,at=self.at,origin_root=origin)['state'],'UNKNOWN')
+        self.assertFalse((target/'research_fee_tasks'/('9'*64+'.json')).exists())
         (origin / wire_path).write_bytes(wire+b'!')
         self.assertEqual(fee.snapshot(target,raw,**args)['state'],'UNKNOWN')
 

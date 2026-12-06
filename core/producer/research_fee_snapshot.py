@@ -55,6 +55,7 @@ def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
         result = {'state': 'QUOTE_SNAPSHOT', 'actual_costs': 'UNKNOWN',
                   'source_sha256': original_ref['sha256'], 'source_bytes': len(raw),
                   'transport_sha256': transport['sha256'],
+                  'authorized_pairs': list(authorized_pairs),
                   'valid_until': doc['valid_until'], 'as_of': at.isoformat(),
                   'taker_by_pair': {pair: str(value) for pair, value in rates.items()},
                   'received_at_by_pair': received,
@@ -76,7 +77,7 @@ def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
     return result
 
 
-def bind_task(root, task_sha256, quote, *, at):
+def bind_task(root, task_sha256, quote, *, at, origin_root=None, expected_binding_sha256=None):
     """Freeze one quotation for one immutable task, or recover the original.
 
     The task's creator must bind the returned record to its own original
@@ -108,6 +109,10 @@ def bind_task(root, task_sha256, quote, *, at):
             scope = {key: doc[key] for key in ('account_scope', 'reader_source_commit')}
             rates = original['taker_by_pair']
             pairs = list(rates)
+            authorized = original['authorized_pairs']
+            if (type(authorized) is not list or not authorized or len(set(authorized)) != len(authorized)
+                    or not set(pairs) <= set(authorized)):
+                raise ValueError('research_fee_task_scope_changed')
             created = datetime.fromisoformat(original['as_of'])
             _, gaps = replay.checked_quote(raw, scope, doc['producer_id'], pairs, created)
             expected = {pair: str(freqai_research._commission_tariff_roles(raw, pair)['taker'])
@@ -133,7 +138,12 @@ def bind_task(root, task_sha256, quote, *, at):
     if path.exists() or path.is_symlink():
         if path.is_symlink() or path.resolve() != path:
             raise ValueError('research_fee_task_binding_alias')
-        return verify(json.loads(path.read_bytes()))
+        saved = path.read_bytes()
+        if (type(expected_binding_sha256) is not str
+                or hashlib.sha256(saved).hexdigest() != expected_binding_sha256):
+            raise ValueError('research_fee_task_original_pin_required')
+        value = verify(json.loads(saved))
+        return dict(value, binding_sha256=expected_binding_sha256)
     if type(quote) is not dict or quote.get('state') != 'QUOTE_SNAPSHOT':
         return {'state': 'UNKNOWN', 'reason': 'quote_unavailable'}
     binding = verify({'task_sha256': task_sha256, 'quote': quote})
@@ -141,8 +151,20 @@ def bind_task(root, task_sha256, quote, *, at):
     expires = freqai_research._commission_utc(quote['valid_until'])
     if at < created or at >= expires:
         return {'state': 'UNKNOWN', 'reason': 'quote_not_valid_for_new_task'}
+    try:
+        if origin_root is None:
+            raise ValueError('research_fee_origin_required')
+        raw = Path(quote['source_path']).read_bytes()
+        document = freqai_research._commission_document(raw)
+        scope = {key: document[key] for key in ('account_scope', 'reader_source_commit')}
+        original = package.original_status_read(Path(origin_root), raw, scope,
+                                                quote['authorized_pairs'], candidate_fee_stage=True)
+        if original['sha256'] != quote['transport_sha256']:
+            raise ValueError('research_fee_transport_changed')
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        return {'state': 'UNKNOWN', 'reason': 'original_authorization_unavailable'}
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     if directory.is_symlink() or directory.resolve() != directory:
         raise ValueError('research_fee_task_directory')
     core.exclusive(path, core.canonical(binding), single_link=True)
-    return binding
+    return dict(binding, binding_sha256=hashlib.sha256(core.canonical(binding)).hexdigest())
