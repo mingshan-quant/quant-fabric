@@ -76,6 +76,34 @@ class SharedSchedulerTest(unittest.TestCase):
         self.assertIsNone(self.pit.coarse.child)
         self.assertIsNone(self.pit.coarse_closed.child)
 
+    def test_ready_books_alternate_under_continuous_legacy_load_and_restart(self):
+        events = []
+        def deliver(now, *, coarse, state_key):
+            events.append(state_key)
+            self.pit.save(**{state_key: {'state': 'FINE_COARSE_BOOK_DELIVERED'}})
+        self.pit.tick_fine_delivery = deliver
+        for turn in range(8):
+            self.pit.save(fine_delivery={'state': 'FINE_BOOK_READY'},
+                          fine_closed_delivery={'state': 'FINE_BOOK_READY'})
+            self.pit.tick_shared_coarse(100 + turn)
+            self.pit.state = {'pit_archive': dict(self.pit.state['pit_archive'])}
+        self.assertEqual(events, ['fine_delivery', 'fine_closed_delivery'] * 4)
+
+    def test_wait_does_not_advance_or_lose_original_book(self):
+        calls = []
+        def wait(now, *, coarse, state_key):
+            calls.append(state_key)
+        self.pit.tick_fine_delivery = wait
+        self.pit.coarse.allowed = self.pit.coarse_closed.allowed = False
+        original = {'state': 'FINE_BOOK_READY', 'question': 'original'}
+        self.pit.save(fine_delivery=dict(original), fine_closed_delivery=dict(original),
+                      shared_fine_delivery_turn=1)
+        self.pit.tick_shared_coarse(100)
+        self.assertEqual(calls[:2], ['fine_closed_delivery', 'fine_delivery'])
+        self.assertEqual(self.pit.state['pit_archive']['shared_fine_delivery_turn'], 1)
+        self.assertEqual(self.pit.state['pit_archive']['fine_delivery'], original)
+        self.assertEqual(self.pit.state['pit_archive']['fine_closed_delivery'], original)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1311,12 +1311,19 @@ class PublicPIT:
     self.save(shared_coarse_status={'state':'UNKNOWN_FINE_CHILD','lane':fine,'observation':observed})
     return
   # Deliver an already exported book before claiming another coarse child.
-  for lane,key,fine in lanes:
+  delivery_turn=state.get('shared_fine_delivery_turn',0)
+  if type(delivery_turn)is not int or delivery_turn not in (0,1):delivery_turn=0
+  for index in (delivery_turn,1-delivery_turn):
+   lane,key,fine=lanes[index]
    ready=state.get(fine,{})
    if ready.get('state')=='FINE_BOOK_READY' and now>=ready.get('next_at',0):
     self.tick_fine_delivery(now,coarse=lane,state_key=fine)
     state=self.state.get('pit_archive',{})
-    if lane.fine_child is not None or state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
+    if lane.fine_child is not None:return
+    if state.get(fine,{}).get('state')=='FINE_COARSE_BOOK_DELIVERED':
+     self.save(shared_fine_delivery_turn=1-index)
+     return
+    if state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
   turn=state.get('shared_coarse_turn',0)
   if type(turn)is not int or not 0<=turn<4:turn=0
   # Include both fine planners in the same round robin so an always-ready
