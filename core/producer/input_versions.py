@@ -760,10 +760,17 @@ def committed_native_inputs(root):
 
 
 def publish(root, plan, receipt, *, adopt=True):
-    """Validate completed fixed files, publish once, then point the original loop."""
+    """Publish through the original input lock; analysis never changes the cursor."""
+    if type(adopt) is not bool:raise ValueError('input_publication_mode')
+    if not adopt:
+        with S.lock(Path(root)/'state/.core-input.lock',wait=False):
+            return _publish(root,plan,receipt,adopt=False)
+    return _publish(root,plan,receipt,adopt=True)
+
+
+def _publish(root, plan, receipt, *, adopt):
+    """Original locked caller's implementation; no second download is started."""
     root = Path(root)
-    if type(adopt) is not bool:
-        raise ValueError('input_publication_mode')
     if receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0 or receipt.get("resource_stop"):
         raise ValueError("download_not_successful")
     if receipt.get("plan_id") != plan["plan_id"] or receipt.get("execution_id") != plan["execution_id"]:

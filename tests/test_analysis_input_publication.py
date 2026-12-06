@@ -49,3 +49,7 @@ class AnalysisInputPublication(unittest.TestCase):
   version=I.publish(self.root,self.plan,self.receipt,adopt=False);path=I.version_path(self.root,version,native=True)/'MANIFEST.json';path.write_bytes(path.read_bytes()+b' ')
   with self.assertRaisesRegex(ValueError,'input_publish_conflict'):I.publish(self.root,self.plan,self.receipt,adopt=False)
   self.assertEqual(S.state_locked(self.root),self.original)
+ def test_original_input_lock_blocks_parallel_publication(self):
+  with S.lock(self.root/'state/.core-input.lock'):
+   with self.assertRaises(BlockingIOError):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(S.state_locked(self.root),self.original)
