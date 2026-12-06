@@ -1,0 +1,120 @@
+"""Original commission validator and immutable research quote bindings."""
+import base64
+import hashlib
+import json
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'core/producer')]
+import research_fee_snapshot as fee
+import supply_core as core
+
+
+def raw_quote(second='0.0005'):
+    rows = []
+    for symbol, value in [('ETHUSDT', '0.0005'), ('BNBUSDT', second)]:
+        raw = json.dumps(dict(symbol=symbol, makerCommissionRate='0.0002',
+                              takerCommissionRate=value), sort_keys=True).encode()
+        rows.append(dict(body_base64=base64.b64encode(raw).decode(), bytes=len(raw),
+                         sha256=hashlib.sha256(raw).hexdigest(), endpoint='/fapi/v1/commissionRate',
+                         http_status=200, received_at='2026-12-06T00:59:59Z'))
+    value = dict(schema_version=1, producer_id='synthetic', account_scope=['LIVE', 'binance', 'fixture'],
+                 reader_source_commit='a'*40, valid_until='2026-12-06T01:10:00Z', original_sources=rows)
+    return json.dumps(value, sort_keys=True).encode()
+
+
+class ResearchFeeSnapshot(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.scope = dict(account_scope=['LIVE', 'binance', 'fixture'], reader_source_commit='a'*40)
+        self.pairs = ['ETH/USDT:USDT', 'BNB/USDT:USDT']
+        self.at = datetime(2026, 12, 6, 1, tzinfo=timezone.utc)
+
+    def run_quote(self, raw, **changes):
+        args = dict(original_ref=dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()),
+                    scope=self.scope, producer='synthetic', authorized_pairs=self.pairs,
+                    pairs=self.pairs, origin_root=self.root, at=self.at)
+        args.update(changes)
+        with patch.object(fee.package, 'original_status_read', return_value={'sha256':'b'*64}):
+            return fee.snapshot(self.root, raw, **args)
+
+    def test_base_and_double_are_frozen_and_existing_task_is_unchanged(self):
+        raw = raw_quote(); first = self.run_quote(raw)
+        self.assertEqual((first['base_fee_bps'], first['double_fee_bps']), ('5.0000', '10.0000'))
+        self.assertEqual(set(first['received_at_by_pair']), set(self.pairs))
+        self.assertEqual(Path(first['source_path']).read_bytes(), raw)
+        self.assertEqual(self.run_quote(raw), first)
+        second = self.run_quote(raw_quote('0.0007'))
+        self.assertEqual((second['base_fee_bps'], second['double_fee_bps']), ('7.0000', '14.0000'))
+        self.assertEqual(Path(first['source_path']).read_bytes(), raw)
+
+    def test_expired_missing_scope_tamper_and_future_are_unknown_without_writes(self):
+        raw = raw_quote(); wrong = json.loads(raw); wrong['original_sources'][0]['sha256'] = '0'*64
+        future = json.loads(raw); future['original_sources'][0]['received_at'] = '2026-12-06T01:00:01Z'
+        cases = [self.run_quote(raw, at=self.at+timedelta(minutes=11)),
+                 self.run_quote(raw, pairs=self.pairs+['SOL/USDT:USDT']),
+                 self.run_quote(raw, authorized_pairs=self.pairs[:1]),
+                 self.run_quote(raw, producer='other'),
+                 self.run_quote(raw, scope=dict(account_scope=['LIVE','binance','other'], reader_source_commit='a'*40)),
+                 self.run_quote(json.dumps(wrong).encode()), self.run_quote(json.dumps(future).encode()),
+                 self.run_quote(raw, original_ref=dict(bytes=len(raw), sha256='0'*64))]
+        self.assertTrue(all(case['state']=='UNKNOWN' for case in cases))
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_tampered_existing_snapshot_cannot_be_overwritten(self):
+        raw = raw_quote(); result = self.run_quote(raw); path = Path(result['source_path'])
+        path.write_bytes(b'different')
+        with self.assertRaisesRegex(ValueError, 'exclusive_output_conflict'):
+            self.run_quote(raw)
+        self.assertEqual(path.read_bytes(), b'different')
+
+    def test_task_keeps_original_quote_after_refresh_and_restart(self):
+        old = self.run_quote(raw_quote()); task = 'a'*64
+        first = fee.bind_task(self.root, task, old)
+        newer = self.run_quote(raw_quote('0.0007'))
+        self.assertEqual(fee.bind_task(self.root, task, newer), first)
+        self.assertEqual(fee.bind_task(self.root, 'b'*64, newer)['quote']['base_fee_bps'], '7.0000')
+        self.assertEqual(fee.bind_task(self.root, 'c'*64, {'state':'UNKNOWN'})['state'], 'UNKNOWN')
+        self.assertFalse((self.root/'research_fee_tasks'/('c'*64+'.json')).exists())
+        Path(first['quote']['source_path']).write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError,'research_fee_task_original_changed'):
+            fee.bind_task(self.root, task, newer)
+
+    def test_original_transport_and_authorized_pair_scope_are_checked(self):
+        raw = raw_quote(); digest = hashlib.sha256(raw).hexdigest()
+        origin = self.root / 'origin'; origin.mkdir()
+        for directory in ('handoff', 'state', 'inbox/execution_commission'):
+            (origin / directory).mkdir(parents=True)
+        (origin / 'handoff/HANDOFF.json').write_bytes(core.canonical({'producer_id': 'synthetic'}))
+        (origin / 'inbox/execution_commission' / (digest+'.json')).write_bytes(raw)
+        offer = dict(state='AVAILABLE', bytes=len(raw), sha256=digest, body_base64=base64.b64encode(raw).decode())
+        wire = core.canonical(dict(producer_id='synthetic', execution_commission_candidate=offer))
+        wire_hash = hashlib.sha256(wire).hexdigest()
+        wire_path = 'inbox/execution_commission/'+wire_hash+'.http.json'
+        (origin / wire_path).write_bytes(wire)
+        proof = dict(http_content_encoding='identity', http_wire_sha256=wire_hash,
+                     http_wire_bytes=len(wire), path='/api/research/status', request_sha256='a'*64)
+        state = dict(scope_sha256=core.digest(dict(scope=self.scope, producer_id='synthetic',
+                          template=dict(registered_rule_pairs=self.pairs))),
+                     original_ref=dict(bytes=len(raw),sha256=digest),
+                     transport_ref=dict(path=wire_path,bytes=len(wire),sha256=wire_hash,proof=proof))
+        (origin / 'state/native_execution_commission_candidate.json').write_bytes(core.canonical(state))
+        args = dict(origin_root=origin, original_ref=state['original_ref'], scope=self.scope,
+                    producer='synthetic', authorized_pairs=self.pairs, pairs=self.pairs, at=self.at)
+        target = self.root / 'out'; target.mkdir()
+        result = fee.snapshot(target, raw, **args)
+        self.assertEqual((result['base_fee_bps'],result['double_fee_bps']),('5.0000','10.0000'))
+        self.assertEqual(result['transport_sha256'],wire_hash)
+        self.assertEqual(fee.snapshot(target,raw,**dict(args,pairs=self.pairs+['SOL/USDT:USDT']))['state'],'UNKNOWN')
+        (origin / wire_path).write_bytes(wire+b'!')
+        self.assertEqual(fee.snapshot(target,raw,**args)['state'],'UNKNOWN')
+
+
+if __name__ == '__main__':
+    unittest.main()

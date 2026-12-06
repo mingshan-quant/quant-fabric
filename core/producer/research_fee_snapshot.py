@@ -1,0 +1,116 @@
+"""Freeze a validated fee quotation for a new *research* task.
+
+This library schedules no tasks and does not trade.  Its caller supplies the
+scope and authorized pairs from an original prepared rule; the existing
+execution-commission reader verifies the authenticated transport.
+"""
+import base64
+import hashlib
+import json
+import re
+from decimal import Decimal
+from pathlib import Path
+
+import generated_return_replay as replay
+import generated_return_package as package
+import supply_core as core
+from producer import freqai_research
+
+
+def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
+             authorized_pairs, pairs, at, candidate_fee_stage=True):
+    """Return a quote binding, or UNKNOWN without changing existing research.
+
+    A valid snapshot is immutable and content addressed.  It is a quotation,
+    not fill evidence. ``authorized_pairs`` must come from the original prepared
+    rule, not the wider set of rows returned by the endpoint.
+    """
+    if (type(raw) is not bytes or type(original_ref) is not dict
+            or type(original_ref.get('bytes')) is not int
+            or original_ref.get('bytes') != len(raw)
+            or original_ref.get('sha256') != hashlib.sha256(raw).hexdigest()):
+        return {'state': 'UNKNOWN', 'reason': 'original_reference_mismatch'}
+    try:
+        if (type(pairs) is not list or not pairs or len(set(pairs)) != len(pairs)
+                or type(authorized_pairs) is not list or not authorized_pairs
+                or len(set(authorized_pairs)) != len(authorized_pairs)
+                or not set(pairs) <= set(authorized_pairs)
+                or at.tzinfo is None or at.utcoffset() is None):
+            raise ValueError('research_quote_input')
+        transport = package.original_status_read(Path(origin_root), raw, scope,
+                                                 authorized_pairs, candidate_fee_stage=candidate_fee_stage)
+        doc, gaps = replay.checked_quote(raw, scope, producer, pairs, at)
+        if gaps:
+            return {'state': 'UNKNOWN', 'reason': 'quote_unavailable', 'gaps': gaps}
+        rates = {pair: freqai_research._commission_tariff_roles(raw, pair)['taker'] for pair in pairs}
+        received = {}
+        for source in doc['original_sources']:
+            symbol = json.loads(base64.b64decode(source['body_base64'], validate=True))['symbol']
+            pair = symbol.removesuffix('USDT') + '/USDT:USDT'
+            if pair in rates:
+                received[pair] = source['received_at']
+        maximum = max(rates.values())
+        # Historical SDK receiver makes base and double itself; never pre-double.
+        result = {'state': 'QUOTE_SNAPSHOT', 'actual_costs': 'UNKNOWN',
+                  'source_sha256': original_ref['sha256'], 'source_bytes': len(raw),
+                  'transport_sha256': transport['sha256'],
+                  'valid_until': doc['valid_until'], 'as_of': at.isoformat(),
+                  'taker_by_pair': {pair: str(value) for pair, value in rates.items()},
+                  'received_at_by_pair': received,
+                  'base_fee_bps': str(maximum * Decimal(10000)),
+                  'double_fee_bps': str(maximum * Decimal(20000)),
+                  'single_fee_basis': 'MAX_POOL_TAKER_QUOTE'}
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError):
+        return {'state': 'UNKNOWN', 'reason': 'invalid_quote'}
+    root = Path(root)
+    if not root.is_absolute() or root.resolve() != root:
+        raise ValueError('research_quote_snapshot_root')
+    directory = root / 'research_fee_quotes'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if directory.is_symlink() or directory.resolve() != directory:
+        raise ValueError('research_quote_snapshot_directory')
+    destination = directory / (original_ref['sha256'] + '.json')
+    core.exclusive(destination, raw, single_link=True)
+    result['source_path'] = str(destination)
+    return result
+
+
+def bind_task(root, task_sha256, quote):
+    """Freeze one quotation for one immutable task, or recover the original.
+
+    The task's creator must bind the returned record to its own original
+    registration transaction.  This function itself does not register work.
+    """
+    root = Path(root)
+    if (not root.is_absolute() or root.resolve() != root or type(task_sha256) is not str
+            or re.fullmatch('[a-f0-9]{64}', task_sha256) is None):
+        raise ValueError('research_fee_task_identity')
+    directory = root / 'research_fee_tasks'
+    path = directory / (task_sha256 + '.json')
+
+    def verify(binding):
+        if (type(binding) is not dict or binding.get('task_sha256') != task_sha256
+                or type(binding.get('quote')) is not dict
+                or binding['quote'].get('state') != 'QUOTE_SNAPSHOT'):
+            raise ValueError('research_fee_task_binding_changed')
+        original = binding['quote']
+        source = Path(original['source_path'])
+        if (source.is_symlink() or source.resolve() != source or not source.is_file()
+                or source.parent != root / 'research_fee_quotes'
+                or source.name != original['source_sha256'] + '.json'
+                or hashlib.sha256(source.read_bytes()).hexdigest() != original['source_sha256']):
+            raise ValueError('research_fee_task_original_changed')
+        return binding
+
+    if path.exists() or path.is_symlink():
+        if path.is_symlink() or path.resolve() != path:
+            raise ValueError('research_fee_task_binding_alias')
+        return verify(json.loads(path.read_bytes()))
+    if type(quote) is not dict or quote.get('state') != 'QUOTE_SNAPSHOT':
+        return {'state': 'UNKNOWN', 'reason': 'quote_unavailable'}
+    binding = verify({'task_sha256': task_sha256, 'quote': quote})
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if directory.is_symlink() or directory.resolve() != directory:
+        raise ValueError('research_fee_task_directory')
+    core.exclusive(path, core.canonical(binding), single_link=True)
+    return binding
