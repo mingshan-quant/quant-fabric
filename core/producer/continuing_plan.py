@@ -1108,6 +1108,9 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
         if (pair!=configuration['pairs'][0] or data!=I.version_path(root,result['input_version'],native=True)
                 or result['manifest']['identity'].get('analysis_publication_contract')!='MULTIPARENT_FUNDING_V1'):
             raise ValueError('research_expression_generic_context')
+        original=I.resolve(root,{'input_version':result['input_version']})
+        if any(result.get(k)!=original.get(k) for k in ('research_configuration','config','rules','manifest','data_sha256')):
+            raise ValueError('research_expression_generic_context')
         packet=I.safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/PACKET.json').read_bytes()
         proof=Expression.bind_original(root=root,coarse_state=I.safe(root,source['coarse_state']),
             experiment_id=source['experiment_id'],packet_bytes=packet,
@@ -1228,8 +1231,35 @@ def research_context(root, context):
     return dict(context, research_configuration=configuration)
 
 
+def generic_expression_native_source(proof):
+    """Bind an original rendered strategy to the existing node class contract."""
+    source=proof['source'];source_hash=proof['identity']['strategy_sha256']
+    if S.digest(source.encode())!=source_hash:raise ValueError('research_expression_generic_source')
+    tree=ast.parse(source)
+    classes=[n.name for n in tree.body if isinstance(n,ast.ClassDef) and n.name.startswith('QFResearch')]
+    if len(classes)!=1:raise ValueError('research_expression_generic_source')
+    param='NR'+S.digest({'source_sha256':source_hash,'request_id':proof['identity']['request_id']})[:16]
+    wrapped=source+'\nclass QFThin'+param+'('+classes[0]+'):\n    pass\n'
+    ast.parse(wrapped)
+    return {'param_id':param,'source':wrapped,'source_sha256':S.digest(wrapped.encode()),
+            'original_source_sha256':source_hash}
+
+
 def research_catalogue(root, context):
     configuration = context["research_configuration"];members=[]
+    if configuration.get('research_expression_generic') is not None:
+        paired=research_pair(context,configuration['pairs'][0]);proof=paired['expression_research_binding']
+        wrapped=generic_expression_native_source(proof);label=wrapped['param_id']
+        member=dict(coordinate=[],row={'param_id':label},legacy_param_id=label,family='expression',
+            pair=configuration['pairs'][0],mechanism_semantic_sha256='UNKNOWN',
+            mechanism_source_sha256=wrapped['source_sha256'],original_source_sha256=wrapped['original_source_sha256'],
+            research_expression_generic=True,
+            eligible=True,reason='ORIGINAL_EXPRESSION_RESEARCH_ONLY_NOT_ADMITTED',missing_hours=0)
+        member['member_id']=S.digest(member);members.append(member)
+        identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],
+            members=members,input_version=context['input_version'],order='ORIGINAL_EXPRESSION_ONLY',
+            global_total_trials='UNKNOWN_NOT_RESET',first_discovery_countable=False)
+        return {'catalogue_id':S.digest(identity),'identity':identity}
     if configuration.get('research_expression_b') is True:
         from producer import expression_b_structural_v1 as Structural
         originals=context.get('expression_originals')

@@ -1201,7 +1201,47 @@ def _fresh_expression_b_candidate(root, context, catalogue, member, state, index
         'research_question_sha256':S.digest(question)}
 
 
+def _fresh_expression_generic_candidate(root,context,catalogue,member,state,index):
+    if member not in catalogue.get('identity',{}).get('members',[]) or member.get('research_expression_generic') is not True:
+        raise ValueError('expression_generic_catalogue')
+    paired=C.research_pair(context,member['pair']);proof=paired['expression_research_binding']
+    wrapped=C.generic_expression_native_source(proof)
+    if (member['legacy_param_id']!=wrapped['param_id'] or member['mechanism_source_sha256']!=wrapped['source_sha256']
+            or member['original_source_sha256']!=wrapped['original_source_sha256']):
+        raise ValueError('expression_generic_source_changed')
+    economic,evaluation=_fresh_input(paired);binding=_local_binding(paired)
+    identity={'version':C.NODE_RESEARCH_VERSION,'profile':'ORIGINAL_GENERIC_EXPRESSION',
+        'mechanism_semantic_sha256':'UNKNOWN','original_source_sha256':wrapped['original_source_sha256'],
+        'strategy_sha256':wrapped['source_sha256'],'original_request_id':proof['identity']['request_id'],
+        'pair':member['pair'],'execution_config':economic['execution_config'],'timerange':economic['timerange'],
+        'data_sha256':economic['data_sha256'],'engine':economic['engine'],
+        'engine_manifest_digest':economic['engine_manifest_digest'],'rule':evaluation}
+    for key in ('public_market_metadata_sha256','research_funding'):
+        if key in economic:identity[key]=economic[key]
+    plan_id=S.digest(identity)
+    candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':wrapped['source_sha256'],
+        'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
+    queries=[[candidate_hash,S.digest(identity['data_sha256']),binding['evaluation_sha256']]]
+    matches=[index[tuple(q)] for q in queries if tuple(q) in index]
+    return {'plan_id':plan_id,'identity':identity,'binding':binding,
+        'catalogue_ref':{'path':'freeze/native_catalogues/'+catalogue['catalogue_id']+'.json',
+            'sha256':S.digest(S.canonical(catalogue)+b'\n'),'catalogue_id':catalogue['catalogue_id']},
+        'member_id':member['member_id'],'param_id':wrapped['param_id'],'historical_base':historical_base(root,state),
+        'global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,'strategy_source':wrapped['source'],
+        'strategy_sha256':wrapped['source_sha256'],'continuing_plan_id':plan_id,'research_purpose':'DEVELOPMENT_ONLY',
+        'first_discovery_countable':False,'historical_dedup':'RETEST' if matches else 'UNKNOWN',
+        'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
+        'independent_supply_not_feedback_application':True,
+        'research_configuration':context['manifest']['identity']['research_configuration'],
+        'execution_pairs':context['research_configuration']['pairs'],
+        'research_question_sha256':S.digest({'economic':economic,'original_request_id':proof['identity']['request_id'],
+            'original_source_sha256':wrapped['original_source_sha256']})}
+
+
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
+    if context.get('research_configuration',{}).get('research_expression_generic') is not None:
+        if settled_original_funding:raise ValueError('expression_generic_original_funding_not_supported')
+        return _fresh_expression_generic_candidate(root,context,catalogue,member,state,index)
     if (context.get('research_configuration',{}).get('research_expression_b') is True
             and member.get('legacy_param_id') == ('QFExpressionPanelF8' if context['research_configuration'].get('research_expression_variant')=='F8_DECISION_ONLY_V1' else 'QFExpressionPanel')):
         if settled_original_funding: raise ValueError('expression_b_original_funding_not_supported')
