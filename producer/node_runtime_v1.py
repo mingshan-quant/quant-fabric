@@ -115,24 +115,6 @@ MAIN_HISTORY_POLICIES = (MAIN_846_SOURCE_FILES, MAIN_846_SOURCE_FILES[:61],
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
 
-def _validate_main_846_source(source):
- omitted={Path(name).stem.encode() for name in SOURCE_FILES if name.endswith('.py') and name not in MAIN_846_SOURCE_FILES}
- _need(not any(module in source for module in omitted),'node_legacy_source_requires_expression_module')
- # Catch literal string assembly of an omitted module while preserving the
- # historical installer's treatment of other dynamic imports.
- try:tree=ast.parse(source)
- except (SyntaxError,ValueError) as error:raise ValueError('node_legacy_source_invalid') from error
- def literal(node):
-  if isinstance(node,ast.Constant) and isinstance(node.value,str):return node.value
-  if isinstance(node,ast.BinOp) and isinstance(node.op,ast.Add):
-   left,right=literal(node.left),literal(node.right)
-   if left is not None and right is not None:return left+right
-  return None
- for node in ast.walk(tree):
-  if isinstance(node,ast.BinOp):
-   value=literal(node)
-   _need(value is None or not any(module.decode() in value for module in omitted),'node_legacy_source_requires_expression_module')
-
 def container_resources(node):
  # Serialized into the existing frozen guest_env; old installations keep their budget.
  value=node.get('container_resources',{'memory_bytes':4*1024**3,'nano_cpus':2_000_000_000})
@@ -208,12 +190,6 @@ def installation_plan(repo,commit):
            LEGACY_SOURCE_FILES if declared==list(LEGACY_SOURCE_FILES) else next(p for p in MAIN_HISTORY_POLICIES if declared==list(p)))
  main_history=any(required is p for p in MAIN_HISTORY_POLICIES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
- if main_history:
-  # The exact old policy must not be combined with newer omitted dependencies.
-  for name in required:
-   if name.endswith('.py'):
-    source=git('show',commit+':'+name)
-    _validate_main_846_source(source)
  if required is not SOURCE_FILES and not (main_history and len(required)==62):
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
