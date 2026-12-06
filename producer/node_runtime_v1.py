@@ -2,7 +2,7 @@
 Local execution uses the original Loop lock/job and runner process receipt protocols.
 """
 from pathlib import Path
-import argparse,hashlib,json,math,os,re,subprocess,sys
+import argparse,ast,hashlib,json,math,os,re,subprocess,sys
 FIELDS={'schema_version','node_id','platform','root','python','data_dir'}
 LOCAL_FIELDS=FIELDS|{'runtime_root','input_version'}
 SOURCE_DIRS=('core/producer/',)
@@ -26,6 +26,14 @@ SOURCE_FILES += (
     'producer/contract_v1.py',
     'producer/live_retirement_signer_v1.py',
 )
+
+LEGACY_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('core/producer/automatic_research_tail.py',
+                 'core/producer/research_reservation_snapshot.py')
+SHARDLESS_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('core/producer/research_tail_shards.py',)
+PRE_FEE_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('core/producer/research_fee_snapshot.py',)
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -94,8 +102,36 @@ def installation_plan(repo,commit):
  _need(git('cat-file','-t',commit).strip()==b'commit','node_commit_object')
  _need(0<int(git('cat-file','-s',commit+':producer/node_installation_v1.json'))<=8192,'node_installation_policy_bound')
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
- directories,required=SOURCE_DIRS,SOURCE_FILES
- _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories)and policy.get('source_files')==list(required),'node_installation_allowlist')
+ directories=SOURCE_DIRS
+ declared=policy.get('source_files')
+ _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
+ required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
+           PRE_FEE_SOURCE_FILES if declared==list(PRE_FEE_SOURCE_FILES) else
+           SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else LEGACY_SOURCE_FILES)
+ _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
+ if required is not SOURCE_FILES:
+  # A historical manifest is valid only if it does not hide this new import.
+  for name in required:
+   if name.endswith('.py'):
+    source=git('show',commit+':'+name)
+    if name=='producer/node_runtime_v1.py':
+     try:tree=ast.parse(source)
+     except (SyntaxError,ValueError) as error:raise ValueError('node_legacy_source_invalid') from error
+     imports=[alias.name for node in ast.walk(tree) if isinstance(node,ast.Import) for alias in node.names]
+     imports += [node.module or '' for node in ast.walk(tree) if isinstance(node,ast.ImportFrom)]
+     imports += [alias.name for node in ast.walk(tree) if isinstance(node,ast.ImportFrom) for alias in node.names]
+     _need(not any('research_fee_snapshot' in module.split('.') for module in imports),'node_legacy_source_requires_fee_module')
+    else:
+     _need(b'research_fee_snapshot' not in source,'node_legacy_source_requires_fee_module')
+  # Historical releases must not declare a list which hides code they import.
+  previous_input=git('show',commit+':core/producer/input_versions.py')
+  if required is not PRE_FEE_SOURCE_FILES:
+   _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
+  if required is SHARDLESS_SOURCE_FILES:
+   previous_tail=git('show',commit+':core/producer/automatic_research_tail.py')
+   _need(b'research_tail_shards' not in previous_tail,'node_legacy_source_requires_tail_modules')
+  if required is LEGACY_SOURCE_FILES:
+   _need(b'automatic_research_tail' not in previous_input and b'research_reservation_snapshot' not in previous_input,'node_legacy_source_requires_tail_modules')
  names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
  selected=sorted(n for n in names if n in required)
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')
