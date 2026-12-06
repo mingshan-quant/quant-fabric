@@ -1703,13 +1703,24 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
         def literal_default(node):
             # Only source literals and the existing literal constant defaults;
             # never trust a mutated live global as the expected default.
-            if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id in ('guardrails','run_research'):
+            if isinstance(node,ast.Name) and ((relative=='producer/loop.py' and node.id in ('guardrails','run_research'))
+                    or (relative=='producer/pit_history.py' and node.id=='read_url')):
                 target=module.__dict__.get(node.id)
                 expected=next((c for c in compiled.co_consts if isinstance(c,types.CodeType) and c.co_name==node.id),None)
                 if (type(target) is not types.FunctionType or target.__globals__ is not module.__dict__
                         or target.__code__!=expected or target.__code__.co_filename!=str(path.resolve())):
                     raise ValueError('local_default_source_unknown')
                 return target
+            if isinstance(node,ast.Name) and relative=='tools/vec_panel_screen.py' and node.id=='FULL_ROTATION':
+                bindings=[n for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                    and isinstance(n.targets[0],ast.Tuple) and [getattr(x,'id',None) for x in n.targets[0].elts]==['FULL_ROTATION','TURNOVER']]
+                values=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                    and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='FEE_MODELS']
+                if (len(bindings)!=1 or not isinstance(bindings[0].value,ast.Name) or bindings[0].value.id!='FEE_MODELS'
+                        or len(values)!=1 or ast.literal_eval(values[0])!=('full_rotation','turnover')
+                        or module.__dict__.get('FULL_ROTATION')!='full_rotation'):
+                    raise ValueError('local_default_source_unknown')
+                return 'full_rotation'
             if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id=='PY':
                 assignments=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
                              and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='PY']
