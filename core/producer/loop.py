@@ -1038,6 +1038,39 @@ def _fine_analysis_pending(root):
     return rows[0] if rows else None
 
 
+def _fine_analysis_cancel_unstarted(root,item,attempt):
+    """Terminally record a known unstarted reservation; never replay a child."""
+    import re
+    root=Path(root)
+    if type(item)is not str or not item.isdigit() or type(attempt)is not str or not re.fullmatch('[0-9a-f]{64}',attempt):
+        raise ValueError('fine_analysis_cancel_identity')
+    with S.lock(root/'state/.core-write.lock'):
+        state=S.state_locked(root);matches=[j for j in state['supply']['jobs'] if j.get('item')==item]
+        if len(matches)!=1 or matches[0].get('attempt_id')!=attempt:raise ValueError('fine_analysis_cancel_identity')
+        job=matches[0]
+        if job.get('status')=='FINE_ANALYSIS_CANCELLED':return job
+        if job.get('stage')!='FINE_ANALYSIS' or job.get('status')!='FINE_ANALYSIS_RESERVED':
+            raise ValueError('fine_analysis_cancel_not_unstarted')
+        book=state.get('native_test',{}).get('fine_analysis',{})
+        if type(book) is not dict or book.get('reservation_intent') is not None:
+            raise ValueError('fine_analysis_cancel_unknown_intent')
+        if any(k in job for k in ('starting_at','pid','born','started_at','research_exit','result_sha256')):
+            raise ValueError('fine_analysis_cancel_execution_evidence')
+        if (root/'items'/item).exists() or (root/'items'/item).is_symlink():
+            raise ValueError('fine_analysis_cancel_execution_evidence')
+        plan_id=job.get('analysis_plan_id')
+        if (type(plan_id)is not str or not re.fullmatch('[0-9a-f]{64}',plan_id)
+                or job.get('candidate_hash')!=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan_id})
+                or attempt!=S.digest({'candidate_hash':job['candidate_hash'],'item':item,'batch_id':job.get('batch_id')})):
+            raise ValueError('fine_analysis_cancel_identity')
+        source=root/'freeze/fine-analysis-sources'/(plan_id+'.py')
+        if source.is_symlink() or source.resolve()!=source or not source.is_file() or S.file_hash(source)!=job.get('strategy_sha256'):
+            raise ValueError('fine_analysis_cancel_source_changed')
+        job.update(status='FINE_ANALYSIS_CANCELLED',reason='UNSTARTED_DIAGNOSTIC_IDENTITY_SUPERSEDED',ended_at=S.now())
+        S.save_state(root,state)
+        return job
+
+
 def _fine_analysis_discover(root):
     """Find an original request with a matching published F8 input and PIT archive."""
     import json,re

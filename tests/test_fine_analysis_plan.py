@@ -2,6 +2,20 @@
 import copy,hashlib,unittest
 from unittest.mock import patch
 from producer import fine_analysis_plan_v1 as P
+import tempfile
+from pathlib import Path
+
+class GenericDiagnosticIdentity(unittest.TestCase):
+ def test_snapshot_source_change_changes_diagnostic_identity(self):
+  with tempfile.TemporaryDirectory() as name:
+   root=Path(name)
+   for path in ('producer/expression_generic_analysis_child_v1.py','producer/expression_snapshot_v1.py',
+                'producer/backtest_observation.py','runner/research_item.py'):
+    file=root/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text('original\n')
+   before=P._generic_diagnostic_sources(root);(root/'producer/expression_snapshot_v1.py').write_text('changed\n')
+   after=P._generic_diagnostic_sources(root)
+   self.assertNotEqual(before['producer/expression_snapshot_v1.py'],after['producer/expression_snapshot_v1.py'])
+   self.assertNotEqual(P.Bridge.F.digest({'diagnostic_sources':before}),P.Bridge.F.digest({'diagnostic_sources':after}))
 
 class FinePlan(unittest.TestCase):
  def setUp(self):

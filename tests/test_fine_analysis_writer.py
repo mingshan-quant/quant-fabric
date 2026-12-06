@@ -53,3 +53,25 @@ class FineWriter(FreshCatalogue):
   with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(L.subprocess,'Popen') as launch:
    with self.assertRaisesRegex(BlockingIOError,'fine_analysis_original_slot_busy'):L.run_research(self.root,job,python='/python')
    launch.assert_not_called()
+ def test_cancel_unstarted_is_atomic_and_idempotent(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis);before=copy.deepcopy(S.state_locked(self.root)['native_test']['active_plan'])
+  with patch.object(S,'save_state',side_effect=OSError('synthetic_write_failure')):
+   with self.assertRaises(OSError):L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+  self.assertEqual(next(x for x in S.jobs(self.root) if x['item']==job['item'])['status'],'FINE_ANALYSIS_RESERVED')
+  result=L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+  self.assertEqual(result['status'],'FINE_ANALYSIS_CANCELLED')
+  self.assertEqual(result,L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id']))
+  self.assertEqual(S.state_locked(self.root)['native_test']['active_plan'],before)
+ def test_cancel_unstarted_rejects_execution_directory(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis);(self.root/'items'/job['item']).mkdir(parents=True)
+  with self.assertRaisesRegex(ValueError,'fine_analysis_cancel_execution_evidence'):
+   L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+ def test_cancel_unstarted_rejects_unknown_status_and_intent(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  state=S.state_locked(self.root);state['native_test']['fine_analysis']['reservation_intent']={'unknown':True};S.save_state(self.root,state)
+  with self.assertRaisesRegex(ValueError,'fine_analysis_cancel_unknown_intent'):
+   L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+  state=S.state_locked(self.root);state['native_test']['fine_analysis']['reservation_intent']=None
+  next(x for x in state['supply']['jobs'] if x['item']==job['item'])['status']='RECONCILE_REQUIRED';S.save_state(self.root,state)
+  with self.assertRaisesRegex(ValueError,'fine_analysis_cancel_not_unstarted'):
+   L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
