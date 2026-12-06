@@ -30,14 +30,20 @@ def prepare_from_original(*,root,coarse_state,experiment_id,packet_bytes,templat
     return {'identity':identity,'plan_id':F.digest(identity),'state':'ISOLATED_NOT_PUBLISHED','qualification':'NOT_GRANTED'}
 
 
-def verify_clock(spec,clocks,*,download_start_ms,download_end_ms,preheat_hours):
-    """Check original scheduled decision clocks against actual closed UTC hours."""
+def verify_clock(spec,clocks,*,download_start_ms,download_end_ms,preheat_hours,packet_end_ms=None):
+    """Check closed hours; an optional packet-bound end permits a partial UTC day.
+
+    The caller must obtain packet_end_ms from an already verified original
+    packet. Without it the original whole-day contract is unchanged.
+    """
     value=required(spec);period=spec.get('rebalance_hours');first=spec.get('first_execution_ms');last=spec.get('last_execution_ms')
     if (type(period)is not int or period<=0 or type(first)is not int or type(last)is not int
         or first%HOUR_MS or last%HOUR_MS or last<=first or (last-first)%(period*HOUR_MS)
         or type(preheat_hours)is not int or preheat_hours%24 or preheat_hours<value['preheat_hours']
         or type(download_start_ms)is not int or type(download_end_ms)is not int
-        or download_start_ms%DAY_MS or download_end_ms%DAY_MS or download_start_ms>=download_end_ms
+        or download_start_ms%DAY_MS or download_end_ms%HOUR_MS or download_start_ms>=download_end_ms
+        or (packet_end_ms is None and download_end_ms%DAY_MS)
+        or (packet_end_ms is not None and (type(packet_end_ms)is not int or packet_end_ms!=download_end_ms))
         or download_start_ms>first//DAY_MS*DAY_MS-preheat_hours*HOUR_MS):
         raise ValueError('expression_preheat_clock_or_interval')
     if (type(clocks)is not list or not clocks or any(type(x)is not int for x in clocks)
