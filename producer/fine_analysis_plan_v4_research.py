@@ -1,0 +1,43 @@
+"""Build an isolated, versioned proposal without changing v3 reservations.
+
+This plan is not registered and cannot be used by the existing worker until a
+version-aware writer and loader verify its binding in the same attempt.
+"""
+import hashlib
+import json
+from pathlib import Path
+from producer import fine_analysis_plan_v1 as Legacy, expression_preheat_research_v1 as Preheat
+
+
+def prepare(root, experiment_id, input_version, *, minimum_trades=1):
+    root = Path(root).resolve()
+    legacy = Legacy.prepare(root, experiment_id, input_version, minimum_trades=minimum_trades)
+    identity = legacy['identity']
+    if identity.get('schema') != 'qf.fine-analysis-plan.v3':
+        raise ValueError('v4_generic_legacy_required')
+    packet_hash = identity['packet_sha256']
+    packet_path = root/'freeze'/'coarse-books'/packet_hash/'PACKET.json'
+    if packet_path.is_symlink() or not packet_path.is_file(): raise ValueError('v4_packet_missing')
+    raw = packet_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != packet_hash: raise ValueError('v4_packet_changed')
+    packet = json.loads(raw)
+    source = legacy['strategy_source'].encode()
+    if hashlib.sha256(source).hexdigest() != identity['strategy_sha256']:
+        raise ValueError('v4_strategy_changed')
+    proof = Preheat.required({'expression': packet['expression']})
+    expected_startup = max(24, proof['lookback_hours'])
+    startup = Preheat.recursive_startups_research({'expression': packet['expression']}, strategy_startup=expected_startup)
+    helper_names = ('producer/expression_preheat_research_v1.py', 'producer/expression_startup_identity_research_v1.py', 'producer/expression_closed_comparison_research_v1.py', 'producer/fine_analysis_plan_v4_research.py', 'tools/alpha_factory.py', 'tools/vec_panel_screen.py')
+    helpers = {}
+    for name in helper_names:
+        path = root/name
+        if path.is_symlink() or not path.is_file(): raise ValueError('v4_helper_missing')
+        helpers[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    new_identity = {'schema':'qf.fine-analysis-plan.v4-research', 'legacy_plan_id':legacy['plan_id'],
+        'request_id':identity['request_id'], 'terminal_record_id':identity['terminal_record_id'],
+        'packet_sha256':packet_hash, 'strategy_sha256':identity['strategy_sha256'],
+        'input_version':input_version, 'helpers':helpers, 'startup_proposal':startup,
+        'actual_loaded_startup':'REQUIRED_AT_RUNTIME'}
+    return {'plan_id':Legacy.Bridge.F.digest(new_identity), 'identity':new_identity,
+        'legacy_identity':identity, 'strategy_source':legacy['strategy_source'],
+        'state':'ISOLATED_UNREGISTERED', 'qualification':'NOT_GRANTED', 'writer':'NOT_CONNECTED'}
