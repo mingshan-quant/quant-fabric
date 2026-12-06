@@ -53,3 +53,25 @@ def verify_clock(spec,clocks,*,download_start_ms,download_end_ms,preheat_hours,p
     if any(at-value['required_closed_hours']*HOUR_MS<start or at>end for at in decision):
         raise ValueError('expression_preheat_history_missing')
     return dict(value,decisions=len(decision),download_start_ms=start,download_end_ms=end)
+
+
+def recursive_startups_research(spec, *, strategy_startup):
+    """Propose finite-history comparisons; not an analysis receipt or grant.
+
+    The execution plan must separately bind this result to the exact strategy
+    source, packet, input data, and original request before any worker uses it.
+    """
+    proof = required(spec)
+    lookback = proof['lookback_hours']
+    base = max(24, lookback)
+    if type(strategy_startup) is not int or strategy_startup < base:
+        raise ValueError('recursive_strategy_startup_insufficient')
+    requested = (base, base + 5, base + 15, base + 25)
+    # Freqtrade adds its strategy startup to the explicitly requested list.
+    effective = tuple(sorted(set((*requested, strategy_startup))))
+    return {'schema': 'qf.expression-recursive-startups-research.v1',
+            'lookback_hours': lookback, 'base_hours': base,
+            'insufficient_control': base - 1,
+            'requested': requested, 'strategy_startup': strategy_startup,
+            'effective': effective, 'scope': 'ISOLATED_NOT_PUBLISHED',
+            'qualification': 'NOT_GRANTED'}
