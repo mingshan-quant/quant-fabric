@@ -1014,13 +1014,13 @@ def _inside_fine_analysis(root,job,core):
   return 0 if record['execution_status']=='COMPLETE' else 1
 
 
-def read_legacy_generic_failed_result(root,job,source_root):
- """Read a prior adapted failure under its original source; never grant it."""
+def read_legacy_generic_result(root,job,source_root):
+ """Read a prior adapted result under its original source; never grant it."""
  import supply_core as S
  root=Path(root);source_root=Path(source_root)
  _need(source_root.is_absolute() and source_root.resolve()==source_root and source_root.is_dir(),
   'legacy_analysis_source_root')
- _need(type(job)is dict and job.get('stage')=='FINE_ANALYSIS' and job.get('status')=='FINE_ANALYSIS_FAILED'
+ _need(type(job)is dict and job.get('stage')=='FINE_ANALYSIS' and job.get('status') in ('FINE_ANALYSIS_FAILED','FINE_ANALYSIS_RESULT_READY')
   and job.get('analysis_input_evidence')=='PACKET_BOUND','legacy_analysis_job_scope')
  matches=[row for row in S.jobs(root) if row.get('item')==job.get('item')]
  _need(len(matches)==1 and matches[0]==job,'legacy_analysis_job_changed')
@@ -1028,8 +1028,11 @@ def read_legacy_generic_failed_result(root,job,source_root):
  _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==job.get('result_sha256'),
   'legacy_analysis_result_changed')
  record=S.load(path);source=record.get('source_code',{}) if type(record)is dict else {}
- _need(record.get('schema')=='qf.fine-analysis-result.v1' and record.get('diagnostic_scope')=='ORIGINAL_PROFILE'
-  and record.get('execution_status')=='FAILED' and record.get('failed_stage')=='lookahead'
+ failed=job['status']=='FINE_ANALYSIS_FAILED'
+ _need(record.get('schema')=='qf.fine-analysis-result.v1'
+  and record.get('diagnostic_scope')==('ORIGINAL_PROFILE' if failed else 'GENERIC_ADAPTED_FULL_POOL')
+  and record.get('execution_status')==('FAILED' if failed else 'COMPLETE')
+  and (not failed or record.get('failed_stage')=='lookahead')
   and record.get('qualification')=='NOT_GRANTED'
   and all(record.get(k)==job.get(k) for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id')),
   'legacy_analysis_result_scope')
@@ -1044,28 +1047,43 @@ def read_legacy_generic_failed_result(root,job,source_root):
   _need(not rel.is_absolute() and '..' not in rel.parts and p.resolve()==p and p.is_file() and not p.is_symlink()
    and manifest.get('files',{}).get(relative)==pin and p.stat().st_size==pin.get('bytes')
    and S.file_hash(p)==pin.get('sha256'),'legacy_analysis_source_changed')
- reports=record.get('reports');_need(type(reports)is dict and list(reports)==['lookahead'],
+ reports=record.get('reports');_need(type(reports)is dict and list(reports)==(['lookahead'] if failed else ['lookahead','recursive']),
   'legacy_analysis_reports_scope')
- row=reports['lookahead'];intent=item/'lookahead.local_intent.json';receipt=item/'lookahead.execution.json'
- _need(intent.is_file() and receipt.is_file() and not intent.is_symlink() and not receipt.is_symlink()
-  and S.file_hash(intent)==row.get('intent_sha256') and S.file_hash(receipt)==row.get('core_receipt_sha256'),
-  'legacy_analysis_receipt_changed')
- original=S.load(intent);exit_record=S.load(receipt);result=row.get('core_result',{})
- adapter=original.get('data_context',{}).get('INPUT_BINDING',{}).get('generic_analysis_adapter')
- _need(type(adapter)is dict and original.get('attempt_id')==job['attempt_id']
-  and original.get('candidate_hash')==job['candidate_hash'] and original.get('source_code_before')==source
-  and exit_record.get('status')=='EXITED' and exit_record.get('result')==result
-  and exit_record.get('binding')==result.get('invocation_binding')
-  and result.get('attempt_id')==job['attempt_id'] and result.get('exit_code')!=0,
-  'legacy_analysis_receipt_changed')
- for name in ('stdout','stderr'):
-  file=item/('lookahead.'+name+'.txt')
-  _need(file.is_file() and not file.is_symlink() and S.file_hash(file)==row.get(name+'_sha256')
-   and result.get(name+'_sha256')==row.get(name+'_sha256'),'legacy_analysis_log_changed')
- return {'item':job['item'],'attempt_id':job['attempt_id'],'execution_status':'FAILED',
-  'recorded_scope':'ORIGINAL_PROFILE','corrected_scope':'GENERIC_ADAPTED_FULL_POOL',
+ for tag,row in reports.items():
+  intent=item/(tag+'.local_intent.json');receipt=item/(tag+'.execution.json')
+  _need(intent.is_file() and receipt.is_file() and not intent.is_symlink() and not receipt.is_symlink()
+   and S.file_hash(intent)==row.get('intent_sha256') and S.file_hash(receipt)==row.get('core_receipt_sha256'),
+   'legacy_analysis_receipt_changed')
+  original=S.load(intent);exit_record=S.load(receipt);result=row.get('core_result',{})
+  adapter=original.get('data_context',{}).get('INPUT_BINDING',{}).get('generic_analysis_adapter')
+  _need(type(adapter)is dict and original.get('attempt_id')==job['attempt_id']
+   and original.get('candidate_hash')==job['candidate_hash'] and original.get('source_code_before')==source
+   and exit_record.get('status')=='EXITED' and exit_record.get('result')==result
+   and exit_record.get('invocation')==original.get('core_invocation')
+   and exit_record.get('binding')==result.get('invocation_binding')==S.digest(original.get('core_invocation'))
+   and result.get('attempt_id')==job['attempt_id'] and type(result.get('exit_code'))is int
+   and (result['exit_code']!=0 if failed else result['exit_code']==0),
+   'legacy_analysis_receipt_changed')
+  for name in ('stdout','stderr'):
+   file=item/(tag+'.'+name+'.txt')
+   _need(file.is_file() and not file.is_symlink() and result.get(name+'_path')==str(file)
+    and S.file_hash(file)==row.get(name+'_sha256')
+    and result.get(name+'_sha256')==row.get(name+'_sha256'),'legacy_analysis_log_changed')
+  if not failed and tag=='lookahead':
+   artifact=item/'lookahead.csv';refs=row.get('analysis_artifacts')
+   _need(artifact.is_file() and not artifact.is_symlink() and type(refs)is list and len(refs)==1
+    and refs[0]=={'path':str(artifact),'bytes':artifact.stat().st_size,'sha256':S.file_hash(artifact)}
+    and refs[0] in result.get('artifacts',[]),'legacy_analysis_artifact_changed')
+ return {'item':job['item'],'attempt_id':job['attempt_id'],'execution_status':record['execution_status'],
+  'recorded_scope':record['diagnostic_scope'],'corrected_scope':'GENERIC_ADAPTED_FULL_POOL',
+  'recursive_conclusion':'NOT_EXECUTED' if failed else 'UNKNOWN',
   'source_manifest_sha256':source['manifest_sha256'],'qualification':'NOT_GRANTED',
   'scope':'ORIGINAL_SOURCE_PINNED_READ_ONLY_NO_AUTHORITY'}
+
+
+def read_legacy_generic_failed_result(root,job,source_root):
+ _need(type(job)is dict and job.get('status')=='FINE_ANALYSIS_FAILED','legacy_analysis_job_scope')
+ return read_legacy_generic_result(root,job,source_root)
 
 
 def validate_fine_analysis_result(root,job,core):
