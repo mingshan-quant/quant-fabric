@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -85,6 +86,21 @@ class ResearchFeeSnapshot(unittest.TestCase):
         Path(first['quote']['source_path']).write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError,'research_fee_task_original_changed'):
             fee.bind_task(self.root, task, newer)
+
+    def test_concurrent_quote_candidates_never_overwrite_one_task(self):
+        quotes = [self.run_quote(raw_quote()), self.run_quote(raw_quote('0.0007'))]
+        def bind(quote):
+            try:
+                return fee.bind_task(self.root, 'd'*64, quote)
+            except ValueError as error:
+                self.assertIn('exclusive_output_conflict', str(error))
+                return None
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(bind, quotes))
+        stored = json.loads((self.root/'research_fee_tasks'/('d'*64+'.json')).read_bytes())
+        self.assertTrue(any(result == stored for result in results))
+        self.assertTrue(all(result is None or result == stored for result in results))
+        self.assertIn(stored['quote']['base_fee_bps'], ('5.0000', '7.0000'))
 
     def test_original_transport_and_authorized_pair_scope_are_checked(self):
         raw = raw_quote(); digest = hashlib.sha256(raw).hexdigest()
