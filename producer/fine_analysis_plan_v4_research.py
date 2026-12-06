@@ -23,6 +23,7 @@ def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
     if any(name not in files for name in required): raise ValueError('v4_loaded_closure_missing')
     helpers = {name:files[name]['sha256'] for name in required}
     manifest_sha256 = loaded['manifest_sha256']
+    _check_activity_dependency(root, R.local_context(root, input_version))
     legacy = Legacy.prepare(root, experiment_id, input_version, minimum_trades=minimum_trades)
     identity = legacy['identity']
     if identity.get('schema') != 'qf.fine-analysis-plan.v3':
@@ -48,3 +49,20 @@ def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
     return {'plan_id':Legacy.Bridge.F.digest(new_identity), 'identity':new_identity,
         'legacy_identity':identity, 'strategy_source':legacy['strategy_source'],
         'state':'ISOLATED_UNREGISTERED', 'qualification':'NOT_GRANTED', 'writer':'NOT_CONNECTED'}
+
+
+def _check_activity_dependency(root, context):
+    """Verify the external v3 activity file before an analysis reservation."""
+    from producer import runtime_context_v1 as R
+    descriptor = context.get('research_configuration', {}).get('research_expression_generic')
+    if not isinstance(descriptor, dict) or descriptor.get('schema') != 'qf.expression-research-source.v3':
+        return
+    try:
+        relative, expected = descriptor['activity_path'], descriptor['activity_sha256']
+        if type(relative) is not str or type(expected) is not str or len(expected) != 64:
+            raise ValueError('v4_activity_input_changed')
+        path = R.C._safe(root, relative)
+        if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError('v4_activity_input_changed')
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise ValueError('v4_activity_input_changed') from exc
