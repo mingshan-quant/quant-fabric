@@ -186,6 +186,43 @@ with (state/'.lock').open('a') as lock:
    with self.subTest(periods=periods),self.assertRaisesRegex(ValueError,'coarse_alpha_rebalances'):
     self.monitor().arguments()
 
+ def test_closed_day_bundle_requires_pin_and_preserves_hour_cutoff(self):
+  spec=H.strict_json((self.bundle/'COARSE.json').read_bytes())
+  spec.update(start_hour=1,end_hour=23)
+  (self.bundle/'COARSE.json').write_bytes(H.wire(spec))
+  self.policy['files']['COARSE.json']=H.sha((self.bundle/'COARSE.json').read_bytes())
+  with self.assertRaisesRegex(ValueError,'coarse_hour_source'):
+   self.monitor().arguments()
+  for name in ('CLOSED_DAY.json','tools/closed_day_source.py','FUNDING.json'):
+   path=self.bundle/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'{}')
+   self.policy['files'][name]=H.sha(path.read_bytes())
+  args,_=self.monitor().arguments()
+  self.assertEqual(args[args.index('--start')+1],'2026-01-01T01:00:00Z')
+  self.assertEqual(args[args.index('--end')+1],'2026-04-01T23:00:00Z')
+  self.assertEqual(args[args.index('--closed-day-source-sha256')+1],self.policy['files']['CLOSED_DAY.json'])
+  (self.bundle/'CLOSED_DAY.json').write_bytes(b'changed')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   self.monitor().arguments()
+  del self.policy['files']['tools/closed_day_source.py']
+  with self.assertRaisesRegex(ValueError,'coarse_closed_day_files'):
+   self.monitor()
+
+ def test_rolling_closed_day_policy_is_pinned_and_passes_clock(self):
+  spec=H.strict_json((self.bundle/'COARSE.json').read_bytes())
+  spec.update(start_hour=1,end_hour=23)
+  (self.bundle/'COARSE.json').write_bytes(H.wire(spec))
+  self.policy['files']['COARSE.json']=H.sha((self.bundle/'COARSE.json').read_bytes())
+  for name in ('CLOSED_DAY_AUTO.json','tools/closed_day_source.py'):
+   path=self.bundle/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'{}')
+   self.policy['files'][name]=H.sha(path.read_bytes())
+  monitor=self.monitor();args,_=monitor.arguments(1796515200)
+  self.assertTrue(monitor.closed_auto)
+  self.assertEqual(args[args.index('--closed-day-auto-policy-sha256')+1],self.policy['files']['CLOSED_DAY_AUTO.json'])
+  self.assertEqual(args[args.index('--closed-day-as-of')+1],'2026-12-06')
+  (self.bundle/'CLOSED_DAY_AUTO.json').write_bytes(b'tampered')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   monitor.arguments(1796515200)
+
  def fine_fixture(self):
   self.policy['fine_panel']=True
   funding=self.bundle/'FUNDING.json';funding.write_bytes(b'{}')
