@@ -419,7 +419,7 @@ def _fine_analysis_fields(root,analysis):
         raise ValueError('fine_analysis_reservation_spec')
     plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'])
-    evidence=('PACKET_BOUND' if plan['identity'].get('schema')=='qf.fine-analysis-plan.v2' else 'VERIFIED')
+    evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3') else 'VERIFIED')
     if proof.get('plan_id')!=plan['plan_id'] or proof.get('pit_projection')!=evidence:
         raise ValueError('fine_analysis_pit_plan_changed')
     identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)

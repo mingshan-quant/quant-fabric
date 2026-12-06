@@ -105,7 +105,7 @@ def observation_command(args, item_dir, binding):
     if generic is not None:
         if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
                 or set(generic)!={'modules','contract'} or type(generic['modules']) is not list
-                or len(generic['modules'])!=2 or type(generic['contract']) is not dict
+                or len(generic['modules'])!=3 or type(generic['contract']) is not dict
                 or args[:2]!=['-m','freqtrade'] or len(args)<3
                 or args[2] not in ('lookahead-analysis','recursive-analysis')):
             raise ValueError('generic_child_runner_contract')
@@ -124,7 +124,7 @@ def observation_command(args, item_dir, binding):
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('generic_child_runner_strategy')
         pieces=['import producer,sys,types,hashlib,json;']
-        for name,entry in zip(('expression_snapshot_v1','expression_generic_analysis_child_v1'),generic['modules']):
+        for name,entry in zip(('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1'),generic['modules']):
             if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
             path=Path(entry['path'])
             if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()

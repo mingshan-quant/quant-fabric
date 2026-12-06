@@ -625,9 +625,9 @@ def _stage_spec(root,job,execution,tag,interval):
    'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],
    'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
  if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
-  from producer import expression_snapshot_v1 as Snapshot, expression_generic_analysis_child_v1 as AnalysisChild
+  from producer import expression_snapshot_v1 as Snapshot, backtest_observation as Observation, expression_generic_analysis_child_v1 as AnalysisChild
   pins=[]
-  for module in (Snapshot,AnalysisChild):
+  for module in (Snapshot,Observation,AnalysisChild):
    path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
    _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
     and S.file_hash(path)==expected.get('sha256'),'generic_analysis_source_changed')

@@ -54,7 +54,9 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
         if len(members)!=1 or members[0].get('research_expression_generic') is not True:
             raise ValueError('fine_analysis_catalogue_identity')
         native=R._fresh_candidate(root,context,catalogue,members[0],S.state_locked(root),R._fresh_history(root))
-        identity=dict(schema='qf.fine-analysis-plan.v2',request_id=request['request_id'],
+        diagnostic_sources={name:S.file_hash(R.C._safe(root,name)) for name in
+            ('producer/expression_generic_analysis_child_v1.py','producer/backtest_observation.py','runner/research_item.py')}
+        identity=dict(schema='qf.fine-analysis-plan.v3',diagnostic_sources=diagnostic_sources,request_id=request['request_id'],
             registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],
             terminal_record_id=request['terminal_record_id'],packet_sha256=request['packet_sha256'],
             original_strategy_sha256=request['strategy_sha256'],strategy_sha256=native['strategy_sha256'],

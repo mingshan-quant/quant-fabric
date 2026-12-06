@@ -3,8 +3,10 @@ import hashlib
 import json
 from pathlib import Path
 
+_DECODER=None
 
 def install(contract):
+    global _DECODER
     import pandas as pd
     from producer.expression_snapshot_v1 import _dates, _compare
     if (type(contract) is not dict or set(contract)!={'data_root','packet_path','packet_sha256',
@@ -20,6 +22,8 @@ def install(contract):
         return raw
     packet=json.loads(pinned(contract['packet_path'],contract['packet_sha256']))
     pinned(contract['strategy_path'],contract['strategy_sha256'])
+    from producer.backtest_observation import precise_sdk_json_candles
+    _DECODER=precise_sdk_json_candles();_DECODER.__enter__()
     pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
     if len(pairs)!=30 or len(set(pairs))!=30:raise ValueError('generic_analysis_pool')
     root=Path(contract['data_root']);references={}

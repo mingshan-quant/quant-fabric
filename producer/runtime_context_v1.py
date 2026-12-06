@@ -1502,6 +1502,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_f8_recursive_child_v1.py":"producer.expression_f8_recursive_child_v1",
     "producer/expression_f8_analysis_child_v1.py":"producer.expression_f8_analysis_child_v1",
     "producer/expression_generic_analysis_child_v1.py":"producer.expression_generic_analysis_child_v1",
+    "producer/backtest_observation.py":"producer.backtest_observation",
     "producer/expression_renderer_research_v1.py":"producer.expression_renderer_research_v1",
     "producer/expression_input_research_v1.py":"producer.expression_input_research_v1",
     "producer/expression_preheat_research_v1.py":"producer.expression_preheat_research_v1",
@@ -1635,7 +1636,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                 raise ValueError('local_expression_b_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_generic') is not None:
-        for relative in ('producer/expression_snapshot_v1.py','producer/expression_generic_analysis_child_v1.py',
+        for relative in ('producer/expression_snapshot_v1.py','producer/backtest_observation.py','producer/expression_generic_analysis_child_v1.py',
             'producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
             'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py',
             'producer/expression_inputs_v1.py','producer/pit_history.py','producer/research_allocation.py',
