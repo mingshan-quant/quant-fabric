@@ -5,7 +5,6 @@ scope and authorized pairs from an original prepared rule; the existing
 execution-commission reader verifies the authenticated transport.
 """
 import base64
-import fcntl
 import hashlib
 import json
 import re
@@ -27,6 +26,7 @@ def bridge_current(origin_root, *, scope, producer, authorized_pairs, pairs, at,
     claim that this function verifies the response signature independently.
     """
     try:
+        import fcntl
         root = Path(origin_root)
         if (not root.is_absolute() or root.resolve() != root
                 or type(candidate_fee_stage) is not bool
@@ -58,7 +58,7 @@ def bridge_current(origin_root, *, scope, producer, authorized_pairs, pairs, at,
                     'pairs': list(pairs), 'candidate_fee_stage': candidate_fee_stage,
                     'as_of': at.isoformat(), 'base_fee_bps': str(max(rates.values()) * Decimal(10000)),
                     'actual_costs': 'UNKNOWN'}
-    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError):
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError, ImportError):
         return {'state': 'UNKNOWN', 'reason': 'original_quote_unavailable'}
 
 
