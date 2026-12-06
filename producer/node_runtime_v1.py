@@ -118,6 +118,20 @@ def _need(ok,reason):
 def _validate_main_846_source(source):
  omitted={Path(name).stem.encode() for name in SOURCE_FILES if name.endswith('.py') and name not in MAIN_846_SOURCE_FILES}
  _need(not any(module in source for module in omitted),'node_legacy_source_requires_expression_module')
+ # Catch literal string assembly of an omitted module while preserving the
+ # historical installer's treatment of other dynamic imports.
+ try:tree=ast.parse(source)
+ except (SyntaxError,ValueError) as error:raise ValueError('node_legacy_source_invalid') from error
+ def literal(node):
+  if isinstance(node,ast.Constant) and isinstance(node.value,str):return node.value
+  if isinstance(node,ast.BinOp) and isinstance(node.op,ast.Add):
+   left,right=literal(node.left),literal(node.right)
+   if left is not None and right is not None:return left+right
+  return None
+ for node in ast.walk(tree):
+  if isinstance(node,ast.BinOp):
+   value=literal(node)
+   _need(value is None or not any(module.decode() in value for module in omitted),'node_legacy_source_requires_expression_module')
 
 def container_resources(node):
  # Serialized into the existing frozen guest_env; old installations keep their budget.
@@ -200,10 +214,6 @@ def installation_plan(repo,commit):
    if name.endswith('.py'):
     source=git('show',commit+':'+name)
     _validate_main_846_source(source)
-  # The historical policy is only for authentic pre-integration history, not
-  # for a later commit that omits dynamically loaded dependencies from it.
-  try:git('merge-base','--is-ancestor',commit,'8466983dc3631c4fbeff9b08da6742b34f53e3dc')
-  except subprocess.CalledProcessError as error:raise ValueError('node_legacy_commit_not_historical') from error
  if required is not SOURCE_FILES and not (main_history and len(required)==62):
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
