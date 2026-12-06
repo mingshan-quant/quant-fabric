@@ -101,6 +101,43 @@ def observation_command(args, item_dir, binding):
     f8_recursive=binding.get('f8_recursive_adapter');f8_analysis=binding.get('f8_analysis_adapter')
     if f8_recursive is not None and f8_analysis is not None:raise ValueError('f8_child_runner_contract')
     f8=f8_recursive if f8_recursive is not None else f8_analysis;f8_setup=''
+    generic=binding.get('generic_analysis_adapter')
+    if generic is not None:
+        if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
+                or set(generic)!={'modules','contract'} or type(generic['modules']) is not list
+                or len(generic['modules'])!=2 or type(generic['contract']) is not dict
+                or args[:2]!=['-m','freqtrade'] or len(args)<3
+                or args[2] not in ('lookahead-analysis','recursive-analysis')):
+            raise ValueError('generic_child_runner_contract')
+        contract=generic['contract']
+        if (contract.get('candidate_hash')!=binding.get('candidate_hash')
+                or contract.get('attempt_id')!=binding.get('attempt_id') or contract.get('mode')!=args[2]
+                or binding.get('stage_tag')!=('lookahead' if args[2]=='lookahead-analysis' else 'recursive')
+                or any(args.count(flag)!=1 for flag in ('--timerange','--datadir','--strategy-path','--strategy'))
+                or args[args.index('--datadir')+1]!=contract.get('data_root')
+                or args[args.index('--timerange')+1]!=contract.get('timerange')):
+            raise ValueError('generic_child_runner_contract')
+        strategy=Path(contract.get('strategy_path',''));name=args[args.index('--strategy')+1]
+        if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)
+                or strategy.parent!=Path(item_dir)/'execution'/'strategies'
+                or str(strategy.parent)!=args[args.index('--strategy-path')+1]
+                or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
+            raise ValueError('generic_child_runner_strategy')
+        pieces=['import producer,sys,types,hashlib,json;']
+        for name,entry in zip(('expression_snapshot_v1','expression_generic_analysis_child_v1'),generic['modules']):
+            if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
+            path=Path(entry['path'])
+            if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or path.name!=name+'.py' or path.stat().st_size!=entry['bytes'] or sha256_file(path)!=entry['sha256']):
+                raise ValueError('generic_child_runner_source')
+            qualified='producer.'+name
+            pieces.append('p='+repr(str(path))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(entry['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(entry['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("generic_child_runner_source"));'
+                'm=types.ModuleType('+repr(qualified)+');m.__file__=p;'
+                'exec(compile(b,p,"exec"),m.__dict__);sys.modules[m.__name__]=m;setattr(producer,'+repr(name)+',m);')
+        pieces.append('m.install(json.loads('+repr(S.canonical(contract).decode())+'));')
+        f8_setup=''.join(pieces)
     if f8 is not None:
         names=('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1',
                'expression_f8_recursive_proof_v1',

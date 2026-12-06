@@ -1501,6 +1501,16 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1",
     "producer/expression_f8_recursive_child_v1.py":"producer.expression_f8_recursive_child_v1",
     "producer/expression_f8_analysis_child_v1.py":"producer.expression_f8_analysis_child_v1",
+    "producer/expression_generic_analysis_child_v1.py":"producer.expression_generic_analysis_child_v1",
+    "producer/expression_renderer_research_v1.py":"producer.expression_renderer_research_v1",
+    "producer/expression_input_research_v1.py":"producer.expression_input_research_v1",
+    "producer/expression_preheat_research_v1.py":"producer.expression_preheat_research_v1",
+    "producer/pit_history.py":"producer.pit_history",
+    "producer/research_allocation.py":"research_allocation",
+    "core/producer/development_funnel.py":"core.producer.development_funnel",
+    "tools/run_research_block.py":"run_research_block","tools/alpha_factory.py":"alpha_factory",
+    "tools/research_batch.py":"research_batch","tools/panel_from_pit.py":"panel_from_pit",
+    "tools/vec_panel_screen.py":"vec_panel_screen",
     "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1",
     "producer/fine_analysis_plan_v1.py":"producer.fine_analysis_plan_v1",
     "producer/fine_analysis_bridge.py":"producer.fine_analysis_bridge",
@@ -1618,6 +1628,14 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
         for relative in expression_modules:
             if relative not in manifest['files']:
                 raise ValueError('local_expression_b_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
+    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_generic') is not None:
+        for relative in ('producer/expression_snapshot_v1.py','producer/expression_generic_analysis_child_v1.py',
+            'producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
+            'producer/expression_preheat_research_v1.py','producer/pit_history.py','producer/research_allocation.py',
+            'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
+            'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py'):
+            if relative not in manifest['files']:raise ValueError('local_expression_generic_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
     configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION

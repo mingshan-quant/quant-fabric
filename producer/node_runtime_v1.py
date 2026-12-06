@@ -15,10 +15,14 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py','producer/funding_source_lineage_v1.py',
  'producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py',
  'producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py','producer/expression_f8_analysis_child_v1.py',
+ 'producer/expression_generic_analysis_child_v1.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py','producer/freqai_fit_observation.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
  'producer/generated_history_supply.py','producer/fine_analysis_bridge.py','producer/fine_analysis_plan_v1.py','core/producer/research_generator.py','core/producer/research_allocation.py')
+SOURCE_FILES += ('producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
+ 'producer/expression_preheat_research_v1.py','producer/pit_history.py','core/producer/development_funnel.py',
+ 'tools/run_research_block.py','tools/alpha_factory.py','tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py')
 
 SOURCE_FILES += (
     'core/producer/generated_return_package.py',
@@ -86,6 +90,7 @@ def installed_source_name(git_path):
  # Both contracts have existing users. Keep the thin package protocol at its old path.
  if git_path == 'producer/contract_v1.py':
   return 'producer/signed_wire_contract_v1.py'
+ if git_path == 'core/producer/development_funnel.py':return git_path
  return git_path.removeprefix('core/')
 
 
@@ -619,6 +624,23 @@ def _stage_spec(root,job,execution,tag,interval):
   binding['f8_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
    'strategy_path':str(source),'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],
    'attempt_id':job['attempt_id'],'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
+ if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION':
+  from producer import expression_snapshot_v1 as Snapshot, expression_generic_analysis_child_v1 as AnalysisChild
+  pins=[]
+  for module in (Snapshot,AnalysisChild):
+   path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
+   _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
+    and S.file_hash(path)==expected.get('sha256'),'generic_analysis_source_changed')
+   pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
+  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  descriptor=execution['context']['research_configuration']['research_expression_generic']
+  packet=root/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
+  _need(packet.is_file() and not packet.is_symlink() and S.file_hash(packet)==descriptor['packet_sha256'],
+   'generic_analysis_packet_changed')
+  binding['generic_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
+   'packet_path':str(packet),'packet_sha256':descriptor['packet_sha256'],'strategy_path':str(source),
+   'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],
+   'mode':args[2],'timerange':args[args.index('--timerange')+1]}}
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if job.get('stage')=='FINE_ANALYSIS':data['INPUT_BINDING']['fine_analysis_execution']=True
@@ -1881,7 +1903,7 @@ def main():
   a=argparse.ArgumentParser();a.add_argument('--root',required=True);a.add_argument('--item');g=a.add_mutually_exclusive_group(required=True)
   for name in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-research','--inside-native-once'):g.add_argument(name,action='store_true')
   a.add_argument('--ca-file')
-  v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
+  v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner'),str(Path(v.root)/'tools')]
   if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1':
    sys.path.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'])
   if v.inside_native_once:

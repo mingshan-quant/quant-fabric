@@ -10,6 +10,10 @@ TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d59
 
 def render_from_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes):
     """Reconstruct selection from original terminal and receipt, not caller values."""
+    import sys
+    from pathlib import Path
+    tools=Path(root)/'tools'
+    if tools.is_dir() and str(tools) not in sys.path:sys.path.insert(0,str(tools))
     from producer import fine_analysis_bridge as Bridge
     import run_research_block as R
     if type(packet_bytes)is not bytes:raise ValueError('expression_renderer_packet')
