@@ -31,6 +31,11 @@ class FineConsumer(unittest.TestCase):
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0)
    record=N.validate_fine_analysis_result(self.root,self.job,object())
    self.assertEqual(record['diagnostic_scope'],'GENERIC_ADAPTED_FULL_POOL')
+ def test_generic_recursive_log_pass_is_not_decision_coverage(self):
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
+  with patch('analysis_gate_v1.native_h9_analysis_conclusion',return_value='PASS'):
+   self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'recursive',{}),'UNKNOWN')
+   self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'lookahead',{}),'PASS')
  def test_first_failed_stops_second(self):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1)) as stage:
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1);self.assertEqual(stage.call_count,1)
