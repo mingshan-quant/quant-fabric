@@ -42,7 +42,8 @@ def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
     new_identity = {'schema':'qf.fine-analysis-plan.v4-research', 'legacy_plan_id':legacy['plan_id'],
         'request_id':identity['request_id'], 'terminal_record_id':identity['terminal_record_id'],
         'packet_sha256':packet_hash, 'strategy_sha256':identity['strategy_sha256'],
-        'input_version':input_version, 'source_manifest_sha256':manifest_sha256, 'helpers':helpers, 'startup_proposal':startup,
+        'input_version':input_version, 'profile':identity['profile'], 'timerange':identity['timerange'],
+        'source_manifest_sha256':manifest_sha256, 'helpers':helpers, 'startup_proposal':startup,
         'actual_loaded_startup':'REQUIRED_AT_RUNTIME'}
     return {'plan_id':Legacy.Bridge.F.digest(new_identity), 'identity':new_identity,
         'legacy_identity':identity, 'strategy_source':legacy['strategy_source'],

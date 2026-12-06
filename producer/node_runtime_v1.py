@@ -1130,6 +1130,7 @@ def _fine_analysis_context(root,job,core):
  L._local_job_binding(root,rows[0])
  spec={'experiment_id':job['analysis_experiment_id'],'input_version':job['analysis_input_version'],
        'pit_manifest_path':job['analysis_pit_manifest_path']}
+ if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
  prepared,_=L._fine_analysis_fields(root,spec);native,_=L._fine_analysis_native(root,spec,prepared)
  _fine_analysis_engine(native,R)
  context=R.local_context(root,job['analysis_input_version'])
@@ -1154,6 +1155,8 @@ def _fine_analysis_context(root,job,core):
 
 def _inside_fine_analysis(root,job,core):
  """One original attempt, two raw analyses; unknown exits are never replayed."""
+ if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+  raise ValueError('fine_analysis_v4_worker_not_connected')
  import supply_core as S
  from analysis_gate_v1 import configured_analysis_config
  root=Path(root)

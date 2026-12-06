@@ -414,13 +414,22 @@ def _fine_analysis_native(root,analysis,plan):
 def _fine_analysis_fields(root,analysis):
     """Rebuild a scoped original-terminal analysis reservation, without granting it."""
     from producer import fine_analysis_plan_v1 as A
-    if (type(analysis) is not dict or set(analysis)!={'experiment_id','input_version','pit_manifest_path'}
+    base={'experiment_id','input_version','pit_manifest_path'}
+    if (type(analysis) is not dict or set(analysis) not in (base,base|{'plan_schema'})
         or any(type(analysis[k]) is not str or not analysis[k] for k in analysis)):
         raise ValueError('fine_analysis_reservation_spec')
-    plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
+    version=analysis.get('plan_schema')
+    if version is not None and version!='qf.fine-analysis-plan.v4-research':raise ValueError('fine_analysis_plan_schema')
+    if version is not None:
+        if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
+        from producer import fine_analysis_plan_v4_research as V4
+        import research_item as Runner
+        plan=V4.prepare(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
+    else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'])
-    evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3') else 'VERIFIED')
-    if proof.get('plan_id')!=plan['plan_id'] or proof.get('pit_projection')!=evidence:
+    evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3','qf.fine-analysis-plan.v4-research') else 'VERIFIED')
+    proof_plan=plan['identity']['legacy_plan_id'] if version is not None else plan['plan_id']
+    if proof.get('plan_id')!=proof_plan or proof.get('pit_projection')!=evidence:
         raise ValueError('fine_analysis_pit_plan_changed')
     identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)
     fields.update(stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
@@ -430,6 +439,7 @@ def _fine_analysis_fields(root,analysis):
         analysis_pit_manifest_path=analysis['pit_manifest_path'],analysis_execution_timerange=identity['timerange'],
         candidate_hash=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan['plan_id']}))
     if evidence=='PACKET_BOUND':fields['analysis_input_evidence']='PACKET_BOUND'
+    if version is not None:fields['analysis_plan_schema']=version
     return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
 
 
@@ -441,6 +451,7 @@ def _local_job_binding(root,job):
     if job.get('stage')=='FINE_ANALYSIS':
         spec={'experiment_id':job.get('analysis_experiment_id'),'input_version':job.get('analysis_input_version'),
               'pit_manifest_path':job.get('analysis_pit_manifest_path')}
+        if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
         _,expected=_fine_analysis_fields(root,spec)
         rows=[row for row in state['supply']['jobs'] if row.get('candidate_hash')==expected['candidate_hash']]
         lifecycle={'item','batch_id','attempt_id','status','reserved_at','starting_at','pid','born','started_at',

@@ -15,6 +15,12 @@ class FineConsumer(unittest.TestCase):
   from analysis_gate_v1 import configured_analysis_config
   p=patch('analysis_gate_v1.configured_analysis_config',return_value=({},{}));p.start();self.addCleanup(p.stop)
  def row(self,tag,code=0):return {'tag':tag,'core_result':{'exit_code':code,'timed_out':False,'resource_stop':None}}
+ def test_v4_unimplemented_worker_refuses_before_context_or_artifacts(self):
+  self.job['analysis_plan_schema']='qf.fine-analysis-plan.v4-research'
+  with patch.object(N,'_fine_analysis_context') as context:
+   with self.assertRaisesRegex(ValueError,'fine_analysis_v4_worker_not_connected'):N._inside_fine_analysis(self.root,self.job,object())
+   context.assert_not_called()
+  self.assertFalse((self.item/'execution').exists())
  def test_two_stages_recorded_and_replay_refused(self):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag)) as stage:
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),0);self.assertEqual([c.args[4] for c in stage.call_args_list],['lookahead','recursive'])

@@ -75,3 +75,38 @@ class FineWriter(FreshCatalogue):
   next(x for x in state['supply']['jobs'] if x['item']==job['item'])['status']='RECONCILE_REQUIRED';S.save_state(self.root,state)
   with self.assertRaisesRegex(ValueError,'fine_analysis_cancel_not_unstarted'):
    L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+
+ def _setup_v4(self):
+  from producer import fine_analysis_plan_v4_research as V4
+  self.v4=copy.deepcopy(self.plan);self.v4['plan_id']='d'*64
+  self.v4['identity'].update(schema='qf.fine-analysis-plan.v4-research',legacy_plan_id='a'*64)
+  self.spec=dict(self.analysis,plan_schema='qf.fine-analysis-plan.v4-research')
+  q=patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'});q.start();self.addCleanup(q.stop)
+  p=patch.object(V4,'prepare',return_value=self.v4);p.start();self.addCleanup(p.stop)
+  p=patch.object(A,'verify_pit',return_value={'plan_id':'a'*64,'pit_projection':'PACKET_BOUND'});p.start();self.addCleanup(p.stop)
+ def test_v4_original_writer_reserves_and_reloads_same_item(self):
+  self._setup_v4()
+  before=copy.deepcopy(S.state_locked(self.root)['native_test']['active_plan'])
+  job=L._local_reserve(self.root,R,analysis=self.spec)
+  self.assertEqual(job['analysis_plan_schema'],self.spec['plan_schema']);self.assertEqual(job['analysis_plan_id'],'d'*64)
+  self.assertEqual(L._local_reserve(self.root,R,analysis=self.spec),job)
+  self.assertEqual(L._local_job_binding(self.root,job),job)
+  self.assertEqual(S.state_locked(self.root)['native_test']['active_plan'],before)
+ def test_v4_wrong_version_and_nonisolated_reject_without_job(self):
+  self._setup_v4()
+  with self.assertRaisesRegex(ValueError,'fine_analysis_plan_schema'):L._local_reserve(self.root,R,analysis=dict(self.spec,plan_schema='forged'))
+  with patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}):
+   with self.assertRaisesRegex(ValueError,'fine_analysis_v4_isolation_required'):L._local_reserve(self.root,R,analysis=self.spec)
+  self.assertFalse([x for x in S.jobs(self.root) if x.get('stage')=='FINE_ANALYSIS'])
+ def test_v4_intent_recovery_preserves_original_attempt(self):
+  self._setup_v4()
+  save=S.save_state;calls=[]
+  def fail(root,state):
+   calls.append(True)
+   if len(calls)==2:raise OSError('SYNTHETIC_CRASH')
+   return save(root,state)
+  with patch.object(S,'save_state',side_effect=fail):
+   with self.assertRaises(OSError):L._local_reserve(self.root,R,analysis=self.spec)
+  intent=copy.deepcopy(S.state_locked(self.root)['native_test']['fine_analysis']['reservation_intent'])
+  job=L._local_reserve(self.root,R,analysis=self.spec)
+  self.assertEqual(job['attempt_id'],intent['job']['attempt_id']);self.assertEqual(L._local_reserve(self.root,R,analysis=self.spec),job)
