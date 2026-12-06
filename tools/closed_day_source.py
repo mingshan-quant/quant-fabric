@@ -101,11 +101,13 @@ def candles(doc, runtime, symbol, kind, *, start, end):
         day += datetime.timedelta(days=1)
 
 
-def resolve(ref, root, runtime):
+def resolve(ref, root, runtime, state, *, source_path=None):
     """Resolve the explicit source identity embedded in a scientific plan."""
-    if type(ref) is not dict or set(ref) != {'path', 'sha256'}:
+    if type(ref) is not dict or set(ref) != {'sha256'}:
         raise ValueError('closed_day_source_reference')
-    path = pathlib.Path(ref['path'])
+    if not isinstance(ref['sha256'], str) or len(ref['sha256']) != 64 or any(c not in '0123456789abcdef' for c in ref['sha256']):
+        raise ValueError('closed_day_source_reference')
+    path = (pathlib.Path(source_path) if source_path else pathlib.Path(state) / 'closed-day-sources' / (ref['sha256'] + '.json')).resolve()
     runtime = pathlib.Path(runtime).resolve()
     if (not path.is_absolute() or path.resolve() != path or not path.is_file()
             or not runtime.is_absolute() or runtime.resolve() != runtime):
@@ -118,3 +120,31 @@ def resolve(ref, root, runtime):
         raise ValueError('closed_day_source_root')
     validate(doc, runtime)
     return doc
+
+
+def store(state, raw):
+    """Atomically publish an immutable content-addressed source; restart is idempotent."""
+    import tempfile
+    digest = sha(raw)
+    folder = pathlib.Path(state).resolve() / 'closed-day-sources'
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / (digest + '.json')
+    if target.exists():
+        if target.is_symlink() or target.read_bytes() != raw:
+            raise ValueError('closed_day_source_collision')
+        return target
+    fd, name = tempfile.mkstemp(prefix='.source-', dir=folder)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+        try:
+            os.link(name, target)
+        except FileExistsError:
+            if target.is_symlink() or target.read_bytes() != raw:
+                raise ValueError('closed_day_source_collision')
+        directory = os.open(folder, os.O_RDONLY)
+        try: os.fsync(directory)
+        finally: os.close(directory)
+    finally:
+        os.unlink(name)
+    return target

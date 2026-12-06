@@ -55,13 +55,15 @@ class ClosedDaySourceTest(unittest.TestCase):
             path = root / 'source.json'
             raw = json.dumps({'source_root': str(root)}).encode()
             path.write_bytes(raw)
-            ref = {'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest()}
+            ref = {'sha256': hashlib.sha256(raw).hexdigest()}
+            C.store(root, raw)
             with patch.object(C, 'validate'):
-                self.assertEqual(C.resolve(ref, root, root)['source_root'], str(root))
-                self.assertEqual(C.resolve(ref, root, root)['source_root'], str(root))
-                path.write_bytes(raw + b' ')
+                self.assertEqual(C.resolve(ref, root, root, root)['source_root'], str(root))
+                self.assertEqual(C.resolve(ref, root, root, root)['source_root'], str(root))
+                C.store(root, raw)
+                (root / 'closed-day-sources' / (ref['sha256'] + '.json')).write_bytes(raw + b' ')
                 with self.assertRaisesRegex(ValueError, 'closed_day_source_changed'):
-                    C.resolve(ref, root, root)
+                    C.resolve(ref, root, root, root)
 
 
 if __name__ == '__main__':

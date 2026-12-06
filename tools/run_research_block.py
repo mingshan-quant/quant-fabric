@@ -527,7 +527,7 @@ def inputs_of(index, spec, reserved):
     if 'derived_closed_day' in spec:
         import closed_day_source as closed
         ref = spec['derived_closed_day']
-        doc = closed.resolve(ref, index['derived_root'], index['derived_runtime'])
+        doc = closed.resolve(ref, index['derived_root'], index['derived_runtime'], index['derived_state'], source_path=index.get('derived_source_path'))
         if (index.get('exact_settlement_index_sha256') != P.digest(closed.exact_index(doc))
                 or spec['pool'] != doc['symbols']):
             raise ValueError('closed_day_plan_binding')
@@ -597,7 +597,7 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None, stage_evide
                                    question_id=best["question_id"], net_usdt=best["net_usdt"]))
 
 
-def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=None, derived_runtime=None):
+def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=None, derived_runtime=None, derived_state=None):
     """Load and evaluate one template family or one pinned grammar page using the same factory."""
     params = spec["params"]
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
@@ -608,7 +608,7 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=No
     loader = L.load
     if 'derived_closed_day' in spec:
         import closed_day_source as closed
-        doc = closed.resolve(spec['derived_closed_day'], root, derived_runtime)
+        doc = closed.resolve(spec['derived_closed_day'], root, derived_runtime, derived_state)
         loader = lambda _root, **kw: closed.load(doc, derived_runtime, **kw)
     ms, opn, close, qvol, funding, cost_known, report, *extra = loader(
         root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
@@ -653,6 +653,7 @@ def run_block(root, spec, index, reserved, workers=1):
         stage_options = dict(exact_settlements=exact, stage_evidence=stage_evidence)
         if 'derived_closed_day' in spec:
             stage_options['derived_runtime'] = index['derived_runtime']
+            stage_options['derived_state'] = index['derived_state']
         res = (run_xs(root, spec, reserved, workers, **stage_options) if xs else
                run_alpha(root, spec, reserved, **stage_options))
         res.update(stage_evidence)
@@ -1188,7 +1189,7 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
             raise ValueError("block_pending_requires_recovery")
     else:
         lines = recover_attempt(state, lines)
-    index = (dict(derived_root=str(Path(a.root).resolve()), derived_runtime=str(Path(a.runtime).resolve())) if getattr(a, 'closed_day_source', None) else manifest_index(a.root))
+    index = (dict(derived_root=str(Path(a.root).resolve()), derived_runtime=str(Path(a.runtime).resolve()), derived_state=str(state.resolve()), **({'derived_source_path':a.closed_day_source} if a.dry_run else {})) if getattr(a, 'closed_day_source', None) else manifest_index(a.root))
     basis = EXACT_FUNDING_MARKS if exact_settlements is not None else None
     if any(line["spec"].get("funding_mark_source") != basis for line in lines):
         raise ValueError("block_state_funding_basis_changed")
@@ -1473,7 +1474,7 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
     exact_pin = P.digest(exact)
 
     def check_original_inputs():
-        index = (dict(derived_root=str(Path(root).resolve()), derived_runtime=str(Path(runtime).resolve())) if 'derived_closed_day' in spec
+        index = (dict(derived_root=str(Path(root).resolve()), derived_runtime=str(Path(runtime).resolve()), derived_state=str(state.resolve())) if 'derived_closed_day' in spec
                  else manifest_index(root))
         index['exact_settlement_index_sha256'] = exact_pin
         fingerprint, reason, _ = inputs_of(index, spec, reserved)
@@ -1490,7 +1491,7 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
     derived = None
     if 'derived_closed_day' in spec:
         import closed_day_source as closed
-        derived = closed.resolve(spec['derived_closed_day'], root, runtime)
+        derived = closed.resolve(spec['derived_closed_day'], root, runtime, state)
         loader = lambda _root, **kw: closed.load(derived, runtime, **kw)
     ms, opn, close, qvol, funding, known, report, *extra = loader(
         root, start=B._iso(lo), end=spec['window'][1], symbols=pool,
@@ -1680,10 +1681,14 @@ def main(argv=None):
             if exact is None:
                 raise ValueError('closed_day_requires_exact_settlements')
             source = Path(a.closed_day_source).absolute()
-            ref = dict(path=str(source), sha256=P.digest(source.read_bytes()))
+            source_raw = source.read_bytes()
+            ref = dict(sha256=P.digest(source_raw))
             if a.closed_day_source_sha256 and a.closed_day_source_sha256 != ref['sha256']:
                 raise ValueError('closed_day_source_pin_changed')
-            doc = closed.resolve(ref, a.root, a.runtime)
+            if not a.dry_run:
+                closed.store(state, source_raw)
+            doc = closed.resolve(ref, a.root, a.runtime, state,
+                                 source_path=source if a.dry_run else None)
             if exact != closed.exact_index(doc):
                 raise ValueError('closed_day_exact_index_changed')
             original_build = build
