@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 from decimal import Decimal
+from datetime import datetime
 from pathlib import Path
 
 import generated_return_replay as replay
@@ -75,7 +76,7 @@ def snapshot(root, raw, *, origin_root, original_ref, scope, producer,
     return result
 
 
-def bind_task(root, task_sha256, quote):
+def bind_task(root, task_sha256, quote, *, at):
     """Freeze one quotation for one immutable task, or recover the original.
 
     The task's creator must bind the returned record to its own original
@@ -83,6 +84,7 @@ def bind_task(root, task_sha256, quote):
     """
     root = Path(root)
     if (not root.is_absolute() or root.resolve() != root or type(task_sha256) is not str
+            or not isinstance(at, datetime) or at.tzinfo is None or at.utcoffset() is None
             or re.fullmatch('[a-f0-9]{64}', task_sha256) is None):
         raise ValueError('research_fee_task_identity')
     directory = root / 'research_fee_tasks'
@@ -100,6 +102,32 @@ def bind_task(root, task_sha256, quote):
                 or source.name != original['source_sha256'] + '.json'
                 or hashlib.sha256(source.read_bytes()).hexdigest() != original['source_sha256']):
             raise ValueError('research_fee_task_original_changed')
+        raw = source.read_bytes()
+        try:
+            doc = freqai_research._commission_document(raw)
+            scope = {key: doc[key] for key in ('account_scope', 'reader_source_commit')}
+            rates = original['taker_by_pair']
+            pairs = list(rates)
+            created = datetime.fromisoformat(original['as_of'])
+            _, gaps = replay.checked_quote(raw, scope, doc['producer_id'], pairs, created)
+            expected = {pair: str(freqai_research._commission_tariff_roles(raw, pair)['taker'])
+                        for pair in pairs}
+            received = {}
+            for ref in doc['original_sources']:
+                row = json.loads(base64.b64decode(ref['body_base64'], validate=True))
+                pair = row['symbol'].removesuffix('USDT') + '/USDT:USDT'
+                if pair in expected:
+                    received[pair] = ref['received_at']
+            maximum = max(Decimal(value) for value in expected.values())
+            if (gaps or rates != expected or received != original['received_at_by_pair']
+                    or original['source_bytes'] != len(raw) or original['valid_until'] != doc['valid_until']
+                    or original['base_fee_bps'] != str(maximum * Decimal(10000))
+                    or original['double_fee_bps'] != str(maximum * Decimal(20000))
+                    or original['single_fee_basis'] != 'MAX_POOL_TAKER_QUOTE'
+                    or original['actual_costs'] != 'UNKNOWN'):
+                raise ValueError('research_fee_task_projection_changed')
+        except (KeyError, TypeError, AttributeError, OverflowError) as error:
+            raise ValueError('research_fee_task_projection_changed') from error
         return binding
 
     if path.exists() or path.is_symlink():
@@ -109,6 +137,10 @@ def bind_task(root, task_sha256, quote):
     if type(quote) is not dict or quote.get('state') != 'QUOTE_SNAPSHOT':
         return {'state': 'UNKNOWN', 'reason': 'quote_unavailable'}
     binding = verify({'task_sha256': task_sha256, 'quote': quote})
+    created = datetime.fromisoformat(quote['as_of'])
+    expires = freqai_research._commission_utc(quote['valid_until'])
+    if at < created or at >= expires:
+        return {'state': 'UNKNOWN', 'reason': 'quote_not_valid_for_new_task'}
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     if directory.is_symlink() or directory.resolve() != directory:
         raise ValueError('research_fee_task_directory')

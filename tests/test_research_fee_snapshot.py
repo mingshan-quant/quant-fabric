@@ -77,21 +77,21 @@ class ResearchFeeSnapshot(unittest.TestCase):
 
     def test_task_keeps_original_quote_after_refresh_and_restart(self):
         old = self.run_quote(raw_quote()); task = 'a'*64
-        first = fee.bind_task(self.root, task, old)
+        first = fee.bind_task(self.root, task, old, at=self.at)
         newer = self.run_quote(raw_quote('0.0007'))
-        self.assertEqual(fee.bind_task(self.root, task, newer), first)
-        self.assertEqual(fee.bind_task(self.root, 'b'*64, newer)['quote']['base_fee_bps'], '7.0000')
-        self.assertEqual(fee.bind_task(self.root, 'c'*64, {'state':'UNKNOWN'})['state'], 'UNKNOWN')
+        self.assertEqual(fee.bind_task(self.root, task, newer, at=self.at+timedelta(days=1)), first)
+        self.assertEqual(fee.bind_task(self.root, 'b'*64, newer, at=self.at)['quote']['base_fee_bps'], '7.0000')
+        self.assertEqual(fee.bind_task(self.root, 'c'*64, {'state':'UNKNOWN'}, at=self.at)['state'], 'UNKNOWN')
         self.assertFalse((self.root/'research_fee_tasks'/('c'*64+'.json')).exists())
         Path(first['quote']['source_path']).write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError,'research_fee_task_original_changed'):
-            fee.bind_task(self.root, task, newer)
+            fee.bind_task(self.root, task, newer, at=self.at)
 
     def test_concurrent_quote_candidates_never_overwrite_one_task(self):
         quotes = [self.run_quote(raw_quote()), self.run_quote(raw_quote('0.0007'))]
         def bind(quote):
             try:
-                return fee.bind_task(self.root, 'd'*64, quote)
+                return fee.bind_task(self.root, 'd'*64, quote, at=self.at)
             except ValueError as error:
                 self.assertIn('exclusive_output_conflict', str(error))
                 return None
@@ -101,6 +101,19 @@ class ResearchFeeSnapshot(unittest.TestCase):
         self.assertTrue(any(result == stored for result in results))
         self.assertTrue(all(result is None or result == stored for result in results))
         self.assertIn(stored['quote']['base_fee_bps'], ('5.0000', '7.0000'))
+
+    def test_derived_fee_tampering_and_new_task_expiry_are_rejected(self):
+        quote = self.run_quote(raw_quote()); bad = dict(quote,base_fee_bps='0.01',double_fee_bps='0.02')
+        with self.assertRaisesRegex(ValueError,'research_fee_task_projection_changed'):
+            fee.bind_task(self.root,'e'*64,bad,at=self.at)
+        expired = fee.bind_task(self.root,'f'*64,quote,at=self.at+timedelta(minutes=10))
+        self.assertEqual(expired['state'],'UNKNOWN')
+        self.assertFalse((self.root/'research_fee_tasks'/('f'*64+'.json')).exists())
+        fee.bind_task(self.root,'e'*64,quote,at=self.at)
+        path = self.root/'research_fee_tasks'/('e'*64+'.json'); value=json.loads(path.read_bytes())
+        value['quote']['base_fee_bps']='0.01'; path.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError,'research_fee_task_projection_changed'):
+            fee.bind_task(self.root,'e'*64,quote,at=self.at)
 
     def test_original_transport_and_authorized_pair_scope_are_checked(self):
         raw = raw_quote(); digest = hashlib.sha256(raw).hexdigest()
