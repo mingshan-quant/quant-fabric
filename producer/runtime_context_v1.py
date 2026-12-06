@@ -1739,6 +1739,10 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                     and isinstance(node.left,ast.Constant) and type(node.left.value) is int
                     and isinstance(node.right,ast.Constant) and type(node.right.value) is int):
                 return node.left.value*node.right.value
+            if (isinstance(node,ast.BinOp) and isinstance(node.op,ast.LShift)
+                    and isinstance(node.left,ast.Constant) and type(node.left.value) is int and 0<=node.left.value<=1
+                    and isinstance(node.right,ast.Constant) and type(node.right.value) is int and 0<=node.right.value<=63):
+                return node.left.value<<node.right.value
             try:return ast.literal_eval(node)
             except (ValueError,TypeError):raise ValueError("local_default_source_unknown")
         def check_body(namespace,nodes,parent,qual=""):
