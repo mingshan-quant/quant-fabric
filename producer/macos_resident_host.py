@@ -399,7 +399,16 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         (Path(snapshot)/'config').mkdir()
         (Path(snapshot)/'config/node_research.json').write_bytes(raw)
         args[runtime]=snapshot
-    sys.argv=[program,'--root',snapshot,*args]
+    source_root=snapshot
+    if '--closed-day-source' in args:
+        import json
+        source=Path(args[args.index('--closed-day-source')+1])
+        expected=args[args.index('--closed-day-source-sha256')+1]
+        raw=source.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=expected:
+            raise ValueError('coarse_closed_day_source_changed')
+        source_root=json.loads(raw)['source_root']
+    sys.argv=[program,'--root',source_root,*args]
     runpy.run_path(program,run_name='__main__')
 """
 
@@ -415,8 +424,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   else:
    need(policy['research_config_source']=='PINNED_BUNDLE','coarse_research_config_source')
   self.pins=policy['files']
-  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py','core/producer/development_funnel.py'}==self.files and all(
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py','core/producer/development_funnel.py','CLOSED_DAY.json','tools/closed_day_source.py'}==self.files and all(
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
+  need(('CLOSED_DAY.json' in self.pins)==('tools/closed_day_source.py' in self.pins)
+       and ('CLOSED_DAY.json' not in self.pins or 'FUNDING.json' in self.pins),'coarse_closed_day_files')
   self.development_fine='core/producer/development_funnel.py' in self.pins
   self.bundle=HERE/'pit-coarse'
   self.state_root=root/'coarse-blocks'
@@ -429,11 +440,11 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
  def arguments(self):
   for name,pin in self.pins.items():
    path=self.bundle/name
-   need(path.resolve()==path and path.is_file() and path.stat().st_size<=262144
+   need(path.resolve()==path and path.is_file() and path.stat().st_size<=(16_000_000 if name in ('CLOSED_DAY.json','FUNDING.json') else 262144)
         and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
   spec=strict_json((self.bundle/'COARSE.json').read_bytes())
   fields={'start','end','pools','generators',*self.numeric,*self.integers}
-  need(type(spec)is dict and set(spec)-{'partial_quarters','alpha_rebalances'}==fields
+  need(type(spec)is dict and set(spec)-{'partial_quarters','alpha_rebalances','start_hour','end_hour'}==fields
        and type(spec.get('partial_quarters',False))is bool
        and all(type(spec[k])is int and spec[k]>0 for k in self.integers)
        and all(type(spec[k])in (int,float) and math.isfinite(spec[k]) and spec[k]>0 for k in self.numeric),
@@ -456,9 +467,15 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   if any(g.startswith('grammar:') for g in gen):
    need('tools/alpha_grammar.py' in self.pins,'coarse_grammar_source_unpinned')
   need(self.state_root.resolve()==self.state_root,'coarse_state_boundary')
+  start_hour,end_hour=spec.get('start_hour',0),spec.get('end_hour',0)
+  need(all(type(v)is int and 0<=v<24 for v in (start_hour,end_hour)),'coarse_hour_window')
+  need(('CLOSED_DAY.json' in self.pins) or (start_hour==0 and end_hour==0),'coarse_hour_source')
   args=[str(self.bundle/'tools/run_research_block.py'),
         '--runtime',str(self.bundle),'--state',str(self.state_root),
-        '--start',spec['start']+'T00:00:00Z','--end',spec['end']+'T00:00:00Z','--generators',*gen]
+        '--start',spec['start']+f'T{start_hour:02d}:00:00Z','--end',spec['end']+f'T{end_hour:02d}:00:00Z','--generators',*gen]
+  if 'CLOSED_DAY.json' in self.pins:
+   args+=['--closed-day-source',str(self.bundle/'CLOSED_DAY.json'),
+          '--closed-day-source-sha256',self.pins['CLOSED_DAY.json']]
   for pool in pools:args+=['--pool',*pool]
   for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
   if 'alpha_rebalances' in spec:

@@ -524,6 +524,21 @@ def manifest_index(root):
 
 def inputs_of(index, spec, reserved):
     """(fingerprint, WAIT reason or None, detail) from the manifest snapshot; no archive is read."""
+    if 'derived_closed_day' in spec:
+        import closed_day_source as closed
+        ref = spec['derived_closed_day']
+        doc = closed.resolve(ref, index['derived_root'], index['derived_runtime'])
+        if (index.get('exact_settlement_index_sha256') != P.digest(closed.exact_index(doc))
+                or spec['pool'] != doc['symbols']):
+            raise ValueError('closed_day_plan_binding')
+        lo = P.clock(spec['window'][0]) - spec['warmup_hours'] * HOUR
+        hi = P.clock(spec['window'][1])
+        if lo != P.clock(doc['start'] + 'T00:00:00Z') or hi > P.clock(doc['end'] + 'T00:00:00Z'):
+            raise ValueError('closed_day_plan_window')
+        fingerprint = dict(source=ref, cutoff=hi, reserved=sorted(reserved or ()),
+                           exact_settlement_index_sha256=index['exact_settlement_index_sha256'])
+        return _sha(fingerprint), None, dict(missing=[], tasks_not_final=0)
+
     lo, hi = P.clock(spec["window"][0]) - spec["warmup_hours"] * HOUR, P.clock(spec["window"][1])
     rows, open_tasks = [], 0
     extra_options = kline_extra_options(spec["generator"])
@@ -582,7 +597,7 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None, stage_evide
                                    question_id=best["question_id"], net_usdt=best["net_usdt"]))
 
 
-def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=None):
+def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=None, derived_runtime=None):
     """Load and evaluate one template family or one pinned grammar page using the same factory."""
     params = spec["params"]
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
@@ -590,7 +605,12 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None, stage_evidence=No
         raise ValueError("block_grammar_shard_coordinates_changed")
     ready, waiting = A.warmup_split(planned, warmup)
     extra_options = kline_extra_options(spec["generator"])
-    ms, opn, close, qvol, funding, cost_known, report, *extra = L.load(
+    loader = L.load
+    if 'derived_closed_day' in spec:
+        import closed_day_source as closed
+        doc = closed.resolve(spec['derived_closed_day'], root, derived_runtime)
+        loader = lambda _root, **kw: closed.load(doc, derived_runtime, **kw)
+    ms, opn, close, qvol, funding, cost_known, report, *extra = loader(
         root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
         reserved=reserved, exact_settlements=exact_settlements, **extra_options)
     load = A._clean({k: v for k, v in report.items() if k != "uncovered"})    # the task list can be long
@@ -631,6 +651,8 @@ def run_block(root, spec, index, reserved, workers=1):
         if (exact is not None) != (spec.get("funding_mark_source") == EXACT_FUNDING_MARKS):
             raise ValueError("block_exact_funding_basis_mismatch")
         stage_options = dict(exact_settlements=exact, stage_evidence=stage_evidence)
+        if 'derived_closed_day' in spec:
+            stage_options['derived_runtime'] = index['derived_runtime']
         res = (run_xs(root, spec, reserved, workers, **stage_options) if xs else
                run_alpha(root, spec, reserved, **stage_options))
         res.update(stage_evidence)
@@ -1166,7 +1188,7 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
             raise ValueError("block_pending_requires_recovery")
     else:
         lines = recover_attempt(state, lines)
-    index = manifest_index(a.root)
+    index = (dict(derived_root=str(Path(a.root).resolve()), derived_runtime=str(Path(a.runtime).resolve())) if getattr(a, 'closed_day_source', None) else manifest_index(a.root))
     basis = EXACT_FUNDING_MARKS if exact_settlements is not None else None
     if any(line["spec"].get("funding_mark_source") != basis for line in lines):
         raise ValueError("block_state_funding_basis_changed")
@@ -1451,7 +1473,9 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
     exact_pin = P.digest(exact)
 
     def check_original_inputs():
-        index = dict(manifest_index(root), exact_settlement_index_sha256=exact_pin)
+        index = (dict(derived_root=str(Path(root).resolve()), derived_runtime=str(Path(runtime).resolve())) if 'derived_closed_day' in spec
+                 else manifest_index(root))
+        index['exact_settlement_index_sha256'] = exact_pin
         fingerprint, reason, _ = inputs_of(index, spec, reserved)
         if row['status'] == 'WAIT' and row['wait_reason'] == 'VERDICT_UNKNOWN':
             fingerprint = _null_result_fingerprint(fingerprint)
@@ -1462,7 +1486,13 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
     start, end = (P.clock(value) for value in spec['window'])
     warm, period, pool = spec['warmup_hours'], selected['rebalance'], spec['pool']
     lo = start - warm*HOUR
-    ms, opn, close, qvol, funding, known, report, *extra = L.load(
+    loader = L.load
+    derived = None
+    if 'derived_closed_day' in spec:
+        import closed_day_source as closed
+        derived = closed.resolve(spec['derived_closed_day'], root, runtime)
+        loader = lambda _root, **kw: closed.load(derived, runtime, **kw)
+    ms, opn, close, qvol, funding, known, report, *extra = loader(
         root, start=B._iso(lo), end=spec['window'][1], symbols=pool,
         reserved=reserved, exact_settlements=exact, **kline_extra_options(spec['generator']))
     loaded = A._clean({key:value for key,value in report.items() if key != 'uncovered'})
@@ -1507,7 +1537,7 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
 
     # Keep this finite export outside the acquisition tree. The READY bundle is
     # published once, so an interrupted export cannot leave a partial task.
-    manifest = P.load_manifest(root)
+    manifest = P.load_manifest(root) if derived is None else derived
     with tempfile.TemporaryDirectory(prefix='.fine-',dir=destination.parent) as temporary:
         stage = Path(temporary)/'book'
         futures = stage/'futures'
@@ -1530,7 +1560,9 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
                 raise ValueError('fine_native_symbol_or_funding')
             for kind,suffix in (('klines','futures'),('markPriceKlines','mark')):
                 candles = {}
-                for candle in P._native_archive_window(manifest,symbol,kind,end,start=lo):
+                candles_source = (P._native_archive_window(manifest,symbol,kind,end,start=lo) if derived is None
+                    else closed.candles(derived, runtime, symbol, kind, start=lo, end=end))
+                for candle in candles_source:
                     at = int(candle[0])
                     value = [at,*map(float,candle[1:6])]
                     if at in candles and candles[at] != value:
@@ -1592,6 +1624,8 @@ def main(argv=None):
         p.add_argument(name)
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
+    p.add_argument("--closed-day-source", help="explicit validated derived closed-day source")
+    p.add_argument("--closed-day-source-sha256", help="expected immutable source hash")
     p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
     p.add_argument("--generators", nargs="+", help="also accepts grammar:<family>:<page> or <first>..<last> (inclusive); default: " + " ".join(all_generators()))
     p.add_argument("--alpha-rebalances", nargs="+", type=int,
@@ -1641,6 +1675,26 @@ def main(argv=None):
                                   confirm=a.confirm_draws, warmup=a.warmup_hours,
                                   partial_quarters=a.partial_quarters, require_exact_marks=exact is not None,
                                   alpha_rebalances=a.alpha_rebalances)
+        if a.closed_day_source:
+            import closed_day_source as closed
+            if exact is None:
+                raise ValueError('closed_day_requires_exact_settlements')
+            source = Path(a.closed_day_source).absolute()
+            ref = dict(path=str(source), sha256=P.digest(source.read_bytes()))
+            if a.closed_day_source_sha256 and a.closed_day_source_sha256 != ref['sha256']:
+                raise ValueError('closed_day_source_pin_changed')
+            doc = closed.resolve(ref, a.root, a.runtime)
+            if exact != closed.exact_index(doc):
+                raise ValueError('closed_day_exact_index_changed')
+            original_build = build
+            def build(generators):
+                result = original_build(generators)
+                for block in result:
+                    if block['spec']['generator'] == 'xs_grid':
+                        raise ValueError('closed_day_alpha_only')
+                    block['spec']['derived_closed_day'] = ref
+                    block['block_id'] = _sha(block['spec'])
+                return result
         blocks = build(explicit)
     except ValueError as e:                                  # a declared input the runner cannot enumerate
         raise SystemExit(str(e))

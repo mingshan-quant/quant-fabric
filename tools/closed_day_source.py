@@ -1,0 +1,120 @@
+"""Explicit derived closed-day evidence, separate from the PIT archive."""
+import json,hashlib,datetime,pathlib,sys,os
+from producer import pit_history as P
+from continuing_plan import research_reserved_windows,research_reserved_overlap
+SCHEMA='QF_DERIVED_CLOSED_DAY_SOURCE_V1'
+def encode(x):return (json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False)+'\n').encode()
+def sha(x):return hashlib.sha256(x).hexdigest()
+def build(pit,symbols,start,end,config_root):
+ pit=pathlib.Path(pit).resolve(strict=True);root=pathlib.Path(config_root).resolve(strict=True);start=datetime.date.fromisoformat(start);end=datetime.date.fromisoformat(end)
+ if start>=end or end>datetime.datetime.now(datetime.timezone.utc).date():raise ValueError('closed_day_window')
+ if symbols!=sorted(set(symbols)) or not symbols:raise ValueError('closed_day_symbols')
+ config=(root/'config/node_research.json').read_bytes();reserved=research_reserved_windows(root);utc=datetime.timezone.utc;span=(datetime.datetime.combine(start,datetime.time(),utc),datetime.datetime.combine(end,datetime.time(),utc));hit=research_reserved_overlap(reserved,[span])
+ if hit:raise ValueError('closed_day_reserved:'+hit)
+ entries=[];d=start
+ while d<end:
+  for symbol in symbols:
+   pages=P.read_closed_day(pit,d.isoformat(),symbol)
+   if pages is None:raise ValueError('closed_day_missing:'+d.isoformat()+':'+symbol)
+   receipt_raw=(pit/'closed-days'/d.isoformat()/(symbol+'.json')).read_bytes();receipt_sha=sha(receipt_raw)
+   if pages[1]!=receipt_sha:raise ValueError('closed_day_receipt_changed')
+   originals=json.loads(receipt_raw)['originals']
+   entries.append(dict(day=d.isoformat(),symbol=symbol,receipt_sha256=receipt_sha,pages={k:dict(path=v['path'],sha256=v['sha256'],bytes=v['bytes'],rows=v['rows']) for k,v in sorted(originals.items())}))
+  d+=datetime.timedelta(days=1)
+ return dict(schema=SCHEMA,origin='DERIVED_FROM_ORIGINAL_CLOSED_DAY_RECEIPTS',not_exchange_archive=True,source_root=str(pit),start=start.isoformat(),end=end.isoformat(),symbols=symbols,config_sha256=sha(config),reserved={k:[x.isoformat() for x in v] for k,v in sorted(reserved.items())},entries=entries,qualification='NOT_GRANTED')
+def validate(doc,config_root):
+ if type(doc) is not dict or doc.get('schema')!=SCHEMA or doc.get('not_exchange_archive') is not True or doc.get('origin')!='DERIVED_FROM_ORIGINAL_CLOSED_DAY_RECEIPTS':raise ValueError('closed_day_source_type')
+ fresh=build(doc['source_root'],doc['symbols'],doc['start'],doc['end'],config_root)
+ if fresh!=doc:raise ValueError('closed_day_originals_changed')
+ return True
+def save_once(path,doc):
+ path=pathlib.Path(path);raw=encode(doc)
+ try:
+  with path.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+ except FileExistsError:
+  if path.read_bytes()!=raw:raise ValueError('closed_day_existing_manifest_conflict')
+ return sha(raw)
+
+
+def exact_index(doc):
+    """Reconstruct the immutable funding-page index from validated receipts."""
+    index = {symbol: [] for symbol in doc['symbols']}
+    for entry in doc['entries']:
+        pin = entry['pages']['fundingRate']
+        index[entry['symbol']].append({key: pin[key] for key in ('path', 'bytes', 'sha256')})
+    return encode(index)
+
+
+def load(doc, runtime, *, start, end, symbols, reserved, exact_settlements, extras=False, extra_columns=None):
+    """Load full verified UTC days, then expose only the requested closed hours."""
+    import numpy as np
+    import panel_from_pit as panel
+
+    if extra_columns is not None:
+        raise ValueError('closed_day_extra_columns_unsupported')
+    validate(doc, runtime)
+    if (symbols != doc['symbols'] or start != doc['start'] + 'T00:00:00Z'
+            or exact_settlements != exact_index(doc)):
+        raise ValueError('closed_day_source_binding')
+    cutoff = P.clock(end)
+    start_ms = P.clock(start)
+    full_end = P.clock(doc['end'] + 'T00:00:00Z')
+    if not start_ms < cutoff <= full_end or cutoff % 3_600_000:
+        raise ValueError('closed_day_cutoff')
+    data = panel.load_closed_days(doc['source_root'], start=start,
+                                  end=doc['end'] + 'T00:00:00Z',
+                                  symbols=symbols, reserved=reserved, extras=extras)
+    ms, opn, close, qvol, funding, known, report, *more = data
+    mask = ms < cutoff
+    if not mask.any() or (cutoff != full_end and cutoff not in ms):
+        raise ValueError('closed_day_cutoff_grid')
+    sliced = []
+    for stamps, rates, marks in funding:
+        if not (len(stamps) == len(rates) == len(marks)):
+            raise ValueError('closed_day_funding_shape')
+        subset = stamps < cutoff
+        sliced.append((stamps[subset], rates[subset], marks[subset]))
+    report = dict(report)
+    report['settlement_mark'] = dict(report['settlement_mark'])
+    report['settlement_mark']['exact'] = sum(len(row[0]) for row in sliced)
+    report['derived_closed_day_cutoff_ms'] = cutoff
+    report['derived_source_schema'] = SCHEMA
+    result = (ms[mask], opn[mask], close[mask], qvol[mask], sliced, known[mask], report)
+    if more:
+        result += ({name: values[mask] for name, values in more[0].items()},)
+    return result
+
+
+def candles(doc, runtime, symbol, kind, *, start, end):
+    """Return verified original candle rows; no archive impersonation."""
+    # The caller binds the entire source before and after export. Each page is
+    # independently checked here by the original closed-day reader.
+    if symbol not in doc['symbols'] or kind not in ('klines', 'markPriceKlines'):
+        raise ValueError('closed_day_candle_source')
+    day = datetime.date.fromisoformat(doc['start'])
+    stop = datetime.date.fromisoformat(doc['end'])
+    while day < stop:
+        pages, _ = P.read_closed_day(doc['source_root'], day.isoformat(), symbol)
+        for row in pages[kind]:
+            if start <= row[0] < end:
+                yield row
+        day += datetime.timedelta(days=1)
+
+
+def resolve(ref, root, runtime):
+    """Resolve the explicit source identity embedded in a scientific plan."""
+    if type(ref) is not dict or set(ref) != {'path', 'sha256'}:
+        raise ValueError('closed_day_source_reference')
+    path = pathlib.Path(ref['path'])
+    runtime = pathlib.Path(runtime).resolve()
+    if (not path.is_absolute() or path.resolve() != path or not path.is_file()
+            or not runtime.is_absolute() or runtime.resolve() != runtime):
+        raise ValueError('closed_day_source_path')
+    raw = path.read_bytes()
+    if sha(raw) != ref['sha256']:
+        raise ValueError('closed_day_source_changed')
+    doc = json.loads(raw)
+    if pathlib.Path(doc['source_root']).resolve() != pathlib.Path(root).resolve():
+        raise ValueError('closed_day_source_root')
+    validate(doc, runtime)
+    return doc
