@@ -109,6 +109,8 @@ MAIN_846_SOURCE_FILES = (
     'core/producer/research_tail_shards.py',
     'core/producer/research_fee_snapshot.py',
 )
+MAIN_HISTORY_POLICIES = (MAIN_846_SOURCE_FILES, MAIN_846_SOURCE_FILES[:61],
+                         MAIN_846_SOURCE_FILES[:60], MAIN_846_SOURCE_FILES[:58])
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -185,13 +187,14 @@ def installation_plan(repo,commit):
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
- _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES),list(MAIN_846_SOURCE_FILES)),'node_installation_allowlist')
+ _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES),*[list(p) for p in MAIN_HISTORY_POLICIES]),'node_installation_allowlist')
  required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
            PRE_FEE_SOURCE_FILES if declared==list(PRE_FEE_SOURCE_FILES) else
            SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else
-           LEGACY_SOURCE_FILES if declared==list(LEGACY_SOURCE_FILES) else MAIN_846_SOURCE_FILES)
+           LEGACY_SOURCE_FILES if declared==list(LEGACY_SOURCE_FILES) else next(p for p in MAIN_HISTORY_POLICIES if declared==list(p)))
+ main_history=any(required is p for p in MAIN_HISTORY_POLICIES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
- if required is MAIN_846_SOURCE_FILES:
+ if main_history:
   # The exact old policy must not be combined with newer omitted dependencies.
   for name in required:
    if name.endswith('.py'):
@@ -201,7 +204,7 @@ def installation_plan(repo,commit):
   # for a later commit that omits dynamically loaded dependencies from it.
   try:git('merge-base','--is-ancestor',commit,'8466983dc3631c4fbeff9b08da6742b34f53e3dc')
   except subprocess.CalledProcessError as error:raise ValueError('node_legacy_commit_not_historical') from error
- if required is not SOURCE_FILES and required is not MAIN_846_SOURCE_FILES:
+ if required is not SOURCE_FILES and not (main_history and len(required)==62):
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
    if name.endswith('.py'):
@@ -217,12 +220,12 @@ def installation_plan(repo,commit):
      _need(b'research_fee_snapshot' not in source,'node_legacy_source_requires_fee_module')
   # Historical releases must not declare a list which hides code they import.
   previous_input=git('show',commit+':core/producer/input_versions.py')
-  if required is not PRE_FEE_SOURCE_FILES:
+  if (main_history and len(required)<=60) or (not main_history and required is not PRE_FEE_SOURCE_FILES):
    _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
-  if required is SHARDLESS_SOURCE_FILES:
+  if (main_history and len(required)==60) or (not main_history and required is SHARDLESS_SOURCE_FILES):
    previous_tail=git('show',commit+':core/producer/automatic_research_tail.py')
    _need(b'research_tail_shards' not in previous_tail,'node_legacy_source_requires_tail_modules')
-  if required is LEGACY_SOURCE_FILES:
+  if (main_history and len(required)==58) or (not main_history and required is LEGACY_SOURCE_FILES):
    _need(b'automatic_research_tail' not in previous_input and b'research_reservation_snapshot' not in previous_input,'node_legacy_source_requires_tail_modules')
  names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
  selected=sorted(n for n in names if n in required)
