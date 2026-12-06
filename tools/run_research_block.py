@@ -441,7 +441,7 @@ def fee_binding(state, pin, spec, *, at=None):
         doc=json.loads(source);rates={}
         for row in doc['original_sources']:
             body=base64.b64decode(row['body_base64'],validate=True)
-            if P.digest(body)!=row['sha256'] or len(body)!=row['bytes'] or row['http_status']!=200 or row['endpoint']!='/fapi/v1/commissionRate':
+            if P.digest(body)!=row['sha256'] or len(body)!=row['bytes'] or row.get('http_status',200)!=200 or row['endpoint']!='/fapi/v1/commissionRate':
                 raise ValueError('source_row')
             value=json.loads(body);symbol=value['symbol'];rate=Decimal(value['takerCommissionRate'])
             if symbol in rates or not rate.is_finite() or rate<0:raise ValueError('source_rate')

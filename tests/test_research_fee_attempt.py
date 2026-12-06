@@ -16,7 +16,7 @@ class FeeAttempt(unittest.TestCase):
             body=json.dumps({'symbol':'AAAUSDT','takerCommissionRate':'0.0005'}).encode()
             source=json.dumps({'valid_until':(now+timedelta(hours=1)).isoformat(),'original_sources':[
                 {'body_base64':base64.b64encode(body).decode(),'bytes':len(body),'sha256':P.digest(body),
-                 'http_status':200,'endpoint':'/fapi/v1/commissionRate'}]}).encode()
+                 'endpoint':'/fapi/v1/commissionRate'}]}).encode()
             quote={'state':'QUOTE_BRIDGE','source_base64':base64.b64encode(source).decode(),
                    'source_sha256':P.digest(source),'source_bytes':len(source),'base_fee_bps':'5',
                    'as_of':(now-timedelta(seconds=1)).isoformat(),'pairs':['AAA/USDT:USDT'],
@@ -58,6 +58,14 @@ class FeeAttempt(unittest.TestCase):
             (state/'fee-bindings'/f'{wrong_pin}.json').write_bytes(wrong_raw)
             with self.assertRaisesRegex(ValueError,'fee'):
                 R.fee_binding(state,wrong_pin,spec)
+            rejected_doc=json.loads(source);rejected_doc['original_sources'][0]['http_status']=503
+            rejected_source=json.dumps(rejected_doc).encode()
+            rejected_quote=dict(quote,source_base64=base64.b64encode(rejected_source).decode(),
+                                source_bytes=len(rejected_source),source_sha256=P.digest(rejected_source))
+            rejected_raw=P.canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':rejected_quote});rejected_pin=P.digest(rejected_raw)
+            (state/'fee-bindings'/f'{rejected_pin}.json').write_bytes(rejected_raw)
+            with self.assertRaisesRegex(ValueError,'source_row'):
+                R.fee_binding(state,rejected_pin,spec)
             with self.assertRaisesRegex(ValueError,'expired'):
                 R.fee_binding(state,pin,spec,at=now+timedelta(days=1))
             second=now.replace(microsecond=0)

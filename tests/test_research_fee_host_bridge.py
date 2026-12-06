@@ -118,6 +118,16 @@ class ResearchFeeHostBridge(unittest.TestCase):
             calls.clear()
             self.assertEqual(host.read_research_fee_quote(call,'qf-test','0'*64,request),{'state':'UNKNOWN'})
             self.assertEqual(calls,[])
+            document=json.loads(raw)
+            for row in document['original_sources']:row.pop('http_status')
+            omitted=json.dumps(document,sort_keys=True).encode()
+            response.update(source_base64=base64.b64encode(omitted).decode(),source_bytes=len(omitted),source_sha256=host.sha(omitted))
+            self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),request)['state'],'QUOTE_BRIDGE')
+            document['original_sources'][0]['http_status']=503
+            rejected=json.dumps(document,sort_keys=True).encode()
+            response.update(source_base64=base64.b64encode(rejected).decode(),source_bytes=len(rejected),source_sha256=host.sha(rejected))
+            self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),request),{'state':'UNKNOWN'})
+            response.update(source_base64=base64.b64encode(raw).decode(),source_bytes=len(raw),source_sha256=host.sha(raw))
             response['base_fee_bps']='0.01'
             self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),request),{'state':'UNKNOWN'})
             response['base_fee_bps']='5.0000'

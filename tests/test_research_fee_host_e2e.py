@@ -1,5 +1,5 @@
 """Isolated actual Host child and coarse journal; guest transport is a test substitute."""
-import base64,io,json,math,os,shutil,site,subprocess,sys,tempfile,time,unittest,zipfile
+import base64,io,json,math,os,shutil,site,subprocess,sys,tarfile,tempfile,time,unittest,zipfile
 from contextlib import nullcontext
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
@@ -11,13 +11,16 @@ from test_panel_from_pit import Fixture
 import supply_core as S
 
 class TrendFixture(Fixture):
+ def __init__(self):
+  super().__init__()
+  if os.environ.get('QF_TEST_ORIGINAL_QUOTE_TAR'):self.symbols=('BTCUSDT','ETHUSDT','LATEUSDT')
  def archive(self,key):
   parts=key.split('/');period,kind,symbol=parts[3:6];monthly=period=='monthly'
   day=datetime.strptime(Path(key).stem[-(7 if monthly else 10):],'%Y-%m' if monthly else '%Y-%m-%d').replace(tzinfo=timezone.utc)
   stop=(day.replace(day=28)+timedelta(days=4)).replace(day=1) if monthly else day+timedelta(days=1)
   rows=[];at=day;base=datetime(2024,12,28,tzinfo=timezone.utc)
   while at<stop:
-   stamp=int(at.timestamp()*1000);hours=(at-base).total_seconds()/3600;direction={'AAAUSDT':1,'BBBUSDT':-1,'LATEUSDT':0}[symbol]
+   stamp=int(at.timestamp()*1000);hours=(at-base).total_seconds()/3600;direction={'AAAUSDT':1,'BBBUSDT':-1,'BTCUSDT':1,'ETHUSDT':-1,'LATEUSDT':0}[symbol]
    if kind=='fundingRate':
     if at.hour%8==0:rows.append(f'{stamp+1},8,0.0000')
    else:
@@ -37,23 +40,23 @@ class FeeHostActualChild(unittest.TestCase):
   with manager as tmp:
    root=Path(tmp).resolve()
    if evidence:root.mkdir(mode=0o700,parents=False,exist_ok=False)
-   archive=root/'PIT';trend=os.environ.get('QF_TEST_TREND_FIXTURE')=='1';src=TrendFixture() if trend else Fixture()
+   archive=root/'PIT';trend=os.environ.get('QF_TEST_TREND_FIXTURE')=='1';original_tar=os.environ.get('QF_TEST_ORIGINAL_QUOTE_TAR');src=TrendFixture() if trend else Fixture();symbols=['BTCUSDT','ETHUSDT'] if original_tar else ['AAAUSDT','BBBUSDT']
    P.initialize(archive,'2024-12-29T00:00:00Z','2025-01-04T00:00:00Z',candle_archive='daily')
    P.discover(archive,requests=100,read=src.read);P.collect(archive,files=1000,read=src.read)
    bundle=root/'pit-coarse';bundle.mkdir();shutil.copytree(ROOT/'tools',bundle/'tools');shutil.copytree(ROOT/'core',bundle/'core');shutil.copytree(ROOT/'producer',bundle/'producer')
    (bundle/'config').mkdir();config=(ROOT/'tests/fixtures/auto-tail/research-config.json').read_bytes();(bundle/'config/node_research.json').write_bytes(config)
-   spec=dict(start='2025-01-01',end='2025-01-03',partial_quarters=True,pools=[['AAAUSDT','BBBUSDT']],generators=['grammar:momentum:0'],capital=600,fee_bps=35,min_n=2,draws=199 if trend else 9,confirm_draws=199 if trend else 9,warmup_hours=49,budget_seconds=60,workers=1,alpha_rebalances=[24])
+   spec=dict(start='2025-01-01',end='2025-01-03',partial_quarters=True,pools=[symbols],generators=['grammar:momentum:0'],capital=600,fee_bps=35,min_n=2,draws=199 if trend else 9,confirm_draws=199 if trend else 9,warmup_hours=49,budget_seconds=60,workers=1,alpha_rebalances=[24])
    (bundle/'COARSE.json').write_bytes(H.wire(spec))
    files=H.CoarseBlocks.files|{'tools/alpha_grammar.py'}
    if trend:
     index={};archive_manifest=P.load_manifest(archive)
-    for symbol in ('AAAUSDT','BBBUSDT'):
+    for symbol in symbols:
      events=[]
      for task in archive_manifest['tasks'].values():
       if task['kind']=='fundingRate' and task['symbol']==symbol and task['state']=='ACQUIRED':
        for row in P.archive_rows(task):
         at=datetime.fromtimestamp((row[0]-1)/1000,timezone.utc);hours=(at-datetime(2024,12,28,tzinfo=timezone.utc)).total_seconds()/3600
-        mark=10*math.exp((1 if symbol=='AAAUSDT' else -1)*.004*hours)
+        mark=10*math.exp((1 if symbol in ('AAAUSDT','BTCUSDT') else -1)*.004*hours)
         events.append({'symbol':symbol,'fundingTime':row[0],'fundingRate':row[2],'markPrice':str(mark),'rateType':'Regular'})
      page=root/(symbol+'-funding.json');raw=S.canonical(events);page.write_bytes(raw)
      index[symbol]=[{'path':str(page),'bytes':len(raw),'sha256':S.digest(raw)}]
@@ -79,6 +82,14 @@ class FeeHostActualChild(unittest.TestCase):
    proof=dict(http_content_encoding='identity',http_wire_sha256=wh,http_wire_bytes=len(wire),path='/api/research/status',request_sha256='a'*64)
    state=dict(scope_sha256=S.digest(dict(scope=scope,producer_id='synthetic',template=dict(registered_rule_pairs=pairs))),original_ref=dict(bytes=len(quote),sha256=pin),transport_ref=dict(path=wirepath,bytes=len(wire),sha256=wh,proof=proof))
    (guest/'state/native_execution_commission_candidate.json').write_bytes(S.canonical(state))
+   actor='synthetic';authorized=pairs
+   if original_tar:
+    with tarfile.open(original_tar,'r:') as tar:
+     for member in tar:
+      name=Path(member.name)
+      if not member.isfile() or name.is_absolute() or '..' in name.parts:raise ValueError('fixture_public_tar_path')
+      destination=guest/name;destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(tar.extractfile(member).read())
+    original_policy=json.loads((guest/'FEE_POLICY.json').read_bytes());scope=original_policy['scope'];actor=original_policy['producer'];authorized=original_policy['authorized_pairs'];pairs=[symbol[:-4]+'/USDT:USDT' for symbol in symbols]
    module=guest/'producer/research_fee_snapshot.py';manifest=H.wire({'files':{'producer/research_fee_snapshot.py':{'sha256':H.sha(module.read_bytes())}}});(guest/'NODE_SOURCE_MANIFEST.json').write_bytes(manifest)
    (root/'runtime-state').mkdir();host_state=root/'runtime-state/HOST_STATE.json'
    interpreter=os.environ.get('QF_TEST_HOST_PYTHON')
@@ -91,7 +102,7 @@ class FeeHostActualChild(unittest.TestCase):
     interpreter=str(venv/'bin/python')
    probe=subprocess.run([interpreter,'-I','-B','-c','import os,numpy,pandas; print(os.getuid(),numpy.__version__,pandas.__version__)'],capture_output=True,text=True)
    self.assertEqual(probe.returncode,0,probe.stderr);print('ISOLATED_PYTHON_PREFLIGHT',probe.stdout.strip(),flush=True)
-   policy={'research_volume':'qf-r-synthetic-test','files':pins,'fee_quote':dict(scope=scope,producer='synthetic',authorized_pairs=pairs,candidate_fee_stage=True)}
+   policy={'research_volume':'qf-r-synthetic-test','files':pins,'fee_quote':dict(scope=scope,producer=actor,authorized_pairs=authorized,candidate_fee_stage=True)}
    def call(args,*,input=None,timeout=5):
     script=args[-1].replace('/qf/runtime',str(guest))
     return subprocess.run([sys.executable,'-I','-B','-c',script],input=input,capture_output=True,timeout=timeout)
@@ -100,7 +111,7 @@ class FeeHostActualChild(unittest.TestCase):
    with patch.object(H,'HERE',root),patch.object(H,'MANIFEST',H.sha(manifest)),patch.object(H,'active_research_config',side_effect=active),patch.object(sys,'executable',interpreter):
     coarse=H.CoarseBlocks(policy,archive,call,lambda:True,60,record)
     coarse.tick({},time.time());self.assertIsNotNone(coarse.child)
-    prior=json.loads(host_state.read_bytes())['pit_archive']['coarse_blocks'];self.assertEqual(prior['research_fee_quote_state'],'QUOTE_BOUND_FOR_LAUNCH')
+    prior=json.loads(host_state.read_bytes())['pit_archive']['coarse_blocks']
     exit_code=coarse.child.wait(timeout=60)
     for name,stream in (('CHILD.stdout',coarse.output),('CHILD.stderr',coarse.errors)):
      stream.seek(0);(root/name).write_bytes(stream.read())
@@ -108,6 +119,7 @@ class FeeHostActualChild(unittest.TestCase):
     terminal=coarse.tick(prior,time.time())
     (root/'HOST_TERMINAL.json').write_bytes(H.wire(terminal))
     print('ISOLATED_TERMINAL',json.dumps(terminal,sort_keys=True),flush=True)
+    self.assertEqual(prior['research_fee_quote_state'],'QUOTE_BOUND_FOR_LAUNCH')
     self.assertEqual(terminal['status'],'RAN',terminal)
     lines=(archive/'coarse-blocks/blocks.jsonl').read_text().splitlines();self.assertEqual(len(lines),1)
     line=json.loads(lines[0]);self.assertEqual(line['spec']['fee_bps'],5)

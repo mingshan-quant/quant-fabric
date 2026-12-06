@@ -283,7 +283,7 @@ def read_research_fee_quote(call,volume,config_sha256,request):
     body=base64.b64decode(source['body_base64'],validate=True)
     received=datetime.fromisoformat(source['received_at'].replace('Z','+00:00'))
     if (len(body)!=source['bytes'] or sha(body)!=source['sha256'] or received.tzinfo is None or received>at
-        or source['endpoint']!='/fapi/v1/commissionRate' or source['http_status']!=200):return {'state':'UNKNOWN'}
+        or source['endpoint']!='/fapi/v1/commissionRate' or source.get('http_status',200)!=200):return {'state':'UNKNOWN'}
     row=strict_json(body);symbol=row['symbol']
     if symbol in rows:return {'state':'UNKNOWN'}
     rows[symbol]=Decimal(row['takerCommissionRate'])
