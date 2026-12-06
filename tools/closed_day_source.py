@@ -14,7 +14,9 @@ def build(pit,symbols,start,end,config_root):
  entries=[];d=start
  while d<end:
   for symbol in symbols:
-   pages=P.read_closed_day(pit,d.isoformat(),symbol)
+   try:pages=P.read_closed_day(pit,d.isoformat(),symbol)
+   except FileNotFoundError as error:
+    raise ValueError('closed_day_missing:'+d.isoformat()+':'+symbol) from error
    if pages is None:raise ValueError('closed_day_missing:'+d.isoformat()+':'+symbol)
    receipt_raw=(pit/'closed-days'/d.isoformat()/(symbol+'.json')).read_bytes();receipt_sha=sha(receipt_raw)
    if pages[1]!=receipt_sha:raise ValueError('closed_day_receipt_changed')
@@ -107,7 +109,7 @@ def resolve(ref, root, runtime, state, *, source_path=None):
         raise ValueError('closed_day_source_reference')
     if not isinstance(ref['sha256'], str) or len(ref['sha256']) != 64 or any(c not in '0123456789abcdef' for c in ref['sha256']):
         raise ValueError('closed_day_source_reference')
-    path = (pathlib.Path(source_path) if source_path else pathlib.Path(state) / 'closed-day-sources' / (ref['sha256'] + '.json')).resolve()
+    path = (pathlib.Path(source_path).absolute() if source_path else pathlib.Path(state).resolve() / 'closed-day-sources' / (ref['sha256'] + '.json'))
     runtime = pathlib.Path(runtime).resolve()
     if (not path.is_absolute() or path.resolve() != path or not path.is_file()
             or not runtime.is_absolute() or runtime.resolve() != runtime):
@@ -148,3 +150,40 @@ def store(state, raw):
     finally:
         os.unlink(name)
     return target
+
+
+def prepare_auto(policy, runtime, state, as_of):
+    """Build the newest complete closed-day source under the existing state identity."""
+    required = {'schema', 'source_root', 'symbols', 'days', 'warmup_hours', 'scan_days'}
+    if (type(policy) is not dict or set(policy) != required
+            or policy['schema'] != 'QF_CLOSED_DAY_AUTO_V1'
+            or type(policy['days']) is not int or not 1 <= policy['days'] <= 366
+            or type(policy['scan_days']) is not int or not 1 <= policy['scan_days'] <= 366
+            or type(policy['warmup_hours']) is not int or policy['warmup_hours'] < 1):
+        raise ValueError('closed_day_auto_policy')
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    if not isinstance(as_of, datetime.date) or as_of > today:
+        raise ValueError('closed_day_auto_clock')
+    symbols = policy['symbols']
+    if type(symbols) is not list or symbols != sorted(set(symbols)) or not symbols:
+        raise ValueError('closed_day_auto_symbols')
+    for age in range(policy['scan_days']):
+        end = as_of - datetime.timedelta(days=age)
+        start = end - datetime.timedelta(days=policy['days'])
+        try:
+            doc = build(policy['source_root'], symbols, start.isoformat(), end.isoformat(), runtime)
+        except ValueError as error:
+            if str(error).startswith('closed_day_missing:'):
+                continue
+            raise
+        raw = encode(doc)
+        path = store(state, raw)
+        start_time = datetime.datetime.combine(start, datetime.time(), datetime.timezone.utc) + datetime.timedelta(hours=policy['warmup_hours'])
+        # The receiver's existing span requires one more hour before completed_at.
+        end_time = datetime.datetime.combine(end, datetime.time(), datetime.timezone.utc) - datetime.timedelta(hours=1)
+        if start_time >= end_time:
+            raise ValueError('closed_day_auto_window')
+        return dict(path=str(path), sha256=sha(raw), exact=exact_index(doc), symbols=symbols,
+                    start=start_time.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                    end=end_time.strftime('%Y-%m-%dT%H:%M:%SZ'), closed_through=(end-datetime.timedelta(days=1)).isoformat())
+    raise ValueError('closed_day_auto_no_complete_window')

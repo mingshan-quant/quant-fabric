@@ -66,5 +66,37 @@ class ClosedDaySourceTest(unittest.TestCase):
                     C.resolve(ref, root, root, root)
 
 
+    def test_auto_missing_or_unclosed_day_does_not_publish(self):
+        import datetime
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            policy = dict(schema='QF_CLOSED_DAY_AUTO_V1', source_root=str(root),
+                          symbols=['BTCUSDT'], days=9, warmup_hours=49, scan_days=1)
+            today = datetime.datetime.now(datetime.timezone.utc).date()
+            with patch.object(C, 'build', side_effect=ValueError('closed_day_missing:fixture')):
+                with self.assertRaisesRegex(ValueError, 'closed_day_auto_no_complete_window'):
+                    C.prepare_auto(policy, root, root, today)
+            self.assertFalse((root / 'closed-day-sources').exists())
+            with self.assertRaisesRegex(ValueError, 'closed_day_auto_clock'):
+                C.prepare_auto(policy, root, root, today + datetime.timedelta(days=1))
+            self.assertFalse((root / 'closed-day-sources').exists())
+
+    def test_store_rejects_symlink_and_recovers_from_unfinished_temp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve(); folder = root / 'closed-day-sources'; folder.mkdir()
+            (folder / '.source-interrupted').write_bytes(b'incomplete')
+            raw = b'sealed'; target = C.store(root, raw)
+            self.assertEqual(C.store(root, raw), target)
+            self.assertNotEqual(C.store(root, b'different-source'), target)
+            self.assertEqual((folder / '.source-interrupted').read_bytes(), b'incomplete')
+            duplicate = root / 'same-bytes'; duplicate.write_bytes(raw)
+            target.unlink(); target.symlink_to(duplicate)
+            with self.assertRaisesRegex(ValueError, 'closed_day_source_collision'):
+                C.store(root, raw)
+            with patch.object(C, 'validate'):
+                with self.assertRaisesRegex(ValueError, 'closed_day_source_path'):
+                    C.resolve({'sha256': hashlib.sha256(raw).hexdigest()}, root, root, root)
+
+
 if __name__ == '__main__':
     unittest.main()

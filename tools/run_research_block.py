@@ -1625,6 +1625,9 @@ def main(argv=None):
         p.add_argument(name)
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
+    p.add_argument("--closed-day-auto-policy", help="pinned rolling closed-day policy")
+    p.add_argument("--closed-day-auto-policy-sha256", help="expected rolling policy hash")
+    p.add_argument("--closed-day-as-of", help="UTC date for closed-day selection")
     p.add_argument("--closed-day-source", help="explicit validated derived closed-day source")
     p.add_argument("--closed-day-source-sha256", help="expected immutable source hash")
     p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
@@ -1654,10 +1657,17 @@ def main(argv=None):
         print(json.dumps(fine_development_candidates(state)))
         return 0
     if a.fine_export or a.fine_destination or a.fine_development_receipt:
-        if not (a.fine_export and a.fine_destination and a.root and a.runtime and a.exact_settlements):
+        if not (a.fine_export and a.fine_destination and a.root and a.runtime and (a.exact_settlements or a.closed_day_auto_policy)):
             p.error("fine export requires question, destination, root, runtime and exact settlements")
+        if a.closed_day_auto_policy:
+            import closed_day_source as closed
+            row = fine_book_source(state, a.fine_export, a.fine_development_receipt)[0]
+            doc = closed.resolve(row['spec']['derived_closed_day'], a.root, a.runtime, state)
+            exact_fine = closed.exact_index(doc)
+        else:
+            exact_fine = Path(a.exact_settlements).read_bytes()
         result = export_fine_book(a.root,state,a.runtime,a.fine_export,a.fine_destination,
-                                  Path(a.exact_settlements).read_bytes(), development_receipt=a.fine_development_receipt)
+                                  exact_fine, development_receipt=a.fine_development_receipt)
         print(json.dumps(result))
         return 0
     pools = a.pool + (json.loads(Path(a.pools_file).read_text()) if a.pools_file else [])
@@ -1668,6 +1678,38 @@ def main(argv=None):
         raise SystemExit("panel_runtime_without_research_configuration")
     reserved = research_reserved_windows(a.runtime)
     exact = Path(a.exact_settlements).read_bytes() if a.exact_settlements else None
+    if a.closed_day_auto_policy:
+        import closed_day_source as closed
+        from datetime import date
+        policy_raw = Path(a.closed_day_auto_policy).read_bytes()
+        if P.digest(policy_raw) != a.closed_day_auto_policy_sha256:
+            raise ValueError('closed_day_auto_policy_changed')
+        policy = json.loads(policy_raw)
+        if Path(policy['source_root']).resolve() != Path(a.root).resolve():
+            raise ValueError('closed_day_auto_source_root')
+        if a.dry_run:
+            raise ValueError('closed_day_auto_dry_run_unsupported')
+        as_of = date.fromisoformat(a.closed_day_as_of)
+        try:
+            selected = closed.prepare_auto(policy, a.runtime, state, as_of)
+        except ValueError as error:
+            if str(error).startswith('closed_day_reserved:'):
+                wait_reason = 'RESERVED_WINDOW'
+            elif str(error) in ('closed_day_auto_no_complete_window', 'closed_day_auto_clock'):
+                wait_reason = 'CLOSED_DAY'
+            else:
+                raise
+            print(json.dumps(dict(schema=SCHEMA, scope='COARSE_RESEARCH_ONLY', qualification='NOT_GRANTED',
+                                  status='RAN', stop='WAIT_' + wait_reason, wait={wait_reason: 1},
+                                  run_this_call=0, net_new_effective_this_call=0, remaining=0,
+                                  exhausted=False)))
+            return 0
+        if len(pools) != 1 or pools[0] != selected['symbols'] or a.warmup_hours != policy['warmup_hours']:
+            raise ValueError('closed_day_auto_frozen_settings')
+        a.start, a.end = selected['start'], selected['end']
+        a.closed_day_source = selected['path']
+        a.closed_day_source_sha256 = selected['sha256']
+        exact = selected['exact']
     started_at = _clock()  # Coordinate enumeration, including building the grammar table, spends this call's budget.
     try:
         explicit, ranges = grammar_ranges(a.generators or all_generators())

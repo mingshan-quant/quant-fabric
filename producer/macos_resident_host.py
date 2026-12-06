@@ -400,10 +400,11 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         (Path(snapshot)/'config/node_research.json').write_bytes(raw)
         args[runtime]=snapshot
     source_root=snapshot
-    if '--closed-day-source' in args:
+    if '--closed-day-source' in args or '--closed-day-auto-policy' in args:
         import json
-        source=Path(args[args.index('--closed-day-source')+1])
-        expected=args[args.index('--closed-day-source-sha256')+1]
+        option='--closed-day-auto-policy' if '--closed-day-auto-policy' in args else '--closed-day-source'
+        source=Path(args[args.index(option)+1])
+        expected=args[args.index(option+'-sha256')+1]
         raw=source.read_bytes()
         if hashlib.sha256(raw).hexdigest()!=expected:
             raise ValueError('coarse_closed_day_source_changed')
@@ -424,9 +425,11 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   else:
    need(policy['research_config_source']=='PINNED_BUNDLE','coarse_research_config_source')
   self.pins=policy['files']
-  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py','core/producer/development_funnel.py','CLOSED_DAY.json','tools/closed_day_source.py'}==self.files and all(
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py','core/producer/development_funnel.py','CLOSED_DAY.json','CLOSED_DAY_AUTO.json','tools/closed_day_source.py'}==self.files and all(
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
-  need(('CLOSED_DAY.json' in self.pins)==('tools/closed_day_source.py' in self.pins)
+  self.closed_auto='CLOSED_DAY_AUTO.json' in self.pins
+  need(not (self.closed_auto and 'CLOSED_DAY.json' in self.pins)
+       and (('CLOSED_DAY.json' in self.pins or self.closed_auto)==('tools/closed_day_source.py' in self.pins))
        and ('CLOSED_DAY.json' not in self.pins or 'FUNDING.json' in self.pins),'coarse_closed_day_files')
   self.development_fine='core/producer/development_funnel.py' in self.pins
   self.bundle=HERE/'pit-coarse'
@@ -437,10 +440,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.observe_after=0
   self.record_started=record_started
 
- def arguments(self):
+ def arguments(self,now=None):
   for name,pin in self.pins.items():
    path=self.bundle/name
-   need(path.resolve()==path and path.is_file() and path.stat().st_size<=(16_000_000 if name in ('CLOSED_DAY.json','FUNDING.json') else 262144)
+   need(path.resolve()==path and path.is_file() and path.stat().st_size<=(16_000_000 if name in ('CLOSED_DAY.json','CLOSED_DAY_AUTO.json','FUNDING.json') else 262144)
         and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
   spec=strict_json((self.bundle/'COARSE.json').read_bytes())
   fields={'start','end','pools','generators',*self.numeric,*self.integers}
@@ -469,13 +472,17 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   need(self.state_root.resolve()==self.state_root,'coarse_state_boundary')
   start_hour,end_hour=spec.get('start_hour',0),spec.get('end_hour',0)
   need(all(type(v)is int and 0<=v<24 for v in (start_hour,end_hour)),'coarse_hour_window')
-  need(('CLOSED_DAY.json' in self.pins) or (start_hour==0 and end_hour==0),'coarse_hour_source')
+  need(('CLOSED_DAY.json' in self.pins or self.closed_auto) or (start_hour==0 and end_hour==0),'coarse_hour_source')
   args=[str(self.bundle/'tools/run_research_block.py'),
         '--runtime',str(self.bundle),'--state',str(self.state_root),
         '--start',spec['start']+f'T{start_hour:02d}:00:00Z','--end',spec['end']+f'T{end_hour:02d}:00:00Z','--generators',*gen]
   if 'CLOSED_DAY.json' in self.pins:
    args+=['--closed-day-source',str(self.bundle/'CLOSED_DAY.json'),
           '--closed-day-source-sha256',self.pins['CLOSED_DAY.json']]
+  if self.closed_auto:
+   as_of=datetime.fromtimestamp(time.time() if now is None else now,timezone.utc).date().isoformat()
+   args+=['--closed-day-auto-policy',str(self.bundle/'CLOSED_DAY_AUTO.json'),
+          '--closed-day-auto-policy-sha256',self.pins['CLOSED_DAY_AUTO.json'],'--closed-day-as-of',as_of]
   for pool in pools:args+=['--pool',*pool]
   for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
   if 'alpha_rebalances' in spec:
@@ -585,9 +592,9 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   if (prior.get('exhausted') is True and prior.get('scope_sha256')==self.identity
       and prior.get('manifest_revision')==scope['manifest_revision']
       and (self.state_root/'blocks.jsonl').is_file()
-      and not (self.state_root/'pending_attempt.json').exists()):return None
+      and not (self.state_root/'pending_attempt.json').exists() and not self.closed_auto):return None
   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
-  args,budget=self.arguments()
+  args,budget=self.arguments(now)
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
@@ -788,8 +795,8 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
      questions.append((row['fine_priority'] if development else row['p'],question,receipt))
    if questions:break
   if not questions and not self.development_fine:return None
-  args,budget=self.arguments()
-  need('FUNDING.json' in self.pins,'fine_host_exact_funding_missing')
+  args,budget=self.arguments(now)
+  need('FUNDING.json' in self.pins or self.closed_auto,'fine_host_exact_funding_missing')
   work.mkdir(exist_ok=True)
   question=receipt=None
   if questions:
