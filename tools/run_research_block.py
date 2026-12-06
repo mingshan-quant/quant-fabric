@@ -99,6 +99,8 @@ error budget and preserves the original scientific family and its first screened
 """
 
 import argparse
+import base64
+from decimal import Decimal, InvalidOperation
 from functools import partial
 import fcntl
 import hashlib
@@ -415,7 +417,37 @@ def append(path, rows):
         os.fsync(fh.fileno())
 
 
-def start_attempt(state, block, index, reserved):
+def fee_binding(state, pin, spec, *, at=None):
+    """Validate the immutable Host quote binding without changing old attempts."""
+    try:
+        if type(pin) is not str or re.fullmatch('[a-f0-9]{64}',pin) is None:
+            raise ValueError('pin')
+        path=state/'fee-bindings'/(pin+'.json')
+        if path.is_symlink() or path.resolve()!=path or not path.is_file() or not 0<path.stat().st_size<=100000:
+            raise ValueError('source')
+        raw=path.read_bytes()
+        if P.digest(raw)!=pin:raise ValueError('digest')
+        binding=json.loads(raw);quote=binding['quote']
+        if binding['schema']!='QF_RESEARCH_FEE_BINDING_V1' or quote['state']!='QUOTE_BRIDGE':raise ValueError('schema')
+        pool=spec['pool']
+        if (type(pool) is not list or not pool or any(type(symbol) is not str or not symbol.endswith('USDT') for symbol in pool)
+                or set(quote['pairs'])!={symbol[:-4]+'/USDT:USDT' for symbol in pool}
+                or quote['actual_costs']!='UNKNOWN' or type(quote['transport_sha256']) is not str
+                or re.fullmatch('[a-f0-9]{64}',quote['transport_sha256']) is None):
+            raise ValueError('scope')
+        source=base64.b64decode(quote['source_base64'],validate=True)
+        if len(source)!=quote['source_bytes'] or P.digest(source)!=quote['source_sha256']:
+            raise ValueError('source_digest')
+        if Decimal(str(spec['fee_bps']))!=Decimal(quote['base_fee_bps']):raise ValueError('fee')
+        if at is not None:
+            doc=json.loads(source);start=datetime.fromisoformat(quote['as_of']);end=datetime.fromisoformat(doc['valid_until'].replace('Z','+00:00'))
+            if (start.tzinfo is None or end.tzinfo is None or at.tzinfo is None or not start<=at<end):raise ValueError('expired')
+        return binding
+    except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation,OSError) as error:
+        raise ValueError('block_fee_binding_invalid:'+str(error)) from error
+
+
+def start_attempt(state, block, index, reserved, fee_binding_sha256=None):
     """The caller holds the existing state lock; a missing terminal is never silent."""
     path = state / PENDING_ATTEMPT
     if path.exists():
@@ -424,6 +456,9 @@ def start_attempt(state, block, index, reserved):
     decode_log(raw, state / "blocks.jsonl")
     value = dict(schema=SCHEMA + "_ATTEMPT", **block, input_fingerprint=inputs_of(index, block["spec"], reserved)[0],
                  started_utc=_utc(), pid=os.getpid(), log_prefix_bytes=len(raw), log_prefix_sha256=P.digest(raw))
+    if fee_binding_sha256 is not None:
+        fee_binding(state,fee_binding_sha256,block['spec'],at=datetime.fromisoformat(value['started_utc'].replace('Z','+00:00')))
+        value['fee_binding_sha256']=fee_binding_sha256
     value["attempt_id"] = _sha(value)
     P.atomic(path, value)
     return value
@@ -438,12 +473,14 @@ def pending_attempt(state, raw):
         value = json.loads(path.read_bytes())
         fields = {"schema", "block_id", "spec", "input_fingerprint", "started_utc", "pid",
                   "log_prefix_bytes", "log_prefix_sha256", "attempt_id"}
-        if (type(value) is not dict or set(value) != fields or value["schema"] != SCHEMA + "_ATTEMPT"
+        if (type(value) is not dict or set(value) not in (fields,fields|{'fee_binding_sha256'}) or value["schema"] != SCHEMA + "_ATTEMPT"
                 or type(value["spec"]) is not dict or value["block_id"] != _sha(value["spec"])
                 or value["attempt_id"] != _sha({k: v for k, v in value.items() if k != "attempt_id"})
                 or type(value["pid"]) is not int or value["pid"] <= 0
                 or type(value["log_prefix_bytes"]) is not int or not 0 <= value["log_prefix_bytes"] <= len(raw)):
             raise ValueError("identity")
+        if 'fee_binding_sha256' in value:
+            fee_binding(state,value['fee_binding_sha256'],value['spec'])
         start = datetime.fromisoformat(value["started_utc"].replace("Z", "+00:00"))
         if start.tzinfo is None:
             raise ValueError("clock")
@@ -1238,7 +1275,7 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
             stop = "BUDGET"
             continue
         started = _clock()
-        pending = start_attempt(state, block, index, reserved)
+        pending = start_attempt(state, block, index, reserved, getattr(a,'fee_binding_sha256',None))
         # run_xs submits one batch job; it and run_alpha execute in this process.
         cpu_started = time.process_time()
         attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
@@ -1629,6 +1666,7 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--state", required=True, help="state directory, created if missing")
+    p.add_argument("--fee-binding-sha256", help="Host-pinned immutable original quote for a new attempt")
     p.add_argument("--fine-export", help="export one currently eligible coarse question by ID")
     p.add_argument("--fine-destination", help="new isolated directory for the original SDK book")
     p.add_argument("--fine-development-receipt", help="original receipt digest for a development-only question")
