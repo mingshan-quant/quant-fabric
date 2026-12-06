@@ -78,9 +78,10 @@ class SharedSchedulerTest(unittest.TestCase):
 
     def test_ready_books_alternate_under_continuous_legacy_load_and_restart(self):
         events = []
-        def deliver(now, *, coarse, state_key):
+        def deliver(now, *, coarse, state_key, delivery_next=None):
             events.append(state_key)
-            self.pit.save(**{state_key: {'state': 'FINE_COARSE_BOOK_DELIVERED'}})
+            self.pit.save(**{state_key: {'state': 'FINE_COARSE_BOOK_DELIVERED'},
+                             'shared_fine_delivery_turn': delivery_next})
         self.pit.tick_fine_delivery = deliver
         for turn in range(8):
             self.pit.save(fine_delivery={'state': 'FINE_BOOK_READY'},
@@ -91,7 +92,7 @@ class SharedSchedulerTest(unittest.TestCase):
 
     def test_wait_does_not_advance_or_lose_original_book(self):
         calls = []
-        def wait(now, *, coarse, state_key):
+        def wait(now, *, coarse, state_key, delivery_next=None):
             calls.append(state_key)
         self.pit.tick_fine_delivery = wait
         self.pit.coarse.allowed = self.pit.coarse_closed.allowed = False
@@ -103,6 +104,16 @@ class SharedSchedulerTest(unittest.TestCase):
         self.assertEqual(self.pit.state['pit_archive']['shared_fine_delivery_turn'], 1)
         self.assertEqual(self.pit.state['pit_archive']['fine_delivery'], original)
         self.assertEqual(self.pit.state['pit_archive']['fine_closed_delivery'], original)
+
+    def test_success_and_turn_are_saved_together(self):
+        saves = []
+        self.pit.save = lambda **kw: saves.append(kw)
+        self.pit.settled_exit_hints = lambda now: ()
+        self.pit.coarse.tick_fine = lambda prior, now, hints: {'state': 'FINE_COARSE_BOOK_DELIVERED'}
+        self.pit.state['pit_archive']['fine_delivery'] = {'state': 'FINE_BOOK_READY'}
+        self.pit.tick_fine_delivery(100, coarse=self.pit.coarse, state_key='fine_delivery', delivery_next=1)
+        self.assertEqual(saves, [{'fine_delivery': {'state': 'FINE_COARSE_BOOK_DELIVERED'},
+                                  'shared_fine_delivery_turn': 1}])
 
 
 if __name__ == '__main__':

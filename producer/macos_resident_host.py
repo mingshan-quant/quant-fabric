@@ -1274,7 +1274,7 @@ class PublicPIT:
    self.save(**{key:dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180])})
    return False
 
- def tick_fine_delivery(self,now,*,coarse=None,state_key='fine_delivery'):
+ def tick_fine_delivery(self,now,*,coarse=None,state_key='fine_delivery',delivery_next=None):
   coarse=self.coarse if coarse is None else coarse
   waiting=self.state.get('pit_archive',{}).get(state_key,{})
   try:
@@ -1282,7 +1282,11 @@ class PublicPIT:
    fine=coarse.tick_fine(waiting,now,hints)
   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
    fine=dict(waiting,last_error=str(error)[:160],next_at=now+self.policy['interval_seconds'])
-  if fine is not None:self.save(**{state_key:fine})
+  if fine is not None:
+   update={state_key:fine}
+   if delivery_next is not None and fine.get('state')=='FINE_COARSE_BOOK_DELIVERED':
+    update['shared_fine_delivery_turn']=delivery_next
+   self.save(**update)
 
  def tick_shared_coarse(self,now):
   """Two source-bound queues share one Host child/fine slot, without replacing either ledger."""
@@ -1317,11 +1321,10 @@ class PublicPIT:
    lane,key,fine=lanes[index]
    ready=state.get(fine,{})
    if ready.get('state')=='FINE_BOOK_READY' and now>=ready.get('next_at',0):
-    self.tick_fine_delivery(now,coarse=lane,state_key=fine)
+    self.tick_fine_delivery(now,coarse=lane,state_key=fine,delivery_next=1-index)
     state=self.state.get('pit_archive',{})
     if lane.fine_child is not None:return
     if state.get(fine,{}).get('state')=='FINE_COARSE_BOOK_DELIVERED':
-     self.save(shared_fine_delivery_turn=1-index)
      return
     if state.get(fine,{}).get('state')!='FINE_BOOK_READY':return
   turn=state.get('shared_coarse_turn',0)
