@@ -508,10 +508,12 @@ def start_attempt(state, block, index, reserved, fee_binding_sha256=None, fee_ho
     value = dict(schema=SCHEMA + "_ATTEMPT", **block, input_fingerprint=inputs_of(index, block["spec"], reserved)[0],
                  started_utc=_utc(), pid=os.getpid(), log_prefix_bytes=len(raw), log_prefix_sha256=P.digest(raw))
     if fee_binding_sha256 is not None:
-        fee_binding(state,fee_binding_sha256,block['spec'],at=datetime.fromisoformat(value['started_utc'].replace('Z','+00:00')))
+        verified_at=datetime.now(timezone.utc)
+        fee_binding(state,fee_binding_sha256,block['spec'],at=verified_at)
         validate_fee_host_state(state,fee_host_state_sha256,fee_binding_sha256,value['pid'])
         value['fee_binding_sha256']=fee_binding_sha256
         value['fee_host_state_sha256']=fee_host_state_sha256
+        value['fee_validated_at']=verified_at.isoformat()
     value["attempt_id"] = _sha(value)
     P.atomic(path, value)
     return value
@@ -526,7 +528,8 @@ def pending_attempt(state, raw):
         value = json.loads(path.read_bytes())
         fields = {"schema", "block_id", "spec", "input_fingerprint", "started_utc", "pid",
                   "log_prefix_bytes", "log_prefix_sha256", "attempt_id"}
-        if (type(value) is not dict or set(value) not in (fields,fields|{'fee_binding_sha256','fee_host_state_sha256'}) or value["schema"] != SCHEMA + "_ATTEMPT"
+        if (type(value) is not dict or set(value) not in (fields,fields|{'fee_binding_sha256','fee_host_state_sha256'},
+                fields|{'fee_binding_sha256','fee_host_state_sha256','fee_validated_at'}) or value["schema"] != SCHEMA + "_ATTEMPT"
                 or type(value["spec"]) is not dict or value["block_id"] != _sha(value["spec"])
                 or value["attempt_id"] != _sha({k: v for k, v in value.items() if k != "attempt_id"})
                 or type(value["pid"]) is not int or value["pid"] <= 0
@@ -538,6 +541,10 @@ def pending_attempt(state, raw):
         start = datetime.fromisoformat(value["started_utc"].replace("Z", "+00:00"))
         if start.tzinfo is None:
             raise ValueError("clock")
+        if 'fee_validated_at' in value:
+            verified=datetime.fromisoformat(value['fee_validated_at'].replace('Z','+00:00'))
+            if verified.tzinfo is None or verified<start:raise ValueError('fee_clock')
+            fee_binding(state,value['fee_binding_sha256'],value['spec'],at=verified)
         prefix, tail = raw[:value["log_prefix_bytes"]], raw[value["log_prefix_bytes"]:]
         if P.digest(prefix) != value["log_prefix_sha256"]:
             raise ValueError("prefix")

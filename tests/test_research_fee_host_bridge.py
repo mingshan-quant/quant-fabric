@@ -88,7 +88,7 @@ class ResearchFeeHostBridge(unittest.TestCase):
                 proof=runner.fee_host_state(coarse.state_root,host_path,'coarse_blocks',child,pin,os.getpid())
                 with self.assertRaisesRegex(ValueError,'block_fee_host_state_invalid'):
                     runner.fee_host_state(coarse.state_root,host_path,'coarse_blocks',child,'0'*64,os.getpid())
-                with patch.object(runner,'inputs_of',return_value=('f'*64,None)),patch.object(runner,'_utc',return_value='2026-12-06T01:00:01Z'):
+                with patch.object(runner,'inputs_of',return_value=('f'*64,None)),patch.object(runner,'_utc',return_value='2026-12-06T01:00:00Z'),patch.object(runner,'datetime',FixedDatetime):
                     pending=runner.start_attempt(coarse.state_root,block,{}, {},pin,proof)
                 self.assertEqual(pending['fee_binding_sha256'],pin)
                 with patch.object(runner,'list_survivors',return_value=[]),patch.object(runner,'credited_ids',return_value={}):

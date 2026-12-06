@@ -35,6 +35,7 @@ class FeeAttempt(unittest.TestCase):
             with mock.patch.object(R,'inputs_of',return_value=('f'*64,None)):
                 pending=R.start_attempt(state,block,{}, {},pin,proof)
             self.assertEqual(pending['fee_binding_sha256'],pin)
+            self.assertGreaterEqual(datetime.fromisoformat(pending['fee_validated_at']),datetime.fromisoformat(quote['as_of']))
             self.assertEqual(R.pending_attempt(state,b'')[0],pending)
             self.assertEqual(R.fee_binding(state,pin,spec)['quote'],quote)
             with self.assertRaisesRegex(ValueError,'scope'):
@@ -59,6 +60,13 @@ class FeeAttempt(unittest.TestCase):
                 R.fee_binding(state,wrong_pin,spec)
             with self.assertRaisesRegex(ValueError,'expired'):
                 R.fee_binding(state,pin,spec,at=now+timedelta(days=1))
+            second=now.replace(microsecond=0)
+            fine_quote=dict(quote,as_of=(second+timedelta(microseconds=500000)).isoformat())
+            fine_raw=P.canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':fine_quote});fine_pin=P.digest(fine_raw)
+            (state/'fee-bindings'/f'{fine_pin}.json').write_bytes(fine_raw)
+            self.assertEqual(R.fee_binding(state,fine_pin,spec,at=second+timedelta(microseconds=700000))['quote'],fine_quote)
+            with self.assertRaisesRegex(ValueError,'expired'):
+                R.fee_binding(state,fine_pin,spec,at=second+timedelta(microseconds=400000))
             path.write_bytes(raw+b' ')
             with self.assertRaisesRegex(ValueError,'block_pending_invalid'):
                 R.pending_attempt(state,b'')
@@ -69,6 +77,7 @@ class FeeAttempt(unittest.TestCase):
             self.assertEqual(recovered[0]['attempt_start']['fee_binding_sha256'],pin)
             receipt=json.loads((state/'receipts'/R.receipt_name(recovered[0])).read_bytes())
             self.assertEqual(receipt['attempt_start']['fee_binding_sha256'],pin)
+            self.assertEqual(receipt['attempt_start']['fee_validated_at'],pending['fee_validated_at'])
             self.assertFalse((state/R.PENDING_ATTEMPT).exists())
 
 if __name__=='__main__': unittest.main()

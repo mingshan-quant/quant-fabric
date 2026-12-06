@@ -122,7 +122,7 @@ def coarse_panel_inputs(origin):
             identity=dict(attempt,spec=receipt['spec']);attempt_id=identity.pop('attempt_id')
             if hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()!=attempt_id:
                 raise ValueError('attempt')
-            document=F._commission_document(source);start=attempt['started_utc']
+            document=F._commission_document(source);start=attempt.get('fee_validated_at',attempt['started_utc'])
             _,rates,observed,end,at=F.commission_packet(source,producer=document['producer_id'],
                 account_scope=document['account_scope'],reader_source_commit=document['reader_source_commit'],at=start)
             pool=receipt['spec']['pool'];pairs=[symbol[:-4]+'/USDT:USDT' for symbol in pool]
