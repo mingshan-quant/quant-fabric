@@ -58,6 +58,27 @@ class FineConsumer(unittest.TestCase):
    if change=='type':bad['samples'][0]['part']['rebalance']=1
    if change=='signed_zero':bad['samples'][0]['base']['score']=0.0;bad['samples'][0]['part']['score']=-0.0
    with self.subTest(change=change),self.assertRaises(ValueError):N._generic_validate_trace(bad,packet,clock,'a'*64)
+ def test_generic_strategy_startup_is_not_dropped_or_self_declared(self):
+  import copy,sys
+  sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'));self.addCleanup(sys.path.pop,0)
+  clock=1795910400000;packet={'expression':'ts_rank(ret_1h,6)','pool':['COIN%02dUSDT'%i for i in range(30)]}
+  packet['rebalance_points']=[{'decision_candle_open_ms':clock,'long':[],'short':list(packet['pool'])}]
+  expected=N._generic_recursive_startups(packet);self.assertEqual(expected,(24,25,30,40));rows=[]
+  for symbol in packet['pool']:
+   for startup in expected:
+    v={'clock_ms':clock,'score':.25,'eligible':30,'rebalance':True,'long':False,'short':True}
+    rows.append({'pair':symbol[:-4]+'/USDT:USDT','startup':startup,'base_rows':49,'part_rows':startup,'base':v.copy(),'part':v.copy()})
+  trace={'packet_sha256':'a'*64,'clock_ms':clock,'samples':rows}
+  self.assertEqual(N._generic_validate_trace(trace,packet,clock,'a'*64,expected_startups=expected),120)
+  for mode in ('missing_24','extra_99','duplicate','changed_24'):
+   bad=copy.deepcopy(trace)
+   if mode=='missing_24':bad['samples']=[s for s in bad['samples'] if s['startup']!=24]
+   if mode=='extra_99':bad['samples'][0]['startup']=99
+   if mode=='duplicate':bad['samples'][1]=copy.deepcopy(bad['samples'][0])
+   if mode=='changed_24':bad['samples'][0]['part']['score']=.5
+   with self.subTest(mode=mode),self.assertRaises(ValueError):N._generic_validate_trace(bad,packet,clock,'a'*64,expected_startups=expected)
+  packet['expression']='rank_mul(neg(sign(ret_1h)),ts_rank(ret_1h,24))'
+  self.assertEqual(N._generic_recursive_startups(packet),(25,30,40))
  def test_generic_coverage_result_is_separate_and_revalidated(self):
   self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION';clock=1795824000000
   proof={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40','decision_count':1,

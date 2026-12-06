@@ -770,11 +770,22 @@ def _run_f8_recursive_stages(root,job,execution,core,diagnostics,*,analysis_job=
  return {'stages':rows,'coverage':_f8_recursive_evidence(root,job,execution)}
 
 
-def _generic_validate_trace(trace,packet,clock,packet_sha256):
+def _generic_recursive_startups(packet):
+ # Official recursive analysis adds the strategy's own startup count.
+ # Derive it from the pinned packet expression, not from the report.
+ from producer import expression_preheat_research_v1 as P
+ lookback=P.required({'expression':packet.get('expression')})['lookback_hours']
+ return tuple(sorted({25,30,40,max(24,lookback)}))
+
+
+def _generic_validate_trace(trace,packet,clock,packet_sha256,*,expected_startups=(25,30,40)):
  import struct
  pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']];samples=trace.get('samples')
+ _need(type(expected_startups)is tuple and expected_startups==tuple(sorted(set(expected_startups)))
+  and {25,30,40}<=set(expected_startups) and all(type(x)is int and x>0 for x in expected_startups),
+  'generic_recursive_startups_invalid')
  _need(len(pairs)==30 and len(set(pairs))==30 and trace.get('packet_sha256')==packet_sha256
-  and trace.get('clock_ms')==clock and type(samples)is list and len(samples)==90,'generic_recursive_trace_changed')
+  and trace.get('clock_ms')==clock and type(samples)is list and len(samples)==30*len(expected_startups),'generic_recursive_trace_changed')
  targets=[x for x in packet.get('rebalance_points',[]) if x.get('decision_candle_open_ms')==clock]
  _need(len(targets)==1 and type(targets[0].get('long'))is list and type(targets[0].get('short'))is list
   and len(set(targets[0]['long']))==len(targets[0]['long']) and len(set(targets[0]['short']))==len(targets[0]['short'])
@@ -782,7 +793,7 @@ def _generic_validate_trace(trace,packet,clock,packet_sha256):
   and not set(targets[0]['long'])&set(targets[0]['short']),'generic_recursive_targets_changed')
  seen=set()
  for sample in samples:
-  _need(type(sample)is dict and sample.get('pair') in pairs and sample.get('startup') in (25,30,40)
+  _need(type(sample)is dict and sample.get('pair') in pairs and sample.get('startup') in expected_startups
    and type(sample.get('base_rows'))is int and sample['base_rows']>0
    and type(sample.get('part_rows'))is int and sample['part_rows']>0,'generic_recursive_sample_invalid')
   key=(sample['pair'],sample['startup']);_need(key not in seen,'generic_recursive_duplicate_sample');seen.add(key)
@@ -797,7 +808,7 @@ def _generic_validate_trace(trace,packet,clock,packet_sha256):
   symbol=sample['pair'].split('/')[0]+'USDT'
   _need(base['long']==(symbol in targets[0]['long']) and base['short']==(symbol in targets[0]['short']),
    'generic_recursive_targets_changed')
- _need(seen=={(pair,startup) for pair in pairs for startup in (25,30,40)},'generic_recursive_sample_missing')
+ _need(seen=={(pair,startup) for pair in pairs for startup in expected_startups},'generic_recursive_sample_missing')
  return len(samples)
 
 
@@ -805,6 +816,7 @@ def _generic_recursive_evidence(root,job,execution,core,rows):
  """Verify same-attempt, nonempty decision samples; never grant trading."""
  import supply_core as S
  packet,clocks=_generic_decision_clocks(root,execution);pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
+ startups=_generic_recursive_startups(packet)
  _need(len(pairs)==30 and len(set(pairs))==30 and len(rows)==len(clocks),'generic_recursive_coverage')
  item=Path(root)/'items'/job['item'];count=0
  for clock,row in zip(clocks,rows):
@@ -830,9 +842,12 @@ def _generic_recursive_evidence(root,job,execution,core,rows):
    return out
   trace=json.loads(lines[0],object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_recursive_nonfinite')))
   count+=_generic_validate_trace(trace,packet,clock,
-   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'])
- return {'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40',
+   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'],expected_startups=startups)
+ result={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40',
   'decision_count':len(clocks),'pair_count':len(pairs),'samples':count,'qualification':'NOT_GRANTED'}
+ if startups!=(25,30,40):
+  result.update(scope='ORIGINAL_DECISIONS_FULL_POOL_DECLARED_AND_STRATEGY',startup_candles=list(startups))
+ return result
 
 
 def _run_generic_recursive_stages(root,job,execution,core,reports):
