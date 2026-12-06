@@ -10,12 +10,60 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
 
 
 class FinePublicationControl(unittest.TestCase):
+    def test_sender_transfers_optional_fee_evidence_to_original_receiver(self):
+        from producer import native_history_host
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve();guest=root/'guest';guest.mkdir();(guest/'state').mkdir();(guest/'freeze').mkdir()
+            book=root/'book';book.mkdir();(book/'futures').mkdir()
+            binding=b'{"binding":"synthetic"}';host=b'{"host":"synthetic"}';packet=b'{}'
+            receipt=json.dumps({'attempt_start':{'fee_binding_sha256':sha256(binding).hexdigest(),
+                                'fee_host_state_sha256':sha256(host).hexdigest()}}).encode()
+            for name,data in (('PACKET.json',packet),('RECEIPT.json',receipt),('FEE_BINDING.json',binding),('FEE_HOST_STATE.json',host)):
+                (book/name).write_bytes(data)
+            packet_pin,receipt_pin=sha256(packet).hexdigest(),sha256(receipt).hexdigest()
+            monitor=object.__new__(native_history_host.Monitor);monitor.parent={'Id':'a'*64}
+            def call(args,*,input,timeout):
+                reply=supply.receive_coarse_panel(guest,BytesIO(input),args[-2],args[-1])
+                return SimpleNamespace(returncode=0,stdout=json.dumps(reply).encode())
+            monitor.call=call
+            with patch.dict(os.environ,QF_LOCAL_RESEARCH_ONLY='1'),patch.object(history,'_host_mode',return_value=True), \
+                 patch.object(history,'coarse_panel_inputs',return_value={'data_files':{}}):
+                result=monitor.publish_coarse_panel(book,{'files':0,'fee_evidence_files':2,
+                    'packet_sha256':packet_pin,'receipt_sha256':receipt_pin})
+            self.assertEqual(result['state'],'FINE_COARSE_BOOK_DELIVERED')
+            stored=guest/'freeze/coarse-books'/packet_pin
+            self.assertEqual((stored/'FEE_BINDING.json').read_bytes(),binding)
+            self.assertEqual((stored/'FEE_HOST_STATE.json').read_bytes(),host)
+
+    def test_fee_evidence_delivery_requires_both_receipt_pins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve();(root/'state').mkdir();(root/'freeze').mkdir()
+            binding=b'{"binding":"synthetic"}';host=b'{"host":"synthetic"}'
+            packet=b'{}';receipt=json.dumps({'attempt_start':{'fee_binding_sha256':sha256(binding).hexdigest(),
+                      'fee_host_state_sha256':sha256(host).hexdigest()}}).encode()
+            def payload(files):
+                stream=BytesIO()
+                with tarfile.open(fileobj=stream,mode='w:') as archive:
+                    for name,data in files.items():
+                        member=tarfile.TarInfo(name);member.size=len(data);archive.addfile(member,BytesIO(data))
+                return BytesIO(stream.getvalue())
+            base={'PACKET.json':packet,'RECEIPT.json':receipt,'FEE_BINDING.json':binding,'FEE_HOST_STATE.json':host}
+            with patch.dict(os.environ,QF_LOCAL_RESEARCH_ONLY='1'),patch.object(history,'_host_mode',return_value=True), \
+                 patch.object(history,'coarse_panel_inputs',return_value={'data_files':{}}):
+                missing=dict(base);del missing['FEE_HOST_STATE.json']
+                corrupt=dict(base);corrupt['FEE_BINDING.json']=binding+b' '
+                for files in (missing,corrupt):
+                    with self.assertRaisesRegex(ValueError,'coarse_panel_fee_evidence_changed'):
+                        supply.receive_coarse_panel(root,payload(files),sha256(packet).hexdigest(),sha256(receipt).hexdigest())
+                result=supply.receive_coarse_panel(root,payload(base),sha256(packet).hexdigest(),sha256(receipt).hexdigest())
+                self.assertEqual(result['state'],'FINE_COARSE_BOOK_DELIVERED')
     def test_development_delivery_requires_explicit_resident_scope(self):
         scope = "DEVELOPMENT_FINE_ONLY"
         with tempfile.TemporaryDirectory() as directory:

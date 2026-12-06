@@ -1700,6 +1700,15 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
         if development_receipt is not None:
             packet['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
         check_original_inputs()
+        fee_members=[]
+        attempt=receipt.get('attempt_start') or {}
+        fee_pin=attempt.get('fee_binding_sha256');host_pin=attempt.get('fee_host_state_sha256')
+        if fee_pin is not None or host_pin is not None:
+            fee_binding(state,fee_pin,spec)
+            validate_fee_host_state(state,host_pin,fee_pin,attempt['pid'])
+            for filename,path in (('FEE_BINDING.json',state/'fee-bindings'/(fee_pin+'.json')),
+                                  ('FEE_HOST_STATE.json',state/'fee-host-states'/(host_pin+'.json'))):
+                write_file(stage/filename,path.read_bytes());fee_members.append(filename)
         write_file(stage/'PACKET.json', P.canonical(packet)+b'\n')
         write_file(stage/'RECEIPT.json', receipt_bytes)
         P.sync_directory(futures)
@@ -1711,6 +1720,10 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
                 existing = destination/name
                 if existing.is_symlink() or existing.read_bytes() != (stage/name).read_bytes():
                     raise ValueError('fine_destination_conflict')
+            for name in fee_members:
+                existing=destination/name
+                if existing.is_symlink() or not existing.is_file() or existing.read_bytes()!=(stage/name).read_bytes():
+                    raise ValueError('fine_destination_conflict')
             for name,pin in members.items():
                 existing = destination/'futures'/name
                 if existing.resolve()!=existing or P.digest(existing.read_bytes()) != pin['sha256']:
@@ -1721,6 +1734,7 @@ def export_fine_book(root, state, runtime, question, destination, exact, *, deve
     result = dict(state='FINE_BOOK_EXPORTED',question=question,block_id=block_id,files=len(members),
                   boundaries=len(positions),packet_sha256=P.digest((destination/'PACKET.json').read_bytes()),
                   receipt_sha256=row['receipt_sha256'],qualification='NOT_GRANTED')
+    if fee_members:result['fee_evidence_files']=len(fee_members)
     if development_receipt is not None:
         result['selection_scope'] = 'DEVELOPMENT_FINE_ONLY'
     return result

@@ -340,10 +340,14 @@ class Monitor:
         need(directory.is_absolute() and directory.resolve() == directory,
              'history_coarse_book_directory')
         files = [(directory / name, name) for name in ('PACKET.json', 'RECEIPT.json')]
+        fee_count=exported.get('fee_evidence_files',0)
+        need(type(fee_count)is int and fee_count in (0,2),'history_coarse_fee_evidence_count')
+        if fee_count:
+            files += [(directory / name,name) for name in ('FEE_BINDING.json','FEE_HOST_STATE.json')]
         futures = directory / 'futures'
         need(futures.is_dir() and not futures.is_symlink(), 'history_coarse_book_futures')
         files += [(path, 'futures/' + path.name) for path in sorted(futures.iterdir())]
-        need(len(files) == exported['files'] + 2 and len(files) <= 512, 'history_coarse_book_members')
+        need(len(files) == exported['files'] + 2 + fee_count and len(files) <= 512, 'history_coarse_book_members')
         payload = io.BytesIO()
         limit = 64 * 1024 * 1024
         with tarfile.open(fileobj=payload, mode='w', format=tarfile.USTAR_FORMAT) as archive:

@@ -1,5 +1,6 @@
 """Native backend uses the real existing journal/claims; engine is a boundary."""
 from copy import deepcopy
+import base64
 from datetime import datetime, timezone
 import json
 import os
@@ -402,6 +403,39 @@ class CoarseReplay(unittest.TestCase):
         self.assertEqual(result['settings']['frozen_book']['points'][0]['short'],self.pairs[1:])
         self.assertEqual((result['span'][0].isoformat(),result['span'][1].isoformat()),
                          ('2026-01-12T19:00:00+00:00','2026-01-16T01:00:00+00:00'))
+
+    def test_fee_evidence_survives_expiry_and_rejects_missing_or_tampered_originals(self):
+        canonical=lambda value:json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+        self.spec['fee_bps']=5;self.packet['source_fee_per_side']=.0005
+        sources=[]
+        for symbol in self.pool:
+            body=canonical({'symbol':symbol,'makerCommissionRate':'0.0002','takerCommissionRate':'0.0005'})
+            sources.append({'body_base64':base64.b64encode(body).decode(),'bytes':len(body),'sha256':F.digest(body),
+                'endpoint':'/fapi/v1/commissionRate','http_status':200,'received_at':'2026-01-14T23:59:59Z'})
+        source=canonical({'schema_version':1,'producer_id':'fixture','account_scope':['LIVE','binance','fixture'],
+            'reader_source_commit':'a'*40,'valid_until':'2026-01-15T00:10:00Z','original_sources':sources})
+        quote={'state':'QUOTE_BRIDGE','source_base64':base64.b64encode(source).decode(),
+               'source_sha256':F.digest(source),'source_bytes':len(source),'base_fee_bps':'5',
+               'pairs':self.pairs,'authorized_pairs':self.pairs}
+        binding=canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':quote});fee_pin=F.digest(binding)
+        child='qf-coarse-'+'1'*32
+        state=canonical({'pit_archive':{'coarse_blocks':{'status':'RUNNING','pid':123,'child_identity':child,
+                                                           'research_fee_binding_sha256':fee_pin}}})
+        host_pin=F.digest(state)
+        attempt={'schema':'QF_RESEARCH_BLOCK_RUN_V1_ATTEMPT','block_id':self.block,'spec':self.spec,
+                 'input_fingerprint':'f'*64,'started_utc':'2026-01-15T00:00:00Z','pid':123,
+                 'log_prefix_bytes':0,'log_prefix_sha256':'e'*64,'fee_binding_sha256':fee_pin,
+                 'fee_host_state_sha256':host_pin}
+        attempt['attempt_id']=F.digest(canonical(attempt));attempt.pop('spec')
+        self.receipt['attempt_start']=attempt
+        fee=self.root/'FEE_BINDING.json';host=self.root/'FEE_HOST_STATE.json';fee.write_bytes(binding);host.write_bytes(state)
+        origin=self.plan()['coarse_replay'];self.assertEqual(N.coarse_panel_inputs(origin)['recipe']['fee_per_side'],.0005)
+        fee.unlink()
+        with self.assertRaisesRegex(ValueError,'historical_coarse_fee_evidence_invalid'):N.coarse_panel_inputs(origin)
+        fee.write_bytes(binding+b' ')
+        with self.assertRaisesRegex(ValueError,'historical_coarse_fee_evidence_invalid'):N.coarse_panel_inputs(origin)
+        fee.write_bytes(binding);host.write_bytes(state+b' ')
+        with self.assertRaisesRegex(ValueError,'historical_coarse_fee_evidence_invalid'):N.coarse_panel_inputs(origin)
 
     def test_development_scope_cannot_take_the_legacy_recipe_id(self):
         from producer.generated_history_supply import _coarse_panel_recipes
