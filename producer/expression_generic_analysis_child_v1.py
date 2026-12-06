@@ -11,7 +11,9 @@ def install(contract):
     from producer.expression_snapshot_v1 import _dates, _compare
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
     activity_keys={'activity_path','activity_sha256','original_futures_dir'}
-    if (type(contract) is not dict or set(contract) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+    v4_keys={'v4_startup','receipt_path','receipt_sha256'}
+    if (type(contract) is not dict or (set(contract)-v4_keys) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+            or (bool(set(contract)&v4_keys) and not v4_keys<=set(contract))
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
         raise ValueError('generic_analysis_contract')
     clock=contract.get('clock_ms')
@@ -26,6 +28,26 @@ def install(contract):
         return raw
     packet=json.loads(pinned(contract['packet_path'],contract['packet_sha256']))
     strategy_bytes=pinned(contract['strategy_path'],contract['strategy_sha256'])
+    if v4_keys<=set(contract):
+        from producer.expression_startup_identity_research_v1 import bind_loaded_strategy
+        from freqtrade.resolvers import StrategyResolver
+        receipt=pinned(contract['receipt_path'],contract['receipt_sha256'])
+        proposal=contract['v4_startup']
+        if (type(proposal)is not dict or type(proposal.get('strategy_startup'))is not int
+                or proposal.get('base_hours')!=proposal['strategy_startup']):
+            raise ValueError('generic_v4_startup_contract')
+        original_load=StrategyResolver.load_strategy
+        def guarded_load(config):
+            strategy=original_load(config)
+            evidence=bind_loaded_strategy(strategy=strategy,source_path=contract['strategy_path'],
+                source_sha256=contract['strategy_sha256'],packet_bytes=pinned(contract['packet_path'],contract['packet_sha256']),
+                packet_sha256=contract['packet_sha256'],receipt_bytes=receipt)
+            if evidence['startup_hours']!=proposal['strategy_startup']:
+                raise ValueError('generic_v4_startup_changed')
+            print('QF_V4_STARTUP_BINDING_V1 '+json.dumps(dict(evidence,attempt_id=contract['attempt_id'],
+                candidate_hash=contract['candidate_hash']),sort_keys=True,separators=(',',':')),flush=True)
+            return strategy
+        StrategyResolver.load_strategy=staticmethod(guarded_load)
     from producer.backtest_observation import precise_sdk_json_candles
     _DECODER=precise_sdk_json_candles();_DECODER.__enter__()
     pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]

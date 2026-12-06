@@ -37,6 +37,34 @@ class FineConsumer(unittest.TestCase):
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1)
    record=N.validate_fine_analysis_result(self.root,self.job,object())
    self.assertEqual(record['diagnostic_scope'],'GENERIC_ADAPTED_FULL_POOL')
+ def test_v4_startups_are_separate_from_legacy_and_bind_expression(self):
+  from producer import expression_preheat_research_v1 as P
+  packet={'expression':'synthetic'}
+  with patch.object(P,'required',return_value={'lookback_hours':168}):
+   proposal={'schema':'qf.fine-analysis-plan.v4-research',
+      'startup_proposal':P.recursive_startups_research({'expression':'synthetic'},strategy_startup=168),
+      'actual_loaded_startup':'REQUIRED_AT_RUNTIME'}
+   self.assertEqual(N._generic_recursive_startups(packet),(25,30,40,168))
+   self.assertEqual(N._generic_recursive_startups(packet,proposal),(168,173,183,193))
+   proposal['startup_proposal']['requested']=(25,30,40)
+   with self.assertRaisesRegex(ValueError,'generic_v4_startup_changed'):N._generic_recursive_startups(packet,proposal)
+ def test_v4_loader_record_is_bound_to_attempt_and_originals(self):
+  import json,hashlib
+  self.job.update(strategy_sha256='f'*64)
+  proposal={'identity':{'packet_sha256':'e'*64,'startup_proposal':{'strategy_startup':168}}}
+  expected={'schema':'qf.expression-startup-binding-research.v1','scope':'ISOLATED_UNAUTHENTICATED',
+      'qualification':'NOT_GRANTED','source_sha256':'f'*64,'packet_sha256':'e'*64,'receipt_sha256':'d'*64,
+      'startup_hours':168,'attempt_id':self.job['attempt_id'],'candidate_hash':self.job['candidate_hash']}
+  path=self.item/'lookahead.stdout.txt';row={'tag':'lookahead'}
+  def store(text):
+   path.write_text(text);row['stdout_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+  with patch.object(N,'_generic_decision_clocks',return_value=({'coarse_original_receipt':'d'*64},[1])):
+   store('QF_V4_STARTUP_BINDING_V1 '+json.dumps(expected)+'\n')
+   self.assertEqual(N._v4_startup_evidence(self.root,self.job,{'analysis_proposal':proposal},row)['count'],1)
+   altered=dict(expected,attempt_id='0'*64);store('QF_V4_STARTUP_BINDING_V1 '+json.dumps(altered)+'\n')
+   with self.assertRaisesRegex(ValueError,'generic_v4_startup_binding_changed'):N._v4_startup_evidence(self.root,self.job,{'analysis_proposal':proposal},row)
+   store('no loader marker\n')
+   with self.assertRaisesRegex(ValueError,'generic_v4_startup_missing'):N._v4_startup_evidence(self.root,self.job,{'analysis_proposal':proposal},row)
  def test_generic_recursive_log_pass_is_not_decision_coverage(self):
   self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
   with patch('analysis_gate_v1.native_h9_analysis_conclusion',return_value='PASS'):

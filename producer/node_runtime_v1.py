@@ -675,7 +675,12 @@ def _stage_spec(root,job,execution,tag,interval):
   args+=['--startup-candle','192','199','256','288','312']
  if generic_clock is not None:
   args[args.index('--timerange')+1]=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)
-  args+=['--startup-candle','25','30','40']
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   packet,_=_generic_decision_clocks(root,execution)
+   proposal=execution['analysis_proposal']['identity']
+   _generic_recursive_startups(packet,proposal)
+   args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
+  else:args+=['--startup-candle','25','30','40']
  if job.get('stage')=='FINE_ANALYSIS' and tag in ('lookahead','recursive') and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   from producer import expression_f8_analysis_child_v1 as AnalysisChild, expression_inputs_v1 as F8Inputs, expression_snapshot_v1 as F8Snapshot
   from producer import expression_b_structural_v1 as F8Structural, expression_f8_recursive_proof_v1 as F8Proof
@@ -696,6 +701,9 @@ def _stage_spec(root,job,execution,tag,interval):
   if descriptor.get('schema')=='qf.expression-research-source.v3':
    from producer import expression_generic_activity_v1 as Activity, expression_inputs_v1 as Inputs
    modules=(Snapshot,Observation,Inputs,Activity,AnalysisChild)
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   from producer import expression_startup_identity_research_v1 as Startup
+   modules=modules[:-1]+(Startup,AnalysisChild)
   pins=[]
   for module in modules:
    path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
@@ -717,6 +725,13 @@ def _stage_spec(root,job,execution,tag,interval):
     'generic_activity_input_changed')
    binding['generic_analysis_adapter']['contract'].update(activity_path=str(activity),activity_sha256=descriptor['activity_sha256'],
     original_futures_dir=str(packet.parent/'futures'))
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+   original=json.loads(packet.read_bytes());receipt=packet.parent/'RECEIPT.json'
+   _need(receipt.is_file() and not receipt.is_symlink() and S.file_hash(receipt)==original.get('coarse_original_receipt'),
+    'generic_v4_receipt_changed')
+   proposal=execution['analysis_proposal']['identity'];_generic_recursive_startups(original,proposal)
+   binding['generic_analysis_adapter']['contract'].update(v4_startup=proposal['startup_proposal'],
+    receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'])
   if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
@@ -818,19 +833,25 @@ def _run_f8_recursive_stages(root,job,execution,core,diagnostics,*,analysis_job=
  return {'stages':rows,'coverage':_f8_recursive_evidence(root,job,execution)}
 
 
-def _generic_recursive_startups(packet):
- # Official recursive analysis adds the strategy's own startup count.
- # Derive it from the pinned packet expression, not from the report.
+def _generic_recursive_startups(packet,proposal=None):
+ # The historical contract includes 25/30/40. A v4 proposal instead fixes
+ # expression-specific lengths; the real instance still must be verified.
  from producer import expression_preheat_research_v1 as P
  lookback=P.required({'expression':packet.get('expression')})['lookback_hours']
- return tuple(sorted({25,30,40,max(24,lookback)}))
+ if proposal is None:return tuple(sorted({25,30,40,max(24,lookback)}))
+ _need(type(proposal)is dict and proposal.get('schema')=='qf.fine-analysis-plan.v4-research',
+       'generic_v4_proposal_scope')
+ expected=P.recursive_startups_research({'expression':packet.get('expression')},strategy_startup=max(24,lookback))
+ _need(proposal.get('startup_proposal')==expected and proposal.get('actual_loaded_startup')=='REQUIRED_AT_RUNTIME',
+       'generic_v4_startup_changed')
+ return expected['effective']
 
 
-def _generic_validate_trace(trace,packet,clock,packet_sha256,*,expected_startups=(25,30,40)):
+def _generic_validate_trace(trace,packet,clock,packet_sha256,*,expected_startups=(25,30,40),v4=False):
  import struct
  pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']];samples=trace.get('samples')
  _need(type(expected_startups)is tuple and expected_startups==tuple(sorted(set(expected_startups)))
-  and {25,30,40}<=set(expected_startups) and all(type(x)is int and x>0 for x in expected_startups),
+  and (v4 or {25,30,40}<=set(expected_startups)) and all(type(x)is int and x>0 for x in expected_startups),
   'generic_recursive_startups_invalid')
  _need(len(pairs)==30 and len(set(pairs))==30 and trace.get('packet_sha256')==packet_sha256
   and trace.get('clock_ms')==clock and type(samples)is list and len(samples)==30*len(expected_startups),'generic_recursive_trace_changed')
@@ -860,15 +881,43 @@ def _generic_validate_trace(trace,packet,clock,packet_sha256,*,expected_startups
  return len(samples)
 
 
+def _v4_startup_evidence(root,job,execution,row):
+ """Read bound child loader records; this is coverage, not authorization."""
+ import supply_core as S
+ tag=row['tag'];path=Path(root)/'items'/job['item']/(tag+'.stdout.txt')
+ _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==row.get('stdout_sha256'),
+       'generic_v4_startup_output_changed')
+ prefix='QF_V4_STARTUP_BINDING_V1 '
+ lines=[line[len(prefix):] for line in path.read_text(encoding='utf-8').splitlines() if line.startswith(prefix)]
+ _need(lines,'generic_v4_startup_missing')
+ proposal=execution['analysis_proposal']['identity'];packet,_=_generic_decision_clocks(root,execution)
+ expected={'schema':'qf.expression-startup-binding-research.v1','scope':'ISOLATED_UNAUTHENTICATED',
+   'qualification':'NOT_GRANTED','source_sha256':job['strategy_sha256'],'packet_sha256':proposal['packet_sha256'],
+   'receipt_sha256':packet['coarse_original_receipt'],'startup_hours':proposal['startup_proposal']['strategy_startup'],
+   'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash']}
+ def unique(pairs):
+  value={}
+  for key,item in pairs:
+   if key in value:raise ValueError('generic_v4_startup_duplicate_key')
+   value[key]=item
+  return value
+ for raw in lines:
+  value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_v4_startup_nonfinite')))
+  _need(type(value)is dict and value==expected,'generic_v4_startup_binding_changed')
+ return {'count':len(lines),'startup_hours':expected['startup_hours'],'qualification':'NOT_GRANTED'}
+
+
 def _generic_recursive_evidence(root,job,execution,core,rows):
  """Verify same-attempt, nonempty decision samples; never grant trading."""
  import supply_core as S
  packet,clocks=_generic_decision_clocks(root,execution);pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
- startups=_generic_recursive_startups(packet)
+ proposal=execution.get('analysis_proposal') if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' else None
+ startups=_generic_recursive_startups(packet,proposal['identity'] if proposal is not None else None)
  _need(len(pairs)==30 and len(set(pairs))==30 and len(rows)==len(clocks),'generic_recursive_coverage')
  item=Path(root)/'items'/job['item'];count=0
  for clock,row in zip(clocks,rows):
   tag='generic_recursive_'+str(clock);_validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  if proposal is not None:_v4_startup_evidence(root,job,execution,row)
   spec=_stage_spec(root,job,execution,tag,job['timerange']);running=S.load(item/(tag+'.local_running.json'))
   receipt=S.load(item/(tag+'.execution.json'))
   _need(type(running)is dict and running.get('attempt_id')==job['attempt_id']
@@ -890,7 +939,7 @@ def _generic_recursive_evidence(root,job,execution,core,rows):
    return out
   trace=json.loads(lines[0],object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in ()).throw(ValueError('generic_recursive_nonfinite')))
   count+=_generic_validate_trace(trace,packet,clock,
-   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'],expected_startups=startups)
+   execution['context']['research_configuration']['research_expression_generic']['packet_sha256'],expected_startups=startups,v4=proposal is not None)
  result={'status':'PASS','scope':'ORIGINAL_DECISIONS_FULL_POOL_25_30_40',
   'decision_count':len(clocks),'pair_count':len(pairs),'samples':count,'qualification':'NOT_GRANTED'}
  if startups!=(25,30,40):
@@ -1150,7 +1199,9 @@ def _fine_analysis_context(root,job,core):
  public_cache={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,
                'ledger_sha256':cache.ledger_sha256}
  if generic_unpinned:public_cache['declaration']='EXECUTION_TIME_ONLY_NOT_PREDECLARED'
- return {'context':context,'plan':native,'loaded':loaded,'source':source,'public_cache':public_cache}
+ result={'context':context,'plan':native,'loaded':loaded,'source':source,'public_cache':public_cache}
+ if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':result['analysis_proposal']=prepared
+ return result
 
 
 def _inside_fine_analysis(root,job,core):
@@ -1179,6 +1230,7 @@ def _inside_fine_analysis(root,job,core):
    row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);record['reports'][tag]=row
    if row['core_result']['exit_code']!=0 or row['core_result']['timed_out'] or row['core_result'].get('resource_stop'):
     record['execution_status']='FAILED';record['failed_stage']=tag;break
+   if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':_v4_startup_evidence(root,job,execution,row)
   if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
    record['decision_coverage']=_run_f8_recursive_stages(root,job,execution,core,
        [record['reports']['lookahead'],record['reports']['recursive']],analysis_job=job)
@@ -1291,7 +1343,10 @@ def validate_fine_analysis_result(root,job,core):
        'fine_analysis_double_cost_config_changed')
  reports=record.get('reports');_need(type(reports)is dict and list(reports) in (['lookahead'],['lookahead','recursive']),
   'fine_analysis_reports_scope')
- for tag,row in reports.items():_validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+ for tag,row in reports.items():
+  _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' and not _f8_process_failed(row):
+   _v4_startup_evidence(root,job,execution,row)
  failed=next((tag for tag,row in reports.items() if row['core_result']['exit_code']!=0
   or row['core_result']['timed_out'] or row['core_result'].get('resource_stop')),None)
  coverage=record.get('decision_coverage');coverage_failed=None

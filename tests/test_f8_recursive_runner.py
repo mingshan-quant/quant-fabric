@@ -90,3 +90,24 @@ class GenericActivityCore(unittest.TestCase):
     with self.subTest(mode=mode),self.assertRaises(ValueError):Core.observation_command(args,item,bad)
    Path(pins[3]['path']).write_text('tampered\n')
    with self.assertRaises(ValueError):Core.observation_command(args,item,binding)
+
+class GenericV4Core(unittest.TestCase):
+ def test_original_core_binds_versioned_startups_and_modules(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp).resolve();item=root/'item';strategy=item/'execution/strategies';strategy.mkdir(parents=True);name='QFThinNR0123456789abcdef';src=strategy/'qfthin_nr0123456789abcdef.py';src.write_text('pass\n')
+   parts=('expression_snapshot_v1','backtest_observation','expression_inputs_v1','expression_generic_activity_v1','expression_startup_identity_research_v1','expression_generic_analysis_child_v1');pins=[]
+   for part in parts:
+    p=root/(part+'.py');p.write_text('def install(c): print("V4_CHILD_OK")\n' if part.endswith('analysis_child_v1') else 'pass\n');raw=p.read_bytes();pins.append({'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+   fund=root/'research_funding_clock.py';fund.write_text('def run(c): print("FUNDING_OK")\n');raw=fund.read_bytes();fp={'path':str(fund),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
+   clock=1795824000000;timerange=str(clock//1000-24*3600)+'-'+str(clock//1000+3600)
+   c={'data_root':str(root),'packet_path':str(root/'packet.json'),'packet_sha256':'d'*64,'strategy_path':str(src),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64,'mode':'recursive-analysis','timerange':timerange,'clock_ms':clock,'activity_path':str(root/'activity.gz'),'activity_sha256':'e'*64,'original_futures_dir':str(root/'futures'),'v4_startup':{'requested':[168,173,183,193]},'receipt_path':str(root/'receipt.json'),'receipt_sha256':'f'*64}
+   binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'generic_recursive_'+str(clock),'research_funding_clock':fp,'generic_analysis_adapter':{'modules':pins,'contract':c}}
+   args=['-m','freqtrade','recursive-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',name,'--timerange',timerange,'--startup-candle','168','173','183','193']
+   cmd=Core.observation_command(args,item,binding);result=subprocess.run([sys.executable,*cmd],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);self.assertIn('V4_CHILD_OK',result.stdout)
+   for kind in ('old_lengths','wrong_attempt','missing_module','missing_receipt'):
+    changed=copy.deepcopy(binding);argv=list(args)
+    if kind=='old_lengths':argv[-4:]=['25','30','40']
+    if kind=='wrong_attempt':changed['generic_analysis_adapter']['contract']['attempt_id']='0'*64
+    if kind=='missing_module':changed['generic_analysis_adapter']['modules'].pop(-2)
+    if kind=='missing_receipt':del changed['generic_analysis_adapter']['contract']['receipt_path']
+    with self.subTest(kind=kind),self.assertRaises(ValueError):Core.observation_command(argv,item,changed)

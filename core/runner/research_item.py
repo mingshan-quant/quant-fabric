@@ -109,6 +109,8 @@ def observation_command(args, item_dir, binding):
         names=('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1')
         if activity:names=('expression_snapshot_v1','backtest_observation','expression_inputs_v1',
                            'expression_generic_activity_v1','expression_generic_analysis_child_v1')
+        v4=type(contract)is dict and 'v4_startup' in contract
+        if v4:names=names[:-1]+('expression_startup_identity_research_v1',names[-1])
         if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
                 or set(generic)!={'modules','contract'} or type(generic['modules']) is not list
                 or len(generic['modules'])!=len(names) or type(contract) is not dict
@@ -126,9 +128,16 @@ def observation_command(args, item_dir, binding):
                 or args[args.index('--datadir')+1]!=contract.get('data_root')
                 or args[args.index('--timerange')+1]!=contract.get('timerange')):
             raise ValueError('generic_child_runner_contract')
+        if v4:
+            proposal=contract.get('v4_startup');requested=proposal.get('requested') if type(proposal)is dict else None
+            if (type(requested) not in (list,tuple) or len(requested)!=4 or any(type(x)is not int or x<=0 for x in requested)
+                    or type(contract.get('receipt_path'))is not str or type(contract.get('receipt_sha256'))is not str):
+                raise ValueError('generic_child_runner_contract')
+            startup_args=[str(x) for x in requested]
+        else:startup_args=['25','30','40']
         if generic_clock is not None and (type(generic_clock)is not int or generic_clock%3600000
                 or args[2]!='recursive-analysis' or args.count('--startup-candle')!=1
-                or args[args.index('--startup-candle')+1:]!=['25','30','40']
+                or args[args.index('--startup-candle')+1:]!=startup_args
                 or contract['timerange']!=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)):
             raise ValueError('generic_child_runner_contract')
         strategy=Path(contract.get('strategy_path',''));name=args[args.index('--strategy')+1]

@@ -1624,7 +1624,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                          'producer/freqai_research.py','producer/freqai_historical_run.py'):
             if relative not in manifest['files']:raise ValueError('fine_analysis_loaded_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
-    if v4_research_preflight:
+    if v4_research_preflight or (analysis_job is not None and analysis_job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'):
         # The normal non-analysis loaded closure is extended before any v4 plan
         # executes. Old/default releases never enter this explicitly scoped mode.
         required_v4 = ('producer/loop.py','producer/fine_analysis_plan_v1.py',
