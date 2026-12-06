@@ -32,6 +32,8 @@ SOURCE_FILES += ('core/producer/automatic_research_tail.py',
                  'core/producer/research_reservation_snapshot.py')
 SHARDLESS_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/research_tail_shards.py',)
+PRE_FEE_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('core/producer/research_fee_snapshot.py',)
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -102,14 +104,20 @@ def installation_plan(repo,commit):
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
- _need(declared in (list(SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
+ _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES)),'node_installation_allowlist')
  required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
+           PRE_FEE_SOURCE_FILES if declared==list(PRE_FEE_SOURCE_FILES) else
            SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else LEGACY_SOURCE_FILES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
  if required is not SOURCE_FILES:
+  # A historical manifest is valid only if it does not hide this new import.
+  for name in required:
+   if name.endswith('.py') and name != 'producer/node_runtime_v1.py':
+    _need(b'research_fee_snapshot' not in git('show',commit+':'+name),'node_legacy_source_requires_fee_module')
   # Historical releases must not declare a list which hides code they import.
   previous_input=git('show',commit+':core/producer/input_versions.py')
-  _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
+  if required is not PRE_FEE_SOURCE_FILES:
+   _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
   if required is SHARDLESS_SOURCE_FILES:
    previous_tail=git('show',commit+':core/producer/automatic_research_tail.py')
    _need(b'research_tail_shards' not in previous_tail,'node_legacy_source_requires_tail_modules')
