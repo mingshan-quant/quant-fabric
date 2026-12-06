@@ -1,5 +1,6 @@
 """Worker wiring tests use mocked stages, not formal diagnostic receipts."""
 import tempfile,unittest
+import os,sys
 from pathlib import Path
 from unittest.mock import patch
 from producer import node_runtime_v1 as N
@@ -54,3 +55,13 @@ class FineConsumer(unittest.TestCase):
   with patch.object(N,'_original_api_stage',side_effect=lambda root,job,ex,core,tag,interval,**kw:self.row(tag,1 if tag=='recursive' else 0)),patch.object(N,'_run_f8_recursive_stages') as seven,patch.object(N,'_validate_native_h9_stage'):
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1);seven.assert_not_called()
    self.assertEqual(N.validate_fine_analysis_result(self.root,self.job,object())['bounded_recursive']['status'],'UNKNOWN')
+ def test_original_engine_identity_and_interpreter_are_required(self):
+  from types import SimpleNamespace
+  native={'identity':{'engine':'2026.11','engine_manifest_digest':'original'}}
+  runtime=SimpleNamespace(engine_metadata=lambda:{'freqtrade':'2026.11'},configured_engine=lambda:(None,{'version':'2026.11','manifest_digest':'original'}))
+  with patch.dict(os.environ,{'QF_THIN_PYTHON':sys.executable}):
+   self.assertEqual(N._fine_analysis_engine(native,runtime)['freqtrade'],'2026.11')
+   native['identity']['engine_manifest_digest']='other'
+   with self.assertRaisesRegex(ValueError,'local_result_engine_binding'):N._fine_analysis_engine(native,runtime)
+  with patch.dict(os.environ,{'QF_THIN_PYTHON':'/different/python'}):
+   with self.assertRaisesRegex(ValueError,'local_runner_explicit_unsigned_job'):N._fine_analysis_engine(native,runtime)

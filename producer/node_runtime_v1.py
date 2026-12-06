@@ -907,6 +907,17 @@ def local_worker_refusal(root,job,code):
   raise ValueError('local_worker_refusal_invalid')from error
 
 
+def _fine_analysis_engine(native,R):
+ """Apply the existing original runner's interpreter and engine identity checks."""
+ _need(str(Path(sys.executable).resolve())==str(Path(os.environ.get('QF_THIN_PYTHON','')).resolve()),
+       'local_runner_explicit_unsigned_job')
+ observed=R.engine_metadata();_,profile=R.configured_engine();identity=native['identity']
+ _need(identity.get('engine')==profile['version']==observed['freqtrade']
+       and (profile['version']=='2026.10' or identity.get('engine_manifest_digest')==profile['manifest_digest']),
+       'local_result_engine_binding')
+ return observed
+
+
 def _fine_analysis_context(root,job,core):
  """Rebuild the same original data/profile while leaving native active pointer alone."""
  import loop as L
@@ -919,6 +930,7 @@ def _fine_analysis_context(root,job,core):
  spec={'experiment_id':job['analysis_experiment_id'],'input_version':job['analysis_input_version'],
        'pit_manifest_path':job['analysis_pit_manifest_path']}
  prepared,_=L._fine_analysis_fields(root,spec);native,_=L._fine_analysis_native(root,spec,prepared)
+ _fine_analysis_engine(native,R)
  context=R.local_context(root,job['analysis_input_version'])
  context=R.C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False),
                            panel_kind=job.get('research_panel_kind','futures'))
