@@ -133,6 +133,12 @@ def observation_command(args, item_dir, binding):
             if (type(requested) not in (list,tuple) or len(requested)!=4 or any(type(x)is not int or x<=0 for x in requested)
                     or type(contract.get('receipt_path'))is not str or type(contract.get('receipt_sha256'))is not str):
                 raise ValueError('generic_child_runner_contract')
+            source_root=Path(item_dir).parent.parent
+            package=source_root/'producer/__init__.py'
+            if (not source_root.is_absolute() or source_root.resolve()!=source_root
+                    or contract.get('source_root')!=str(source_root) or package.is_symlink() or not package.is_file()
+                    or sha256_file(package)!=contract.get('package_sha256')):
+                raise ValueError('generic_v4_import_root_changed')
             startup_args=[str(x) for x in requested]
         else:startup_args=['25','30','40']
         if generic_clock is not None and (type(generic_clock)is not int or generic_clock%3600000
@@ -146,7 +152,11 @@ def observation_command(args, item_dir, binding):
                 or str(strategy.parent)!=args[args.index('--strategy-path')+1]
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('generic_child_runner_strategy')
-        pieces=['import producer,sys,types,hashlib,json;']
+        if v4:
+            pieces=['import sys,hashlib;sys.path.insert(0,'+repr(str(source_root))+');import producer,types,json;'
+                    '(producer.__file__=='+repr(str(package))+' and hashlib.sha256(open('+repr(str(package))+',"rb").read()).hexdigest()=='
+                    +repr(contract['package_sha256'])+') or (_ for _ in ()).throw(ValueError("generic_v4_import_root_changed"));']
+        else:pieces=['import producer,sys,types,hashlib,json;']
         for name,entry in zip(names,generic['modules']):
             if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
             path=Path(entry['path'])

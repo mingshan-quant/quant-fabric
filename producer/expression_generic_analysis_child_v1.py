@@ -11,7 +11,7 @@ def install(contract):
     from producer.expression_snapshot_v1 import _dates, _compare
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
     activity_keys={'activity_path','activity_sha256','original_futures_dir'}
-    v4_keys={'v4_startup','receipt_path','receipt_sha256'}
+    v4_keys={'v4_startup','receipt_path','receipt_sha256','source_root','package_sha256'}
     if (type(contract) is not dict or (set(contract)-v4_keys) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
             or (bool(set(contract)&v4_keys) and not v4_keys<=set(contract))
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
