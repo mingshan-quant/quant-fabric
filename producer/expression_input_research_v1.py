@@ -39,6 +39,22 @@ def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,
         original_path=original/name;published=base/'futures'/name
         if original_path.is_symlink() or published.is_symlink():raise ValueError('expression_input_member_changed')
         raw=original_path.read_bytes();new=published.read_bytes()
+        # The original publisher preserves the downloaded hourly SDK preimage
+        # when exact-ms funding requires a normalized projection. Compare the
+        # frozen packet to that pinned preimage; Funding validates the exact
+        # event pages separately below.
+        if name.endswith('-funding_rate.json'):
+            funding_source=manifest.get('download_receipt',{}).get('funding_completion',{}).get(name,{})
+            preimage=funding_source.get('original_sdk_projection')
+            if preimage is not None:
+                rel=Path(preimage['path'])
+                if rel.is_absolute() or '..' in rel.parts:raise ValueError('expression_input_projection_changed')
+                original_sdk=base/rel
+                if original_sdk.is_symlink() or original_sdk.resolve()!=original_sdk:
+                    raise ValueError('expression_input_projection_changed')
+                new=original_sdk.read_bytes()
+                if len(new)!=preimage['bytes'] or hashlib.sha256(new).hexdigest()!=preimage['sha256']:
+                    raise ValueError('expression_input_projection_changed')
         if (len(raw)!=pin['bytes'] or hashlib.sha256(raw).hexdigest()!=pin['sha256']):raise ValueError('expression_input_original_changed')
         if raw==new:byte_equal+=1
         else:
