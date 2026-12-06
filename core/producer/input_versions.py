@@ -659,6 +659,21 @@ def timestamp_coverage(stamps, name, plan, left, right):
     return stamps == list(range(left, right, step))
 
 
+def _analysis_cutoff(plan, calendar_end):
+    """Use the packet-bound half-open end only for the explicit v2 source."""
+    identity=plan.get('identity',{})
+    config=identity.get('research_configuration',{}).get('value',{})
+    source=config.get('research_expression_generic')
+    if not isinstance(source,dict) or source.get('schema')!='qf.expression-research-source.v2':
+        return calendar_end
+    original=identity.get('expression_analysis_originals',{})
+    proof=original.get('preheat',{}) if isinstance(original,dict) else {}
+    end=proof.get('download_end_ms') if isinstance(proof,dict) else None
+    if (type(end)is not int or end%3600000 or not calendar_end-86400000<end<=calendar_end):
+        raise ValueError('expression_analysis_cutoff_changed')
+    return end
+
+
 def _validate_data(path, name, plan, warmup=None):
     if name not in input_names(plan) or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
@@ -668,7 +683,7 @@ def _validate_data(path, name, plan, warmup=None):
         raise ValueError("input_rows")
     start, end = map(day, plan["identity"]["timerange"].split("-"))
     days = preheat_days(plan) if warmup is None else warmup
-    left, right = int((start-timedelta(days=days)).timestamp()*1000), int(end.timestamp()*1000)
+    left, right = int((start-timedelta(days=days)).timestamp()*1000), _analysis_cutoff(plan,int(end.timestamp()*1000))
     events = native_funding_events(name, plan)
     step = 3600000 if events else 8*3600000 if "funding_rate" in name else 3600000
     timestamps = []
@@ -905,7 +920,7 @@ def _publish(root, plan, receipt, *, adopt):
             raise ValueError('input_funding_parent_index_identity')
     typed_sources = {name:source for name,source in sources.items()
                      if source.get('event_identity') == FUNDING_EVENT_IDENTITY}
-    if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange']):
+    if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange'],plan=plan):
         raise ValueError('input_funding_source_mismatch')
     if generic is not None:
         # Parent provenance changes the immutable version identity; otherwise
@@ -1076,8 +1091,9 @@ def _project_funding_page(raw, symbol, cursor, right, rows, *, event_state=None)
     return len(page), previous + 1
 
 
-def _complete_reviewed_funding(base, funding, timerange):
+def _complete_reviewed_funding(base, funding, timerange, *, plan=None):
     left, right = (int(day(value).timestamp() * 1000) for value in timerange.split("-"))
+    if plan is not None:right=_analysis_cutoff(plan,right)
     for name, source in funding.items():
         symbol = name.removesuffix("_USDT_USDT-1h-funding_rate.json") + "USDT"
         rows = []
@@ -1153,7 +1169,7 @@ def seed_reviewed_snapshot(root, plan, prior):
     manifest = base / "MANIFEST.json"
     if identity["sources"][str(manifest.relative_to(root))] != S.file_hash(manifest):
         raise ValueError("download_source_changed")
-    if not _complete_reviewed_funding(base, funding, plan["download_timerange"]):
+    if not _complete_reviewed_funding(base, funding, plan["download_timerange"],plan=plan):
         return None
     copies = {
         "raw/futures/" + name: (value["raw_bytes"], value["raw_sha256"])
@@ -1394,6 +1410,7 @@ def complete_public_funding(
            for p in archive_parents.values()):
         raise ValueError('input_funding_parent_index_identity')
     left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
+    right=_analysis_cutoff(plan,right)
     for name in input_names(plan):
         path=stage/'futures'/name
         if not name.endswith('-funding_rate.json') or path.exists() and not verify_existing:continue
@@ -1496,7 +1513,7 @@ def freeze_closed_snapshot(root, plan):
     """
     stage = stage_path(root, plan)
     left, right = map(day, plan["download_timerange"].split("-"))
-    left, right = int(left.timestamp()*1000), int(right.timestamp()*1000)
+    left, right = int(left.timestamp()*1000), _analysis_cutoff(plan,int(right.timestamp()*1000))
     chosen, metadata, additional = {}, {}, 0
     for name in input_names(plan):
         original = safe(root, str((stage/"raw/futures"/name).relative_to(root)))

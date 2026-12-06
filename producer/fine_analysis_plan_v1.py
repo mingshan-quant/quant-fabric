@@ -56,7 +56,12 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
             raise ValueError('fine_analysis_generic_original_changed')
         start,end=context['manifest']['identity']['timerange'].split('-')
         to_epoch=lambda day:str(int(datetime.strptime(day,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()))
-        if request['timerange']!=to_epoch(start)+'-'+to_epoch(end):
+        expected_end=to_epoch(end)
+        if generic.get('schema')=='qf.expression-research-source.v2':
+            import input_versions as I
+            cutoff=I._analysis_cutoff(context['manifest'],int(expected_end)*1000)
+            expected_end=str(cutoff//1000)
+        if request['timerange']!=to_epoch(start)+'-'+expected_end:
             raise ValueError('fine_analysis_window_or_cost_changed')
         catalogue=R._fresh_catalogue(root,context);members=catalogue['identity']['members']
         if len(members)!=1 or members[0].get('research_expression_generic') is not True:
