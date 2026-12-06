@@ -24,4 +24,4 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 
 [席位、领取和独立复核](agents/OPERATIONS.md)归 `agents/`，[目标与量法](GOALS.md)归根目录。业务目录以实际消费者和现有文件为准。
 
-现行工程说明、运行入口和恢复方法从 [docs](docs/ENGINEERING_CORE.md)、[部署](deploy/README.md)及[工程工具](tools/cloud/README.md)取。仓库文件预算配置在 `ops/repository_budget/`，历史提交兼容 `governance/`，Freqtrade 依赖与补丁在 `third_party/`。
+现行工程说明、运行入口和恢复方法从 [docs](docs/ENGINEERING_CORE.md)、[部署](deploy/README.md)及[工程工具](tools/cloud/README.md)取。仓库文件预算配置在 `ops/repository_budget/`；历史提交的旧路径仍可由预算工具读取。Freqtrade 依赖与补丁在 `third_party/`。目录迁移计划见[映射表](docs/DIRECTORY_MAP.md)。
