@@ -759,9 +759,11 @@ def committed_native_inputs(root):
     return publications
 
 
-def publish(root, plan, receipt):
+def publish(root, plan, receipt, *, adopt=True):
     """Validate completed fixed files, publish once, then point the original loop."""
     root = Path(root)
+    if type(adopt) is not bool:
+        raise ValueError('input_publication_mode')
     if receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0 or receipt.get("resource_stop"):
         raise ValueError("download_not_successful")
     if receipt.get("plan_id") != plan["plan_id"] or receipt.get("execution_id") != plan["execution_id"]:
@@ -773,6 +775,8 @@ def publish(root, plan, receipt):
     intent_path = safe(root, "state/input_download/"+plan["plan_id"]+".publish.json")
     intent = S.load(intent_path)
     if intent:
+        if (intent.get('publication_mode') == 'ANALYSIS_ONLY') != (not adopt):
+            raise ValueError('input_publication_mode_changed')
         destination = version_path(root, intent["version"], native=native)
         if destination.exists():
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
@@ -781,7 +785,13 @@ def publish(root, plan, receipt):
             if preheat:
                 S.sync_directory(stage_path(root, plan).parent)
                 S.sync_directory(destination.parent)
-            return _adopt(root, plan, intent["version"])
+            return _adopt(root, plan, intent["version"]) if adopt else intent["version"]
+    def publication_file(path, raw):
+        if intent:
+            if not path.is_file() or path.is_symlink() or path.read_bytes()!=raw:
+                raise ValueError('input_publish_staged_conflict')
+        else:
+            S.exclusive(path,raw)
     # Committed versions remain readable above; a new native input needs its raw snapshot.
     if native and type(receipt.get("closed_snapshot")) is not dict:
         raise ValueError("native_download_snapshot_required")
@@ -803,7 +813,7 @@ def publish(root, plan, receipt):
         identity['expression_originals']={}
         for name,raw in expression_originals.items():
             relative='expression-b/'+name
-            S.exclusive(stage/relative,raw)
+            publication_file(stage/relative,raw)
             identity['expression_originals'][name]={'path':relative,'bytes':len(raw),'sha256':S.digest(raw)}
     sources = receipt.get('funding_completion', {})
     for source in sources.values():
@@ -886,11 +896,15 @@ def publish(root, plan, receipt):
     rules_bytes = (prior["config_path"].parent/"rules.json").read_bytes() if preheat else S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,
                 "config_sha256": S.digest(config_bytes), "rules_file_sha256": S.digest(rules_bytes)}
-    S.exclusive(stage / "config.json", config_bytes)
-    S.exclusive(stage / "rules.json", rules_bytes)
-    S.exclusive(stage / "MANIFEST.json", S.canonical(manifest)+b"\n")
-    S.exclusive(intent_path, S.canonical({"version": version,
-                "manifest_sha256": S.digest(S.canonical(manifest)+b"\n")})+b"\n")
+    publication_file(stage / "config.json", config_bytes)
+    publication_file(stage / "rules.json", rules_bytes)
+    publication_file(stage / "MANIFEST.json", S.canonical(manifest)+b"\n")
+    publication_intent={"version": version,"manifest_sha256": S.digest(S.canonical(manifest)+b"\n")}
+    if not adopt:publication_intent['publication_mode']='ANALYSIS_ONLY'
+    if intent:
+        if intent!=publication_intent:raise ValueError('input_publish_intent_conflict')
+    else:
+        S.exclusive(intent_path, S.canonical(publication_intent)+b"\n")
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         if S.file_hash(destination/"MANIFEST.json") != S.digest(S.canonical(manifest)+b"\n"):
@@ -900,7 +914,7 @@ def publish(root, plan, receipt):
     if preheat:
         S.sync_directory(stage.parent)
         S.sync_directory(destination.parent)
-    return _adopt(root, plan, version)
+    return _adopt(root, plan, version) if adopt else version
 
 
 def _funding_type(event, *, legacy):

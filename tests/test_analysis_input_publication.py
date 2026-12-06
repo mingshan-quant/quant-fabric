@@ -1,0 +1,51 @@
+"""Original publisher's explicit non-adopting mode; synthetic isolated data."""
+import copy,os,unittest
+from unittest.mock import patch
+import input_versions as I, continuing_plan as C, supply_core as S
+from tests.test_r55_native_fresh_catalogue import FreshCatalogue
+from tests.test_r55_node_research_config import configuration
+
+class AnalysisInputPublication(unittest.TestCase):
+ def setUp(self):
+  self.fixture=FreshCatalogue('test_fresh_reserves_original_queue_once_and_keeps_old_D24');self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
+  self.root=self.fixture.root;cfg=configuration();S.atomic(self.root/C.NODE_RESEARCH_PATH,cfg);self.plan=I.make_native_plan(self.root,self.fixture.at)
+  folder=I.stage_path(self.root,self.plan)/'futures';folder.mkdir(parents=True)
+  left,right=[int(I.day(v).timestamp()*1000) for v in self.plan['download_timerange'].split('-')]
+  for name in I.input_names(self.plan):
+   step=8*3600000 if 'funding_rate' in name else 3600000
+   rows=[[t,.0001] if 'funding_rate' in name else [t,100.,101.,99.,100.,1.] for t in range(left,right,step)]
+   (folder/name).write_bytes(S.canonical(rows)+b'\n')
+  self.receipt={'status':'EXITED','exit_code':0,'resource_stop':None,'engine_version':'2026.10','plan_id':self.plan['plan_id'],'execution_id':self.plan['execution_id'],'attempt':1,'closed_snapshot':I.freeze_closed_snapshot(self.root,self.plan)}
+  self.original=copy.deepcopy(S.state_locked(self.root))
+ def test_publish_is_readable_and_never_moves_current(self):
+  version=I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(I.publish(self.root,self.plan,self.receipt,adopt=False),version)
+  self.assertEqual(S.state_locked(self.root),self.original)
+  self.assertEqual(I.resolve(self.root,{'input_version':version})['input_version'],version)
+  with self.assertRaisesRegex(ValueError,'input_publication_mode_changed'):I.publish(self.root,self.plan,self.receipt)
+  self.assertEqual(S.state_locked(self.root),self.original)
+ def test_after_rename_unknown_recovers_same_version(self):
+  rename=os.rename
+  def interrupted(src,dst):
+   rename(src,dst);raise OSError('synthetic_after_rename')
+  with patch.object(I.os,'rename',side_effect=interrupted):
+   with self.assertRaisesRegex(OSError,'synthetic_after_rename'):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  version=I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(I.publish(self.root,self.plan,self.receipt,adopt=False),version)
+  self.assertEqual(S.state_locked(self.root),self.original)
+ def test_before_rename_recovers_existing_intent_without_redownload(self):
+  with patch.object(I.os,'rename',side_effect=OSError('synthetic_before_rename')):
+   with self.assertRaisesRegex(OSError,'synthetic_before_rename'):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  version=I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(I.resolve(self.root,{'input_version':version})['input_version'],version)
+  self.assertEqual(S.state_locked(self.root),self.original)
+ def test_changed_staged_manifest_is_not_recovered(self):
+  with patch.object(I.os,'rename',side_effect=OSError('synthetic_before_rename')):
+   with self.assertRaises(OSError):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  path=I.stage_path(self.root,self.plan)/'MANIFEST.json';path.write_bytes(path.read_bytes()+b' ')
+  with self.assertRaisesRegex(ValueError,'input_publish_staged_conflict'):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(S.state_locked(self.root),self.original)
+ def test_conflicting_manifest_is_rejected_on_recovery(self):
+  version=I.publish(self.root,self.plan,self.receipt,adopt=False);path=I.version_path(self.root,version,native=True)/'MANIFEST.json';path.write_bytes(path.read_bytes()+b' ')
+  with self.assertRaisesRegex(ValueError,'input_publish_conflict'):I.publish(self.root,self.plan,self.receipt,adopt=False)
+  self.assertEqual(S.state_locked(self.root),self.original)
