@@ -3,6 +3,7 @@
 No venue access, strategy export or production adoption. Full execution costs
 and independent confirmation remain separate evidence, not inferred from ZIP.
 """
+import base64
 import hashlib
 import json
 import math
@@ -100,6 +101,44 @@ def coarse_panel_inputs(origin):
         raise ValueError('historical_coarse_origin')
     packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
     receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    attempt=receipt.get('attempt_start') or {}
+    fee_pin=attempt.get('fee_binding_sha256');host_pin=attempt.get('fee_host_state_sha256')
+    if fee_pin is not None or host_pin is not None:
+        try:
+            directory=Path(origin['receipt']['path']).parent
+            def evidence(name,pin):
+                path=directory/name
+                if (type(pin)is not str or re.fullmatch('[a-f0-9]{64}',pin) is None or path.is_symlink()
+                    or path.resolve()!=path or not path.is_file() or not 0<path.stat().st_size<=1000000):
+                    raise ValueError('file')
+                raw=path.read_bytes()
+                if hashlib.sha256(raw).hexdigest()!=pin:raise ValueError('digest')
+                return json.loads(raw)
+            binding=evidence('FEE_BINDING.json',fee_pin);host=evidence('FEE_HOST_STATE.json',host_pin)
+            quote=binding['quote'];source=base64.b64decode(quote['source_base64'],validate=True)
+            if (binding['schema']!='QF_RESEARCH_FEE_BINDING_V1' or quote['state']!='QUOTE_BRIDGE'
+                or len(source)!=quote['source_bytes'] or hashlib.sha256(source).hexdigest()!=quote['source_sha256']):
+                raise ValueError('quote')
+            identity=dict(attempt,spec=receipt['spec']);attempt_id=identity.pop('attempt_id')
+            if hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()!=attempt_id:
+                raise ValueError('attempt')
+            document=F._commission_document(source);start=attempt.get('fee_validated_at',attempt['started_utc'])
+            _,rates,observed,end,at=F.commission_packet(source,producer=document['producer_id'],
+                account_scope=document['account_scope'],reader_source_commit=document['reader_source_commit'],at=start)
+            pool=receipt['spec']['pool'];pairs=[symbol[:-4]+'/USDT:USDT' for symbol in pool]
+            if (any(not symbol.endswith('USDT') for symbol in pool) or set(pairs)!=set(quote['pairs'])
+                or not set(pairs)<=set(quote['authorized_pairs']) or any(observed[pair]>at or at>=end for pair in pairs)
+                or Decimal(str(receipt['spec']['fee_bps']))!=max(F._commission_tariff_roles(source,pair)['taker'] for pair in pairs)*Decimal(10000)
+                or Decimal(quote['base_fee_bps'])!=Decimal(str(receipt['spec']['fee_bps']))):
+                raise ValueError('fee')
+            lanes=host['pit_archive'];records=[lanes.get(key,{}) for key in ('coarse_blocks','coarse_closed_blocks')]
+            if sum(row.get('status')=='RUNNING' and row.get('pid')==attempt['pid']
+                   and row.get('research_fee_binding_sha256')==fee_pin
+                   and type(row.get('child_identity'))is str
+                   and re.fullmatch('qf-coarse-[a-f0-9]{32}',row['child_identity']) is not None for row in records)!=1:
+                raise ValueError('host')
+        except (ValueError,KeyError,TypeError,AttributeError,OSError,ArithmeticError) as error:
+            raise ValueError('historical_coarse_fee_evidence_invalid:'+str(error)) from error
     if 'selection_scope' in packet and packet['selection_scope'] != 'DEVELOPMENT_FINE_ONLY':
         raise ValueError('historical_coarse_selection_scope')
     development = packet.get('selection_scope') == 'DEVELOPMENT_FINE_ONLY'

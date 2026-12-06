@@ -1,7 +1,8 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
-import argparse,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
+from decimal import Decimal,InvalidOperation
+import argparse,base64,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -208,7 +209,7 @@ def pit_control_allows_read(result):
          and type(control['pause_upload'])is bool and control['pause_new']is False)
 
 
-def active_research_config(call,volume):
+def active_research_config(call,volume,*,with_writer=False):
  rows=call(['ps','--filter','volume='+volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
  if rows.returncode:return None
  ids=rows.stdout.decode().splitlines()
@@ -237,7 +238,62 @@ def active_research_config(call,volume):
             'p=Path("/qf/runtime/config/node_research.json"); '
             'assert p.resolve()==p and p.is_file(); '
             'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
- return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
+ if read.returncode!=0 or not 0<len(read.stdout)<=32768:return None
+ return (writer,read.stdout) if with_writer else read.stdout
+
+
+def read_research_fee_quote(call,volume,config_sha256,request):
+ """Read the original quote in the uniquely identified guest; never write it."""
+ try:
+  active=active_research_config(call,volume,with_writer=True)
+  if active is None or sha(active[1])!=config_sha256:return {'state':'UNKNOWN'}
+  writer,_=active
+  script=('import hashlib,json,sys; from datetime import datetime; from pathlib import Path; '
+          'sys.path[:0]=["/qf/runtime","/qf/runtime/producer"]; '
+          'v=json.load(sys.stdin); manifest_pin=v.pop("manifest_sha256"); '
+          'manifest=Path("/qf/runtime/NODE_SOURCE_MANIFEST.json").read_bytes(); '
+          'assert hashlib.sha256(manifest).hexdigest()==manifest_pin; '
+          'expected=json.loads(manifest)["files"]["producer/research_fee_snapshot.py"]["sha256"]; '
+          'p=Path("/qf/runtime/producer/research_fee_snapshot.py"); raw=p.read_bytes(); '
+          'assert hashlib.sha256(raw).hexdigest()==expected; '
+          'scope={"__name__":"qf_fee_bridge","__file__":str(p)}; exec(compile(raw,str(p),"exec"),scope); '
+          'v["at"]=datetime.fromisoformat(v["at"]); '
+          'print(json.dumps(scope["bridge_current"]("/qf/runtime",**v),sort_keys=True))')
+  if not re.fullmatch('[a-f0-9]{64}',MANIFEST):return {'state':'UNKNOWN'}
+  guest_request=dict(request,manifest_sha256=MANIFEST)
+  result=call(['exec','-i',writer,'python','-I','-B','-c',script],timeout=5,input=wire(guest_request))
+  if result.returncode or not 0<len(result.stdout)<=100000:return {'state':'UNKNOWN'}
+  value=strict_json(result.stdout)
+  if type(value)is not dict or value.get('state') not in ('UNKNOWN','QUOTE_BRIDGE'):return {'state':'UNKNOWN'}
+  if value['state']=='QUOTE_BRIDGE':
+   raw=base64.b64decode(value['source_base64'],validate=True)
+   if (len(raw)!=value['source_bytes'] or sha(raw)!=value['source_sha256']
+       or value['pairs']!=request['pairs'] or value['authorized_pairs']!=request['authorized_pairs']
+       or value['candidate_fee_stage']!=request.get('candidate_fee_stage',True)
+       or value['as_of']!=request['at'] or value['actual_costs']!='UNKNOWN'):
+    return {'state':'UNKNOWN'}
+   document=strict_json(raw)
+   if (document['producer_id']!=request['producer'] or
+       any(document[k]!=request['scope'][k] for k in ('account_scope','reader_source_commit'))):
+    return {'state':'UNKNOWN'}
+   at=datetime.fromisoformat(request['at']);valid_until=datetime.fromisoformat(document['valid_until'].replace('Z','+00:00'))
+   if at.tzinfo is None or valid_until.tzinfo is None or at>=valid_until:return {'state':'UNKNOWN'}
+   rows={}
+   for source in document['original_sources']:
+    body=base64.b64decode(source['body_base64'],validate=True)
+    received=datetime.fromisoformat(source['received_at'].replace('Z','+00:00'))
+    if (len(body)!=source['bytes'] or sha(body)!=source['sha256'] or received.tzinfo is None or received>at
+        or source['endpoint']!='/fapi/v1/commissionRate' or source.get('http_status',200)!=200):return {'state':'UNKNOWN'}
+    row=strict_json(body);symbol=row['symbol']
+    if symbol in rows:return {'state':'UNKNOWN'}
+    rows[symbol]=Decimal(row['takerCommissionRate'])
+   rates=[rows[pair.replace('/USDT:USDT','USDT')] for pair in request['pairs']]
+   if (not rates or any(not rate.is_finite() or rate<0 for rate in rates)
+       or Decimal(value['base_fee_bps'])!=max(rates)*Decimal(10000)):
+    return {'state':'UNKNOWN'}
+  return value
+ except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation,OSError,subprocess.TimeoutExpired):
+  return {'state':'UNKNOWN'}
 
 
 class ClosedDayPanel:
@@ -420,8 +476,14 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
 """
 
  def __init__(self,policy,root,call,permitted,interval,record_started,publish=None,*,closed_lane=False,record_fine_started=None):
-  need(type(policy)is dict and set(policy)-{'fine_panel'} in ({'research_volume','files'},{'research_config_source','files'})
+  need(type(policy)is dict and set(policy)-{'fine_panel','fee_quote'} in ({'research_volume','files'},{'research_config_source','files'})
        and type(policy.get('fine_panel',False)) is bool,'coarse_host_policy')
+  self.fee_quote=policy.get('fee_quote')
+  if self.fee_quote is not None:
+   need(type(self.fee_quote)is dict and set(self.fee_quote)=={'scope','producer','authorized_pairs','candidate_fee_stage'}
+        and type(self.fee_quote['scope']) is dict and type(self.fee_quote['producer']) is str
+        and type(self.fee_quote['authorized_pairs']) is list and type(self.fee_quote['candidate_fee_stage']) is bool,
+        'coarse_fee_quote_policy')
   self.fine_enabled=policy.get('fine_panel',False)
   self.fine_publish=publish
   self.record_fine_started=record_fine_started
@@ -440,12 +502,42 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
        and ('CLOSED_DAY.json' not in self.pins or 'FUNDING.json' in self.pins),'coarse_closed_day_files')
   self.development_fine='core/producer/development_funnel.py' in self.pins
   self.bundle=HERE/('pit-coarse-closed' if closed_lane else 'pit-coarse')
+  self.closed_lane=closed_lane
   self.state_root=root/('coarse-closed-blocks' if closed_lane else 'coarse-blocks')
   self.identity=sha(wire(policy))
   self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
   self.child=None
   self.observe_after=0
   self.record_started=record_started
+
+ def maybe_bind_fee(self,args,scope):
+  """The existing Host is the sole creator; UNKNOWN leaves original arguments intact."""
+  if self.fee_quote is None or self.volume is None:return args
+  try:
+   spec=strict_json((self.bundle/'COARSE.json').read_bytes());pools=spec['pools']
+   if (type(pools)is not list or len(pools)!=1 or type(pools[0])is not list or not pools[0]
+       or any(type(s)is not str or not s.endswith('USDT') for s in pools[0])):raise ValueError('pool')
+   pairs=[s[:-4]+'/USDT:USDT' for s in pools[0]]
+   request=dict(self.fee_quote,pairs=pairs,at=datetime.now(timezone.utc).isoformat())
+   quote=read_research_fee_quote(self.call,self.volume,self.pins['config/node_research.json'],request)
+   if quote.get('state')!='QUOTE_BRIDGE':raise ValueError('quote')
+   directory=self.state_root/'fee-bindings';directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+   if directory.is_symlink() or directory.resolve()!=directory:raise ValueError('directory')
+   raw=wire({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':quote});pin=sha(raw);path=directory/(pin+'.json')
+   try:
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+   except FileExistsError:
+    if path.is_symlink() or path.resolve()!=path or path.read_bytes()!=raw:raise ValueError('binding_conflict')
+   else:
+    with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    sync_directory(directory)
+   result=list(args);i=result.index('--fee-bps')+1;old=result[i];result[i]=quote['base_fee_bps']
+   result+=['--fee-binding-sha256',pin,'--fee-fallback-bps',old]
+   scope.update(research_fee_quote_state='QUOTE_BOUND_FOR_LAUNCH',research_fee_binding_sha256=pin)
+   return result
+  except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.TimeoutExpired):
+   scope['research_fee_quote_state']='UNKNOWN'
+   return args
 
  def arguments(self,now=None):
   for name,pin in self.pins.items():
@@ -594,6 +686,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    need(type(supply)is dict and all(type(supply[k])is bool for k in
         ('unopened_pages_remain','frontier_advanced') if k in supply),'coarse_supply_counters')
    if ((value['run_this_call']==1 and value['remaining']>0)
+       or value.get('stop')=='QUOTE_EXPIRED_RETRY_FIXED'
        or not value['exhausted'] and supply.get('unopened_pages_remain') and supply.get('frontier_advanced')):
     finished['next_at']=now
    return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
@@ -619,6 +712,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
       and not (self.state_root/'pending_attempt.json').exists() and not self.closed_auto):return None
   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
   args,budget=self.arguments(now)
+  args=self.maybe_bind_fee(args,scope)
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
@@ -637,6 +731,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
 
  def start(self,args,scope,config_pin,archive_fd,now,budget):
   identity='qf-coarse-'+os.urandom(16).hex()
+  if scope.get('research_fee_binding_sha256'):
+   args=list(args)+['--fee-host-state',str(HERE/'runtime-state/HOST_STATE.json'),
+                    '--fee-host-lane','coarse_closed_blocks' if self.closed_lane else 'coarse_blocks',
+                    '--fee-host-child',identity]
   self.output=tempfile.TemporaryFile()
   try:
    self.errors=tempfile.TemporaryFile()

@@ -72,6 +72,22 @@ class Node(unittest.TestCase):
    self.assertIn(N.installed_source_name(name),N.installation_plan(self.r,self.git('rev-parse','HEAD'))['files'])
   self.git('rm','core/producer/automatic_research_tail.py');self.git('commit','-qm','missing tail module')
   with self.assertRaisesRegex(ValueError,'node_source_set'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+ def test_fee_source_is_required_and_pre_fee_release_remains_supported(self):
+  self.source_fixture();name='core/producer/research_fee_snapshot.py'
+  self.assertIn(N.installed_source_name(name),N.installation_plan(self.r,self.git('rev-parse','HEAD'))['files'])
+  self.git('rm',name);self.git('commit','-qm','missing fee source')
+  with self.assertRaisesRegex(ValueError,'node_source_set'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+  p=self.r/'producer/node_installation_v1.json';policy=json.loads(p.read_text());policy['source_files']=list(N.PRE_FEE_SOURCE_FILES);p.write_text(json.dumps(policy))
+  self.git('add','.');self.git('commit','-qm','pre fee release')
+  self.assertEqual(N.installation_plan(self.r,self.git('rev-parse','HEAD'))['installation'],'NOT_PERFORMED')
+  runtime=self.r/'producer/node_runtime_v1.py';original=runtime.read_text()
+  for statement in ('import research_fee_snapshot\n','from producer import research_fee_snapshot\n'):
+   runtime.write_text(original+'\n'+statement);self.git('add','.');self.git('commit','-qm','hidden runtime fee import')
+   with self.assertRaisesRegex(ValueError,'node_legacy_source_requires_fee_module'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+  runtime.write_text(original)
+  (self.r/'producer/generated_history_supply.py').write_text('import research_fee_snapshot\n')
+  self.git('add','.');self.git('commit','-qm','hidden fee dependency')
+  with self.assertRaisesRegex(ValueError,'node_legacy_source_requires_fee_module'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
  def test_legacy_list_cannot_hide_new_input_dependencies(self):
   self.source_fixture();p=self.r/'producer/node_installation_v1.json';policy=json.loads(p.read_text());policy['source_files']=list(N.LEGACY_SOURCE_FILES);p.write_text(json.dumps(policy))
   self.git('add','.');self.git('commit','-qm','invalid legacy dependency')

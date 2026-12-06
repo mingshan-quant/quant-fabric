@@ -65,7 +65,8 @@
     "producer/live_retirement_signer_v1.py",
     "core/producer/automatic_research_tail.py",
     "core/producer/research_reservation_snapshot.py",
-    "core/producer/research_tail_shards.py"
+    "core/producer/research_tail_shards.py",
+    "core/producer/research_fee_snapshot.py"
   ],
   "excluded": [
     "adapters/windows/",

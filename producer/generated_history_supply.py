@@ -292,7 +292,7 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
         for member in archive:
             name = member.name
             if (not member.isfile() or not 0 < member.size <= limit or name in members
-                    or len(members) >= 512 or name not in pin_values and not re.fullmatch(
+                    or len(members) >= 512 or name not in pin_values and name not in ('FEE_BINDING.json','FEE_HOST_STATE.json') and not re.fullmatch(
                         r"futures/[A-Z0-9]{1,24}_USDT_USDT-(?:1h|8h)-(?:futures|mark|funding_rate)\.json", name)):
                 raise ValueError("coarse_panel_delivery_members")
             data = archive.extractfile(member).read()
@@ -303,6 +303,16 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
             or any(sha256(members[name]).hexdigest() != pin for name, pin in pin_values.items())):
         raise ValueError("coarse_panel_delivery_input_changed")
     packet = json.loads(members["PACKET.json"])
+    receipt=json.loads(members['RECEIPT.json']);attempt=receipt.get('attempt_start') or {}
+    fee_pins={'FEE_BINDING.json':attempt.get('fee_binding_sha256'),
+              'FEE_HOST_STATE.json':attempt.get('fee_host_state_sha256')}
+    if any(value is not None for value in fee_pins.values()):
+        if any(type(pin)is not str or not re.fullmatch('[a-f0-9]{64}',pin)
+               or name not in members or sha256(members[name]).hexdigest()!=pin for name,pin in fee_pins.items()):
+            raise ValueError('coarse_panel_fee_evidence_changed')
+        pin_values.update(fee_pins)
+    elif any(name in members for name in fee_pins):
+        raise ValueError('coarse_panel_fee_evidence_unexpected')
     if (type(packet) is not dict or selection_scope not in (None, "DEVELOPMENT_FINE_ONLY")
             or packet.get("selection_scope") != selection_scope):
         raise ValueError("coarse_panel_delivery_selection_scope")
