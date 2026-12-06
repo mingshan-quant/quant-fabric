@@ -328,7 +328,10 @@ def drain_coarse_child(pit, now):
  waiting=False
  for coarse,state_key,fine_key in ((pit.coarse,'coarse_blocks','fine_delivery'),
                                     (getattr(pit,'coarse_closed',None),'coarse_closed_blocks','fine_closed_delivery')):
-  if coarse is None:continue
+  if coarse is None:
+   prior=pit.state.get('pit_archive',{})
+   if prior.get(state_key,{}).get('status')=='RUNNING' or prior.get(fine_key,{}).get('state') in ('FINE_EXPORT_RUNNING','FINE_DEVELOPMENT_PLANNING'):return 'UNKNOWN'
+   continue
   prior=pit.state.get('pit_archive',{}).get(state_key,{})
   if coarse.child is None:
    if prior.get('status')=='RUNNING':return 'UNKNOWN'
@@ -344,6 +347,8 @@ def drain_coarse_child(pit, now):
    else:
     pit.tick_fine_delivery(now,coarse=coarse,state_key=fine_key)
     if coarse.fine_child is not None:return 'UNKNOWN'
+  if coarse.fine_child is None and pit.state.get('pit_archive',{}).get(fine_key,{}).get('state') in ('FINE_EXPORT_RUNNING','FINE_DEVELOPMENT_PLANNING'):
+   return 'UNKNOWN'
  if pit.child is not None:
   if pit.child.poll() is None:waiting=True
   else:

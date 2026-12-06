@@ -48,7 +48,7 @@ class HostDrain(unittest.TestCase):
             def poll(self): return 0 if self.done else None
         child = Child()
         pit.coarse.fine_child = child
-        def finish(now):
+        def finish(now, **kwargs):
             pit.coarse.fine_child = None
             pit.save(fine_delivery={'state': 'FINE_BOOK_READY'})
         pit.tick_fine_delivery = finish
@@ -56,6 +56,23 @@ class HostDrain(unittest.TestCase):
         child.done = True
         self.assertEqual(drain_coarse_child(pit, 2), 'DRAINED')
         self.assertEqual(pit.saved[-1]['fine_delivery']['state'], 'FINE_BOOK_READY')
+
+    def test_unowned_persisted_fine_children_are_unknown_in_both_lanes(self):
+        for field in ('fine_delivery', 'fine_closed_delivery'):
+            for state in ('FINE_DEVELOPMENT_PLANNING', 'FINE_EXPORT_RUNNING'):
+                with self.subTest(field=field, state=state):
+                    pit = Pit([], owned=False, previous='RAN')
+                    pit.coarse_closed = SimpleNamespace(child=None, fine_child=None)
+                    original = {'state': state, 'pid': 61967, 'child_identity': 'original'}
+                    pit.state['pit_archive'][field] = original.copy()
+                    self.assertEqual(drain_coarse_child(pit, 1), 'UNKNOWN')
+                    self.assertEqual(pit.state['pit_archive'][field], original)
+                    self.assertEqual(pit.calls, 0)
+
+    def test_missing_closed_lane_does_not_hide_persisted_child(self):
+        pit = Pit([], owned=False, previous='RAN')
+        pit.state['pit_archive']['fine_closed_delivery'] = {'state': 'FINE_DEVELOPMENT_PLANNING'}
+        self.assertEqual(drain_coarse_child(pit, 1), 'UNKNOWN')
 
     def test_live_collector_waits_and_unknown_receipt_holds(self):
         pit = Pit([], owned=False, previous='RAN')
