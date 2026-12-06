@@ -476,8 +476,14 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
 """
 
  def __init__(self,policy,root,call,permitted,interval,record_started,publish=None,*,closed_lane=False,record_fine_started=None):
-  need(type(policy)is dict and set(policy)-{'fine_panel'} in ({'research_volume','files'},{'research_config_source','files'})
+  need(type(policy)is dict and set(policy)-{'fine_panel','fee_quote'} in ({'research_volume','files'},{'research_config_source','files'})
        and type(policy.get('fine_panel',False)) is bool,'coarse_host_policy')
+  self.fee_quote=policy.get('fee_quote')
+  if self.fee_quote is not None:
+   need(type(self.fee_quote)is dict and set(self.fee_quote)=={'scope','producer','authorized_pairs','candidate_fee_stage'}
+        and type(self.fee_quote['scope']) is dict and type(self.fee_quote['producer']) is str
+        and type(self.fee_quote['authorized_pairs']) is list and type(self.fee_quote['candidate_fee_stage']) is bool,
+        'coarse_fee_quote_policy')
   self.fine_enabled=policy.get('fine_panel',False)
   self.fine_publish=publish
   self.record_fine_started=record_fine_started
@@ -496,12 +502,42 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
        and ('CLOSED_DAY.json' not in self.pins or 'FUNDING.json' in self.pins),'coarse_closed_day_files')
   self.development_fine='core/producer/development_funnel.py' in self.pins
   self.bundle=HERE/('pit-coarse-closed' if closed_lane else 'pit-coarse')
+  self.closed_lane=closed_lane
   self.state_root=root/('coarse-closed-blocks' if closed_lane else 'coarse-blocks')
   self.identity=sha(wire(policy))
   self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
   self.child=None
   self.observe_after=0
   self.record_started=record_started
+
+ def maybe_bind_fee(self,args,scope):
+  """The existing Host is the sole creator; UNKNOWN leaves original arguments intact."""
+  if self.fee_quote is None or self.volume is None:return args
+  try:
+   spec=strict_json((self.bundle/'COARSE.json').read_bytes());pools=spec['pools']
+   if (type(pools)is not list or len(pools)!=1 or type(pools[0])is not list or not pools[0]
+       or any(type(s)is not str or not s.endswith('USDT') for s in pools[0])):raise ValueError('pool')
+   pairs=[s[:-4]+'/USDT:USDT' for s in pools[0]]
+   request=dict(self.fee_quote,pairs=pairs,at=datetime.now(timezone.utc).isoformat())
+   quote=read_research_fee_quote(self.call,self.volume,self.pins['config/node_research.json'],request)
+   if quote.get('state')!='QUOTE_BRIDGE':raise ValueError('quote')
+   directory=self.state_root/'fee-bindings';directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+   if directory.is_symlink() or directory.resolve()!=directory:raise ValueError('directory')
+   raw=wire({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':quote});pin=sha(raw);path=directory/(pin+'.json')
+   try:
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+   except FileExistsError:
+    if path.is_symlink() or path.resolve()!=path or path.read_bytes()!=raw:raise ValueError('binding_conflict')
+   else:
+    with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    sync_directory(directory)
+   result=list(args);i=result.index('--fee-bps')+1;old=result[i];result[i]=quote['base_fee_bps']
+   result+=['--fee-binding-sha256',pin,'--fee-fallback-bps',old]
+   scope.update(research_fee_quote_state='QUOTE_BOUND_FOR_LAUNCH',research_fee_binding_sha256=pin)
+   return result
+  except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.TimeoutExpired):
+   scope['research_fee_quote_state']='UNKNOWN'
+   return args
 
  def arguments(self,now=None):
   for name,pin in self.pins.items():
@@ -650,6 +686,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    need(type(supply)is dict and all(type(supply[k])is bool for k in
         ('unopened_pages_remain','frontier_advanced') if k in supply),'coarse_supply_counters')
    if ((value['run_this_call']==1 and value['remaining']>0)
+       or value.get('stop')=='QUOTE_EXPIRED_RETRY_FIXED'
        or not value['exhausted'] and supply.get('unopened_pages_remain') and supply.get('frontier_advanced')):
     finished['next_at']=now
    return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
@@ -675,6 +712,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
       and not (self.state_root/'pending_attempt.json').exists() and not self.closed_auto):return None
   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
   args,budget=self.arguments(now)
+  args=self.maybe_bind_fee(args,scope)
   config_pin=self.pins['config/node_research.json']
   if self.volume is not None:
    active=active_research_config(self.call,self.volume)
@@ -693,6 +731,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
 
  def start(self,args,scope,config_pin,archive_fd,now,budget):
   identity='qf-coarse-'+os.urandom(16).hex()
+  if scope.get('research_fee_binding_sha256'):
+   args=list(args)+['--fee-host-state',str(HERE/'runtime-state/HOST_STATE.json'),
+                    '--fee-host-lane','coarse_closed_blocks' if self.closed_lane else 'coarse_blocks',
+                    '--fee-host-child',identity]
   self.output=tempfile.TemporaryFile()
   try:
    self.errors=tempfile.TemporaryFile()

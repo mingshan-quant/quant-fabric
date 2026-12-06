@@ -1,6 +1,7 @@
 """Resident block runner: identity, resume, waits, receipts, ordering, lock and budget. Synthetic inputs only."""
 
 from collections import Counter
+import base64
 import contextlib
 from datetime import datetime, timezone
 import fcntl
@@ -91,6 +92,55 @@ class Runner(unittest.TestCase):
         return mock.patch.object(R, "run_block", run_block)
 
     # (a) ------------------------------------------------------------------------------------------
+    def test_expired_or_missing_fee_quote_keeps_fixed_research(self):
+        self.collect()
+        with self.stub({'xs_grid':0.04}):
+            result=self.call('--fee-bps','5','--fee-binding-sha256','a'*64,'--fee-fallback-bps','35',
+                             '--max-blocks','1',generators=('xs_grid',))
+        self.assertEqual(result['fee_quote_state'],'UNKNOWN_FIXED_FEE_CONTINUES')
+        line,=self.lines()
+        self.assertEqual(line['spec']['fee_bps'],35)
+        self.assertNotIn('fee_binding_sha256',line['attempt_start'])
+
+    def test_original_quote_binding_reaches_real_completed_receipt(self):
+        self.collect();now=datetime.now(timezone.utc)
+        from datetime import timedelta
+        rows=[]
+        for symbol in P2:
+            body=json.dumps({'symbol':symbol,'takerCommissionRate':'0.0005'}).encode()
+            rows.append({'body_base64':base64.b64encode(body).decode(),'bytes':len(body),'sha256':P.digest(body),
+                         'endpoint':'/fapi/v1/commissionRate','http_status':200})
+        source=json.dumps({'valid_until':(now+timedelta(hours=1)).isoformat(),'original_sources':rows}).encode()
+        quote={'state':'QUOTE_BRIDGE','source_base64':base64.b64encode(source).decode(),
+               'source_sha256':P.digest(source),'source_bytes':len(source),'base_fee_bps':'5',
+               'as_of':(now-timedelta(seconds=1)).isoformat(),'pairs':['AAA/USDT:USDT','BBB/USDT:USDT'],
+               'actual_costs':'UNKNOWN','transport_sha256':'b'*64}
+        raw=P.canonical({'schema':'QF_RESEARCH_FEE_BINDING_V1','quote':quote});pin=P.digest(raw)
+        (self.state/'fee-bindings').mkdir(parents=True);(self.state/'fee-bindings'/f'{pin}.json').write_bytes(raw)
+        child='qf-coarse-'+'1'*32;host_path=self.tmp/'HOST_STATE.json'
+        host_path.write_bytes(P.canonical({'pit_archive':{'coarse_blocks':{'status':'RUNNING','pid':__import__('os').getpid(),
+          'child_identity':child,'research_fee_binding_sha256':pin}}}))
+        with self.stub({'xs_grid':0.04}):
+            result=self.call('--fee-bps','5','--fee-binding-sha256',pin,'--fee-fallback-bps','35',
+                             '--fee-host-state',str(host_path),'--fee-host-lane','coarse_blocks','--fee-host-child',child,
+                             '--max-blocks','1',generators=('xs_grid',))
+        self.assertEqual(result['fee_quote_state'],'VALIDATED_FOR_NEW_ATTEMPT')
+        line,=self.lines();self.assertEqual(line['spec']['fee_bps'],5)
+        self.assertEqual(line['attempt_start']['fee_binding_sha256'],pin)
+        receipt=json.loads((self.state/'receipts'/R.receipt_name(line)).read_bytes())
+        self.assertEqual(receipt['attempt_start']['fee_binding_sha256'],pin)
+
+    def test_fee_expiring_after_planning_requests_original_fixed_retry(self):
+        self.collect()
+        with self.stub({'xs_grid':0.04}),mock.patch.object(R,'fee_binding',return_value={}), \
+             mock.patch.object(R,'fee_host_state',return_value='b'*64), \
+             mock.patch.object(R,'start_attempt',side_effect=ValueError('block_fee_binding_invalid:expired')):
+            result=self.call('--fee-bps','5','--fee-binding-sha256','a'*64,'--fee-fallback-bps','35',
+                             '--max-blocks','1',generators=('xs_grid',))
+        self.assertEqual(result['stop'],'QUOTE_EXPIRED_RETRY_FIXED')
+        self.assertEqual(result['fee_quote_state'],'UNKNOWN_FIXED_FEE_RETRY')
+        self.assertEqual(self.lines(),[])
+
     def test_alpha_rebalances_keep_legacy_identity_and_execute_frozen_periods(self):
         self.collect()
 

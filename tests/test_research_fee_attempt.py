@@ -1,5 +1,5 @@
 """Fee-bound original attempt identity and crash recovery; synthetic only."""
-import base64,json,sys,tempfile,unittest
+import base64,json,os,sys,tempfile,unittest
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from unittest import mock
@@ -26,7 +26,14 @@ class FeeAttempt(unittest.TestCase):
             spec={'generator':'xs_grid','window':['2026-01-01','2026-02-01'],'pool':['AAAUSDT'],'fee_bps':5.0}
             block={'spec':spec,'block_id':R._sha(spec)}
             with mock.patch.object(R,'inputs_of',return_value=('f'*64,None)):
-                pending=R.start_attempt(state,block,{}, {},pin)
+                with self.assertRaisesRegex(ValueError,'block_fee_host_state_invalid'):
+                    R.start_attempt(state,block,{}, {},pin,None)
+            child='qf-coarse-'+'1'*32;host_path=state/'HOST_STATE.json'
+            host_path.write_bytes(P.canonical({'pit_archive':{'coarse_blocks':{'status':'RUNNING','pid':os.getpid(),
+              'child_identity':child,'research_fee_binding_sha256':pin}}}))
+            proof=R.fee_host_state(state,host_path,'coarse_blocks',child,pin,os.getpid())
+            with mock.patch.object(R,'inputs_of',return_value=('f'*64,None)):
+                pending=R.start_attempt(state,block,{}, {},pin,proof)
             self.assertEqual(pending['fee_binding_sha256'],pin)
             self.assertEqual(R.pending_attempt(state,b'')[0],pending)
             self.assertEqual(R.fee_binding(state,pin,spec)['quote'],quote)

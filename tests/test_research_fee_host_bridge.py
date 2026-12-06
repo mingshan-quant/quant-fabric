@@ -1,11 +1,14 @@
 """Finite Host quote bridge checks, no Docker or production state."""
-import base64,hashlib,json,shutil,subprocess,sys,tempfile
+import base64,hashlib,json,os,shutil,subprocess,sys,tempfile
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from producer import macos_resident_host as host
-from tests.test_research_fee_snapshot import raw_quote
+try:
+    from tests.test_research_fee_snapshot import raw_quote,core
+except ModuleNotFoundError:
+    from test_research_fee_snapshot import raw_quote,core
 from producer import node_runtime_v1 as node
 
 
@@ -31,7 +34,6 @@ class ResearchFeeHostBridge(unittest.TestCase):
             wirepath=f'inbox/execution_commission/{wh}.http.json';(root/wirepath).write_bytes(wire)
             scope={'account_scope':['LIVE','binance','fixture'],'reader_source_commit':'a'*40}
             pairs=['ETH/USDT:USDT','BNB/USDT:USDT']
-            from tests.test_research_fee_snapshot import core
             receipt={'scope_sha256':core.digest({'scope':scope,'producer_id':'synthetic','template':{'registered_rule_pairs':pairs}}),
                      'original_ref':{'bytes':len(raw),'sha256':digest},
                      'transport_ref':{'path':wirepath,'bytes':len(wire),'sha256':wh,
@@ -55,6 +57,43 @@ class ResearchFeeHostBridge(unittest.TestCase):
                 self.assertEqual(result['base_fee_bps'],'5.0000')
                 with patch.object(host,'MANIFEST','0'*64):
                     self.assertEqual(host.read_research_fee_quote(call,'qf-test',host.sha(config),request),{'state':'UNKNOWN'})
+                # Exercise the actual Host binding and original attempt/receipt
+                # in the engine image; the call transport remains an isolated subprocess.
+                sys.path.insert(0,str(source/'tools'))
+                import run_research_block as runner
+                from datetime import datetime,timezone
+                class FixedDatetime(datetime):
+                    @classmethod
+                    def now(cls,tz=None): return cls(2026,12,6,1,tzinfo=timezone.utc)
+                bundle=root/'coarse';bundle.mkdir();(bundle/'COARSE.json').write_text(json.dumps({'pools':[['ETHUSDT','BNBUSDT']]}))
+                coarse=object.__new__(host.CoarseBlocks);coarse.bundle=bundle;coarse.volume='qf-test';coarse.call=call
+                coarse.pins={'config/node_research.json':host.sha(config)};coarse.state_root=root/'coarse-state'
+                coarse.fee_quote={'scope':scope,'producer':'synthetic','authorized_pairs':pairs,'candidate_fee_stage':True}
+                state={};args=['runner','--fee-bps','35']
+                with patch.object(host,'datetime',FixedDatetime):
+                    bound=coarse.maybe_bind_fee(args,state)
+                    with patch.object(host,'read_research_fee_quote',return_value={'state':'UNKNOWN'}):
+                        unknown={};self.assertEqual(coarse.maybe_bind_fee(args,unknown),args)
+                        self.assertEqual(unknown['research_fee_quote_state'],'UNKNOWN')
+                self.assertEqual(bound[bound.index('--fee-bps')+1],'5.0000')
+                pin=bound[bound.index('--fee-binding-sha256')+1]
+                self.assertEqual(state['research_fee_binding_sha256'],pin)
+                spec={'generator':'xs_grid','window':['2026-01-01','2026-02-01'],
+                      'pool':['ETHUSDT','BNBUSDT'],'fee_bps':5.0}
+                block={'spec':spec,'block_id':runner._sha(spec)}
+                (coarse.state_root/'receipts').mkdir()
+                child='qf-coarse-'+'1'*32;host_path=root/'HOST_STATE.json'
+                host_path.write_bytes(host.wire({'pit_archive':{'coarse_blocks':{'status':'RUNNING','pid':os.getpid(),
+                    'child_identity':child,'research_fee_binding_sha256':pin}}}))
+                proof=runner.fee_host_state(coarse.state_root,host_path,'coarse_blocks',child,pin,os.getpid())
+                with self.assertRaisesRegex(ValueError,'block_fee_host_state_invalid'):
+                    runner.fee_host_state(coarse.state_root,host_path,'coarse_blocks',child,'0'*64,os.getpid())
+                with patch.object(runner,'inputs_of',return_value=('f'*64,None)),patch.object(runner,'_utc',return_value='2026-12-06T01:00:01Z'):
+                    pending=runner.start_attempt(coarse.state_root,block,{}, {},pin,proof)
+                self.assertEqual(pending['fee_binding_sha256'],pin)
+                with patch.object(runner,'list_survivors',return_value=[]),patch.object(runner,'credited_ids',return_value={}):
+                    completed=runner.recover_attempt(coarse.state_root,[])
+                self.assertEqual(completed[0]['attempt_start']['fee_binding_sha256'],pin)
 
     def test_only_pinned_unique_writer_is_queried_and_failure_is_unknown(self):
         request = {'at': '2026-12-06T01:00:00+00:00','pairs':['ETH/USDT:USDT'],

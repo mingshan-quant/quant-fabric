@@ -457,7 +457,48 @@ def fee_binding(state, pin, spec, *, at=None):
         raise ValueError('block_fee_binding_invalid:'+str(error)) from error
 
 
-def start_attempt(state, block, index, reserved, fee_binding_sha256=None):
+def fee_host_state(state, host_path, lane, child, pin, pid):
+    """Preserve the original Host's durable RUNNING record before using a quote."""
+    try:
+        if lane not in ('coarse_blocks','coarse_closed_blocks') or re.fullmatch('qf-coarse-[a-f0-9]{32}',child) is None:
+            raise ValueError('identity')
+        path=Path(host_path)
+        if not path.is_absolute() or path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=1000000:
+            raise ValueError('source')
+        raw=path.read_bytes();host=json.loads(raw);record=host['pit_archive'][lane]
+        if (record['status']!='RUNNING' or record['pid']!=pid or record['child_identity']!=child
+                or record['research_fee_binding_sha256']!=pin):raise ValueError('record')
+        directory=state/'fee-host-states';directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if directory.is_symlink() or directory.resolve()!=directory:raise ValueError('directory')
+        digest=P.digest(raw);destination=directory/(digest+'.json')
+        try:
+            with destination.open('xb') as out:out.write(raw);out.flush();os.fsync(out.fileno())
+        except FileExistsError:
+            if destination.is_symlink() or destination.read_bytes()!=raw:raise ValueError('conflict')
+        return digest
+    except (ValueError,KeyError,TypeError,AttributeError,OSError) as error:
+        raise ValueError('block_fee_host_state_invalid:'+str(error)) from error
+
+
+def validate_fee_host_state(state, digest, pin, pid):
+    try:
+        if type(digest)is not str or re.fullmatch('[a-f0-9]{64}',digest) is None:raise ValueError('digest')
+        path=state/'fee-host-states'/(digest+'.json')
+        if path.is_symlink() or path.resolve()!=path or not path.is_file():raise ValueError('source')
+        raw=path.read_bytes()
+        if P.digest(raw)!=digest:raise ValueError('digest')
+        pit=json.loads(raw)['pit_archive']
+        matches=[pit.get(lane,{}) for lane in ('coarse_blocks','coarse_closed_blocks')]
+        if sum(record.get('status')=='RUNNING' and record.get('pid')==pid
+               and record.get('research_fee_binding_sha256')==pin
+               and type(record.get('child_identity')) is str
+               and re.fullmatch('qf-coarse-[a-f0-9]{32}',record['child_identity']) is not None
+               for record in matches)!=1:raise ValueError('record')
+    except (ValueError,KeyError,TypeError,AttributeError,OSError) as error:
+        raise ValueError('block_fee_host_state_invalid:'+str(error)) from error
+
+
+def start_attempt(state, block, index, reserved, fee_binding_sha256=None, fee_host_state_sha256=None):
     """The caller holds the existing state lock; a missing terminal is never silent."""
     path = state / PENDING_ATTEMPT
     if path.exists():
@@ -468,7 +509,9 @@ def start_attempt(state, block, index, reserved, fee_binding_sha256=None):
                  started_utc=_utc(), pid=os.getpid(), log_prefix_bytes=len(raw), log_prefix_sha256=P.digest(raw))
     if fee_binding_sha256 is not None:
         fee_binding(state,fee_binding_sha256,block['spec'],at=datetime.fromisoformat(value['started_utc'].replace('Z','+00:00')))
+        validate_fee_host_state(state,fee_host_state_sha256,fee_binding_sha256,value['pid'])
         value['fee_binding_sha256']=fee_binding_sha256
+        value['fee_host_state_sha256']=fee_host_state_sha256
     value["attempt_id"] = _sha(value)
     P.atomic(path, value)
     return value
@@ -483,7 +526,7 @@ def pending_attempt(state, raw):
         value = json.loads(path.read_bytes())
         fields = {"schema", "block_id", "spec", "input_fingerprint", "started_utc", "pid",
                   "log_prefix_bytes", "log_prefix_sha256", "attempt_id"}
-        if (type(value) is not dict or set(value) not in (fields,fields|{'fee_binding_sha256'}) or value["schema"] != SCHEMA + "_ATTEMPT"
+        if (type(value) is not dict or set(value) not in (fields,fields|{'fee_binding_sha256','fee_host_state_sha256'}) or value["schema"] != SCHEMA + "_ATTEMPT"
                 or type(value["spec"]) is not dict or value["block_id"] != _sha(value["spec"])
                 or value["attempt_id"] != _sha({k: v for k, v in value.items() if k != "attempt_id"})
                 or type(value["pid"]) is not int or value["pid"] <= 0
@@ -491,6 +534,7 @@ def pending_attempt(state, raw):
             raise ValueError("identity")
         if 'fee_binding_sha256' in value:
             fee_binding(state,value['fee_binding_sha256'],value['spec'])
+            validate_fee_host_state(state,value['fee_host_state_sha256'],value['fee_binding_sha256'],value['pid'])
         start = datetime.fromisoformat(value["started_utc"].replace("Z", "+00:00"))
         if start.tzinfo is None:
             raise ValueError("clock")
@@ -1285,7 +1329,13 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
             stop = "BUDGET"
             continue
         started = _clock()
-        pending = start_attempt(state, block, index, reserved, getattr(a,'fee_binding_sha256',None))
+        try:
+            pending = start_attempt(state, block, index, reserved, getattr(a,'fee_binding_sha256',None),
+                                    getattr(a,'fee_host_state_sha256',None))
+        except ValueError as error:
+            if getattr(a,'fee_binding_sha256',None) and str(error)=='block_fee_binding_invalid:expired':
+                a.fee_quote_state='UNKNOWN_FIXED_FEE_RETRY';stop='QUOTE_EXPIRED_RETRY_FIXED';break
+            raise
         # run_xs submits one batch job; it and run_alpha execute in this process.
         cpu_started = time.process_time()
         attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
@@ -1298,6 +1348,8 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
         listed += new
     remaining = runnable(blocks, lines, index, reserved, a.max_error_retries)
     out = summary(a, state, blocks, lines, ran, listed, queue, steer, len(remaining), t0, stop, observed=observed)
+    if getattr(a,'fee_quote_state',None):
+        out['fee_quote_state']=a.fee_quote_state
     if ranges:
         supply = out["grammar_supply"] = finish_ranges(state, pages, old, remaining, lines, a.dry_run)
         supply["observed_scope"] = "REQUESTED_WINDOWS_POOLS_AND_SCIENTIFIC_SETTINGS_ALL_RECORDED_COORDINATE_VERSIONS"
@@ -1677,6 +1729,10 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--state", required=True, help="state directory, created if missing")
     p.add_argument("--fee-binding-sha256", help="Host-pinned immutable original quote for a new attempt")
+    p.add_argument("--fee-fallback-bps",type=float,help="original fixed fee if quote is no longer valid")
+    p.add_argument("--fee-host-state",help="original Host RUNNING state path")
+    p.add_argument("--fee-host-lane",help="original Host coarse lane")
+    p.add_argument("--fee-host-child",help="original Host child identity")
     p.add_argument("--fine-export", help="export one currently eligible coarse question by ID")
     p.add_argument("--fine-destination", help="new isolated directory for the original SDK book")
     p.add_argument("--fine-development-receipt", help="original receipt digest for a development-only question")
@@ -1734,6 +1790,17 @@ def main(argv=None):
     pools = a.pool + (json.loads(Path(a.pools_file).read_text()) if a.pools_file else [])
     if not (a.root and a.runtime and a.start and a.end and pools):
         p.error("--root, --runtime, --start, --end and --pool/--pools-file are required unless --verify")
+    if a.fee_binding_sha256 is not None:
+        if a.fee_fallback_bps is None or not 0<a.fee_fallback_bps<float('inf'):
+            p.error('fee binding requires the original positive fallback fee')
+        try:
+            if len(pools)!=1:raise ValueError('pool')
+            fee_binding(state,a.fee_binding_sha256,{'fee_bps':a.fee_bps,'pool':pools[0]},at=datetime.now(timezone.utc))
+            a.fee_host_state_sha256=fee_host_state(state,a.fee_host_state,a.fee_host_lane,a.fee_host_child,
+                                                   a.fee_binding_sha256,os.getpid())
+            a.fee_quote_state='VALIDATED_FOR_NEW_ATTEMPT'
+        except ValueError:
+            a.fee_bps=a.fee_fallback_bps;a.fee_binding_sha256=None;a.fee_quote_state='UNKNOWN_FIXED_FEE_CONTINUES'
     from continuing_plan import node_research, research_reserved_windows
     if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:     # the panel_from_pit runtime check
         raise SystemExit("panel_runtime_without_research_configuration")
