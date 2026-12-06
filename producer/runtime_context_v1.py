@@ -1505,6 +1505,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_renderer_research_v1.py":"producer.expression_renderer_research_v1",
     "producer/expression_input_research_v1.py":"producer.expression_input_research_v1",
     "producer/expression_preheat_research_v1.py":"producer.expression_preheat_research_v1",
+    "producer/expression_pit_lineage_v1.py":"producer.expression_pit_lineage_v1",
     "producer/pit_history.py":"producer.pit_history",
     "producer/research_allocation.py":"research_allocation",
     "core/producer/development_funnel.py":"core.producer.development_funnel",
@@ -1620,6 +1621,10 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
     elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
         raise ValueError('local_funding_parent_module_missing')
+    if analysis_job is not None and 'producer/expression_pit_lineage_v1.py' in manifest['files']:
+        for relative in ('producer/expression_pit_lineage_v1.py','producer/pit_history.py'):
+            if relative not in manifest['files']:raise ValueError('fine_analysis_pit_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_variant')=='F8_DECISION_ONLY_V1':
         expression_modules+=('producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py')
@@ -1632,7 +1637,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
     if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_generic') is not None:
         for relative in ('producer/expression_snapshot_v1.py','producer/expression_generic_analysis_child_v1.py',
             'producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
-            'producer/expression_preheat_research_v1.py','producer/pit_history.py','producer/research_allocation.py',
+            'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py',
+            'producer/expression_inputs_v1.py','producer/pit_history.py','producer/research_allocation.py',
             'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
             'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py'):
             if relative not in manifest['files']:raise ValueError('local_expression_generic_module_missing')

@@ -71,6 +71,7 @@
     "producer/expression_renderer_research_v1.py",
     "producer/expression_input_research_v1.py",
     "producer/expression_preheat_research_v1.py",
+    "producer/expression_pit_lineage_v1.py",
     "producer/pit_history.py",
     "core/producer/development_funnel.py",
     "tools/run_research_block.py",

@@ -21,7 +21,7 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
  'producer/generated_history_supply.py','producer/fine_analysis_bridge.py','producer/fine_analysis_plan_v1.py','core/producer/research_generator.py','core/producer/research_allocation.py')
 SOURCE_FILES += ('producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
- 'producer/expression_preheat_research_v1.py','producer/pit_history.py','core/producer/development_funnel.py',
+ 'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py','producer/pit_history.py','core/producer/development_funnel.py',
  'tools/run_research_block.py','tools/alpha_factory.py','tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py')
 
 SOURCE_FILES += (
