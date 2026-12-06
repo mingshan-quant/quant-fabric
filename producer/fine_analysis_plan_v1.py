@@ -40,6 +40,30 @@ def prepare(root, experiment_id, input_version, *, minimum_trades=1):
     if Bridge.F.digest(body)!=request['request_id'] or request.get('economic_qualification')!='NOT_GRANTED':
         raise ValueError('fine_analysis_request_identity')
     context=R.local_context(root,input_version)
+    generic=context.get('research_configuration',{}).get('research_expression_generic')
+    if generic is not None:
+        from datetime import datetime, timezone
+        import supply_core as S
+        if generic['experiment_id']!=experiment_id or request.get('fee_multiplier')!=2:
+            raise ValueError('fine_analysis_generic_original_changed')
+        start,end=context['manifest']['identity']['timerange'].split('-')
+        to_epoch=lambda day:str(int(datetime.strptime(day,'%Y%m%d').replace(tzinfo=timezone.utc).timestamp()))
+        if request['timerange']!=to_epoch(start)+'-'+to_epoch(end):
+            raise ValueError('fine_analysis_window_or_cost_changed')
+        catalogue=R._fresh_catalogue(root,context);members=catalogue['identity']['members']
+        if len(members)!=1 or members[0].get('research_expression_generic') is not True:
+            raise ValueError('fine_analysis_catalogue_identity')
+        native=R._fresh_candidate(root,context,catalogue,members[0],S.state_locked(root),R._fresh_history(root))
+        if native['historical_dedup']!='UNKNOWN':raise ValueError('fine_analysis_historical_retest')
+        identity=dict(schema='qf.fine-analysis-plan.v2',request_id=request['request_id'],
+            registration_record_id=request['registration_record_id'],result_record_id=request['result_record_id'],
+            terminal_record_id=request['terminal_record_id'],packet_sha256=request['packet_sha256'],
+            original_strategy_sha256=request['strategy_sha256'],strategy_sha256=native['strategy_sha256'],
+            input_version=input_version,prepared_plan_id=native['plan_id'],timerange=request['timerange'],
+            economic_timerange=context['manifest']['identity']['timerange'],fee_multiplier=2,profile=members[0]['legacy_param_id'])
+        return dict(plan_id=Bridge.F.digest(identity),identity=identity,request=body,strategy_source=native['strategy_source'],
+            state='PREPARED_UNREGISTERED',qualification='NOT_GRANTED',writer='NOT_CONNECTED',
+            cost_binding='FEE_AND_FUNDING_SOURCE_BOUND',pit_provenance='UNVERIFIED')
     if context.get('research_configuration',{}).get('research_expression_b') is not True:
         raise ValueError('fine_analysis_profile_unsupported')
     originals=context.get('expression_originals',{})
