@@ -1,7 +1,7 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
-import argparse,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
+import argparse,base64,errno,fcntl,hashlib,io,json,math,os,re,shutil,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -208,7 +208,7 @@ def pit_control_allows_read(result):
          and type(control['pause_upload'])is bool and control['pause_new']is False)
 
 
-def active_research_config(call,volume):
+def active_research_config(call,volume,*,with_writer=False):
  rows=call(['ps','--filter','volume='+volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
  if rows.returncode:return None
  ids=rows.stdout.decode().splitlines()
@@ -237,7 +237,35 @@ def active_research_config(call,volume):
             'p=Path("/qf/runtime/config/node_research.json"); '
             'assert p.resolve()==p and p.is_file(); '
             'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
- return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
+ if read.returncode!=0 or not 0<len(read.stdout)<=32768:return None
+ return (writer,read.stdout) if with_writer else read.stdout
+
+
+def read_research_fee_quote(call,volume,config_sha256,request):
+ """Read the original quote in the uniquely identified guest; never write it."""
+ try:
+  active=active_research_config(call,volume,with_writer=True)
+  if active is None or sha(active[1])!=config_sha256:return {'state':'UNKNOWN'}
+  writer,_=active
+  script=('import json,sys; from datetime import datetime; '
+          'sys.path.insert(0,"/qf/runtime/producer"); '
+          'from research_fee_snapshot import bridge_current; '
+          'v=json.load(sys.stdin); v["at"]=datetime.fromisoformat(v["at"]); '
+          'print(json.dumps(bridge_current("/qf/runtime",**v),sort_keys=True))')
+  result=call(['exec','-i',writer,'python','-I','-B','-c',script],timeout=5,input=wire(request))
+  if result.returncode or not 0<len(result.stdout)<=100000:return {'state':'UNKNOWN'}
+  value=strict_json(result.stdout)
+  if type(value)is not dict or value.get('state') not in ('UNKNOWN','QUOTE_BRIDGE'):return {'state':'UNKNOWN'}
+  if value['state']=='QUOTE_BRIDGE':
+   raw=base64.b64decode(value['source_base64'],validate=True)
+   if (len(raw)!=value['source_bytes'] or sha(raw)!=value['source_sha256']
+       or value['pairs']!=request['pairs'] or value['authorized_pairs']!=request['authorized_pairs']
+       or value['candidate_fee_stage']!=request.get('candidate_fee_stage',True)
+       or value['as_of']!=request['at'] or value['actual_costs']!='UNKNOWN'):
+    return {'state':'UNKNOWN'}
+  return value
+ except (ValueError,KeyError,TypeError,AttributeError,OSError,subprocess.TimeoutExpired):
+  return {'state':'UNKNOWN'}
 
 
 class ClosedDayPanel:
