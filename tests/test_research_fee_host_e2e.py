@@ -45,6 +45,19 @@ class FeeHostActualChild(unittest.TestCase):
    spec=dict(start='2025-01-01',end='2025-01-03',partial_quarters=True,pools=[['AAAUSDT','BBBUSDT']],generators=['grammar:momentum:0'],capital=600,fee_bps=35,min_n=2,draws=199 if trend else 9,confirm_draws=199 if trend else 9,warmup_hours=49,budget_seconds=60,workers=1,alpha_rebalances=[24])
    (bundle/'COARSE.json').write_bytes(H.wire(spec))
    files=H.CoarseBlocks.files|{'tools/alpha_grammar.py'}
+   if trend:
+    index={};archive_manifest=P.load_manifest(archive)
+    for symbol in ('AAAUSDT','BBBUSDT'):
+     events=[]
+     for task in archive_manifest['tasks'].values():
+      if task['kind']=='fundingRate' and task['symbol']==symbol and task['state']=='ACQUIRED':
+       for row in P.archive_rows(task):
+        at=datetime.fromtimestamp((row[0]-1)/1000,timezone.utc);hours=(at-datetime(2024,12,28,tzinfo=timezone.utc)).total_seconds()/3600
+        mark=10*math.exp((1 if symbol=='AAAUSDT' else -1)*.004*hours)
+        events.append({'symbol':symbol,'fundingTime':row[0],'fundingRate':row[2],'markPrice':str(mark),'rateType':'Regular'})
+     page=root/(symbol+'-funding.json');raw=S.canonical(events);page.write_bytes(raw)
+     index[symbol]=[{'path':str(page),'bytes':len(raw),'sha256':S.digest(raw)}]
+    (bundle/'FUNDING.json').write_bytes(S.canonical(index));files|={'FUNDING.json','core/producer/development_funnel.py'}
    pins={name:H.sha((bundle/name).read_bytes()) for name in files}
    guest=root/'guest';(guest/'producer').mkdir(parents=True)
    shutil.copytree(ROOT/'producer',guest/'producer',dirs_exist_ok=True)
@@ -102,3 +115,17 @@ class FeeHostActualChild(unittest.TestCase):
     receipt=json.loads((archive/'coarse-blocks/receipts'/(line['block_id']+'.json')).read_bytes())
     self.assertEqual(receipt['attempt_start']['fee_binding_sha256'],prior['research_fee_binding_sha256'])
     self.assertEqual(receipt['attempt_start']['fee_host_state_sha256'],line['attempt_start']['fee_host_state_sha256'])
+    if trend:
+     program=str(bundle/'tools/run_research_block.py');state_path=str(archive/'coarse-blocks')
+     planned=subprocess.run([interpreter,'-I','-B',program,'--state',state_path,'--fine-development-list'],capture_output=True,text=True)
+     (root/'FINE_PLAN.stdout').write_text(planned.stdout);(root/'FINE_PLAN.stderr').write_text(planned.stderr)
+     self.assertEqual(planned.returncode,0,planned.stderr)
+     candidates=json.loads(planned.stdout)['current'];self.assertTrue(candidates,'original DEVELOPMENT_FINE_ONLY selection was empty')
+     item=candidates[0];destination=root/'fine-book'
+     command=[interpreter,'-I','-B',program,'--root',str(archive),'--runtime',str(bundle),'--state',state_path,
+              '--fine-export',item['question_id'],'--fine-development-receipt',item['receipt_sha256'],
+              '--fine-destination',str(destination),'--exact-settlements',str(bundle/'FUNDING.json')]
+     exported=subprocess.run(command,capture_output=True,text=True)
+     (root/'FINE_EXPORT.stdout').write_text(exported.stdout);(root/'FINE_EXPORT.stderr').write_text(exported.stderr)
+     self.assertEqual(exported.returncode,0,exported.stderr)
+     self.assertEqual(json.loads(exported.stdout)['fee_evidence_files'],2)
