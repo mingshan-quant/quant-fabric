@@ -1721,6 +1721,17 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                         or module.__dict__.get('FULL_ROTATION')!='full_rotation'):
                     raise ValueError('local_default_source_unknown')
                 return 'full_rotation'
+            if (relative in ('tools/alpha_factory.py','tools/research_batch.py') and isinstance(node,ast.Attribute)
+                    and isinstance(node.value,ast.Name) and node.value.id=='V' and node.attr=='FULL_ROTATION'):
+                target=module.__dict__.get('V')
+                if target is not sys.modules.get('vec_panel_screen') or getattr(target,'FULL_ROTATION',None)!='full_rotation':
+                    raise ValueError('local_default_source_unknown')
+                return 'full_rotation'
+            if (relative=='tools/panel_from_pit.py' and isinstance(node,ast.Call)
+                    and isinstance(node.func,ast.Name) and node.func.id=='slice' and len(node.args)==1
+                    and isinstance(node.args[0],ast.Constant) and node.args[0].value is None and not node.keywords
+                    and 'slice' not in module.__dict__):
+                return slice(None)
             if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id=='PY':
                 assignments=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
                              and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='PY']
