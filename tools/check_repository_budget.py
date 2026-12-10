@@ -26,7 +26,7 @@ ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
                  "agents", "gate", "ops",
                  "charter", "judge", "trade", "lab"}
-ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
+ALLOWED_ROOT_FILES = {"GOALS.md", "README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
                       "SOP.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}

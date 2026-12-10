@@ -26,6 +26,7 @@
     "lab"
   ],
   "allowed_root_files": [
+    "GOALS.md",
     "SOP.md",
     "README.md",
     "AGENTS.md",

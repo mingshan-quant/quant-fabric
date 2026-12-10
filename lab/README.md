@@ -2,7 +2,7 @@
 
 职责：出题、回测、粗筛、细测、前向与预测卡。产出只是候选，进实盘须经 `trade/` 的签名与审查。
 
-谁能写：提方提交，另一模型家族审。
+谁能写：任一家族直接提交，自动测试通过即可合入，另一家族事后抽审；触及钱路或裁判的共享依赖时按 `trade/`、`judge/` 规则互签。
 
 待迁入（等 [#1137](https://github.com/quant-fabric-labs/quant-fabric/issues/1137) 共识，逐批移动并改引用）：
 - `producer/` 与 `core/`（`core/producer` 与 `producer` 重名，迁移时合一）
