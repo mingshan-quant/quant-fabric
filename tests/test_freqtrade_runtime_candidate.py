@@ -15,7 +15,6 @@ import copy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_freqtrade_consumer import HERE, mod as consumer_mod, NOW
 
-sys.modules["executor.freqtrade_consumer"] = consumer_mod
 
 
 def load(name, path):
@@ -26,7 +25,17 @@ def load(name, path):
 
 
 boot = load("candidate_ft_bootstrap", HERE / "executor/freqtrade_bootstrap.py")
-sup = load("candidate_ft_supervisor", HERE / "executor/freqtrade_supervisor.py")
+# The supervisor must bind this file's consumer, but only while it loads: a global
+# alias left in sys.modules makes later modules (account_native_root) import it too.
+_saved = sys.modules.get("executor.freqtrade_consumer")
+sys.modules["executor.freqtrade_consumer"] = consumer_mod
+try:
+    sup = load("candidate_ft_supervisor", HERE / "executor/freqtrade_supervisor.py")
+finally:
+    if _saved is None:
+        sys.modules.pop("executor.freqtrade_consumer", None)
+    else:
+        sys.modules["executor.freqtrade_consumer"] = _saved
 
 
 
