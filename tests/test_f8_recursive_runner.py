@@ -69,6 +69,46 @@ class F8Runner(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)
 
 class GenericActivityCore(unittest.TestCase):
+ def test_generic_child_imports_only_the_bound_package_from_the_stage(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp).resolve()
+   item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
+   stage=item/'stages'/'lookahead';stage.mkdir(parents=True)
+   package=root/'producer'/'__init__.py';package.parent.mkdir();package.write_text('ORIGIN="PINNED"\n')
+   name='QFThinNR0123456789abcdef';source=strategy/'qfthin_nr0123456789abcdef.py';source.write_text('pass\n')
+   def pin(path):
+    raw=path.read_bytes()
+    return {'path':str(path),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+   modules=[]
+   for part in ('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1'):
+    path=package.parent/(part+'.py')
+    path.write_text('def install(c):\n import producer\n print(producer.ORIGIN)\n' if part.endswith('child_v1') else 'pass\n')
+    modules.append(pin(path))
+   funding=package.parent/'research_funding_clock.py';funding.write_text('def run(c): print("FUNDING_OK")\n')
+   contract={'candidate_hash':'a'*64,'attempt_id':'b'*64,'mode':'lookahead-analysis',
+             'data_root':str(root),'timerange':'100-200','strategy_path':str(source)}
+   binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'lookahead',
+            'research_funding_clock':dict(pin(funding),contract={'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}),
+            'generic_analysis_adapter':{'modules':modules,'contract':contract}}
+   args=['-m','freqtrade','lookahead-analysis','--datadir',str(root),'--strategy-path',str(strategy),
+         '--strategy',name,'--timerange','100-200']
+   def execute(command):
+    return subprocess.run([sys.executable,'-I','-B',*command],cwd=stage,capture_output=True,text=True)
+   legacy=execute(Core.observation_command(args,item,binding))
+   self.assertIn("No module named 'producer'",legacy.stderr)
+   binding['generic_analysis_adapter']['package_sha256']=pin(package)['sha256']
+   command=Core.observation_command(args,item,binding)
+   result=execute(command);self.assertEqual(result.returncode,0,result.stderr)
+   self.assertEqual(result.stdout.splitlines(),['PINNED','FUNDING_OK'])
+   outside=root/modules[0]['path'].split('/')[-1];outside.write_bytes(Path(modules[0]['path']).read_bytes())
+   changed=copy.deepcopy(binding);changed['generic_analysis_adapter']['modules'][0]=pin(outside)
+   with self.assertRaisesRegex(ValueError,'generic_child_runner_source'):Core.observation_command(args,item,changed)
+   package.write_text('raise AssertionError("untrusted package executed")\n')
+   with self.assertRaisesRegex(ValueError,'generic_child_import_root_changed'):Core.observation_command(args,item,binding)
+   self.assertIn('generic_child_import_root_changed',execute(command).stderr)
+   package.unlink();package.symlink_to(outside)
+   self.assertIn('generic_child_import_root_changed',execute(command).stderr)
+
  def test_five_module_actual_core_contract_and_negative(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp).resolve();item=root/'item';strategy=item/'execution/strategies';strategy.mkdir(parents=True);name='QFThinNR0123456789abcdef';src=strategy/'qfthin_nr0123456789abcdef.py';src.write_text('pass\n')

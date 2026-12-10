@@ -112,7 +112,8 @@ def observation_command(args, item_dir, binding):
         v4=type(contract)is dict and 'v4_startup' in contract
         if v4:names=names[:-1]+('expression_startup_identity_research_v1',names[-1])
         if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
-                or set(generic)!={'modules','contract'} or type(generic['modules']) is not list
+                or set(generic) not in ({'modules','contract'},{'modules','contract','package_sha256'})
+                or v4 and 'package_sha256' in generic or type(generic['modules']) is not list
                 or len(generic['modules'])!=len(names) or type(contract) is not dict
                 or (activity and not activity_keys<=set(contract))
                 or args[:2]!=['-m','freqtrade'] or len(args)<3
@@ -133,14 +134,19 @@ def observation_command(args, item_dir, binding):
             if (type(requested) not in (list,tuple) or len(requested)!=4 or any(type(x)is not int or x<=0 for x in requested)
                     or type(contract.get('receipt_path'))is not str or type(contract.get('receipt_sha256'))is not str):
                 raise ValueError('generic_child_runner_contract')
+            startup_args=[str(x) for x in requested]
+        else:startup_args=['25','30','40']
+        package_sha256=contract.get('package_sha256') if v4 else generic.get('package_sha256')
+        bound_package=v4 or 'package_sha256' in generic
+        import_error='generic_v4_import_root_changed' if v4 else 'generic_child_import_root_changed'
+        if bound_package:
             source_root=Path(item_dir).parent.parent
             package=source_root/'producer/__init__.py'
             if (not source_root.is_absolute() or source_root.resolve()!=source_root
-                    or contract.get('source_root')!=str(source_root) or package.is_symlink() or not package.is_file()
-                    or sha256_file(package)!=contract.get('package_sha256')):
-                raise ValueError('generic_v4_import_root_changed')
-            startup_args=[str(x) for x in requested]
-        else:startup_args=['25','30','40']
+                    or (v4 and contract.get('source_root')!=str(source_root))
+                    or package.resolve()!=package or not package.is_file()
+                    or sha256_file(package)!=package_sha256):
+                raise ValueError(import_error)
         if v4 and args[2]=='recursive-analysis' and (args.count('--startup-candle')!=1
                 or args[args.index('--startup-candle')+1:]!=startup_args):
             raise ValueError('generic_child_runner_contract')
@@ -155,15 +161,19 @@ def observation_command(args, item_dir, binding):
                 or str(strategy.parent)!=args[args.index('--strategy-path')+1]
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('generic_child_runner_strategy')
-        if v4:
-            pieces=['import sys,hashlib;sys.path.insert(0,'+repr(str(source_root))+');import producer,types,json;'
-                    '(producer.__file__=='+repr(str(package))+' and hashlib.sha256(open('+repr(str(package))+',"rb").read()).hexdigest()=='
-                    +repr(contract['package_sha256'])+') or (_ for _ in ()).throw(ValueError("generic_v4_import_root_changed"));']
+        if bound_package:
+            pieces=['import sys,hashlib;from pathlib import Path;'
+                    'p=Path('+repr(str(package))+');'
+                    '(p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='+repr(package_sha256)+
+                    ') or (_ for _ in ()).throw(ValueError('+repr(import_error)+'));'
+                    'sys.path.insert(0,'+repr(str(source_root))+');import producer,types,json;'
+                    '(producer.__file__==str(p)) or (_ for _ in ()).throw(ValueError('+repr(import_error)+'));']
         else:pieces=['import producer,sys,types,hashlib,json;']
         for name,entry in zip(names,generic['modules']):
             if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
             path=Path(entry['path'])
             if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or (bound_package and not v4 and path.parent!=package.parent)
                     or path.name!=name+'.py' or path.stat().st_size!=entry['bytes'] or sha256_file(path)!=entry['sha256']):
                 raise ValueError('generic_child_runner_source')
             qualified='producer.'+name

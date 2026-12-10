@@ -827,6 +827,9 @@ def _stage_spec(root,job,execution,tag,interval):
   packet=root/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
   _need(packet.is_file() and not packet.is_symlink() and S.file_hash(packet)==descriptor['packet_sha256'],
    'generic_analysis_packet_changed')
+  package=root/'producer/__init__.py';package_pin=execution['loaded']['loaded_files'].get('producer/__init__.py')
+  _need(type(package_pin)is dict and package.is_file() and package.resolve()==package
+   and S.file_hash(package)==package_pin.get('sha256'),'generic_analysis_package_changed')
   binding['generic_analysis_adapter']={'modules':pins,'contract':{'data_root':cfg['datadir'],
    'packet_path':str(packet),'packet_sha256':descriptor['packet_sha256'],'strategy_path':str(source),
    'strategy_sha256':job['strategy_sha256'],'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],
@@ -843,12 +846,10 @@ def _stage_spec(root,job,execution,tag,interval):
    _need(receipt.is_file() and not receipt.is_symlink() and S.file_hash(receipt)==original.get('coarse_original_receipt'),
     'generic_v4_receipt_changed')
    proposal=execution['analysis_proposal']['identity'];_generic_recursive_startups(original,proposal)
-   package=root/'producer/__init__.py';package_pin=execution['loaded']['loaded_files'].get('producer/__init__.py')
-   _need(type(package_pin)is dict and package.is_file() and not package.is_symlink()
-    and S.file_hash(package)==package_pin.get('sha256'),'generic_v4_package_changed')
    binding['generic_analysis_adapter']['contract'].update(v4_startup=json.loads(S.canonical(proposal['startup_proposal'])),
     receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'],
     source_root=str(root),package_sha256=package_pin['sha256'])
+  else:binding['generic_analysis_adapter']['package_sha256']=package_pin['sha256']
   if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
