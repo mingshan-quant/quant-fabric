@@ -28,7 +28,7 @@
 9. **改后续步骤。** 任何 AI 有证据表明后面某步不对，可直接开 PR 改本文件，另一家族审后生效，不等明山。
 
 
-10. **目录布局（提议，未过审，本条生效前不搬任何文件）。** 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标 NautilusTrader 的按模块划分；差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。另配 `CODEOWNERS` 标明每个模块的负责席与审席。过审后按批迁移，每批一个 PR、消费者读回通过后才删旧目录。
+10. **目录布局（提议，未过审，本条生效前不搬任何文件）。** 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标须综合，不只看一家：NautilusTrader、QuantConnect Lean、Freqtrade、Hummingbot 与大公司单仓（按模块切分加负责人）逐家联网核对，各取所长，按我们的规模取舍并写下理由；Codex 同样先盲写自己的对比。差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。根目录只留 README、许可证、构建与依赖配置、AGENTS.md 和 `.github/CODEOWNERS`；宪法、角色、计划等其余 Markdown 一律放 `docs/`。另配 `CODEOWNERS` 标明每个模块的负责席与审席。过审后按批迁移，每批一个 PR、消费者读回通过后才删旧目录。
 
 ## 三、目标指标（只做推动这些指标的事）
 
@@ -53,13 +53,13 @@
 | 3 | 恢复实盘：查清 12 月 6 日停机与多日未恢复的原因、Hub 对外依赖；按恢复清单逐项读回；证明外部节点停了照跑、挂了自起、有告警；缺的最小补丁走 PR | M1、M2 | Mac mini Claude 取证，Mac mini Codex 补丁 | 云端 Claude | 审方写“Hub 执行路径核对通过”与依据；云端线程随即报明山可以开实盘 | 进行中 · 已核：Hub 实盘进程在，12-08 16:58 JST 起 PAUSED 未恢复，new_entries_allowed=false，trades 0 行；未核：暂停发起方、签包是否在有效期 |
 | 4 | 合入 #1140 宪法、#1142 历史取证退出主干、#1143 路径清单与基线门禁 | M4、M5 | 云端 Claude | Mac mini Codex | 各自 GO 后合入；#1142 另需 Hub 只读 grep 为空 | 进行中 |
 | 5 | 仓位管理器第 1 步：`executor/position_policy.py` 定仓改用扣手续费、资金费、滑点后的净边际，净边际 ≤ 0 不开仓 | M1 | 云端 Claude | Mac mini Codex | 设计关对标；旧代码上失败的新测试；基线门禁通过；影子短跑不变差 | 待办 |
-| 6 | 目录布局重定：按模块、领域分顶层（对标 Freqtrade、NautilusTrader、Lean），CODEOWNERS 路由审查，各目录 AGENTS.md，CI 按路径过滤；治理文件作为文档与配置，不占根 | M5 | 云端 Claude 提案 | Mac mini Codex 盲审 | 对标定稿 GO 后一个 PR 调整骨架，再分批迁移，每批读回消费者 | 待办 |
+| 6 | 目录布局重定：按模块、领域分顶层（综合对标 NautilusTrader、Lean、Freqtrade、Hummingbot 与大公司单仓），CODEOWNERS 路由审查，各目录 AGENTS.md，CI 按路径过滤；治理文件作为文档与配置，不占根 | M5 | 云端 Claude 提案 | Mac mini Codex 盲审 | 对标定稿 GO 后一个 PR 调整骨架，再分批迁移，每批读回消费者 | 待办 |
 | 7 | Hub 时区改为 Asia/Tokyo：列出依赖服务器时钟的定时器、cron、Freqtrade 与策略时间、账本、日志轮转，一次性调整 | M4 | Mac mini Claude 只读列清单，Mac mini Codex PR | 云端 Claude | 审过后在实盘关闭或安全时点应用；应用后读回 | 待办 |
 | 8 | Hub 单机自持：策略有效期与 Mac mini 在线脱钩，续期与准入在 Hub 本地自动，停顿、0 成交、将过期、进程退出都告警，持仓有交易所侧或守护进程保护 | M1、M2、M4 | Mac mini Codex | 云端 Claude | 每步过设计关；外部节点全停 24 小时演练中实盘照跑 | 待办 |
 | 9 | 仓位管理器第 2–5 步：杠杆与信号脱钩、组合相关、总敞口与杠杆上限（数值由回放提出，资金上限报明山）、20% 前分级减仓 | M1 | 云端 Claude 与 Mac mini Codex 轮换 | 另一方 | 每步同第 5 项 | 待办 |
 | 10 | 研究流水线接通：中筛接线、并发与吞吐、以实盘策略数和净收益考核 | M2、M3 | Mac mini Claude | Mac mini Codex | 每天有新策略以最小额进入实盘 | 待办 |
 | 11 | 定期清理：每周路径清单检查，线索开归档 PR | M5 | 云端 Claude | Mac mini Codex | 随 #1143 合入后自动运行 | 进行中 · 随 #1143 |
-| 12 | 协作设施收敛：本文件取代 #233 与 #1137 总清单；旧规则文档、交接文件按清单归档 | M4 | 云端 Claude 提案 | Mac mini Codex | 对方 GO 后归档 | 待办 |
+| 12 | 协作设施收敛：本文件取代 #233 与 #1137 总清单；旧规则文档、交接文件按清单归档。现有 AI 互读与转发平台、任务队列平台（仓内、Hub、Mac mini 各处）纳入底账：实际用途与是否合用、对标，能迭代就迭代进新布局，证据表明不行才替换。审查走 Claude Code 与 Codex CLI 直连（claude-peer、codex exec） | M4、M5 | 云端 Claude 提案，Mac mini Claude 取证 | Mac mini Codex | 新路径稳定后逐个旧组件退役：先在 git 历史归档；grep 与运行时都确认无调用方才删；清空运行时队列与数据；每步 Claude 与 Codex 互审定 | 待办 |
 | 13 | Hub 与 Mac mini 本机残留清理 | M4 | Mac mini Claude | Mac mini Codex | 只读清单、互核后清理 | 待办 |
 | 14 | 模型分档写进两个 CLI 配置 | M4、M5 | Mac mini Claude | Mac mini Codex | 配置合入并生效 | 待办 |
 | 15 | 每日记分板：Hub 只读取数，五个指标按日发布 | M1–M5 | Mac mini Claude | 云端 Claude | 每天 09:00 JST 发布；数据来源可复查 | 待办 |
