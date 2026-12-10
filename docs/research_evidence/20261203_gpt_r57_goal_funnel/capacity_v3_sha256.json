@@ -1,5 +1,0 @@
-{
-  "core/producer/throughput.py": "feb5d49391533d1eb66458abcfd68d3e5ace7a3cd0a8484ec9d55de4b493dcdc",
-  "producer/freqai_historical_run.py": "1a7c1c4ebf998afc4e88d30f8e4e4a9f8b75b60bdcf668ae4dcc512cf87d8a01",
-  "tests/test_history_capacity_cohort.py": "89d6beffa34a99b77753286b7ccb3b7391d3a50fd52376128e9a0c25c9d33bfa"
-}
