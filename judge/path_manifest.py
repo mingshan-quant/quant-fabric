@@ -52,14 +52,31 @@ def report(root, manifest_path, today=None):
                 expired=expired, unreferenced=sorted(unreferenced))
 
 
+def markdown(r):
+    """Weekly cleanup issue body: counts first, then each lead list."""
+    lines = [f"路径清单周检：{r['files']} 个文件；未登记 {len(r['unlisted'])}，悬空 {len(r['dangling'])}，"
+             f"清单{'已过' if r['expired'] else '未过'}复查期，无引用模块线索 {len(r['unreferenced'])}。", ""]
+    for key, title in (("unlisted", "未登记（须补清单或归档）"), ("dangling", "悬空条目（须删条目）"),
+                       ("unreferenced", "无引用模块（线索，先核 Mini/Hub 现场再归档）")):
+        if r[key]:
+            lines += [f"**{title}**", *[f"- `{x}`" for x in r[key]], ""]
+    lines.append("清理一律以 PR 归档（不硬删），对方家族 GO 后合入。")
+    return "\n".join(lines)
+
+
+def findings(r):
+    return bool(r["unlisted"] or r["dangling"] or r["expired"] or r["unreferenced"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--manifest", default="judge/path_manifest.json")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--markdown", action="store_true", help="print the weekly cleanup issue body")
     a = ap.parse_args()
     r = report(a.root, a.manifest)
-    print(json.dumps(r, ensure_ascii=False, indent=1))
+    print(markdown(r) if a.markdown else json.dumps(r, ensure_ascii=False, indent=1))
     if a.strict and (r["unlisted"] or r["dangling"]):
         sys.exit(1)
 

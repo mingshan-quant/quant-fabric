@@ -29,6 +29,22 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual(r["unreferenced"], ["a/orphan.py", "a/x.py"])
         self.assertTrue(r["expired"])
 
+    def test_markdown_lists_leads_and_findings_flag(self):
+        d = self.repo({"a/x.py": "", "b.md": ""}, ["a/"])
+        r = M.report(d, "m.json")
+        text = M.markdown(r)
+        self.assertIn("`b.md`", text)
+        self.assertIn("`a/x.py`", text)
+        self.assertTrue(M.findings(r))
+        clean = dict(r, unlisted=[], dangling=[], expired=False, unreferenced=[])
+        self.assertFalse(M.findings(clean))
+
+    def test_weekly_workflow_runs_the_check(self):
+        wf = (ROOT / ".github/workflows/path-cleanup.yml").read_text()
+        self.assertIn("judge/path_manifest.py", wf)
+        self.assertIn("schedule:", wf)
+        self.assertNotIn("contents: write", wf)
+
     def test_current_repository_is_fully_listed(self):
         r = M.report(ROOT, "judge/path_manifest.json")
         self.assertEqual((r["unlisted"], r["dangling"]), ([], []))

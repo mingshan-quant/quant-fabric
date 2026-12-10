@@ -85,8 +85,8 @@
    "goal": "O1",
    "owner": "judge",
    "status": "keep",
-   "files": 0,
-   "why": "GitHub 识别的特殊路径"
+   "files": 1,
+   "why": "GitHub 识别的特殊路径；workflows/path-cleanup.yml 每周跑路径清单检查，有线索就开或更新“路径清理周报”议题"
   },
   {
    "path": "charter/",
