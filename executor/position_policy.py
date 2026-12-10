@@ -880,6 +880,21 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
                        for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
         return (decimal(fee_rate), 'SELECTED_PAIR_PROXY') if fee_rate is not None else (None, 'UNKNOWN')
+
+    def expected_funding(name, direction):
+        # Cost only: a funding receipt is not counted as edge, since the rate can
+        # change before settlement. Unknown funding is recorded, not guessed.
+        try:
+            raw = bot.exchange.fetch_funding_rate(name)
+            funding = decimal(raw['fundingRate'])
+            settles = raw.get('fundingTimestamp') or raw.get('nextFundingTimestamp')
+            if type(settles) is not int or not -1 < funding < 1:
+                raise ValueError('funding')
+        except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError):
+            return Decimal(0), 'UNKNOWN'
+        if not 0 <= settles / 1000 - time.time() <= horizon * 60:
+            return Decimal(0), 'NO_SETTLEMENT_IN_HORIZON'
+        return max(Decimal(0), funding if direction == 'long' else -funding), 'NEXT_FUNDING_RATE'
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -975,19 +990,22 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                 excluded_signals[name] = dict(reason='NET_EDGE_FEE_UNKNOWN')
                 continue
             round_trip_fee = 2 * fee_one_way
-            net_strength = decimal(strength) - round_trip_fee
+            funding_cost, funding_source = expected_funding(name, direction)
+            net_strength = decimal(strength) - round_trip_fee - funding_cost
             if net_strength <= 0:
                 if name == pair:
                     raise ValueError('dynamic_forecast_net_edge_not_positive')
                 excluded_signals[name] = dict(reason='NET_EDGE_NOT_POSITIVE', prediction=str(prediction),
-                                              round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source)
+                                              round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source,
+                                              expected_funding_cost=str(funding_cost), funding_source=funding_source)
                 continue
             risk_distance = decimal(vol)
             signal_inputs[name] = dict(column=column, prediction=str(prediction),
                 horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
                 allocation_risk_distance=str(risk_distance), capital_stop_ratio=str(stop),
                 risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
-                round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source, net_strength=str(net_strength),
+                round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source,
+                expected_funding_cost=str(funding_cost), funding_source=funding_source, net_strength=str(net_strength),
                 weight_basis='PREDICTION_NET_OF_ROUND_TRIP_FEE',
                 last_candle_at=dates[-1].isoformat(),
                 model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))

@@ -405,6 +405,29 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
         self.assertIn(other, result['weights'])
 
+    def test_funding_due_inside_the_horizon_is_netted_as_a_cost(self):
+        import time as clock
+        for minutes, rate, side, cost in ((30, .002, 'long', '.002'), (90, .002, 'long', '0'),
+                                          (30, .002, 'short', '0'), (30, -.002, 'short', '.002')):
+            with self.subTest(minutes=minutes, rate=rate, side=side):
+                bot, binding, control, frame = self.fixture()
+                if side == 'short':
+                    frame['&-return_60m'] = -.01
+                    frame['enter_long'] = 0; frame.loc[frame.index[-1], 'enter_short'] = 1
+                bot.exchange.fetch_funding_rate = Mock(return_value={
+                    'fundingRate': rate, 'fundingTimestamp': int((clock.time() + minutes * 60) * 1000)})
+                _, result = P.native_plan(bot, binding, control, PAIR, '100', side, 'limit')
+                source = result['signal_inputs'][PAIR]
+                self.assertEqual(Decimal(source['expected_funding_cost']), Decimal(cost))
+                self.assertEqual(Decimal(source['net_strength']), Decimal('.01') - Decimal('.004') - Decimal(cost))
+                bot.exchange.create_order.assert_not_called()
+
+    def test_unknown_funding_is_recorded_not_guessed(self):
+        bot, binding, control, frame = self.fixture()
+        _, result = plan(bot, binding, control)
+        source = result['signal_inputs'][PAIR]
+        self.assertEqual((source['funding_source'], Decimal(source['expected_funding_cost'])), ('UNKNOWN', 0))
+
     def test_missing_prediction_and_zero_holding_variance_refuse(self):
         for change in ('missing_prediction', 'zero_variance'):
             with self.subTest(change=change):
