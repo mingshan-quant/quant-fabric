@@ -24,4 +24,4 @@
 - 接受条件：(1) 用户级设置中不含会写文件或发网络请求的钩子（每次变更后人工核对）；(2) 钱路审查只读 prompt，不下发写指令；(3) 结论以 Git 中的提交为准，不以会话输出为准。
 - `--tools "Read,Grep,Glob"` 只限制内建工具，不限制钩子。
 - MCP：加 `--strict-mcp-config`，不加载 MCP 服务。
-- 插件与托管设置：脚本在调用前自检 `~/.claude/settings.json` 的 hooks、plugins、enabledPlugins、mcpServers，存在即拒绝运行。托管设置（组织下发）与插件目录的全部内容无法在本脚本内完全核对，这是残余风险，列入接受条件（每月人工核对一次）。
+- 插件与托管设置：脚本每次调用前自检生效的设置文件（`$CLAUDE_CONFIG_DIR/settings.json`，未设则 `~/.claude/settings.json`） 的 hooks、plugins、enabledPlugins、mcpServers，存在即拒绝运行。托管设置（组织下发）与插件目录的全部内容无法在本脚本内完全核对，这是残余风险，列入接受条件（每月人工核对一次，并在任何托管设置变更后立即复核）。

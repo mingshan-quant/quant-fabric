@@ -8,7 +8,7 @@ TOOL="${1:?claude|codex}"; PROMPT="${2:?prompt}"
 # precheck: refuse a money-path claude review when user-level settings carry hooks, plugins or MCP servers
 if [ "$TOOL" = claude ]; then
   python3 -I -c 'import json,os,sys
-p=os.path.expanduser("~/.claude/settings.json")
+p=os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "settings.json")
 d=json.load(open(p)) if os.path.exists(p) else {}
 sys.exit(1 if any(d.get(k) for k in ("hooks","plugins","enabledPlugins","mcpServers")) else 0)' || { echo "refused: user settings contain hooks/plugins/MCP; review them first" >&2; exit 3; }
 fi
