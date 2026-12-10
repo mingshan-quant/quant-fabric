@@ -1,0 +1,8 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "executor/position_policy.py",
+ "kind": "fix",
+ "tests": ["tests/test_dynamic_position_policy.py"],
+ "data": {"method": "regression tests: on 818043c6 a peer pair without its own signed commission quote is netted at the selected pair's lower fee and gets a positive weight (forecast 0.003, real one-way fee 0.002, selected 0.0005); on head it is excluded as NET_EDGE_FEE_UNKNOWN. A forecast policy reached through the daily scheduled entry raises unbound_registered_daily_entry instead of skipping the net-edge check."},
+ "evidence": "tests/test_dynamic_position_policy.py::test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee fails on 818043c6 and passes on head. 38 test files that use position_policy or net_edge: failure set identical between 818043c6 and head."
+}
