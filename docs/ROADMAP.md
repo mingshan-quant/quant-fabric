@@ -52,7 +52,7 @@
 | 2 | 底账审计：仓内、Hub、Mac mini 现状，每条标已核或未核 | M1–M5 的底数 | 云端 Claude（仓内）、Mac mini Claude（Hub 与 Mini 只读）、Mac mini Codex（独立全审） | 三份互相对账 | 三份对账合成一份，挂在 #1137 置顶之后；之后的计划与汇报都以它为准 | 进行中 · 仓内部分（#1137 7580281964）与 Hub/Mini 只读部分（7580059342）已贴，待 Codex 对账 |
 | 3 | 恢复实盘：查清 12 月 6 日停机与多日未恢复的原因、Hub 对外依赖；按恢复清单逐项读回；证明外部节点停了照跑、挂了自起、有告警；缺的最小补丁走 PR | M1、M2 | Mac mini Claude 取证，Mac mini Codex 补丁 | 云端 Claude | 审方写“Hub 执行路径核对通过”与依据；云端线程随即报明山可以开实盘 | 进行中 · 已核：Hub 实盘进程在，12-08 16:58 JST 起 PAUSED 未恢复，new_entries_allowed=false，trades 0 行；未核：暂停发起方、签包是否在有效期 |
 | 4 | 合入 #1140 宪法、#1142 历史取证退出主干、#1143 路径清单与基线门禁 | M4、M5 | 云端 Claude | Mac mini Codex | 各自 GO 后合入；#1142 另需 Hub 只读 grep 为空 | 进行中 |
-| 5 | 仓位管理器第 1 步：`executor/position_policy.py` 定仓改用扣手续费、资金费、滑点后的净边际，净边际 ≤ 0 不开仓 | M1 | 云端 Claude | Mac mini Codex | 设计关对标；旧代码上失败的新测试；基线门禁通过；影子短跑不变差 | 待办 |
+| 5 | 仓位管理器第 1 步：`executor/position_policy.py` 定仓改用扣手续费、资金费、滑点后的净边际，净边际 ≤ 0 不开仓 | M1 | 云端 Claude | Mac mini Codex | 设计关对标；旧代码上失败的新测试；基线门禁通过；影子短跑不变差 | 进行中 · #1147（往返手续费已扣；资金费与滑点为 1b） |
 | 6 | 目录布局重定：按模块、领域分顶层（综合对标 NautilusTrader、Lean、Freqtrade、Hummingbot 与大公司单仓），CODEOWNERS 路由审查，各目录 AGENTS.md，CI 按路径过滤；治理文件作为文档与配置，不占根 | M5 | 云端 Claude 提案 | Mac mini Codex 盲审 | 对标定稿 GO 后一个 PR 调整骨架，再分批迁移，每批读回消费者 | 待办 |
 | 7 | Hub 时区改为 Asia/Tokyo：列出依赖服务器时钟的定时器、cron、Freqtrade 与策略时间、账本、日志轮转，一次性调整 | M4 | Mac mini Claude 只读列清单，Mac mini Codex PR | 云端 Claude | 审过后在实盘关闭或安全时点应用；应用后读回 | 待办 |
 | 8 | Hub 单机自持：策略有效期与 Mac mini 在线脱钩，续期与准入在 Hub 本地自动，停顿、0 成交、将过期、进程退出都告警，持仓有交易所侧或守护进程保护 | M1、M2、M4 | Mac mini Codex | 云端 Claude | 每步过设计关；外部节点全停 24 小时演练中实盘照跑 | 待办 |
