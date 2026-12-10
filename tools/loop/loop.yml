@@ -49,22 +49,29 @@ jobs:
         run: |
           set -euo pipefail
           base=$(git -C head merge-base "$SHA" origin/main)
-          git -C head worktree add -q ../base "$base"
-          changed=$(git -C head diff --name-only "$base" "$SHA" -- 'tests/test_*.py')
+          # A plain file tree, not a worktree: base must not reach head/.git.
+          mkdir base out-base out-head .deps && git -C head archive "$base" | tar -x -C base
+          changed=$(git -C head diff --name-only --diff-filter=d "$base" "$SHA" -- 'tests/test_*.py')
           # Selection comes from main's tools/loop, applied to the base tree, so a PR cannot drop a money-path test.
           echo $changed $(python3 loop/tools/loop/recompute.py list base) | tr ' ' '\n' | sort -u | grep . > tests.txt || true
+          # Run the PR's added or changed tests on the old code too: a fix's test must fail there.
+          for t in $changed; do mkdir -p "base/$(dirname "$t")"; git -C head show "$SHA:$t" > "base/$t"; done
+          echo $changed | tr ' ' '\n' | grep . > changed.txt || true
           img=python:3.13
           # Same engine and test dependencies as the money-path check (#1156); network only for this install.
-          docker run --rm -v "$PWD:/w" "$img" pip -q install --target /w/.deps freqtrade==2026.9 fastapi httpx pytest
+          docker run --rm -v "$PWD/.deps:/deps" "$img" pip -q install --target /deps freqtrade==2026.9 fastapi httpx pytest
           for side in base head; do
             # Only files present on this side; an empty list must not fall back to the whole suite.
             while read -r t; do [ -e "$side/$t" ] && echo "$t"; done < tests.txt > "$side.tests" || true
             [ -s "$side.tests" ] || continue
-            docker run --rm --network none -v "$PWD:/w" -w "/w/$side" -e PYTHONPATH=/w/.deps:. "$img" \
+            # Each run sees only its own tree, read-only deps and its own output folder: test code
+            # cannot touch the other side's results or main's recompute.py, which runs on the host.
+            docker run --rm --network none -v "$PWD/$side:/w" -v "$PWD/.deps:/deps:ro" -v "$PWD/out-$side:/out" \
+              -w /w -e PYTHONPATH=/deps:. "$img" \
               python -m pytest -q -p no:cacheprovider --continue-on-collection-errors \
-                --junitxml="/w/$side.xml" $(cat "$side.tests") > "$side.log" 2>&1 || true
+                --junitxml=/out/result.xml $(cat "$side.tests") > "$side.log" 2>&1 || true
           done
-          python3 loop/tools/loop/recompute.py summarize base.xml head.xml "$base" "$SHA" tests.txt > recompute.json
+          python3 loop/tools/loop/recompute.py summarize out-base/result.xml out-head/result.xml "$base" "$SHA" tests.txt changed.txt > recompute.json
           cat recompute.json
       - uses: actions/upload-artifact@v4  # Main pins to a commit SHA on install
         with: {name: "recompute-${{ matrix.pr }}-${{ matrix.sha }}", path: recompute.json}

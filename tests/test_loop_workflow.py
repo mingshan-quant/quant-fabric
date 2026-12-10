@@ -79,6 +79,23 @@ class LoopWorkflow(unittest.TestCase):
         self.assertIn('--network none', run)
         self.assertNotIn('secrets.', str(WF['jobs']['recompute']))
 
+    def test_test_runs_cannot_write_other_sides_or_main_tools(self):
+        # PR test code ran with the whole work folder writable: it could forge base/head results
+        # or rewrite main's recompute.py, which then runs on the host.
+        run = ' '.join(s.get('run', '') for s in WF['jobs']['recompute']['steps'])
+        self.assertNotIn('$PWD:/w', run)
+        self.assertNotIn('worktree add', run)
+        self.assertIn('-v "$PWD/$side:/w"', run)
+        self.assertIn('/deps:ro', run)
+        self.assertIn('out-$side:/out', run)
+        self.assertIn('summarize out-base/result.xml out-head/result.xml', run)
+
+    def test_pr_tests_also_run_on_the_old_code(self):
+        run = ' '.join(s.get('run', '') for s in WF['jobs']['recompute']['steps'])
+        self.assertIn('git -C head show "$SHA:$t" > "base/$t"', run)
+        self.assertLess(run.index('recompute.py list base'), run.index('> "base/$t"'))
+        self.assertIn('changed.txt > recompute.json', run)
+
     def test_every_job_has_a_timeout(self):
         for name, job in WF['jobs'].items():
             self.assertIn('timeout-minutes', job, name)
@@ -117,6 +134,24 @@ class Recompute(unittest.TestCase):
         r = json.loads(out.stdout)
         self.assertEqual((r['new_failures_at_head'], r['fixed_at_head'], r['failing_on_both']), (['t::new'], ['t::fixed'], 1))
         self.assertTrue(r['base_ran'] and r['head_ran'])
+
+    def test_new_tests_report_whether_they_fail_on_old_code(self):
+        import json, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / 'base.xml').write_text('<testsuites><testsuite>'
+            '<testcase classname="" name="tests.test_fix"><error/></testcase>'
+            '<testcase classname="tests.test_noop.T" name="test_a"/></testsuite></testsuites>')
+        (d / 'head.xml').write_text('<testsuites><testsuite>'
+            '<testcase classname="tests.test_fix.T" name="test_a"/>'
+            '<testcase classname="tests.test_noop.T" name="test_a"/></testsuite></testsuites>')
+        (d / 'tests.txt').write_text('tests/test_fix.py tests/test_noop.py tests/test_gone.py\n')
+        (d / 'changed.txt').write_text('tests/test_fix.py\ntests/test_noop.py\ntests/test_gone.py\n')
+        out = subprocess.run(['python3', str(ROOT / 'tools/loop/recompute.py'), 'summarize', str(d / 'base.xml'),
+                              str(d / 'head.xml'), 'B', 'H', str(d / 'tests.txt'), str(d / 'changed.txt')],
+                             capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout)['new_tests_at_base'],
+                         {'tests/test_fix.py': 'fails_at_base', 'tests/test_noop.py': 'passes_at_base',
+                          'tests/test_gone.py': 'not_run'})
 
     def test_missing_run_is_reported_not_treated_as_green(self):
         import json, tempfile

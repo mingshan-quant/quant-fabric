@@ -32,3 +32,5 @@
 ## 验收通过后
 
 在 main 的规则集里把 `review/other-family` 加为必过检查，来源限定为 `qf-loop-gate` 这个 App（按它的 App id），只对 main 生效。这是独立审计对 #1159 GO 的条件：只限定“来自 GitHub Actions”不够，任何分支上的工作流也算 GitHub Actions。在此之前它只是信号，不挡合入。
+
+- 同一 head 已有本家族审查就不再调模型；那次审查若被撤销（dismiss），要等下一次推送才会重审。
