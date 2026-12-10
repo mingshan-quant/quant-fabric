@@ -746,6 +746,33 @@ class WalletClock(Fixture):
         with self.gate.tx() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_flows').fetchone()[0], 2)
 
+    def _late_read(self, end, *, read_at, wallet=False, position=None):
+        # Main on 2f7bbcda: the read that does not show the s30 deposit yet comes at s36,
+        # past the 5 s settle window. Nothing bounds that delay without a wallet clock.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(97, s(30), '400'), flow(98, s(40), '-400')
+        w = (lambda n: s(n)) if wallet else (lambda n: None)
+        self.observe('1000', at=s(0), wallet=w(-60), position=position)
+        self.observe('900', at=s(20), wallet=w(15), position=position)
+        self.observe('900', at=s(read_at), wallet=w(15), position=position)
+        self.observe('900', [into, out], at=s(60), wallet=w(40), position=position)
+        self.observe(end, [into, out], at=s(100), wallet=w(95), position=position)
+        self.observe(end, [into, out], at=s(100) + timedelta(minutes=11), wallet=w(95), position=position)
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)  # restart
+        return self.observe(end, [into, out], at=s(100) + timedelta(minutes=30), wallet=w(95), position=position)
+
+    def test_without_the_wallet_clock_a_later_unsure_read_does_not_anchor_either(self):
+        for end in ('750', '800'):   # 25%, and exactly 20%
+            with self.subTest(end=end):
+                self.setUp()
+                self.assertTrue(self._late_read(end, read_at=36)['drawdown_halt'])
+
+    def test_with_a_position_open_the_wallet_clock_does_not_anchor_an_unsure_read(self):
+        # Audit on c3ccbcdf: with a position open the read time stands, so the same hole
+        # was open even with a wallet clock.
+        self.assertTrue(self._late_read('750', read_at=38, wallet=True, position='500')['drawdown_halt'])
+
     def test_without_the_wallet_clock_the_same_transfers_without_a_loss_reopen(self):
         s = lambda n: T0 + timedelta(hours=1, seconds=n)
         into, out = flow(93, s(30), '400'), flow(94, s(40), '-400')

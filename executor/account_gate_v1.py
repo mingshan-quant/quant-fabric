@@ -382,9 +382,12 @@ class AccountGate:
         """The last balance that does not hold the transfer at t (ms): (position, equity, read time).
 
         Placed by the wallet's clock where known, else by read time. With no
-        clock, a read up to FLOW_SETTLE_MS after earlier transfers may not hold
-        them yet. If it could stand either way, it cannot anchor: the one before
-        it does, with those transfers between (which leaves the batch unbound).
+        clock nothing bounds how soon a read shows a transfer, so a read after
+        earlier transfers may not hold the latest of them yet. If it could stand
+        either way, it cannot anchor: the one before it does, with those
+        transfers between (which leaves the batch unbound). Transfers older than
+        FLOW_LATE_MS are taken as shown, as the ledger already takes the venue
+        to have settled by then (a crossing latches at that age).
         """
         lim=t
         while True:
@@ -392,12 +395,16 @@ class AccountGate:
                            (self.scope,lim)).fetchone()
             if seen is None or not seen[3]:return None if seen is None else seen[:3]
             amb=[number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms<? AND time_ms BETWEEN ? AND ? ORDER BY time_ms',
-                                                 (self.scope,t,seen[2]-FLOW_SETTLE_MS,seen[2])).fetchall()]
-            # Not holding them, the balance would be the equity before them.
-            level=number(seen[1]);possible=bool(amb)
-            for a in amb:
-                level+=a;possible=possible and level>0
-            if not possible:return seen[:3]
+                                                 (self.scope,t,seen[2]-FLOW_LATE_MS,seen[2])).fetchall()]
+            # Not holding the last k of them, the balance would be the equity
+            # before those k; the reading is possible if every step stays positive.
+            def possible(k):
+                level=number(seen[1])
+                for a in amb[len(amb)-k:]:
+                    level+=a
+                    if level<=0:return False
+                return True
+            if not any(possible(k) for k in range(1,len(amb)+1)):return seen[:3]
             lim=seen[0]
 
     @staticmethod
