@@ -161,7 +161,8 @@ class PartialPublisher(unittest.TestCase):
             if argv[-1] == 'SYNTHETIC_FORWARD_READ':
                 return wire(self.forward)
             if 'fixed_Host_public_probe' in argv[-1]:
-                return b'FIXED_PUBLIC_CONFIG_VERIFIED\n' + wire({'scope': self.scope, 'pairs': ['ETH/USDT:USDT', 'SOL/USDT:USDT']})
+                return b'FIXED_PUBLIC_CONFIG_VERIFIED\n' + wire({'scope': self.scope, 'candidate_fee_stage': False,
+                                                               'pairs': ['ETH/USDT:USDT', 'SOL/USDT:USDT']})
         if 'verify' in argv and str(self.new / 'resident_host.py') in argv:
             return b''  # Host verify boundary mocked, never executed.
         raise AssertionError('Unexpected external command shape: ' + repr(argv[:4]))
