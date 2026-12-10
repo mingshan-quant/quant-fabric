@@ -329,7 +329,7 @@ class AccountGate:
             if write:new=c.execute('INSERT OR IGNORE INTO account_gate_flows(scope,tran_id,income_type,time_ms,amount) VALUES(?,?,?,?,?)',(*key,t,str(amount))).rowcount
             else:new=c.execute('SELECT 1 FROM account_gate_flows WHERE scope=? AND tran_id=? AND income_type=?',key).fetchone() is None
             if new:new_flows.append((t,amount,key[1:]))
-        return sorted(new_flows,key=lambda x:x[0])
+        return sorted(new_flows,key=lambda x:(x[0],-x[1]))
 
     @staticmethod
     def _rescaled(levels,befores,flows,since=None,drop=0,known=None):
@@ -474,7 +474,7 @@ class AccountGate:
         if rows and state['peak_equity'] is not None:
             marks=c.execute('SELECT peak_ms,day_ms FROM account_gate_flow_cursor WHERE scope=?',
                             (self.scope,)).fetchone()
-            rows=sorted(rows+self._unnet(c,rows,state,marks[1]),key=lambda x:x[0])
+            rows=sorted(rows+self._unnet(c,rows,state,marks[1]),key=lambda x:(x[0],-x[1]))
             flows=[(t,a) for t,a,_ in rows]
             # Every recent peak is a candidate: a late deposit dated before a
             # newer peak still scales the peak before it, which can be higher.

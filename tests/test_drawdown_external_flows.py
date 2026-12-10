@@ -594,6 +594,53 @@ class LiveIncomeRead(unittest.TestCase):
             self.read(full, pages={page: full for page in range(1, 30)})
 
 
+class SameMillisecondPageOrder(Fixture):
+    """Main on 7ba2de09: +700 and -1300 at one millisecond, 1000 before, 400 after.
+    The page may list either first. Deposits go first within a millisecond, so the
+    walk never passes through -300; the result is the net either way."""
+
+    def _run(self, order, rounds):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        a, b = flow(301, s(10), '700'), flow(302, s(10), '-1300')
+        flows = [a, b] if order == 'deposit_first' else [b, a]
+        self.observe('1000', at=s(0), wallet=s(-60))
+        if rounds and order == 'withdrawal_first':
+            # Only the withdrawal is visible yet: the batch cannot be placed, the read
+            # fails closed and nothing is recorded; the next read with both nets them.
+            with self.assertRaises(GateError):
+                self.observe('400', flows[:1], at=s(20), wallet=s(10))
+        elif rounds:
+            # Only the deposit yet: 400 against 1700 may close entries for now, never latch.
+            self.assertFalse(self.observe('400', flows[:1], at=s(20), wallet=s(10))['drawdown_halt'])
+        state = self.observe('400', flows, at=s(40), wallet=s(10))
+        self.assertFalse(state['drawdown_pending'])
+        state = self.observe('400', flows, at=s(40) + timedelta(minutes=12), wallet=s(10))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertEqual(Decimal(state['peak_equity']), 400)
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)  # restart
+        self.observe('400', flows, at=s(40) + timedelta(minutes=13), wallet=s(10))
+        # Exactly 20% below the rescaled peak latches.
+        self.assertTrue(self.observe('320', flows, at=s(40) + timedelta(minutes=14), wallet=s(10),
+                                     position='500')['drawdown_pending'])
+        self.assertTrue(self.observe('320', flows, at=s(40) + timedelta(minutes=26), wallet=s(10),
+                                     position='500')['drawdown_halt'])
+        with self.gate.tx() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_flows').fetchone()[0], 2)
+
+    def test_deposit_listed_first(self):
+        self._run('deposit_first', rounds=False)
+
+    def test_withdrawal_listed_first(self):
+        self._run('withdrawal_first', rounds=False)
+
+    def test_deposit_arrives_first_in_its_own_round(self):
+        self._run('deposit_first', rounds=True)
+
+    def test_withdrawal_arrives_first_in_its_own_round(self):
+        self._run('withdrawal_first', rounds=True)
+
+
 if __name__ == '__main__':
     unittest.main()
 
