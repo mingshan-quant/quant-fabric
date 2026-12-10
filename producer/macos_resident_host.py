@@ -33,6 +33,9 @@ def atomic(p,x):
   os.replace(t,p);sync_directory(p.parent)
  finally:
   if created and t.exists():t.unlink()
+# Real CPU count of the research VM (Colima profile quant-fabric, 14 CPUs). Was 2 (hard-coded).
+RESEARCH_CONTAINER_NANO_CPUS=14_000_000_000
+
 def container_resources(c):
  raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
  need(raw is None or type(raw)is str,'fixed_container_resources')
@@ -40,7 +43,7 @@ def container_resources(c):
   value={}
   for k,v in rows:need(k not in value,'fixed_container_resources_duplicate');value[k]=v
   return value
- value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else json.loads(raw,object_pairs_hook=pairs)
+ value=dict(memory_bytes=4*1024**3,nano_cpus=RESEARCH_CONTAINER_NANO_CPUS)if raw is None else json.loads(raw,object_pairs_hook=pairs)
  need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
   and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
   and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'fixed_container_resources')
