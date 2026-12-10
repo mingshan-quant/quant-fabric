@@ -262,6 +262,30 @@ class HostCustody(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'history_full_container_descriptor_changed'):
             H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
 
+    def test_only_started_network_none_empty_dns_default_normalization_is_permitted(self):
+        self.setup_monitor();self.tick();original=deepcopy(self.engine.created)
+        expected=H.expected_descriptor(self.engine.contract,self.monitor.parent,
+            self.engine.request,IMAGE)
+        original['HostConfig']['Dns']=[]
+        original['State'].update(Status='exited',Running=False,
+            StartedAt='2026-11-19T03:00:00Z')
+        changes=H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+        self.assertIn({'path':'/HostConfig/Dns','change':'EMPTY_DEFAULT_NULL_LIST_AFTER_START'},changes)
+
+        reverse=deepcopy(original);reverse_expected=deepcopy(expected)
+        reverse_expected['HostConfig']['Dns']=[];reverse['HostConfig']['Dns']=None
+        H.verify_container(reverse,reverse_expected,H.child_name(self.engine.request),IMAGE)
+
+        cases=[]
+        bad=deepcopy(original);bad['HostConfig']['Dns']=['9.9.9.9'];cases.append(bad)
+        bad=deepcopy(original);bad['HostConfig']['NetworkMode']='bridge';cases.append(bad)
+        bad=deepcopy(original);bad['State'].update(Status='created',Running=False,StartedAt='0001-01-01T00:00:00Z');cases.append(bad)
+        bad=deepcopy(original);bad['HostConfig']['PidsLimit']=129;cases.append(bad)
+        for bad in cases:
+            with self.subTest(state=bad['State'],host=bad['HostConfig']):
+                with self.assertRaises(ValueError):
+                    H.verify_container(bad,expected,H.child_name(self.engine.request),IMAGE)
+
     def test_large_slot_directory_read_is_by_original_index_and_slow_slots_rotate(self):
         request,parent,contract=fixture()
         pending=[]
