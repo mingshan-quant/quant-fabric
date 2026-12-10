@@ -1,3 +1,0 @@
-**12/03 14:53 JST 交付与原审4补核**：完整说明、三个分报告、原帖及复跑材料已交 [PR #1055](https://github.com/aba415319ming/quant-fabric/pull/1055)，根席和未参与包装施工子席复跑通过；报告范围独审已按原件收紧，未动生产。发布时 main 已到 `c6f467f3`，AGENTS blob未变；#1054已合并，只有bootstrap源码范围GO，尚未取得实盘采用回执，不能仍报“未合”也不能报“已上线”。
-
-承接原审4已有交易所止损项（不计新发现）：当前main `freqtrade_consumer.py:207` 仍构建 `stoploss_on_exchange=False`，新main `freqtrade_bootstrap.py:1184` 仍要求它为False。已直读 [Main2275](https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7358640106)：普通挂单0而条件索引1、母单终态不等于成交子单；#1043只补交接前条件单读取，不等于已开交易所托管止损。请在15:00三仓绑定卡同时给实际order_types/托管止损开关及条件母子单只读状态；原母子身份/部分成交/撤单触发/恢复施工继续，16:00切分写清谁接哪段。只翻开关会被现实现拒，不能作为更快方案；不把这项读证误作停现役新开指令。

@@ -1,0 +1,88 @@
+"""Path manifest check: the manifest is the only admission list for the repo.
+
+Reports, for the current Git tree:
+- unlisted: tracked files no manifest entry covers (should be 0);
+- dangling: manifest entries whose path no longer exists;
+- expired: the manifest's review_by date has passed;
+- unreferenced: Python modules whose stem appears in no other tracked file and
+  that have no registered outside consumer ("consumer" on their manifest entry).
+
+Unreferenced is a cleanup lead, not proof: Hub and Mini run deployed copies under
+other paths (cron, systemd, launchd), so check the deployed paths before archiving.
+Exit code 1 when unlisted or dangling is non-empty and --strict is given.
+"""
+import argparse, datetime, json, subprocess, sys
+from pathlib import Path
+
+
+def git(root, *args, ok=(0,)):
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    if r.returncode not in ok:
+        raise RuntimeError(f"git {args[0]} failed: {r.returncode}")
+    return r.stdout
+
+
+def covered(entry_path, files):
+    if entry_path.endswith("/"):
+        return {f for f in files if f.startswith(entry_path)}
+    return {f for f in files if f == entry_path or f.startswith(entry_path + "/")}
+
+
+def report(root, manifest_path, today=None):
+    root = Path(root)
+    manifest = json.loads((root / manifest_path).read_text())
+    files = set(git(root, "ls-files").split("\n")) - {""}
+    seen, dangling = set(), []
+    for entry in manifest["entries"]:
+        hit = covered(entry["path"], files)
+        if not hit and entry["path"] != ".github":
+            dangling.append(entry["path"])
+        seen |= hit
+    today = today or datetime.date.today()
+    expired = datetime.date.fromisoformat(manifest["review_by"]) < today
+    unreferenced = []
+    external = {e["path"] for e in manifest["entries"] if e.get("consumer")}
+    stems = {}
+    for f in files:
+        if f.endswith(".py") and not Path(f).name.startswith(("test_", "__")):
+            stems.setdefault(Path(f).stem, []).append(f)
+    for stem, paths in sorted(stems.items()):
+        hits = set(git(root, "grep", "-l", "-w", "-F", stem, ok=(0, 1)).split("\n")) - {""} if stem else set()
+        if not (hits - set(paths) - {manifest_path}):
+            unreferenced.extend(p for p in paths if p not in external)
+    return dict(schema="qf.path-manifest-report.v0", files=len(files),
+                unlisted=sorted(files - seen - {manifest_path}), dangling=sorted(dangling),
+                expired=expired, unreferenced=sorted(unreferenced))
+
+
+def markdown(r):
+    """Weekly cleanup issue body: counts first, then each lead list."""
+    lines = [f"路径清单周检：{r['files']} 个文件；未登记 {len(r['unlisted'])}，悬空 {len(r['dangling'])}，"
+             f"清单{'已过' if r['expired'] else '未过'}复查期，无引用模块线索 {len(r['unreferenced'])}。", ""]
+    for key, title in (("unlisted", "未登记（须补清单或归档）"), ("dangling", "悬空条目（须删条目）"),
+                       ("unreferenced", "无引用模块（线索；归档前按 Hub、Mini 的部署路径核 cron、systemd、launchd 调用）")):
+        if r[key]:
+            lines += [f"**{title}**", *[f"- `{x}`" for x in r[key]], ""]
+    lines.append("清理一律以 PR 归档（不硬删），对方家族 GO 后合入。")
+    return "\n".join(lines)
+
+
+def findings(r):
+    return bool(r["unlisted"] or r["dangling"] or r["expired"] or r["unreferenced"])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--manifest", default="judge/path_manifest.json")
+    ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--markdown", action="store_true", help="print the weekly cleanup issue body")
+    a = ap.parse_args()
+    r = report(a.root, a.manifest)
+    print(markdown(r) if a.markdown else json.dumps(r, ensure_ascii=False, indent=1))
+    if a.strict and (r["unlisted"] or r["dangling"]):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

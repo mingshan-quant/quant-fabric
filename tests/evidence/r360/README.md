@@ -1,5 +1,0 @@
-# R360 R358 fence bypasses reproduced
-
-Run `python3 tests/evidence/r360/bypass.py`. Three independent disposable local SQLite files receive the same synthetic scoped QUARANTINE. The control refuses begin; after deletion of one temporary DB, the R358 prototype creates a fresh DB and reaches VERIFIED; changing only the revision in another scope also reaches VERIFIED. OUTPUT.txt retains the run and measured resource figures. No production file, venue, account, credential or order is touched. This is an explicit negative result, not a proposal to delete any real state.
-
-R358 remains unsafe even for shadow gating. This does not prove a current live fault because the prototype is not wired. A safe replacement needs a separately verifiable store identity/history and defined conflict inheritance for actual rule revisions without blindly blocking necessary exits; rollback, concurrency, decision and order coupling also require evidence. Do not treat a new run/hour or missing state as clean. A proposed replacement must be reviewed and rerun against these counterexamples; no change has been adopted.

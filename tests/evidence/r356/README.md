@@ -1,5 +1,0 @@
-# R356 observer conflict lost after actual process death
-
-Run `python3 tests/evidence/r356/observer_restart.py`. The test uses `_observe_closed_flow` and synthetic `Fixture` data from `tests/test_native_closed_flow.py`; no external market or account is accessed. A control child observes ordinary pages. A second child observes the same pages, changes one overlapping close, verifies its snapshot is unavailable, and is killed by the parent with SIGKILL after reporting that state. A third independent child observes the same original pages at the same synthetic time and accepts them. OUTPUT.txt records a single run, process exit statuses and macOS resource figures.
-
-The processes do not share a persistent observer store and this does not exercise the optional prefetch state_dir, actual Freqtrade SDK, decision reuse, original orders, live site, startup recovery or crashes between persistence steps. It is a falsifying example for in-memory conflict persistence, not a repair or proof of economic effects. Production NO GO remains.
