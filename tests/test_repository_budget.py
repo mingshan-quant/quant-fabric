@@ -126,7 +126,9 @@ class RepositoryBudget(unittest.TestCase):
         # #1164 audit: a CLAUDE.md that only links AGENTS.md does not load it.
         linked = b"# Claude\nSee [AGENTS](AGENTS.md) and ROLES_SCOREBOARD.md.\n"
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": linked})))
-        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n\n# Claude\n"})["ok"])
+        entry_only = b"@AGENTS.md\n\n# Claude\nRules: [constitution](charter/CONSTITUTION.md)\n"
+        self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": entry_only})))
+        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n@charter/CONSTITUTION.md\n\n# Claude\n"})["ok"])
 
     def test_new_root_numbered_or_letter_status_names_negative(self):
         for name in ("WORKER214.md", "ROOT342.md", "K_status.md", "M_source.md"):

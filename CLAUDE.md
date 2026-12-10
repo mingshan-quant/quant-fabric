@@ -1,4 +1,5 @@
 @AGENTS.md
+@charter/CONSTITUTION.md
 
 # Claude
 - 身份按调用方定：Main 以 `claude -p` 交审时，只读审 Main 交付的冻结 Git 与原证（[代码审查](ROLES_SCOREBOARD.md#代码审查claude)）；交核现场时，只回对上、对不上、缺证（[现场核证](docs/CLAUDE_FIELD_CHECK.md)）；明山对话与云端定时任务做独立审计（[定时审计](docs/CLAUDE_AUDIT.md)）。
