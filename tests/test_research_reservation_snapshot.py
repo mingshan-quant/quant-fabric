@@ -46,6 +46,50 @@ class Reservations(unittest.TestCase):
         path.write_bytes(path.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'research_reservation_original_changed'):
             R.assert_no_overlap(self.root,span,initial=observed)
+    def add_noncanonical_manifest(self, profile, *, embedded=None):
+        raw = json.dumps(profile, indent=2).encode() + b'\n'
+        profile_pin = S.digest(raw)
+        frozen = self.folder / (profile_pin + '.json')
+        frozen.write_bytes(raw)
+        value = profile if embedded is None else embedded
+        identity = {'research_configuration': {'value': value, 'sha256': profile_pin}}
+        version = S.digest(identity)
+        path = self.root / 'state/native_input_versions' / version / 'MANIFEST.json'
+        path.parent.mkdir(parents=True)
+        rules = S.canonical({'ranges': {'out_of_sample_reserved': '20260301-20260731'}})
+        (path.parent / 'rules.json').write_bytes(rules)
+        path.write_bytes(S.canonical({'version': version, 'identity': identity,
+                                      'rules_file_sha256': S.digest(rules)}))
+        return path, frozen
+
+    def legacy_profile(self):
+        return C.research_configuration(json.loads((ROOT/'producer/node_research_v1.json').read_bytes()))
+
+    def test_legacy_manifest_accepts_its_original_profile_bytes(self):
+        profile = self.legacy_profile()
+        manifest, frozen = self.add_noncanonical_manifest(profile)
+        entries = R.assert_no_overlap(self.root, (utc('20261201'), utc('20261220')))
+        entry = entries[str(manifest.relative_to(self.root))]
+        self.assertEqual(entry['reserved'], profile['reserved_intervals'])
+        self.assertEqual(entry['sha256'], S.file_hash(manifest))
+        frozen.write_bytes(frozen.read_bytes() + b' ')
+        with self.assertRaisesRegex(ValueError, 'research_reservation_file_changed'):
+            R.assert_no_overlap(self.root, (utc('20261201'), utc('20261220')))
+        frozen.unlink()
+        with self.assertRaisesRegex(ValueError, 'research_reservation_profile_identity'):
+            R.assert_no_overlap(self.root, (utc('20261201'), utc('20261220')))
+
+    def test_legacy_manifest_rejects_profile_value_different_from_frozen_file(self):
+        profile = self.legacy_profile()
+        self.add_noncanonical_manifest(profile, embedded=dict(profile, fee_per_side=0.001))
+        with self.assertRaisesRegex(ValueError, 'research_reservation_profile_identity'):
+            R.assert_no_overlap(self.root, (utc('20261201'), utc('20261220')))
+
+    def test_fixed_closed_window_still_requires_canonical_profile_hash(self):
+        self.add_noncanonical_manifest(self.profile)
+        with self.assertRaisesRegex(ValueError, 'research_reservation_profile_identity'):
+            R.assert_no_overlap(self.root, (utc('20261201'), utc('20261220')))
+
     def test_original_rules_private_reservation_is_not_global(self):
         rules=self.root/'freeze/rules.json';rules.write_bytes(S.canonical({'ranges':{'out_of_sample_reserved':'20261210-20261212'}})+b'\n')
         self.assertEqual(len(R.assert_no_overlap(self.root,(utc('20261201'),utc('20261220')))),1)
