@@ -415,18 +415,14 @@ def _local_freeze(path,raw):
     else:S.exclusive(path,raw)
 
 
-def _quarantined(job):
+def _quarantined(state, job):
     """An unknown job whose original child is provably gone isolates only its own candidate.
 
     Its outcome stays unresolved: no recompute, no release, its holdout stays
     reserved as unconfirmed. Every other RECONCILE_REQUIRED job still blocks,
     because a child that may still run must not share the queue with a new one.
     """
-    if job.get("status") != "RECONCILE_REQUIRED":
-        return False
-    if not (job.get("pid") and job.get("born")):
-        return False
-    return S.process_alive(job["pid"], job["born"]) is False
+    return S.isolated(state, job)
 
 
 def _local_reserve(root,R):
@@ -437,6 +433,7 @@ def _local_reserve(root,R):
         state = S.state_locked(root);supply = state["supply"]
         plan,fields = R._local_fields(root,state)
         jobs = supply["jobs"];local = R.local_pointer(state)
+        if any([S.record_isolation(state,j) for j in jobs[96:]]):S.save_state(root,state)
         if type(local) is not dict:
             raise ValueError("local_predeclared_pointer_required")
         intent = local.get("reservation_intent")
@@ -446,7 +443,7 @@ def _local_reserve(root,R):
             if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
             if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
             return matches[0]
-        if any(j.get("status") in {"STARTING","RESEARCHING"} or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(j)) for j in jobs):
+        if any(j.get("status") in {"STARTING","RESEARCHING"} or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(state,j)) for j in jobs):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
@@ -755,9 +752,14 @@ def _native_bo2_preheat(root, version, python):
 def _native_before_registered(root, python):
     from producer import runtime_context_v1 as R
     import result_delivery as D
-    jobs=S.jobs(root)
+    jobs=S.jobs(root);isolated=set()
+    if any(j["status"]=="RECONCILE_REQUIRED" for j in jobs[96:]):
+        with S.lock(root/"state/.core-write.lock"):
+            state=S.state_locked(root);later=state["supply"]["jobs"][96:]
+            if any([S.record_isolation(state,j) for j in later]):S.save_state(root,state)
+            isolated={j.get("candidate_hash") for j in later if _quarantined(state,j)}
     for job in jobs[96:]:
-        if job["status"] in {"STARTING","RESEARCHING"} or (job["status"]=="RECONCILE_REQUIRED" and not _quarantined(job)):
+        if job["status"] in {"STARTING","RESEARCHING"} or (job["status"]=="RECONCILE_REQUIRED" and job.get("candidate_hash") not in isolated):
             updated=recover(root,job)
             if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
                 return "WAIT_RECOVERY", None
@@ -774,7 +776,8 @@ def _native_before_registered(root, python):
             plan=R.native_active_plan(root,state)
             parents=[j for j in state['supply']['jobs']if j.get('local_plan_id')==pointer['plan_id']]
             if (plan.get('research_configuration',{}).get('value',{}).get('schema_version')==2
-                    and len(parents)==1 and parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}):
+                    and len(parents)==1 and (parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}
+                        or S.isolated(state,parents[0],honor_stop=False))):
                 decision=R.C.research_followup(root,state,pointer['plan_id'])
                 R.C.validate_research_followup(root,state,decision)
                 previous=state['native_test'].get('terminal_research_decision')

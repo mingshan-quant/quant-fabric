@@ -177,6 +177,33 @@ class FreshCatalogue(Native.NativeFixture):
         self.assertNotEqual(first['plan_id'],second['plan_id']);self.assertEqual(len(S.jobs(self.root)),98)
         self.assertEqual(S.jobs(self.root)[-1]['status'],'FAILED');self.preserved()
 
+    def test_isolated_dead_child_lets_the_queue_register_the_next_candidate(self):
+        # Old code: preregister_fresh answered EXISTING_NATIVE_PLAN for ever, because
+        # the dead child's job stays RECONCILE_REQUIRED and research_followup refused it.
+        first=R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4242,born=1.5)
+        with patch.object(S,'process_alive',return_value=False):
+            state=S.state_locked(self.root)
+            self.assertTrue(S.record_isolation(state,S.jobs(self.root)[-1]));S.save_state(self.root,state)
+            second=R.preregister_fresh(self.root,self.version)
+            self.assertEqual(second['state'],'FRESH_NATIVE_PLAN_PREDECLARED')
+            self.assertNotEqual(first['plan_id'],second['plan_id'])
+            plan=R.native_active_plan(self.root,S.state_locked(self.root))
+            if 'research_decision' in plan:
+                self.assertEqual(plan['research_decision']['reason'],'ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE')
+            nxt=L._local_reserve(self.root,R)
+        self.assertNotEqual(nxt['candidate_hash'],job['candidate_hash']);self.assertEqual(len(S.jobs(self.root)),99)
+        self.assertEqual(S.jobs(self.root)[-2]['status'],'RECONCILE_REQUIRED');self.preserved()
+
+    def test_alive_or_unknown_child_keeps_the_existing_plan(self):
+        first=R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4242,born=1.5)
+        for answer in (True,None):
+            with patch.object(S,'process_alive',return_value=answer):
+                state=S.state_locked(self.root);self.assertFalse(S.record_isolation(state,S.jobs(self.root)[-1]))
+                again=R.preregister_fresh(self.root,self.version)
+            self.assertEqual((again['state'],again['plan_id']),('EXISTING_NATIVE_PLAN',first['plan_id']))
+
     def test_known_legacy_question_is_reference_not_new_execution(self):
         context=R.local_context(self.root,self.version);catalogue=R._fresh_catalogue(self.root,context)
         member=next(m for m in catalogue['identity']['members']if m['eligible'])
