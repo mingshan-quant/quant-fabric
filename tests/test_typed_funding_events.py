@@ -107,6 +107,47 @@ class TypedFunding(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'requires_raw_replay'):
             self.acquire([self.event(self.left),self.event(self.left,'Special')])
 
+    def test_non_hour_event_requires_exact_ms_replay_and_retains_original(self):
+        self.plan['identity']['funding_time_contract']='EXACT_MS_V1'
+        event=self.event(self.left+10,rate='.0035',mark='123')
+        source=self.acquire([event]);self.assertTrue(source['raw_replay_required'])
+        self.assertEqual(source['time_resolution_contract'],'EXACT_MS_V1')
+        binding=F.make_binding(self.stage,self.manifest,[self.pair])
+        self.assertEqual(F.load_events(binding)[self.pair],[(self.left+10,.0035,123.)])
+        del source['time_resolution_contract'];S.atomic(self.stage/'MANIFEST.json',self.manifest)
+        with self.assertRaises(ValueError):F.load_events(binding)
+        source['time_resolution_contract']='EXACT_MS_V1';S.atomic(self.stage/'MANIFEST.json',self.manifest)
+        path=self.stage/source['pages'][0]['path'];original=path.read_bytes();path.unlink()
+        with self.assertRaises((ValueError,OSError)):F.load_events(binding)
+        path.write_bytes(original+b'x')
+        with self.assertRaisesRegex(ValueError,'source_changed'):F.load_events(binding)
+
+    def test_aligned_single_regular_does_not_require_raw_replay(self):
+        self.plan['identity']['funding_time_contract']='EXACT_MS_V1'
+        source=self.acquire([self.event(self.left)])
+        self.assertFalse(source['raw_replay_required'])
+        self.assertEqual(source['time_resolution_contract'],'EXACT_MS_V1')
+        self.assertEqual(F.load_events(F.make_binding(self.stage,self.manifest,[self.pair]))[self.pair][0][0],self.left)
+
+    def test_non_hour_event_without_raw_consumer_is_rejected(self):
+        self.plan['identity']['funding_time_contract']='EXACT_MS_V1'
+        self.plan['identity']['research_configuration']['value'].pop('mark_price_deviation')
+        with self.assertRaisesRegex(ValueError,'requires_raw_replay'):
+            self.acquire([self.event(self.left+10)])
+
+    def test_declared_exact_contract_uses_existing_raw_consumer(self):
+        value=self.plan['identity']['research_configuration']['value']
+        value.pop('mark_price_deviation');value['funding_time_contract']='EXACT_MS_V1'
+        self.plan['identity']['funding_time_contract']='EXACT_MS_V1'
+        source=self.acquire([self.event(self.left+10)])
+        self.assertTrue(source['raw_replay_required'])
+        self.assertEqual(F.load_events(F.make_binding(self.stage,self.manifest,[self.pair]))[self.pair][0][0],self.left+10)
+
+    def test_legacy_unmarked_capture_keeps_its_recorded_semantics(self):
+        source=self.acquire([self.event(self.left+10)])
+        self.assertNotIn('time_resolution_contract',source);self.assertFalse(source['raw_replay_required'])
+        self.assertEqual(F.load_events(F.make_binding(self.stage,self.manifest,[self.pair]))[self.pair][0][0],self.left+10)
+
     def test_legacy_originals_stay_untyped_not_stock_verified(self):
         old=clock_tests.ResearchFundingClock();old.setUp();self.addCleanup(old.doCleanups)
         before=old.source.read_bytes()

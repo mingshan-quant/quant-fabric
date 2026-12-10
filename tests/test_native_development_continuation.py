@@ -191,8 +191,10 @@ class CurrentDevelopment(unittest.TestCase):
                 S.atomic(root/'state/research_control.json',dict(schema_version=1,pause_new=True,pause_upload=True))
             return 0
 
-        def tick(root, *, python):
-            state = original_iteration(root, python=python, run=synthetic_runner)
+        def tick(root, *, python, research_only):
+            self.assertTrue(research_only)
+            state = original_iteration(root, python=python, run=synthetic_runner,
+                                       research_only=research_only)
             ticks.append(state)
             self.assertEqual(state, 'WAIT_PAUSE' if len(ticks) == 5 else 'PROGRESS')
             if len(ticks) in (2, 4):
