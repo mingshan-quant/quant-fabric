@@ -208,7 +208,7 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until, 
 
 
 def install_development_originals(consumer, files, now, *, gross='1.00', recursive_pair='BNB/USDT:USDT',
-                                  recursive_pairs=None):
+                                  recursive_pairs=None, recursive_stdout=''):
     directory = consumer.directory / 'live_entry_receipts/originals'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
 
@@ -238,7 +238,7 @@ def install_development_originals(consumer, files, now, *, gross='1.00', recursi
     csv = ('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
            'strategy.py,DiagnosticStrategy,False,14,0,0,\n')
     def diagnostics_pair(pair):
-        return dict(exit_code=0, stdout='', stderr=
+        return dict(exit_code=0, stdout=recursive_stdout, stderr=
             f'logger - INFO - Using pair {pair} only for recursive analysis. Replacing whitelist.\n'
             'No variance on indicator(s) found due to recursive formula.\n'
             'No lookahead bias on indicators found.\n')
@@ -440,6 +440,23 @@ class LiveFirstPreparation(unittest.TestCase):
                     schedule.assert_called_once_with(candidate, self.profile)
                 else:
                     schedule.assert_not_called()
+
+    def test_development_custody_accepts_measured_raw_log_size_and_keeps_a_bound(self):
+        digest, files = self.development_package()
+        frozen, oversized = install_development_originals(
+            self.consumer, files, self.now, recursive_stdout='x' * 6_000_001)
+        original, within_bound = install_development_originals(
+            self.consumer, files, self.now, recursive_stdout='x' * 4_761_492)
+        self.assertEqual(original, frozen)
+        self.consumer.register_live_holdout(frozen, source='d' * 40,
+                                            clock=lambda: self.now, kind=DEVELOPMENT)
+        with self.assertRaisesRegex(ContractError, 'native_profile_protected_source'):
+            self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                               evaluation_sha256=oversized, kind=DEVELOPMENT)
+        self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+        self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                           evaluation_sha256=within_bound, kind=DEVELOPMENT)
+        self.assertEqual(self.prepare(digest)['live_entry_admission']['kind'], DEVELOPMENT)
 
     def test_development_minimum_rejects_nonpositive_and_missing_recursive_pair(self):
         digest, files = self.development_package()
