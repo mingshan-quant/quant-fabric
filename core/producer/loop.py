@@ -515,9 +515,11 @@ def _late_receipt(root, job):
     item=Path(root)/"items"/job["item"];refusal=item/"worker_refusal.json"
     if refusal.exists() or refusal.is_symlink():return True
     path=item/"result.json"
+    # A link at the receipt path, dangling or not, is a receipt to resolve, never "no receipt".
+    if path.is_symlink():return True
     if not path.is_file():return False
     book=Path(root)/LATE_REJECTIONS
-    if path.is_symlink() or not book.is_file():return True
+    if not book.is_file():return True
     rejection=str(job.get("attempt_id"))+":"+S.file_hash(path)
     return not any(r.get("rejection_id")==rejection for r in S.journal_rows(book))
 

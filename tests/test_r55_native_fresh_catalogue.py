@@ -310,6 +310,21 @@ class FreshCatalogue(Native.NativeFixture):
         frozen=R.C.research_followup(self.root,S.state_locked(self.root),job['local_plan_id'])
         self.assertEqual(frozen['reason'],'ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE')
 
+    def test_a_dangling_link_at_the_late_result_of_an_isolated_attempt_still_blocks(self):
+        # 5a48084c (Main review 6284842186): is_file() came first, the dangling link read as
+        # "no receipt" and the successor was dispatched once.
+        job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS')
+        late=self.root/'items'/job['item']/'result.json';late.parent.mkdir(parents=True,exist_ok=True)
+        late.symlink_to(self.root/'items'/job['item']/'missing-target.json')
+        dispatched=[]
+        try:self._iterate_real_reader(dispatched)
+        except (ValueError,OSError):pass
+        self.assertEqual(dispatched,[])
+        self.assertTrue(late.is_symlink());self.assertFalse(late.exists())
+        old=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual((old['status'],old['attempt_id']),('RECONCILE_REQUIRED',job['attempt_id']))
+        self.assertEqual(self._rejections(),[])
+
     def test_a_late_result_of_an_isolated_attempt_with_another_identity_still_blocks(self):
         job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS')
         S.atomic(self.root/'items'/job['item']/'result.json',{'item':job['item'],'attempt_id':'other',
