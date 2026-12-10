@@ -42,15 +42,17 @@ class Fixture(unittest.TestCase):
         self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
                                 policy=dynamic_policy(), clock=lambda: self.now)
 
-    def observe(self, equity, flows=(), *, at=None, wallet=None):
-        """wallet: the USDT wallet's own last-change time in that read, if the venue gave one."""
+    def observe(self, equity, flows=(), *, at=None, wallet=None, position=None):
+        """wallet: the USDT wallet's own last-change time in that read, if the venue gave one.
+        position: notional of one open ETH position in that read (equity then holds its floating PnL)."""
         self.now = at or self.now
         cursor = {'records': list(flows), 'through_ms': ms(self.now) - FLOW_SETTLE_MS}
         if wallet is not None:
             cursor['asset_ms'] = ms(wallet)
         return self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
             source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
-            equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
+            equity=equity, position_margin='0' if position is None else '50',
+            pair_notionals={} if position is None else {'ETH/USDT:USDT': position}, unknown_orders=0, reconciled=True,
             execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]),
             flows=cursor)
 
@@ -701,6 +703,26 @@ class WalletClock(Fixture):
         self.assertEqual(Decimal(state['peak_equity']), 1000)
         self.assertTrue(state['drawdown_pending'])
         self.assertTrue(self.observe('750', [into, out], at=s(100) + timedelta(minutes=11), wallet=s(95))['drawdown_halt'])
+
+    def test_wallet_clock_does_not_date_floating_pnl(self):
+        # Main on e832fa9b: a 600 withdrawal at t10; reads at t12 and t20 hold a position
+        # with -100 floating. The wallet clock dates the wallet only, not when the -100
+        # arose; if after the transfer, 300 against a peak of 400 is a 25% loss.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        out = flow(85, s(10), '-600')
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('1000', at=s(8), wallet=s(-60), position='500')
+        self.observe('900', at=s(12), wallet=s(-60), position='500')   # wallet clock before the transfer
+        self.observe('300', at=s(20), wallet=s(10), position='500')
+        state = self.observe('300', [out], at=s(50), wallet=s(10), position='500')
+        self.assertEqual(Decimal(state['peak_equity']), 400)
+        self.observe('300', [out], at=s(50) + timedelta(minutes=11), wallet=s(10), position='500')
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)  # restart
+        state = self.observe('300', [out], at=s(800), wallet=s(10), position='500')
+        self.assertTrue(state['drawdown_halt'])
+        with self.gate.tx() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_flows').fetchone()[0], 1)
 
     def test_same_transfers_without_a_loss_reopen(self):
         s = lambda n: T0 + timedelta(hours=1, seconds=n)

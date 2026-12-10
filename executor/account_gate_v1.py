@@ -228,8 +228,11 @@ class AccountGate:
             day=at.date().isoformat()
             at_ms=int(at.timestamp()*1000)
             # Where this balance sits among transfers: its read time, or the
-            # wallet's last change if that is earlier.
-            pos=None if asset_ms is None else min(at_ms,asset_ms)
+            # wallet's last change if that is earlier. The wallet clock dates
+            # the wallet only; with a position open, equity also holds floating
+            # PnL that has no clock, so the read time stands.
+            flat=margin==0 and all(number(v)==0 for v in observation['pair_notionals'].values())
+            pos=None if asset_ms is None or not flat else min(at_ms,asset_ms)
             if self.mode=='LIVE':c.execute('INSERT OR IGNORE INTO account_gate_equity(scope,at_ms,equity,pos_ms) VALUES(?,?,?,?)',(self.scope,at_ms,str(eq),pos))
             if state['risk_day']!=day:
                 state.update(risk_day=day,day_start_equity=str(eq),day_halt=False);self._mark(c,'day_ms',at_ms if pos is None else pos)
