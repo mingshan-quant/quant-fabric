@@ -189,12 +189,37 @@ class DrawdownExternalFlows(Fixture):
         self.assertFalse(state['drawdown_pending'])
         self.assertEqual(Decimal(state['peak_equity']), 200)
 
-    def test_unanchored_withdrawal_keeps_entries_closed_without_latching(self):
-        # No observation within a cycle before the transfer: the loss cannot
-        # be told apart from the transfer, so entries stay closed, no latch.
-        state = self._main_4ae7('150', anchored=False)
-        self.assertFalse(state['drawdown_halt'])
-        self.assertTrue(state['drawdown_pending'])
+    def test_unanchored_withdrawal_is_judged_on_the_last_balance_before_it(self):
+        # No observation within a cycle before the transfer: the best
+        # estimate is the last balance before it (1000), so 150 after 800 out
+        # is a 25% loss and latches; the unlock tool is the review path.
+        self.assertTrue(self._main_4ae7('150', anchored=False)['drawdown_halt'])
+
+    def test_withdrawal_while_offline_without_trading_reopens(self):
+        # Audit on 46160146: Hub offline 5 minutes, 300 out, no trading.
+        # Peak 700; entries must not stay closed.
+        self.observe('1000')
+        t0 = T0 + timedelta(hours=1)
+        for n in range(0, 61, 15):
+            self.observe('1000', at=t0 - timedelta(seconds=60 - n))
+        out = flow(91, t0 + timedelta(minutes=2), '-300')
+        self.observe('700', [out], at=t0 + timedelta(minutes=5))
+        state = self.observe('700', [out], at=t0 + timedelta(minutes=5, seconds=15))
+        self.assertEqual(Decimal(state['peak_equity']), 700)
+        self.assertFalse(state['drawdown_pending'])
+        self.assertFalse(self.observe('700', [out], at=t0 + timedelta(hours=10))['drawdown_pending'])
+
+    def test_round_trip_transfers_do_not_excuse_a_later_rebound(self):
+        # Audit on 46160146: 100 out and back 1 s later (both recorded late),
+        # then a real loss to 750 (25%) and a rebound to 850: latches.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(92, s(10), '-100'), flow(93, s(11), '100')]
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('1000', at=s(15))
+        self.observe('750', at=s(30))
+        self.observe('850', flows, at=s(45))
+        self.assertTrue(self.observe('850', flows, at=s(45) + timedelta(minutes=12))['drawdown_halt'])
 
     def test_two_transfers_without_an_observation_between_stay_unverified(self):
         # GPT on 4ae7b485: same ends (1000 -> 950) and flows (-800 at +10 s,
@@ -238,6 +263,62 @@ class DrawdownExternalFlows(Fixture):
         self.assertFalse(state['drawdown_pending'])
         self.assertFalse(self.observe('300', [a, b], at=s(40) + timedelta(minutes=12))['drawdown_halt'])
 
+    def test_same_millisecond_mixed_transfers_scale_like_their_net(self):
+        # Main on bad79ae8: peak 1000, at 900, +900 and -450 at one
+        # millisecond. Same as a single +450: peak 1500, 1170 is 22% down.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(84, s(10), '900'), flow(85, s(10), '-450')]
+        self.observe('1000')
+        self.observe('900', at=s(0))
+        state = self.observe('1350', flows, at=s(20))
+        self.assertEqual(Decimal(state['peak_equity']), 1500)
+        self.assertTrue(self.settled('1170', flows, at=s(40))['drawdown_halt'])
+
+    def _old_database(self, peak, balance, s):
+        old = dict(environment='LIVE', exchange='binance', account_id='fixture',
+                   source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, position_margin='0',
+                   pair_notionals={}, unknown_orders=0, reconciled=True, execution_version=VERSION,
+                   reflected_client_order_ids=[])
+        for n, eq in ((-60, peak), (0, balance)):
+            self.now = s(n)
+            self.gate.observe_account(dict(old, observed_at=stamp(self.now), equity=eq, available_balance=eq))
+        with sqlite3.connect(self.path) as c:
+            for table in ('account_gate_peaks', 'account_gate_equity', 'account_gate_flow_cursor'):
+                c.execute(f'DELETE FROM {table}')
+
+    def test_upgrade_nets_a_withdrawal_in_the_first_read(self):
+        # Codex on bad79ae8: old peak and balance 1000, -250 at +10 s, first
+        # read 750 at +20 s with the record. No trading loss: no latch.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        self._old_database('1000', '1000', s)
+        out = flow(86, s(10), '-250')
+        state = self.observe('750', [out], at=s(20))
+        self.assertEqual(Decimal(state['peak_equity']), 750)
+        self.assertFalse(self.settled('750', [out], at=s(40))['drawdown_halt'])
+
+    def test_upgrade_scales_the_old_peak_by_a_deposit_during_the_restart(self):
+        # Main on bad79ae8: old peak 1000, balance 900, +1000 while stopped,
+        # first read 1900 with the record, then 1650: 21.8% below 2111.11.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        self._old_database('1000', '900', s)
+        dep = flow(87, s(300), '1000')
+        self.observe('1900', [dep], at=s(600))
+        state = self.settled('1650', [dep], at=s(620))
+        self.assertTrue(state['drawdown_halt'])
+
+    def test_a_balance_read_after_a_late_withdrawal_can_be_the_peak(self):
+        # Codex on bad79ae8: 1000, -500 at +10 s, 500 at +20 s, 600 at +40 s,
+        # record with 550 at +60 s: the peak is 600, and 470 is 21.7% down.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        out = flow(88, s(10), '-500')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('500', at=s(20))
+        self.observe('600', at=s(40))
+        state = self.observe('550', [out], at=s(60))
+        self.assertEqual(Decimal(state['peak_equity']), 600)
+        self.assertTrue(self.settled('470', [out], at=s(80))['drawdown_halt'])
+
     def _two_arms_20s(self, between=None):
         # Main on a4c2f375: 20 s balance cadence, 1000 -> 950, -800 at +5 s
         # and +800 at +15 s, both recorded at +20 s. A balance read between
@@ -271,16 +352,7 @@ class DrawdownExternalFlows(Fixture):
         # record, then 1650. Unit NAV peak is 1000*1900/900 = 2111.11, and
         # 1650 is 21.8% below it.
         s = lambda n: T0 + timedelta(hours=1, seconds=n)
-        old = dict(environment='LIVE', exchange='binance', account_id='fixture',
-                   source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, position_margin='0',
-                   pair_notionals={}, unknown_orders=0, reconciled=True, execution_version=VERSION,
-                   reflected_client_order_ids=[])
-        for n, eq in ((-60, '1000'), (0, '900')):
-            self.now = s(n)
-            self.gate.observe_account(dict(old, observed_at=stamp(self.now), equity=eq, available_balance=eq))
-        with sqlite3.connect(self.path) as c:
-            for table in ('account_gate_peaks', 'account_gate_equity', 'account_gate_flow_cursor'):
-                c.execute(f'DELETE FROM {table}')
+        self._old_database('1000', '900', s)
         deposit = flow(75, s(30), '1000')
         self.observe('1900', at=s(40))
         self.observe('1650', at=s(60))
