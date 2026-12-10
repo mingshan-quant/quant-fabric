@@ -106,6 +106,26 @@ class DrawdownExternalFlows(Fixture):
         self.assertTrue(self.observe('850', at=T0 + timedelta(seconds=60))['drawdown_pending'])
         self.assertTrue(self.observe('850', at=T0 + timedelta(minutes=12))['drawdown_halt'])
 
+    def _counterexample_1165(self, first_drop):
+        # Mac mini Codex on 835d1ae7: crossing at +20 s, transfer at +50 s
+        # explains only the +60 s low and arrives at +80 s.
+        s = lambda n: T0 + timedelta(seconds=n)
+        out = flow(50, s(50), '-800')
+        self.observe('1000')
+        self.observe(first_drop, at=s(20))
+        self.observe('900', at=s(40))
+        self.observe('100', at=s(60))
+        self.observe('100', [out], at=s(80))
+        return self.observe('100', [out], at=s(20) + timedelta(minutes=12))
+
+    def test_transfer_never_excuses_an_earlier_crossing(self):
+        self.assertTrue(self._counterexample_1165('750')['drawdown_halt'])
+
+    def test_transfer_still_explains_its_own_crossing(self):
+        state = self._counterexample_1165('900')
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+
     def test_repeated_observation_reports_pending(self):
         self.observe('1000')
         first = self.observe('750', at=T0 + timedelta(seconds=20))

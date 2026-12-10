@@ -112,7 +112,8 @@ class AccountGate:
             c.execute('CREATE INDEX IF NOT EXISTS account_gate_held ON account_gate_intents(scope,state)')
             if environment=='LIVE':  # TEST history checkers pin the four original tables
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_flows(scope TEXT,tran_id TEXT,income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,PRIMARY KEY(scope,tran_id,income_type))')
-              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,pending_ms INTEGER,worst_ms INTEGER,worst_equity TEXT,peak_ms INTEGER,day_ms INTEGER)')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,peak_ms INTEGER,day_ms INTEGER)')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_crossings(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,peak TEXT NOT NULL,peak_ms INTEGER NOT NULL,PRIMARY KEY(scope,at_ms))')
             old=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(self.scope,)).fetchone()
             need(old is None or old[0]==self.policy_hash,'policy_change_requires_explicit_migration')
             if old is None:
@@ -229,8 +230,7 @@ class AccountGate:
 
     def _pending(self,c):
         if self.mode!='LIVE':return None
-        row=c.execute('SELECT pending_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
-        return None if row is None else row[0]
+        return c.execute('SELECT MIN(at_ms) FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchone()[0]
 
     def _mark(self,c,column,ms):
         """Remember when a level (peak or day start) was set: flows before it are already in it."""
@@ -241,26 +241,24 @@ class AccountGate:
         """Latch only once the transfer ledger has covered the trigger.
 
         Before the flow cursor exists (TEST, or the first LIVE cycle) this is the
-        plain test. Otherwise a crossing closes new entries at once (pending) and
-        keeps its deepest equity. A rebound never clears it; only a transfer
-        dated at or before that deepest point that explains it does (in
-        _apply_flows). Once the cursor is FLOW_LATE_MS past the first crossing
-        with no such transfer, it latches.
+        plain test. Otherwise every crossing closes new entries at once and is
+        kept with the peak it was measured against. A rebound never clears one;
+        only transfers dated at or before that crossing that explain it do (in
+        _apply_flows), so a later transfer can never excuse an earlier loss.
+        Once the cursor is FLOW_LATE_MS past the earliest unexplained crossing,
+        it latches.
         """
         hit=self._drawdown_hit(eq,peak)
         row=None if self.mode!='LIVE' else c.execute(
-            'SELECT through_ms,pending_ms,worst_equity FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
+            'SELECT through_ms,peak_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
         if row is None:return hit
-        through,pending,worst=row
-        at_ms=int(at.timestamp()*1000)
-        if pending is None:
-            if hit:c.execute('UPDATE account_gate_flow_cursor SET pending_ms=?,worst_ms=?,worst_equity=? WHERE scope=?',
-                             (at_ms,at_ms,str(eq),self.scope))
-            return False
-        if hit and eq<number(worst):
-            c.execute('UPDATE account_gate_flow_cursor SET worst_ms=?,worst_equity=? WHERE scope=?',(at_ms,str(eq),self.scope))
-        if through>=pending+FLOW_LATE_MS:
-            c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL,worst_ms=NULL,worst_equity=NULL WHERE scope=?',(self.scope,))
+        through,peak_ms=row
+        if hit:
+            c.execute('INSERT OR IGNORE INTO account_gate_crossings VALUES(?,?,?,?,?)',
+                      (self.scope,int(at.timestamp()*1000),str(eq),str(peak),peak_ms or 0))
+        first=self._pending(c)
+        if first is not None and through>=first+FLOW_LATE_MS:
+            c.execute('DELETE FROM account_gate_crossings WHERE scope=?',(self.scope,))
             return True
         return False
 
@@ -326,7 +324,7 @@ class AccountGate:
         net=sum((a for _,a in flows),Decimal(0))
         state=self._state(c)
         if flows and state['peak_equity'] is not None:
-            marks=c.execute('SELECT peak_ms,day_ms,pending_ms,worst_ms,worst_equity FROM account_gate_flow_cursor WHERE scope=?',
+            marks=c.execute('SELECT peak_ms,day_ms FROM account_gate_flow_cursor WHERE scope=?',
                             (self.scope,)).fetchone()
             levels=[number(state['peak_equity'])];since=[marks[0] or 0]
             if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']));since.append(marks[1] or 0)
@@ -343,18 +341,22 @@ class AccountGate:
                 start=number(prior['equity'])-sum((a for t,a in flows if t<=prior_ms),Decimal(0))
                 fresh=[t for t,_ in flows if t>prior_ms]
                 gap=bool(fresh) and fresh[0]-prior_ms>FLOW_RECENT_MS
-            new=self._rescaled(levels,start,flows,since)
-            if prior is not None and gap and equity-net>0:
-                new=[max(a,b) for a,b in zip(new,self._rescaled(levels,equity-net,flows,since))]
-            if marks[2] is not None:
-                # A pending crossing clears only if transfers dated at or before
-                # its deepest point explain it.
-                early=[(t,a) for t,a in flows if t<=marks[3]]
-                if early:
-                    peak_then=self._rescaled(levels[:1],start,early,since[:1])[0]
-                    if not self._drawdown_hit(number(marks[4]),peak_then):
-                        c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL,worst_ms=NULL,worst_equity=NULL WHERE scope=?',
-                                  (self.scope,))
+            gap=prior is not None and gap and equity-net>0
+            def walk(lv,fl,sn):
+                out=self._rescaled(lv,start,fl,sn)
+                return [max(a,b) for a,b in zip(out,self._rescaled(lv,equity-net,fl,sn))] if gap else out
+            new=walk(levels,flows,since)
+            # Each crossing clears only if transfers dated at or before it
+            # explain it against the peak it was measured with.
+            for at_ms,eq_c,peak_c,peak_ms_c in c.execute(
+                    'SELECT at_ms,equity,peak,peak_ms FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchall():
+                early=[(t,a) for t,a in flows if t<=at_ms]
+                if not early:continue
+                peak_then=walk([number(peak_c)],early,[peak_ms_c])[0]
+                if self._drawdown_hit(number(eq_c),peak_then):
+                    c.execute('UPDATE account_gate_crossings SET peak=? WHERE scope=? AND at_ms=?',(str(peak_then),self.scope,at_ms))
+                else:
+                    c.execute('DELETE FROM account_gate_crossings WHERE scope=? AND at_ms=?',(self.scope,at_ms))
             state['peak_equity']=str(new[0])
             if len(new)>1:state['day_start_equity']=str(new[1])
             self._save(c,state)
