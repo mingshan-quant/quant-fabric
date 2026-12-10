@@ -266,6 +266,8 @@ class ScopeTests(Fixture):
 class NativeTests(Fixture):
     def supervisor(self):
         n=N.NativeSupervisor.__new__(N.NativeSupervisor);n.consumer=self.c
+        # __new__ skips __init__: keep its defaults (no maintenance generation, no net worker).
+        n.maintenance=None;n.maintenance_schema=N.LIVE_MAINTENANCE_SCHEMA;n.net_worker=None
         n.limits=SimpleNamespace(uid=os.getuid(),memory_bytes=256*1024**2,state_bytes=32*1024**2,release_root=str(WORKTREE),
           collector_source_sha256=sha(b'bootstrap'))
         self.started=[];self.active=False
