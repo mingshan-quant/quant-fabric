@@ -12,14 +12,19 @@ class ConstitutionRulesTest(unittest.TestCase):
         self.assertNotIn("谁能写：只有明山", README)
         self.assertIn("宪法“修改”一节", README)
 
-    def test_only_the_three_rules_and_four_loss_guards(self):
-        rules = CONST.split("## 三条规则")[1].split("## ")[0]
-        self.assertEqual(len([l for l in rules.splitlines() if l[:3] in ("1. ", "2. ", "3. ")]), 3)
-        for guard in ("20% 回撤熔断", "按扣外部资金流后的权益算", "交易所最小额", "单写者", "逐仓"):
-            self.assertIn(guard, rules)
+    def test_one_page_of_thirty_numbered_rules(self):
+        numbered = [l for l in CONST.splitlines() if l.split(". ")[0].isdigit()]
+        self.assertEqual([int(l.split(". ")[0]) for l in numbered], list(range(1, 31)))
 
-    def test_live_switch_stays_on_once_open(self):
-        self.assertIn("开关开着就一直有效", CONST)
+    def test_four_loss_guards_with_drawdown_net_of_transfers(self):
+        money = CONST.split("## 钱与风险")[1].split("## ")[0]
+        for guard in ("20% 回撤熔断", "按净出入金调整后的权益算", "新策略最小额", "单写者", "逐仓"):
+            self.assertIn(guard, money)
+
+    def test_live_resumes_after_cross_review_without_asking(self):
+        self.assertIn("实盘授权一直有效，明山撤销才停", CONST)
+        self.assertIn("交叉审 GO 直接恢复实盘，不再请示", CONST)
+        self.assertNotIn("切实盘须明山开关", CONST)
 
 if __name__ == "__main__":
     unittest.main()
