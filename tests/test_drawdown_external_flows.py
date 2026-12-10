@@ -91,6 +91,21 @@ class DrawdownExternalFlows(Fixture):
         deposit = flow(3, T0 + timedelta(hours=3), '5000')
         self.assertTrue(self.observe('5616.88', [deposit], at=T0 + timedelta(hours=4))['drawdown_halt'])
 
+    def test_main_acceptance_cases_from_1155(self):
+        # Peak 1000, at 900, 800 out -> 100: unit NAV still 10% down, no latch.
+        self.observe('1000')
+        self.observe('900', at=T0 + timedelta(minutes=1))
+        state = self.settled('100', [flow(30, T0 + timedelta(minutes=1, seconds=20), '-800')],
+                             at=T0 + timedelta(minutes=2))
+        self.assertFalse(state['drawdown_halt'])
+
+    def test_main_acceptance_deposit_then_loss_latches(self):
+        # Peak 1000, at 810, 990 in, then a real 30 loss: unit NAV 20.35% down, latches.
+        self.observe('1000')
+        self.observe('810', at=T0 + timedelta(hours=1))
+        self.observe('1800', [flow(31, T0 + timedelta(hours=1, seconds=20), '990')], at=T0 + timedelta(hours=1, minutes=1))
+        self.assertTrue(self.settled('1770', at=T0 + timedelta(hours=2))['drawdown_halt'])
+
     def test_late_transfer_record_clears_the_trigger_instead_of_latching(self):
         self.observe('1000')
         trigger = self.observe('500', at=T0 + timedelta(minutes=1))  # record not visible yet
