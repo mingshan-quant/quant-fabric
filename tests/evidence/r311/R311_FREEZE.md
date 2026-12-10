@@ -1,2 +1,0 @@
-R311 冻结：沿 #1101 处理 R310 独审的“marker 持久化期间跨 boundary 或 stop，新预算可能继续发请求”。A=121a2d1f 旧单预算；B=R310 新预算但无 marker 后复核；C=B 加 marker 写后、发 HTTP 前再次核 stop 与 boundary，未发时仅在精确 marker 确认解除后恢复原 claim；解除失败保守阻断。原 lease/固定写者及交易现场不变。
-同镜像、本地 TLS、同数据，对照 marker 写期间跨 boundary、stop、正常延迟但未越界、marker 解除失败、发送后断线、429/503 和 675 SDK；接收侧记 TLS/HTTP 次数与 claim/marker、边界和原回执。验收越界或 stop 不得发 HTTP；marker 确认解除前不得重领，解除失败不得误放；正常和已发未知的原保护不退化。A/B/C 同阈值、脚本输入输出哈希与墙钟/CPU/RSS，双费资金费净收益、回撤、真实晋级耗时 UNKNOWN。常规 3 小时、施工目标 6 分钟，独审等待不压缩；现场不改、无钥无真实订单，独审与完整签名消费前 NO GO。

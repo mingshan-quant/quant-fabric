@@ -19,6 +19,7 @@
 | 本次退出当前树的四份历史说明 | `93bd1dfdcb2d9de495c4e48e33d922e53aa83192` | `docs/EXTERNAL_STORAGE.md`、`docs/ops/mini-local-n1.md`、`docs/ops/r51-access-install.md`、`governance/branch-retirement-plan.md` |
 | 已退出当前树的入仓与 TEST 原令、旧检查和配置材料 | `0e4e9a6cd412542a10a84c014899349515bbe6ad` | `docs/MISSION_SOURCE.md`、`docs/ops/r55-owner-test-adoption-owner.md`、`docs/ops/r55-owner-test-adoption.json`、`docs/reviews/current-live-review.json`、`schemas/config/research_mechanism_registry_v1.json`、`executor/continuous.template.json`、`tests/requirements-mini-readiness-ci.txt` |
 | R08 停止后历史快照的一次性参考生成器与专测 | `79364c63a68c2ad12f2b4db0c1b57468a965fb2f` | `tools/r44_isolated_history_reference.py`、`tests/test_builder_only.py`、`tests/test_reader_metadata_four.py`、`tests/test_af5_builder.py`，以及同版 `tests/test_af5_retained.py` |
+| 重塑前的轮次取证与研究证据（#1137 重塑第一批） | `d6e995802930c0b7135616e672be35db09f4f350` | `tests/evidence/`（661 件）、`docs/research_evidence/`（291 件）；退出前现役代码、测试与入口均无引用 |
 
 原三树的 R44 记录核过 5,077 路径、155,865,829 逻辑字节；这是当时保全范围，不等于本次重核、物理回收或当前采用。旧 Worker/Root RUN/Native12、旧2.20候选及旧权威切换材料都不因可恢复而重新生效。
 
