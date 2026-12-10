@@ -1,8 +1,9 @@
 """Rebuild the drawdown peak from Binance's own history (read only, #1181).
 
-The live gate's own record of the peak before the 12-08 transfers is gone, so
-it cannot say whether its latch came from the owner's transfers or a real loss.
-Binance keeps what is needed:
+The live gate cannot say whether its latch came from the owner's transfers or a
+real loss: its flow records do not cover them. Given the gate's own peak at a
+start point (or the wallet then, if start is before the account ever traded),
+Binance keeps the rest:
 
 - wallet at any past moment, exactly: the wallet now minus every income row after it;
 - every transfer with its exact time;
@@ -68,14 +69,15 @@ def covered(pages, start, end, key, label):
 
 
 def load(doc):
-    """doc: {start_ms, end_ms, account, income_pages, trades, mark_klines, observations?, start_peak?}
+    """doc: {start_ms, end_ms, start_peak, account, income_pages, trades, mark_klines, observations?}
 
     account: /fapi/v3/account read at end_ms. income_pages: /fapi/v1/income
     pages as {startTime, endTime, rows}. trades: {symbol: every /fapi/v1/userTrades
     row from a flat point before start_ms on}; each fill's realised PnL must match
     Binance's, which fails if the list starts inside a position. mark_klines: {symbol: 1m /fapi/v1/markPriceKlines rows}.
     observations: [{time_ms, equity}] balances the gate itself read, to check against.
-    start_peak: the gate's peak at start_ms, if start_ms is not its first observation.
+    start_peak: the gate's own peak at start_ms, required. Nothing in the window can
+    show what was lost before it, so equity at start is never taken as the peak.
     """
     start, end = int(doc['start_ms']), int(doc['end_ms'])
     need(0 < start < end, 'window')
@@ -105,7 +107,8 @@ def load(doc):
         trades[s] = sorted((t for t in rows.values() if int(t['time']) <= end), key=lambda t: (int(t['time']), int(t['id'])))
     marks = {s: {int(k[0]): (dec(k[2]), dec(k[3])) for k in rows} for s, rows in doc.get('mark_klines', {}).items()}
     obs = [(int(o['time_ms']), dec(o['equity'])) for o in doc.get('observations', [])]
-    start_peak = None if doc.get('start_peak') is None else dec(doc['start_peak'])
+    need(doc.get('start_peak') is not None, 'start_peak_required')
+    start_peak = dec(doc['start_peak'])
     return start, end, wallet_now, income, now_qty, trades, marks, obs, start_peak
 
 
@@ -117,12 +120,19 @@ MARKS = 'https://fapi.binance.com/fapi/v1/markPriceKlines'
 DAY = 86_400_000
 
 
-def capture(reader, fetch, start, end, clock):
-    """Read everything `load` needs. reader: the existing read-only binding
-    (BinanceReads); fetch(url) -> parsed JSON for the public mark prices."""
+def capture(reader, fetch, start, start_peak, clock):
+    """Read everything `load` needs, up to the account read. reader: the existing
+    read-only binding (BinanceReads); fetch(url) -> parsed JSON for the public mark prices.
+    start_peak: the gate's own peak at start (see load)."""
     mode = reader.read(ASSET_MODE)
+    before = int(clock() * 1000)
     account = reader.read(ACCOUNT)
-    end = min(end, int(clock() * 1000))
+    after = int(clock() * 1000)
+    # The wallet is the balance at the account read, so the window ends there. Income
+    # stamped while the read was in flight may or may not be in it: refuse that.
+    end = before
+    need(not reader.read(INCOME, {'startTime': before + 1, 'endTime': max(after, before + 1), 'limit': PAGE_LIMIT}),
+         'income_during_account_read')
     pages, windows = [], [(a, min(a + 7 * DAY, end)) for a in range(start - 1, end, 7 * DAY)]
     while windows:
         a, b = windows.pop()
@@ -147,7 +157,7 @@ def capture(reader, fetch, start, end, clock):
                 break
             after = max(int(t['id']) for t in page) + 1
         trades[sym] = rows
-    doc = {'start_ms': start, 'end_ms': end, 'multi_assets': mode.get('multiAssetsMargin'), 'account': account,
+    doc = {'start_ms': start, 'end_ms': end, 'start_peak': str(start_peak), 'multi_assets': mode.get('multiAssetsMargin'), 'account': account,
            'income_pages': pages, 'trades': trades, 'mark_klines': {}}
     # Mark prices only where a position was open.
     for sym, rows in trades.items():
@@ -233,7 +243,7 @@ def rebuild(doc, fraction=Decimal('0.2')):
     flat = lambda: all(q == 0 for q, _ in pos.values())
     need(flat(), 'not_flat_at_start')
     units = wallet
-    peak_nav = Decimal(1) if start_peak is None else start_peak / wallet
+    peak_nav = start_peak / wallet
     need(peak_nav >= 1, 'start_peak_below_equity')
     worst, trough_at, peak_at = Decimal(0), None, start
     checks = sorted((t, e) for t, e in obs if start <= t <= end)
@@ -292,6 +302,9 @@ def rebuild(doc, fraction=Decimal('0.2')):
     peak = (peak_nav * units).quantize(Decimal('0.01'), rounding=ROUND_CEILING)
     return {
         'verdict': 'real_loss' if real else 'transfers',
+        'start_ms': start,
+        'start_peak': str(start_peak),
+        'end_ms': end,
         'max_drawdown': str(worst.quantize(Decimal('0.000001'))),
         'line': str(fraction),
         'peak_at_ms': peak_at,
@@ -307,8 +320,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('capture', help='JSON file of raw Binance responses (see load)')
     p.add_argument('--fraction', default='0.2')
-    p.add_argument('--read', nargs=3, metavar=('SELECTED', 'START_MS', 'END_MS'),
-                   help='on the Hub: read the capture with the existing binding for package SELECTED, then rebuild')
+    p.add_argument('--read', nargs=3, metavar=('SELECTED', 'START_MS', 'START_PEAK'),
+                   help='on the Hub: read the capture with the existing binding for package SELECTED, '
+                        'from START_MS with the gate\'s own peak there, up to now, then rebuild')
     a = p.parse_args(argv)
     if a.read:
         import time
@@ -316,7 +330,7 @@ def main(argv=None):
         from tools.account_report_source import _reader_for
         reader = _reader_for(a.read[0])[0]
         fetch = lambda url: json.loads(urllib.request.urlopen(url, timeout=15).read(8_000_001))
-        doc = capture(reader, fetch, int(a.read[1]), int(a.read[2]), time.time)
+        doc = capture(reader, fetch, int(a.read[1]), a.read[2], time.time)
         Path(a.capture).write_text(json.dumps(doc), encoding='utf-8')
     try:
         out = rebuild(json.loads(Path(a.capture).read_text(encoding='utf-8')), Decimal(a.fraction))

@@ -37,6 +37,8 @@ def capture(rows, wallet_now, *, trades=None, klines=None, positions=(), observa
            'trades': {} if trades is None else {'ETHUSDT': trades},
            'mark_klines': {} if klines is None else {'ETHUSDT': klines},
            'observations': [{'time_ms': t, 'equity': e} for t, e in observations]}
+    # Unless a test says otherwise, the gate's peak at start is the wallet then.
+    doc['start_peak'] = str(Decimal(wallet_now) - sum(Decimal(r['income']) for r in rows))
     doc.update(extra)
     return doc
 
@@ -95,6 +97,14 @@ class Rebuild(unittest.TestCase):
         self.assertEqual(out['rebuilt_peak_equity'], str((Decimal(900) * 500 / Decimal('771.1')).quantize(
             Decimal('0.01'), rounding='ROUND_CEILING')))
         self.refused(capture([], '500', start_peak='400'), 'start_peak_below_equity')
+
+    def test_a_loss_before_the_window_is_not_hidden_without_the_gate_peak(self):
+        # Audit on 805055e: 1000 -> 790 lost before start, then 90 out. Taking equity at
+        # start as the peak would say transfers and lift the lock.
+        self.refused(capture([income(1, T0 + 20 * H, '-90')], '700', start_peak=None), 'start_peak_required')
+        out = rb.rebuild(capture([income(1, T0 + 20 * H, '-90')], '700', start_peak='1000'))
+        self.assertEqual(out['verdict'], 'real_loss')
+        self.assertEqual((out['start_ms'], out['start_peak']), (START, '1000'))
 
     def test_refusals(self):
         flows = [income(1, T0 + 20 * H, '-271.1')]
@@ -174,13 +184,32 @@ class Capture(unittest.TestCase):
             fetched.append(url)
             return [bar(T0 + 1 * H + m * rb.MINUTE, '3000', '2990') for m in range(121)]
 
-        doc = rb.capture(Reader(), fetch, START, END, lambda: (END + H) / 1000)
+        doc = rb.capture(Reader(), fetch, START, '1000', lambda: END / 1000)
         self.assertNotIn('/fapi/v1/order', asked)
         self.assertEqual(len(fetched), 1)
         self.assertIn(f'startTime={T0 + 1 * H}', fetched[0])
         out = rb.rebuild(doc)
         self.assertEqual(out['verdict'], 'transfers')
         self.assertEqual(out['fills'], 2)
+        self.assertEqual(out['end_ms'], END)
+
+    def test_income_stamped_during_the_account_read_is_refused(self):
+        clock = iter([END / 1000, (END + 2000) / 1000])
+
+        class Reader:
+            def read(self, path, params=None):
+                if path == rb.ASSET_MODE:
+                    return {'multiAssetsMargin': False}
+                if path == rb.ACCOUNT:
+                    return {'assets': [{'asset': 'USDT', 'walletBalance': '1000'}], 'positions': []}
+                if path == rb.INCOME:
+                    late = income(9, END + 1000, '-1', 'FUNDING_FEE', 'ETHUSDT')
+                    return [late] if params['startTime'] <= late['time'] <= params['endTime'] else []
+                raise AssertionError(path)
+
+        with self.assertRaises(rb.Refused) as e:
+            rb.capture(Reader(), lambda url: [], START, '1000', lambda: next(clock))
+        self.assertEqual(str(e.exception), 'income_during_account_read')
 
     def test_multi_asset_mode_is_refused(self):
         doc = capture([], '1000')
