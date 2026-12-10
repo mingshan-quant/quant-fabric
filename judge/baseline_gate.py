@@ -8,8 +8,12 @@ file judge/baselines/*.json (schema qf.baseline-claim.v0):
     on our own replay or backtest with fees, funding and slippage included. Passes
     when candidate net_return_after_costs beats the baseline by more than
     pass_line.min_net_gain (default 0) and max_drawdown is no worse.
-  kind "equivalence": behaviour unchanged (move, refactor, fix with identical
+  kind "equivalence": behaviour unchanged (move, refactor with identical
     replay output); needs data.method and evidence.
+  kind "fix": a repair (recovery, compatibility, backup, wrong state) that need
+    not raise profit; lists "tests", the regression tests this PR adds or changes
+    under tests/ that fail on base and pass on head, plus evidence. The gate checks
+    that each listed test is in this PR's diff; reviewers check it failed on base.
 
 The gate compares numbers only; reviewers check that evidence backs them.
 Exit 1 on any failure.
@@ -33,20 +37,28 @@ def is_guarded(path, prefixes):
     return any(path == p or path.startswith(p if p.endswith("/") else p + "/") for p in prefixes)
 
 
-def check_claim(claim):
+def check_claim(claim, changed=()):
     errs = []
     if claim.get("schema") != "qf.baseline-claim.v0":
         errs.append("schema must be qf.baseline-claim.v0")
     data = claim.get("data") or {}
-    if data.get("method") not in ("replay", "backtest"):
-        errs.append("data.method must be replay or backtest")
     if not claim.get("evidence"):
         errs.append("evidence is required")
     kind = claim.get("kind")
+    if kind == "fix":
+        tests = claim.get("tests")
+        if not isinstance(tests, list) or not tests:
+            return errs + ["fix needs tests: regression tests that fail on base"]
+        outside = [t for t in tests if not (isinstance(t, str) and t.startswith("tests/") and t in changed)]
+        if outside:
+            errs.append("fix tests must be test files changed in this PR: " + ", ".join(map(str, outside)))
+        return errs
+    if data.get("method") not in ("replay", "backtest"):
+        errs.append("data.method must be replay or backtest")
     if kind == "equivalence":
         return errs
     if kind != "improvement":
-        return errs + ["kind must be improvement or equivalence"]
+        return errs + ["kind must be improvement, equivalence or fix"]
     if not claim.get("baseline", {}).get("source"):
         errs.append("baseline.source is required")
     missing = [c for c in COSTS if not (data.get("costs") or {}).get(c)]
@@ -91,12 +103,13 @@ def gate(root, base, head, manifest_path="judge/path_manifest.json"):
     if not touched:
         return result
     live_claims = [f for f in claims if git(root, "ls-tree", "--name-only", head, f).strip()]
+    in_head = {f for f in changed if git(root, "ls-tree", "--name-only", head, f).strip()}
     if not live_claims:
         result.update(ok=False, error=f"guarded paths changed without a claim in {CLAIM_DIR}")
         return result
     for f in live_claims:
         try:
-            errs = check_claim(json.loads(git(root, "show", f"{head}:{f}")))
+            errs = check_claim(json.loads(git(root, "show", f"{head}:{f}")), in_head)
         except json.JSONDecodeError as exc:
             errs = [f"invalid JSON: {exc}"]
         result["claims"][f] = errs

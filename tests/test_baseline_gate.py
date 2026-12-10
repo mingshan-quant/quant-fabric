@@ -109,6 +109,24 @@ class BaselineGateTest(unittest.TestCase):
                                                             "data": {"method": "replay"}, "evidence": "abc:diff.txt"}))
         self.assertTrue(self.gate()["ok"])
 
+    def test_fix_passes_with_a_regression_test_in_the_diff(self):
+        self.write("g/x.py", "a = 2\n")
+        self.write("tests/test_x.py", "assert True\n")
+        fix = {"schema": "qf.baseline-claim.v0", "kind": "fix", "tests": ["tests/test_x.py"],
+               "evidence": "fails on base: wrong terminal state"}
+        self.write("judge/baselines/fix.json", json.dumps(fix))
+        self.assertTrue(self.gate()["ok"])
+
+    def test_fix_without_tests_or_with_tests_outside_the_diff_fails(self):
+        self.write("g/x.py", "a = 2\n")
+        fix = {"schema": "qf.baseline-claim.v0", "kind": "fix", "evidence": "e"}
+        self.write("judge/baselines/fix.json", json.dumps(fix))
+        self.assertFalse(self.gate()["ok"])
+        fix["tests"] = ["tests/test_untouched.py"]
+        self.write("judge/baselines/fix.json", json.dumps(fix))
+        errs = self.gate()["claims"]["judge/baselines/fix.json"]
+        self.assertTrue(any("changed in this PR" in e for e in errs))
+
     def test_move_out_of_guarded_path_needs_claim(self):
         (self.d / "docs").mkdir(exist_ok=True)
         self.run_git("mv", "g/x.py", "docs/x.py")
