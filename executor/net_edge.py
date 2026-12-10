@@ -71,10 +71,17 @@ def calibrate_linear(pred, realized):
     sxy = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
     b = sxy / sxx
     a = my - b * mx
+    if not (b.is_finite() and a.is_finite()):
+        raise ValueError("calibration is not finite")
     return a, b, n
 
 
 def calibrated_edge(pred, a, b, fee_rate, funding_rate, periods, slippage):
     """Expected edge after calibration, minus round-trip cost."""
-    expected = _dec(a, "a") + _dec(b, "b") * _dec(pred, "pred")
+    slope = _dec(b, "b")
+    if slope <= _ZERO:
+        raise ValueError("slope must be positive: a non-positive slope cannot support a trade")
+    expected = _dec(a, "a") + slope * _dec(pred, "pred")
+    if not expected.is_finite():
+        raise ValueError("expected edge is not finite")
     return expected - round_trip_cost(fee_rate, funding_rate, periods, slippage)

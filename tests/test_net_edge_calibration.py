@@ -42,6 +42,21 @@ class CalibrationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             N.calibrate_linear([Decimal("0.01")] * 31, [Decimal("0.01")] * 31)
 
+    def test_non_positive_slope_cannot_support_a_trade(self):
+        pred, _ = _data()
+        flat = [Decimal("0.001")] * 31
+        a, b, _ = N.calibrate_linear(pred, flat)      # a flat realized series measures b == 0; that is a fact
+        self.assertEqual(b, Decimal("0"))
+        with self.assertRaises(ValueError):           # but it must not be used to open a position
+            N.calibrated_edge(Decimal("0.004"), a, b, "0", "0", 0, "0")
+        with self.assertRaises(ValueError):
+            N.calibrated_edge(Decimal("0.004"), Decimal("0"), Decimal("-0.5"), "0", "0", 0, "0")
+
+    def test_overflow_is_refused(self):
+        # Decimal has a huge exponent range; past it the default context raises (no silent Infinity)
+        with self.assertRaises((ValueError, ArithmeticError)):
+            N.calibrated_edge(Decimal("1e999999"), Decimal("0"), Decimal("1e999999"), "0", "0", 0, "0")
+
 
 if __name__ == "__main__":
     unittest.main()
