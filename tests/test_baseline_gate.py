@@ -61,10 +61,10 @@ class BaselineGateTest(unittest.TestCase):
 
     def test_gain_that_overflows_on_subtraction_is_refused(self):
         # finite inputs whose difference is not finite must not pass the gate
-        claim_big = claim(baseline={'metrics': {'net_return_after_costs': -1e308, 'max_drawdown': 0.1}},
+        claim_big = claim(baseline={'source': 'best known', 'metrics': {'net_return_after_costs': -1e308, 'max_drawdown': 0.1}},
                           candidate={'metrics': {'net_return_after_costs': 1e308, 'max_drawdown': 0.1}})
         errs = G.check_claim(claim_big)
-        self.assertTrue(errs, 'overflowing gain must not be accepted')
+        self.assertIn('net gain overflows to non-finite', errs)
 
     def test_unknown_caller_is_not_registered_as_consumer(self):
         m = json.loads((Path(__file__).resolve().parents[1] / 'judge/path_manifest.json').read_text())
