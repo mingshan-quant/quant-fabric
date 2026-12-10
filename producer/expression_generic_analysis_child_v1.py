@@ -149,14 +149,50 @@ def install(contract):
     if contract['mode']=='lookahead-analysis':
         from freqtrade.optimize.analysis.lookahead import LookaheadAnalysis
         from freqtrade.optimize.analysis.lookahead_helpers import LookaheadAnalysisSubFunctions
-        original=LookaheadAnalysis.prepare_data
-        def prepare(self,holder,selected):
-            if len(selected)==1:
-                original(self,holder,pairs);rows=holder.result['results']
-                if 'pair' not in rows:raise ValueError('generic_analysis_pair_missing')
-                holder.result['results']=rows.loc[rows['pair']==selected[0]].copy()
-            else:original(self,holder,selected)
-        LookaheadAnalysis.prepare_data=prepare
+        from copy import deepcopy
+        from freqtrade.data.history import get_timerange
+
+        original = LookaheadAnalysis.prepare_data
+        original_get_result = LookaheadAnalysis.get_result
+        entry_endpoint = None
+
+        def get_result(backtesting, processed):
+            if entry_endpoint is None:
+                return original_get_result(backtesting, processed)
+            first, last = get_timerange(processed)
+            # Only the engine's end clock moves. The source rows have already
+            # been clipped and the strategy never receives an endpoint price.
+            if (set(processed) != set(pairs)
+                    or last + pd.Timedelta(hours=1) != entry_endpoint
+                    or any(frame.empty or _dates(frame)[-1] != last
+                           for frame in processed.values())):
+                raise ValueError('generic_lookahead_entry_boundary_unbound')
+            print('QF_LOOKAHEAD_ENTRY_CLOCK_V1 ' + json.dumps({
+                'signal_rows_end': last.isoformat(),
+                'execution_end': entry_endpoint.isoformat(),
+                'pairs': len(processed),
+            }, sort_keys=True), flush=True)
+            return backtesting.backtest(processed=deepcopy(processed),
+                                        start_date=first, end_date=entry_endpoint)
+
+        def prepare(self, holder, selected):
+            nonlocal entry_endpoint
+            if len(selected) != 1:
+                return original(self, holder, selected)
+            prior_endpoint = entry_endpoint
+            if activity is not None and any(holder is row for row in self.entry_varHolders):
+                entry_endpoint = holder.to_dt
+            try:
+                original(self, holder, pairs)
+                rows = holder.result['results']
+                if 'pair' not in rows:
+                    raise ValueError('generic_analysis_pair_missing')
+                holder.result['results'] = rows.loc[rows['pair'] == selected[0]].copy()
+            finally:
+                entry_endpoint = prior_endpoint
+
+        LookaheadAnalysis.get_result = staticmethod(get_result)
+        LookaheadAnalysis.prepare_data = prepare
         old=LookaheadAnalysisSubFunctions.calculate_config_overrides
         def economics(config):
             saved={k:config.get(k) for k in ('stake_amount','dry_run_wallet','available_capital','max_open_trades','fee')}
