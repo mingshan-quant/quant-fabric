@@ -773,13 +773,31 @@ def _market_network_current(network, next_supervisor, *, reserve_seconds=0):
         return False
 
 
+def _dispatch_deferred_development(supervisor, controller, record, base, deferred):
+    from executor.account_native_client import read_fixed
+    from executor.native_development_custody import defer_retry, schedule_development
+
+    gate_path = base / 'control/entry_gate.json'
+    if not deferred or read_fixed(gate_path, os.geteuid(), 50_000).get('new_entries_allowed') is not True:
+        return
+    for package, selected in deferred:
+        try:
+            scheduled = schedule_development(supervisor, controller, record, package, selected)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            defer_retry(supervisor, package, monotonic())
+            logging.getLogger(__name__).warning('native development dispatch package=%s error_type=%s',
+                                                package, type(error).__name__)
+            continue
+        if scheduled:
+            break
+
+
 def _replenish_signed_net(supervisor, record, base, now):
     """Feed the existing signed-net writer without entering the stop/start path."""
     from executor import freqtrade_native_supervisor as N
     from executor.account_native_client import read_fixed
     from executor.live_account_v1 import LiveAccountRoot
     from executor.live_ctl import Controller
-    from executor.native_development_custody import defer_retry, schedule_development
     from executor.live_selection_v1 import selection_lock
 
     if (getattr(supervisor, '_development_prepare', None) is not None
@@ -799,18 +817,7 @@ def _replenish_signed_net(supervisor, record, base, now):
         predecessor=record['package_sha256'],skip=skip,
         prepare_custodied=lambda package, selected: deferred.append((package, selected)))]
     if not candidates:
-        gate_path = base / 'control/entry_gate.json'
-        if deferred and read_fixed(gate_path, os.geteuid(), 50_000).get('new_entries_allowed') is True:
-            for package, selected in deferred:
-                try:
-                    scheduled = schedule_development(supervisor, controller, record, package, selected)
-                except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
-                    defer_retry(supervisor, package, monotonic())
-                    logging.getLogger(__name__).warning('native development dispatch package=%s error_type=%s',
-                                                        package, type(error).__name__)
-                    continue
-                if scheduled:
-                    break
+        _dispatch_deferred_development(supervisor, controller, record, base, deferred)
         return
     lock_fd = os.open(consumer.directory/'single_bot.lock',os.O_RDONLY|os.O_NOFOLLOW)
     with os.fdopen(lock_fd,'rb') as lock, controller.lock(blocking=False), selection_lock(N.ROOT):
@@ -833,7 +840,9 @@ def _replenish_signed_net(supervisor, record, base, now):
         if not all(loaded.get(key) is True for key in ('live_rule_input_reader_v1',
                    'live_rule_native_validation_v1','live_target_native_permit_v1')):
             return
-        account.replenish_rule_inputs(gate,candidates)
+        result = account.replenish_rule_inputs(gate, candidates, report_waiting=True)
+    if result is not None and set(result.get('waiting_same_rule', ())) == set(candidates):
+        _dispatch_deferred_development(supervisor, controller, record, base, deferred)
 
 
 def consider(supervisor, record, observed, *, now=None):
