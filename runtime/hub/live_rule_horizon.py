@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import sqlite3
 import stat
+import sys
+from zoneinfo import ZoneInfo
 
 from executor.account_gate_v1 import encoded, sha, stamp, utc
 from executor.account_native_client import check_entry_control, net_activation_enabled, read_fixed, read_fixed_bytes
@@ -118,11 +120,33 @@ def read_horizon(directory, *, owner=None, clock=lambda: datetime.now(timezone.u
     return dict(status='UNKNOWN', reason=reason, observed_at=stamp(clock()))
 
 
+def _watchdog(result):
+    """Give Hermes a stable failure message for each renewal incident."""
+    status = result['status']
+    if status == 'BEFORE_RENEWAL':
+        return 0
+    if status == 'RENEWAL_DUE':
+        expiry = utc(result['first_entry_expiry_at']).astimezone(ZoneInfo('Asia/Tokyo'))
+        message = f"签名规则需要续期，首份授权到期 {expiry:%Y-%m-%d %H:%M:%S} JST"
+    elif status == 'NO_ACTIVE_RULES':
+        message = "当前发布已无允许新开的签名规则"
+    else:
+        reason = result.get('reason', 'UNKNOWN')
+        reason = reason if reason.isidentifier() and len(reason) <= 64 else 'UNKNOWN'
+        print(f"无法核对当前签名规则的到期时间 ({reason})", file=sys.stderr)
+        return 2
+    print(message, file=sys.stderr)
+    return 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='Original live consumer directory')
+    parser.add_argument('--watchdog', action='store_true', help='Emit a stable renewal incident for Hermes')
     args = parser.parse_args()
     result = read_horizon(args.directory)
+    if args.watchdog:
+        return _watchdog(result)
     print(encoded(result))
     return 2 if result['status'] == 'UNKNOWN' else 0
 

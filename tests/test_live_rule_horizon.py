@@ -1,11 +1,15 @@
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+from io import StringIO
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from executor.account_gate_v1 import encoded, utc
-from runtime.hub.live_rule_horizon import read_horizon
+from runtime.hub import live_rule_horizon
 
 
 class PublishedHorizonTest(unittest.TestCase):
@@ -66,7 +70,7 @@ class PublishedHorizonTest(unittest.TestCase):
         (self.control / 'entry_gate.json').write_text(encoded(gate))
 
     def read(self, now=None):
-        return read_horizon(self.directory, clock=lambda: utc(now or self.now))
+        return live_rule_horizon.read_horizon(self.directory, clock=lambda: utc(now or self.now))
 
     def test_three_signed_members_due_and_drawdown_still_blocks(self):
         before = self.db.read_bytes()
@@ -91,6 +95,37 @@ class PublishedHorizonTest(unittest.TestCase):
         self.write_gate(observed_at='2026-12-08T23:59:59Z', valid_until='2026-12-09T00:00:14Z')
         self.assertEqual(self.read('2026-12-08T23:59:59Z')['status'], 'BEFORE_RENEWAL')
         self.assertEqual(self.read('2026-12-09T00:00:00Z')['status'], 'RENEWAL_DUE')
+
+    def run_cli(self, *, watchdog=True, at=None):
+        args = ['live_rule_horizon', str(self.directory)]
+        if watchdog:
+            args.append('--watchdog')
+        stdout, stderr = StringIO(), StringIO()
+        with (patch('sys.argv', args), redirect_stdout(stdout), redirect_stderr(stderr),
+              patch.object(live_rule_horizon, 'read_horizon', return_value=self.read(at))):
+            code = live_rule_horizon.main()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_watchdog_leaves_the_machine_output_and_publishes_a_stable_due_reason(self):
+        code, raw, err = self.run_cli(watchdog=False)
+        self.assertEqual((code, err), (0, ''))
+        self.assertEqual(json.loads(raw)['status'], 'RENEWAL_DUE')
+        due = self.run_cli()
+        self.assertEqual(due[:2], (1, ''))
+        self.assertIn('2026-12-12 09:00:00 JST', due[2])
+        self.assertEqual(due, self.run_cli(at='2026-12-10T11:00:10Z'))
+
+    def test_watchdog_suppresses_healthy_input_and_distinguishes_expiry_from_unknown(self):
+        self.write_gate(observed_at='2026-12-08T23:59:59Z', valid_until='2026-12-09T00:00:14Z')
+        self.assertEqual(self.run_cli(at='2026-12-08T23:59:59Z'), (0, '', ''))
+        self.write_gate(observed_at=self.deadline, valid_until='2026-12-12T00:00:15Z', live_rule_entry_until=None)
+        expired = self.run_cli(at=self.deadline)
+        self.assertEqual(expired[:2], (1, ''))
+        self.assertIn('已无允许新开', expired[2])
+        self.revision_path.write_text('tampered')
+        missing = self.run_cli(at=self.deadline)
+        self.assertEqual(missing[:2], (2, ''))
+        self.assertIn('无法核对', missing[2])
 
     def test_bad_publication_fails_without_disclosing_original_record(self):
         self.revision_path.write_text('tampered')
