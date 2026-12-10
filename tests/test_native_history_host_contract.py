@@ -704,17 +704,27 @@ class HostContract(unittest.TestCase):
 
     def test_original_f_runs_prepare_child_collect_result_decision_once(self):
         self.register(running=False); calls=[]
+        append=F.append_trial
+        def observe_result(root,name,body,**kwargs):
+            if body['state']=='DECIDED':
+                self.assertIsNone(N.host_read_view_with_terminal(root,1)['_terminal_record_id'])
+            return append(root,name,body,**kwargs)
         def host_tick(_):
             pointer = N.read_host_request(self.root); calls.append(pointer['running_record_id'])
+            self.assertNotIn('_terminal_record_id',N.host_read_view_with_terminal(self.root,1))
             self.assertEqual(self.child(pointer),0)
             N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
-        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            self.assertIsNone(N.host_read_view_with_terminal(self.root,1)['_terminal_record_id'])
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)), \
+                patch.object(F,'append_trial',side_effect=observe_result):
             result = F.run_registered_batch(self.root,[self.name])
         self.assertEqual(result['experiments'][0]['state'],'DECIDED'); self.assertEqual(len(calls),1)
         self.assertEqual(F.run_registered_batch(self.root,[self.name])['fits'],0)
         self.assertEqual(N.read_host_request(self.root)['phase'],'EXITED')
         rows = list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))
         self.assertEqual([r['result']['state']for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual(N.host_read_view_with_terminal(self.root,1)['_terminal_record_id'],rows[-1]['record_id'])
+        self.assertNotIn('_terminal_record_id',N.host_read_view(self.root,1))
         custody=rows[2]['result']['output']['host_execution']
         self.assertEqual(custody['running_record_id'],rows[1]['record_id'])
         self.assertEqual(custody['host_exit']['container_id'],'e'*64)
@@ -747,6 +757,7 @@ class HostContract(unittest.TestCase):
         self.assertEqual(result['experiments'][0]['state'],'FAILED')
         latest=F._offline_records(self.root,[self.name])[0][self.name]['latest']
         self.assertEqual(latest['result']['error_type'],'KnownExitedFailure')
+        self.assertEqual(N.host_read_view_with_terminal(self.root,1)['_terminal_record_id'],latest['record_id'])
         receipt=json.loads((self.root/'records'/self.name/'native_history/main.execution.json').read_text())
         self.assertEqual(receipt['status'],'EXITED');self.assertEqual(receipt['result']['exit_code'],7)
         self.assertEqual(N.read_host_request(self.root)['host_exit']['exit_code'],1)

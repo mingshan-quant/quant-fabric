@@ -27,10 +27,12 @@ CHILD_CODE = (PYTHON_BOOTSTRAP+
     "raise SystemExit(N.run_request(Path('/qf/runtime'),sys.argv[1],sys.argv[2]))")
 READ_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
-    "print(json.dumps(N.host_read_view(Path('/qf/runtime')),sort_keys=True))")
+    "read=getattr(N,'host_read_view_with_terminal',N.host_read_view);"
+    "print(json.dumps(read(Path('/qf/runtime')),sort_keys=True))")
 READ_SLOT_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
-    "print(json.dumps(N.host_read_view(Path('/qf/runtime'),int(sys.argv[1])),sort_keys=True))")
+    "read=getattr(N,'host_read_view_with_terminal',N.host_read_view);"
+    "print(json.dumps(read(Path('/qf/runtime'),int(sys.argv[1])),sort_keys=True))")
 READ_PLAN_MEMORY_CODE = PYTHON_BOOTSTRAP + """
 from producer import freqai_historical_run as N
 
@@ -433,6 +435,12 @@ class Monitor:
         if request is None:
             return
         cache = request.pop('_prediction_cache_mount',None)
+        observes_terminal = '_terminal_record_id' in request
+        terminal = request.pop('_terminal_record_id',None)
+        if observes_terminal:
+            need(request.get('phase') == 'EXITED' and (terminal is None or
+                 type(terminal) is str and re.fullmatch('[a-f0-9]{64}',terminal)),
+                 'history_terminal_record_identity')
         source_manifest = environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256']
         custody = self.state.get(self.slot, {})
         completion = custody.get('completion')
@@ -449,6 +457,8 @@ class Monitor:
                  and custody.get('container_id') == completion.get('container_id')
                  and child_name(request) == custody.get('name') == completion.get('container_name'),
                  'history_settled_receipt_binding')
+            if observes_terminal:
+                self._save(terminal_record_id=terminal or custody.get('terminal_record_id'))
             return
         pointer(request, source_manifest)
         identity = request['request']['sha256']
@@ -470,6 +480,8 @@ class Monitor:
             else:
                 custody = self._create(request, cache, contract=contract)
         self._observe_child(request, custody, expected)
+        if observes_terminal and self.state[self.slot].get('phase') == 'EXITED_PUBLISHED':
+            self._save(terminal_record_id=terminal)
 
     def _request_contract(self, request):
         scope = self.plan_memory
