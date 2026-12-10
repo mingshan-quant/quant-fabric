@@ -27,9 +27,27 @@ class ConstitutionRulesTest(unittest.TestCase):
         self.assertIn("交叉审 GO 后直接恢复新开仓，不再请示", CONST)
         self.assertIn("开关、资金上限、密钥和资金仍归明山", CONST)
 
-    def test_main_alone_merges_and_deploys(self):
-        self.assertIn("Main 是唯一合入者，也是 Hub 与 Mac mini 的唯一部署者", CONST)
+    def test_main_alone_deploys_merges_not_serialised(self):
+        self.assertIn("Main 是 Hub 与 Mac mini 的唯一部署者", CONST)
+        self.assertNotIn("Main 是唯一合入者", CONST)
+        self.assertIn("通过门禁的自动合入", CONST)
         self.assertNotIn("切实盘须明山开关", CONST)
+
+    def test_false_drawdown_lock_clears_itself(self):
+        rule = [l for l in CONST.splitlines() if l.startswith("8. ")][0]
+        self.assertNotIn("只按授权解除", rule)
+        self.assertIn("程序自动解除", rule)
+        self.assertIn("关一次再开一次复位", rule)
+
+    def test_seats_run_without_permission_prompts(self):
+        rule = [l for l in CONST.splitlines() if l.startswith("13. ")][0]
+        self.assertIn("由系统账户权限强制", rule)
+        self.assertIn("不需要人点允许", rule)
+
+    def test_first_sample_not_reviewed_per_package(self):
+        rule = [l for l in CONST.splitlines() if l.startswith("15. ")][0]
+        self.assertNotIn("制品经另一家族 GO", rule)
+        self.assertIn("不再逐包审", rule)
 
 if __name__ == "__main__":
     unittest.main()
