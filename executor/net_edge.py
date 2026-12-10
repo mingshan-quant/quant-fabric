@@ -44,3 +44,37 @@ def net_edge(predicted_edge, fee_rate, funding_rate, periods, slippage):
     """Predicted edge minus round-trip cost. Negative means the trade loses after costs."""
     edge = _dec(predicted_edge, "predicted_edge")
     return edge - round_trip_cost(fee_rate, funding_rate, periods, slippage)
+
+
+MIN_CALIBRATION_SAMPLES = 30
+
+
+def calibrate_linear(pred, realized):
+    """Out-of-sample linear map realized ≈ a + b * pred, by least squares.
+
+    Use before comparing a raw model prediction with round-trip cost: a raw |pred| is not an
+    expected return (models shrink toward zero), so its slope b is measured first.
+    Returns (a, b, n). Refuses too few or non-finite samples.
+    """
+    if len(pred) != len(realized):
+        raise ValueError("pred and realized differ in length")
+    n = len(pred)
+    if n < MIN_CALIBRATION_SAMPLES:
+        raise ValueError("calibration needs at least %d samples" % MIN_CALIBRATION_SAMPLES)
+    x = [_dec(v, "pred") for v in pred]
+    y = [_dec(v, "realized") for v in realized]
+    mx = sum(x) / n
+    my = sum(y) / n
+    sxx = sum((xi - mx) ** 2 for xi in x)
+    if sxx == _ZERO:
+        raise ValueError("pred has no variance")
+    sxy = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
+    b = sxy / sxx
+    a = my - b * mx
+    return a, b, n
+
+
+def calibrated_edge(pred, a, b, fee_rate, funding_rate, periods, slippage):
+    """Expected edge after calibration, minus round-trip cost."""
+    expected = _dec(a, "a") + _dec(b, "b") * _dec(pred, "pred")
+    return expected - round_trip_cost(fee_rate, funding_rate, periods, slippage)

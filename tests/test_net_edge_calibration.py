@@ -1,0 +1,47 @@
+import sys, unittest
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from executor import net_edge as N  # noqa: E402
+
+
+def _data():
+    # a model whose predictions are shrunk: realized return is about 0.3 * prediction
+    pred = [Decimal("0.002") * (i - 15) for i in range(31)]
+    realized = [Decimal("0.3") * p for p in pred]
+    return pred, realized
+
+
+class CalibrationTest(unittest.TestCase):
+    def test_recovers_the_slope_and_intercept(self):
+        pred, realized = _data()
+        a, b, n = N.calibrate_linear(pred, realized)
+        self.assertEqual(n, 31)
+        self.assertAlmostEqual(float(b), 0.3, places=9)
+        self.assertAlmostEqual(float(a), 0.0, places=9)
+
+    def test_raw_prediction_would_pass_cost_but_calibrated_does_not(self):
+        # raw |pred| = 0.004 beats the 0.0016 fee; the calibrated expected edge 0.0012 does not
+        pred, realized = _data()
+        a, b, _ = N.calibrate_linear(pred, realized)
+        raw_net = N.net_edge(Decimal("0.004"), "0.0008", "0", 0, "0")
+        cal_net = N.calibrated_edge(Decimal("0.004"), a, b, "0.0008", "0", 0, "0")
+        self.assertGreater(raw_net, 0)
+        self.assertLess(cal_net, 0)
+
+    def test_refuses_too_few_or_non_finite_samples(self):
+        with self.assertRaises(ValueError):
+            N.calibrate_linear([Decimal("0.1")] * 5, [Decimal("0.1")] * 5)
+        pred, realized = _data()
+        pred[3] = Decimal("NaN")
+        with self.assertRaises(ValueError):
+            N.calibrate_linear(pred, realized)
+
+    def test_refuses_constant_prediction(self):
+        with self.assertRaises(ValueError):
+            N.calibrate_linear([Decimal("0.01")] * 31, [Decimal("0.01")] * 31)
+
+
+if __name__ == "__main__":
+    unittest.main()
