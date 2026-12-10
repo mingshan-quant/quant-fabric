@@ -21,7 +21,8 @@
     "gate",
     "ops",
     "charter",
-    "judge"
+    "judge",
+    "qf"
   ],
   "allowed_root_files": [
     "SOP.md",

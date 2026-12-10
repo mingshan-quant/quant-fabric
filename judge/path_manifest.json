@@ -206,11 +206,18 @@
    "baseline": true
   },
   {
-   "path": "schemas/",
+   "path": "qf/data/contracts/",
    "goal": "G1",
    "owner": "qf",
-   "status": "split",
-   "why": "按协议归属放；消费者走稳定路径（§14 后共识）"
+   "status": "keep",
+   "why": "跨进程契约（原 schemas/ 的 5 个 schema）；按 $id 引用，不按仓库路径读"
+  },
+  {
+   "path": "deploy/hub/migrations/",
+   "goal": "O1",
+   "owner": "deploy",
+   "status": "keep",
+   "why": "Hub 历史恢复资源（原 schemas/config/ 的交付登记种子）；安装落点仍是 09_configs/schemas/，runtime/hub/canonical_delivery_registry.py:29 读它"
   },
   {
    "path": "tools/repository_budget/",
