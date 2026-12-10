@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_account_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_r187_exact_helper_integration.py"],
+  "data": {
+    "method": "Reproduce with the signed-net automatic replenishment integration tests. Keep the original writer and an existing holding. An identical separately admitted package cannot add a second entry vote during the incumbent's lifetime. When it is the only prepared candidate and the gate is open, the original development dispatcher can still prepare a distinct nomination. A closed gate or unresolved candidate does not dispatch. At expiry the identical successor joins and the original contribution remains exit-only."
+  },
+  "evidence": "The original base 5d3483d9 publishes a second vote. The previous PR head cd91157d keeps one vote but calls the development dispatcher zero times. The candidate dispatches once when open and preserves the original revision, and still passes the automatic expiry test. Exact ARM64 comparison SHA-256 d82ba3d2d7c7a851a396439663f7c55a08201307cfe436224266e7c6dc1ee03b. The unrelated legacy operator fixture refuses a protected file on current main as well as on the candidate. Original Hub replay and freeze: https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7587027549"
+}

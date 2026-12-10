@@ -59,7 +59,9 @@ from producer import paired_backtest as P, research_evaluation, backtest_observa
 pins=json.loads((r/'pins.json').read_text());paths=H.pinned_sources(r,pins)
 assert paths['core/producer/supply_core.py']==r/'producer/supply_core.py'
 assert paths['core/runner/research_item.py']==r/'runner/research_item.py'
-assert not (r/'core').exists()
+assert (r/'core/producer/development_funnel.py').is_file()
+assert not (r/'core/producer/supply_core.py').exists()
+assert not (r/'core/runner').exists()
 for backend,schema,identity in [
  ('NATIVE_FREQAI_BACKTEST','QF_NATIVE_FREQAI_HISTORY_V1',{'model_recipe':{'identifier':'test','alpha':1}}),
  ('NATIVE_RULE_BACKTEST','QF_NATIVE_RULE_HISTORY_V1',{'timeframe':'4h'}),
@@ -71,9 +73,9 @@ for backend,schema,identity in [
   as_of='2026-11-18T00:00:00Z',ready_at='2026-11-18T00:00:00Z',
   inputs={'plan':dict(path=str(p),bytes=len(raw),sha256=F.digest(raw))})
  assert len(F._offline_spec_key(spec))==64
-print(json.dumps({'resolved':len(paths),'dispatches':3,'core_directory':False}))
+print(json.dumps({'resolved':len(paths),'dispatches':3,'development_funnel_only':True}))
 """)
-        self.assertEqual(observed, dict(resolved=len(self.pins), dispatches=3, core_directory=False))
+        self.assertEqual(observed, dict(resolved=len(self.pins), dispatches=3, development_funnel_only=True))
 
     def test_checkout_layout_keeps_the_original_logical_paths(self):
         env = os.environ.pop('QF_NODE_SOURCE_MANIFEST_SHA256', None)

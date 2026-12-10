@@ -34,6 +34,18 @@ LOG = logging.getLogger(__name__)
 FLOW_WINDOW_MS=7*24*3600*1000
 FLOW_MAX_PAGES=20
 
+def asset_clock(account):
+    """The USDT wallet's last-change time (ms) in a /fapi/v3/account response, or None.
+
+    A transfer dated after it is not in that balance yet, whatever the read
+    time. Missing or malformed: None, and the gate falls back to read time.
+    """
+    if type(account) is not dict or type(account.get('assets')) is not list:return None
+    rows=[a for a in account['assets'] if type(a) is dict and a.get('asset')=='USDT']
+    t=rows[0].get('updateTime') if len(rows)==1 else None
+    return t if type(t) is int and t>0 else None
+
+
 def save_source(path,value):
     from executor.native_test_rotation import atomic
     raw=encoded(value).encode()
@@ -419,8 +431,8 @@ class LiveAccountRoot(NativeAccountRoot):
             (self.gate.scope,self.record['run_id']))
         return {row[0] for row in rows}
 
-    def replenish_rule_inputs(self, control, packages):
-        """Append independently admitted rules and publish in the same transaction."""
+    def replenish_rule_inputs(self, control, packages, *, report_waiting=False):
+        """Publish admitted rules without adding a second vote for unchanged inputs."""
         from executor.account_native_client import check_entry_control, net_activation_enabled
 
         writer = self.consumer._authoritative(self.record)
@@ -447,17 +459,34 @@ class LiveAccountRoot(NativeAccountRoot):
             if (prior != (digest(original),encoded(original)) or original['writer_run_id'] != writer['run_id']
                     or original['writer_package_sha256'] != writer['package_sha256']):
                 raise ContractError('live_rule_published_revision_changed')
-            existing = {rule['package_sha256'] for rule in original['rules']
-                        if now < utc(rule['expires_at'])}
+            active = [rule for rule in original['rules'] if now < utc(rule['expires_at'])]
+            existing = {rule['package_sha256'] for rule in active}
+
+            def entry_identity(rule):
+                return (rule['strategy_class'], rule['strategy_sha256'],
+                        rule['params_sha256'], rule['config_fragment_sha256'])
+
+            # Keep the incumbent through its entry lifetime. Exit-only carry does
+            # not vote, so an identical successor can join after that lifetime.
+            identities = {entry_identity(rule) for rule in active if rule.get('exit_only_carry') is not True}
             added = []
+            waiting = []
             for package in sorted(set(packages) - self._previously_published_rules(connection)):
                 try:
                     source, _ = self._rule_member(connection,package,writer,now)
                 except (OSError, ValueError, KeyError, TypeError):
                     continue
-                if source.get('minimum_validation_authority') is not None:
-                    added.append(package)
+                if source.get('minimum_validation_authority') is None:
+                    continue
+                identity = entry_identity(source)
+                if identity in identities:
+                    waiting.append(package)
+                    continue
+                identities.add(identity)
+                added.append(package)
             if not added:
+                if report_waiting and waiting:
+                    return {'waiting_same_rule': waiting}
                 return None
             revision = self._stage_rule_revision(connection,writer,existing.union(added),prior[0])
             check_entry_control(writer,control,now=self.clock())
@@ -2523,7 +2552,8 @@ class LiveAccountRoot(NativeAccountRoot):
                     for v in self.venue_orders.values() if v['order'].get('clientOrderId')
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
-        account=self.gate.observe_account(observation,flows={'records':flows['records'],'through_ms':flows['through_ms']})
+        account=self.gate.observe_account(observation,flows={'records':flows['records'],'through_ms':flows['through_ms'],
+                                                              'asset_ms':asset_clock(venue.get('account'))})
         if current_control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
             from executor.account_native_client import net_entry_deadline
 
