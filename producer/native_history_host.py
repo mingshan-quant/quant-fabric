@@ -433,12 +433,25 @@ class Monitor:
         if request is None:
             return
         cache = request.pop('_prediction_cache_mount',None)
-        pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
-        identity = request['request']['sha256']
+        source_manifest = environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256']
         custody = self.state.get(self.slot, {})
-        if (custody.get('request_sha256') == identity and custody.get('phase') == 'EXITED_PUBLISHED'
-                and request['phase'] == 'EXITED' and custody.get('completion') == request['host_exit']):
+        completion = custody.get('completion')
+        if (custody.get('phase') == 'EXITED_PUBLISHED' and request.get('phase') == 'EXITED'
+                and type(completion) is dict and request.get('host_exit') == completion):
+            # A settled slot keeps its original source binding across a resident
+            # upgrade. This branch never inspects, starts, or republishes a child.
+            settled_manifest = completion.get('source_manifest_sha256')
+            need(type(settled_manifest) is str and re.fullmatch('[a-f0-9]{64}', settled_manifest),
+                 'history_settled_receipt_binding')
+            pointer(request, settled_manifest)
+            need(request['request']['sha256'] == custody.get('request_sha256') == completion.get('request_sha256')
+                 and request['running_record_id'] == custody.get('running_record_id') == completion.get('running_record_id')
+                 and custody.get('container_id') == completion.get('container_id')
+                 and child_name(request) == custody.get('name') == completion.get('container_name'),
+                 'history_settled_receipt_binding')
             return
+        pointer(request, source_manifest)
+        identity = request['request']['sha256']
         contract = self._request_contract(request)
         expected = expected_descriptor(contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:
