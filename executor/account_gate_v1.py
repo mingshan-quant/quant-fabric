@@ -51,7 +51,8 @@ def stamp(v):return v.astimezone(timezone.utc).isoformat().replace('+00:00','Z')
 def ident(v):return type(v) is str and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',v))
 def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
 
-from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, validate_policy, liquidation_outside_stop)
+from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, validate_policy, liquidation_outside_stop,
+                                      drawdown_hit, rescale_for_flow)
 
 # Binance USD-M income types that move capital in or out of the futures wallet
 # without trading. The drawdown stop must measure trading loss, so these shift
@@ -206,18 +207,17 @@ class AccountGate:
             else:
                 day_base=min(start,self.caps['capital_usdt'])if self.mode=='LIVE'else start
                 peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
-                state['day_halt']=state['day_halt'] or eq<=start-day_base*self.caps['daily_loss_fraction']
+                state['day_halt']=state['day_halt'] or drawdown_hit(eq,start,self.caps['daily_loss_fraction'],cap=day_base)
                 state['drawdown_halt']=state['drawdown_halt'] or self._drawdown_hit(eq,peak)
             state['observation']=json.loads(encoded(observation));self._save(c,state);return state
 
     def _drawdown_hit(self,eq,peak):
-        if self.dynamic:return eq<=peak*(1-self.caps['drawdown_fraction'])
-        peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
-        return eq<=peak-peak_base*self.caps['drawdown_fraction']
+        cap=None if self.dynamic or self.mode!='LIVE' else self.caps['capital_usdt']
+        return drawdown_hit(eq,peak,self.caps['drawdown_fraction'],cap=cap)
 
     def _flows(self,c,records,start_ms,end_ms,write=True):
-        """Net of USDT external flows with start_ms < time <= end_ms not netted before."""
-        net=Decimal(0)
+        """USDT external flows with start_ms < time <= end_ms not netted before, oldest first."""
+        new_flows=[]
         for r in records:
             need(type(r) is dict and {'tranId','time','incomeType','income','asset'}<=set(r),'external_flow_record')
             if r['incomeType'] not in EXTERNAL_FLOW_TYPES:continue
@@ -228,8 +228,8 @@ class AccountGate:
             key=(self.scope,str(r['tranId']),r['incomeType'])
             if write:new=c.execute('INSERT OR IGNORE INTO account_gate_flows VALUES(?,?,?,?,?)',(*key,t,str(amount))).rowcount
             else:new=c.execute('SELECT 1 FROM account_gate_flows WHERE scope=? AND tran_id=? AND income_type=?',key).fetchone() is None
-            if new:net+=amount
-        return net
+            if new:new_flows.append((t,amount))
+        return [a for _,a in sorted(new_flows,key=lambda x:x[0])]
 
     def flow_cursor(self):
         """Exchange time (ms) through which external flows are already netted, or None."""
@@ -238,8 +238,8 @@ class AccountGate:
             row=c.execute('SELECT through_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
             return None if row is None else row[0]
 
-    def apply_external_flows(self, records, *, through_ms):
-        """Shift peak and day basis by deposits/withdrawals up to through_ms.
+    def apply_external_flows(self, records, *, through_ms, equity):
+        """Rescale peak and day basis for deposits/withdrawals up to through_ms (unit NAV).
 
         The caller reads income after the balance and passes only flows the
         balance already reflects. The first call only starts the cursor; flows
@@ -247,17 +247,27 @@ class AccountGate:
         never cleared here: a real trading loss still stops at the same line.
         """
         need(self.mode=='LIVE' and type(through_ms) is int and through_ms>0,'external_flow_cursor')
+        equity=number(equity)
         with self.tx() as c:
             row=c.execute('SELECT through_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
             if row is None:
                 c.execute('INSERT INTO account_gate_flow_cursor VALUES(?,?)',(self.scope,through_ms));return Decimal(0)
             need(through_ms>=row[0],'external_flow_cursor_backwards')
-            net=self._flows(c,records,row[0],through_ms)
+            flows=self._flows(c,records,row[0],through_ms)
+            net=sum(flows,Decimal(0))
             state=self._state(c)
-            if net and state['peak_equity'] is not None:
-                state['peak_equity']=str(number(state['peak_equity'])+net)
-                if state['day_start_equity'] is not None:
-                    state['day_start_equity']=str(number(state['day_start_equity'])+net)
+            if flows and state['peak_equity'] is not None:
+                # The balance already includes these flows; walk them forward from
+                # the equity before the first one.
+                before=equity-net;peak=number(state['peak_equity'])
+                day=None if state['day_start_equity'] is None else number(state['day_start_equity'])
+                for amount in flows:
+                    need(before>0 and before+amount>0,'external_flow_equity')
+                    peak=rescale_for_flow(peak,before,amount)
+                    if day is not None:day=rescale_for_flow(day,before,amount)
+                    before+=amount
+                state['peak_equity']=str(peak)
+                if day is not None:state['day_start_equity']=str(day)
                 self._save(c,state)
             c.execute('UPDATE account_gate_flow_cursor SET through_ms=? WHERE scope=?',(through_ms,self.scope))
             return net

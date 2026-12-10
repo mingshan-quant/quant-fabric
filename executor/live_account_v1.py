@@ -2515,7 +2515,7 @@ class LiveAccountRoot(NativeAccountRoot):
                     for v in self.venue_orders.values() if v['order'].get('clientOrderId')
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
-        self.gate.apply_external_flows(flows['records'],through_ms=flows['through_ms'])
+        self.gate.apply_external_flows(flows['records'],through_ms=flows['through_ms'],equity=venue['equity'])
         account=self.gate.observe_account(observation)
         if current_control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
             from executor.account_native_client import net_entry_deadline

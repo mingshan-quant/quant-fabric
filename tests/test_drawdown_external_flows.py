@@ -44,7 +44,7 @@ class Fixture(unittest.TestCase):
 
     def observe(self, equity, flows=(), *, at=None):
         self.now = at or self.now
-        self.gate.apply_external_flows(list(flows), through_ms=ms(self.now) - FLOW_SETTLE_MS)
+        self.gate.apply_external_flows(list(flows), through_ms=ms(self.now) - FLOW_SETTLE_MS, equity=equity)
         return self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
             source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
             equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
@@ -72,10 +72,10 @@ class DrawdownExternalFlows(Fixture):
         out = flow(1, T0 + timedelta(hours=20), '-271.1')
         state = self.observe('500', [out], at=T0 + timedelta(days=1))
         self.assertFalse(state['drawdown_halt'])
-        self.assertEqual(Decimal(state['peak_equity']), 500)
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 500)
         state = self.observe('1000', [out, flow(2, T0 + timedelta(days=2), '500')], at=T0 + timedelta(days=2, hours=1))
         self.assertFalse(state['drawdown_halt'])
-        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
 
     def test_real_trading_loss_still_latches_at_twenty_percent(self):
         self.observe('771.1')
@@ -91,13 +91,35 @@ class DrawdownExternalFlows(Fixture):
         self.assertTrue(self.observe('800', at=T0 + timedelta(hours=3))['drawdown_halt'])
 
     def test_same_transfer_is_netted_once_and_trading_income_is_ignored(self):
-        self.observe('771.1')
+        self.observe('800')
         out = flow(5, T0 + timedelta(minutes=10), '-100')
         pnl = flow(6, T0 + timedelta(minutes=10), '-50', kind='REALIZED_PNL')
-        self.observe('621.1', [out, pnl], at=T0 + timedelta(hours=1))
-        state = self.observe('621.1', [out, pnl], at=T0 + timedelta(hours=2))
-        self.assertEqual(Decimal(state['peak_equity']), Decimal('671.1'))
+        self.observe('650', [out, pnl], at=T0 + timedelta(hours=1))  # 750 before the transfer
+        state = self.observe('650', [out, pnl], at=T0 + timedelta(hours=2))
+        self.assertEqual(Decimal(state['peak_equity']), Decimal(800) * 650 / 750)
         self.assertFalse(state['drawdown_halt'])
+
+    def test_withdrawal_mid_drawdown_keeps_the_percentage(self):
+        self.observe('1000')
+        self.observe('900', at=T0 + timedelta(hours=1))
+        state = self.observe('450', [flow(12, T0 + timedelta(hours=2), '-450')], at=T0 + timedelta(hours=3))
+        self.assertEqual(Decimal(state['peak_equity']), 500)  # still 10% down, not 18%
+        self.assertFalse(state['drawdown_halt'])
+        self.assertTrue(self.observe('400', at=T0 + timedelta(hours=4))['drawdown_halt'])
+
+    def test_deposit_then_withdrawal_does_not_latch(self):
+        self.observe('500')
+        self.observe('1500', [flow(13, T0 + timedelta(minutes=5), '1000')], at=T0 + timedelta(hours=1))
+        state = self.observe('300', [flow(14, T0 + timedelta(hours=2), '-1200')], at=T0 + timedelta(hours=3))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertEqual(Decimal(state['peak_equity']), 300)
+
+    def test_latch_survives_a_restart(self):
+        self.observe('1000')
+        self.assertTrue(self.observe('790', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        again = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                            policy=dynamic_policy(), clock=lambda: self.now)
+        self.assertTrue(again.snapshot()['account']['drawdown_halt'])
 
     def test_first_cycle_only_starts_the_cursor(self):
         old = flow(7, T0 - timedelta(days=1), '-271.1')
