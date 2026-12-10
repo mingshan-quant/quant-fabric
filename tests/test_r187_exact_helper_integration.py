@@ -1019,6 +1019,7 @@ class ExactHelperIntegration(unittest.TestCase):
     def test_signed_net_replenishes_a_custodied_package_with_a_holding_and_never_rotates(self):
         from functools import partial
 
+        from executor import native_development_custody
         from executor.account_native_client import atomic, WorkerPermit
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.live_account_v1 import LiveAccountRoot
@@ -1050,7 +1051,7 @@ class ExactHelperIntegration(unittest.TestCase):
         initial = root.stage_rule_revision([self.old],expected_previous=None)
         control = root.publish_rule_inputs(dict(run_id=run,package_sha256=self.old,reconciliation='PASS',
             observed_at=stamp(now),valid_until=stamp(now+timedelta(seconds=15)),
-            live_rule_execution='SIGNED_NET_TARGET_V1'),initial)
+            live_rule_execution='SIGNED_NET_TARGET_V1',new_entries_allowed=True),initial)
         atomic(gate,control)
         atomic(gate.with_name('live_rule_net_activation.json'),dict(schema_version=1,run_id=run,
                package_sha256=self.old,source_commit=self.commit))
@@ -1068,6 +1069,34 @@ class ExactHelperIntegration(unittest.TestCase):
               patch.object(LiveAccountRoot,'enabled',return_value=True)):
             self.consumer.prepare(duplicate,native_profile=profile,execution_mode='LIVE')
             self.assertIsNone(root.replenish_rule_inputs(control,[duplicate]))
+
+            waiting = [duplicate]
+
+            def waiting_and_deferred(*args, prepare_custodied, **kwargs):
+                prepare_custodied(distinct, profile)
+                return iter({'package_sha256': package} for package in waiting)
+
+            with (patch.object(T, '_candidates', side_effect=waiting_and_deferred),
+                  patch.object(native_development_custody, 'schedule_development', return_value=True) as dispatch):
+                T._replenish_signed_net(supervisor, self.oldrec, base, now)
+                dispatch.assert_called_once()
+                self.assertEqual(dispatch.call_args.args[3:], (distinct, profile))
+                with root.consumer.connect() as db:
+                    self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_revisions').fetchone(), (1,))
+                dispatch.reset_mock()
+                supervisor._rule_replenish_at = 0
+                atomic(gate, dict(control, new_entries_allowed=False))
+                T._replenish_signed_net(supervisor, self.oldrec, base, now)
+                dispatch.assert_not_called()
+                supervisor._rule_replenish_at = 0
+                atomic(gate, control)
+                waiting.append('f' * 64)
+                T._replenish_signed_net(supervisor, self.oldrec, base, now)
+                dispatch.assert_not_called()
+            checked.reset_mock()
+            supervisor._rule_replenish_at = 0
+            atomic(gate, control)
+
             self.consumer.prepare(distinct,native_profile=profile,execution_mode='LIVE')
             pending = dict(control,live_target_order={'valid_until':control['valid_until']})
             atomic(gate,pending)

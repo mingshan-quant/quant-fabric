@@ -431,7 +431,7 @@ class LiveAccountRoot(NativeAccountRoot):
             (self.gate.scope,self.record['run_id']))
         return {row[0] for row in rows}
 
-    def replenish_rule_inputs(self, control, packages):
+    def replenish_rule_inputs(self, control, packages, *, report_waiting=False):
         """Publish admitted rules without adding a second vote for unchanged inputs."""
         from executor.account_native_client import check_entry_control, net_activation_enabled
 
@@ -469,6 +469,7 @@ class LiveAccountRoot(NativeAccountRoot):
             # not vote, so an identical successor can join after that lifetime.
             identities = {entry_identity(rule) for rule in active if rule.get('exit_only_carry') is not True}
             added = []
+            waiting = []
             for package in sorted(set(packages) - self._previously_published_rules(connection)):
                 try:
                     source, _ = self._rule_member(connection,package,writer,now)
@@ -478,10 +479,13 @@ class LiveAccountRoot(NativeAccountRoot):
                     continue
                 identity = entry_identity(source)
                 if identity in identities:
+                    waiting.append(package)
                     continue
                 identities.add(identity)
                 added.append(package)
             if not added:
+                if report_waiting and waiting:
+                    return {'waiting_same_rule': waiting}
                 return None
             revision = self._stage_rule_revision(connection,writer,existing.union(added),prior[0])
             check_entry_control(writer,control,now=self.clock())
