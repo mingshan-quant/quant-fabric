@@ -114,10 +114,11 @@ MAIN_HISTORY_POLICIES = (MAIN_846_SOURCE_FILES, MAIN_846_SOURCE_FILES[:61],
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
+RESEARCH_CONTAINER_NANO_CPUS=14_000_000_000  # real VM CPU count (Colima quant-fabric), was 2
 
 def container_resources(node):
  # Serialized into the existing frozen guest_env; old installations keep their budget.
- value=node.get('container_resources',{'memory_bytes':4*1024**3,'nano_cpus':2_000_000_000})
+ value=node.get('container_resources',{'memory_bytes':4*1024**3,'nano_cpus':RESEARCH_CONTAINER_NANO_CPUS})
  _need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
   and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
   and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'container_resources')

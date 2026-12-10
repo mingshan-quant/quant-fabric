@@ -188,10 +188,13 @@ def private_dir(p):
  physical(p);s=p.stat();need(stat.S_ISDIR(s.st_mode)and s.st_uid==os.getuid()
   and stat.S_IMODE(s.st_mode)==0o700,"PRIVATE_BACKUP_DIRECTORY");return p
 
+# Real CPU count of the research VM (Colima profile quant-fabric, 14 CPUs). Was 2 (hard-coded).
+RESEARCH_CONTAINER_NANO_CPUS=14_000_000_000
+
 def container_resources(c):
  raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
  need(raw is None or type(raw)is str,'NODE_RESOURCE_CONFIG')
- value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else decode(raw)
+ value=dict(memory_bytes=4*1024**3,nano_cpus=RESEARCH_CONTAINER_NANO_CPUS)if raw is None else decode(raw)
  need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
   and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
   and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'NODE_RESOURCE_CONFIG')

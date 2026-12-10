@@ -1,0 +1,8 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "executor/account_gate_v1.py",
+ "kind": "fix",
+ "tests": ["tests/test_drawdown_external_flows.py"],
+ "data": {"method": "regression tests: old code latches the 20% drawdown on a 771.1 -> 500 withdrawal with no trading; new code nets transfers by unit NAV and still latches real trading losses, including a loss that rebounds within 10 minutes"},
+ "evidence": "tests/test_drawdown_external_flows.py on base 2c1f06c7 fails to import (no flow netting); on head all pass. 83 related test files: failure set identical to base."
+}

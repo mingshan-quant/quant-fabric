@@ -275,6 +275,19 @@ def verify_container(value, expected, name, image):
         config['Env'] = value['Config']['Env']
         transitions.append({'path':'/Config/Env','change':'ORDER_ONLY_EXACT_KEYS_AND_VALUES'})
     state = value['State']
+    if host.get('Dns') != value['HostConfig'].get('Dns'):
+        # Docker may report the omitted default DNS setting as an empty list
+        # after a network-isolated child has started. Preserve strictness for
+        # every non-default DNS value, network mode, and pre-start descriptor.
+        actual_dns = value['HostConfig'].get('Dns')
+        need(host.get('NetworkMode') == 'none'
+             and state.get('Status') in ('running', 'exited')
+             and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')
+             and ((host.get('Dns') is None and actual_dns == [])
+                  or (host.get('Dns') == [] and actual_dns is None)),
+             'history_full_container_dns_changed')
+        host['Dns'] = actual_dns
+        transitions.append({'path':'/HostConfig/Dns','change':'EMPTY_DEFAULT_NULL_LIST_AFTER_START'})
     if (host.get('OomKillDisable') is False and value['HostConfig'].get('OomKillDisable') is None
             and state.get('Status') in ('running','exited')
             and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')):
@@ -420,12 +433,25 @@ class Monitor:
         if request is None:
             return
         cache = request.pop('_prediction_cache_mount',None)
-        pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
-        identity = request['request']['sha256']
+        source_manifest = environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256']
         custody = self.state.get(self.slot, {})
-        if (custody.get('request_sha256') == identity and custody.get('phase') == 'EXITED_PUBLISHED'
-                and request['phase'] == 'EXITED' and custody.get('completion') == request['host_exit']):
+        completion = custody.get('completion')
+        if (custody.get('phase') == 'EXITED_PUBLISHED' and request.get('phase') == 'EXITED'
+                and type(completion) is dict and request.get('host_exit') == completion):
+            # A settled slot keeps its original source binding across a resident
+            # upgrade. This branch never inspects, starts, or republishes a child.
+            settled_manifest = completion.get('source_manifest_sha256')
+            need(type(settled_manifest) is str and re.fullmatch('[a-f0-9]{64}', settled_manifest),
+                 'history_settled_receipt_binding')
+            pointer(request, settled_manifest)
+            need(request['request']['sha256'] == custody.get('request_sha256') == completion.get('request_sha256')
+                 and request['running_record_id'] == custody.get('running_record_id') == completion.get('running_record_id')
+                 and custody.get('container_id') == completion.get('container_id')
+                 and child_name(request) == custody.get('name') == completion.get('container_name'),
+                 'history_settled_receipt_binding')
             return
+        pointer(request, source_manifest)
+        identity = request['request']['sha256']
         contract = self._request_contract(request)
         expected = expected_descriptor(contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:

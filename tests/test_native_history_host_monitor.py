@@ -144,6 +144,45 @@ class HostCustody(unittest.TestCase):
     def count(self, operation):
         return sum(c[0] == operation for c in self.engine.calls)
 
+    def test_source_rotation_reuses_only_the_exact_settled_slot(self):
+        self.setup_monitor()
+        self.tick()
+        self.tick()
+        self.engine.created['State'].update(Status='exited', Running=False)
+        self.tick()
+        original = deepcopy(self.engine.request)
+        self.assertEqual(self.state['native_history']['phase'], 'EXITED_PUBLISHED')
+        env = self.engine.parent['Config']['Env']
+        env[env.index('QF_NODE_SOURCE_MANIFEST_SHA256='+'e'*64)] = 'QF_NODE_SOURCE_MANIFEST_SHA256='+'d'*64
+        before = deepcopy(self.state)
+        calls = len(self.engine.calls)
+        saves = len(self.saved)
+
+        self.monitor._observe_request(deepcopy(original))
+        wrong_completion = deepcopy(original)
+        wrong_completion['host_exit']['exit_code'] = 1
+        wrong_container = deepcopy(original)
+        wrong_container['host_exit']['container_id'] = '0'*64
+        wrong_request = deepcopy(original)
+        wrong_request['request']['sha256'] = '0'*64
+        wrong_source = dict(original, source_manifest_sha256='d'*64)
+        pending = dict(original, phase='REQUESTED', host_exit=None)
+        for request, reason in (
+            (wrong_completion, 'history_pointer_source'),
+            (wrong_container, 'history_pointer_source'),
+            (wrong_request, 'history_settled_receipt_binding'),
+            (wrong_source, 'history_pointer_source'),
+            (pending, 'history_pointer_source'),
+        ):
+            with self.subTest(reason=reason, request=request), self.assertRaisesRegex(ValueError, reason):
+                self.monitor._observe_request(request)
+        self.assertEqual(self.state, before)
+        self.state['native_history']['phase'] = 'EXIT_PUBLISH_INTENT'
+        with self.assertRaisesRegex(ValueError, 'history_pointer_source'):
+            self.monitor._observe_request(deepcopy(original))
+        self.assertEqual(self.state['native_history']['phase'], 'EXIT_PUBLISH_INTENT')
+        self.assertEqual((len(self.engine.calls), len(self.saved)), (calls, saves))
+
     def test_frozen_child_limits_reach_create_and_readback(self):
         self.setup_monitor()
         self.engine.contract['HostConfig'].update(Memory=6*1024**3, NanoCpus=3_250_000_001)
@@ -261,6 +300,30 @@ class HostCustody(unittest.TestCase):
         original['State'].update(Status='created',Running=False)
         with self.assertRaisesRegex(ValueError,'history_full_container_descriptor_changed'):
             H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+
+    def test_only_started_network_none_empty_dns_default_normalization_is_permitted(self):
+        self.setup_monitor();self.tick();original=deepcopy(self.engine.created)
+        expected=H.expected_descriptor(self.engine.contract,self.monitor.parent,
+            self.engine.request,IMAGE)
+        original['HostConfig']['Dns']=[]
+        original['State'].update(Status='exited',Running=False,
+            StartedAt='2026-11-19T03:00:00Z')
+        changes=H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+        self.assertIn({'path':'/HostConfig/Dns','change':'EMPTY_DEFAULT_NULL_LIST_AFTER_START'},changes)
+
+        reverse=deepcopy(original);reverse_expected=deepcopy(expected)
+        reverse_expected['HostConfig']['Dns']=[];reverse['HostConfig']['Dns']=None
+        H.verify_container(reverse,reverse_expected,H.child_name(self.engine.request),IMAGE)
+
+        cases=[]
+        bad=deepcopy(original);bad['HostConfig']['Dns']=['9.9.9.9'];cases.append(bad)
+        bad=deepcopy(original);bad['HostConfig']['NetworkMode']='bridge';cases.append(bad)
+        bad=deepcopy(original);bad['State'].update(Status='created',Running=False,StartedAt='0001-01-01T00:00:00Z');cases.append(bad)
+        bad=deepcopy(original);bad['HostConfig']['PidsLimit']=129;cases.append(bad)
+        for bad in cases:
+            with self.subTest(state=bad['State'],host=bad['HostConfig']):
+                with self.assertRaises(ValueError):
+                    H.verify_container(bad,expected,H.child_name(self.engine.request),IMAGE)
 
     def test_large_slot_directory_read_is_by_original_index_and_slow_slots_rotate(self):
         request,parent,contract=fixture()

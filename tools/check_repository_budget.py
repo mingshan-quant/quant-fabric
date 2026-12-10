@@ -24,7 +24,7 @@ DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "le
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
 ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
-                 "agents", "gate", "ops"}
+                 "agents", "gate", "ops", "charter", "judge", "trade", "lab"}
 ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
                       "SOP.md", "GOALS.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",

@@ -1,9 +1,0 @@
-{
-  "source_ref": "7f9bc6e49d530c0870bcef159f66b0466bb6771f",
-  "changed_path": "executor/live_account_v1.py",
-  "change": "append one newline",
-  "exit_code": 2,
-  "error": "FROZEN_SOURCE_MISMATCH:executor/live_account_v1.py",
-  "output_written": false,
-  "pass": true
-}

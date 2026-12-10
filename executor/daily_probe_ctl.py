@@ -18,7 +18,7 @@ import sqlite3
 import stat
 from typing import Protocol
 from zoneinfo import ZoneInfo
-from executor.position_policy import is_dynamic,LEGACY_POLICY
+from executor.position_policy import is_dynamic,LEGACY_POLICY,drawdown_hit
 
 PAIR = "ETH/USDT:USDT"
 PAIRS = (PAIR, "BNB/USDT:USDT")
@@ -440,8 +440,8 @@ class Controller:
                     equity, day, peak = map(dec, (snapshot["equity"], snapshot["day_start_equity"], snapshot["peak_equity"]))
                     if day <= 0 or peak <= 0 or equity <= 0:
                         raise Blocked("invalid_equity_basis")
-                    state["day_halt"] = False if is_dynamic(self.cfg) else (state["day_halt"] and state["risk_day"] == risk_day) or equity <= day * D("0.95")
-                    state["drawdown_halt"] = state["drawdown_halt"] or equity <= peak * (1-dec(self.cfg.get("account_policy",LEGACY_POLICY)["drawdown_fraction"]))
+                    state["day_halt"] = False if is_dynamic(self.cfg) else (state["day_halt"] and state["risk_day"] == risk_day) or drawdown_hit(equity, day, D("0.05"))
+                    state["drawdown_halt"] = state["drawdown_halt"] or drawdown_hit(equity, peak, dec(self.cfg.get("account_policy",LEGACY_POLICY)["drawdown_fraction"]))
                     state["risk_day"] = risk_day
                     if state["day_halt"] or state["drawdown_halt"]:
                         raise Blocked("risk_new_entries_halted")

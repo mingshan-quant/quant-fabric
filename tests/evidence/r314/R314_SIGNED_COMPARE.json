@@ -1,1 +1,0 @@
-{"current_status": "VERIFIED", "file_sha256": "4dfaa6ad944a4696e778de2fcfa18e07807a04296f30c16dd3632405385265d3", "files": {"config_fragment.json": {"bytes_equal": true, "hash_equal": true}, "params.json": {"bytes_equal": true, "hash_equal": true}, "strategy.py": {"bytes_equal": true, "hash_equal": true}}, "manifest_equal": true, "old_status": "VERIFIED", "package_matches": true}

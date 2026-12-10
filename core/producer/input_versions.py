@@ -1741,6 +1741,10 @@ def child(root, plan, python):
         else:
             receipt["engine_version"] = expected_engine
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
+            if native_plan(plan):
+                # Numerical pools otherwise size themselves from the VM, not this cgroup.
+                from throughput import child_environment
+                env.update(child_environment(root))
             seed = seed_stage(root, plan)
             if "funding_completion" in seed:
                 receipt["funding_completion"] = seed.pop("funding_completion")

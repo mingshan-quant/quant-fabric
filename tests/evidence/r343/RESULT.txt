@@ -1,3 +1,0 @@
-tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
-tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
-{"A_changed_packages": 1, "B_changed_packages": 7, "C_active_windows": [499, 499, 499, 499, 499, 499, 676, 901], "C_reentry_same_window": true, "C_retired_registry_preserved": true, "cpu": 0.0002456249999999993, "input_chain_sha256": "93774f267a4406d3c29603ff84ca7c52f7ad2b31d53d870ecda8a8071c576a39", "input_revision_counts": [4, 6, 6], "negative": {"rollback": "chain", "same_package_changed_source": "immutable", "same_package_changed_window": "immutable", "tampered": "chain", "wrong_parent": "chain"}, "rss_kib": 19888, "wall": 0.0002521299757063389}
