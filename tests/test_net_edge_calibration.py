@@ -64,7 +64,7 @@ class CalibrationTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 N.round_trip_cost("0.5", "1e999999", 999999, "0")          # cost overflows to Infinity
             with self.assertRaises(ValueError):
-                N.net_edge("-1e999999", "0", "0", 0, "1e999999")           # final subtraction overflows
+                N.net_edge("-9e999999", "0", "0", 0, "9e999999")           # final subtraction overflows the exponent range
             with self.assertRaises(ValueError):
                 N.calibrated_edge("1e999999", "0", "1e999999", "0", "0", 0, "0")
 
