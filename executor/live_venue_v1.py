@@ -47,7 +47,7 @@ OBSERVATION_FAILURE_CODES = {
     "live_read_account_amount", "live_read_permissions_schema", "live_native_negative_position",
     "live_venue_duplicate_open_order", "live_source_capacity", "live_entry_source_window",
     "live_account_scope", "live_venue_order_binding", "live_venue_fills_schema",
-    "live_venue_fill_binding", "live_funding_binding",
+    "live_venue_fill_binding", "live_funding_binding", "live_flow_binding", "live_flow_settling",
 }
 
 

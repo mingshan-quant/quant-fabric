@@ -794,6 +794,7 @@ class LiveTargetRootLegs(unittest.TestCase):
                 reader.sources.append({'endpoint':'/sapi/v1/account/apiRestrictions'})
                 return {'withdrawals_disabled':True,'ip_restricted':True,'futures_enabled':True,'reading_enabled':True}
             def read(reader,endpoint,params):
+                if endpoint=='/fapi/v1/income' and 'symbol' not in params:return []  # no transfers
                 self.assertEqual(params['symbol'],'ETHUSDT')
                 self.calls.append((endpoint,params))
                 source={'endpoint':endpoint,'received_at':stamp(self.now)}

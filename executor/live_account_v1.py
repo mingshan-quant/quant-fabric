@@ -18,7 +18,7 @@ from contextlib import closing
 from time import monotonic
 from types import ModuleType, SimpleNamespace
 
-from executor.account_gate_v1 import AccountGate,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
+from executor.account_gate_v1 import AccountGate,EXTERNAL_FLOW_TYPES,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot,native_target_trade_identity,ordinary_slot
@@ -30,6 +30,10 @@ from producer.contract_v1 import ContractError,canonical,sha256,strict_json,utc
 LIVE_SOURCE_BYTES = 4_000_000
 LOG = logging.getLogger(__name__)
 
+
+FLOW_SETTLE_MS=5_000
+FLOW_WINDOW_MS=7*24*3600*1000
+FLOW_MAX_PAGES=20
 
 def save_source(path,value):
     from executor.native_test_rotation import atomic
@@ -2348,6 +2352,38 @@ class LiveAccountRoot(NativeAccountRoot):
             c.execute('INSERT OR IGNORE INTO live_funding_v1 VALUES(?,?,?)',(self.record['run_id'],trade['id'],encoded(value)))
         return value
 
+    def _external_flows(self,reader,venue):
+        """Deposits and withdrawals the balance already shows, for the drawdown stop.
+
+        Read after the balance. Any transfer within FLOW_SETTLE_MS of the
+        balance time makes this cycle unknown rather than risk a latched
+        stop from a balance and an income list that disagree.
+        """
+        at=int(utc(venue['observed_at']).timestamp()*1000)
+        start=self.gate.flow_cursor()
+        through=at-FLOW_SETTLE_MS
+        if start is None or through<=start:
+            return {'through_ms':through if start is None else start,'records':[],'sources':[]}
+        before=len(reader.sources);records=[];low=start
+        while low<at+FLOW_SETTLE_MS:
+            high=min(low+FLOW_WINDOW_MS,at+FLOW_SETTLE_MS)
+            for page in range(1,FLOW_MAX_PAGES+1):
+                data=reader.read('/fapi/v1/income',{'startTime':low+1,'endTime':high,'limit':1000,'page':page})
+                if type(data) is not list:raise ReadError('live_flow_binding')
+                records+=data
+                if len(data)<1000:break
+            else:raise ReadError('live_flow_binding')
+            low=high
+        flows=[]
+        for r in records:
+            if type(r) is not dict or type(r.get('incomeType')) is not str:raise ReadError('live_flow_binding')
+            if r['incomeType'] not in EXTERNAL_FLOW_TYPES:continue
+            if type(r.get('time')) is not int or not start<r['time']<=at+FLOW_SETTLE_MS or r.get('asset')!='USDT':
+                raise ReadError('live_flow_binding')
+            if abs(r['time']-at)<=FLOW_SETTLE_MS:raise ReadError('live_flow_settling')
+            number(r.get('income'));flows.append({k:r.get(k) for k in ('tranId','time','incomeType','income','asset')})
+        return {'through_ms':through,'records':flows,'sources':reader.sources[before:]}
+
     def full_scope(self,current_snapshot,current_control,quote_source,*,collector,quotes=None):
         self._entry_attribution_candidates = []
         entry_attribution_pending = (self._pending_entry_attributions()
@@ -2450,12 +2486,15 @@ class LiveAccountRoot(NativeAccountRoot):
             latest['sources']=venue['sources']+latest['sources']
             venue.update(latest)
         self._target_fee = self._target_account_fee(reader, target)
+        flows=self._external_flows(reader,venue)
         self.venue=venue;self.reconciled=checked['reconciled']
         source={'venue':venue,'permissions':permissions,'permission_sources':permission_sources,'reconciliation':checked,
                 'no_order_queries':queries,
                 'no_order_proofs':self.no_order_proofs}
         if self._target_fee is not None:
             source['net_target_commission'] = self._target_fee
+        if flows['records']:
+            source['external_flows'] = flows
         source_sha=digest(source)
         self.venue_source_sha256 = source_sha
         source_dir=Path(self.consumer.directory)/'live_sources';source_dir.mkdir(mode=0o700,exist_ok=True)
@@ -2476,6 +2515,7 @@ class LiveAccountRoot(NativeAccountRoot):
                     for v in self.venue_orders.values() if v['order'].get('clientOrderId')
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
+        self.gate.apply_external_flows(flows['records'],through_ms=flows['through_ms'])
         account=self.gate.observe_account(observation)
         if current_control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
             from executor.account_native_client import net_entry_deadline

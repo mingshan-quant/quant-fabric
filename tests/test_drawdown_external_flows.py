@@ -1,0 +1,215 @@
+"""The 20% drawdown stop measures trading loss, not the owner's own transfers.
+
+12-09: the futures wallet went 771.1 -> 500 -> 1000 USDT with zero fills and the
+stop latched. These tests pin that a withdrawal or deposit moves the peak, a
+real trading loss still latches at the same line, and the one-off repair
+refuses to clear a latch that is still a real 20% drawdown after netting.
+"""
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import sqlite3
+import unittest
+
+from executor.account_gate_v1 import AccountGate, GateError, stamp
+from executor.live_account_v1 import FLOW_SETTLE_MS, LiveAccountRoot
+from executor.live_venue_v1 import ReadError
+from executor.position_policy import dynamic_policy
+
+SOURCE = 'c' * 64
+VERSION = 'd' * 40
+T0 = datetime(2026, 12, 7, 8, tzinfo=timezone.utc)
+
+
+def ms(t):
+    return int(t.timestamp() * 1000)
+
+
+def flow(tran, t, amount, kind='TRANSFER', asset='USDT'):
+    return {'tranId': tran, 'time': ms(t), 'incomeType': kind, 'income': amount, 'asset': asset}
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name).resolve() / 'consumer.sqlite3'
+        with sqlite3.connect(self.path) as c:
+            c.executescript('CREATE TABLE runs(digest,run_id,status,record); CREATE TABLE order_events(event_id);')
+        self.now = T0
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)
+
+    def observe(self, equity, flows=(), *, at=None):
+        self.now = at or self.now
+        self.gate.apply_external_flows(list(flows), through_ms=ms(self.now) - FLOW_SETTLE_MS)
+        return self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
+            source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
+            equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
+            execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]))
+
+    def latched_by_old_code(self, final='1000'):
+        # Before this change the withdrawal was not netted: 500 <= 771.1*0.8 latched.
+        self.observe('771.1')
+        with self.gate.tx() as c:
+            c.execute('DELETE FROM account_gate_flow_cursor')
+        self.now = T0 + timedelta(days=1)
+        self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
+            source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
+            equity='500', position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
+            execution_version=VERSION, available_balance='500', reflected_client_order_ids=[]))
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+        state = self.observe(final, at=T0 + timedelta(days=3))  # deployed: first cycle starts the cursor
+        self.assertTrue(state['drawdown_halt'])
+        return [flow(9, T0 + timedelta(hours=20), '-271.1'), flow(10, T0 + timedelta(days=2), '500')]
+
+
+class DrawdownExternalFlows(Fixture):
+    def test_withdrawal_moves_peak_and_does_not_latch(self):
+        self.observe('771.1')
+        out = flow(1, T0 + timedelta(hours=20), '-271.1')
+        state = self.observe('500', [out], at=T0 + timedelta(days=1))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertEqual(Decimal(state['peak_equity']), 500)
+        state = self.observe('1000', [out, flow(2, T0 + timedelta(days=2), '500')], at=T0 + timedelta(days=2, hours=1))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+
+    def test_real_trading_loss_still_latches_at_twenty_percent(self):
+        self.observe('771.1')
+        self.assertFalse(self.observe('617', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        self.assertTrue(self.observe('616.88', at=T0 + timedelta(hours=2))['drawdown_halt'])
+        deposit = flow(3, T0 + timedelta(hours=3), '5000')
+        self.assertTrue(self.observe('5616.88', [deposit], at=T0 + timedelta(hours=4))['drawdown_halt'])
+
+    def test_deposit_raises_peak_so_later_loss_is_measured_on_it(self):
+        self.observe('500')
+        self.observe('1000', [flow(4, T0 + timedelta(minutes=30), '500')], at=T0 + timedelta(hours=1))
+        self.assertFalse(self.observe('801', at=T0 + timedelta(hours=2))['drawdown_halt'])
+        self.assertTrue(self.observe('800', at=T0 + timedelta(hours=3))['drawdown_halt'])
+
+    def test_same_transfer_is_netted_once_and_trading_income_is_ignored(self):
+        self.observe('771.1')
+        out = flow(5, T0 + timedelta(minutes=10), '-100')
+        pnl = flow(6, T0 + timedelta(minutes=10), '-50', kind='REALIZED_PNL')
+        self.observe('621.1', [out, pnl], at=T0 + timedelta(hours=1))
+        state = self.observe('621.1', [out, pnl], at=T0 + timedelta(hours=2))
+        self.assertEqual(Decimal(state['peak_equity']), Decimal('671.1'))
+        self.assertFalse(state['drawdown_halt'])
+
+    def test_first_cycle_only_starts_the_cursor(self):
+        old = flow(7, T0 - timedelta(days=1), '-271.1')
+        self.observe('771.1', [old])
+        self.assertEqual(self.gate.flow_cursor(), ms(T0) - FLOW_SETTLE_MS)
+        self.assertEqual(self.gate.snapshot()['account']['peak_equity'], '771.1')
+
+    def test_non_usdt_transfer_is_refused_not_guessed(self):
+        self.observe('771.1')
+        with self.assertRaisesRegex(GateError, 'external_flow_asset'):
+            self.observe('700', [flow(8, T0 + timedelta(minutes=5), '-1', asset='BNB')], at=T0 + timedelta(hours=1))
+
+    def test_repair_clears_a_latch_caused_only_by_transfers(self):
+        flows = self.latched_by_old_code()
+        dry = self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows)
+        self.assertEqual((dry['cleared'], Decimal(dry['net_external_flow'])), (True, Decimal('228.9')))
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+        self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+        account = self.gate.snapshot()['account']
+        self.assertFalse(account['drawdown_halt'])
+        self.assertEqual(Decimal(account['peak_equity']), 1000)
+        with self.assertRaisesRegex(GateError, 'transfer_repair_no_latch'):
+            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+
+    def test_repair_keeps_a_latch_from_trading(self):
+        flows = self.latched_by_old_code()
+        loss = flow(11, T0 + timedelta(hours=10), '-1', kind='REALIZED_PNL')
+        with self.assertRaisesRegex(GateError, 'transfer_repair_trading_seen'):
+            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows + [loss], apply=True)
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_repair_keeps_a_latch_when_equity_does_not_add_up(self):
+        flows = self.latched_by_old_code(final='900')  # 100 lost somewhere the income list does not show
+        result = self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+        self.assertFalse(result['cleared'])
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+
+
+class LiveIncomeRead(unittest.TestCase):
+    def read(self, records, *, cursor=ms(T0) - 3600_000, pages=None):
+        calls = []
+
+        def read(endpoint, params):
+            calls.append((endpoint, params))
+            return (pages or {}).get(params['page'], records if params['page'] == 1 else [])
+        reader = SimpleNamespace(sources=[], read=read)
+        root = SimpleNamespace(gate=SimpleNamespace(flow_cursor=lambda: cursor))
+        return LiveAccountRoot._external_flows(root, reader, {'observed_at': stamp(T0)}), calls
+
+    def test_reads_all_income_after_cursor_and_keeps_only_transfers(self):
+        out, calls = self.read([flow(1, T0 - timedelta(minutes=5), '-10'),
+                                flow(2, T0 - timedelta(minutes=5), '3', kind='FUNDING_FEE')])
+        self.assertEqual([r['tranId'] for r in out['records']], [1])
+        self.assertEqual(out['through_ms'], ms(T0) - FLOW_SETTLE_MS)
+        self.assertEqual(calls[0], ('/fapi/v1/income', {'startTime': ms(T0) - 3600_000 + 1,
+            'endTime': ms(T0) + FLOW_SETTLE_MS, 'limit': 1000, 'page': 1}))
+
+    def test_transfer_at_the_balance_time_makes_the_cycle_unknown(self):
+        with self.assertRaisesRegex(ReadError, 'live_flow_settling'):
+            self.read([flow(1, T0 - timedelta(seconds=2), '-10')])
+
+    def test_non_usdt_or_out_of_window_transfer_is_refused(self):
+        with self.assertRaisesRegex(ReadError, 'live_flow_binding'):
+            self.read([flow(1, T0 - timedelta(minutes=5), '-1', asset='BNB')])
+        with self.assertRaisesRegex(ReadError, 'live_flow_binding'):
+            self.read([flow(1, T0 - timedelta(hours=2), '-1')])
+
+    def test_first_cycle_reads_nothing(self):
+        out, calls = self.read([], cursor=None)
+        self.assertEqual((out['records'], calls), ([], []))
+
+    def test_endless_pages_are_refused(self):
+        full = [flow(i, T0 - timedelta(minutes=5), '0', kind='COMMISSION') for i in range(1000)]
+        with self.assertRaisesRegex(ReadError, 'live_flow_binding'):
+            self.read(full, pages={page: full for page in range(1, 30)})
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+class RepairTool(Fixture):
+    def run_tool(self, since_venue, records, *extra):
+        import json
+        from tools.clear_transfer_drawdown import main
+        from executor.account_gate_v1 import digest, encoded
+        with sqlite3.connect(self.path) as c:
+            c.execute('INSERT INTO runs VALUES (?,?,?,?)', ('x', 'live-r', 'RUNNING', encoded({'account_gate_scope': dict(
+                account_policy=dynamic_policy(), signal_ttl_seconds=dynamic_policy()['signal_ttl_seconds'],
+                exchange='binance', account_id='fixture', credentials_file='k', credentials_identity='i')})))
+        source = {'venue': since_venue}
+        path = self.path.parent / (digest(source) + '.json')
+        path.write_text(json.dumps(source))
+        reader = SimpleNamespace(read=lambda endpoint, params: records if params['page'] == 1 else [])
+        receipt = self.path.parent / 'receipt.json'
+        code = main(['--db', str(self.path), '--run-id', 'live-r', '--since-source', str(path),
+                     '--receipt', str(receipt), *extra], reader_factory=lambda *a, **k: reader)
+        return code, receipt
+
+    def test_tool_clears_on_apply_only(self):
+        flows = self.latched_by_old_code()
+        venue = {'equity': '771.1', 'position_margin': '0', 'pair_notionals': {}, 'observed_at': stamp(T0)}
+        self.assertEqual(self.run_tool(venue, flows)[0], 0)
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+        code, receipt = self.run_tool(venue, flows, '--apply')
+        self.assertEqual(code, 0)
+        self.assertTrue(receipt.exists())
+        self.assertFalse(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_tool_refuses_a_source_with_an_open_position(self):
+        self.latched_by_old_code()
+        venue = {'equity': '771.1', 'position_margin': '5', 'pair_notionals': {'ETH/USDT:USDT': '10'},
+                 'observed_at': stamp(T0)}
+        with self.assertRaisesRegex(SystemExit, 'since_source_not_flat'):
+            self.run_tool(venue, [])
