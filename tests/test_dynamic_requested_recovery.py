@@ -26,6 +26,13 @@ def nested(name,scope):
     if name == 'enter':
         scope.setdefault('observed_entry_rate', B.observed_entry_rate)
         scope.setdefault('entry_book_scope', ContextVar('entry_book_fixture', default=None))
+    # TEST bindings never read live rules (install_hooks sets this False off LIVE).
+    scope.setdefault('live_rule_reader', False)
+    scope.setdefault('rule_evaluator', None)
+    scope.setdefault('position_policy', P)
+    scope.setdefault('botref', [None])
+    if name == 'process':
+        scope.setdefault('history_prefetch_status', B.history_prefetch_status)
     exec(compile(ast.Module(body=[node],type_ignores=[]),'<production-'+name+'>','exec'),scope)
     return scope[name]
 
