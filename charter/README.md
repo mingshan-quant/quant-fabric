@@ -6,4 +6,4 @@
 
 现有内容：目标、授权与量法仍在根目录 [GOALS.md](../GOALS.md)。按 Codex 在 #1137 的评审，`/goal`、外部任务和恢复脚本读回新路径前不移动它；读回后整体 `git mv` 迁入本目录。
 
-待迁入：资金上限、风险包络与停机规格的一页宪法，按 [#1137](https://github.com/quant-fabric-labs/quant-fabric/issues/1137) 共识后起草。
+宪法草稿：[CONSTITUTION.md](CONSTITUTION.md)，由 [#1137](https://github.com/quant-fabric-labs/quant-fabric/issues/1137) 共识合并而成；资金上限与风险包络的具体数值仍沿 GOALS.md 原授权。
