@@ -113,7 +113,9 @@ class AccountGate:
             c.execute('CREATE UNIQUE INDEX IF NOT EXISTS account_gate_order_identity ON account_gate_intents(scope,order_id)')
             c.execute('CREATE INDEX IF NOT EXISTS account_gate_held ON account_gate_intents(scope,state)')
             if environment=='LIVE':  # TEST history checkers pin the four original tables
-              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flows(scope TEXT,tran_id TEXT,income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,PRIMARY KEY(scope,tran_id,income_type))')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flows(scope TEXT,tran_id TEXT,income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,equity_before TEXT,PRIMARY KEY(scope,tran_id,income_type))')
+              if 'equity_before' not in {r[1] for r in c.execute('PRAGMA table_info(account_gate_flows)')}:
+                  c.execute('ALTER TABLE account_gate_flows ADD COLUMN equity_before TEXT')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,peak_ms INTEGER,day_ms INTEGER,unbound_peak TEXT,unbound_ms INTEGER)')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_crossings(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,peak TEXT NOT NULL,peak_ms INTEGER NOT NULL,candidates TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_equity(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
@@ -307,9 +309,9 @@ class AccountGate:
             if r['asset']!='USDT':continue  # single-asset margin (venue check): not in USDT equity
             amount=number(str(r['income']))
             key=(self.scope,str(r['tranId']),r['incomeType'])
-            if write:new=c.execute('INSERT OR IGNORE INTO account_gate_flows VALUES(?,?,?,?,?)',(*key,t,str(amount))).rowcount
+            if write:new=c.execute('INSERT OR IGNORE INTO account_gate_flows(scope,tran_id,income_type,time_ms,amount) VALUES(?,?,?,?,?)',(*key,t,str(amount))).rowcount
             else:new=c.execute('SELECT 1 FROM account_gate_flows WHERE scope=? AND tran_id=? AND income_type=?',key).fetchone() is None
-            if new:new_flows.append((t,amount))
+            if new:new_flows.append((t,amount,key[1:]))
         return sorted(new_flows,key=lambda x:x[0])
 
     @staticmethod
@@ -326,6 +328,37 @@ class AccountGate:
             levels=[Decimal(0) if i<drop and 0<=m-t<=FLOW_SETTLE_MS else rescale_for_flow(x,before,amount) if t>m else x
                     for i,(x,m) in enumerate(zip(levels,since))]
         return levels
+
+    def _unnet(self,c,new,state,day_ms):
+        """Take back netted transfers whose equity-before missed a new, earlier one.
+
+        A transfer recorded late and dated before one already netted, with no
+        balance read between them, belongs in that one's equity-before. Undo the
+        later one on every level it scaled so it is netted again with the new
+        one, in time order; the result then does not depend on arrival order.
+        """
+        def read_between(t,g):
+            return c.execute('SELECT 1 FROM account_gate_equity WHERE scope=? AND at_ms>=? AND at_ms<? LIMIT 1',(self.scope,t,g)).fetchone() is not None
+        redo=[]
+        for tran,kind,g,amount,before in c.execute(
+                'SELECT tran_id,income_type,time_ms,amount,equity_before FROM account_gate_flows WHERE scope=? AND equity_before IS NOT NULL AND time_ms>?',
+                (self.scope,min(t for t,_,_ in new))).fetchall():
+            if all(t>=g or read_between(t,g) for t,_,_ in new):continue
+            a,b=number(amount),number(before)
+            undo=lambda v,m:v*b/(b+a) if m<g else v
+            for m,v in c.execute('SELECT at_ms,value FROM account_gate_peaks WHERE scope=?',(self.scope,)).fetchall():
+                c.execute('UPDATE account_gate_peaks SET value=? WHERE scope=? AND at_ms=?',(str(undo(number(v),m)),self.scope,m))
+            if state['day_start_equity'] is not None:
+                state['day_start_equity']=str(undo(number(state['day_start_equity']),day_ms or 0))
+            c.execute('UPDATE account_gate_flow_cursor SET unbound_peak=CASE WHEN unbound_ms<? THEN ? ELSE unbound_peak END WHERE scope=?',
+                      (g,None if self._unbound(c) is None else str(undo(*self._unbound(c))),self.scope))
+            for at_ms,peak_c,peak_ms_c,cands_c in c.execute(
+                    'SELECT at_ms,peak,peak_ms,candidates FROM account_gate_crossings WHERE scope=? AND at_ms>=?',(self.scope,g)).fetchall():
+                c.execute('UPDATE account_gate_crossings SET peak=?,candidates=? WHERE scope=? AND at_ms=?',
+                          (str(undo(number(peak_c),peak_ms_c)),json.dumps([[m,str(undo(number(v),m))] for m,v in json.loads(cands_c)]),self.scope,at_ms))
+            c.execute('UPDATE account_gate_flows SET equity_before=NULL WHERE scope=? AND tran_id=? AND income_type=?',(self.scope,tran,kind))
+            redo.append((g,a,(tran,kind)))
+        return redo
 
     @staticmethod
     def _chain(start,flows):
@@ -356,7 +389,7 @@ class AccountGate:
 
         The caller reads income after the balance and passes only flows the
         balance already reflects. The first call only starts the cursor; flows
-        before it are handled once by clear_transfer_drawdown. The latch is
+        before it are already in the balance it starts from. The latch is
         never cleared here: a real trading loss still stops at the same line.
         """
         with self.tx() as c:
@@ -386,12 +419,14 @@ class AccountGate:
                 self._mark(c,'peak_ms',prior_ms)
             row=(seed,)
         need(through_ms>=row[0],'external_flow_cursor_backwards')
-        flows=self._flows(c,records,row[0]-FLOW_LATE_MS,through_ms)
-        net=sum((a for _,a in flows),Decimal(0))
+        rows=self._flows(c,records,row[0]-FLOW_LATE_MS,through_ms)
+        net=sum((a for _,a,_ in rows),Decimal(0))
         state=self._state(c)
-        if flows and state['peak_equity'] is not None:
+        if rows and state['peak_equity'] is not None:
             marks=c.execute('SELECT peak_ms,day_ms FROM account_gate_flow_cursor WHERE scope=?',
                             (self.scope,)).fetchone()
+            rows=sorted(rows+self._unnet(c,rows,state,marks[1]),key=lambda x:x[0])
+            flows=[(t,a) for t,a,_ in rows]
             # Every recent peak is a candidate: a late deposit dated before a
             # newer peak still scales the peak before it, which can be higher.
             peaks=c.execute('SELECT at_ms,value FROM account_gate_peaks WHERE scope=? ORDER BY at_ms',(self.scope,)).fetchall() \
@@ -427,6 +462,8 @@ class AccountGate:
                 ahead=same-sum(batch,Decimal(0))+sum((x for u,x in flows[:i] if u==t),Decimal(0))
                 befores.append(number(seen[1])+sum(between,Decimal(0))+ahead)
                 bound.append(not between and t-seen[0]<=FLOW_RECENT_MS)
+            for (_,_,key),before in zip(rows,befores):
+                c.execute('UPDATE account_gate_flows SET equity_before=? WHERE scope=? AND tran_id=? AND income_type=?',(str(before),self.scope,*key))
             def walk(lv,k,sn,drop):
                 return self._rescaled(lv,befores[:k],flows[:k],sn,drop)
             held=self._unbound(c)
@@ -441,7 +478,7 @@ class AccountGate:
                 # it before each transfer in turn, from the current balance
                 # backwards); entries stay closed until equity clears it.
                 # With no trading every placement gives the same peak.
-                back=self._chain(equity-net,flows);worst=max(new[:n])
+                back=self._chain(equity-sum((a for _,a in flows),Decimal(0)),flows);worst=max(new[:n])
                 options=[befores[:k]+back[k:] for k in range(len(flows))]
                 for b in options:
                     if all(x>0 and x+a>0 for x,(_,a) in zip(b,flows)):

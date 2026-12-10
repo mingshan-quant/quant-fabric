@@ -590,3 +590,63 @@ class LiveIncomeRead(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class OutOfOrderTransfers(Fixture):
+    """#1171: a later transfer netted before an earlier one must be re-netted once the earlier one arrives."""
+
+    def _run(self, first, second):
+        s = lambda n: T0 + timedelta(seconds=n)
+        out, back = flow(70, s(30), '-400'), flow(71, s(40), '400')
+        self.observe('1000')
+        self.observe('900', at=s(20))
+        self.observe('900', first, at=s(60))
+        return self.observe('900', second, at=s(80))
+
+    def test_deposit_recorded_before_an_earlier_withdrawal_keeps_the_peak(self):
+        s = lambda n: T0 + timedelta(seconds=n)
+        out, back = flow(70, s(30), '-400'), flow(71, s(40), '400')
+        state = self._run([back], [out, back])
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+
+    def test_in_order_arrival_gives_the_same_peak(self):
+        s = lambda n: T0 + timedelta(seconds=n)
+        out, back = flow(70, s(30), '-400'), flow(71, s(40), '400')
+        state = self._run([out, back], [out, back])
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+
+    def test_a_real_loss_after_out_of_order_transfers_latches(self):
+        s = lambda n: T0 + timedelta(seconds=n)
+        out, back = flow(70, s(30), '-400'), flow(71, s(40), '400')
+        self._run([back], [out, back])
+        self.assertTrue(self.settled('750', [out, back], at=s(120))['drawdown_halt'])
+
+    def test_withdrawal_recorded_before_an_earlier_deposit_keeps_the_peak(self):
+        s = lambda n: T0 + timedelta(seconds=n)
+        into, out = flow(72, s(30), '400'), flow(73, s(40), '-400')
+        state = self._run([out], [into, out])
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+        self.assertTrue(self.settled('750', [into, out], at=s(120))['drawdown_halt'])
+
+    def test_crossing_explained_by_out_of_order_transfers_clears(self):
+        # A crossing at +60 s that the round trip explains, with the later
+        # deposit recorded first.
+        s = lambda n: T0 + timedelta(seconds=n)
+        out, back = flow(74, s(30), '-400'), flow(75, s(40), '400')
+        self.observe('1000')
+        self.observe('900', at=s(20))
+        self.observe('500', at=s(35))
+        self.observe('900', [back], at=s(60))
+        state = self.settled('900', [out, back], at=s(80))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+
+    def test_ledger_from_before_the_column_is_upgraded(self):
+        with sqlite3.connect(self.path) as c:
+            c.executescript('DROP TABLE account_gate_flows; CREATE TABLE account_gate_flows(scope TEXT,tran_id TEXT,'
+                            'income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,PRIMARY KEY(scope,tran_id,income_type));')
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)
+        state = self._run([flow(71, T0 + timedelta(seconds=40), '400')],
+                          [flow(70, T0 + timedelta(seconds=30), '-400'), flow(71, T0 + timedelta(seconds=40), '400')])
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
