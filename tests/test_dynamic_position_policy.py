@@ -1,3 +1,4 @@
+import json
 """Pure allocation and native-SDK planner counterexamples; no account/order access."""
 from copy import deepcopy
 from decimal import Decimal, ROUND_FLOOR
@@ -390,6 +391,19 @@ class ForecastPlanContract(unittest.TestCase):
         _, result = plan(bot, binding, control)
         self.assertNotIn(other, result['weights'])
         self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_NOT_POSITIVE')
+
+    def test_each_peer_nets_its_own_fee(self):
+        # Selected pair falls back to 0.002 (round trip 0.004); the peer carries its own 0.0005 quote.
+        bot, binding, control, frame = self.fixture()
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        extra['qf_commission_quote_json'] = json.dumps({'fee_rate': '0.0005'})
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = plan(bot, binding, control)
+        source = result['signal_inputs'][other]
+        self.assertEqual(source['fee_source'], 'PAIR_COMMISSION_QUOTE')
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
+        self.assertIn(other, result['weights'])
 
     def test_missing_prediction_and_zero_holding_variance_refuse(self):
         for change in ('missing_prediction', 'zero_variance'):

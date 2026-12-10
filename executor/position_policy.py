@@ -865,10 +865,21 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
     peer_input = None
     # A horizon prediction is an expected return; it only pays if it beats the
-    # round-trip fee. Same fee source as the order plan below.
-    round_trip_fee = (2 * (decimal(fee_rate) if fee_rate is not None else
-                           max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))
-                               for kind in ('maker', 'taker'))) if horizon is not None else None)
+    # round-trip fee. The selected pair uses the same fee source as the order plan
+    # below; each peer uses its own quote where the frame carries one.
+    def entry_fee(name, row):
+        if name == pair and fee_rate is not None:
+            return decimal(fee_rate), 'SELECTED_ORDER_FEE'
+        try:
+            own = decimal(json.loads(row['qf_commission_quote_json'])['fee_rate'])
+            if 0 <= own < 1:
+                return own, 'PAIR_COMMISSION_QUOTE'
+        except (KeyError, TypeError, ValueError, ArithmeticError):
+            pass
+        if binding.get('execution_commission_read') is None:
+            return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
+                       for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
+        return (decimal(fee_rate), 'SELECTED_PAIR_PROXY') if fee_rate is not None else (None, 'UNKNOWN')
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -957,19 +968,26 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         if horizon is not None:
             if vol <= 0:
                 continue
+            fee_one_way, fee_source = entry_fee(name, row)
+            if fee_one_way is None:
+                if name == pair:
+                    raise ValueError('dynamic_forecast_fee_unknown')
+                excluded_signals[name] = dict(reason='NET_EDGE_FEE_UNKNOWN')
+                continue
+            round_trip_fee = 2 * fee_one_way
             net_strength = decimal(strength) - round_trip_fee
             if net_strength <= 0:
                 if name == pair:
                     raise ValueError('dynamic_forecast_net_edge_not_positive')
                 excluded_signals[name] = dict(reason='NET_EDGE_NOT_POSITIVE', prediction=str(prediction),
-                                              round_trip_fee_rate=str(round_trip_fee))
+                                              round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source)
                 continue
             risk_distance = decimal(vol)
             signal_inputs[name] = dict(column=column, prediction=str(prediction),
                 horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
                 allocation_risk_distance=str(risk_distance), capital_stop_ratio=str(stop),
                 risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
-                round_trip_fee_rate=str(round_trip_fee), net_strength=str(net_strength),
+                round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source, net_strength=str(net_strength),
                 weight_basis='PREDICTION_NET_OF_ROUND_TRIP_FEE',
                 last_candle_at=dates[-1].isoformat(),
                 model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
