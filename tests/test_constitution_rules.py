@@ -33,3 +33,25 @@ class ConstitutionRulesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_no_live_doc_cites_deleted_agents_numbers():
+    import re
+    pat = re.compile(r"AGENTS[^\n|]{0,12}[\u2460-\u246b]")
+    hits = []
+    for f in ROOT.rglob("*"):
+        if f.suffix not in {".md", ".py"} or not f.is_file():
+            continue
+        rel = f.relative_to(ROOT).as_posix()
+        if rel.startswith(("archive/", "tests/", ".git/")):
+            continue
+        for n, line in enumerate(f.read_text(errors="ignore").splitlines(), 1):
+            if pat.search(line):
+                hits.append(f"{rel}:{n}")
+    assert not hits, hits
+
+
+def test_sop_defers_to_constitution():
+    sop = (ROOT / "SOP.md").read_text()
+    assert "现役操作规则正本" not in sop
+    assert "以宪法为准" in sop
