@@ -81,7 +81,7 @@ def selector_fixture(root,generation="a",forward=False,science=False):
    Env=[k+"="+x for k,x in env.items()]),
   HostConfig=dict(NetworkMode="bridge",ReadonlyRootfs=True,Privileged=False,CapDrop=["ALL"],CapAdd=[],
    RestartPolicy=dict(Name="no",MaximumRetryCount=0),SecurityOpt=["no-new-privileges"],Memory=4*1024**3,
-   NanoCpus=2000000000,PidsLimit=128,Mounts=[dict(Target=k,VolumeOptions={"Subpath":x})for k,x in sub.items()]),
+   NanoCpus=14000000000,PidsLimit=128,Mounts=[dict(Target=k,VolumeOptions={"Subpath":x})for k,x in sub.items()]),
   Mounts=[dict(Destination=k,Name=x[0],RW=x[1])for k,x in mounts.items()])
  if science:
   declared=next(m for m in v['HostConfig']['Mounts']if m['Target']=='/deps')
