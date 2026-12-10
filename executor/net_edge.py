@@ -37,13 +37,19 @@ def round_trip_cost(fee_rate, funding_rate, periods, slippage):
         raise ValueError("periods must be >= 0")
     if slip < _ZERO:
         raise ValueError("slippage must be >= 0")
-    return 2 * fee + fund * n + slip
+    cost = 2 * fee + fund * n + slip
+    if not cost.is_finite():
+        raise ValueError("round-trip cost is not finite")
+    return cost
 
 
 def net_edge(predicted_edge, fee_rate, funding_rate, periods, slippage):
     """Predicted edge minus round-trip cost. Negative means the trade loses after costs."""
     edge = _dec(predicted_edge, "predicted_edge")
-    return edge - round_trip_cost(fee_rate, funding_rate, periods, slippage)
+    net = edge - round_trip_cost(fee_rate, funding_rate, periods, slippage)
+    if not net.is_finite():
+        raise ValueError("net edge is not finite")
+    return net
 
 
 MIN_CALIBRATION_SAMPLES = 30
@@ -84,4 +90,7 @@ def calibrated_edge(pred, a, b, fee_rate, funding_rate, periods, slippage):
     expected = _dec(a, "a") + slope * _dec(pred, "pred")
     if not expected.is_finite():
         raise ValueError("expected edge is not finite")
-    return expected - round_trip_cost(fee_rate, funding_rate, periods, slippage)
+    net = expected - round_trip_cost(fee_rate, funding_rate, periods, slippage)
+    if not net.is_finite():
+        raise ValueError("net edge is not finite")
+    return net

@@ -57,6 +57,17 @@ class CalibrationTest(unittest.TestCase):
         with self.assertRaises((ValueError, ArithmeticError)):
             N.calibrated_edge(Decimal("1e999999"), Decimal("0"), Decimal("1e999999"), "0", "0", 0, "0")
 
+    def test_infinity_is_refused_even_with_overflow_trap_off(self):
+        from decimal import localcontext, Overflow
+        with localcontext() as ctx:
+            ctx.traps[Overflow] = False
+            with self.assertRaises(ValueError):
+                N.round_trip_cost("0.5", "1e999999", 999999, "0")          # cost overflows to Infinity
+            with self.assertRaises(ValueError):
+                N.net_edge("-1e999999", "0", "0", 0, "1e999999")           # final subtraction overflows
+            with self.assertRaises(ValueError):
+                N.calibrated_edge("1e999999", "0", "1e999999", "0", "0", 0, "0")
+
 
 if __name__ == "__main__":
     unittest.main()
