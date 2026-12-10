@@ -30,7 +30,7 @@
 11. **改后续步骤。** 任何 AI 有证据表明后面某步不对，可直接开 PR 改本文件，另一家族审后生效，不等明山。
 
 
-12. **目录布局（明山 12-10 已批按模块与领域分；独立审计裁定维持；过审前不搬任何文件）。** 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标须综合，不只看一家：NautilusTrader、QuantConnect Lean、Freqtrade、Hummingbot 与大公司单仓（按模块切分加负责人）逐家联网核对，各取所长，按我们的规模取舍并写下理由；Codex 同样先盲写自己的对比。差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。根目录只留 README、许可证、构建与依赖配置、AGENTS.md 和 `.github/CODEOWNERS`；宪法、角色、计划等其余 Markdown 一律放 `docs/`。另配 `CODEOWNERS` 标明每个模块的负责席与审席。过审后按批迁移，每次只迁一个切片，消费者读回通过后才删旧目录；钱路最后迁；任何一批都不得进入实盘恢复的关键路径。
+12. **目录布局（明山 12-10 已批按模块与领域分；独立审计裁定维持；过审前不搬任何文件）。** 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标须综合，不只看一家：NautilusTrader、QuantConnect Lean、Freqtrade、Hummingbot 与大公司单仓（按模块切分加负责人）逐家联网核对，各取所长，按我们的规模取舍并写下理由；Codex 同样先盲写自己的对比。差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。根目录只留 README、许可证、构建与依赖配置、AGENTS.md、CLAUDE.md（两个 CLI 只从根读取）和 `.github/CODEOWNERS`；宪法、角色、计划等其余 Markdown 一律放 `docs/`。另配 `CODEOWNERS` 标明每个模块的负责席与审席。每个现有目录与根文件的去向见[映射表](DIRECTORY_MAP.md)。过审后按批迁移，每次只迁一个切片，消费者读回通过后才删旧目录；钱路最后迁；任何一批都不得进入实盘恢复的关键路径。
 
 ## 三、目标指标（只做推动这些指标的事）
 
