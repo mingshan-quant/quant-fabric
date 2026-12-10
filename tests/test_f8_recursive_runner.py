@@ -1,10 +1,19 @@
 """Source-pinned child injection rejects source and invocation substitution."""
-import copy,hashlib,pathlib,subprocess,sys,tempfile,unittest
+import copy,hashlib,json,os,pathlib,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 import research_item as Core
 
 class F8Runner(unittest.TestCase):
+ def installed_package(self,root):
+  package=root/'producer/__init__.py';package.parent.mkdir();package.write_text('SOURCE="pinned"\n')
+  manifest=root/'NODE_SOURCE_MANIFEST.json'
+  manifest.write_text(json.dumps({'files':{'producer/__init__.py':{'sha256':hashlib.sha256(package.read_bytes()).hexdigest()}}}))
+  bound=patch.dict(os.environ,{'QF_NODE_SOURCE_MANIFEST_SHA256':hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                               'QF_LOCAL_RESEARCH_ONLY':'1'})
+  bound.start()
+  self.addCleanup(bound.stop)
+  return package
  def test_generic_recursive_auxiliary_guard_is_narrow(self):
   tag='generic_recursive_1795824000000';args=['-m','freqtrade','recursive-analysis']
   binding={'fine_analysis_execution':True,'stage_tag':tag,'generic_analysis_adapter':{}}
@@ -33,34 +42,50 @@ class F8Runner(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d).resolve();item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
    name='QFThinNR0123456789abcdef';source=strategy/'qfthin_nr0123456789abcdef.py';source.write_text('pass\n')
+   package=self.installed_package(root)
+   stage=item/'stages'/'recursive';stage.mkdir(parents=True)
    paths=[]
    for namepart in ('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1','expression_f8_recursive_proof_v1','expression_f8_recursive_child_v1'):
-    p=root/(namepart+'.py');p.write_text('def install(c): print("CHILD_OK")\n' if namepart.endswith('child_v1') else 'pass\n');data=p.read_bytes();paths.append({'path':str(p),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+    p=package.parent/(namepart+'.py');p.write_text('def install(c): print("CHILD_OK")\n' if namepart.endswith('child_v1') else 'pass\n');data=p.read_bytes();paths.append({'path':str(p),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
    funding=root/'research_funding_clock.py';funding.write_text('def run(contract): print("FUNDING_OK")\n');data=funding.read_bytes();fund={'path':str(funding),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
    clock=1768431600000;contract={'data_root':str(root),'clock_ms':clock,'strategy_path':str(source),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64}
    binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'f8_recursive_'+str(clock),'research_funding_clock':fund,'f8_recursive_adapter':{'modules':paths,'contract':contract}}
    args=['-m','freqtrade','recursive-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',name,'--timerange',str(clock//1000-200*3600)+'-'+str(clock//1000+3600),'--startup-candle','192','199','256','288','312']
    command=Core.observation_command(args,item,binding);self.assertEqual(command[0],'-c')
-   completed=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertEqual(completed.returncode,0,completed.stderr);self.assertIn('CHILD_OK',completed.stdout);self.assertIn('FUNDING_OK',completed.stdout)
+   completed=subprocess.run([sys.executable,'-I','-B',*command],cwd=stage,capture_output=True,text=True);self.assertEqual(completed.returncode,0,completed.stderr);self.assertIn('CHILD_OK',completed.stdout);self.assertIn('FUNDING_OK',completed.stdout)
    altered=copy.deepcopy(binding);altered['f8_recursive_adapter']['contract']['attempt_id']='d'*64
    with self.assertRaisesRegex(ValueError,'f8_child_runner_contract'):Core.observation_command(args,item,altered)
    badargs=list(args);badargs[badargs.index('--timerange')+1]='1-2'
    with self.assertRaisesRegex(ValueError,'f8_child_runner_arguments'):Core.observation_command(badargs,item,binding)
    Path(paths[-1]['path']).write_text('changed\n')
    with self.assertRaisesRegex(ValueError,'f8_child_runner_source'):Core.observation_command(args,item,binding)
-   completed=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertNotEqual(completed.returncode,0);self.assertIn('f8_child_runner_source',completed.stderr)
+   completed=subprocess.run([sys.executable,'-I','-B',*command],cwd=stage,capture_output=True,text=True);self.assertNotEqual(completed.returncode,0);self.assertIn('f8_child_runner_source',completed.stderr)
  def test_analysis_adapter_pinned_mode_and_clock(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d).resolve();item=root/'items'/'1';strategy=item/'execution'/'strategies';strategy.mkdir(parents=True)
    strategy_name='QFThinNR0123456789abcdef';source=strategy/'qfthin_nr0123456789abcdef.py';source.write_text('pass\n')
+   package=self.installed_package(root)
+   stage=item/'stages'/'lookahead';stage.mkdir(parents=True)
    paths=[]
    for part in ('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1','expression_f8_recursive_proof_v1','expression_f8_analysis_child_v1'):
-    p=root/(part+'.py');p.write_text('def install(c): print("ANALYSIS_CHILD_OK")\n' if part.endswith('child_v1') else 'pass\n');raw=p.read_bytes();paths.append({'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+    p=package.parent/(part+'.py');p.write_text('def install(c): print("ANALYSIS_CHILD_OK")\n' if part.endswith('child_v1') else 'pass\n');raw=p.read_bytes();paths.append({'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
    funding=root/'research_funding_clock.py';funding.write_text('def run(c): print("FUNDING_OK")\n');raw=funding.read_bytes();fund={'path':str(funding),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'contract':{'method':'RAW_MS_FUNDING_EXIT_ENTRY_V1','pairs':{}}}
    contract={'data_root':str(root),'strategy_path':str(source),'strategy_sha256':'c'*64,'candidate_hash':'a'*64,'attempt_id':'b'*64,'mode':'lookahead-analysis','timerange':'100-200'}
    binding={'candidate_hash':'a'*64,'attempt_id':'b'*64,'stage_tag':'lookahead','research_funding_clock':fund,'f8_analysis_adapter':{'modules':paths,'contract':contract}}
    args=['-m','freqtrade','lookahead-analysis','--datadir',str(root),'--strategy-path',str(strategy),'--strategy',strategy_name,'--timerange','100-200']
-   command=Core.observation_command(args,item,binding);done=subprocess.run([sys.executable,*command],capture_output=True,text=True);self.assertEqual(done.returncode,0,done.stderr);self.assertIn('ANALYSIS_CHILD_OK',done.stdout)
+   command=Core.observation_command(args,item,binding)
+   def run():
+    return subprocess.run([sys.executable,'-I','-B',*command],cwd=stage,capture_output=True,text=True)
+   done=run();self.assertEqual(done.returncode,0,done.stderr);self.assertIn('ANALYSIS_CHILD_OK',done.stdout)
+   with patch.dict(os.environ,{'QF_NODE_SOURCE_MANIFEST_SHA256':'0'*64}):
+    with self.assertRaisesRegex(ValueError,'f8_child_import_root_changed'):Core.observation_command(args,item,binding)
+   original=package.read_bytes()
+   package.write_text('raise AssertionError("unexpected package executed")\n')
+   self.assertIn('f8_child_import_root_changed',run().stderr)
+   package.unlink();outside=root/'alternate.py';outside.write_bytes(original);package.symlink_to(outside)
+   with self.assertRaisesRegex(ValueError,'f8_child_import_root_changed'):Core.observation_command(args,item,binding)
+   self.assertIn('f8_child_import_root_changed',run().stderr)
+   package.unlink();package.write_bytes(original)
    wrong=copy.deepcopy(binding);wrong['f8_analysis_adapter']['contract']['mode']='recursive-analysis'
    with self.assertRaisesRegex(ValueError,'f8_child_runner_contract'):Core.observation_command(args,item,wrong)
    bad=list(args);bad[-1]='101-200'

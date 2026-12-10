@@ -94,6 +94,22 @@ def parse_metrics(stdout):
     return out
 
 
+def _analysis_import_bootstrap(source_root, package_sha256, reason):
+    package = source_root / 'producer/__init__.py'
+    if (not source_root.is_absolute() or source_root.resolve() != source_root
+            or package.resolve() != package or not package.is_file()
+            or sha256_file(package) != package_sha256):
+        raise ValueError(reason)
+    return (
+        'import sys,hashlib;from pathlib import Path;'
+        'p=Path(' + repr(str(package)) + ');'
+        '(p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()==' + repr(package_sha256) +
+        ') or (_ for _ in ()).throw(ValueError(' + repr(reason) + '));'
+        'sys.path.insert(0,' + repr(str(source_root)) + ');import producer,types,json;'
+        '(producer.__file__==str(p)) or (_ for _ in ()).throw(ValueError(' + repr(reason) + '));'
+    )
+
+
 def observation_command(args, item_dir, binding):
     """Source-pinned observer inside this same child, not another job lifecycle."""
     funding = binding.get('research_funding_clock')
@@ -139,14 +155,9 @@ def observation_command(args, item_dir, binding):
         package_sha256=contract.get('package_sha256') if v4 else generic.get('package_sha256')
         bound_package=v4 or 'package_sha256' in generic
         import_error='generic_v4_import_root_changed' if v4 else 'generic_child_import_root_changed'
-        if bound_package:
-            source_root=Path(item_dir).parent.parent
-            package=source_root/'producer/__init__.py'
-            if (not source_root.is_absolute() or source_root.resolve()!=source_root
-                    or (v4 and contract.get('source_root')!=str(source_root))
-                    or package.resolve()!=package or not package.is_file()
-                    or sha256_file(package)!=package_sha256):
-                raise ValueError(import_error)
+        source_root=Path(item_dir).parent.parent
+        if v4 and contract.get('source_root')!=str(source_root):
+            raise ValueError(import_error)
         if v4 and args[2]=='recursive-analysis' and (args.count('--startup-candle')!=1
                 or args[args.index('--startup-candle')+1:]!=startup_args):
             raise ValueError('generic_child_runner_contract')
@@ -162,18 +173,13 @@ def observation_command(args, item_dir, binding):
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('generic_child_runner_strategy')
         if bound_package:
-            pieces=['import sys,hashlib;from pathlib import Path;'
-                    'p=Path('+repr(str(package))+');'
-                    '(p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='+repr(package_sha256)+
-                    ') or (_ for _ in ()).throw(ValueError('+repr(import_error)+'));'
-                    'sys.path.insert(0,'+repr(str(source_root))+');import producer,types,json;'
-                    '(producer.__file__==str(p)) or (_ for _ in ()).throw(ValueError('+repr(import_error)+'));']
+            pieces=[_analysis_import_bootstrap(source_root,package_sha256,import_error)]
         else:pieces=['import producer,sys,types,hashlib,json;']
         for name,entry in zip(names,generic['modules']):
             if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
             path=Path(entry['path'])
             if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
-                    or (bound_package and not v4 and path.parent!=package.parent)
+                    or (bound_package and not v4 and path.parent!=source_root/'producer')
                     or path.name!=name+'.py' or path.stat().st_size!=entry['bytes'] or sha256_file(path)!=entry['sha256']):
                 raise ValueError('generic_child_runner_source')
             qualified='producer.'+name
@@ -218,7 +224,26 @@ def observation_command(args, item_dir, binding):
                 or str(strategy.parent)!=args[args.index('--strategy-path')+1]
                 or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
             raise ValueError('f8_child_runner_strategy')
-        pieces=['import producer,sys,types,hashlib,json;']
+        source_root=Path(item_dir).parent.parent
+        manifest_sha256=os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256')
+        bound_package=manifest_sha256 is not None or os.environ.get('QF_LOCAL_RESEARCH_ONLY')=='1'
+        if bound_package:
+            manifest=source_root/'NODE_SOURCE_MANIFEST.json'
+            reason='f8_child_import_root_changed'
+            if (not manifest.is_absolute() or manifest.resolve()!=manifest or not manifest.is_file()
+                    or not re.fullmatch(r'[0-9a-f]{64}',manifest_sha256 or '')):
+                raise ValueError(reason)
+            with manifest.open('rb') as source:
+                raw=source.read(524289)
+            if len(raw)>524288 or hashlib.sha256(raw).hexdigest()!=manifest_sha256:
+                raise ValueError(reason)
+            try:
+                package_sha256=json.loads(raw)['files']['producer/__init__.py']['sha256']
+            except (ValueError,KeyError,TypeError) as error:
+                raise ValueError(reason) from error
+            pieces=[_analysis_import_bootstrap(source_root,package_sha256,reason)]
+        else:
+            pieces=['import producer,sys,types,hashlib,json;']
         for name,entry in zip(names,f8['modules']):
             if (type(entry) is not dict or set(entry)!={'path','bytes','sha256'}
                     or type(entry.get('path')) is not str or type(entry.get('bytes')) is not int
@@ -226,6 +251,7 @@ def observation_command(args, item_dir, binding):
                 raise ValueError('f8_child_runner_source')
             path=Path(entry['path'])
             if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or (bound_package and path.parent!=source_root/'producer')
                     or path.name!=name+'.py' or path.stat().st_size!=entry['bytes']
                     or sha256_file(path)!=entry['sha256']):
                 raise ValueError('f8_child_runner_source')
