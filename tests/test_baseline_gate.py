@@ -115,8 +115,9 @@ class BaselineGateTest(unittest.TestCase):
         fix = {"schema": "qf.baseline-claim.v0", "kind": "fix", "tests": ["tests/test_x.py"],
                "evidence": "fails on base: wrong terminal state"}
         self.write("judge/baselines/fix.json", json.dumps(fix))
-        self.assertTrue(self.gate()["ok"])
-        self.assertEqual(self.gate()["verifies"], "paths_and_claim_format_only")
+        result = self.gate()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["verifies"], "paths_and_claim_format_only")
 
     def test_fix_without_tests_or_with_tests_outside_the_diff_fails(self):
         self.write("g/x.py", "a = 2\n")
