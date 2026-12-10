@@ -29,7 +29,7 @@ def local_anchors(text):
     result.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)["\']',text))
     return result
 
-CURRENT_DOCS=('AGENTS.md','GOALS.md','agents/OPERATIONS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
+CURRENT_DOCS=('AGENTS.md','charter/GOALS.md','agents/OPERATIONS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
  'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
  'core/README.md','producer/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',

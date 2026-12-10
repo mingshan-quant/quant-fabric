@@ -19,11 +19,14 @@
     "adapters",
     "agents",
     "gate",
-    "ops"
+    "ops",
+    "charter",
+    "judge",
+    "trade",
+    "lab"
   ],
   "allowed_root_files": [
     "SOP.md",
-    "GOALS.md",
     "README.md",
     "AGENTS.md",
     "CLAUDE.md",
