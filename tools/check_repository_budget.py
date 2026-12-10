@@ -24,16 +24,15 @@ DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "le
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
 ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
-                 "agents", "gate", "ops",
-                 "charter", "judge", "trade", "lab"}
-ALLOWED_ROOT_FILES = {"GOALS.md", "README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
-                      "SOP.md", ".gitignore", ".env.example"}
+                 "agents", "gate", "ops", "charter", "judge", "trade", "lab"}
+ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
+                      "SOP.md", "GOALS.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
 # Observe shared duties and pipeline bytes; the existing review judges necessity.
 RESPONSIBILITY_FILES = frozenset({
     "AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
-    "charter/GOALS.md", "agents/OPERATIONS.md",
+    "GOALS.md", "agents/OPERATIONS.md",
     "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md",
 })
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.

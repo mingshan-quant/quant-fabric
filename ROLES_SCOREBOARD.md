@@ -1,10 +1,10 @@
 # 职责
 
-先读[目标与授权](charter/GOALS.md)和[总则](SOP.md#总则)，细则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，事实读节点原账和观测时刻，运行读加载tag/配置；当前任务及互督定位见[#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)，采用与后效另取证。
+先读[目标与授权](GOALS.md)和[总则](SOP.md#总则)，细则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，事实读节点原账和观测时刻，运行读加载tag/配置；当前任务及互督定位见[#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)，采用与后效另取证。
 
 |角色|职责|
 |---|---|
-|Owner明山|目标、资金及本人事项边界见[GOALS 授权](charter/GOALS.md#授权)。|
+|Owner明山|目标、资金及本人事项边界见[GOALS 授权](GOALS.md#授权)。|
 |Main|依S27/S33分派隔离施工；共享面集成串行，固定发布、核采用及未决后效；不把工程转交明山|
 |Mini|研究工蜂一号；数据、假说、冻结实验、评价与签名；消费反馈再决策|
 |Hub|执行中枢；验签收件、行情、额度时效并发闸门、执行、风控对账及反馈，不派研重算|

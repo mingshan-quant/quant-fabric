@@ -1,6 +1,6 @@
 # 席位协作与回执
 
-从[工程入口](../AGENTS.md)读唯一总表 [#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。目标和授权见[GOALS](../charter/GOALS.md)，其它边界沿[现行 SOP](../SOP.md)。[#949](https://github.com/quant-fabric-labs/quant-fabric/issues/949)只作现役互督与历史回执的来源，当前任务只在 #233 领取。备份告警和 Claude 现场核证两项消费者均读回完成接替后，才更新 #233 首行的现役互督仓名格式；此前保留旧地址格式与 #949 入口。
+从[工程入口](../AGENTS.md)读唯一总表 [#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。目标和授权见[GOALS](../GOALS.md)，其它边界沿[现行 SOP](../SOP.md)。[#949](https://github.com/quant-fabric-labs/quant-fabric/issues/949)只作现役互督与历史回执的来源，当前任务只在 #233 领取。备份告警和 Claude 现场核证两项消费者均读回完成接替后，才更新 #233 首行的现役互督仓名格式；此前保留旧地址格式与 #949 入口。
 
 ①先写落点；Mini/Hub现场（含实盘开关）仅本机Main做，云端不报现场。
 
