@@ -116,7 +116,10 @@ def unused_read(url):"""
         observer=observer.replace('def read_book_ticker(url):',fake).encode()
         (release/'weekly_venue_observation.py').write_bytes(observer)
         now=datetime.now(timezone.utc)
-        later=(now+timedelta(hours=1)).replace(minute=0,second=0,microsecond=0)
+        # Two hours out: the restarted job below also watches this target for
+        # exchangeInfo with a 900 s lead, so a target one hour out made the test
+        # fail whenever it ran in the last 15 minutes of an hour.
+        later=(now+timedelta(hours=2)).replace(minute=0,second=0,microsecond=0)
         # The document is pinned to a full-hour decision in the release. Move
         # the test's clock close to it without sleeping or making a real GET.
         plan=dict(freeze_sha256='1'*64,targets_utc=[later.isoformat()])

@@ -67,8 +67,8 @@ class ClaudeLaunch(unittest.TestCase):
         edits=iter(edits or [])
         def plain(command,**kwargs):
             self.assertEqual(kwargs,{'capture_output':True,'timeout':30})
-            if command[2]==f'repos/{L.REPOSITORY}/issues/233':
-                return response({'body':queue if queue is not None else f'现役互督入口：[当前](https://github.com/{L.REPOSITORY}/issues/{issue})\n'})
+            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=100':
+                return response([queue if queue is not None else [{'number':issue}]])
             if command[2]=='graphql':return next(edits)if 'query RevisionMetadata'in command[4]else next(pages)
             if '/comments?'in command[2]:return next(revisions)
             return pending[int(command[2].rsplit('/',1)[1])]
@@ -128,15 +128,27 @@ class ClaudeLaunch(unittest.TestCase):
         self.assertIn('comments(first:100,after:$after)',queries[0][4])
         self.assertNotIn('after=C0',queries[0]);self.assertEqual(queries[-1][-1],'after=C6')
 
-    def test_real_queue_header_accepts_inline_bold_pointer(self):
-        header='Main232｜原账565｜**现役互督入口：** [#228](https://github.com/aba415319ming/quant-fabric/issues/228)。**主线：Hub继续。**\n其他队列项'
-        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],queue=header)):
+    def test_loop_status_lookup_ignores_pull_requests_with_the_label(self):
+        rows=[{'number':5,'pull_request':{'url':'x'}},{'number':228}]
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],queue=rows)):
             self.assertEqual(L.latest_comments()['issue_number'],228)
+
+    def test_loop_status_rejects_a_second_open_issue_on_a_later_page(self):
+        first = [{'number':949}]
+        first.extend({'number':index,'pull_request':{'url':'x'}} for index in range(1,100))
+        second = [{'number':950}]
+
+        def api(command, **kwargs):
+            return response([first,second] if '--paginate' in command else first)
+
+        with patch.object(L.subprocess,'run',side_effect=api):
+            with self.assertRaisesRegex(ValueError,'loop_status_issue_missing_or_ambiguous'):
+                L.current_issue()
 
     def history(self,count,body):
         def plain(command,**kwargs):
-            if command[2]==f'repos/{L.REPOSITORY}/issues/233':
-                return response({'body':'Main232｜原账565｜**现役互督入口：** [#228](https://github.com/aba415319ming/quant-fabric/issues/228)。**主线：TEST**'})
+            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=100':
+                return response([[{'number':228}]])
             if '/comments?'in command[2]:return response([])
             after=next((part for part in command if part.startswith('after=')),None)
             first=int(after.removeprefix('after=C'))+1 if after else 1
@@ -268,14 +280,13 @@ class ClaudeLaunch(unittest.TestCase):
                 receipt=L.latest_comments()
             self.assertEqual(receipt['status'],'UNKNOWN');self.assertEqual(receipt['error'],str(error))
 
-    def test_current_issue_requires_the_unique_queue_pointer_and_no_fallback(self):
-        for body in ('no pointer','现役互督入口：https://github.com/other/repo/issues/228',
-                     f'现役互督入口：https://github.com/{L.REPOSITORY}/issues/228｜现役互督入口：https://github.com/{L.REPOSITORY}/issues/229'):
+    def test_current_issue_requires_exactly_one_open_loop_status_issue_and_no_fallback(self):
+        for body in ([],[{'number':228},{'number':229}],[{'number':'228'}],[{'number':0}],{'number':228}):
             with self.subTest(body=body),patch.object(L.subprocess,'run',side_effect=self.api([],queue=body)):
                 self.assertEqual(L.latest_comments()['status'],'UNKNOWN')
         with patch.object(L.subprocess,'run',side_effect=self.api([page([20],issue=300)],issue=300)):
             self.assertEqual(L.latest_comments(saved())['issue_number'],300)
-        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],queue=f'**现役互督入口：** [当前](https://github.com/{L.REPOSITORY}/issues/228)')):
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],queue=[{'number':228}])):
             self.assertEqual(L.latest_comments()['issue_number'],228)
 
     def test_old_unresolved_edit_is_delivered_and_not_mistaken_for_new_cursor(self):
