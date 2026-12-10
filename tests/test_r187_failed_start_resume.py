@@ -10,6 +10,7 @@ import plistlib
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from real_stdin import real_stdin
 
 ROOT = Path(__file__).resolve().parents[1] / 'deploy/owner_r187'
 
@@ -333,6 +334,7 @@ class FailedStartResume(unittest.TestCase):
                 self.assertEqual(p.read_bytes(),b'completed stage'); p.unlink()
             original.assert_not_called(); remote.assert_not_called()
 
+    @real_stdin
     def test_existing_hub_intent_is_not_reemitted_or_hold_repeated(self):
         h = self.hub; p = self.root/'R187_RESUME_INTENT.json'; p.write_bytes(b'original hub intent')
         g = {'CFGDIR':self.root,'before_post_meta':lambda:({},'legacy-pin'),'existing_lock':lambda p:contextlib.nullcontext(17),
