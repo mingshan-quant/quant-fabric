@@ -175,14 +175,24 @@ class SplitJobsTest(MoneyPathCiTest):
         body = text[text.index("\njobs:\n"):]
         parts = re.split(r"\n  ([A-Za-z_-]+):\n", body)
         jobs = dict(zip(parts[1::2], parts[2::2]))
-        want = {"ft11": ("2026.11", False), "ft10": ("2026.10", False), "root": ("2026.11", True)}
+        want = {"ft11": ("2026.11", "host"), "root": ("2026.11", "sudo"),
+                "img10": ("2026.10", "image"), "img11": ("2026.11", "image")}
+        runs = []
         for name in ("base", "head"):
-            rows = re.findall(r'\{variant: (\w+), engine: "([\d.]+)", sudo: "([^"]*)"\}', jobs[name])
-            self.assertEqual({v: (e, bool(sudo)) for v, e, sudo in rows}, want)
+            rows = re.findall(r'\{variant: (\w+), engine: "([\d.]+)", how: (\w+)\}', jobs[name])
+            self.assertEqual({v: (e, how) for v, e, how in rows}, want)
             self.assertIn("fail-fast: false", jobs[name])
             self.assertIn("freqtrade==${{ matrix.engine }}", jobs[name])
+            self.assertIn("if: matrix.how != 'image'", jobs[name])
             self.assertNotRegex(jobs[name], r"freqtrade==\d")
-            self.assertIn('${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py"', jobs[name])
             self.assertIn(f"name: money-path-{name}-${{{{ matrix.variant }}}}", jobs[name])
-        self.assertIn("variant: [ft11, ft10, root]", jobs["compare"])
+            run = jobs[name][jobs[name].index('runner="$RUNNER_TEMP/money_path_ci.py"'):jobs[name].index("esac")]
+            for how in ("host", "sudo", "image"):
+                self.assertIn(f"\n            {how})", run)
+            # The image is the official one the tree pins, run with its own interpreter.
+            self.assertIn('hub_engine_for(sys.argv[2])["image"]', run)
+            self.assertIn("exec /usr/local/bin/python3.14", run)
+            runs.append(run)
+        self.assertEqual(runs[0], runs[1])
+        self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
         self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])

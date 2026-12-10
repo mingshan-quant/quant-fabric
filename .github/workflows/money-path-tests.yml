@@ -25,12 +25,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each engine the Hub runs live (HUB_LIVE_ENGINE_VERSIONS), and the newest one as
-        # root: tests of real orders, owner switch and protected files skip without root.
+        # host: the newest live engine from PyPI. sudo: the same as root (protected files,
+        # UID drop, root locks skip without it). image: inside the pinned official image of
+        # each engine the Hub runs live, as root, where exact-engine tests check the
+        # interpreter and SDK bytes (they refuse a PyPI install).
         include:
-          - {variant: ft11, engine: "2026.11", sudo: ""}
-          - {variant: ft10, engine: "2026.10", sudo: ""}
-          - {variant: root, engine: "2026.11", sudo: "sudo -E env PATH=$PATH"}
+          - {variant: ft11, engine: "2026.11", how: host}
+          - {variant: root, engine: "2026.11", how: sudo}
+          - {variant: img10, engine: "2026.10", how: image}
+          - {variant: img11, engine: "2026.11", how: image}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -42,6 +45,7 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
+        if: matrix.how != 'image'
         run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Take the runner from the base
         run: |
@@ -57,10 +61,28 @@ jobs:
             # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
+      - name: Check out the base
+        run: git worktree add --detach "$RUNNER_TEMP/base" "$BASE_COMMIT"
       - name: Run money-path tests on the base
+        env:
+          TREE: ${{ runner.temp }}/base
+          OUT: ${{ runner.temp }}/base.json
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_COMMIT"
-          ${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
+          runner="$RUNNER_TEMP/money_path_ci.py"
+          case "${{ matrix.how }}" in
+            host) python "$runner" --root "$TREE" --out "$OUT" ;;
+            sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
+            image)
+              # The image is the one the tree under test pins for this engine.
+              image=$(python -c 'import sys; sys.path.insert(0, sys.argv[1]); from executor.account_native_client import hub_engine_for; print(hub_engine_for(sys.argv[2])["image"])' "$TREE" "${{ matrix.engine }}")
+              # The engine lives in ftuser's user site; pytest goes to the image's system site.
+              docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
+                -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                --entrypoint /bin/sh "$image" -c \
+                '/usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                "$runner" "$TREE" "$OUT" ;;
+            *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-base-${{ matrix.variant }}
@@ -71,12 +93,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each engine the Hub runs live (HUB_LIVE_ENGINE_VERSIONS), and the newest one as
-        # root: tests of real orders, owner switch and protected files skip without root.
+        # host: the newest live engine from PyPI. sudo: the same as root (protected files,
+        # UID drop, root locks skip without it). image: inside the pinned official image of
+        # each engine the Hub runs live, as root, where exact-engine tests check the
+        # interpreter and SDK bytes (they refuse a PyPI install).
         include:
-          - {variant: ft11, engine: "2026.11", sudo: ""}
-          - {variant: ft10, engine: "2026.10", sudo: ""}
-          - {variant: root, engine: "2026.11", sudo: "sudo -E env PATH=$PATH"}
+          - {variant: ft11, engine: "2026.11", how: host}
+          - {variant: root, engine: "2026.11", how: sudo}
+          - {variant: img10, engine: "2026.10", how: image}
+          - {variant: img11, engine: "2026.11", how: image}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -88,6 +113,7 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
+        if: matrix.how != 'image'
         run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Take the runner from the base
         run: |
@@ -104,7 +130,25 @@ jobs:
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
       - name: Run money-path tests on this tree
-        run: ${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py" --root . --out "$RUNNER_TEMP/head.json"
+        env:
+          TREE: ${{ github.workspace }}
+          OUT: ${{ runner.temp }}/head.json
+        run: |
+          runner="$RUNNER_TEMP/money_path_ci.py"
+          case "${{ matrix.how }}" in
+            host) python "$runner" --root "$TREE" --out "$OUT" ;;
+            sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
+            image)
+              # The image is the one the tree under test pins for this engine.
+              image=$(python -c 'import sys; sys.path.insert(0, sys.argv[1]); from executor.account_native_client import hub_engine_for; print(hub_engine_for(sys.argv[2])["image"])' "$TREE" "${{ matrix.engine }}")
+              # The engine lives in ftuser's user site; pytest goes to the image's system site.
+              docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
+                -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                --entrypoint /bin/sh "$image" -c \
+                '/usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                "$runner" "$TREE" "$OUT" ;;
+            *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-head-${{ matrix.variant }}
@@ -116,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [ft11, ft10, root]
+        variant: [ft11, root, img10, img11]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
