@@ -1102,9 +1102,15 @@ class PublicPIT:
    finished=completion.get('finished_at')
    if (not isinstance(identity,str) or not re.fullmatch('[a-f0-9]{64}',identity)
        or identity!=slot.get('request_sha256') or not isinstance(finished,str)):continue
-   try:stamp=datetime.fromisoformat(finished)
+   # Docker timestamps may have nine fractional digits, even with a Python 3.9 host.
+   stamp_text=re.sub(r'(\.\d{6})\d+(?=Z|[+-])',r'\1',finished)
+   try:stamp=datetime.fromisoformat(stamp_text.replace('Z','+00:00'))
    except ValueError:continue
-   if stamp.tzinfo is not None and now-stamp.timestamp()>=FINE_EXIT_SETTLE_SECONDS:hints.append(identity)
+   if stamp.tzinfo is None:continue
+   if 'terminal_record_id' in slot:
+    terminal=slot['terminal_record_id']
+    if type(terminal)is str and re.fullmatch('[a-f0-9]{64}',terminal):hints.append(terminal)
+   elif now-stamp.timestamp()>=FINE_EXIT_SETTLE_SECONDS:hints.append(identity)
   return tuple(sorted(set(hints)))
 
  def next_subset_screen(self,prior,old,now):

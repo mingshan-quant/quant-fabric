@@ -1,0 +1,19 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Wake the next fine book on the original journal terminal record, keeping older child-exit hints compatible.",
+  "tests": [
+    "tests/test_native_history_host_contract.py",
+    "tests/test_native_history_host_monitor.py",
+    "tests/test_r55_macos_vm_recovery.py"
+  ],
+  "evidence": {
+    "base": "11036d3141c4ac8cd65731f8eec2d1a7cadcda39",
+    "base_result": "The next book is still asleep when both original fee groups have a terminal record.",
+    "base_output_sha256": "81cce5dcfc11341f0a20c677d1367ef07ebca9c85b723642209b01f737436cd5",
+    "candidate_result": "106 network-isolated SDK tests and 56 macOS scheduler and host tests passed. Recorded-clock replay measured 755.684 seconds for current rules, 35.684 seconds for bounded probes, and 5.684 seconds for the terminal hint. Production adoption and PnL are outside this replay.",
+    "candidate_test_output_sha256": "37288e507ed080223ec958c4cd4817fb34bae90cafc63fb1d7cb8cbe7abfcbd1",
+    "replay_sha256": "4dee3f6d3a03c826500a84c377f3dbd367966a6bc2d1c234f57dcbcd132af958",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1202"
+  }
+}

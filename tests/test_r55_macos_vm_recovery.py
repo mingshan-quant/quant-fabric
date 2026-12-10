@@ -494,13 +494,42 @@ else:
   def slot(identity,stamp,phase='EXITED_PUBLISHED'):
    return dict(phase=phase,request_sha256=identity,completion=dict(request_sha256=identity,finished_at=stamp))
   state={'native_history':slot('1'*64,'1970-01-01T00:01:00Z'),
-         'native_history_2':slot('2'*64,'1970-01-01T00:01:16Z'),
+         'native_history_2':slot('2'*64,'1970-01-01T00:01:16.000000000Z'),
          'native_history_3':slot('3'*64,'1970-01-01T00:00:01Z','EXIT_PUBLISH_INTENT'),
          'native_history_4':dict(slot('4'*64,'1970-01-01T00:00:01Z'),request_sha256='5'*64),
          'native_paper':slot('6'*64,'1970-01-01T00:00:01Z')}
   pit=SimpleNamespace(state=state)
   self.assertEqual(H.PublicPIT.settled_exit_hints(pit,120),('1'*64,))
   self.assertEqual(H.PublicPIT.settled_exit_hints(pit,121),('1'*64,'2'*64))
+
+ def test_terminal_of_both_fee_groups_can_wake_the_same_pending_book(self):
+  work=self.fine_fixture()
+  H.atomic(work/'handoff.json',{'current':[
+    {'question_id':'2'*64,'receipt_sha256':'b'*64,'expr':'y','p':.02},
+  ]})
+  coarse=self.monitor()
+  sent=[]
+  def publish(folder,exported):
+   sent.append(exported['packet_sha256'])
+   if len(sent)<3:return dict(state='WAIT_EXISTING_FINE_CAMPAIGN')
+   return dict(state='FINE_COARSE_BOOK_DELIVERED',packet_sha256='4'*64,receipt_sha256='b'*64)
+  coarse.fine_publish=publish
+  def slot(pin):
+   return dict(phase='EXITED_PUBLISHED',request_sha256=pin,
+               completion=dict(request_sha256=pin,finished_at='1970-01-01T00:15:00Z'),terminal_record_id=None)
+  pit=SimpleNamespace(state={'native_history':slot('1'*64),'native_history_2':slot('2'*64)})
+  hints=lambda now:H.PublicPIT.settled_exit_hints(pit,now)
+  ready=self.fine_finished(coarse,coarse.tick_fine({},1000),1001)
+  waiting=coarse.tick_fine(ready,1002,hints(1002))
+  self.assertIsNone(coarse.tick_fine(waiting,1010,hints(1010)))
+  pit.state['native_history']['terminal_record_id']='3'*64
+  waiting=coarse.tick_fine(waiting,1011,hints(1011))
+  self.assertEqual(waiting['last_wait'],'WAIT_EXISTING_FINE_CAMPAIGN')
+  self.assertIsNone(coarse.tick_fine(waiting,1012,hints(1012)))
+  pit.state['native_history_2']['terminal_record_id']='5'*64
+  done=coarse.tick_fine(waiting,1013,hints(1013))
+  self.assertEqual(done['state'],'FINE_COARSE_BOOK_DELIVERED')
+  self.assertEqual(sent,['4'*64]*3)
 
  def test_fine_only_retries_proven_lock_contention_before_the_normal_interval(self):
   work=self.fine_fixture()
