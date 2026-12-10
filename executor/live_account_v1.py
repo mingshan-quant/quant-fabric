@@ -420,7 +420,7 @@ class LiveAccountRoot(NativeAccountRoot):
         return {row[0] for row in rows}
 
     def replenish_rule_inputs(self, control, packages):
-        """Append independently admitted rules and publish in the same transaction."""
+        """Publish admitted rules without adding a second vote for unchanged inputs."""
         from executor.account_native_client import check_entry_control, net_activation_enabled
 
         writer = self.consumer._authoritative(self.record)
@@ -447,16 +447,28 @@ class LiveAccountRoot(NativeAccountRoot):
             if (prior != (digest(original),encoded(original)) or original['writer_run_id'] != writer['run_id']
                     or original['writer_package_sha256'] != writer['package_sha256']):
                 raise ContractError('live_rule_published_revision_changed')
-            existing = {rule['package_sha256'] for rule in original['rules']
-                        if now < utc(rule['expires_at'])}
+            active = [rule for rule in original['rules'] if now < utc(rule['expires_at'])]
+            existing = {rule['package_sha256'] for rule in active}
+
+            def entry_identity(rule):
+                return (rule['strategy_sha256'], rule['params_sha256'], rule['config_fragment_sha256'])
+
+            # Keep the incumbent through its entry lifetime. Exit-only carry does
+            # not vote, so an identical successor can join after that lifetime.
+            identities = {entry_identity(rule) for rule in active if rule.get('exit_only_carry') is not True}
             added = []
             for package in sorted(set(packages) - self._previously_published_rules(connection)):
                 try:
                     source, _ = self._rule_member(connection,package,writer,now)
                 except (OSError, ValueError, KeyError, TypeError):
                     continue
-                if source.get('minimum_validation_authority') is not None:
-                    added.append(package)
+                if source.get('minimum_validation_authority') is None:
+                    continue
+                identity = entry_identity(source)
+                if identity in identities:
+                    continue
+                identities.add(identity)
+                added.append(package)
             if not added:
                 return None
             revision = self._stage_rule_revision(connection,writer,existing.union(added),prior[0])

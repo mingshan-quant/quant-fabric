@@ -338,6 +338,7 @@ class ExactHelperIntegration(unittest.TestCase):
 
     def test_new_signed_rule_reaches_original_writer_after_its_first_rule_expires(self):
         from executor.account_gate_v1 import digest
+        from executor.account_native_client import atomic
         from executor.account_native_ordinary import OrdinaryAccount
         from executor.daily_probe_ctl import stamp
         from executor.execution_environment import entry_deadline
@@ -392,18 +393,26 @@ class ExactHelperIntegration(unittest.TestCase):
         self.assertFalse(self.consumer.live_entry_authorized(self.oldrec,now))
         gate = risk_control({'snapshot_sha256': '9' * 64}, {}, self.oldrec, now=now)
         self.assertFalse(gate['live_candidate_entry_eligible'])
-        gate['reconciliation'] = 'PASS'
+        gate.update(reconciliation='PASS', live_rule_execution='SIGNED_NET_TARGET_V1',
+                    live_rule_revision_sha256=old_pin)
+        atomic(guard.control, gate)
+        atomic(controls/'live_rule_net_activation.json', dict(schema_version=1, run_id=self.oldrec['run_id'],
+               package_sha256=self.old, source_commit=self.commit))
         with (root.base / 'state/worker.lock').open('a') as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             worker = OrdinaryAccount(self.oldrec, guard, lock, control_owner=owner, clock=lambda: now)
             with worker.tx() as db:
                 db.execute("INSERT INTO account_native_requests VALUES(?,?,'UNKNOWN',NULL,'LOOKUP_ORIGINAL')",
                            ('qf-existing-order', '{}'))
-            revision = root.stage_rule_revision([package], expected_previous=old_pin)
+            with patch.object(root, 'enabled', return_value=True):
+                replenished = root.replenish_rule_inputs(gate, [package])
+            self.assertEqual(replenished['added'], [package])
+            with self.consumer.connect() as db:
+                revision = json.loads(db.execute('SELECT body FROM live_rule_revisions WHERE revision_sha256=?',
+                                                 (replenished['revision_sha256'],)).fetchone()[0])
             held_rule = next(row for row in revision['rules'] if row['package_sha256']==self.old)
             self.assertEqual(held_rule,dict(member,exit_only_carry=True))
-            self.assertNotIn(self.old,revision['validation_weights']['shares'][pair])
-            root.publish_rule_inputs(gate,revision)
+            self.assertEqual(set(revision['validation_weights']['shares'][pair]), {package})
             projected = root.published_rule_control(gate)
             self.assertEqual(projected['live_rule_exit_only_packages'],[self.old])
             guard.control.write_bytes(canonical(projected))
@@ -1014,6 +1023,16 @@ class ExactHelperIntegration(unittest.TestCase):
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.live_account_v1 import LiveAccountRoot
 
+        duplicate = self.digest
+        manifest, files = unpack(self.archive)
+        files['strategy.py'] += b"\n# distinct signed rule fixture\n"
+        signed, archive = self.signed_archive(dict(manifest, package_version='distinct'), files)
+        distinct = identity_hash(signed)
+        with self.intake.connect() as db:
+            db.execute('INSERT INTO packages VALUES(?,?,?,?,?)',
+                       (distinct, 'VERIFIED', canonical(signed), archive, 'package-' + distinct))
+        profile = self.release/'live-profile.json'
+        self.install_receipt(distinct, profile)
         C.Consumer(self.intake,self.home/'14_ledgers/research_consumer_v1')
         with self.consumer.connect() as db:
             db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
@@ -1047,14 +1066,16 @@ class ExactHelperIntegration(unittest.TestCase):
               patch.object(T,'command',side_effect=AssertionError('must keep the original writer')),
               patch('executor.live_account_v1.LiveAccountRoot', partial(LiveAccountRoot, clock=lambda: now)),
               patch.object(LiveAccountRoot,'enabled',return_value=True)):
-            self.consumer.prepare(self.digest,native_profile=self.release/'live-profile.json',execution_mode='LIVE')
+            self.consumer.prepare(duplicate,native_profile=profile,execution_mode='LIVE')
+            self.assertIsNone(root.replenish_rule_inputs(control,[duplicate]))
+            self.consumer.prepare(distinct,native_profile=profile,execution_mode='LIVE')
             pending = dict(control,live_target_order={'valid_until':control['valid_until']})
             atomic(gate,pending)
-            self.assertIsNone(root.replenish_rule_inputs(pending,[self.digest]))
+            self.assertIsNone(root.replenish_rule_inputs(pending,[distinct]))
             atomic(gate,control)
             with (patch.object(root,'_publish_rule_inputs',side_effect=OSError('fixture publication interrupted')),
                   self.assertRaisesRegex(OSError,'publication interrupted')):
-                root.replenish_rule_inputs(control,[self.digest])
+                root.replenish_rule_inputs(control,[distinct])
             with root.consumer.connect() as db:
                 self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_revisions').fetchone(),(1,))
             self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
@@ -1062,7 +1083,7 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertIsNone(T.consider(supervisor,self.oldrec,held,now=now))
             with root.consumer.connect() as db:
                 self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',))
-                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(self.digest,)).fetchone(),('PREPARED',))
+                self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(distinct,)).fetchone(),('PREPARED',))
                 self.assertEqual(db.execute('SELECT revision FROM live_rule_publications ORDER BY revision').fetchall(),[(1,),(2,)])
                 self.assertEqual(db.execute('SELECT count(*) FROM order_events').fetchone(),(0,))
             self.assertEqual(json.loads(gate.read_bytes()),control)
@@ -1072,11 +1093,11 @@ class ExactHelperIntegration(unittest.TestCase):
                 db.execute('BEGIN IMMEDIATE')
                 revision, sources = worker.live_rule_inputs(db)
             self.assertEqual(revision['revision'],2)
-            self.assertEqual({source['package_sha256'] for source in sources},{self.old,self.digest})
+            self.assertEqual({source['package_sha256'] for source in sources},{self.old,distinct})
             removed = root.stage_rule_revision([self.old],expected_previous=current['live_rule_revision_sha256'])
             current = root.publish_rule_inputs(current,removed)
             atomic(gate,current)
-            self.assertIsNone(root.replenish_rule_inputs(current,[self.digest]))
+            self.assertIsNone(root.replenish_rule_inputs(current,[distinct]))
             with root.consumer.connect() as db:
                 self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_publications').fetchone(),(3,))
 

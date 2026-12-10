@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_account_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_r187_exact_helper_integration.py"],
+  "data": {
+    "method": "Reproduce with the signed-net automatic replenishment integration tests. Keep the original writer and an existing holding. An identical separately admitted package cannot add a second entry vote during the incumbent's lifetime. An independently signed distinct rule can join. At expiry the identical successor joins and the original contribution remains exit-only."
+  },
+  "evidence": "On base 5d3483d9, the overlap test with the new fixture incorrectly publishes revision 2, and on head it retains revision 1 until a distinct source arrives. The automatic expiry test preserves the original writer and its unresolved order. Original Hub replay and freeze: https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7587027549"
+}
