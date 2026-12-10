@@ -214,6 +214,30 @@ class DrawdownExternalFlows(Fixture):
         self.assertTrue(later['drawdown_pending'])
         self.assertFalse(self.observe('1020', flows, at=s(50) + timedelta(minutes=13))['drawdown_pending'])
 
+    def test_transfers_at_the_same_millisecond_are_netted_in_turn(self):
+        # Codex on e39c68c9: 1000, -500 and -200 both at +10 s, 300 at +20 s.
+        # No trading loss: peak 300, no latch.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(80, s(10), '-500'), flow(81, s(10), '-200')]
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        state = self.observe('300', flows, at=s(20))
+        self.assertEqual(Decimal(state['peak_equity']), 300)
+        self.assertFalse(state['drawdown_pending'])
+        later = self.observe('300', flows, at=s(20) + timedelta(minutes=12))
+        self.assertFalse(later['drawdown_halt'])
+
+    def test_same_millisecond_record_arriving_later_is_netted_after_the_first(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        a, b = flow(82, s(10), '-500'), flow(83, s(10), '-200')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('300', [a], at=s(20))
+        state = self.observe('300', [a, b], at=s(40))
+        self.assertEqual(Decimal(state['peak_equity']), 300)
+        self.assertFalse(state['drawdown_pending'])
+        self.assertFalse(self.observe('300', [a, b], at=s(40) + timedelta(minutes=12))['drawdown_halt'])
+
     def _two_arms_20s(self, between=None):
         # Main on a4c2f375: 20 s balance cadence, 1000 -> 950, -800 at +5 s
         # and +800 at +15 s, both recorded at +20 s. A balance read between

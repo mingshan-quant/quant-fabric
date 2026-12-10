@@ -390,13 +390,20 @@ class AccountGate:
                 prior_ms=int(utc(prior['observed_at']).timestamp()*1000)
                 start=number(prior['equity'])-sum((a for t,a in flows if t<=prior_ms),Decimal(0))
             chain=self._chain(start,flows);befores=[];bound=[]
-            for (t,_),fallback in zip(flows,chain):
+            for i,((t,_),fallback) in enumerate(zip(flows,chain)):
                 seen=c.execute('SELECT at_ms,equity FROM account_gate_equity WHERE scope=? AND at_ms<? ORDER BY at_ms DESC LIMIT 1',
                                (self.scope,t)).fetchone()
                 if seen is None:befores.append(fallback);bound.append(False);continue
                 between=[number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms>? AND time_ms<?',
                                                           (self.scope,seen[0],t)).fetchall()]
-                befores.append(number(seen[1])+sum(between,Decimal(0)))
+                # Transfers at the same millisecond are one instant: each one's
+                # equity-before includes those ordered ahead of it (ones netted
+                # in an earlier cycle first, then this batch in order).
+                same=sum((number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms=?',
+                                                          (self.scope,t)).fetchall()),Decimal(0))
+                batch=[x for u,x in flows if u==t]
+                ahead=same-sum(batch,Decimal(0))+sum((x for u,x in flows[:i] if u==t),Decimal(0))
+                befores.append(number(seen[1])+sum(between,Decimal(0))+ahead)
                 bound.append(not between and t-seen[0]<=FLOW_RECENT_MS)
             def walk(lv,k,sn):
                 return self._rescaled(lv,befores[:k],flows[:k],sn)
