@@ -6,7 +6,9 @@
 set -euo pipefail
 TOOL="${1:?claude|codex}"; PROMPT="${2:?prompt}"
 case "$TOOL" in
-  claude) exec claude -p "$PROMPT" --model claude-opus-5-5 --setting-sources user ;;
-  codex)  exec codex exec --skip-git-repo-check -c 'model_reasoning_effort="high"' -c 'sandbox_mode="read-only"' "$PROMPT" < /dev/null ;;
+  claude) exec claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" \
+            --no-session-persistence --setting-sources user ;;
+  codex)  exec codex exec --skip-git-repo-check --ephemeral -c 'model_reasoning_effort="high"' \
+            -c 'sandbox_mode="read-only"' "$PROMPT" < /dev/null ;;
   *) echo "unknown tool: $TOOL" >&2; exit 2 ;;
 esac
