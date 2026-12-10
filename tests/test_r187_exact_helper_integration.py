@@ -1026,7 +1026,7 @@ class ExactHelperIntegration(unittest.TestCase):
 
         duplicate = self.digest
         manifest, files = unpack(self.archive)
-        files['strategy.py'] += b"\n# distinct signed rule fixture\n"
+        files['strategy.py'] += b"\nclass AlternateRule(QFThinNRFrozenRidge):\n    trade_horizon = 60\n    can_short = False\n"
         signed, archive = self.signed_archive(dict(manifest, package_version='distinct'), files)
         distinct = identity_hash(signed)
         with self.intake.connect() as db:
@@ -1123,12 +1123,23 @@ class ExactHelperIntegration(unittest.TestCase):
                 revision, sources = worker.live_rule_inputs(db)
             self.assertEqual(revision['revision'],2)
             self.assertEqual({source['package_sha256'] for source in sources},{self.old,distinct})
+            alternate_signed, alternate_archive = self.signed_archive(
+                dict(manifest, package_version='alternate', strategy_class='AlternateRule'), files)
+            alternate = identity_hash(alternate_signed)
+            with self.intake.connect() as db:
+                db.execute('INSERT INTO packages VALUES(?,?,?,?,?)',
+                           (alternate, 'VERIFIED', canonical(alternate_signed), alternate_archive, 'package-' + alternate))
+            self.install_receipt(alternate, profile)
+            self.consumer.prepare(alternate,native_profile=profile,execution_mode='LIVE')
+            replenished = root.replenish_rule_inputs(current,[alternate],report_waiting=True)
+            self.assertEqual(replenished.get('added'),[alternate])
+            current = root.published_rule_control(current)
             removed = root.stage_rule_revision([self.old],expected_previous=current['live_rule_revision_sha256'])
             current = root.publish_rule_inputs(current,removed)
             atomic(gate,current)
             self.assertIsNone(root.replenish_rule_inputs(current,[distinct]))
             with root.consumer.connect() as db:
-                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_publications').fetchone(),(3,))
+                self.assertEqual(db.execute('SELECT max(revision) FROM live_rule_publications').fetchone(),(4,))
 
     @unittest.skipUnless(os.geteuid() == 0, 'protected operator files require fixture Root ownership')
     def test_protected_rule_publisher_requires_verified_reader_and_keeps_same_writer(self):

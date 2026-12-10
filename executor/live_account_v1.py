@@ -463,7 +463,8 @@ class LiveAccountRoot(NativeAccountRoot):
             existing = {rule['package_sha256'] for rule in active}
 
             def entry_identity(rule):
-                return (rule['strategy_sha256'], rule['params_sha256'], rule['config_fragment_sha256'])
+                return (rule['strategy_class'], rule['strategy_sha256'],
+                        rule['params_sha256'], rule['config_fragment_sha256'])
 
             # Keep the incumbent through its entry lifetime. Exit-only carry does
             # not vote, so an identical successor can join after that lifetime.
