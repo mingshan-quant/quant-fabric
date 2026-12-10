@@ -1,48 +1,85 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from tools import money_path_ci as ci
 
-JUNIT = """<testsuites><testsuite>
-<testcase classname="tests.test_a.A" name="test_ok"/>
-<testcase classname="tests.test_a.A" name="test_old"><failure/></testcase>
-<testcase classname="tests.test_b.B" name="test_new"><error/></testcase>
-</testsuite></testsuites>"""
+PASSING = "import executor\n\ndef test_ok():\n    pass\n"
 
 
 class MoneyPathCiTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
 
-    def test_failures_are_read_from_junit(self):
-        (self.dir / "j.xml").write_text(JUNIT)
-        self.assertEqual(ci.failed_ids(self.dir / "j.xml"),
-                         {"tests.test_a.A::test_old", "tests.test_b.B::test_new"})
+    def tree(self, name, files):
+        root = self.dir / name
+        (root / "tests").mkdir(parents=True)
+        (root / "executor").mkdir()
+        (root / "executor" / "__init__.py").write_text("")
+        for path, text in files.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text)
+        return root
 
-    def test_known_list_ignores_owner_and_comments(self):
-        (self.dir / "k.txt").write_text("# header\ntests.test_a.A::test_old\tMac mini Codex\n\n")
-        self.assertEqual(ci.known_ids(self.dir / "k.txt"), {"tests.test_a.A::test_old"})
+    def check(self, base_files, head_files):
+        self.round = getattr(self, "round", 0) + 1
+        base, head = self.tree(f"base{self.round}", base_files), self.tree(f"head{self.round}", head_files)
+        out = self.dir / "base.json"
+        self.assertEqual(ci.main(["--root", str(base), "--out", str(out)]), 0)
+        return ci.main(["--root", str(head), "--out", str(self.dir / "head.json"), "--against", str(out)])
 
-    def test_only_modules_importing_the_money_path_are_selected(self):
-        tests = self.dir / "tests"
-        tests.mkdir()
-        (tests / "test_x.py").write_text("import executor.position_policy\n")
-        (tests / "test_y.py").write_text("def f():\n    from runtime.hub import x\n")
-        (tests / "test_z.py").write_text("import json  # executor\n")
-        (tests / "test_d.py").write_text('m = importlib.import_module("executor.freqtrade_bootstrap")\n')
-        (tests / "test_p.py").write_text('spec = spec_from_file_location("b", ROOT / "executor/net_edge.py")\n')
-        (tests / "test_j.py").write_text('path = ROOT / "runtime" / "hub.py"\n')
-        self.assertEqual(ci.money_path_tests(self.dir), ["tests/test_d.py", "tests/test_j.py", "tests/test_p.py",
-                                                         "tests/test_x.py", "tests/test_y.py"])
+    def test_selection_follows_imports_strings_and_local_helpers(self):
+        root = self.tree("sel", {
+            "tests/test_x.py": "import json, executor.position_policy\n",
+            "tests/test_y.py": "def f():\n    from runtime.hub import x\n",
+            "tests/test_z.py": "import json  # executor\n",
+            "tests/test_d.py": 'm = importlib.import_module("executor.freqtrade_bootstrap")\n',
+            "tests/test_p.py": 'spec = spec_from_file_location("b", ROOT / "executor/net_edge.py")\n',
+            "tests/test_j.py": 'path = ROOT / "runtime" / "hub.py"\n',
+            "tests/helper.py": "from executor import gate\n",
+            "tests/test_h.py": "from tests import helper\n",
+            "tests/test_r.py": "from . import helper\n",
+            "tests/test_n.py": "import sqlite3\nfrom tests import plain\n",
+            "tests/plain.py": "import os\n",
+        })
+        self.assertEqual(ci.money_path_tests(root), ["tests/test_d.py", "tests/test_h.py", "tests/test_j.py",
+                                                     "tests/test_p.py", "tests/test_r.py", "tests/test_x.py",
+                                                     "tests/test_y.py"])
+
+    def test_a_failure_the_base_also_has_stays_green(self):
+        failing = "import executor\n\ndef test_old():\n    assert 0\n"
+        self.assertEqual(self.check({"tests/test_a.py": failing}, {"tests/test_a.py": failing}), 0)
+
+    def test_a_new_failure_is_red_whatever_lists_the_pr_adds(self):
+        new = PASSING + "\ndef test_new():\n    assert 0\n"
+        head = {"tests/test_a.py": new, "tests/money_path_known_failures.txt": "tests/test_a.py::test_new\tme\n"}
+        self.assertEqual(self.check({"tests/test_a.py": PASSING}, head), 1)
+
+    def test_a_known_failure_that_fails_another_way_is_red(self):
+        old = "import executor\n\ndef test_b():\n    assert 0\n"
+        setup = ("import executor, pytest\n\n@pytest.fixture\ndef broken():\n    raise KeyError('x')\n\n"
+                 "def test_b(broken):\n    pass\n")
+        other_type = "import executor\n\ndef test_b():\n    raise ValueError('x')\n"
+        self.assertEqual(self.check({"tests/test_b.py": old}, {"tests/test_b.py": setup}), 1)
+        self.assertEqual(self.check({"tests/test_b.py": old}, {"tests/test_b.py": other_type}), 1)
+
+    def test_a_module_that_runs_no_test_is_red(self):
+        broken = "import executor\nimport not_a_module_here\n\ndef test_ok():\n    pass\n"
+        skipped = "import executor, pytest\npytest.skip('x', allow_module_level=True)\n\ndef test_ok():\n    pass\n"
+        self.assertEqual(self.check({"tests/test_c.py": PASSING}, {"tests/test_c.py": broken}), 1)
+        self.assertEqual(self.check({"tests/test_c.py": PASSING}, {"tests/test_c.py": skipped}), 1)
+
+    def test_a_fixed_or_skipped_base_failure_is_only_a_notice(self):
+        old = "import executor\n\ndef test_d():\n    assert 0\n"
+        self.assertEqual(self.check({"tests/test_d.py": old}, {"tests/test_d.py": PASSING}), 0)
+        gone = json.loads((self.dir / "base.json").read_text())
+        self.assertIn(["tests/test_d.py::test_d", "call", "AssertionError"], gone)
 
     def test_an_interrupted_run_fails_even_with_no_new_failure(self):
-        tests = self.dir / "tests"
-        tests.mkdir()
-        (tests / "test_i.py").write_text('TARGET = "executor/net_edge.py"\n\n'
-                                         "def test_i():\n    raise KeyboardInterrupt\n")
-        (self.dir / "known.txt").write_text("")
-        self.assertEqual(ci.main(["--root", str(self.dir), "--known", str(self.dir / "known.txt")]), 1)
+        root = self.tree("i", {"tests/test_i.py": 'TARGET = "executor/net_edge.py"\n\n'
+                                                   "def test_i():\n    raise KeyboardInterrupt\n"})
+        self.assertEqual(ci.main(["--root", str(root), "--out", str(self.dir / "i.json")]), 1)
 
 
 if __name__ == "__main__":

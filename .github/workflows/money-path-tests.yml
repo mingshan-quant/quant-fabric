@@ -1,7 +1,7 @@
-# Money-path tests (roadmap item 16): every test module that imports executor/ or
-# runtime/ runs on each PR and on main. A failure that is not on the frozen list
-# tests/money_path_known_failures.txt turns the check red. The runner script and
-# the list are read from the PR's base, so a PR cannot add its own failure to it.
+# Money-path tests (roadmap item 16): every test module that reaches executor/ or
+# runtime/ runs on the PR's base and on the PR. A failure the base does not have
+# (same test, phase and exception type), or a module that ran no test, turns the
+# check red. The runner comes from the base; there is no list a PR can edit.
 name: money-path-tests
 on:
   pull_request: {}
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
@@ -26,13 +26,16 @@ jobs:
           python-version: "3.13"
       - name: Install the live engine and test dependencies
         run: python -m pip install -q freqtrade==2026.9 fastapi httpx pytest
-      - name: Run money-path tests against the frozen failure list
+      - name: Run money-path tests on the base and on this tree
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py" 2>/dev/null \
-            || cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
-          git show "$BASE:tests/money_path_known_failures.txt" > "$RUNNER_TEMP/known.txt" 2>/dev/null \
-            || cp tests/money_path_known_failures.txt "$RUNNER_TEMP/known.txt"
-          python "$RUNNER_TEMP/money_path_ci.py" --root . --known "$RUNNER_TEMP/known.txt" \
-            --junit "$RUNNER_TEMP/money-path-junit.xml"
+          if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
+            git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
+          else
+            # Only the PR that introduces the runner: there is none on the base yet.
+            cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
+          fi
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
+          python "$RUNNER_TEMP/money_path_ci.py" --root . --out "$RUNNER_TEMP/head.json" --against "$RUNNER_TEMP/base.json"
