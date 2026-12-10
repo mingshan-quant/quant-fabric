@@ -638,13 +638,15 @@ class Venue(unittest.TestCase):
                 return dict(venue)
 
             adapter.reader_factory = lambda *args, **kwargs: NS(
-                snapshot=snapshot, permissions=lambda: {'read': True}, sources=[])
+                snapshot=snapshot, permissions=lambda: {'read': True}, sources=[],
+                read=lambda endpoint, params: [])  # no transfers
             account = dict(day_start_equity='100', peak_equity='100', risk_day='2026-11-06',
                            day_halt=False, drawdown_halt=False)
             reserve = Mock(return_value={'state':'REJECTED', 'reason':'FIXTURE_NO_ORDER'})
             adapter.gate = NS(scope='fixture', tx=lambda: nullcontext(NS(execute=lambda *_: [])),
                               snapshot=lambda: {'account': dict(account, observation=None)},
-                              observe_account=lambda _: account, set_live_enabled=Mock(),
+                              observe_account=lambda _, **__: account, set_live_enabled=Mock(),
+                              flow_cursor=lambda: None, flow_seed_ms=lambda: None, apply_external_flows=lambda *_, **__: 0,
                               unreflected_reservations=lambda: 0, reserve_intent=reserve)
             adapter.enabled = lambda: True
             adapter.reconcile = Mock()
