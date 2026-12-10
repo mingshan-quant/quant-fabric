@@ -1,0 +1,26 @@
+# Baseline gate (#1137): PRs that change the position manager, strategy pipeline
+# or execution must carry a judge/baselines/ claim that beats the best-known
+# baseline on our own cost-inclusive replay or backtest.
+name: baseline-gate
+on:
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare against baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # Run the gate as it stands on the base branch, so a PR cannot weaken the check that judges it.
+        run: |
+          git show "$BASE:judge/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null \
+            || cp judge/baseline_gate.py "$RUNNER_TEMP/baseline_gate.py"
+          python3 -I "$RUNNER_TEMP/baseline_gate.py" --base "$BASE" --head "$HEAD"
