@@ -64,6 +64,8 @@ def check_claim(claim):
         if v["need"] < 0:
             errs.append("pass_line.min_net_gain must not be negative")
         gain = v["c_ret"] - v["b_ret"]
+        if not math.isfinite(gain):  # finite inputs can still overflow when subtracted
+            errs.append("net gain overflows to non-finite")
         if not gain > v["need"]:
             errs.append(f"net gain {gain:.6g} does not exceed pass line {v['need']:.6g}")
         if v["c_dd"] > v["b_dd"]:

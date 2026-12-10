@@ -59,6 +59,19 @@ class BaselineGateTest(unittest.TestCase):
         self.write("judge/baselines/x.json", json.dumps(claim()))
         self.assertTrue(self.gate()["ok"])
 
+    def test_gain_that_overflows_on_subtraction_is_refused(self):
+        # finite inputs whose difference is not finite must not pass the gate
+        claim_big = claim(baseline={'metrics': {'net_return_after_costs': -1e308, 'max_drawdown': 0.1}},
+                          candidate={'metrics': {'net_return_after_costs': 1e308, 'max_drawdown': 0.1}})
+        errs = G.check_claim(claim_big)
+        self.assertTrue(errs, 'overflowing gain must not be accepted')
+
+    def test_unknown_caller_is_not_registered_as_consumer(self):
+        m = json.loads((Path(__file__).resolve().parents[1] / 'judge/path_manifest.json').read_text())
+        hit = [e for e in m['entries'] if e['path'] == 'runtime/hub/model_actual_usage_reconciler.py']
+        self.assertEqual(len(hit), 1)
+        self.assertFalse(hit[0].get('consumer'), 'unconfirmed caller must not count as a consumer')
+
     def test_copying_the_baseline_fails(self):
         self.write("g/x.py", "a = 2\n")
         same = {"metrics": {"net_return_after_costs": 0.01, "max_drawdown": 0.1}}

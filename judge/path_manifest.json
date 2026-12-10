@@ -139,8 +139,7 @@
    "goal": "O1",
    "owner": "trade",
    "status": "keep",
-   "why": "模型用量对账；调用方确认前不进归档批次",
-   "consumer": "Hub 10_scripts 有同版本副本，未见 cron 或 systemd 调用；调用方待确认（#1137 评论 7579326184）"
+   "why": "模型用量对账；Hub 10_scripts 有同版本副本，未见 cron 或 systemd 调用，调用方未确认，确认前不进归档批次（#1137 评论 7579326184）"
   },
   {
    "path": "runtime/api/",
