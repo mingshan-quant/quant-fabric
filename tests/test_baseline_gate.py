@@ -73,6 +73,15 @@ class BaselineGateTest(unittest.TestCase):
         errs = self.gate()["claims"]["judge/baselines/x.json"]
         self.assertEqual(len(errs), 2)
 
+    def test_non_finite_metrics_or_negative_pass_line_fail(self):
+        for side, key, val in (("candidate", "max_drawdown", "NaN"), ("candidate", "net_return_after_costs", "Infinity"),
+                               ("baseline", "net_return_after_costs", "-inf")):
+            c = claim()
+            c[side]["metrics"][key] = val
+            self.assertTrue(any("non-finite" in e for e in G.check_claim(c)), (side, key))
+        self.assertTrue(G.check_claim(claim(pass_line={"min_net_gain": "nan"})))
+        self.assertTrue(G.check_claim(claim(pass_line={"min_net_gain": -1})))
+
     def test_missing_costs_fails(self):
         self.write("g/x.py", "a = 2\n")
         self.write("judge/baselines/x.json", json.dumps(claim(data={"method": "backtest", "costs": {"fees": True}})))

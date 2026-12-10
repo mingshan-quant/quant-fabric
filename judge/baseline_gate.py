@@ -14,7 +14,7 @@ file judge/baselines/*.json (schema qf.baseline-claim.v0):
 The gate compares numbers only; reviewers check that evidence backs them.
 Exit 1 on any failure.
 """
-import argparse, json, subprocess, sys
+import argparse, json, math, subprocess, sys
 from pathlib import Path
 
 CLAIM_DIR = "judge/baselines/"
@@ -54,11 +54,19 @@ def check_claim(claim):
         errs.append("costs not included: " + ", ".join(missing))
     try:
         b, c = claim["baseline"]["metrics"], claim["candidate"]["metrics"]
-        gain = float(c["net_return_after_costs"]) - float(b["net_return_after_costs"])
-        need = float((claim.get("pass_line") or {}).get("min_net_gain", 0))
-        if not gain > need:
-            errs.append(f"net gain {gain:.6g} does not exceed pass line {need:.6g}")
-        if float(c["max_drawdown"]) > float(b["max_drawdown"]):
+        nums = dict(b_ret=b["net_return_after_costs"], c_ret=c["net_return_after_costs"],
+                    b_dd=b["max_drawdown"], c_dd=c["max_drawdown"],
+                    need=(claim.get("pass_line") or {}).get("min_net_gain", 0))
+        v = {k: float(x) for k, x in nums.items()}
+        bad = sorted(k for k, x in v.items() if not math.isfinite(x))
+        if bad:  # NaN compares false and Infinity always wins: neither proves anything
+            raise ValueError("non-finite metrics: " + ", ".join(bad))
+        if v["need"] < 0:
+            errs.append("pass_line.min_net_gain must not be negative")
+        gain = v["c_ret"] - v["b_ret"]
+        if not gain > v["need"]:
+            errs.append(f"net gain {gain:.6g} does not exceed pass line {v['need']:.6g}")
+        if v["c_dd"] > v["b_dd"]:
             errs.append("candidate max_drawdown is worse than baseline")
     except (KeyError, TypeError, ValueError) as exc:
         errs.append(f"metrics incomplete: {exc}")
