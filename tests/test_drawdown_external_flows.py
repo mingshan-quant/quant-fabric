@@ -42,13 +42,17 @@ class Fixture(unittest.TestCase):
         self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
                                 policy=dynamic_policy(), clock=lambda: self.now)
 
-    def observe(self, equity, flows=(), *, at=None):
+    def observe(self, equity, flows=(), *, at=None, wallet=None):
+        """wallet: the USDT wallet's own last-change time in that read, if the venue gave one."""
         self.now = at or self.now
+        cursor = {'records': list(flows), 'through_ms': ms(self.now) - FLOW_SETTLE_MS}
+        if wallet is not None:
+            cursor['asset_ms'] = ms(wallet)
         return self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
             source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
             equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
             execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]),
-            flows={'records': list(flows), 'through_ms': ms(self.now) - FLOW_SETTLE_MS})
+            flows=cursor)
 
     def settled(self, equity, flows=(), *, at):
         """A trigger only closes new entries; it latches once the ledger is 10 minutes past it."""
@@ -675,3 +679,97 @@ class OutOfOrderTransfers(Fixture):
         self.observe('590', at=s(50) + timedelta(minutes=12))
         with sqlite3.connect(self.path) as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_crossings').fetchone()[0], 0)
+
+
+class WalletClock(Fixture):
+    """The USDT wallet's own last-change time places a balance among transfers.
+
+    Main on 88d4acb5: a read 2 s after a deposit that does not show it yet
+    anchors the next withdrawal on the wrong equity, and a real 25% loss never
+    latched. The read time cannot tell; the wallet clock in the same response can.
+    """
+
+    def test_main_counterexample_latches_with_the_wallet_clock(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(81, s(30), '400'), flow(82, s(40), '-400')
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('900', at=s(20), wallet=s(15))
+        self.observe('900', at=s(32), wallet=s(15))     # deposit not in this balance yet
+        self.observe('900', [into, out], at=s(60), wallet=s(40))
+        self.observe('900', [into, out], at=s(80), wallet=s(40))
+        state = self.observe('750', [into, out], at=s(100), wallet=s(95))
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        self.assertTrue(state['drawdown_pending'])
+        self.assertTrue(self.observe('750', [into, out], at=s(100) + timedelta(minutes=11), wallet=s(95))['drawdown_halt'])
+
+    def test_same_transfers_without_a_loss_reopen(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(83, s(30), '400'), flow(84, s(40), '-400')
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('1000', at=s(32), wallet=s(-60))
+        state = self.observe('1000', [into, out], at=s(60), wallet=s(40))
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        state = self.observe('1000', [into, out], at=s(60) + timedelta(minutes=12), wallet=s(40))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+
+    def test_a_read_whose_wallet_already_holds_the_deposit_is_not_counted_twice(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        dep = flow(85, s(10), '1000')
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('2000', at=s(12), wallet=s(10))    # wallet clock equals the transfer time
+        state = self.observe('2000', [dep], at=s(50), wallet=s(10))
+        self.assertEqual(Decimal(state['peak_equity']), 2000)
+        state = self.observe('2000', [dep], at=s(50) + timedelta(minutes=12), wallet=s(10))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+
+    def test_a_loss_after_a_clocked_deposit_still_latches(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        dep = flow(86, s(10), '1000')
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('2000', at=s(12), wallet=s(10))
+        self.observe('1500', [dep], at=s(50), wallet=s(45))
+        self.assertTrue(self.observe('1500', [dep], at=s(50) + timedelta(minutes=11), wallet=s(45))['drawdown_halt'])
+
+    def test_two_arms_with_the_loss_outside_the_transfers_reopen(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(87, s(5), '-800'), flow(88, s(15), '800')]
+        self.observe('1000', at=s(0), wallet=s(-60))
+        self.observe('200', at=s(10), wallet=s(5))
+        self.observe('950', flows, at=s(20), wallet=s(18))
+        state = self.observe('950', flows, at=s(20) + timedelta(minutes=12), wallet=s(18))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+
+    def test_a_ledger_from_before_the_wallet_clock_is_upgraded(self):
+        with sqlite3.connect(self.path) as c:
+            c.execute('DROP TABLE account_gate_equity')
+            c.execute('DROP TABLE account_gate_peaks')
+            c.execute('CREATE TABLE account_gate_equity(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
+            c.execute('CREATE TABLE account_gate_peaks(scope TEXT,at_ms INTEGER,value TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
+            c.execute("INSERT INTO account_gate_peaks VALUES('x',1,'5')")
+        gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                           policy=dynamic_policy(), clock=lambda: self.now)
+        self.gate = gate
+        self.observe('1000', wallet=T0 - timedelta(minutes=1))
+        with sqlite3.connect(self.path) as c:
+            self.assertEqual(c.execute("SELECT value,pos_ms FROM account_gate_peaks WHERE scope='x'").fetchone(), ('5', None))
+            self.assertIsNotNone(c.execute("SELECT pos_ms FROM account_gate_equity WHERE scope<>'x'").fetchone()[0])
+
+    def test_a_malformed_wallet_clock_is_refused(self):
+        with self.assertRaises(GateError):
+            self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
+                source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
+                equity='1000', position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
+                execution_version=VERSION, available_balance='1000', reflected_client_order_ids=[]),
+                flows={'records': [], 'through_ms': ms(self.now) - FLOW_SETTLE_MS, 'asset_ms': '1'})
+
+    def test_the_wallet_clock_is_read_from_the_usdt_asset_only(self):
+        from executor.live_account_v1 import asset_clock
+        self.assertEqual(asset_clock({'assets': [{'asset': 'BNB', 'updateTime': 9}, {'asset': 'USDT', 'updateTime': 7}]}), 7)
+        for bad in (None, {}, {'assets': []}, {'assets': [{'asset': 'USDT', 'updateTime': '7'}]},
+                    {'assets': [{'asset': 'USDT', 'updateTime': 0}]},
+                    {'assets': [{'asset': 'USDT', 'updateTime': 7}, {'asset': 'USDT', 'updateTime': 8}]}):
+            self.assertIsNone(asset_clock(bad))
