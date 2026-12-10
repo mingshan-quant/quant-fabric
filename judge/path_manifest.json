@@ -15,7 +15,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "keep",
-   "files": 1,
    "why": "仓库入口，新模型第一眼读它"
   },
   {
@@ -23,7 +22,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "keep",
-   "files": 1,
    "why": "Codex 启动自动读取的位置；压到几行，只指向 charter/"
   },
   {
@@ -31,7 +29,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "keep",
-   "files": 1,
    "why": "Claude Code 启动自动读取的位置；压到几行，只指向 charter/"
   },
   {
@@ -39,7 +36,6 @@
    "goal": "G1",
    "owner": "charter",
    "status": "move:charter/GOALS.md",
-   "files": 1,
    "why": "目标与授权；/goal、外部任务、恢复脚本读回新路径后迁入"
   },
   {
@@ -47,7 +43,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "风险不变式迁入风险内核，其余条文按规则账本到期退役（§8、§13）"
   },
   {
@@ -55,7 +50,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "改为提、审、执角色说明，每家族一页（§13）"
   },
   {
@@ -63,7 +57,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/PIPELINE.md",
-   "files": 1,
    "why": "入口检查必读项；与 read_projection 投影一起切换，消费者读回前留原位（Dot 反例 2）"
   },
   {
@@ -71,7 +64,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "keep",
-   "files": 1,
    "why": "Git 本身需要"
   },
   {
@@ -79,7 +71,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "keep",
-   "files": 1,
    "why": "部署环境变量样例"
   },
   {
@@ -87,7 +78,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "keep",
-   "files": 2,
    "why": "GitHub 识别的特殊路径；path-cleanup.yml 每周跑路径清单检查，baseline-gate.yml 在 PR 上判基线对比"
   },
   {
@@ -95,7 +85,6 @@
    "goal": "G1",
    "owner": "charter",
    "status": "keep",
-   "files": 1,
    "why": "宪法：目标、决策权、资金上限、停机规格"
   },
   {
@@ -103,7 +92,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "keep",
-   "files": 1,
    "why": "裁判：采集、账本、记分、仓库检查"
   },
   {
@@ -111,7 +99,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "keep",
-   "files": 1,
    "why": "执行：Hub 执行器、风险内核、部署",
    "baseline": true
   },
@@ -120,7 +107,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "研究：出题、回测、漏斗、预测卡",
    "baseline": true
   },
@@ -129,7 +115,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "move:trade/executor/",
-   "files": 53,
    "why": "Hub 执行器与仓位管理器；钱路最后移动，Hub 部署读回后切换",
    "baseline": true
   },
@@ -138,7 +123,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "split",
-   "files": 116,
    "why": "Hub 运行时；研究调度部分归 lab/，执行与对账归 trade/，逐模块核消费者",
    "baseline": true
   },
@@ -147,7 +131,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "keep",
-   "files": 1,
    "why": "Hub 健康检查，随 runtime/hub 拆分时归 trade/",
    "consumer": "Hub crontab 每 5 分钟运行 /opt/quant-fabric/10_scripts/qq_soul_healthcheck.py；2026-12-10 只读核 sha256 与仓内一致（#1137 评论 7579326184）"
   },
@@ -156,7 +139,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "keep",
-   "files": 1,
    "why": "模型用量对账；调用方确认前不进归档批次",
    "consumer": "Hub 10_scripts 有同版本副本，未见 cron 或 systemd 调用；调用方待确认（#1137 评论 7579326184）"
   },
@@ -165,7 +147,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "move:trade/api/",
-   "files": 2,
    "why": "Hub API 服务；部署路径读回后迁"
   },
   {
@@ -173,7 +154,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "move:trade/third_party/",
-   "files": 4,
    "why": "Freqtrade 依赖与补丁；镜像构建读回后迁",
    "baseline": true
   },
@@ -182,7 +162,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "move:trade/deploy/systemd/",
-   "files": 4,
    "why": "Hub 服务单元；安装路径在 /opt，仓内只是源"
   },
   {
@@ -190,7 +169,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "rewrite",
-   "files": 3,
    "why": "巡检与日报改为由裁判账本直接生成（§13）"
   },
   {
@@ -198,7 +176,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "archive-candidate",
-   "files": 8,
    "why": "R187 一次性接管脚本；producer/macos_backup_v1.py 与 9 个测试仍引用，先核 Mini 是否还调用"
   },
   {
@@ -206,7 +183,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "move:trade/deploy/README.md",
-   "files": 1,
    "why": "部署说明随部署走"
   },
   {
@@ -214,7 +190,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "archive-candidate",
-   "files": 1,
    "why": "R55 一次性冻结 SQL；2 个测试引用，核 Hub 是否还执行"
   },
   {
@@ -222,7 +197,6 @@
    "goal": "G1",
    "owner": "trade",
    "status": "move:trade/deploy/",
-   "files": 1,
    "why": "API 依赖快照"
   },
   {
@@ -230,7 +204,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "archive-candidate",
-   "files": 1,
    "why": "仓内零引用；核 Hub research-feedback 单元是否读它"
   },
   {
@@ -238,7 +211,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/producer/",
-   "files": 78,
    "why": "Mini 研究生产者；签包消费者核完后逐模块迁；与 core/producer 按行为等价决定合并",
    "baseline": true
   },
@@ -247,7 +219,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/core/",
-   "files": 37,
    "why": "研究核心；逐模块确认消费者，钱路相关的归 trade/",
    "baseline": true
   },
@@ -256,7 +227,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "split",
-   "files": 6,
    "why": "按协议归属放；消费者走稳定路径（§14 后共识）"
   },
   {
@@ -264,7 +234,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "merge-pending",
-   "files": 1,
    "why": "仓库预算门禁；第五根是否设立待 §14 裁定"
   },
   {
@@ -272,7 +241,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "任务领取改为持久请求 ID 单写租约（§13）"
   },
   {
@@ -280,7 +248,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -288,7 +255,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -296,7 +262,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -304,7 +269,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -312,7 +276,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -320,7 +283,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -328,7 +290,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -336,7 +297,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 7,
    "why": "按调用者归属"
   },
   {
@@ -344,7 +304,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 11,
    "why": "按调用者归属"
   },
   {
@@ -352,7 +311,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "move:judge/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -360,7 +318,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -368,7 +325,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -376,7 +332,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -384,7 +339,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -392,7 +346,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -400,7 +353,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -408,7 +360,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -416,7 +367,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -424,7 +374,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -432,7 +381,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -440,7 +388,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -448,7 +395,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -456,7 +402,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -464,7 +409,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -472,7 +416,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -480,7 +423,6 @@
    "goal": "G1",
    "owner": "lab",
    "status": "move:lab/tools/",
-   "files": 1,
    "why": "按调用者归属"
   },
   {
@@ -488,7 +430,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "move:trade/tools/",
-   "files": 5,
    "why": "按调用者归属"
   },
   {
@@ -496,7 +437,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -504,7 +444,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -512,7 +451,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -520,7 +458,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -528,7 +465,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -536,7 +472,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
   },
   {
@@ -544,7 +479,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -552,7 +486,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -560,7 +493,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -568,7 +500,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -576,7 +507,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -584,7 +514,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -592,7 +521,6 @@
    "goal": "O1",
    "owner": "lab",
    "status": "keep",
-   "files": 1,
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
@@ -600,7 +528,6 @@
    "goal": "O1",
    "owner": "judge",
    "status": "replace",
-   "files": 1,
    "why": "被本清单取代；清单合入后归档"
   },
   {
@@ -608,7 +535,6 @@
    "goal": "G2",
    "owner": "judge",
    "status": "keep",
-   "files": 1,
    "why": "历史原件取件表；归档的固定提交与原路径都记在这里"
   },
   {
@@ -616,7 +542,6 @@
    "goal": "O1",
    "owner": "trade",
    "status": "keep",
-   "files": 1,
    "why": "恢复入口"
   },
   {
@@ -624,7 +549,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "并入宪法与角色说明"
   },
   {
@@ -632,7 +556,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "审计手册改为三权角色说明（§13）"
   },
   {
@@ -640,7 +563,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "同上"
   },
   {
@@ -648,7 +570,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "同上"
   },
   {
@@ -656,7 +577,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "概览随宪法重写"
   },
   {
@@ -664,7 +584,6 @@
    "goal": "O1",
    "owner": "charter",
    "status": "rewrite",
-   "files": 1,
    "why": "同上"
   },
   {
@@ -672,7 +591,6 @@
    "goal": "G2",
    "owner": "judge",
    "status": "archive-candidate",
-   "files": 1,
    "why": "仓内零引用的历史快照"
   },
   {
@@ -680,7 +598,6 @@
    "goal": "G1",
    "owner": "judge",
    "status": "split",
-   "files": 364,
    "why": "测试随被测模块进各根；夹具随消费者"
   }
  ],
