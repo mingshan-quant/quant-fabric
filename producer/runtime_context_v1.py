@@ -1382,12 +1382,16 @@ def preregister_fresh(root,input_version):
         later=state['supply']['jobs'][96:]
         if previous is None and later:
             raise ValueError('fresh_active_plan_lost_inspect')
+        def settled(j):
+            # A recorded isolation (child provably gone) settles as UNKNOWN: its
+            # plan id stays in `seen`, so the candidate is never retried.
+            return j['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'} or S.isolated(state,j)
         if previous is not None and any(j.get('local_plan_id')!=previous['plan_id']
-                and j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in later):
+                and not settled(j)for j in later):
             raise BlockingIOError('fresh_unbound_inflight_plan_inspect')
         if previous is not None:
             jobs=[j for j in state['supply']['jobs']if j.get('local_plan_id')==previous['plan_id']]
-            if not jobs or any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in jobs):
+            if not jobs or any(not settled(j)for j in jobs):
                 return {'state':'EXISTING_NATIVE_PLAN','plan_id':previous['plan_id'],'reserved':False}
             if len(jobs)!=1:raise ValueError('fresh_previous_plan_not_unique')
         previous_original_funding=(previous is not None and previous['binding']['input_version']==input_version
@@ -1905,8 +1909,13 @@ def local_job_fields(root):
 
 
 def frozen_job_plan(root,state,job):
-    """Read a terminal configured result by its original plan, without moving it."""
-    if not native_mode() or job.get('research_pair') is None or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED'):
+    """Read a terminal configured result by its original plan, without moving it.
+
+    An isolated unknown job is read by its own plan too: the queue moved on
+    past it, and a late receipt of that attempt is still validated against it."""
+    late=job.get('status')=='RECONCILE_REQUIRED' and S.isolation_event(state,job) is not None
+    if not native_mode() or not late and (job.get('research_pair') is None
+                                          or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED')):
         return local_plan(root,state)
     plan_id=job.get('local_plan_id','')
     if not H.HEX.fullmatch(str(plan_id)):raise ValueError('research_terminal_plan_identity')

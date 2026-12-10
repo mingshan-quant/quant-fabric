@@ -881,6 +881,58 @@ def process_alive(pid, born):
     except psutil.AccessDenied:
         return None
 
+# A dead unknown child isolates only its own candidate, but repeated deaths mean
+# something systemic: at the third isolation inside 24 h every unknown job blocks
+# again, so the queue stops for a human instead of burning candidates.
+ISOLATION_WINDOW_S = 86400
+ISOLATION_LIMIT = 3
+
+def _child_gone(job):
+    return (job.get("status") == "RECONCILE_REQUIRED" and bool(job.get("pid")) and bool(job.get("born"))
+            and process_alive(job["pid"], job["born"]) is False)
+
+def _isolation_book(state):
+    book = state.get("research_isolations", [])
+    if type(book) is not list or any(type(e) is not dict or type(e.get("candidate_hash")) is not str
+                                     or type(e.get("at")) not in (int, float) for e in book):
+        raise ValueError("research_isolation_book")
+    return book
+
+def isolation_stopped(state, now=None):
+    now = time.time() if now is None else now
+    return sum(now - e["at"] < ISOLATION_WINDOW_S for e in _isolation_book(state)) >= ISOLATION_LIMIT
+
+def record_isolation(state, job, now=None):
+    """Record a newly provable dead unknown job; return True when state changed."""
+    if not _child_gone(job) or isolation_stopped(state, now):
+        return False
+    book = _isolation_book(state)
+    if any(e["candidate_hash"] == job.get("candidate_hash") for e in book):
+        return False
+    state["research_isolations"] = book + [{"candidate_hash": job["candidate_hash"], "item": job.get("item"),
+        "attempt_id": job.get("attempt_id"), "pid": job["pid"], "born": job["born"],
+        "at": time.time() if now is None else now, "outcome": "UNKNOWN_UNCONFIRMED_NOT_RECOMPUTED"}]
+    return True
+
+def isolation_event(state, job):
+    """The isolation recorded for this exact attempt (candidate, item, attempt, pid, born), or None.
+
+    Attribution written on it stays tied to the event: a result for the same
+    attempt that arrives later is appended to the ledger, not used to redo it."""
+    for e in _isolation_book(state):
+        if e["candidate_hash"] == job.get("candidate_hash") and all(
+                e.get(k) == job.get(k) for k in ("item", "attempt_id", "pid", "born")):
+            return e
+    return None
+
+def isolated(state, job, now=None, *, honor_stop=True):
+    """True only for a recorded isolation whose child is still provably gone.
+
+    honor_stop=False is for attribution that must stay stable once written."""
+    if not _child_gone(job) or isolation_event(state, job) is None:
+        return False
+    return not (honor_stop and isolation_stopped(state, now))
+
 def control(root):
     """A local finite pause configuration, not an executable command channel."""
     path = Path(root) / "state/research_control.json"
