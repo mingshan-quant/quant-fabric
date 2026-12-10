@@ -11,7 +11,10 @@ has run one cycle (which starts the transfer cursor). Dry run by default.
 position, while new entries were still allowed. The reviewer checks that
 evidence; this tool proves the rest from the exchange's income history: no
 trading or funding income since then, still flat, and equity now equals equity
-then plus net transfers. Otherwise the latch stays. --since-peak is the gate's
+then plus net transfers; the source was not already 20% below its peak, and
+replaying those transfers under the old un-netted rule sets the latch (so a
+latch from an earlier real loss stays); the gate's last observation has not
+moved since the income read. Otherwise the latch stays. --since-peak is the gate's
 peak at that source (defaults to its equity, right for a source at a new peak);
 the cleared peak is since-peak x equity now / equity then.
 """
@@ -82,7 +85,8 @@ def main(argv=None, reader_factory=BinanceReads):
     reader = reader_factory(cfg['credentials_file'], credential_identity=cfg['credentials_identity'])
     records = income(reader, since, ms(observed['observed_at']))
     result = gate.clear_transfer_drawdown(since_ms=since, since_equity=venue['equity'], records=records,
-                                          since_peak=a.since_peak, apply=a.apply)
+                                          since_peak=a.since_peak,
+                                          end_source_sha256=observed['source_sha256'], apply=a.apply)
     result.update(since_source_sha256=path.stem, income_records=len(records), applied=a.apply and result['cleared'],
                   income_sha256=digest(records))
     out = encoded(result)

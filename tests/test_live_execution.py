@@ -645,7 +645,7 @@ class Venue(unittest.TestCase):
             reserve = Mock(return_value={'state':'REJECTED', 'reason':'FIXTURE_NO_ORDER'})
             adapter.gate = NS(scope='fixture', tx=lambda: nullcontext(NS(execute=lambda *_: [])),
                               snapshot=lambda: {'account': dict(account, observation=None)},
-                              observe_account=lambda _: account, set_live_enabled=Mock(),
+                              observe_account=lambda _, **__: account, set_live_enabled=Mock(),
                               flow_cursor=lambda: None, apply_external_flows=lambda *_, **__: 0,
                               unreflected_reservations=lambda: 0, reserve_intent=reserve)
             adapter.enabled = lambda: True

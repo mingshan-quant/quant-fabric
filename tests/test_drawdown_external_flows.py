@@ -44,11 +44,11 @@ class Fixture(unittest.TestCase):
 
     def observe(self, equity, flows=(), *, at=None):
         self.now = at or self.now
-        self.gate.apply_external_flows(list(flows), through_ms=ms(self.now) - FLOW_SETTLE_MS, equity=equity)
         return self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
             source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
             equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
-            execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]))
+            execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]),
+            flows={'records': list(flows), 'through_ms': ms(self.now) - FLOW_SETTLE_MS})
 
     def settled(self, equity, flows=(), *, at):
         """A trigger only closes new entries; it latches once the ledger is 10 minutes past it."""
@@ -273,6 +273,40 @@ class RepairTool(Fixture):
         self.assertEqual(code, 0)
         self.assertTrue(receipt.exists())
         self.assertFalse(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_netting_and_observation_commit_together(self):
+        from unittest.mock import patch
+        self.observe('1000')
+        cursor = self.gate.flow_cursor()
+        with patch.object(self.gate, '_drawdown_trigger', side_effect=RuntimeError('crash')):
+            with self.assertRaisesRegex(RuntimeError, 'crash'):
+                self.observe('400', [flow(19, T0 + timedelta(minutes=30), '-500')], at=T0 + timedelta(hours=1))
+        self.assertEqual(Decimal(self.gate.snapshot()['account']['peak_equity']), 1000)  # nothing half-applied
+        self.assertEqual(self.gate.flow_cursor(), cursor)
+        state = self.observe('400', [flow(19, T0 + timedelta(minutes=30), '-500')], at=T0 + timedelta(hours=2))
+        self.assertEqual(Decimal(state['peak_equity']), 500)  # applied once, on retry
+
+    def test_repair_refuses_a_latch_from_an_earlier_real_loss(self):
+        # Codex counterexample: 30% trading loss latched first, then nothing moved.
+        self.observe('1000')
+        self.assertTrue(self.settled('700', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        self.observe('700', at=T0 + timedelta(hours=3))
+        args = dict(since_ms=ms(T0 + timedelta(hours=2)), since_equity='700', since_peak='1000', apply=True)
+        with self.assertRaisesRegex(GateError, 'transfer_repair_no_flows'):
+            self.gate.clear_transfer_drawdown(records=[], **args)
+        out = [flow(20, T0 + timedelta(hours=2, minutes=30), '-100')]
+        with self.assertRaisesRegex(GateError, 'transfer_repair_latched_at_start'):
+            self.gate.clear_transfer_drawdown(records=out, **args)
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_repair_refuses_transfers_that_do_not_explain_the_latch(self):
+        flows = self.latched_by_old_code()
+        small = [flow(21, T0 + timedelta(hours=20), '-10')]
+        with self.assertRaisesRegex(GateError, 'transfer_repair_not_from_transfers'):
+            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='1010', records=small)
+        with self.assertRaisesRegex(GateError, 'transfer_repair_observation_moved'):
+            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows,
+                                              end_source_sha256='0' * 64)
 
     def test_withdrawal_without_transfer_back_stays_cleared(self):
         # Peak 900 at the source, equity 800 then; 400 out, nothing back. Old code: 400 <= 720.

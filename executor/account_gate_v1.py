@@ -170,8 +170,12 @@ class AccountGate:
             self._save(c,state)
             return True
 
-    def observe_account(self, observation):
+    def observe_account(self, observation, *, flows=None):
         """Protected executor caller only; observation must cover the whole scope.
+
+        flows (LIVE): {'records', 'through_ms'} from the same balance read. They
+        are netted in the same transaction as the observation, so a crash never
+        leaves a moved cursor or rescaled peak beside the previous balance.
 
         Deliberately rejects native_run_wallet. A simulator adapter must retain
         all run deltas and pending/unknown orders before calling this method;
@@ -195,6 +199,9 @@ class AccountGate:
         need(eq>0 and margin>=0 and type(observation['pair_notionals']) is dict,'account_exposure_fields')
         need(all(type(k) is str and re.fullmatch(r'[A-Z0-9]+/USDT:USDT',k) and number(v)>=0 for k,v in observation['pair_notionals'].items()),'pair_exposure_fields')
         with self.tx() as c:
+            if flows is not None:
+                need(type(flows) is dict and set(flows)>={'records','through_ms'},'external_flow_cursor')
+                self._apply_flows(c,flows['records'],through_ms=flows['through_ms'],equity=observation['equity'])
             state=self._state(c);old=state['observation']
             if old:
                 need(at>=utc(old['observed_at']),'out_of_order_account_observation')
@@ -288,45 +295,49 @@ class AccountGate:
         before it are handled once by clear_transfer_drawdown. The latch is
         never cleared here: a real trading loss still stops at the same line.
         """
+        with self.tx() as c:
+            return self._apply_flows(c,records,through_ms=through_ms,equity=equity)
+
+    def _apply_flows(self, c, records, *, through_ms, equity):
         need(self.mode=='LIVE' and type(through_ms) is int and through_ms>0,'external_flow_cursor')
         equity=number(equity)
-        with self.tx() as c:
-            row=c.execute('SELECT through_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
-            if row is None:
-                # Seed what the first balance already reflects so the overlap
-                # re-read never counts it again.
-                self._flows(c,records,0,through_ms)
-                c.execute('INSERT INTO account_gate_flow_cursor VALUES(?,?,NULL)',(self.scope,through_ms));return Decimal(0)
-            need(through_ms>=row[0],'external_flow_cursor_backwards')
-            flows=self._flows(c,records,row[0]-FLOW_LATE_MS,through_ms)
-            net=sum((a for _,a in flows),Decimal(0))
-            state=self._state(c)
-            if flows and state['peak_equity'] is not None:
-                levels=[number(state['peak_equity'])]
-                if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']))
-                # Equity just before each transfer is not reported. The last
-                # observation is it when that observation is recent (one cycle
-                # of trading at most); after a gap, take the larger rescaled
-                # level of the two estimates so a gap never hides a loss.
-                prior=state['observation']
-                after=self._rescaled(levels,equity-net,flows)
-                if prior is None:levels=after
-                else:
-                    # A late record dated before the last observation is
-                    # already in that equity: start the walk before it.
-                    prior_ms=int(utc(prior['observed_at']).timestamp()*1000)
-                    late=sum((a for t,a in flows if t<=prior_ms),Decimal(0))
-                    seen=self._rescaled(levels,number(prior['equity'])-late,flows)
-                    fresh=[t for t,_ in flows if t>prior_ms]
-                    recent=not fresh or fresh[0]-prior_ms<=FLOW_RECENT_MS
-                    levels=seen if recent else [max(a,b) for a,b in zip(seen,after)]
-                state['peak_equity']=str(levels[0])
-                if len(levels)>1:state['day_start_equity']=str(levels[1])
-                self._save(c,state)
-            c.execute('UPDATE account_gate_flow_cursor SET through_ms=? WHERE scope=?',(through_ms,self.scope))
-            return net
+        row=c.execute('SELECT through_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
+        if row is None:
+            # Seed what the first balance already reflects so the overlap
+            # re-read never counts it again.
+            self._flows(c,records,0,through_ms)
+            c.execute('INSERT INTO account_gate_flow_cursor VALUES(?,?,NULL)',(self.scope,through_ms));return Decimal(0)
+        need(through_ms>=row[0],'external_flow_cursor_backwards')
+        flows=self._flows(c,records,row[0]-FLOW_LATE_MS,through_ms)
+        net=sum((a for _,a in flows),Decimal(0))
+        state=self._state(c)
+        if flows and state['peak_equity'] is not None:
+            levels=[number(state['peak_equity'])]
+            if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']))
+            # Equity just before each transfer is not reported. The last
+            # observation is it when that observation is recent (one cycle
+            # of trading at most); after a gap, take the larger rescaled
+            # level of the two estimates so a gap never hides a loss.
+            prior=state['observation']
+            after=self._rescaled(levels,equity-net,flows)
+            if prior is None:levels=after
+            else:
+                # A late record dated before the last observation is
+                # already in that equity: start the walk before it.
+                prior_ms=int(utc(prior['observed_at']).timestamp()*1000)
+                late=sum((a for t,a in flows if t<=prior_ms),Decimal(0))
+                seen=self._rescaled(levels,number(prior['equity'])-late,flows)
+                fresh=[t for t,_ in flows if t>prior_ms]
+                recent=not fresh or fresh[0]-prior_ms<=FLOW_RECENT_MS
+                levels=seen if recent else [max(a,b) for a,b in zip(seen,after)]
+            state['peak_equity']=str(levels[0])
+            if len(levels)>1:state['day_start_equity']=str(levels[1])
+            self._save(c,state)
+        c.execute('UPDATE account_gate_flow_cursor SET through_ms=? WHERE scope=?',(through_ms,self.scope))
+        return net
 
-    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, since_peak=None, apply=False):
+    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, since_peak=None, end_source_sha256=None,
+                                apply=False):
         """One-off repair of a drawdown latch set before flows were netted.
 
         Proves the account did not trade from since_ms to the last
@@ -344,16 +355,26 @@ class AccountGate:
             end_ms=int(utc(obs['observed_at']).timestamp()*1000)
             need(since_ms<end_ms and number(obs['position_margin'])==0 and not obs['pair_notionals']
                  and obs['unknown_orders']==0 and obs['reconciled'] is True,'transfer_repair_not_flat')
-            net=Decimal(0)
+            need(end_source_sha256 is None or obs['source_sha256']==end_source_sha256,'transfer_repair_observation_moved')
+            moves=[]
             for r in records:
                 need(type(r) is dict and {'tranId','time','incomeType','income','asset'}<=set(r),'external_flow_record')
                 if not since_ms<int(r['time'])<=end_ms:continue
                 need(r['incomeType'] in EXTERNAL_FLOW_TYPES,'transfer_repair_trading_seen')
                 if r['asset']!='USDT':continue
-                net+=number(str(r['income']))
+                moves.append((int(r['time']),number(str(r['income']))))
+            need(moves,'transfer_repair_no_flows')
+            net=sum((a for _,a in sorted(moves)),Decimal(0))
             eq=number(obs['equity']);start=number(since_equity)
             start_peak=start if since_peak is None else number(since_peak)
             need(start>0 and start_peak>=start,'transfer_repair_start_basis')
+            # The latch must be explained by these transfers under the old
+            # un-netted rule, from a start that was not already in drawdown.
+            need(not self._drawdown_hit(start,start_peak),'transfer_repair_latched_at_start')
+            e,p,explained=start,start_peak,False
+            for _,a in sorted(moves):
+                e+=a;p=max(p,e);explained=explained or self._drawdown_hit(e,p)
+            need(explained,'transfer_repair_not_from_transfers')
             peak=start_peak*eq/start  # unit value unchanged, units follow the transfers
             result={'since_ms':since_ms,'since_equity':str(start),'since_peak':str(start_peak),
                     'net_external_flow':str(net),'equity':str(eq),'rescaled_peak_equity':str(peak),
