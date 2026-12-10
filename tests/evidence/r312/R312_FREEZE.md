@@ -1,2 +1,0 @@
-R312 冻结：沿 #1101 同写域处理 R311 非施工审的原 claim 前值与错 marker 缺证，并补 R309 重启后实际领取计数。A 原 121a2d1f、B 33d24d15、C 刻意忽略 marker 身份或领取锁的错误对照；原 lease、单写者及实盘不变。
-同镜像、本地受保护 state，先通过原 _claim_request 写前一 boundary 的合法前值，再令 marker 写后 stop/越界：B 必须精确恢复前值，且下一 boundary 可再领取；若 marker 替换为其他 request，B 不得清它或释放 claim。实际 SIGKILL 在页落盘后 marker 清前，以同版/换版进程重启并调用 collect，追加式真实计数不能覆盖：同一 boundary 不得重发旧请求，下一 boundary 合法请求不被误禁；损坏页/未知必须保持阻断。对照 C 以同条件失败。记录原状态、脚本、输出哈希及墙钟 CPU RSS；实盘双费资金费净收益、回撤、前置时间 UNKNOWN。常规 3 小时，本轮目标 6 分钟，独审等待不压缩；真实签名消费者与非施工同版审前不得采用。断网无钥无真实订单。
