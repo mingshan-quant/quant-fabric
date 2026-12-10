@@ -5,7 +5,8 @@
   "goal": "服务的目标 G1/O1/G2",
   "owner": "负责的根 charter/judge/trade/lab",
   "status": "keep 保留；move:X 消费者读回后迁到 X；split 按模块拆到各根；rewrite 按 #1137 重写；archive-candidate 核实无现役消费者后归档；replace 被新件取代；merge-pending 待裁定",
-  "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）"
+  "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）",
+  "consumer": "仓外消费者（Hub cron/systemd、Mini launchd 等按部署路径调用）；登记了的文件不再列为无引用线索"
  },
  "review_by": "2027-01-10",
  "entries": [
@@ -140,6 +141,24 @@
    "files": 116,
    "why": "Hub 运行时；研究调度部分归 lab/，执行与对账归 trade/，逐模块核消费者",
    "baseline": true
+  },
+  {
+   "path": "runtime/hub/qq_soul_healthcheck.py",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "keep",
+   "files": 1,
+   "why": "Hub 健康检查，随 runtime/hub 拆分时归 trade/",
+   "consumer": "Hub crontab 每 5 分钟运行 /opt/quant-fabric/10_scripts/qq_soul_healthcheck.py；2026-12-10 只读核 sha256 与仓内一致（#1137 评论 7579326184）"
+  },
+  {
+   "path": "runtime/hub/model_actual_usage_reconciler.py",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "keep",
+   "files": 1,
+   "why": "模型用量对账；调用方确认前不进归档批次",
+   "consumer": "Hub 10_scripts 有同版本副本，未见 cron 或 systemd 调用；调用方待确认（#1137 评论 7579326184）"
   },
   {
    "path": "runtime/api/",

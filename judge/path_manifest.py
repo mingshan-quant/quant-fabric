@@ -4,9 +4,11 @@ Reports, for the current Git tree:
 - unlisted: tracked files no manifest entry covers (should be 0);
 - dangling: manifest entries whose path no longer exists;
 - expired: the manifest's review_by date has passed;
-- unreferenced: Python modules whose stem appears in no other tracked file.
+- unreferenced: Python modules whose stem appears in no other tracked file and
+  that have no registered outside consumer ("consumer" on their manifest entry).
 
-Unreferenced is a cleanup lead, not proof: confirm on Mini/Hub before archiving.
+Unreferenced is a cleanup lead, not proof: Hub and Mini run deployed copies under
+other paths (cron, systemd, launchd), so check the deployed paths before archiving.
 Exit code 1 when unlisted or dangling is non-empty and --strict is given.
 """
 import argparse, datetime, json, subprocess, sys
@@ -39,6 +41,7 @@ def report(root, manifest_path, today=None):
     today = today or datetime.date.today()
     expired = datetime.date.fromisoformat(manifest["review_by"]) < today
     unreferenced = []
+    external = {e["path"] for e in manifest["entries"] if e.get("consumer")}
     stems = {}
     for f in files:
         if f.endswith(".py") and not Path(f).name.startswith(("test_", "__")):
@@ -46,7 +49,7 @@ def report(root, manifest_path, today=None):
     for stem, paths in sorted(stems.items()):
         hits = set(git(root, "grep", "-l", "-w", "-F", stem, ok=(0, 1)).split("\n")) - {""} if stem else set()
         if not (hits - set(paths) - {manifest_path}):
-            unreferenced.extend(paths)
+            unreferenced.extend(p for p in paths if p not in external)
     return dict(schema="qf.path-manifest-report.v0", files=len(files),
                 unlisted=sorted(files - seen - {manifest_path}), dangling=sorted(dangling),
                 expired=expired, unreferenced=sorted(unreferenced))
@@ -57,7 +60,7 @@ def markdown(r):
     lines = [f"路径清单周检：{r['files']} 个文件；未登记 {len(r['unlisted'])}，悬空 {len(r['dangling'])}，"
              f"清单{'已过' if r['expired'] else '未过'}复查期，无引用模块线索 {len(r['unreferenced'])}。", ""]
     for key, title in (("unlisted", "未登记（须补清单或归档）"), ("dangling", "悬空条目（须删条目）"),
-                       ("unreferenced", "无引用模块（线索，先核 Mini/Hub 现场再归档）")):
+                       ("unreferenced", "无引用模块（线索；归档前按 Hub、Mini 的部署路径核 cron、systemd、launchd 调用）")):
         if r[key]:
             lines += [f"**{title}**", *[f"- `{x}`" for x in r[key]], ""]
     lines.append("清理一律以 PR 归档（不硬删），对方家族 GO 后合入。")

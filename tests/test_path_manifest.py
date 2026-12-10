@@ -34,6 +34,15 @@ class PathManifestTest(unittest.TestCase):
         r = M.report(d, "m.json")
         self.assertEqual(r["unreferenced"], ["orphan.py"])
 
+    def test_registered_outside_consumer_is_not_a_lead(self):
+        d = Path(tempfile.mkdtemp())
+        subprocess.run(["git", "init", "-q", str(d)], check=True)
+        (d / "cron_job.py").write_text("")
+        (d / "m.json").write_text(json.dumps(dict(review_by="2099-01-01", entries=[
+            dict(path="cron_job.py", consumer="Hub crontab")])))
+        subprocess.run(["git", "-C", str(d), "add", "-A"], check=True)
+        self.assertEqual(M.report(d, "m.json")["unreferenced"], [])
+
     def test_markdown_lists_leads_and_findings_flag(self):
         d = self.repo({"a/x.py": "", "b.md": ""}, ["a/"])
         r = M.report(d, "m.json")
