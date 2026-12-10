@@ -126,6 +126,47 @@ class DrawdownExternalFlows(Fixture):
         self.assertFalse(state['drawdown_halt'])
         self.assertFalse(state['drawdown_pending'])
 
+    def test_late_deposit_during_a_drawdown_scales_the_earlier_peak(self):
+        # Cloud Codex on 835d1ae7: 1000 -> 900, deposit 1000 seen as 1900
+        # before its record; the old peak scales to 2111, so 1650 is 21.8% down.
+        t1 = T0 + timedelta(hours=1)
+        dep = flow(60, t1 + timedelta(seconds=30), '1000')
+        self.observe('1000')
+        self.observe('900', at=t1)
+        self.observe('1900', at=t1 + timedelta(seconds=60))
+        state = self.observe('1900', [dep], at=t1 + timedelta(seconds=90))
+        self.assertEqual(round(Decimal(state['peak_equity']), 2), Decimal('2111.11'))
+        self.assertTrue(self.settled('1650', [dep], at=t1 + timedelta(minutes=2))['drawdown_halt'])
+
+    def test_late_withdrawal_judged_against_the_peak_at_the_crossing(self):
+        # Cloud Codex on 835d1ae7: 250 out, 750 pending, profit to a new 1200
+        # high, then the withdrawal record arrives; the crossing must clear.
+        s = lambda n: T0 + timedelta(seconds=n)
+        out = flow(61, s(10), '-250')
+        self.observe('1000')
+        self.assertTrue(self.observe('750', at=s(20))['drawdown_pending'])
+        self.observe('1200', at=s(60))
+        self.observe('1200', [out], at=s(80))
+        state = self.observe('1200', [out], at=s(20) + timedelta(minutes=12))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+        self.assertEqual(Decimal(state['peak_equity']), 1200)
+
+    def test_late_withdrawal_and_real_loss_in_the_same_minutes_latch(self):
+        # Audit on 4ae7b485: peak 1000, 200 out (record 4 min late), trading
+        # 800 -> 620 meanwhile. Peak scales by the equity at the withdrawal
+        # (1000 -> 800), so 620 is 22.5% down and latches.
+        t1 = T0 + timedelta(hours=1)
+        out = flow(62, t1 + timedelta(seconds=10), '-200')
+        self.observe('1000')
+        self.observe('1000', at=t1)
+        self.observe('800', at=t1 + timedelta(seconds=20))
+        self.observe('700', at=t1 + timedelta(minutes=2))
+        self.observe('620', at=t1 + timedelta(minutes=4))
+        state = self.observe('620', [out], at=t1 + timedelta(minutes=4, seconds=30))
+        self.assertEqual(Decimal(state['peak_equity']), 800)
+        self.assertTrue(self.observe('620', [out], at=t1 + timedelta(minutes=16))['drawdown_halt'])
+
     def test_repeated_observation_reports_pending(self):
         self.observe('1000')
         first = self.observe('750', at=T0 + timedelta(seconds=20))
