@@ -9,6 +9,8 @@ PASSING = "import executor\n\ndef test_ok():\n    pass\n"
 
 
 class MoneyPathCiTest(unittest.TestCase):
+    split = False
+
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
 
@@ -27,7 +29,14 @@ class MoneyPathCiTest(unittest.TestCase):
         base, head = self.tree(f"base{self.round}", base_files), self.tree(f"head{self.round}", head_files)
         out = self.dir / "base.json"
         self.assertEqual(ci.main(["--root", str(base), "--out", str(out)]), 0)
-        return ci.main(["--root", str(head), "--out", str(self.dir / "head.json"), "--against", str(out)])
+        if not self.split:
+            return ci.main(["--root", str(head), "--out", str(self.dir / "head.json"), "--against", str(out)])
+        # Parallel CI jobs: the base result reaches the compare job as an artifact the head run cannot see.
+        artifact = self.dir / f"artifact{self.round}.json"
+        artifact.write_bytes(out.read_bytes())
+        if ci.main(["--root", str(head), "--out", str(self.dir / "head.json")]):
+            return 1   # the head job fails, so the compare job never runs: red
+        return ci.main(["--compare-only", "--out", str(self.dir / "head.json"), "--against", str(artifact)])
 
     def test_selection_follows_imports_strings_and_local_helpers(self):
         root = self.tree("sel", {
@@ -123,3 +132,35 @@ class MoneyPathCiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SplitJobsTest(MoneyPathCiTest):
+    """The same cases with base and head run in separate jobs and compared in a third."""
+    split = True
+
+    def test_compare_only_runs_nothing_and_needs_the_base(self):
+        head = self.dir / "head.json"
+        head.write_text(json.dumps([["tests/test_a.py::test_new", "call", "AssertionError"]]))
+        base = self.dir / "base.json"
+        base.write_text("[]")
+        self.assertEqual(ci.main(["--root", str(self.dir / "missing"), "--compare-only",
+                                  "--out", str(head), "--against", str(base)]), 1)
+        base.write_text(head.read_text())
+        self.assertEqual(ci.main(["--compare-only", "--out", str(head), "--against", str(base)]), 0)
+        with self.assertRaises(SystemExit):
+            ci.main(["--compare-only", "--out", str(head)])
+
+    def test_workflow_runs_base_and_head_in_parallel_and_compares_after(self):
+        import yaml
+        flow = yaml.safe_load((Path(__file__).resolve().parents[1] /
+                               ".github/workflows/money-path-tests.yml").read_text())
+        jobs = flow["jobs"]
+        self.assertNotIn("needs", jobs["base"])
+        self.assertNotIn("needs", jobs["head"])
+        self.assertEqual(sorted(jobs["compare"]["needs"]), ["base", "head"])
+        run = "\n".join(step.get("run", "") for step in jobs["compare"]["steps"])
+        self.assertIn("--compare-only", run)
+        for name in ("base", "head"):
+            steps = "\n".join(step.get("run", "") for step in jobs[name]["steps"])
+            self.assertIn('git show "$BASE:tools/money_path_ci.py"', steps)
+            self.assertNotIn("--against", steps)

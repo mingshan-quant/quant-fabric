@@ -139,8 +139,15 @@ def main(argv=None):
     parser.add_argument("--root", default=".")
     parser.add_argument("--out", required=True, help="write this tree's failures here (JSON)")
     parser.add_argument("--against", help="the base tree's --out; fail on any failure the base does not have")
+    parser.add_argument("--compare-only", action="store_true",
+                        help="run nothing: --out is this tree's result from a finished run (a parallel CI job)")
     args = parser.parse_args(argv)
     out = Path(args.out).resolve()
+    if args.compare_only:
+        if not args.against:
+            parser.error("--compare-only needs --against")
+        return _report(json.loads(Path(args.against).read_text(encoding="utf-8")),
+                       json.loads(out.read_text(encoding="utf-8")))
     # Read the base result before this tree's tests run: they share the filesystem.
     base = args.against and json.loads(Path(args.against).read_text(encoding="utf-8"))
     code, tests, failures = run(Path(args.root).resolve(), out.with_suffix(".events"))
@@ -151,6 +158,10 @@ def main(argv=None):
     print(f"money-path tests: {len(tests)} modules, {len(failures)} failures or modules that ran no test")
     if not args.against:
         return 0
+    return _report(base, failures)
+
+
+def _report(base, failures):
     new, gone = compare(base, failures)
     for item in gone:
         print("notice: base failure not seen here (fixed, skipped or removed): " + " ".join(item))
