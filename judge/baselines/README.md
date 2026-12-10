@@ -1,0 +1,21 @@
+# judge/baselines/ 基线对比记录
+
+改仓位管理器、策略流水线或执行模块（路径清单里 `"baseline": true` 的条目）的 PR，必须在这里新增或更新一份 `qf.baseline-claim.v0` 记录，`judge/baseline_gate.py` 在 CI 里判：
+
+- `improvement`：写明当前已知最好做法的来源与指标，和本次在我们自己的回放或回测上（含手续费、资金费、滑点）的指标；扣费净收益须超过基线加预测卡通过线，最大回撤不得更差。只复现或照搬基线的，用基线自身数字比，过不了。
+- `equivalence`：迁移、重构等不改行为的改动，附回放输出一致的证据。
+
+门禁只比数字；数字是否有原件支撑由跨家族审查核。
+
+```json
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "executor/position_policy.py",
+ "kind": "improvement",
+ "baseline": {"source": "现行 main 的定仓 + 文献中最好的扣费定仓做法", "metrics": {"net_return_after_costs": 0.012, "max_drawdown": 0.08}},
+ "candidate": {"metrics": {"net_return_after_costs": 0.019, "max_drawdown": 0.07}},
+ "pass_line": {"min_net_gain": 0.003},
+ "data": {"method": "replay", "window": "Hub 成交回放 2026-10-01..2026-12-01", "costs": {"fees": true, "funding": true, "slippage": true}},
+ "evidence": "<提交>:<回放输出路径>"
+}
+```

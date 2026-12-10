@@ -4,7 +4,8 @@
  "legend": {
   "goal": "服务的目标 G1/O1/G2",
   "owner": "负责的根 charter/judge/trade/lab",
-  "status": "keep 保留；move:X 消费者读回后迁到 X；split 按模块拆到各根；rewrite 按 #1137 重写；archive-candidate 核实无现役消费者后归档；replace 被新件取代；merge-pending 待裁定"
+  "status": "keep 保留；move:X 消费者读回后迁到 X；split 按模块拆到各根；rewrite 按 #1137 重写；archive-candidate 核实无现役消费者后归档；replace 被新件取代；merge-pending 待裁定",
+  "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）"
  },
  "review_by": "2027-01-10",
  "entries": [
@@ -85,8 +86,8 @@
    "goal": "O1",
    "owner": "judge",
    "status": "keep",
-   "files": 1,
-   "why": "GitHub 识别的特殊路径；workflows/path-cleanup.yml 每周跑路径清单检查，有线索就开或更新“路径清理周报”议题"
+   "files": 2,
+   "why": "GitHub 识别的特殊路径；path-cleanup.yml 每周跑路径清单检查，baseline-gate.yml 在 PR 上判基线对比"
   },
   {
    "path": "charter/",
@@ -110,7 +111,8 @@
    "owner": "trade",
    "status": "keep",
    "files": 1,
-   "why": "执行：Hub 执行器、风险内核、部署"
+   "why": "执行：Hub 执行器、风险内核、部署",
+   "baseline": true
   },
   {
    "path": "lab/",
@@ -118,7 +120,8 @@
    "owner": "lab",
    "status": "keep",
    "files": 1,
-   "why": "研究：出题、回测、漏斗、预测卡"
+   "why": "研究：出题、回测、漏斗、预测卡",
+   "baseline": true
   },
   {
    "path": "executor/",
@@ -126,7 +129,8 @@
    "owner": "trade",
    "status": "move:trade/executor/",
    "files": 53,
-   "why": "Hub 执行器与仓位管理器；钱路最后移动，Hub 部署读回后切换"
+   "why": "Hub 执行器与仓位管理器；钱路最后移动，Hub 部署读回后切换",
+   "baseline": true
   },
   {
    "path": "runtime/hub/",
@@ -134,7 +138,8 @@
    "owner": "trade",
    "status": "split",
    "files": 116,
-   "why": "Hub 运行时；研究调度部分归 lab/，执行与对账归 trade/，逐模块核消费者"
+   "why": "Hub 运行时；研究调度部分归 lab/，执行与对账归 trade/，逐模块核消费者",
+   "baseline": true
   },
   {
    "path": "runtime/api/",
@@ -150,7 +155,8 @@
    "owner": "trade",
    "status": "move:trade/third_party/",
    "files": 4,
-   "why": "Freqtrade 依赖与补丁；镜像构建读回后迁"
+   "why": "Freqtrade 依赖与补丁；镜像构建读回后迁",
+   "baseline": true
   },
   {
    "path": "deploy/systemd/",
@@ -214,7 +220,8 @@
    "owner": "lab",
    "status": "move:lab/producer/",
    "files": 78,
-   "why": "Mini 研究生产者；签包消费者核完后逐模块迁；与 core/producer 按行为等价决定合并"
+   "why": "Mini 研究生产者；签包消费者核完后逐模块迁；与 core/producer 按行为等价决定合并",
+   "baseline": true
   },
   {
    "path": "core/",
@@ -222,7 +229,8 @@
    "owner": "lab",
    "status": "move:lab/core/",
    "files": 37,
-   "why": "研究核心；逐模块确认消费者，钱路相关的归 trade/"
+   "why": "研究核心；逐模块确认消费者，钱路相关的归 trade/",
+   "baseline": true
   },
   {
    "path": "schemas/",

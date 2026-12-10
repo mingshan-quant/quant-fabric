@@ -1,0 +1,100 @@
+import json, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "judge"))
+import baseline_gate as G
+
+
+def claim(**over):
+    c = {"schema": "qf.baseline-claim.v0", "module": "g/x.py", "kind": "improvement",
+         "baseline": {"source": "best known", "metrics": {"net_return_after_costs": 0.01, "max_drawdown": 0.1}},
+         "candidate": {"metrics": {"net_return_after_costs": 0.02, "max_drawdown": 0.09}},
+         "pass_line": {"min_net_gain": 0.005},
+         "data": {"method": "replay", "costs": {"fees": True, "funding": True, "slippage": True}},
+         "evidence": "abc:out.json"}
+    c.update(over)
+    return c
+
+
+class BaselineGateTest(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.run_git("init", "-q")
+        self.run_git("config", "user.email", "t@t")
+        self.run_git("config", "user.name", "t")
+        self.write("judge/path_manifest.json", json.dumps({"entries": [
+            {"path": "g/", "baseline": True}, {"path": "docs/"}]}))
+        self.write("g/x.py", "a = 1\n")
+        self.write("docs/a.md", "x\n")
+        self.base = self.commit()
+
+    def run_git(self, *args):
+        return subprocess.run(["git", "-C", str(self.d), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(self, name, text):
+        (self.d / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.d / name).write_text(text)
+
+    def commit(self):
+        self.run_git("add", "-A")
+        self.run_git("commit", "-qm", "c")
+        return self.run_git("rev-parse", "HEAD")
+
+    def gate(self):
+        return G.gate(self.d, self.base, self.commit())
+
+    def test_unguarded_change_passes(self):
+        self.write("docs/a.md", "y\n")
+        self.assertTrue(self.gate()["ok"])
+
+    def test_guarded_change_without_claim_fails(self):
+        self.write("g/x.py", "a = 2\n")
+        r = self.gate()
+        self.assertFalse(r["ok"])
+        self.assertIn("without a claim", r["error"])
+
+    def test_claim_that_beats_baseline_passes(self):
+        self.write("g/x.py", "a = 2\n")
+        self.write("judge/baselines/x.json", json.dumps(claim()))
+        self.assertTrue(self.gate()["ok"])
+
+    def test_copying_the_baseline_fails(self):
+        self.write("g/x.py", "a = 2\n")
+        same = {"metrics": {"net_return_after_costs": 0.01, "max_drawdown": 0.1}}
+        self.write("judge/baselines/x.json", json.dumps(claim(candidate=same, pass_line={})))
+        r = self.gate()
+        self.assertFalse(r["ok"])
+
+    def test_gain_below_pass_line_or_worse_drawdown_fails(self):
+        self.write("g/x.py", "a = 2\n")
+        weak = {"metrics": {"net_return_after_costs": 0.012, "max_drawdown": 0.2}}
+        self.write("judge/baselines/x.json", json.dumps(claim(candidate=weak)))
+        errs = self.gate()["claims"]["judge/baselines/x.json"]
+        self.assertEqual(len(errs), 2)
+
+    def test_missing_costs_fails(self):
+        self.write("g/x.py", "a = 2\n")
+        self.write("judge/baselines/x.json", json.dumps(claim(data={"method": "backtest", "costs": {"fees": True}})))
+        errs = self.gate()["claims"]["judge/baselines/x.json"]
+        self.assertTrue(any("funding" in e and "slippage" in e for e in errs))
+
+    def test_equivalence_needs_evidence_only(self):
+        self.run_git("mv", "g/x.py", "g/y.py")
+        self.write("judge/baselines/move.json", json.dumps({"schema": "qf.baseline-claim.v0", "kind": "equivalence",
+                                                            "data": {"method": "replay"}, "evidence": "abc:diff.txt"}))
+        self.assertTrue(self.gate()["ok"])
+
+    def test_workflow_runs_gate_read_only(self):
+        wf = (ROOT / ".github/workflows/baseline-gate.yml").read_text()
+        self.assertIn("judge/baseline_gate.py", wf)
+        self.assertIn("pull_request", wf)
+        self.assertNotIn("write", wf)
+
+    def test_manifest_guards_money_and_pipeline_paths(self):
+        m = json.loads((ROOT / "judge/path_manifest.json").read_text())
+        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "trade/", "lab/"} <= set(G.guarded_prefixes(m)))
+
+
+if __name__ == "__main__":
+    unittest.main()

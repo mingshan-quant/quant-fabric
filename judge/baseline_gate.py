@@ -1,0 +1,105 @@
+"""Baseline gate: a PR that changes a guarded module must beat the best-known baseline.
+
+Guarded paths are manifest entries with "baseline": true (position manager,
+strategy pipeline, execution). Such a PR must add or change at least one claim
+file judge/baselines/*.json (schema qf.baseline-claim.v0):
+
+  kind "improvement": baseline (source + metrics) and candidate metrics measured
+    on our own replay or backtest with fees, funding and slippage included. Passes
+    when candidate net_return_after_costs beats the baseline by more than
+    pass_line.min_net_gain (default 0) and max_drawdown is no worse.
+  kind "equivalence": behaviour unchanged (move, refactor, fix with identical
+    replay output); needs data.method and evidence.
+
+The gate compares numbers only; reviewers check that evidence backs them.
+Exit 1 on any failure.
+"""
+import argparse, json, subprocess, sys
+from pathlib import Path
+
+CLAIM_DIR = "judge/baselines/"
+COSTS = ("fees", "funding", "slippage")
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
+
+
+def guarded_prefixes(manifest):
+    return [e["path"] for e in manifest["entries"] if e.get("baseline")]
+
+
+def is_guarded(path, prefixes):
+    return any(path == p or path.startswith(p if p.endswith("/") else p + "/") for p in prefixes)
+
+
+def check_claim(claim):
+    errs = []
+    if claim.get("schema") != "qf.baseline-claim.v0":
+        errs.append("schema must be qf.baseline-claim.v0")
+    data = claim.get("data") or {}
+    if data.get("method") not in ("replay", "backtest"):
+        errs.append("data.method must be replay or backtest")
+    if not claim.get("evidence"):
+        errs.append("evidence is required")
+    kind = claim.get("kind")
+    if kind == "equivalence":
+        return errs
+    if kind != "improvement":
+        return errs + ["kind must be improvement or equivalence"]
+    if not claim.get("baseline", {}).get("source"):
+        errs.append("baseline.source is required")
+    missing = [c for c in COSTS if not (data.get("costs") or {}).get(c)]
+    if missing:
+        errs.append("costs not included: " + ", ".join(missing))
+    try:
+        b, c = claim["baseline"]["metrics"], claim["candidate"]["metrics"]
+        gain = float(c["net_return_after_costs"]) - float(b["net_return_after_costs"])
+        need = float((claim.get("pass_line") or {}).get("min_net_gain", 0))
+        if not gain > need:
+            errs.append(f"net gain {gain:.6g} does not exceed pass line {need:.6g}")
+        if float(c["max_drawdown"]) > float(b["max_drawdown"]):
+            errs.append("candidate max_drawdown is worse than baseline")
+    except (KeyError, TypeError, ValueError) as exc:
+        errs.append(f"metrics incomplete: {exc}")
+    return errs
+
+
+def gate(root, base, head, manifest_path="judge/path_manifest.json"):
+    root = Path(root)
+    manifest = json.loads(git(root, "show", f"{head}:{manifest_path}"))
+    changed = [f for f in git(root, "diff", "--name-only", f"{base}...{head}").split("\n") if f]
+    prefixes = guarded_prefixes(manifest)
+    touched = sorted(f for f in changed if is_guarded(f, prefixes))
+    claims = sorted(f for f in changed if f.startswith(CLAIM_DIR) and f.endswith(".json"))
+    result = dict(schema="qf.baseline-gate.v0", guarded_changes=touched, claims={}, ok=True)
+    if not touched:
+        return result
+    live_claims = [f for f in claims if git(root, "ls-tree", "--name-only", head, f).strip()]
+    if not live_claims:
+        result.update(ok=False, error=f"guarded paths changed without a claim in {CLAIM_DIR}")
+        return result
+    for f in live_claims:
+        try:
+            errs = check_claim(json.loads(git(root, "show", f"{head}:{f}")))
+        except json.JSONDecodeError as exc:
+            errs = [f"invalid JSON: {exc}"]
+        result["claims"][f] = errs
+        if errs:
+            result["ok"] = False
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--head", required=True)
+    a = ap.parse_args()
+    r = gate(a.root, a.base, a.head)
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    sys.exit(0 if r["ok"] else 1)
+
+
+if __name__ == "__main__":
+    main()
