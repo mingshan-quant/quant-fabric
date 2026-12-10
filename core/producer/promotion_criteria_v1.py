@@ -24,7 +24,7 @@ def _dec(x, name):
 def decide(*, trades, net_after_costs, max_drawdown, oos_sign_consistent,
            lookahead_free, minimum_trades, max_drawdown_limit):
     """Return (promote: bool, reasons: list[str], version: str)."""
-    if type(trades) is not int or not MIN_TRADES_FLOOR <= minimum_trades <= MIN_TRADES_CEILING:
+    if type(trades) is not int or type(minimum_trades) is not int or not MIN_TRADES_FLOOR <= minimum_trades <= MIN_TRADES_CEILING:
         raise ValueError("minimum_trades outside explicit bounds")
     net = _dec(net_after_costs, "net_after_costs")
     dd = _dec(max_drawdown, "max_drawdown")

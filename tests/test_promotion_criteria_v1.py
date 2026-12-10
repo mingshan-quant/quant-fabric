@@ -28,6 +28,16 @@ class PromotionCriteriaTest(unittest.TestCase):
             P.decide(**dict(GOOD, minimum_trades=1))
         with self.assertRaises(ValueError):
             P.decide(**dict(GOOD, net_after_costs="nan"))
+    def test_minimum_trades_must_be_an_integer(self):
+        with self.assertRaises(ValueError):
+            P.decide(**dict(GOOD, minimum_trades=30.5))
+
+    def test_non_finite_drawdown_is_refused(self):
+        with self.assertRaises(ValueError):
+            P.decide(**dict(GOOD, max_drawdown="nan"))
+        with self.assertRaises(ValueError):
+            P.decide(**dict(GOOD, max_drawdown_limit="inf"))
+
 
 if __name__ == "__main__":
     unittest.main()
