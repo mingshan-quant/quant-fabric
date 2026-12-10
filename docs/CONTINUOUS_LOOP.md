@@ -25,7 +25,7 @@ Mac mini 装两个 GitHub Actions 自托管运行器，按家族分两个 macOS 
 
 两个用户互相写不到对方的主目录（shell 配置、`~/.codex`、`~/.claude`、PATH、git 钩子），所以施工方留下的东西进不了对方的审查作业。两个用户都没有 Hub 的 root 密钥，也没有个人 GitHub 登录；需要读 Hub 时只用一把在 Hub 端 `authorized_keys` 里锁定为单条只读命令（`command=`）的密钥。
 
-**身份**：每个家族一个 GitHub App（`qf-claude-builder`、`qf-codex-builder`），只装本仓库，权限为 contents、pull requests、issues、commit statuses、workflows 写（没有 workflows 权限推不上 `.github/workflows/` 的改动，路线图第 16 项钱路 CI 这类施工会卡住）。作业用 `actions/create-github-app-token` 换短期令牌。原因有二：用 `GITHUB_TOKEN` 推送或开 PR 不会触发其他工作流（GitHub 防循环的规定），钱路测试就不会在环开的 PR 上跑，自动合入永远等着；再者两个家族各有自己的机器人身份，“审方是另一家族”由平台区分，不靠标题。
+**身份**：每个家族一个 GitHub App（`qf-claude-builder`、`qf-codex-builder`），只装本仓库，权限为 contents、pull requests、issues、commit statuses 写，不给 workflows：push 事件会运行被推分支里的工作流，施工 App 若能推工作流，就能在另一家族运行器上跑任意作业、拿仓库密钥、改掉 `loop.yml` 的停机与上限。要改 `.github/workflows/` 的施工只交补丁，由 Main 在环外推送，合入仍需另一家族批准。作业用 `actions/create-github-app-token` 换短期令牌。原因有二：用 `GITHUB_TOKEN` 推送或开 PR 不会触发其他工作流（GitHub 防循环的规定），钱路测试就不会在环开的 PR 上跑，自动合入永远等着；再者两个家族各有自己的机器人身份，“审方是另一家族”由平台区分，不靠标题。
 
 工作流只从 main 运行，触发只用 `schedule`、`workflow_dispatch`、`issues`、`issue_comment`、`workflow_run`、main 上的 `push`（这些事件都取默认分支的工作流定义），自托管运行器上绝不响应 `pull_request` 类事件。改 `.github/workflows/` 的 PR 须另一家族 GO。
 
