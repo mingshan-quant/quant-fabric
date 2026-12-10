@@ -73,7 +73,15 @@ def _entries(root):
                     raise ValueError('research_reservation_profile_identity')
                 value = C.research_configuration(reference['value'])
                 if S.digest(S.canonical(value)+b'\n') != reference['sha256']:
-                    raise ValueError('research_reservation_profile_identity')
+                    if value['schema_version'] != 1:
+                        raise ValueError('research_reservation_profile_identity')
+                    # Legacy manifests pin the original profile file bytes.
+                    # Recover its reservations only after both the raw hash
+                    # and the embedded profile match the frozen file.
+                    try:
+                        value = C.frozen_research(root, manifest)
+                    except (OSError, ValueError) as exc:
+                        raise ValueError('research_reservation_profile_identity') from exc
                 reserved = _intervals(value)
             result[str(path.relative_to(root))] = {'sha256':S.digest(raw), 'reserved':reserved,
                                                  'sealed':[x for x in reserved if '/' in x]}
