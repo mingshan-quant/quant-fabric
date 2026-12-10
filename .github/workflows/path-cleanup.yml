@@ -1,4 +1,4 @@
-# Weekly path cleanup check (#1137 standing cleanup).
+# Weekly path cleanup check (docs/ROADMAP.md standing cleanup).
 # Reads judge/path_manifest.json against the tree; when there are leads,
 # opens or comments on the "路径清理周报" issue. It never edits the repo:
 # cleanup goes in by archive PR, merged on the other family's GO.
