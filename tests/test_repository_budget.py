@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("budget_under_test", ROOT / "tools/check_repository_budget.py")
 budget = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(budget)
-POLICY = json.loads((ROOT / "ops/repository_budget/git-file-policy.json").read_bytes())
+POLICY = json.loads((ROOT / "tools/repository_budget/git-file-policy.json").read_bytes())
 
 
 class RepositoryBudget(unittest.TestCase):
@@ -254,8 +254,8 @@ class RepositoryBudget(unittest.TestCase):
             (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
             git("add", "."); git("commit", "-qm", "legacy")
             base = git("rev-parse", "HEAD")
-            (root / "ops/repository_budget").mkdir(parents=True)
-            (root / "ops/repository_budget/git-file-policy.json").write_text(json.dumps(POLICY))
+            (root / "tools/repository_budget").mkdir(parents=True)
+            (root / "tools/repository_budget/git-file-policy.json").write_text(json.dumps(POLICY))
             (root / "governance/git-file-policy.json").write_text("invalid legacy")
             git("add", "."); git("commit", "-qm", "new policy")
             head = git("rev-parse", "HEAD")
@@ -264,7 +264,7 @@ class RepositoryBudget(unittest.TestCase):
             result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(result.returncode, 0, result.stdout)
             # Presence of the new path must not silently fall back when malformed.
-            (root / "ops/repository_budget/git-file-policy.json").write_text("invalid new")
+            (root / "tools/repository_budget/git-file-policy.json").write_text("invalid new")
             (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
             git("add", "."); git("commit", "-qm", "invalid new policy")
             cmd[-1] = git("rev-parse", "HEAD")

@@ -307,9 +307,10 @@ def main():
     args = p.parse_args()
     try:
         base, head = git_tree(args.root, args.base), git_tree(args.root, args.head)
-        policy_path = ("ops/repository_budget/git-file-policy.json"
-                       if "ops/repository_budget/git-file-policy.json" in head
-                       else "governance/git-file-policy.json")
+        # Newest location first; older commits keep their own policy path.
+        policy_path = next(p for p in ("tools/repository_budget/git-file-policy.json",
+                                       "ops/repository_budget/git-file-policy.json",
+                                       "governance/git-file-policy.json") if p in head or p.startswith("governance/"))
         policy_raw = git(args.root, "show", args.head + ":" + policy_path)
         if len(policy_raw) > 8192:
             raise ValueError("policy_byte_bound")

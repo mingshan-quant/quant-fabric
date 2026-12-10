@@ -213,11 +213,11 @@
    "why": "按协议归属放；消费者走稳定路径（§14 后共识）"
   },
   {
-   "path": "ops/",
+   "path": "tools/repository_budget/",
    "goal": "O1",
    "owner": "tools",
-   "status": "merge-pending",
-   "why": "仓库预算门禁；第五根是否设立待 §14 裁定"
+   "status": "keep",
+   "why": "仓库文件预算配置，由 tools/check_repository_budget.py 读取"
   },
   {
    "path": "agents/",
