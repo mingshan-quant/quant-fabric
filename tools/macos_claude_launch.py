@@ -369,8 +369,12 @@ def _json_command(command, shape=dict, server_start=False):
 
 def current_issue():
     # The single open issue labelled loop-status replaces #233's header pointer.
-    value=_json_command([GH,"api",f"repos/{REPOSITORY}/issues?labels={STATUS_LABEL}&state=open&per_page=2"],shape=list)
-    numbers=[row.get("number") for row in value if isinstance(row,dict) and "pull_request" not in row]
+    endpoint = f"repos/{REPOSITORY}/issues?labels={STATUS_LABEL}&state=open&per_page=100"
+    pages = _json_command([GH, "api", endpoint, "--paginate", "--slurp"], shape=list)
+    if any(not isinstance(page, list) for page in pages):
+        raise ValueError("loop_status_malformed_page")
+    numbers = [row.get("number") for page in pages for row in page
+               if isinstance(row, dict) and "pull_request" not in row]
     if len(numbers)!=1 or type(numbers[0]) is not int or numbers[0]<=0:
         raise ValueError("loop_status_issue_missing_or_ambiguous")
     return numbers[0]

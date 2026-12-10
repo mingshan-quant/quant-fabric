@@ -67,8 +67,8 @@ class ClaudeLaunch(unittest.TestCase):
         edits=iter(edits or [])
         def plain(command,**kwargs):
             self.assertEqual(kwargs,{'capture_output':True,'timeout':30})
-            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=2':
-                return response(queue if queue is not None else [{'number':issue}])
+            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=100':
+                return response([queue if queue is not None else [{'number':issue}]])
             if command[2]=='graphql':return next(edits)if 'query RevisionMetadata'in command[4]else next(pages)
             if '/comments?'in command[2]:return next(revisions)
             return pending[int(command[2].rsplit('/',1)[1])]
@@ -133,10 +133,22 @@ class ClaudeLaunch(unittest.TestCase):
         with patch.object(L.subprocess,'run',side_effect=self.api([page([])],queue=rows)):
             self.assertEqual(L.latest_comments()['issue_number'],228)
 
+    def test_loop_status_rejects_a_second_open_issue_on_a_later_page(self):
+        first = [{'number':949}]
+        first.extend({'number':index,'pull_request':{'url':'x'}} for index in range(1,100))
+        second = [{'number':950}]
+
+        def api(command, **kwargs):
+            return response([first,second] if '--paginate' in command else first)
+
+        with patch.object(L.subprocess,'run',side_effect=api):
+            with self.assertRaisesRegex(ValueError,'loop_status_issue_missing_or_ambiguous'):
+                L.current_issue()
+
     def history(self,count,body):
         def plain(command,**kwargs):
-            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=2':
-                return response([{'number':228}])
+            if command[2]==f'repos/{L.REPOSITORY}/issues?labels=loop-status&state=open&per_page=100':
+                return response([[{'number':228}]])
             if '/comments?'in command[2]:return response([])
             after=next((part for part in command if part.startswith('after=')),None)
             first=int(after.removeprefix('after=C'))+1 if after else 1

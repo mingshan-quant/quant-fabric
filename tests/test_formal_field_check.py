@@ -12,9 +12,9 @@ class FormalFieldCheck(unittest.TestCase):
         formal = importlib.util.module_from_spec(spec)
         with patch.dict(L.os.environ, {"QF_CLAUDE_GITHUB_REPOSITORY": "quant-fabric-labs/quant-fabric"}):
             spec.loader.exec_module(formal)
-        queue = [{"number": 949}]
+        queue = [[{"number": 949}]]
         with patch.object(formal, "_json_command", return_value=queue) as command:
             self.assertEqual(formal.current_issue(), 949)
-        self.assertIn("repos/quant-fabric-labs/quant-fabric/issues?labels=loop-status&state=open&per_page=2", command.call_args.args[0])
+        self.assertIn("repos/quant-fabric-labs/quant-fabric/issues?labels=loop-status&state=open&per_page=100", command.call_args.args[0])
         self.assertIn('owner:"quant-fabric-labs"', formal.COMMENT_QUERY)
 
