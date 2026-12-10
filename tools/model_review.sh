@@ -10,7 +10,7 @@ if [ "$TOOL" = claude ]; then
   python3 -I -c 'import json,os,sys
 p=os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "settings.json")
 d=json.load(open(p)) if os.path.exists(p) else {}
-sys.exit(1 if any(d.get(k) for k in ("hooks","plugins","enabledPlugins","mcpServers")) else 0)' || { echo "refused: user settings contain hooks/plugins/MCP; review them first" >&2; exit 3; }
+sys.exit(1 if any(k in d for k in ("hooks","plugins","enabledPlugins","mcpServers")) else 0)' || { echo "refused: user settings contain hooks/plugins/MCP; review them first" >&2; exit 3; }
 fi
 case "$TOOL" in
   claude) exec claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" --strict-mcp-config \
