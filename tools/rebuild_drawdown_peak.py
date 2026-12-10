@@ -228,17 +228,24 @@ def rebuild(doc, fraction=Decimal('0.2')):
     wallet = wallet_now - sum((dec(r['income']) for r in income), Decimal(0))
 
     def bounds(at, states, wallets):
-        """Equity bounds over one minute in which these positions and wallets were held."""
-        hi, lo = max(wallets), min(wallets)
-        for s in {s for st in states for s in st}:
-            held = [st[s] for st in states if s in st and st[s][0] != 0]
-            if not held:
-                continue
-            bar = marks.get(s, {}).get(at - at % MINUTE)
-            need(bar is not None, 'mark_missing')
-            pnl = [q * (p - e) for q, e in held for p in bar]
-            hi, lo = hi + max(pnl), lo + min(pnl)
-        return hi, lo
+        """Equity bounds over one minute in which these positions and wallets were held in turn.
+
+        Each state is bounded with its own wallet: a wallet from a flat moment
+        never takes floating PnL from a later position (Main on ae2ccd5e).
+        """
+        his, los = [], []
+        for st, w in zip(states, wallets):
+            hi = lo = w
+            for s, (q, e) in st.items():
+                if q == 0:
+                    continue
+                bar = marks.get(s, {}).get(at - at % MINUTE)
+                need(bar is not None, 'mark_missing')
+                pnl = [q * (p - e) for p in bar]
+                hi, lo = hi + max(pnl), lo + min(pnl)
+            his.append(hi)
+            los.append(lo)
+        return max(his), min(los)
 
     flat = lambda: all(q == 0 for q, _ in pos.values())
     need(flat(), 'not_flat_at_start')

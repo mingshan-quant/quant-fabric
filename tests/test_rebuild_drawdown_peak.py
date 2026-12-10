@@ -89,6 +89,26 @@ class Rebuild(unittest.TestCase):
         self.assertEqual(out['rebuilt_peak_equity'],
                          str((Decimal(1099) * 798 / 998).quantize(Decimal('0.01'), rounding='ROUND_CEILING')))
 
+    def _debit_then_profit(self, debit, *, same_minute):
+        # Main on ae2ccd5e: flat, a 210 debit (not a transfer), then in the same minute a
+        # position opens 80 in profit; it closes the next minute, then 100 goes out.
+        M = T0 + 5 * H
+        opened = M + 30_000 if same_minute else M + 2 * rb.MINUTE + 30_000
+        trades = [trade(1, opened, 'BUY', '1', '3000'), trade(2, opened + rb.MINUTE, 'SELL', '1', '3080', pnl='80')]
+        rows = [income(1, opened + rb.MINUTE, '80', 'REALIZED_PNL', 'ETHUSDT'), income(2, T0 + 20 * H, '-100')]
+        if debit:
+            rows.append(income(3, M + 10_000, '-' + debit, 'FUNDING_FEE', 'ETHUSDT'))
+        klines = [bar(opened + m * rb.MINUTE, '3080', '3080') for m in range(2)]
+        wallet_now = str(1000 - Decimal(debit or 0) + 80 - 2 - 100)
+        return rb.rebuild(capture(rows + fees(trades), wallet_now, trades=trades, klines=klines, start_peak='1000'))
+
+    def test_a_flat_debit_is_not_lifted_by_a_later_profit_in_the_same_minute(self):
+        out = self._debit_then_profit('210', same_minute=True)
+        self.assertEqual(out['verdict'], 'real_loss')
+        self.assertGreaterEqual(Decimal(out['max_drawdown']), Decimal('0.21'))
+        self.assertEqual(self._debit_then_profit('210', same_minute=False)['verdict'], 'real_loss')
+        self.assertEqual(self._debit_then_profit(None, same_minute=True)['verdict'], 'transfers')
+
     def test_the_gate_peak_at_start_carries_in(self):
         doc = capture([income(1, T0 + 20 * H, '-271.1')], '500', start_peak='900')
         out = rb.rebuild(doc)
