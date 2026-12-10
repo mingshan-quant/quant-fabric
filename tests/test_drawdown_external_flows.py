@@ -209,6 +209,30 @@ class DrawdownExternalFlows(Fixture):
         self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 500)
         self.assertFalse(self.observe('500', [out], at=s(50) + timedelta(minutes=12))['drawdown_halt'])
 
+    def test_a_balance_read_just_after_a_deposit_that_already_shows_it(self):
+        # Main on 8a05f94a: 1000, +1000 at +10 s, 2000 read at +12 s and
+        # +30 s, the record at +50 s. No trading: peak 2000, no latch.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        dep = flow(95, s(10), '1000')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('2000', at=s(12))
+        self.observe('2000', at=s(30))
+        state = self.observe('2000', [dep], at=s(50))
+        self.assertEqual(Decimal(state['peak_equity']), 2000)
+        self.assertFalse(self.observe('2000', [dep], at=s(720))['drawdown_halt'])
+
+    def test_a_real_loss_next_to_an_ambiguous_reading_still_latches(self):
+        # Same window, but equity then falls to 1500 by trading: 25% of 2000.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        dep = flow(96, s(10), '1000')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('2000', at=s(12))
+        self.observe('2000', at=s(30))
+        self.observe('1500', [dep], at=s(50))
+        self.assertTrue(self.observe('1500', [dep], at=s(720))['drawdown_halt'])
+
     def test_withdrawal_while_offline_without_trading_reopens(self):
         # Audit on 46160146: Hub offline 5 minutes, 300 out, no trading.
         # Peak 700; entries must not stay closed.

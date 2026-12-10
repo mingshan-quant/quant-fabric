@@ -313,12 +313,18 @@ class AccountGate:
         return sorted(new_flows,key=lambda x:x[0])
 
     @staticmethod
-    def _rescaled(levels,befores,flows,since=None):
-        """Rescale each level by the flows after it was set (since[i], ms); befores[i] is equity just before flows[i]."""
+    def _rescaled(levels,befores,flows,since=None,drop=0):
+        """Rescale each level by the flows after it was set (since[i], ms); befores[i] is equity just before flows[i].
+
+        A balance read at or up to FLOW_SETTLE_MS after a transfer may or may
+        not show it yet. The first `drop` levels are peak candidates: such a
+        reading is dropped (0) rather than counted once or twice.
+        """
         since=since or [0]*len(levels)
         for (t,amount),before in zip(flows,befores):
             need(before>0 and before+amount>0,'external_flow_equity')
-            levels=[rescale_for_flow(x,before,amount) if t>m-FLOW_SETTLE_MS else x for x,m in zip(levels,since)]
+            levels=[Decimal(0) if i<drop and 0<=m-t<=FLOW_SETTLE_MS else rescale_for_flow(x,before,amount) if t>m else x
+                    for i,(x,m) in enumerate(zip(levels,since))]
         return levels
 
     @staticmethod
@@ -421,11 +427,11 @@ class AccountGate:
                 ahead=same-sum(batch,Decimal(0))+sum((x for u,x in flows[:i] if u==t),Decimal(0))
                 befores.append(number(seen[1])+sum(between,Decimal(0))+ahead)
                 bound.append(not between and t-seen[0]<=FLOW_RECENT_MS)
-            def walk(lv,k,sn):
-                return self._rescaled(lv,befores[:k],flows[:k],sn)
+            def walk(lv,k,sn,drop):
+                return self._rescaled(lv,befores[:k],flows[:k],sn,drop)
             held=self._unbound(c)
             if held is not None:levels.append(held[0]);since.append(held[1])
-            new=walk(levels,len(flows),since)
+            new=walk(levels,len(flows),since,n)
             if held is not None:held=new.pop()
             if not all(bound):
                 # Unbound: trading between the anchor and a transfer is
@@ -439,7 +445,7 @@ class AccountGate:
                 options=[befores[:k]+back[k:] for k in range(len(flows))]
                 for b in options:
                     if all(x>0 and x+a>0 for x,(_,a) in zip(b,flows)):
-                        worst=max(worst,*self._rescaled(levels[:n],b,flows,since[:n]))
+                        worst=max(worst,*self._rescaled(levels[:n],b,flows,since[:n],n))
                 held=max(worst,held) if held is not None else worst
             if held is not None:
                 c.execute('UPDATE account_gate_flow_cursor SET unbound_peak=?,unbound_ms=? WHERE scope=?',
@@ -451,7 +457,7 @@ class AccountGate:
                 early=[(t,a) for t,a in flows if t<=at_ms]
                 if not early:continue
                 then=[(peak_ms_c,peak_c)]+json.loads(cands_c)
-                now_c=walk([number(v) for _,v in then],len(early),[m for m,_ in then])
+                now_c=walk([number(v) for _,v in then],len(early),[m for m,_ in then],len(then))
                 peak_then=max(now_c)
                 if self._drawdown_hit(number(eq_c),peak_then):
                     c.execute('UPDATE account_gate_crossings SET peak=?,candidates=? WHERE scope=? AND at_ms=?',
