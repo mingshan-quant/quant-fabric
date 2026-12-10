@@ -22,8 +22,13 @@ class ConstitutionRulesTest(unittest.TestCase):
             self.assertIn(guard, money)
 
     def test_live_resumes_after_cross_review_without_asking(self):
-        self.assertIn("实盘授权一直有效，明山撤销才停", CONST)
-        self.assertIn("交叉审 GO 直接恢复实盘，不再请示", CONST)
+        self.assertIn("实盘不要找我开实盘，实盘早已经开了。修好了直接实盘。", CONST)
+        self.assertIn("开关开着时", CONST)
+        self.assertIn("交叉审 GO 后直接恢复新开仓，不再请示", CONST)
+        self.assertIn("开关、资金上限、密钥和资金仍归明山", CONST)
+
+    def test_main_alone_merges_and_deploys(self):
+        self.assertIn("Main 是唯一合入者，也是 Hub 与 Mac mini 的唯一部署者", CONST)
         self.assertNotIn("切实盘须明山开关", CONST)
 
 if __name__ == "__main__":
