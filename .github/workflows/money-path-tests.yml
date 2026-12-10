@@ -5,7 +5,9 @@
 # It catches honest regressions. A hostile PR runs code inside pytest and can
 # hide its own failures; that is for review, not for this check.
 # The base and this tree run in parallel jobs on separate machines (one run takes
-# about 25 minutes on the live engine); a third job compares their results.
+# about 25 minutes on the live engine); a third job compares their results. Each of
+# the three variants (engine 2026.11, engine 2026.10, 2026.11 as root) is compared
+# only with the same variant on the base.
 name: money-path-tests
 on:
   pull_request: {}
@@ -20,6 +22,15 @@ env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 jobs:
   base:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each engine the Hub runs live (HUB_LIVE_ENGINE_VERSIONS), and the newest one as
+        # root: tests of real orders, owner switch and protected files skip without root.
+        include:
+          - {variant: ft11, engine: "2026.11", sudo: ""}
+          - {variant: ft10, engine: "2026.10", sudo: ""}
+          - {variant: root, engine: "2026.11", sudo: "sudo -E env PATH=$PATH"}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -31,8 +42,7 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
-        # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
-        run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Take the runner from the base
         run: |
           # A push that creates the branch has no before commit: compare with the parent.
@@ -50,14 +60,23 @@ jobs:
       - name: Run money-path tests on the base
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE_COMMIT"
-          python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
+          ${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: money-path-base
+          name: money-path-base-${{ matrix.variant }}
           path: ${{ runner.temp }}/base.json
           if-no-files-found: error
           retention-days: 7
   head:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each engine the Hub runs live (HUB_LIVE_ENGINE_VERSIONS), and the newest one as
+        # root: tests of real orders, owner switch and protected files skip without root.
+        include:
+          - {variant: ft11, engine: "2026.11", sudo: ""}
+          - {variant: ft10, engine: "2026.10", sudo: ""}
+          - {variant: root, engine: "2026.11", sudo: "sudo -E env PATH=$PATH"}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -69,8 +88,7 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
-        # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
-        run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Take the runner from the base
         run: |
           # A push that creates the branch has no before commit: compare with the parent.
@@ -86,15 +104,19 @@ jobs:
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
       - name: Run money-path tests on this tree
-        run: python "$RUNNER_TEMP/money_path_ci.py" --root . --out "$RUNNER_TEMP/head.json"
+        run: ${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py" --root . --out "$RUNNER_TEMP/head.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: money-path-head
+          name: money-path-head-${{ matrix.variant }}
           path: ${{ runner.temp }}/head.json
           if-no-files-found: error
           retention-days: 7
   compare:
     needs: [base, head]
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [ft11, ft10, root]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -104,7 +126,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          pattern: money-path-*
+          pattern: money-path-*-${{ matrix.variant }}
           merge-multiple: true
           path: ${{ runner.temp }}/results
       - name: Fail on any failure the base does not have

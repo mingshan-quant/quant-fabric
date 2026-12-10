@@ -76,14 +76,16 @@ class MoneyPathCiTest(unittest.TestCase):
         self.assertEqual(ci.main(["--root", str(root), "--out", str(out)]), 0)
         self.assertEqual(json.loads(out.read_text()), [["tests/test_env.py::test_bad", "call", "ValueError"]])
 
-    def test_ci_installs_the_newest_hub_live_engine(self):
+    def test_ci_installs_every_hub_live_engine(self):
         # Main on #1156: CI installed freqtrade 2026.9 while the Hub's live run used 2026.11.
+        # Audit on #1196: tests that need 2026.10 ran nowhere, so CI installs each live engine.
         from executor import account_native_client as live
         flow = (Path(__file__).resolve().parents[1] / ".github/workflows/money-path-tests.yml").read_text()
-        newest = max(live.HUB_LIVE_ENGINE_VERSIONS, key=lambda v: tuple(map(int, v.split("."))))
-        engine = live.hub_engine_for(newest)
-        self.assertIn(f"freqtrade=={newest} ", flow)
-        self.assertIn(f'python-version: "{engine["python_entry"].rsplit("python", 1)[1]}"', flow)
+        installed = set(re.findall(r'engine: "([\d.]+)"', flow))
+        self.assertEqual(installed, set(live.HUB_LIVE_ENGINE_VERSIONS))
+        for version in installed:
+            engine = live.hub_engine_for(version)
+            self.assertIn(f'python-version: "{engine["python_entry"].rsplit("python", 1)[1]}"', flow)
 
     def test_a_failure_the_base_also_has_stays_green(self):
         failing = "import executor\n\ndef test_old():\n    assert 0\n"
@@ -166,3 +168,21 @@ class SplitJobsTest(MoneyPathCiTest):
         for name in ("base", "head"):
             self.assertIn('git show "$BASE:tools/money_path_ci.py"', jobs[name])
             self.assertNotIn("--against", jobs[name])
+
+    def test_workflow_runs_each_live_engine_and_root_and_compares_like_with_like(self):
+        text = (Path(__file__).resolve().parents[1] /
+                ".github/workflows/money-path-tests.yml").read_text()
+        body = text[text.index("\njobs:\n"):]
+        parts = re.split(r"\n  ([A-Za-z_-]+):\n", body)
+        jobs = dict(zip(parts[1::2], parts[2::2]))
+        want = {"ft11": ("2026.11", False), "ft10": ("2026.10", False), "root": ("2026.11", True)}
+        for name in ("base", "head"):
+            rows = re.findall(r'\{variant: (\w+), engine: "([\d.]+)", sudo: "([^"]*)"\}', jobs[name])
+            self.assertEqual({v: (e, bool(sudo)) for v, e, sudo in rows}, want)
+            self.assertIn("fail-fast: false", jobs[name])
+            self.assertIn("freqtrade==${{ matrix.engine }}", jobs[name])
+            self.assertNotRegex(jobs[name], r"freqtrade==\d")
+            self.assertIn('${{ matrix.sudo }} python "$RUNNER_TEMP/money_path_ci.py"', jobs[name])
+            self.assertIn(f"name: money-path-{name}-${{{{ matrix.variant }}}}", jobs[name])
+        self.assertIn("variant: [ft11, ft10, root]", jobs["compare"])
+        self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])
