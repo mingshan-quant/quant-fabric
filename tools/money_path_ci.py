@@ -1,7 +1,8 @@
 """Money-path test check for CI (roadmap item 16).
 
-Runs every test module that imports `executor` or `runtime` and fails when a test
-fails that is not on the frozen list of known failures. The workflow reads this
+Runs every test module that imports `executor` or `runtime`, or loads them by
+module name or file path (importlib), and fails when a test fails that is not on
+the frozen list of known failures, or when pytest does not finish normally. The workflow reads this
 script and the list from the PR's base, so a PR cannot add its own new failure to
 the list. Fixing a known failure only prints a notice; remove it from the list in
 the same or a later PR.
@@ -15,7 +16,13 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-IMPORTS_MONEY_PATH = re.compile(r"^\s*(?:from|import)\s+(?:executor|runtime)\b", re.M)
+IMPORTS_MONEY_PATH = re.compile(
+    r"^\s*(?:from|import)\s+(?:executor|runtime)\b"  # import executor..., from runtime... import
+    r"""|["'](?:[^"'\n]*/)?(?:executor|runtime)(?:[/.][A-Za-z_]|["'])""",  # "executor.x", "executor/x.py", "runtime"
+    re.M)
+# pytest exit codes 0 (all passed) and 1 (some failed) mean the run finished; anything
+# else (interrupted, internal error, usage error, nothing collected) means it did not.
+FINISHED = {0, 1}
 
 
 def money_path_tests(root):
@@ -46,8 +53,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     tests = money_path_tests(root)
-    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--continue-on-collection-errors",
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--continue-on-collection-errors",
                     "-o", "junit_family=xunit2", f"--junitxml={args.junit}", *tests], cwd=root, check=False)
+    if run.returncode not in FINISHED:
+        print(f"::error::pytest did not finish (exit {run.returncode}); money-path tests were not all run")
+        return 1
     failed = failed_ids(root / args.junit)
     if args.write_known:
         Path(args.known).write_text("".join(f"{t}\t{args.write_known}\n" for t in sorted(failed)), encoding="utf-8")
