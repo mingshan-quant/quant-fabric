@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import sqlite3
 import unittest
 
-from executor.account_gate_v1 import AccountGate, GateError, stamp
+from executor.account_gate_v1 import FLOW_LATE_MS, AccountGate, GateError, stamp
 from executor.live_account_v1 import FLOW_SETTLE_MS, LiveAccountRoot
 from executor.live_venue_v1 import ReadError
 from executor.position_policy import dynamic_policy
@@ -50,6 +50,13 @@ class Fixture(unittest.TestCase):
             equity=equity, position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
             execution_version=VERSION, available_balance=equity, reflected_client_order_ids=[]))
 
+    def settled(self, equity, flows=(), *, at):
+        """A trigger only closes new entries; it latches once the ledger is 10 minutes past it."""
+        first = self.observe(equity, flows, at=at)
+        if first['drawdown_pending']:
+            self.assertFalse(first['drawdown_halt'])
+        return self.observe(equity, flows, at=at + timedelta(minutes=11))
+
     def latched_by_old_code(self, final='1000'):
         # Before this change the withdrawal was not netted: 500 <= 771.1*0.8 latched.
         self.observe('771.1')
@@ -79,24 +86,33 @@ class DrawdownExternalFlows(Fixture):
 
     def test_real_trading_loss_still_latches_at_twenty_percent(self):
         self.observe('771.1')
-        self.assertFalse(self.observe('617', at=T0 + timedelta(hours=1))['drawdown_halt'])
-        self.assertTrue(self.observe('616.88', at=T0 + timedelta(hours=2))['drawdown_halt'])
+        self.assertFalse(self.settled('617', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        self.assertTrue(self.settled('616.88', at=T0 + timedelta(hours=2))['drawdown_halt'])
         deposit = flow(3, T0 + timedelta(hours=3), '5000')
         self.assertTrue(self.observe('5616.88', [deposit], at=T0 + timedelta(hours=4))['drawdown_halt'])
+
+    def test_late_transfer_record_clears_the_trigger_instead_of_latching(self):
+        self.observe('1000')
+        trigger = self.observe('500', at=T0 + timedelta(minutes=1))  # record not visible yet
+        self.assertEqual((trigger['drawdown_pending'], trigger['drawdown_halt']), (True, False))
+        late = [flow(18, T0 + timedelta(seconds=30), '-500')]  # time is before the cursor
+        state = self.observe('500', late, at=T0 + timedelta(minutes=3))
+        self.assertEqual((state['drawdown_pending'], state['drawdown_halt']), (False, False))
+        self.assertEqual(Decimal(state['peak_equity']), 500)
 
     def test_deposit_raises_peak_so_later_loss_is_measured_on_it(self):
         self.observe('500')
         self.observe('1000', [flow(4, T0 + timedelta(minutes=30), '500')], at=T0 + timedelta(hours=1))
-        self.assertFalse(self.observe('801', at=T0 + timedelta(hours=2))['drawdown_halt'])
-        self.assertTrue(self.observe('800', at=T0 + timedelta(hours=3))['drawdown_halt'])
+        self.assertFalse(self.settled('801', at=T0 + timedelta(hours=2))['drawdown_halt'])
+        self.assertTrue(self.settled('800', at=T0 + timedelta(hours=3))['drawdown_halt'])
 
     def test_same_transfer_is_netted_once_and_trading_income_is_ignored(self):
         self.observe('800')
         out = flow(5, T0 + timedelta(minutes=10), '-100')
         pnl = flow(6, T0 + timedelta(minutes=10), '-50', kind='REALIZED_PNL')
-        self.observe('650', [out, pnl], at=T0 + timedelta(hours=1))  # 750 before the transfer
+        self.observe('650', [out, pnl], at=T0 + timedelta(hours=1))  # 750 or 800 before; after a gap take the larger
         state = self.observe('650', [out, pnl], at=T0 + timedelta(hours=2))
-        self.assertEqual(Decimal(state['peak_equity']), Decimal(800) * 650 / 750)
+        self.assertEqual(Decimal(state['peak_equity']), 700)
         self.assertFalse(state['drawdown_halt'])
 
     def test_withdrawal_mid_drawdown_keeps_the_percentage(self):
@@ -105,7 +121,7 @@ class DrawdownExternalFlows(Fixture):
         state = self.observe('450', [flow(12, T0 + timedelta(hours=2), '-450')], at=T0 + timedelta(hours=3))
         self.assertEqual(Decimal(state['peak_equity']), 500)  # still 10% down, not 18%
         self.assertFalse(state['drawdown_halt'])
-        self.assertTrue(self.observe('400', at=T0 + timedelta(hours=4))['drawdown_halt'])
+        self.assertTrue(self.settled('400', at=T0 + timedelta(hours=4))['drawdown_halt'])
 
     def test_deposit_then_withdrawal_does_not_latch(self):
         self.observe('500')
@@ -114,9 +130,21 @@ class DrawdownExternalFlows(Fixture):
         self.assertFalse(state['drawdown_halt'])
         self.assertEqual(Decimal(state['peak_equity']), 300)
 
+    def test_withdrawal_then_loss_in_one_cycle_still_latches(self):
+        self.observe('1000')
+        state = self.settled('390', [flow(15, T0 + timedelta(seconds=10), '-500')], at=T0 + timedelta(seconds=30))
+        self.assertEqual(Decimal(state['peak_equity']), 500)
+        self.assertTrue(state['drawdown_halt'])  # 22% trading loss
+
+    def test_deposit_then_loss_in_one_cycle_is_not_doubled(self):
+        self.observe('1000')
+        state = self.observe('1700', [flow(16, T0 + timedelta(seconds=10), '1000')], at=T0 + timedelta(seconds=30))
+        self.assertEqual(Decimal(state['peak_equity']), 2000)
+        self.assertFalse(state['drawdown_halt'])  # 15%, not 30%
+
     def test_latch_survives_a_restart(self):
         self.observe('1000')
-        self.assertTrue(self.observe('790', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        self.assertTrue(self.settled('790', at=T0 + timedelta(hours=1))['drawdown_halt'])
         again = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
                             policy=dynamic_policy(), clock=lambda: self.now)
         self.assertTrue(again.snapshot()['account']['drawdown_halt'])
@@ -127,10 +155,10 @@ class DrawdownExternalFlows(Fixture):
         self.assertEqual(self.gate.flow_cursor(), ms(T0) - FLOW_SETTLE_MS)
         self.assertEqual(self.gate.snapshot()['account']['peak_equity'], '771.1')
 
-    def test_non_usdt_transfer_is_refused_not_guessed(self):
+    def test_non_usdt_transfer_is_outside_usdt_equity(self):
         self.observe('771.1')
-        with self.assertRaisesRegex(GateError, 'external_flow_asset'):
-            self.observe('700', [flow(8, T0 + timedelta(minutes=5), '-1', asset='BNB')], at=T0 + timedelta(hours=1))
+        state = self.observe('771.1', [flow(8, T0 + timedelta(minutes=5), '-1', asset='BNB')], at=T0 + timedelta(hours=1))
+        self.assertEqual(Decimal(state['peak_equity']), Decimal('771.1'))
 
     def test_repair_clears_a_latch_caused_only_by_transfers(self):
         flows = self.latched_by_old_code()
@@ -143,6 +171,21 @@ class DrawdownExternalFlows(Fixture):
         self.assertEqual(Decimal(account['peak_equity']), 1000)
         with self.assertRaisesRegex(GateError, 'transfer_repair_no_latch'):
             self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+
+    def test_repair_after_withdrawal_only_stays_open(self):
+        self.observe('771.1')
+        with self.gate.tx() as c:
+            c.execute('DELETE FROM account_gate_flow_cursor')
+        self.now = T0 + timedelta(days=1)
+        self.gate.observe_account(dict(environment='LIVE', exchange='binance', account_id='fixture',
+            source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, observed_at=stamp(self.now),
+            equity='500', position_margin='0', pair_notionals={}, unknown_orders=0, reconciled=True,
+            execution_version=VERSION, available_balance='500', reflected_client_order_ids=[]))
+        self.observe('500', at=T0 + timedelta(days=2))
+        out = [flow(17, T0 + timedelta(hours=20), '-271.1')]
+        self.assertTrue(self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=out,
+                                                          apply=True)['cleared'])
+        self.assertFalse(self.observe('500', at=T0 + timedelta(days=2, minutes=1))['drawdown_halt'])
 
     def test_repair_keeps_a_latch_from_trading(self):
         flows = self.latched_by_old_code()
@@ -174,7 +217,7 @@ class LiveIncomeRead(unittest.TestCase):
                                 flow(2, T0 - timedelta(minutes=5), '3', kind='FUNDING_FEE')])
         self.assertEqual([r['tranId'] for r in out['records']], [1])
         self.assertEqual(out['through_ms'], ms(T0) - FLOW_SETTLE_MS)
-        self.assertEqual(calls[0], ('/fapi/v1/income', {'startTime': ms(T0) - 3600_000 + 1,
+        self.assertEqual(calls[0], ('/fapi/v1/income', {'startTime': ms(T0) - 3600_000 - FLOW_LATE_MS + 1,
             'endTime': ms(T0) + FLOW_SETTLE_MS, 'limit': 1000, 'page': 1}))
 
     def test_transfer_at_the_balance_time_makes_the_cycle_unknown(self):
@@ -182,14 +225,16 @@ class LiveIncomeRead(unittest.TestCase):
             self.read([flow(1, T0 - timedelta(seconds=2), '-10')])
 
     def test_non_usdt_or_out_of_window_transfer_is_refused(self):
-        with self.assertRaisesRegex(ReadError, 'live_flow_binding'):
-            self.read([flow(1, T0 - timedelta(minutes=5), '-1', asset='BNB')])
+        self.assertEqual(self.read([flow(1, T0 - timedelta(minutes=5), '-1', asset='BNB')])[0]['records'], [])
         with self.assertRaisesRegex(ReadError, 'live_flow_binding'):
             self.read([flow(1, T0 - timedelta(hours=2), '-1')])
 
-    def test_first_cycle_reads_nothing(self):
-        out, calls = self.read([], cursor=None)
-        self.assertEqual((out['records'], calls), ([], []))
+    def test_first_cycle_only_checks_the_settle_window(self):
+        out, calls = self.read([flow(1, T0 - timedelta(seconds=8), '500')], cursor=None)
+        self.assertEqual(len(out['records']), 1)  # the gate seeds it as already in the balance
+        self.assertEqual(calls[0][1]['startTime'], ms(T0) - FLOW_SETTLE_MS - FLOW_LATE_MS + 1)
+        with self.assertRaisesRegex(ReadError, 'live_flow_settling'):
+            self.read([flow(1, T0 - timedelta(seconds=2), '500')], cursor=None)
 
     def test_endless_pages_are_refused(self):
         full = [flow(i, T0 - timedelta(minutes=5), '0', kind='COMMISSION') for i in range(1000)]
@@ -228,6 +273,19 @@ class RepairTool(Fixture):
         self.assertEqual(code, 0)
         self.assertTrue(receipt.exists())
         self.assertFalse(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_withdrawal_without_transfer_back_stays_cleared(self):
+        # Peak 900 at the source, equity 800 then; 400 out, nothing back. Old code: 400 <= 720.
+        flows = self.latched_by_old_code(final='400')
+        out = [flow(11, T0 + timedelta(hours=20), '-400')]
+        venue = {'equity': '800', 'position_margin': '0', 'pair_notionals': {}, 'observed_at': stamp(T0)}
+        code, _ = self.run_tool(venue, out, '--since-peak', '900', '--apply')
+        self.assertEqual(code, 0)
+        account = self.gate.snapshot()['account']
+        self.assertFalse(account['drawdown_halt'])
+        self.assertEqual(Decimal(account['peak_equity']), 450)  # 900 x 400 / 800, not max(900, 400)
+        self.assertFalse(self.observe('400', at=T0 + timedelta(days=4))['drawdown_halt'])
+        self.assertTrue(self.settled('360', at=T0 + timedelta(days=5))['drawdown_halt'])  # 20% of 450
 
     def test_tool_refuses_a_source_with_an_open_position(self):
         self.latched_by_old_code()

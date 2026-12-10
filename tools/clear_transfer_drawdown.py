@@ -5,13 +5,15 @@ Run on the Hub by the executor owner after the netting change is deployed and
 has run one cycle (which starts the transfer cursor). Dry run by default.
 
   python3 tools/clear_transfer_drawdown.py --db CONSUMER.sqlite3 --run-id RUN \
-      --since-source live_sources/<sha256>.json [--apply --receipt PATH]
+      --since-source live_sources/<sha256>.json [--since-peak USDT] [--apply --receipt PATH]
 
 --since-source is a retained live source from before the latch, with no open
 position, while new entries were still allowed. The reviewer checks that
 evidence; this tool proves the rest from the exchange's income history: no
 trading or funding income since then, still flat, and equity now equals equity
-then plus net transfers. Otherwise the latch stays.
+then plus net transfers. Otherwise the latch stays. --since-peak is the gate's
+peak at that source (defaults to its equity, right for a source at a new peak);
+the cleared peak is since-peak x equity now / equity then.
 """
 import argparse
 import json
@@ -52,6 +54,7 @@ def main(argv=None, reader_factory=BinanceReads):
     ap.add_argument('--db', required=True)
     ap.add_argument('--run-id', required=True)
     ap.add_argument('--since-source', required=True)
+    ap.add_argument('--since-peak')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--receipt')
     a = ap.parse_args(argv)
@@ -79,7 +82,7 @@ def main(argv=None, reader_factory=BinanceReads):
     reader = reader_factory(cfg['credentials_file'], credential_identity=cfg['credentials_identity'])
     records = income(reader, since, ms(observed['observed_at']))
     result = gate.clear_transfer_drawdown(since_ms=since, since_equity=venue['equity'], records=records,
-                                          apply=a.apply)
+                                          since_peak=a.since_peak, apply=a.apply)
     result.update(since_source_sha256=path.stem, income_records=len(records), applied=a.apply and result['cleared'],
                   income_sha256=digest(records))
     out = encoded(result)

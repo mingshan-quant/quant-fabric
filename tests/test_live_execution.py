@@ -638,7 +638,8 @@ class Venue(unittest.TestCase):
                 return dict(venue)
 
             adapter.reader_factory = lambda *args, **kwargs: NS(
-                snapshot=snapshot, permissions=lambda: {'read': True}, sources=[])
+                snapshot=snapshot, permissions=lambda: {'read': True}, sources=[],
+                read=lambda endpoint, params: [])  # no transfers
             account = dict(day_start_equity='100', peak_equity='100', risk_day='2026-11-06',
                            day_halt=False, drawdown_halt=False)
             reserve = Mock(return_value={'state':'REJECTED', 'reason':'FIXTURE_NO_ORDER'})

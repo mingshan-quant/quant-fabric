@@ -18,7 +18,7 @@ from contextlib import closing
 from time import monotonic
 from types import ModuleType, SimpleNamespace
 
-from executor.account_gate_v1 import AccountGate,EXTERNAL_FLOW_TYPES,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
+from executor.account_gate_v1 import AccountGate,EXTERNAL_FLOW_TYPES,FLOW_LATE_MS,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot,native_target_trade_identity,ordinary_slot
@@ -2362,9 +2362,12 @@ class LiveAccountRoot(NativeAccountRoot):
         at=int(utc(venue['observed_at']).timestamp()*1000)
         start=self.gate.flow_cursor()
         through=at-FLOW_SETTLE_MS
-        if start is None or through<=start:
-            return {'through_ms':through if start is None else start,'records':[],'sources':[]}
-        before=len(reader.sources);records=[];low=start
+        if start is not None and through<=start:
+            return {'through_ms':start,'records':[],'sources':[]}
+        # Re-read FLOW_LATE_MS before the cursor for late records (deduped by the
+        # gate). First cycle: the balance already holds what is read; the gate
+        # only seeds it, after checking that none is settling.
+        before=len(reader.sources);records=[];low=low0=(through if start is None else start)-FLOW_LATE_MS
         while low<at+FLOW_SETTLE_MS:
             high=min(low+FLOW_WINDOW_MS,at+FLOW_SETTLE_MS)
             for page in range(1,FLOW_MAX_PAGES+1):
@@ -2378,8 +2381,9 @@ class LiveAccountRoot(NativeAccountRoot):
         for r in records:
             if type(r) is not dict or type(r.get('incomeType')) is not str:raise ReadError('live_flow_binding')
             if r['incomeType'] not in EXTERNAL_FLOW_TYPES:continue
-            if type(r.get('time')) is not int or not start<r['time']<=at+FLOW_SETTLE_MS or r.get('asset')!='USDT':
+            if type(r.get('time')) is not int or not low0<r['time']<=at+FLOW_SETTLE_MS:
                 raise ReadError('live_flow_binding')
+            if r.get('asset')!='USDT':continue  # single-asset margin is required by the venue check
             if abs(r['time']-at)<=FLOW_SETTLE_MS:raise ReadError('live_flow_settling')
             number(r.get('income'));flows.append({k:r.get(k) for k in ('tranId','time','incomeType','income','asset')})
         return {'through_ms':through,'records':flows,'sources':reader.sources[before:]}
@@ -2502,7 +2506,8 @@ class LiveAccountRoot(NativeAccountRoot):
         prior=self.gate.snapshot()['account']
         at=venue['observed_at'];day=at[:10]
         retain=(prior.get('observation')is None or prior.get('risk_day')!=day
-                or number(venue['equity'])>number(prior.get('peak_equity')or venue['equity'])or requesting or bool(self.no_order_proofs))
+                or number(venue['equity'])>number(prior.get('peak_equity')or venue['equity'])or requesting or bool(self.no_order_proofs)
+                or bool(flows['records']))
         save_source(source_dir/'LATEST.json',source)
         if retain and not source_path.exists():save_source(source_path,source)
         observation={'environment':'LIVE','exchange':self.cfg['exchange'],'account_id':self.cfg['account_id'],
@@ -2535,7 +2540,8 @@ class LiveAccountRoot(NativeAccountRoot):
                         'observed_at':at,'reconciliation':checked},
             new_entries_allowed=bool(current_control.get('live_candidate_entry_eligible'))and proven and self.enabled()and checked['reconciled']
                 and not current_control.get('capacity_blocker')
-                and (is_dynamic(self.cfg) or not account['day_halt'])and not account['drawdown_halt'])
+                and (is_dynamic(self.cfg) or not account['day_halt'])and not account['drawdown_halt']
+                and not account.get('drawdown_pending'))
         if checked['reconciled'] and attribution_candidates:
             trades_by_id = {trade['id']: trade for trade in current_snapshot['trades']}
             self._entry_attribution_candidates = [
