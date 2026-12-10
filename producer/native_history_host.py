@@ -275,6 +275,19 @@ def verify_container(value, expected, name, image):
         config['Env'] = value['Config']['Env']
         transitions.append({'path':'/Config/Env','change':'ORDER_ONLY_EXACT_KEYS_AND_VALUES'})
     state = value['State']
+    if host.get('Dns') != value['HostConfig'].get('Dns'):
+        # Docker may report the omitted default DNS setting as an empty list
+        # after a network-isolated child has started. Preserve strictness for
+        # every non-default DNS value, network mode, and pre-start descriptor.
+        actual_dns = value['HostConfig'].get('Dns')
+        need(host.get('NetworkMode') == 'none'
+             and state.get('Status') in ('running', 'exited')
+             and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')
+             and ((host.get('Dns') is None and actual_dns == [])
+                  or (host.get('Dns') == [] and actual_dns is None)),
+             'history_full_container_dns_changed')
+        host['Dns'] = actual_dns
+        transitions.append({'path':'/HostConfig/Dns','change':'EMPTY_DEFAULT_NULL_LIST_AFTER_START'})
     if (host.get('OomKillDisable') is False and value['HostConfig'].get('OomKillDisable') is None
             and state.get('Status') in ('running','exited')
             and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')):
