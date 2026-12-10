@@ -30,7 +30,7 @@
 11. **改后续步骤。** 任何 AI 有证据表明后面某步不对，可直接开 PR 改本文件，另一家族审后生效，不等明山。
 
 
-12. **目录布局（提议，未过审，本条生效前不搬任何文件）。** 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标须综合，不只看一家：NautilusTrader、QuantConnect Lean、Freqtrade、Hummingbot 与大公司单仓（按模块切分加负责人）逐家联网核对，各取所长，按我们的规模取舍并写下理由；Codex 同样先盲写自己的对比。差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。根目录只留 README、许可证、构建与依赖配置、AGENTS.md 和 `.github/CODEOWNERS`；宪法、角色、计划等其余 Markdown 一律放 `docs/`。另配 `CODEOWNERS` 标明每个模块的负责席与审席。过审后按批迁移，每批一个 PR、消费者读回通过后才删旧目录。
+12. **目录布局（明山批准方向，待过审；过审前不搬任何文件）。** 迁移前须证明：新入口、恢复读回与历史复跑等价，且导航更少（给出数字）；否则保留原路径、只收敛入口。 根目录 6 个：`qf/`（按模块分：trade 交易执行、strategy 策略、risk 风控与仓位、data 数据与裁判账本、research 研究、infra 基础设施）、`deploy/`、`tests/`、`docs/`、`tools/`、`third_party/`。对标须综合，不只看一家：NautilusTrader、QuantConnect Lean、Freqtrade、Hummingbot 与大公司单仓（按模块切分加负责人）逐家联网核对，各取所长，按我们的规模取舍并写下理由；Codex 同样先盲写自己的对比。差异是我们多一层裁判账本（`data/`）与基线门禁（`risk/`）。根目录只留 README、许可证、构建与依赖配置、AGENTS.md 和 `.github/CODEOWNERS`；宪法、角色、计划等其余 Markdown 一律放 `docs/`。另配 `CODEOWNERS` 标明每个模块的负责席与审席。过审后按批迁移，每批一个 PR、消费者读回通过后才删旧目录。
 
 ## 三、目标指标（只做推动这些指标的事）
 
@@ -61,7 +61,7 @@
 | 9 | 仓位管理器第 2–5 步：杠杆与信号脱钩、组合相关、总敞口与杠杆上限（数值由回放提出，资金上限报明山）、20% 前分级减仓 | M1 | 云端 Claude 与 Mac mini Codex 轮换 | 另一方 | 每步同第 5 项 | 待办 |
 | 10 | 研究流水线接通：中筛接线、并发与吞吐、以实盘策略数和净收益考核 | M2、M3 | Mac mini Claude | Mac mini Codex | 合格候选从出题到首样的时长（M3）下降；无合格候选时零晋级 | 待办 |
 | 11 | 定期清理：每周路径清单检查，线索开归档 PR | M5 | 云端 Claude | Mac mini Codex | 随 #1143 合入后自动运行 | 进行中 · 随 #1143 |
-| 12 | 协作设施收敛：本文件取代 #233 与 #1137 总清单；旧规则文档、交接文件按清单归档。现有 AI 互读与转发平台、任务队列平台（仓内、Hub、Mac mini 各处）纳入底账：实际用途与是否合用、对标，能迭代就迭代进新布局，证据表明不行才替换。审查走 Claude Code 与 Codex CLI 直连（claude-peer、codex exec） | M4、M5 | 云端 Claude 提案，Mac mini Claude 取证 | Mac mini Codex | 新路径稳定后逐个旧组件退役：先在 git 历史归档；grep 与运行时都确认无调用方才删；清空运行时队列与数据；每步 Claude 与 Codex 互审定 | 待办 |
+| 12 | 协作设施收敛：#233 与 Hub 运营账继续承载领取与终态，直到新来源经演练接替（换源前不清空）；#1137 总清单停更；旧规则文档、交接文件按清单归档。现有 AI 互读与转发平台、任务队列平台（仓内、Hub、Mac mini 各处）纳入底账：实际用途与是否合用、对标，能迭代就迭代进新布局，证据表明不行才替换。审查走 Claude Code 与 Codex CLI 直连（claude-peer、codex exec） | M4、M5 | 云端 Claude 提案，Mac mini Claude 取证 | Mac mini Codex | 新路径稳定后逐个旧组件退役：先在 git 历史归档；grep 与运行时都确认无调用方才删；清空运行时队列与数据；每步 Claude 与 Codex 互审定 | 待办 |
 | 13 | Hub 与 Mac mini 本机残留清理 | M4 | Mac mini Claude | Mac mini Codex | 只读清单、互核后清理 | 待办 |
 | 14 | 模型分档写进两个 CLI 配置 | M4、M5 | Mac mini Claude | Mac mini Codex | 配置合入并生效 | 待办 |
 | 15 | 每日记分板：Hub 只读取数，五个指标按日发布 | M1–M5 | Mac mini Claude | 云端 Claude | 每天 09:00 JST 发布；数据来源可复查 | 待办 |
