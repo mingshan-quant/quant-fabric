@@ -405,6 +405,35 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
         self.assertIn(other, result['weights'])
 
+    def test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee(self):
+        # Mac mini Codex counterexample on 818043c6: with a signed commission read, a
+        # peer missing its quote used the selected pair's 0.0005 and joined the budget,
+        # although its real 0.002 fee makes the 0.003 prediction a net loss.
+        bot, binding, control, frame = self.fixture()
+        binding['execution_commission_read'] = {'policy_sha256': 'b' * 64}
+        bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.0005')
+        self.assertNotIn(other, result['weights'])
+        self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_FEE_UNKNOWN')
+        self.assertIn(PAIR, result['weights'])
+        bot.exchange.create_order.assert_not_called()
+
+    def test_scheduled_entry_cannot_bypass_the_net_edge_check(self):
+        # The daily diagnostic path skips the per-pair loop; it must be unreachable
+        # for a forecast policy, whose entries are judged net of round-trip fee.
+        bot, binding, control, frame = self.fixture()
+        frame['&-return_60m'] = 0.0
+        binding['mode'] = 'LIVE'; binding['daily_execution_role'] = 'OWNER_DAILY_DIAGNOSTIC'
+        binding['daily_config_sha256'] = 'c' * 64
+        diagnostic = dict(command_id='x', config_sha256='c' * 64, slot='2026-11-11T07:00:00Z')
+        with self.assertRaisesRegex(ValueError, 'unbound_registered_daily_entry'):
+            P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market',
+                          fee_rate='.0005', daily_diagnostic=diagnostic)
+        bot.exchange.create_order.assert_not_called()
+
     def test_missing_prediction_and_zero_holding_variance_refuse(self):
         for change in ('missing_prediction', 'zero_variance'):
             with self.subTest(change=change):

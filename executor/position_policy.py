@@ -866,7 +866,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     peer_input = None
     # A horizon prediction is an expected return; it only pays if it beats the
     # round-trip fee. The selected pair uses the same fee source as the order plan
-    # below; each peer uses its own quote where the frame carries one.
+    # below; each peer must carry its own quote when a signed commission read is bound.
     def entry_fee(name, row):
         if name == pair and fee_rate is not None:
             return decimal(fee_rate), 'SELECTED_ORDER_FEE'
@@ -879,7 +879,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         if binding.get('execution_commission_read') is None:
             return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
                        for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
-        return (decimal(fee_rate), 'SELECTED_PAIR_PROXY') if fee_rate is not None else (None, 'UNKNOWN')
+        # Another pair's fee says nothing about this one: a peer without its own quote
+        # leaves the budget instead of being netted at a fee that may be too low.
+        return None, 'UNKNOWN'
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -974,9 +976,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                     raise ValueError('dynamic_forecast_fee_unknown')
                 excluded_signals[name] = dict(reason='NET_EDGE_FEE_UNKNOWN')
                 continue
-            from executor.net_edge import round_trip_cost  # forecast path only
+            from executor.net_edge import net_edge, round_trip_cost  # forecast path only
             round_trip_fee = round_trip_cost(fee_one_way, 0, 0, 0)
-            net_strength = decimal(strength) - round_trip_fee
+            net_strength = net_edge(strength, fee_one_way, 0, 0, 0)
             if net_strength <= 0:
                 if name == pair:
                     raise ValueError('dynamic_forecast_net_edge_not_positive')
