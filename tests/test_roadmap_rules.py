@@ -13,7 +13,7 @@ class RoadmapRulesTest(unittest.TestCase):
 
     def test_task_source_is_not_replaced_before_a_drill(self):
         self.assertIn("新来源经演练接替", TEXT)
-        self.assertIn("一件中断后恢复的任务只产生一份终态", TEXT)
+        self.assertIn("只产生一份终态", TEXT)
 
     def test_layout_moves_wait_for_acceptance(self):
         self.assertIn("过审前不搬任何文件", TEXT)
@@ -21,6 +21,9 @@ class RoadmapRulesTest(unittest.TestCase):
         self.assertIn("每次只迁一个切片", TEXT)
         self.assertIn("钱路最后迁", TEXT)
         self.assertIn("不得进入实盘恢复的关键路径", TEXT)
+
+    def test_drill_acceptance_keeps_identity_unknown_and_receipts(self):
+        self.assertIn("保留原身份、未知状态与回执，且只产生一份终态", TEXT)
 
 
 if __name__ == "__main__":
