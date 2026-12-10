@@ -30,6 +30,28 @@ DOWNLOAD_LIMIT = 2_000_000_000
 FILE_LIMIT = 64 * 1024**2
 FUNDING_PAGE_LIMIT = 1000
 FUNDING_EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
+FUNDING_TIME_CONTRACT = "EXACT_MS_V1"
+EXPRESSION_B_ORIGINALS = {
+    'profile':'a3159fc97e244171afcf2bc04f0ebed2cea1e4fcd6aee1c0ba714baf92711607',
+    'packet':'66d36077c79cdea13864ba904b5f1a5362d26b531bab190da7aa61b59cacc67b',
+    'pit':'b89c84f6060c7f1701ca65460190a90c900bee253afeaa297c53cd8f90ae2ac9',
+    'source':'e5e2beccf926be08c3cde09ed1b0f332ee36f6ab0113727212c85709f1754c78',
+    'config':'e0e366439e25000fcef6987af1a254722621495594f77c2b46f1f546f0e6fe28',
+    'funding_index':'c7382e799dda09488f8c98b857487496fc6ccb17879fde679138ac1ddd0f5406',
+}
+
+
+def expression_b_originals(root):
+    """Read this one frozen research bundle; never select or register a job."""
+    result={}
+    for name,digest in EXPRESSION_B_ORIGINALS.items():
+        path=safe(root,'freeze/expression-b-originals/'+name)
+        if not path.is_file() or path.is_symlink() or not 0<path.stat().st_size<=8_000_000:
+            raise ValueError('input_expression_b_original_changed')
+        raw=path.read_bytes()
+        if S.digest(raw)!=digest:raise ValueError('input_expression_b_original_changed')
+        result[name]=raw
+    return result
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
@@ -72,9 +94,15 @@ def native_plan(plan):
     if configured is not None:
         import continuing_plan as C
         configuration = C.research_configuration(configured["value"])
+        if plan['identity'].get('funding_time_contract') != configuration.get('funding_time_contract'):
+            raise ValueError('native_funding_time_contract_identity')
+        if plan['identity'].get('funding_archive_index_sha256') != configuration.get('funding_archive_index_sha256'):
+            raise ValueError('native_funding_archive_index_identity')
         if type(profile) is not dict or "engine" not in profile:
             raise ValueError("native_input_profile")
         expected = _configured_native_profile(configuration["pairs"], version=profile["engine"])
+    elif plan['identity'].get('funding_time_contract') is not None:
+        raise ValueError('native_funding_time_contract_identity')
     if S.canonical(profile) != S.canonical(expected):
         raise ValueError("native_input_profile")
     return True
@@ -315,6 +343,22 @@ def resolve(root, job=None):
             "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in
                 (input_names(manifest) if manifest["identity"].get("research_configuration") is not None else S.DATA_NAMES)},
             "input_version": version, "manifest": manifest}
+    if manifest['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+        from producer import runtime_context_v1 as R
+        pins=manifest['identity'].get('expression_originals')
+        if type(pins) is not dict or set(pins)!=set(EXPRESSION_B_ORIGINALS):
+            raise ValueError('input_expression_b_original_changed')
+        raw={}
+        for name,digest in EXPRESSION_B_ORIGINALS.items():
+            pin=pins[name];relative='expression-b/'+name
+            if type(pin) is not dict or set(pin)!={'path','bytes','sha256'} or pin.get('path')!=relative or pin.get('sha256')!=digest:
+                raise ValueError('input_expression_b_original_changed')
+            path=safe(root,str((base/relative).relative_to(root)))
+            if not path.is_file() or path.is_symlink() or path.stat().st_size!=pin['bytes'] or S.file_hash(path)!=digest:
+                raise ValueError('input_expression_b_original_changed')
+            raw[name]=path.read_bytes()
+        R._expression_isolated_binding(json.loads(raw['profile']),raw['packet'],raw['pit'],raw['source'],raw['config'])
+        result['expression_originals']=dict(raw,profile=json.loads(raw['profile']))
     if manifest["identity"].get("research_configuration") is not None:
         import continuing_plan as C
         result = C.research_context(root, result)
@@ -437,6 +481,86 @@ def _reviewed_order(root, identity):
     return [entry['sha256'] for entry in C._profile_queue(slot)]
 
 
+def expression_analysis_originals(root,configuration):
+    """Rebuild generic analysis inputs from their original terminal and receipt."""
+    from producer import expression_renderer_research_v1 as Renderer, expression_preheat_research_v1 as Preheat
+    from producer import fine_analysis_bridge as Bridge
+    root=Path(root);source=configuration['research_expression_generic'];packet_rel='freeze/coarse-books/'+source['packet_sha256']+'/PACKET.json'
+    packet_path=safe(root,packet_rel);packet_raw=packet_path.read_bytes();packet=json.loads(packet_raw)
+    if S.digest(packet_raw)!=source['packet_sha256']:raise ValueError('expression_analysis_packet_changed')
+    template=safe(root,source['template_path']);template_raw=template.read_bytes()
+    coarse=safe(root,source['coarse_state']);index_path=safe(root,source['funding_index_path']);index_raw=index_path.read_bytes()
+    request=Bridge.request_for_terminal(root,source['experiment_id'],minimum_trades=1)
+    rendered=Renderer.render_from_original(root=root,coarse_state=coarse,experiment_id=source['experiment_id'],
+                                           packet_bytes=packet_raw,template_bytes=template_raw)
+    if (rendered['identity']['request_id']!=request['request_id'] or rendered['identity']['spec']['expression']!=source['expression']
+        or list(rendered['identity']['spec']['pairs'])!=configuration['pairs']
+        or S.digest(index_raw)!=packet.get('exact_funding_index_sha256')
+        or S.digest(index_raw)!=configuration.get('funding_archive_index_sha256')):
+        raise ValueError('expression_analysis_original_identity')
+    config_rel='records/'+source['experiment_id']+'/native_history/config.json';original_config=safe(root,config_rel).read_bytes()
+    if S.digest(original_config)!=request['execution_config_sha256']:raise ValueError('expression_analysis_config_changed')
+    cfg=json.loads(original_config)
+    if (Decimal(str(cfg['fee']))!=Decimal(str(packet['source_fee_per_side']))*2
+        or Decimal(str(configuration['fee_per_side']))!=Decimal(str(packet['source_fee_per_side']))):
+        raise ValueError('expression_analysis_fee_changed')
+    left,right=configuration['training_interval'].split('-');start=int((day(left)-timedelta(hours=configuration['preheat_hours'])).timestamp()*1000);end=int(day(right).timestamp()*1000)
+    packet_end=None
+    if source['schema'] in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
+        packet_end=packet.get('data_end_ms')
+        if (type(packet_end)is not int or packet_end%3600000 or not end-86400000<packet_end<=end
+                or packet.get('data_start_ms')!=start):
+            raise ValueError('expression_analysis_packet_window_changed')
+        end=packet_end
+    members=packet['path_members'];clock=None;futures={}
+    for name,pin in members.items():
+        if Path(name).name!=name:raise ValueError('expression_analysis_data_name')
+        path=safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/futures/'+name);raw=path.read_bytes()
+        if len(raw)!=pin['bytes'] or S.digest(raw)!=pin['sha256']:raise ValueError('expression_analysis_data_changed')
+        if name.endswith('-1h-futures.json'):
+            futures[name]=raw
+            rows=json.loads(raw);times=[row[0] for row in rows]
+            if clock is None:clock=times
+            elif times!=clock:raise ValueError('expression_analysis_clock_changed')
+    proof=Preheat.verify_clock(rendered['identity']['spec'],clock,download_start_ms=start,download_end_ms=end,
+                               preheat_hours=configuration['preheat_hours'],packet_end_ms=packet_end)
+    block_rel=source['coarse_state']+'/blocks.jsonl';receipt_rel=source['coarse_state']+'/receipts/'+packet['coarse_original_block']+'.json'
+    paths=[packet_rel,source['template_path'],source['funding_index_path'],config_rel,block_rel,receipt_rel]
+    activity=None
+    if source['schema']=='qf.expression-research-source.v3':
+        from producer import expression_pit_lineage_v1 as Lineage
+        import run_research_block as OriginalBlock
+        activity_path=safe(root,source['activity_path']);activity_raw=activity_path.read_bytes()
+        if S.digest(activity_raw)!=source['activity_sha256']:
+            raise ValueError('expression_analysis_activity_changed')
+        manifest_path=safe(root,source['activity_manifest_path']);config_path=safe(root,source['activity_config_path'])
+        if (manifest_path.name!='manifest.json' or S.file_hash(manifest_path)!=source['activity_manifest_sha256']
+                or S.file_hash(config_path)!=source['activity_config_sha256']):
+            raise ValueError('expression_analysis_activity_source_changed')
+        original_config=json.loads(config_path.read_bytes());reserved=set()
+        if original_config.get('sealed_interval_utc'):reserved.add('/'.join(original_config['sealed_interval_utc']))
+        for profile in original_config['profiles']:reserved.update(profile['value'].get('reserved_intervals',[]))
+        index=OriginalBlock.manifest_index(manifest_path.parent)
+        index['exact_settlement_index_sha256']=packet['exact_funding_index_sha256']
+        receipt=json.loads(safe(root,receipt_rel).read_bytes())
+        fingerprint,reason,_=OriginalBlock.inputs_of(index,receipt['spec'],reserved)
+        if reason is not None or fingerprint!=packet['input_source']:
+            raise ValueError('expression_analysis_activity_fingerprint_changed')
+        activity=Lineage.validate(manifest_path,packet_raw,futures,activity_raw,rendered['source'].encode(),
+            manifest_sha256=source['activity_manifest_sha256'],packet_sha256=source['packet_sha256'],
+            pit_sha256=source['activity_sha256'],strategy_sha256=rendered['source_sha256'])
+        activity['fingerprint_recomputed']=fingerprint
+        paths.extend((source['activity_path'],source['activity_manifest_path'],source['activity_config_path']))
+    sources={rel:S.file_hash(safe(root,rel)) for rel in paths}
+    result={'request_id':request['request_id'],'terminal_record_id':request['terminal_record_id'],
+            'packet_sha256':source['packet_sha256'],'strategy_sha256':rendered['source_sha256'],
+            'scientific_id':rendered['scientific_id'],'original_config_sha256':request['execution_config_sha256'],
+            'account':{k:cfg[k] for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades')},
+            'preheat':proof,'sources':sources,'config':cfg}
+    if activity is not None:result['activity_projection']=activity
+    return result
+
+
 def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
     """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
     root = Path(root)
@@ -509,9 +633,24 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
         base = old["config_path"].parent
         sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
         sources[frozen_configuration] = configuration["sha256"]
+        if value.get('research_expression_b') is True:
+            expression_b_originals(root)
+            sources.update({'freeze/expression-b-originals/'+name:digest for name,digest in EXPRESSION_B_ORIGINALS.items()})
+        generic_originals=None
+        if value.get('research_expression_generic') is not None:
+            generic_originals=expression_analysis_originals(root,value)
+            sources.update(generic_originals['sources'])
         identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=_configured_native_profile(value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
+        if generic_originals is not None:
+            identity['expression_analysis_originals']={k:v for k,v in generic_originals.items() if k not in ('sources','config')}
+            identity['analysis_only']=True
+            identity['analysis_publication_contract']='MULTIPARENT_FUNDING_V1'
+        if value.get('funding_time_contract') == FUNDING_TIME_CONTRACT:
+            identity['funding_time_contract'] = FUNDING_TIME_CONTRACT
+        if value.get('funding_archive_index_sha256') is not None:
+            identity['funding_archive_index_sha256'] = value['funding_archive_index_sha256']
         if queue is not None:
             if snapshot is not None and snapshot[0].startswith('state/research_tail_shards/'):
                 identity['reviewed_profile_order_shard'] = snapshot[1]
@@ -611,6 +750,21 @@ def timestamp_coverage(stamps, name, plan, left, right):
     return stamps == list(range(left, right, step))
 
 
+def _analysis_cutoff(plan, calendar_end):
+    """Use the packet-bound half-open end only for explicit v2/v3 sources."""
+    identity=plan.get('identity',{})
+    config=identity.get('research_configuration',{}).get('value',{})
+    source=config.get('research_expression_generic')
+    if not isinstance(source,dict) or source.get('schema') not in ('qf.expression-research-source.v2','qf.expression-research-source.v3'):
+        return calendar_end
+    original=identity.get('expression_analysis_originals',{})
+    proof=original.get('preheat',{}) if isinstance(original,dict) else {}
+    end=proof.get('download_end_ms') if isinstance(proof,dict) else None
+    if (type(end)is not int or end%3600000 or not calendar_end-86400000<end<=calendar_end):
+        raise ValueError('expression_analysis_cutoff_changed')
+    return end
+
+
 def _validate_data(path, name, plan, warmup=None):
     if name not in input_names(plan) or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
@@ -620,7 +774,7 @@ def _validate_data(path, name, plan, warmup=None):
         raise ValueError("input_rows")
     start, end = map(day, plan["identity"]["timerange"].split("-"))
     days = preheat_days(plan) if warmup is None else warmup
-    left, right = int((start-timedelta(days=days)).timestamp()*1000), int(end.timestamp()*1000)
+    left, right = int((start-timedelta(days=days)).timestamp()*1000), _analysis_cutoff(plan,int(end.timestamp()*1000))
     events = native_funding_events(name, plan)
     step = 3600000 if events else 8*3600000 if "funding_rate" in name else 3600000
     timestamps = []
@@ -656,6 +810,8 @@ def validate_data_batch(directory, plan):
 
 
 def _adopt(root, plan, version):
+    if plan.get('identity',{}).get('analysis_only') is True:
+        raise ValueError('analysis_input_adoption_forbidden')
     if native_preheat(plan):
         # This version is supplied only to BO2's explicit frozen plan. Never
         # reopen the 15 completed mechanisms through input_version_current.
@@ -771,8 +927,19 @@ def committed_native_inputs(root):
     return publications
 
 
-def publish(root, plan, receipt):
-    """Validate completed fixed files, publish once, then point the original loop."""
+def publish(root, plan, receipt, *, adopt=True):
+    """Publish through the original input lock; analysis never changes the cursor."""
+    if type(adopt) is not bool:raise ValueError('input_publication_mode')
+    if plan.get('identity',{}).get('analysis_only') is True and adopt:
+        raise ValueError('analysis_input_adoption_forbidden')
+    if not adopt:
+        with S.lock(Path(root)/'state/.core-input.lock',wait=False):
+            return _publish(root,plan,receipt,adopt=False)
+    return _publish(root,plan,receipt,adopt=True)
+
+
+def _publish(root, plan, receipt, *, adopt):
+    """Original locked caller's implementation; no second download is started."""
     root = Path(root)
     if receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0 or receipt.get("resource_stop"):
         raise ValueError("download_not_successful")
@@ -785,6 +952,13 @@ def publish(root, plan, receipt):
     intent_path = safe(root, "state/input_download/"+plan["plan_id"]+".publish.json")
     intent = S.load(intent_path)
     if intent:
+        if (intent.get('publication_mode') == 'ANALYSIS_ONLY') != (not adopt):
+            raise ValueError('input_publication_mode_changed')
+        if plan['identity'].get('analysis_publication_contract')=='MULTIPARENT_FUNDING_V1':
+            sources=receipt.get('funding_completion',{})
+            bindings={name:source.get('archive_parent') for name,source in sorted(sources.items())}
+            if intent.get('funding_parent_bindings_sha256')!=S.digest(bindings):
+                raise ValueError('input_publish_parent_conflict')
         destination = version_path(root, intent["version"], native=native)
         if destination.exists():
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
@@ -793,7 +967,13 @@ def publish(root, plan, receipt):
             if preheat:
                 S.sync_directory(stage_path(root, plan).parent)
                 S.sync_directory(destination.parent)
-            return _adopt(root, plan, intent["version"])
+            return _adopt(root, plan, intent["version"]) if adopt else intent["version"]
+    def publication_file(path, raw):
+        if intent:
+            if not path.is_file() or path.is_symlink() or path.read_bytes()!=raw:
+                raise ValueError('input_publish_staged_conflict')
+        else:
+            S.exclusive(path,raw)
     # Committed versions remain readable above; a new native input needs its raw snapshot.
     if native and type(receipt.get("closed_snapshot")) is not dict:
         raise ValueError("native_download_snapshot_required")
@@ -832,14 +1012,41 @@ def publish(root, plan, receipt):
             raise ValueError('tail_shard_plan_changed')
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
+    expression_originals=None
+    if plan['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+        from producer import runtime_context_v1 as R
+        expression_originals=expression_b_originals(root)
+        R._expression_isolated_binding(json.loads(expression_originals['profile']),expression_originals['packet'],
+            expression_originals['pit'],expression_originals['source'],expression_originals['config'])
+        identity['expression_originals']={}
+        for name,raw in expression_originals.items():
+            relative='expression-b/'+name
+            publication_file(stage/relative,raw)
+            identity['expression_originals'][name]={'path':relative,'bytes':len(raw),'sha256':S.digest(raw)}
     sources = receipt.get('funding_completion', {})
+    generic = plan['identity'].get('research_configuration',{}).get('value',{}).get('research_expression_generic')
+    if generic is not None:
+        expected={name for name in input_names(plan) if name.endswith('-funding_rate.json')}
+        if set(sources)!=expected or any(type(source.get('archive_parent')) is not dict
+                or type(source['archive_parent'].get('pages')) is not list for source in sources.values()):
+            raise ValueError('expression_analysis_funding_parents_required')
+    for source in sources.values():
+        parent=source.get('archive_parent')
+        if parent is not None and (type(parent) is not dict or type(parent.get('index')) is not dict
+                or parent['index'].get('sha256')!=plan['identity'].get('funding_archive_index_sha256')):
+            raise ValueError('input_funding_parent_index_identity')
     typed_sources = {name:source for name,source in sources.items()
                      if source.get('event_identity') == FUNDING_EVENT_IDENTITY}
-    if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange']):
+    if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange'],plan=plan):
         raise ValueError('input_funding_source_mismatch')
+    if generic is not None:
+        # Parent provenance changes the immutable version identity; otherwise
+        # an earlier version with identical projections could be returned.
+        identity['funding_parent_bindings']={name:sources[name]['archive_parent'] for name in sorted(sources)}
     configuration=plan['identity'].get('research_configuration',{}).get('value',{})
     if (any(source.get('raw_replay_required') for source in typed_sources.values())
-            and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'):
+            and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
+            and configuration.get('funding_time_contract') != FUNDING_TIME_CONTRACT):
         # The adoption point also covers a reviewed snapshot reused by the
         # next profile; having a raw-capable predecessor is not sufficient.
         raise ValueError('input_typed_funding_requires_raw_replay')
@@ -889,6 +1096,23 @@ def publish(root, plan, receipt):
                                   "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
     if identity.get("research_configuration") is not None:
         configuration = identity["research_configuration"]["value"]
+        if configuration.get('research_expression_b') is True:
+            derived=R._expression_isolated_native_config(json.loads(expression_originals['profile']),expression_originals['packet'],
+                expression_originals['pit'],expression_originals['source'],expression_originals['config'])
+            cfg=dict(derived['economic'],datadir=str(destination))
+        if configuration.get('research_expression_generic') is not None:
+            from producer import runtime_context_v1 as R
+            original=expression_analysis_originals(root,configuration)
+            if {k:v for k,v in original.items() if k not in ('sources','config')}!=identity.get('expression_analysis_originals'):
+                raise ValueError('expression_analysis_original_identity')
+            historical=dict(original['config']);historical.pop('qf_panel_history',None);historical.pop('strategy',None)
+            # The original offline replay records its own egress endpoint. The
+            # published execution config carries no transport credentials or
+            # endpoint; preserve all economic fields and the original hash.
+            historical['exchange']=dict(historical['exchange'])
+            historical['exchange'].pop('ccxt_config',None)
+            historical['fee']=configuration['fee_per_side']
+            cfg=dict(R.execution_config(historical),datadir=str(destination))
         cfg["exchange"]["pair_whitelist"] = configuration["pairs"]
         cfg["fee"] = configuration["fee_per_side"]
         cfg.pop("startup_candle_count", None)
@@ -903,11 +1127,16 @@ def publish(root, plan, receipt):
     rules_bytes = (prior["config_path"].parent/"rules.json").read_bytes() if preheat else S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,
                 "config_sha256": S.digest(config_bytes), "rules_file_sha256": S.digest(rules_bytes)}
-    S.exclusive(stage / "config.json", config_bytes)
-    S.exclusive(stage / "rules.json", rules_bytes)
-    S.exclusive(stage / "MANIFEST.json", S.canonical(manifest)+b"\n")
-    S.exclusive(intent_path, S.canonical({"version": version,
-                "manifest_sha256": S.digest(S.canonical(manifest)+b"\n")})+b"\n")
+    publication_file(stage / "config.json", config_bytes)
+    publication_file(stage / "rules.json", rules_bytes)
+    publication_file(stage / "MANIFEST.json", S.canonical(manifest)+b"\n")
+    publication_intent={"version": version,"manifest_sha256": S.digest(S.canonical(manifest)+b"\n")}
+    if not adopt:publication_intent['publication_mode']='ANALYSIS_ONLY'
+    if generic is not None:publication_intent['funding_parent_bindings_sha256']=S.digest(identity['funding_parent_bindings'])
+    if intent:
+        if intent!=publication_intent:raise ValueError('input_publish_intent_conflict')
+    else:
+        S.exclusive(intent_path, S.canonical(publication_intent)+b"\n")
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         if S.file_hash(destination/"MANIFEST.json") != S.digest(S.canonical(manifest)+b"\n"):
@@ -917,7 +1146,7 @@ def publish(root, plan, receipt):
     if preheat:
         S.sync_directory(stage.parent)
         S.sync_directory(destination.parent)
-    return _adopt(root, plan, version)
+    return _adopt(root, plan, version) if adopt else version
 
 
 def _funding_type(event, *, legacy):
@@ -979,8 +1208,9 @@ def _project_funding_page(raw, symbol, cursor, right, rows, *, event_state=None)
     return len(page), previous + 1
 
 
-def _complete_reviewed_funding(base, funding, timerange):
+def _complete_reviewed_funding(base, funding, timerange, *, plan=None):
     left, right = (int(day(value).timestamp() * 1000) for value in timerange.split("-"))
+    if plan is not None:right=_analysis_cutoff(plan,right)
     for name, source in funding.items():
         symbol = name.removesuffix("_USDT_USDT-1h-funding_rate.json") + "USDT"
         rows = []
@@ -1002,15 +1232,23 @@ def _complete_reviewed_funding(base, funding, timerange):
                 return False
             if count < FUNDING_PAGE_LIMIT:
                 cursor = right
+        if 'archive_parent' in source:
+            if len(source['pages']) != 1:return False
+            from producer import funding_source_lineage_v1 as Parent
+            captured=safe(base,source['pages'][0]['path']).read_bytes()
+            Parent.verify(base,source['archive_parent'],symbol,left,right,captured)
         raw = json.loads(safe(base, "raw/futures/" + name).read_bytes())
         selected = [[row[0], row[1]] for row in raw if left <= row[0] < right]
         if (cursor < right or len(rows) != source["rows"] or rows != selected
                 or S.digest(S.canonical(rows) + b"\n") != source["sha256"]):
             return False
+        time_contract=source.get('time_resolution_contract')
+        if time_contract not in (None,FUNDING_TIME_CONTRACT):return False
         if typed and (source.get("event_count") != len(events)
                 or source.get("rate_types") != sorted({e["rateType"] for e in events.values()})
                 or source.get("raw_replay_required") != (
-                    any(e["rateType"] == "Special" for e in events.values()) or len(events) != len(rows))):
+                    any(e["rateType"] == "Special" for e in events.values()) or len(events) != len(rows)
+                    or (time_contract==FUNDING_TIME_CONTRACT and any(e['fundingTime']%3600000 for e in events.values())))):
             return False
         sdk = source.get("original_sdk_projection")
         if sdk is not None:
@@ -1048,7 +1286,7 @@ def seed_reviewed_snapshot(root, plan, prior):
     manifest = base / "MANIFEST.json"
     if identity["sources"][str(manifest.relative_to(root))] != S.file_hash(manifest):
         raise ValueError("download_source_changed")
-    if not _complete_reviewed_funding(base, funding, plan["download_timerange"]):
+    if not _complete_reviewed_funding(base, funding, plan["download_timerange"],plan=plan):
         return None
     copies = {
         "raw/futures/" + name: (value["raw_bytes"], value["raw_sha256"])
@@ -1266,7 +1504,7 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
 
 
 def complete_public_funding(
-    root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None,
+    root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None, archive_parents=None,
 ):
     """Fill missing public files, never missing events, via the same official API.
 
@@ -1281,7 +1519,15 @@ def complete_public_funding(
     def public_read(url):
         with urllib.request.urlopen(url,timeout=20) as response:return response.read(FILE_LIMIT+1)
     read = read or public_read;stage=stage_path(root,plan);records={}
+    if archive_parents is None:archive_parents={}
+    if type(archive_parents) is not dict or not set(archive_parents)<=set(input_names(plan)):
+        raise ValueError('input_funding_parent_scope')
+    if any(type(p) is not dict or type(p.get('index')) is not dict
+           or p['index'].get('sha256')!=plan['identity'].get('funding_archive_index_sha256')
+           for p in archive_parents.values()):
+        raise ValueError('input_funding_parent_index_identity')
     left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
+    right=_analysis_cutoff(plan,right)
     for name in input_names(plan):
         path=stage/'futures'/name
         if not name.endswith('-funding_rate.json') or path.exists() and not verify_existing:continue
@@ -1300,6 +1546,10 @@ def complete_public_funding(
                         failure_detail['http_status'] = exc.code
                 raise
             if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
+            if name in archive_parents:
+                if pages:raise ValueError('input_funding_parent_multiple_pages')
+                from producer import funding_source_lineage_v1 as Parent
+                Parent.verify(stage,archive_parents[name],symbol,left,right,raw)
             count, next_cursor = _project_funding_page(raw, symbol, cursor, right, rows,
                                                      event_state=events)
             relative='public-funding/'+symbol+'/'+str(cursor)+'.json'
@@ -1312,9 +1562,15 @@ def complete_public_funding(
                 break
             cursor=next_cursor
             if cursor<right:time.sleep(1)
-        raw_required = any(e['rateType']=='Special' for e in events.values()) or len(events)!=len(rows)
+        time_contract=plan['identity'].get('funding_time_contract')
+        if time_contract not in (None,FUNDING_TIME_CONTRACT):
+            raise ValueError('input_funding_time_contract')
+        raw_required = (any(e['rateType']=='Special' for e in events.values()) or len(events)!=len(rows)
+                        or (time_contract==FUNDING_TIME_CONTRACT
+                            and any(e['fundingTime']%3600000 for e in events.values())))
         configuration=plan['identity'].get('research_configuration',{}).get('value',{})
-        if raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
+        if (raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
+                and configuration.get('funding_time_contract') != FUNDING_TIME_CONTRACT):
             raise ValueError('input_typed_funding_requires_raw_replay')
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
@@ -1347,6 +1603,8 @@ def complete_public_funding(
                        'event_identity':FUNDING_EVENT_IDENTITY,'start_ms':left,'end_ms':right,
                        'event_count':len(events),'rate_types':sorted({e['rateType'] for e in events.values()}),
                        'raw_replay_required':raw_required}
+        if time_contract is not None:records[name]['time_resolution_contract']=time_contract
+        if name in archive_parents:records[name]['archive_parent']=archive_parents[name]
         if original_sdk is not None:records[name]['original_sdk_projection']=original_sdk
     return records
 
@@ -1372,7 +1630,7 @@ def freeze_closed_snapshot(root, plan):
     """
     stage = stage_path(root, plan)
     left, right = map(day, plan["download_timerange"].split("-"))
-    left, right = int(left.timestamp()*1000), int(right.timestamp()*1000)
+    left, right = int(left.timestamp()*1000), _analysis_cutoff(plan,int(right.timestamp()*1000))
     chosen, metadata, additional = {}, {}, 0
     for name in input_names(plan):
         original = safe(root, str((stage/"raw/futures"/name).relative_to(root)))
