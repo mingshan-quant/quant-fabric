@@ -214,6 +214,92 @@ class DrawdownExternalFlows(Fixture):
         self.assertTrue(later['drawdown_pending'])
         self.assertFalse(self.observe('1020', flows, at=s(50) + timedelta(minutes=13))['drawdown_pending'])
 
+    def _two_arms_20s(self, between=None):
+        # Main on a4c2f375: 20 s balance cadence, 1000 -> 950, -800 at +5 s
+        # and +800 at +15 s, both recorded at +20 s. A balance read between
+        # the two transfers tells where the 50 loss fell.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(73, s(5), '-800'), flow(74, s(15), '800')]
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        if between is not None:
+            self.observe(between, at=s(10))
+        self.observe('950', flows, at=s(20))
+        return self.observe('950', flows, at=s(20) + timedelta(minutes=12))
+
+    def test_two_arms_at_twenty_seconds_without_a_read_between_stay_closed(self):
+        state = self._two_arms_20s()
+        self.assertFalse(state['drawdown_halt'])
+        self.assertTrue(state['drawdown_pending'])
+
+    def test_two_arms_with_the_loss_between_the_transfers_latch(self):
+        self.assertTrue(self._two_arms_20s('150')['drawdown_halt'])  # 50 of 200 is 25%
+
+    def test_two_arms_with_the_loss_outside_the_transfers_reopen(self):
+        state = self._two_arms_20s('200')  # 50 of 1000 is 5%
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+
+    def test_upgrade_carries_the_persisted_peak_into_the_transfer_ledger(self):
+        # Main on a4c2f375: a database from before the transfer ledger has
+        # peak 1000 and balance 900. +1000 at +30 s, 1900 read before the
+        # record, then 1650. Unit NAV peak is 1000*1900/900 = 2111.11, and
+        # 1650 is 21.8% below it.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        old = dict(environment='LIVE', exchange='binance', account_id='fixture',
+                   source_kind='OWNER_ACCOUNT_ALL_WRITERS', source_sha256=SOURCE, position_margin='0',
+                   pair_notionals={}, unknown_orders=0, reconciled=True, execution_version=VERSION,
+                   reflected_client_order_ids=[])
+        for n, eq in ((-60, '1000'), (0, '900')):
+            self.now = s(n)
+            self.gate.observe_account(dict(old, observed_at=stamp(self.now), equity=eq, available_balance=eq))
+        with sqlite3.connect(self.path) as c:
+            for table in ('account_gate_peaks', 'account_gate_equity', 'account_gate_flow_cursor'):
+                c.execute(f'DELETE FROM {table}')
+        deposit = flow(75, s(30), '1000')
+        self.observe('1900', at=s(40))
+        self.observe('1650', at=s(60))
+        state = self.observe('1650', [deposit], at=s(80))
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), Decimal('2111.11'))
+        self.assertTrue(state['drawdown_pending'])
+        self.assertTrue(self.observe('1650', [deposit], at=s(80) + timedelta(minutes=11))['drawdown_halt'])
+
+    def test_pruning_keeps_the_largest_old_peak(self):
+        # Codex on a4c2f375: peak 2111.11 from a late deposit must survive
+        # once both old candidates leave the window; +100 then makes it
+        # 2222.22, and 1730 is 22.1% below it.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        deposit = flow(76, s(30), '1000')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('900', at=s(20))
+        self.observe('1900', at=s(40))
+        self.assertEqual(Decimal(self.observe('1900', [deposit], at=s(60))['peak_equity']).quantize(Decimal('0.01')),
+                         Decimal('2111.11'))
+        for minute in range(2, 14):
+            self.observe('1900', [deposit], at=s(60 * minute))
+        top = flow(77, s(60 * 14 - 20), '100')
+        self.observe('2000', [deposit, top], at=s(60 * 14))
+        state = self.observe('1730', [deposit, top], at=s(60 * 15))
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), Decimal('2222.22'))
+        self.assertTrue(self.observe('1730', [deposit, top], at=s(60 * 27))['drawdown_halt'])
+
+    def test_a_later_deposit_does_not_judge_an_earlier_crossing(self):
+        # Codex on a4c2f375: 1000, -250 at +10 s, 750 read at +20 s (pending),
+        # +1000 at +30 s, 1750 at +40 s with only the deposit recorded, the
+        # withdrawal recorded at +60 s. No trading loss: no latch.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        out, dep = flow(78, s(10), '-250'), flow(79, s(30), '1000')
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.assertTrue(self.observe('750', at=s(20))['drawdown_pending'])
+        self.observe('1750', [dep], at=s(40))
+        state = self.observe('1750', [dep, out], at=s(60))
+        self.assertFalse(state['drawdown_pending'])
+        self.assertEqual(Decimal(state['peak_equity']), 1750)
+        self.assertFalse(self.observe('1750', [dep, out], at=s(60) + timedelta(minutes=12))['drawdown_halt'])
+
     def test_repeated_observation_reports_pending(self):
         self.observe('1000')
         first = self.observe('750', at=T0 + timedelta(seconds=20))
