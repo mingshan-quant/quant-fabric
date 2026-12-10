@@ -10,10 +10,11 @@ read-only snapshot of the ledger; the ledger itself is not opened for writing.
   python3 tools/clear_transfer_drawdown.py --db CONSUMER.sqlite3 --run-id RUN --export-receipt PATH
 
 --since-source is a retained live source from before the latch, with no open
-position, while new entries were still allowed. The reviewer checks that
-evidence; this tool proves the rest from the exchange's income history: no
+position. The ledger must hold a PASS of the same run and account after it and
+before the last observation (the gate was open in the window); a read above the
+line is not that proof. This tool proves the rest from the exchange's income history: no
 trading or funding income since then, still flat, and equity now equals equity
-then plus net transfers; replaying those transfers under the old un-netted rule
+then plus net transfers; replaying those transfers (netted per millisecond) under the old un-netted rule
 from the ledger's own peak sets the latch, and the source was not already 20%
 below that peak (so a latch from an earlier real loss stays); the gate's last
 observation has not moved since the income read. Otherwise the latch stays.
@@ -79,16 +80,18 @@ def ledger_ready(db, run_id):
     return cfg, scope
 
 
-def export_receipt(db, scope, path, receipt_sha256=None, echo=True):
-    """Write the stored receipt (the newest, or the named one) to path; read-only on the ledger."""
+def export_receipt(db, scope, run_id, path, receipt_sha256=None, echo=True):
+    """Write this run's stored receipt (the newest, or the named one) to path; read-only on the ledger."""
     with sqlite3.connect(Path(db).absolute().as_uri() + '?mode=ro', uri=True) as c:
         try:
-            row = c.execute('SELECT body FROM account_gate_repairs WHERE scope=? AND receipt_sha256=coalesce(?,receipt_sha256) '
-                            'ORDER BY at_ms DESC LIMIT 1', (scope, receipt_sha256)).fetchone()
+            rows = c.execute('SELECT receipt_sha256,body FROM account_gate_repairs WHERE scope=? ORDER BY at_ms DESC',
+                             (scope,)).fetchall()
         except sqlite3.OperationalError:
-            row = None
-    if row is None:
+            rows = []
+    rows = [b for h, b in rows if json.loads(b).get('run_id') == run_id and receipt_sha256 in (None, h)]
+    if not rows:
         raise SystemExit('receipt_not_found')
+    row = rows[:1]
     Path(path).write_text(row[0] + '\n')
     if echo:
         print(row[0])
@@ -106,7 +109,7 @@ def main(argv=None, reader_factory=BinanceReads):
     a = ap.parse_args(argv)
     cfg, scope = ledger_ready(a.db, a.run_id)
     if a.export_receipt:
-        return export_receipt(a.db, scope, a.export_receipt)
+        return export_receipt(a.db, scope, a.run_id, a.export_receipt)
     if not a.since_source:
         ap.error('--since-source is required')
     if a.apply and not (a.receipt and Path(a.receipt).absolute().parent.is_dir()):
@@ -134,9 +137,9 @@ def main(argv=None, reader_factory=BinanceReads):
             raise SystemExit('no_observation')
         reader = reader_factory(cfg['credentials_file'], credential_identity=cfg['credentials_identity'])
         records = income(reader, since, ms(observed['observed_at']))
-        receipt = dict(run_id=a.run_id, since_source_sha256=path.stem, income_records=len(records),
+        receipt = dict(since_source_sha256=path.stem, income_records=len(records),
                        income_sha256=digest(records), operator=dict(user=getpass.getuser(), uid=os.geteuid()))
-        result = gate.clear_transfer_drawdown(since_ms=since, since_equity=venue['equity'], records=records,
+        result = gate.clear_transfer_drawdown(since_ms=since, since_equity=venue['equity'], records=records, run_id=a.run_id,
                                               end_source_sha256=observed['source_sha256'], apply=a.apply,
                                               receipt=receipt)
     result = {**receipt, **result, 'applied': a.apply and result['cleared']}
@@ -144,7 +147,7 @@ def main(argv=None, reader_factory=BinanceReads):
     print(out)
     if result['applied']:
         try:
-            export_receipt(a.db, scope, a.receipt, result['receipt_sha256'], echo=False)
+            export_receipt(a.db, scope, a.run_id, a.receipt, result['receipt_sha256'], echo=False)
         except OSError as error:
             print(f'receipt_file_failed: {type(error).__name__}; the receipt is in the ledger, '
                   f'rerun with --export-receipt', file=sys.stderr)

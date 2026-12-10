@@ -482,7 +482,7 @@ class AccountGate:
                   (self.scope,self.scope,cut))
         return net
 
-    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, end_source_sha256=None,
+    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, run_id, end_source_sha256=None,
                                 apply=False, receipt=None):
         """One-off repair of a drawdown latch set before flows were netted.
 
@@ -494,10 +494,11 @@ class AccountGate:
         highest equity ever seen; when no equity inside the window reaches
         it, it is exactly the peak at since_ms. When one does, that peak is
         unproven and the latch stays. The caller must show the latch was
-        still open at since_ms. A latch from an older real loss stays.
+        still open at since_ms; a persisted PASS of the same run inside the
+        window is that proof. A latch from an older real loss stays.
         On apply the receipt is stored in this same transaction.
         """
-        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list
+        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list and ident(run_id)
              and (receipt is None or type(receipt) is dict),'transfer_repair_scope')
         with self.tx() as c:
             state=self._state(c);obs=state['observation']
@@ -517,7 +518,18 @@ class AccountGate:
                 if r['asset']!='USDT':continue
                 moves.append((int(r['time']),number(str(r['income']))))
             need(moves,'transfer_repair_no_flows')
-            net=sum((a for _,a in sorted(moves)),Decimal(0))
+            # Transfers in the same millisecond have no provable order: net them.
+            steps={}
+            for t,a in moves:steps[t]=steps.get(t,Decimal(0))+a
+            moves=sorted(steps.items())
+            net=sum((a for _,a in moves),Decimal(0))
+            # The latch must be shown open inside the window by a persisted
+            # PASS of the same run and scope; a later read above the line is
+            # not that proof, because the old latch was sticky.
+            opened=[json.loads(b) for (b,) in c.execute(
+                "SELECT body FROM account_gate_intents WHERE scope=? AND reason='PASS'",(self.scope,))]
+            need(any(o.get('run_id')==run_id and since_ms<=int(utc(o['signal_at']).timestamp()*1000)<=end_ms
+                     for o in opened),'transfer_repair_open_unproven')
             eq=number(obs['equity']);start=number(since_equity)
             start_peak=number(state['peak_equity'])
             need(0<start<=start_peak,'transfer_repair_start_basis')
@@ -526,17 +538,17 @@ class AccountGate:
             # unknown (only bounded by the latch being open), so keep the latch;
             # a start at the peak itself pins it.
             e=start
-            for _,a in sorted(moves):
+            for _,a in moves:
                 e+=a;need(e<start_peak or start==start_peak,'transfer_repair_peak_unproven')
             # The latch must be explained by these transfers under the old
             # un-netted rule, from a start that was not already in drawdown.
             need(not self._drawdown_hit(start,start_peak),'transfer_repair_latched_at_start')
             e,p,explained=start,start_peak,False
-            for _,a in sorted(moves):
+            for _,a in moves:
                 e+=a;p=max(p,e);explained=explained or self._drawdown_hit(e,p)
             need(explained,'transfer_repair_not_from_transfers')
             peak=start_peak*eq/start  # unit value unchanged, units follow the transfers
-            result={'scope':self.scope,'since_ms':since_ms,'since_equity':str(start),'ledger_peak':str(start_peak),
+            result={'scope':self.scope,'run_id':run_id,'since_ms':since_ms,'since_equity':str(start),'ledger_peak':str(start_peak),
                     'net_external_flow':str(net),'equity':str(eq),'rescaled_peak_equity':str(peak),
                     'observed_at':obs['observed_at'],'end_source_sha256':obs['source_sha256'],
                     'cleared':eq==start+net and not self._drawdown_hit(eq,peak)}

@@ -57,11 +57,22 @@ class Fixture(unittest.TestCase):
             self.assertFalse(first['drawdown_halt'])
         return self.observe(equity, flows, at=at + timedelta(minutes=11))
 
+    def passed(self, at, run_id='live-r', n=[0]):
+        """A persisted PASS of run_id at `at`: the gate was open then."""
+        import json
+        n[0] += 1
+        body = {'run_id': run_id, 'signal_at': stamp(at), 'scope': '["LIVE","binance","fixture"]'}
+        with sqlite3.connect(self.path) as c:
+            c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
+                      ('["LIVE","binance","fixture"]', f'i{n[0]}', json.dumps(body), 'RESERVED', 'PASS',
+                       f'qf-p{n[0]}', 's', f'sig{n[0]}'))
+
     def latched_by_old_code(self, back='500', before=None):
         # Before this change the withdrawal was not netted: 500 <= 771.1*0.8 latched.
         if before is not None:
             self.observe(before, at=T0 - timedelta(hours=1))
         self.observe('771.1', at=T0)
+        self.passed(T0 + timedelta(hours=1))
         with self.gate.tx() as c:
             c.execute('DELETE FROM account_gate_flow_cursor')
         self.now = T0 + timedelta(days=1)
@@ -549,10 +560,10 @@ class DrawdownExternalFlows(Fixture):
 
     def test_repair_clears_a_latch_caused_only_by_transfers(self):
         flows = self.latched_by_old_code(back='200')  # 771.1 -> 500 -> 700, below the old peak
-        dry = self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows)
+        dry = self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows)
         self.assertEqual((dry['cleared'], Decimal(dry['net_external_flow'])), (True, Decimal('-71.1')))
         self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
-        self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+        self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
         account = self.gate.snapshot()['account']
         self.assertFalse(account['drawdown_halt'])
         self.assertEqual(Decimal(account['peak_equity']), 700)
@@ -560,19 +571,19 @@ class DrawdownExternalFlows(Fixture):
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_crossings').fetchone()[0], 0)
             self.assertEqual([Decimal(v) for (v,) in c.execute('SELECT value FROM account_gate_peaks')], [700])
         with self.assertRaisesRegex(GateError, 'transfer_repair_no_latch'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
 
     def test_repair_keeps_a_latch_when_a_deposit_raised_the_ledger_peak(self):
         # 12-09 shape: 771.1 -> 500 -> 1000. The old rule's peak is now 1000, which the
         # window itself produced, so the peak before the withdrawal is not in the ledger.
         flows = self.latched_by_old_code()
         with self.assertRaisesRegex(GateError, 'transfer_repair_peak_unproven'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
         self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
 
     def test_repair_after_withdrawal_only_stays_open(self):
         out = self.latched_by_old_code(back=None)
-        self.assertTrue(self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=out,
+        self.assertTrue(self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=out,
                                                           apply=True)['cleared'])
         self.assertFalse(self.observe('500', at=T0 + timedelta(days=3, minutes=1))['drawdown_halt'])
 
@@ -580,13 +591,13 @@ class DrawdownExternalFlows(Fixture):
         flows = self.latched_by_old_code(back='200')
         loss = flow(11, T0 + timedelta(hours=10), '-1', kind='REALIZED_PNL')
         with self.assertRaisesRegex(GateError, 'transfer_repair_trading_seen'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows + [loss], apply=True)
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows + [loss], apply=True)
         self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
 
     def test_repair_keeps_a_latch_when_equity_does_not_add_up(self):
         flows = self.latched_by_old_code(back='200')
         flows[1]['income'] = '250'  # the list shows 50 more than reached the wallet
-        result = self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
+        result = self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows, apply=True)
         self.assertFalse(result['cleared'])
         self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
 
@@ -725,6 +736,12 @@ class RepairTool(Fixture):
         self.assertEqual(self.run_tool(None, [], '--export-receipt', str(out), source=False)[0], 0)
         self.assertEqual(out.read_text(), stored + '\n')
         self.assertEqual(self.dump(), before)  # export changes nothing
+        from tools.clear_transfer_drawdown import main
+        with sqlite3.connect(self.path) as c:
+            c.execute('INSERT INTO runs VALUES (?,?,?,?)', ('y', 'live-other', 'RUNNING', c.execute(
+                "SELECT record FROM runs WHERE run_id='live-r'").fetchone()[0]))
+        with self.assertRaisesRegex(SystemExit, 'receipt_not_found'):  # same scope, other run
+            main(['--db', str(self.path), '--run-id', 'live-other', '--export-receipt', str(out)])
 
     def test_netting_and_observation_commit_together(self):
         from unittest.mock import patch
@@ -740,31 +757,65 @@ class RepairTool(Fixture):
 
     def test_repair_refuses_a_latch_from_an_earlier_real_loss(self):
         # Codex counterexample: 30% trading loss latched first (peak 1000, 700), then
-        # one -100 transfer to 600. A since-source at 700 or one claiming 760 is refused:
-        # the peak is the ledger's 1000, not a number the operator gives.
+        # one -100 transfer to 600. No PASS can follow a latch, so whatever source or
+        # number the operator brings, the latch stays.
+        self.passed(T0 - timedelta(hours=1))  # open before the loss: not proof for the window
         self.observe('1000')
         self.assertTrue(self.settled('700', at=T0 + timedelta(hours=1))['drawdown_halt'])
         self.observe('700', at=T0 + timedelta(hours=3))
-        args = dict(since_ms=ms(T0 + timedelta(hours=2)), since_equity='700', apply=True)
+        args = dict(run_id='live-r', since_ms=ms(T0 + timedelta(hours=2)), since_equity='700', apply=True)
         with self.assertRaisesRegex(GateError, 'transfer_repair_no_flows'):
             self.gate.clear_transfer_drawdown(records=[], **args)
         out = [flow(20, T0 + timedelta(hours=2, minutes=30), '-100')]
         self.observe('600', at=T0 + timedelta(hours=4))
         for equity in ('700', '760'):
-            with self.assertRaisesRegex(GateError, 'transfer_repair_latched_at_start'):
+            with self.assertRaisesRegex(GateError, 'transfer_repair_open_unproven'):
                 self.gate.clear_transfer_drawdown(records=out, **dict(args, since_equity=equity))
         venue = dict(self.VENUE, equity='760', observed_at=stamp(T0 + timedelta(hours=2)))
-        with self.assertRaisesRegex(GateError, 'transfer_repair_latched_at_start'):
+        with self.assertRaisesRegex(GateError, 'transfer_repair_open_unproven'):
             self.run_tool(venue, out, '--apply')
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_repair_refuses_a_recovered_read_after_a_real_loss(self):
+        # Main 7590637319: 1000 -> 700 latched by a real loss, back to 900 (still
+        # latched), then 200 out to 700. The 900 read is above the line, but the old
+        # latch was sticky: without a PASS after it the latch stays.
+        self.observe('1000')
+        self.assertTrue(self.settled('700', at=T0 + timedelta(hours=1))['drawdown_halt'])
+        self.observe('900', at=T0 + timedelta(hours=2))
+        self.passed(T0 + timedelta(hours=2, minutes=5), run_id='live-other')  # another run's PASS is no proof
+        self.observe('700', at=T0 + timedelta(hours=4))
+        out = [flow(22, T0 + timedelta(hours=3), '-200')]
+        venue = dict(self.VENUE, equity='900', observed_at=stamp(T0 + timedelta(hours=2)))
+        with self.assertRaisesRegex(GateError, 'transfer_repair_open_unproven'):
+            self.run_tool(venue, out, '--apply')
+        self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
+
+    def test_same_millisecond_transfers_are_netted(self):
+        # Main 7590637319: +250 and -250 in one millisecond, net 0. Ordering them by
+        # amount (-250 first) would invent a dip to 650 that explains the latch.
+        self.observe('1000')
+        self.observe('900', at=T0 + timedelta(hours=1))
+        with self.gate.tx() as c:
+            state = self.gate._state(c)
+            state['drawdown_halt'] = True
+            self.gate._save(c, state)
+        self.passed(T0 + timedelta(hours=2))
+        self.observe('900', at=T0 + timedelta(hours=4))
+        same = T0 + timedelta(hours=3)
+        both = [flow(23, same, '250'), flow(24, same, '-250')]
+        with self.assertRaisesRegex(GateError, 'transfer_repair_not_from_transfers'):
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0 + timedelta(hours=1)),
+                                              since_equity='900', records=both, apply=True)
         self.assertTrue(self.gate.snapshot()['account']['drawdown_halt'])
 
     def test_repair_refuses_transfers_that_do_not_explain_the_latch(self):
         flows = self.latched_by_old_code(back='200')
         small = [flow(21, T0 + timedelta(hours=20), '-10')]
         with self.assertRaisesRegex(GateError, 'transfer_repair_not_from_transfers'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=small)
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=small)
         with self.assertRaisesRegex(GateError, 'transfer_repair_observation_moved'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows,
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows,
                                               end_source_sha256='0' * 64)
 
     def test_withdrawal_rescales_the_ledger_peak(self):
@@ -786,7 +837,7 @@ class RepairTool(Fixture):
             c.execute("INSERT INTO account_gate_flows VALUES(?,?,?,?,?)",
                       ('["LIVE","binance","fixture"]', '99', 'TRANSFER', ms(T0 + timedelta(hours=21)), '-1'))
         with self.assertRaisesRegex(GateError, 'transfer_repair_after_netting'):
-            self.gate.clear_transfer_drawdown(since_ms=ms(T0), since_equity='771.1', records=flows)
+            self.gate.clear_transfer_drawdown(run_id='live-r', since_ms=ms(T0), since_equity='771.1', records=flows)
 
     def test_tool_refuses_a_source_with_an_open_position(self):
         self.latched_by_old_code()
