@@ -53,6 +53,17 @@ class LoopWorkflow(unittest.TestCase):
                 self.assertNotIn('verdict', line)
         self.assertIn('[ "$code" = 0 ] && break', run)
 
+    def test_review_inputs_are_read_at_fixed_commits(self):
+        # A push between reads must not mix versions under one commit_id.
+        run = WF['jobs']['review']['steps'][-1]['run']
+        self.assertNotIn("pulls/$PR\" -H 'Accept: application/vnd.github.diff'", run)
+        self.assertIn('compare/$BASE...$SHA', run)
+        self.assertIn('CONSTITUTION.md?ref=$RULES', run)
+
+    def test_second_run_on_the_same_head_skips_the_model(self):
+        run = WF['jobs']['review']['steps'][-1]['run']
+        self.assertLess(run.index('already reviewed at'), run.index('claude -p'))
+
     def test_model_never_sees_the_github_token(self):
         run = WF['jobs']['review']['steps'][-1]['run']
         for line in run.splitlines():
