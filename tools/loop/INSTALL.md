@@ -29,8 +29,10 @@
 6. **停机**：`tools/loop/stop.sh` 退出码 0，读回四项全对。
 7. **重启自启**：重启 Mac mini 后两台运行器在线。
 
-## 验收通过后
+## 合入规则
 
-在 main 的规则集里把 `review/other-family` 加为必过检查，来源限定为 `qf-loop-gate` 这个 App（按它的 App id），只对 main 生效。这是独立审计对 #1159 GO 的条件：只限定“来自 GitHub Actions”不够，任何分支上的工作流也算 GitHub Actions。在此之前它只是信号，不挡合入。
+本片只装唤醒与审查（设计第一步）：`review/other-family` 只作信号，不加进必过检查，合入照现行规则由 Main 做；门禁对没有审查 App 批准的 PR（包括现有身份的审查）写 pending，只是提示。
+
+以后要把它加为必过检查（设计第二步），那是合入授权的改变，等本片验收通过并由明山按路线图改授权后再做；届时来源限定为 `qf-loop-gate` 这个 App（按它的 App id），只对 main 生效。只限定“来自 GitHub Actions”不够，任何分支上的工作流也算 GitHub Actions。
 
 - 同一 head 已有本家族审查就不再调模型；那次审查若被撤销（dismiss），要等下一次推送才会重审。
