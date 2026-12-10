@@ -43,13 +43,27 @@ def _without_signal_context(body):
 
 def read_fixed_bytes(path,owner,limit=MAX_MESSAGE_BYTES):
     path=Path(path);need(path.is_absolute() and path.parent.resolve()==path.parent,'account_physical_parent')
-    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
-    try:
-        st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==owner and st.st_nlink==1
-            and not st.st_mode&0o022 and st.st_size<=limit,'account_protected_file')
-        raw=os.read(fd,limit+1);need(len(raw)==st.st_size and len(raw)<=limit,'account_file_bound')
-    finally:os.close(fd)
-    return raw
+    for attempt in range(2):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError:
+            if attempt:
+                raise Blocked('account_protected_file') from None
+            raise
+        try:
+            st = os.fstat(fd)
+            need(stat.S_ISREG(st.st_mode) and st.st_uid == owner
+                 and not st.st_mode & 0o022 and st.st_size <= limit, 'account_protected_file')
+            # An atomic replacement can detach the inode between open and fstat.
+            # Never read the detached inode. Validate the current file from scratch.
+            if st.st_nlink == 0 and attempt == 0:
+                continue
+            need(st.st_nlink == 1, 'account_protected_file')
+            raw = os.read(fd, limit + 1)
+            need(len(raw) == st.st_size and len(raw) <= limit, 'account_file_bound')
+            return raw
+        finally:
+            os.close(fd)
 
 
 def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
