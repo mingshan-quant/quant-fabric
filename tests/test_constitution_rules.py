@@ -10,13 +10,16 @@ CONST = (ROOT / "charter" / "CONSTITUTION.md").read_text(encoding="utf-8")
 class ConstitutionRulesTest(unittest.TestCase):
     def test_write_rule_does_not_claim_the_whole_folder_for_the_owner(self):
         self.assertNotIn("谁能写：只有明山", README)
-        self.assertIn("宪法 §七", README)
+        self.assertIn("宪法“修改”一节", README)
 
-    def test_first_sample_needs_a_real_signal_and_the_live_switch(self):
-        line = next(l for l in CONST.splitlines() if l.startswith("5. **首样不必等留出**"))
-        self.assertIn("有真实信号", line)
-        self.assertIn("明山实盘开关开启", line)
+    def test_only_the_three_rules_and_four_loss_guards(self):
+        rules = CONST.split("## 三条规则")[1].split("## ")[0]
+        self.assertEqual(len([l for l in rules.splitlines() if l[:3] in ("1. ", "2. ", "3. ")]), 3)
+        for guard in ("20% 回撤熔断", "按扣外部资金流后的权益算", "交易所最小额", "单写者", "逐仓"):
+            self.assertIn(guard, rules)
 
+    def test_live_switch_stays_on_once_open(self):
+        self.assertIn("开关开着就一直有效", CONST)
 
 if __name__ == "__main__":
     unittest.main()
