@@ -35,6 +35,7 @@ from executor.account_gate_v1 import EXTERNAL_FLOW_TYPES
 PAGE_LIMIT = 1000
 MINUTE = 60_000
 PNL_TOLERANCE = Decimal('0.0001')   # per fill: Binance rounds realizedPnl to 8 places
+PNL_LAG_MS = 1000
 EQUITY_TOLERANCE = Decimal('0.01')
 
 
@@ -222,6 +223,13 @@ def rebuild(doc, fraction=Decimal('0.2')):
                             ('COMMISSION', -sum((dec(t['commission']) for t in in_window), Decimal(0)))):
             booked = sum((dec(r['income']) for r in income if r['incomeType'] == kind and r.get('symbol') == s), Decimal(0))
             need(abs(booked - total) <= PNL_TOLERANCE * max(1, len(in_window)), 'trades_incomplete')
+        # Each realised PnL lands in the wallet with its fill. If a row were booked later,
+        # the minute walk would hold a closed position at the old wallet: refuse instead.
+        rows_pnl = sorted(int(r['time']) for r in income if r['incomeType'] == 'REALIZED_PNL' and r.get('symbol') == s)
+        for t in in_window:
+            if dec(t['realizedPnl']):
+                at = int(t['time'])
+                need(any(abs(x - at) <= PNL_LAG_MS for x in rows_pnl), 'realized_pnl_not_at_fill')
     for r in income:
         events.append((int(r['time']), 1, 'flow' if r['incomeType'] in EXTERNAL_FLOW_TYPES else 'income', r))
     events.sort(key=lambda e: (e[0], e[1]))
