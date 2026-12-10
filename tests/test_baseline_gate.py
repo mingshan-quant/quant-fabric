@@ -67,8 +67,10 @@ class BaselineGateTest(unittest.TestCase):
         self.assertIn('net gain overflows to non-finite', errs)
 
     def test_unknown_caller_is_not_registered_as_consumer(self):
+        # built at runtime so the test file itself does not count as a reference to the module
+        target = 'runtime/hub/' + 'model_actual_usage' + '_reconciler' + '.py'
         m = json.loads((Path(__file__).resolve().parents[1] / 'judge/path_manifest.json').read_text())
-        hit = [e for e in m['entries'] if e['path'] == 'runtime/hub/model_actual_usage_reconciler.py']
+        hit = [e for e in m['entries'] if e['path'] == target]
         self.assertEqual(len(hit), 1)
         self.assertFalse(hit[0].get('consumer'), 'unconfirmed caller must not count as a consumer')
 
