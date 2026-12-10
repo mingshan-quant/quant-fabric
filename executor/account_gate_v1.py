@@ -112,7 +112,7 @@ class AccountGate:
             c.execute('CREATE INDEX IF NOT EXISTS account_gate_held ON account_gate_intents(scope,state)')
             if environment=='LIVE':  # TEST history checkers pin the four original tables
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_flows(scope TEXT,tran_id TEXT,income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,PRIMARY KEY(scope,tran_id,income_type))')
-              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,pending_ms INTEGER)')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,pending_ms INTEGER,worst_ms INTEGER,worst_equity TEXT,peak_ms INTEGER,day_ms INTEGER)')
             old=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(self.scope,)).fetchone()
             need(old is None or old[0]==self.policy_hash,'policy_change_requires_explicit_migration')
             if old is None:
@@ -206,11 +206,14 @@ class AccountGate:
             if old:
                 need(at>=utc(old['observed_at']),'out_of_order_account_observation')
                 if at==utc(old['observed_at']):
-                    need(old==observation,'conflicting_account_observation');return state
+                    need(old==observation,'conflicting_account_observation');return dict(state,drawdown_pending=self._pending(c) is not None)
             day=at.date().isoformat()
+            at_ms=int(at.timestamp()*1000)
             if state['risk_day']!=day:
-                state.update(risk_day=day,day_start_equity=str(eq),day_halt=False)
-            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else (eq if self.mode=='LIVE' else self.caps.get('capital_usdt',eq)))
+                state.update(risk_day=day,day_start_equity=str(eq),day_halt=False);self._mark(c,'day_ms',at_ms)
+            prior_peak=number(state['peak_equity']) if state['peak_equity'] is not None else None
+            peak=max(eq,prior_peak if prior_peak is not None else (eq if self.mode=='LIVE' else self.caps.get('capital_usdt',eq)))
+            if prior_peak is None or peak>prior_peak:self._mark(c,'peak_ms',at_ms)
             state['peak_equity']=str(peak)
             start=number(state['day_start_equity'])
             if self.dynamic:
@@ -229,26 +232,35 @@ class AccountGate:
         row=c.execute('SELECT pending_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
         return None if row is None else row[0]
 
+    def _mark(self,c,column,ms):
+        """Remember when a level (peak or day start) was set: flows before it are already in it."""
+        if self.mode=='LIVE':
+            c.execute(f'UPDATE account_gate_flow_cursor SET {column}=? WHERE scope=?',(ms,self.scope))
+
     def _drawdown_trigger(self,c,at,eq,peak):
         """Latch only once the transfer ledger has covered the trigger.
 
         Before the flow cursor exists (TEST, or the first LIVE cycle) this is the
-        plain test. Otherwise a new trigger closes new entries (pending) and
-        latches only if it still holds once the cursor is FLOW_LATE_MS past it.
+        plain test. Otherwise a crossing closes new entries at once (pending) and
+        keeps its deepest equity. A rebound never clears it; only a transfer
+        dated at or before that deepest point that explains it does (in
+        _apply_flows). Once the cursor is FLOW_LATE_MS past the first crossing
+        with no such transfer, it latches.
         """
         hit=self._drawdown_hit(eq,peak)
         row=None if self.mode!='LIVE' else c.execute(
-            'SELECT through_ms,pending_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
+            'SELECT through_ms,pending_ms,worst_equity FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
         if row is None:return hit
-        through,pending=row
-        if not hit:
-            if pending is not None:c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL WHERE scope=?',(self.scope,))
-            return False
+        through,pending,worst=row
+        at_ms=int(at.timestamp()*1000)
         if pending is None:
-            c.execute('UPDATE account_gate_flow_cursor SET pending_ms=? WHERE scope=?',(int(at.timestamp()*1000),self.scope))
+            if hit:c.execute('UPDATE account_gate_flow_cursor SET pending_ms=?,worst_ms=?,worst_equity=? WHERE scope=?',
+                             (at_ms,at_ms,str(eq),self.scope))
             return False
+        if hit and eq<number(worst):
+            c.execute('UPDATE account_gate_flow_cursor SET worst_ms=?,worst_equity=? WHERE scope=?',(at_ms,str(eq),self.scope))
         if through>=pending+FLOW_LATE_MS:
-            c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL WHERE scope=?',(self.scope,))
+            c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL,worst_ms=NULL,worst_equity=NULL WHERE scope=?',(self.scope,))
             return True
         return False
 
@@ -273,10 +285,12 @@ class AccountGate:
         return sorted(new_flows,key=lambda x:x[0])
 
     @staticmethod
-    def _rescaled(levels,before,flows):
-        for _,amount in flows:
+    def _rescaled(levels,before,flows,since=None):
+        """Rescale each level by the flows after it was set (since[i], ms)."""
+        since=since or [0]*len(levels)
+        for t,amount in flows:
             need(before>0 and before+amount>0,'external_flow_equity')
-            levels=[rescale_for_flow(x,before,amount) for x in levels]
+            levels=[rescale_for_flow(x,before,amount) if t>m else x for x,m in zip(levels,since)]
             before+=amount
         return levels
 
@@ -306,84 +320,46 @@ class AccountGate:
             # Seed what the first balance already reflects so the overlap
             # re-read never counts it again.
             self._flows(c,records,0,through_ms)
-            c.execute('INSERT INTO account_gate_flow_cursor VALUES(?,?,NULL)',(self.scope,through_ms));return Decimal(0)
+            c.execute('INSERT INTO account_gate_flow_cursor(scope,through_ms) VALUES(?,?)',(self.scope,through_ms));return Decimal(0)
         need(through_ms>=row[0],'external_flow_cursor_backwards')
         flows=self._flows(c,records,row[0]-FLOW_LATE_MS,through_ms)
         net=sum((a for _,a in flows),Decimal(0))
         state=self._state(c)
         if flows and state['peak_equity'] is not None:
-            levels=[number(state['peak_equity'])]
-            if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']))
+            marks=c.execute('SELECT peak_ms,day_ms,pending_ms,worst_ms,worst_equity FROM account_gate_flow_cursor WHERE scope=?',
+                            (self.scope,)).fetchone()
+            levels=[number(state['peak_equity'])];since=[marks[0] or 0]
+            if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']));since.append(marks[1] or 0)
             # Equity just before each transfer is not reported. The last
             # observation is it when that observation is recent (one cycle
             # of trading at most); after a gap, take the larger rescaled
             # level of the two estimates so a gap never hides a loss.
             prior=state['observation']
-            after=self._rescaled(levels,equity-net,flows)
-            if prior is None:levels=after
+            if prior is None:start=equity-net
             else:
-                # A late record dated before the last observation is
-                # already in that equity: start the walk before it.
+                # A late record dated before the last observation is already
+                # in that equity: start the walk before it.
                 prior_ms=int(utc(prior['observed_at']).timestamp()*1000)
-                late=sum((a for t,a in flows if t<=prior_ms),Decimal(0))
-                seen=self._rescaled(levels,number(prior['equity'])-late,flows)
+                start=number(prior['equity'])-sum((a for t,a in flows if t<=prior_ms),Decimal(0))
                 fresh=[t for t,_ in flows if t>prior_ms]
-                recent=not fresh or fresh[0]-prior_ms<=FLOW_RECENT_MS
-                levels=seen if recent else [max(a,b) for a,b in zip(seen,after)]
-            state['peak_equity']=str(levels[0])
-            if len(levels)>1:state['day_start_equity']=str(levels[1])
+                gap=bool(fresh) and fresh[0]-prior_ms>FLOW_RECENT_MS
+            new=self._rescaled(levels,start,flows,since)
+            if prior is not None and gap and equity-net>0:
+                new=[max(a,b) for a,b in zip(new,self._rescaled(levels,equity-net,flows,since))]
+            if marks[2] is not None:
+                # A pending crossing clears only if transfers dated at or before
+                # its deepest point explain it.
+                early=[(t,a) for t,a in flows if t<=marks[3]]
+                if early:
+                    peak_then=self._rescaled(levels[:1],start,early,since[:1])[0]
+                    if not self._drawdown_hit(number(marks[4]),peak_then):
+                        c.execute('UPDATE account_gate_flow_cursor SET pending_ms=NULL,worst_ms=NULL,worst_equity=NULL WHERE scope=?',
+                                  (self.scope,))
+            state['peak_equity']=str(new[0])
+            if len(new)>1:state['day_start_equity']=str(new[1])
             self._save(c,state)
         c.execute('UPDATE account_gate_flow_cursor SET through_ms=? WHERE scope=?',(through_ms,self.scope))
         return net
-
-    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, since_peak=None, end_source_sha256=None,
-                                apply=False):
-        """One-off repair of a drawdown latch set before flows were netted.
-
-        Proves the account did not trade from since_ms to the last
-        observation: flat at both ends, no trading or funding income, and
-        equity now equals equity then plus net transfers. Then any latch set
-        in that window came from transfers alone. The caller must show the
-        latch was still open at since_ms and give the peak then (since_peak;
-        defaults to since_equity for a retained new-peak source). A latch from an
-        older real loss is out of this method's reach and stays.
-        """
-        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list,'transfer_repair_scope')
-        with self.tx() as c:
-            state=self._state(c);obs=state['observation']
-            need(state['drawdown_halt'] is True and obs is not None,'transfer_repair_no_latch')
-            end_ms=int(utc(obs['observed_at']).timestamp()*1000)
-            need(since_ms<end_ms and number(obs['position_margin'])==0 and not obs['pair_notionals']
-                 and obs['unknown_orders']==0 and obs['reconciled'] is True,'transfer_repair_not_flat')
-            need(end_source_sha256 is None or obs['source_sha256']==end_source_sha256,'transfer_repair_observation_moved')
-            moves=[]
-            for r in records:
-                need(type(r) is dict and {'tranId','time','incomeType','income','asset'}<=set(r),'external_flow_record')
-                if not since_ms<int(r['time'])<=end_ms:continue
-                need(r['incomeType'] in EXTERNAL_FLOW_TYPES,'transfer_repair_trading_seen')
-                if r['asset']!='USDT':continue
-                moves.append((int(r['time']),number(str(r['income']))))
-            need(moves,'transfer_repair_no_flows')
-            net=sum((a for _,a in sorted(moves)),Decimal(0))
-            eq=number(obs['equity']);start=number(since_equity)
-            start_peak=start if since_peak is None else number(since_peak)
-            need(start>0 and start_peak>=start,'transfer_repair_start_basis')
-            # The latch must be explained by these transfers under the old
-            # un-netted rule, from a start that was not already in drawdown.
-            need(not self._drawdown_hit(start,start_peak),'transfer_repair_latched_at_start')
-            e,p,explained=start,start_peak,False
-            for _,a in sorted(moves):
-                e+=a;p=max(p,e);explained=explained or self._drawdown_hit(e,p)
-            need(explained,'transfer_repair_not_from_transfers')
-            peak=start_peak*eq/start  # unit value unchanged, units follow the transfers
-            result={'since_ms':since_ms,'since_equity':str(start),'since_peak':str(start_peak),
-                    'net_external_flow':str(net),'equity':str(eq),'rescaled_peak_equity':str(peak),
-                    'observed_at':obs['observed_at'],
-                    'cleared':eq==start+net and not self._drawdown_hit(eq,peak)}
-            if apply and result['cleared']:
-                state.update(peak_equity=str(peak),drawdown_halt=False)
-                self._save(c,state)
-            return result
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
