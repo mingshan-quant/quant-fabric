@@ -368,6 +368,12 @@ def verify_source(root,pin,commit,image):
   and profile.get("uid")==1000 and profile.get("gid")==1000
   and profile.get("home")=="/home/ftuser","OFFICIAL_ARM_ENGINE_MAPPING")
  source_dirs=('producer','runner','dashboard')
+ # node_runtime_v1.SOURCE_FILES (932bf2d) installs these at their repository paths;
+ # anything else under core/ or tools/ is outside the node source.
+ extra={n for n in v['files'] if n.split('/')[0]in('core','tools')}
+ need(extra<={'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
+  'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py'},'SOURCE_SCOPE')
+ source_dirs+=('core','tools')
  if ENGINE_VERSIONS[image]=='2026.11':
   # node_runtime_v1.LOCAL_EXTRAS is shipped with this signed layout; the
   # isolated verifier must not import or execute the source it is checking.

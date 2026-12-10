@@ -709,11 +709,16 @@ class Backups(unittest.TestCase):
   namespace={};exec(compile(source,'isolated-backup-helper','exec'),namespace)
   self.assertEqual(namespace['verify_source'](root,actual_pin,'a'*40,image)['members'],len(files))
   for engine,changes,reason in ((installer.LOCAL_ENGINE,{},'SOURCE_SCOPE'),
-     (profile,{'executor/unknown.py':files['executor/position_policy.py']},'SOURCE_SCOPE')):
+     (profile,{'executor/unknown.py':files['executor/position_policy.py']},'SOURCE_SCOPE'),
+     (profile,{'core/producer/unknown.py':files['core/producer/development_funnel.py']},'SOURCE_SCOPE'),
+     (profile,{'tools/unknown.py':files['tools/research_batch.py']},'SOURCE_SCOPE')):
    pin=manifest(dict(files,**changes),engine)
    with self.assertRaisesRegex(B.Refusal,reason):B.verify_source(root,pin,'a'*40,engine['manifest_digest'])
   pin=manifest(files,profile)
   surprise=root/'executor/unlisted.py';surprise.write_text('unlisted')
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_EXACT_SET'):B.verify_source(root,pin,'a'*40,image)
+  surprise.unlink()
+  surprise=root/'tools/unlisted.py';surprise.write_text('unlisted')
   with self.assertRaisesRegex(B.Refusal,'SOURCE_EXACT_SET'):B.verify_source(root,pin,'a'*40,image)
   surprise.unlink()
   chosen='executor/daily_probe_ctl.py'
