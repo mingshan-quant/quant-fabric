@@ -1640,32 +1640,41 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
         from producer import expression_preheat_research_v1 as Preheat
         if V4.Legacy is not Legacy or V4.Preheat is not Preheat or Legacy.Bridge is not Bridge or Bridge.F is not Frequency:
             raise ValueError('v4_preflight_module_relationship')
+    research_configuration=active_plan.get('research_configuration')
+    if research_configuration is None:
+        research_configuration={}
+    if type(research_configuration) is not dict or type(research_configuration.get('value',{})) is not dict:
+        raise ValueError('local_active_research_configuration')
+    research_values=research_configuration.get('value',{})
     parent_helper='producer/funding_source_lineage_v1.py'
     if parent_helper in manifest['files']:
         modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
-    elif active_plan.get('research_configuration',{}).get('value',{}).get('funding_archive_index_sha256'):
+    elif research_values.get('funding_archive_index_sha256'):
         raise ValueError('local_funding_parent_module_missing')
     if analysis_job is not None and 'producer/expression_pit_lineage_v1.py' in manifest['files']:
         for relative in ('producer/expression_pit_lineage_v1.py','producer/pit_history.py'):
             if relative not in manifest['files']:raise ValueError('fine_analysis_pit_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
-    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_variant')=='F8_DECISION_ONLY_V1':
+    if research_values.get('research_expression_variant')=='F8_DECISION_ONLY_V1':
         expression_modules+=('producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py')
         if analysis_job is not None:expression_modules+=('producer/expression_f8_analysis_child_v1.py',)
-    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_b') is True:
+    if research_values.get('research_expression_b') is True:
         for relative in expression_modules:
             if relative not in manifest['files']:
                 raise ValueError('local_expression_b_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
-    if active_plan.get('research_configuration',{}).get('value',{}).get('research_expression_generic') is not None:
+    generic_research=research_values.get('research_expression_generic')
+    if generic_research is not None:
+        if type(generic_research) is not dict:
+            raise ValueError('local_active_research_configuration')
         generic_modules=('producer/expression_snapshot_v1.py','producer/backtest_observation.py','producer/expression_generic_analysis_child_v1.py',
             'producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
             'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py',
             'producer/expression_inputs_v1.py','producer/pit_history.py','producer/research_allocation.py',
             'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
             'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py')
-        if active_plan['research_configuration']['value']['research_expression_generic'].get('schema')=='qf.expression-research-source.v3':
+        if generic_research.get('schema')=='qf.expression-research-source.v3':
             generic_modules+=('producer/expression_generic_activity_v1.py','producer/expression_inputs_v1.py')
         for relative in generic_modules:
             if relative not in manifest['files']:raise ValueError('local_expression_generic_module_missing')

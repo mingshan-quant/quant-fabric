@@ -120,6 +120,20 @@ import research_item as Core
 p=R.loaded_execution(r,Core,v4_research_preflight=True)
 need={'producer/fine_analysis_plan_v4_research.py','producer/fine_analysis_plan_v1.py','producer/fine_analysis_bridge.py','producer/freqai_research.py','producer/expression_preheat_research_v1.py','producer/expression_startup_identity_research_v1.py','producer/expression_closed_comparison_research_v1.py','tools/alpha_factory.py','tools/vec_panel_screen.py'}
 assert need<=set(p['loaded_files'])
+state=R.S.state_locked(r)
+state.setdefault('native_test',{})['active_plan']={'manifest':'freeze/v4-original-predecessor.json'}
+R.S.save_state(r,state)
+predecessor=r/'freeze/v4-original-predecessor.json'
+R.S.atomic(predecessor,{'research_configuration':None})
+assert R.loaded_execution(r,Core,v4_research_preflight=True)==p
+R.S.atomic(predecessor,{'research_configuration':{'value':{}}})
+assert R.loaded_execution(r,Core,v4_research_preflight=True)==p
+for invalid in ([],{'value':None},{'value':{'research_expression_generic':False}}):
+ R.S.atomic(predecessor,{'research_configuration':invalid})
+ try:R.loaded_execution(r,Core,v4_research_preflight=True)
+ except ValueError as error:assert str(error)=='local_active_research_configuration',str(error)
+ else:raise AssertionError('malformed predecessor configuration accepted')
+R.S.atomic(predecessor,{'research_configuration':None})
 try:R.loaded_execution(r,Core,v4_research_preflight=True,analysis_job={})
 except ValueError as error:assert str(error)=='v4_preflight_scope'
 else:raise AssertionError('analysis circular preflight accepted')
