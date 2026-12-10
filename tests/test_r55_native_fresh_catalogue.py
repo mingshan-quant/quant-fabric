@@ -177,6 +177,173 @@ class FreshCatalogue(Native.NativeFixture):
         self.assertNotEqual(first['plan_id'],second['plan_id']);self.assertEqual(len(S.jobs(self.root)),98)
         self.assertEqual(S.jobs(self.root)[-1]['status'],'FAILED');self.preserved()
 
+    def test_isolated_dead_child_lets_the_queue_register_the_next_candidate(self):
+        # Old code: preregister_fresh answered EXISTING_NATIVE_PLAN for ever, because
+        # the dead child's job stays RECONCILE_REQUIRED and research_followup refused it.
+        first=R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4242,born=1.5)
+        with patch.object(S,'process_alive',return_value=False):
+            state=S.state_locked(self.root)
+            self.assertTrue(S.record_isolation(state,S.jobs(self.root)[-1]));S.save_state(self.root,state)
+            second=R.preregister_fresh(self.root,self.version)
+            self.assertEqual(second['state'],'FRESH_NATIVE_PLAN_PREDECLARED')
+            self.assertNotEqual(first['plan_id'],second['plan_id'])
+            plan=R.native_active_plan(self.root,S.state_locked(self.root))
+            if 'research_decision' in plan:
+                self.assertEqual(plan['research_decision']['reason'],'ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE')
+            nxt=L._local_reserve(self.root,R)
+        self.assertNotEqual(nxt['candidate_hash'],job['candidate_hash']);self.assertEqual(len(S.jobs(self.root)),99)
+        self.assertEqual(S.jobs(self.root)[-2]['status'],'RECONCILE_REQUIRED');self.preserved()
+
+    def test_alive_or_unknown_child_keeps_the_existing_plan(self):
+        first=R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4242,born=1.5)
+        for answer in (True,None):
+            with patch.object(S,'process_alive',return_value=answer):
+                state=S.state_locked(self.root);self.assertFalse(S.record_isolation(state,S.jobs(self.root)[-1]))
+                again=R.preregister_fresh(self.root,self.version)
+            self.assertEqual((again['state'],again['plan_id']),('EXISTING_NATIVE_PLAN',first['plan_id']))
+
+    # Main on 1b9482b6: the formal iteration, not preregister_fresh alone.
+    def _dead_unknown_parent(self):
+        R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4242,born=1.5)
+        (self.root/'outbox').mkdir(exist_ok=True)
+        for j in S.jobs(self.root):
+            if j['status']in{'LOCAL_RESULT_READY','FAILED'}and j.get('result_sha256'):
+                S.atomic(self.root/'outbox'/(j['item']+'.result-queued'),{'item':j['item']})
+        return next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+
+    def _iterate(self,dispatched,validated=None):
+        import result_delivery as D,node_runtime_v1 as N
+        def run(root,job,python):dispatched.append(job['item']);return 0
+        def valid(root,job):
+            validated.append(job['attempt_id'])
+            return {'research_status':'LOCAL_UNSIGNED_COMPLETE','completed_at':'2026-12-10T00:00:00Z','economic_evidence':'UNKNOWN'}
+        with patch.object(S,'process_alive',return_value=False),patch.object(D,'_capacity',return_value=10),\
+                patch.object(D,'_budget'),patch.object(L,'_local_runtime',return_value=(R,object())),\
+                patch.object(N,'validate_local_result',side_effect=valid),patch.object(N,'local_worker_refusal',return_value=None),\
+                patch.object(D,'queue',return_value={'queued':True}):
+            return L.native_iteration(self.root,python=sys.executable,run=run)
+
+    def _late_result(self,job):
+        S.atomic(self.root/'items'/job['item']/'result.json',{'item':job['item'],'attempt_id':job['attempt_id'],
+            'candidate_hash':job['candidate_hash'],'research_status':'LOCAL_UNSIGNED_COMPLETE'})
+
+    def test_one_formal_iteration_moves_past_a_dead_unknown_parent(self):
+        # 1b9482b6: one isolation written, WAIT_NATIVE_NEW_FROZEN_INPUT, no dispatch.
+        job=self._dead_unknown_parent();dispatched=[]
+        self.assertEqual(self._iterate(dispatched),'PROGRESS')
+        self.assertEqual(len(dispatched),1);self.assertEqual(len(S.jobs(self.root)),99)
+        self.assertNotEqual(dispatched[0],job['item'])
+        old=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual((old['status'],old['attempt_id']),('RECONCILE_REQUIRED',job['attempt_id']))
+        self.preserved()
+
+    def test_a_late_result_of_the_same_attempt_is_validated_not_isolated(self):
+        # 1b9482b6: the file sat unread, validator never called, job stuck RECONCILE_REQUIRED.
+        job=self._dead_unknown_parent();self._late_result(job);validated=[]
+        self._iterate([],validated)
+        self.assertEqual(validated,[job['attempt_id']])
+        now=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual(now['status'],'LOCAL_RESULT_READY')
+        self.assertEqual(S.state_locked(self.root).get('research_isolations',[]),[])
+        rows=[json.loads(x)for x in (self.root/'records/qfthin_research.jsonl').read_text().splitlines()]
+        self.assertEqual([r['attempt_id']for r in rows].count(job['attempt_id']),1)
+
+    def test_a_late_result_after_isolation_keeps_the_frozen_successor_attribution(self):
+        # 1b9482b6: the successor's frozen decision was recomputed from the new
+        # terminal status and refused (research_frozen_decision_changed).
+        job=self._dead_unknown_parent()
+        self.assertEqual(self._iterate([]),'PROGRESS')
+        # What a schema-2 plan freezes as its research_decision for this parent.
+        frozen=R.C.research_followup(self.root,S.state_locked(self.root),job['local_plan_id'])
+        self.assertEqual(frozen['reason'],'ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE')
+        self.assertEqual((frozen['parent_item'],frozen['parent_attempt_id'],frozen['parent_pid'],frozen['parent_born']),
+                         (job['item'],job['attempt_id'],4242,1.5))
+        self._late_result(job)
+        self._iterate([],[])   # the existing recovery entry validates and appends it
+        old=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual(old['status'],'LOCAL_RESULT_READY')   # appended to the original ledger
+        state=S.state_locked(self.root)
+        R.C.validate_research_followup(self.root,state,frozen)
+        for forged in (dict(frozen,parent_attempt_id='forged'),dict(frozen,parent_pid=1),dict(frozen,parent_item='10999')):
+            with self.assertRaisesRegex(ValueError,'research_frozen_decision_changed'):
+                R.C.validate_research_followup(self.root,state,forged)
+
+    def _iterate_real_reader(self,dispatched,error=None):
+        """Like _iterate, but the validator first reads result.json the way the real one does."""
+        import result_delivery as D,node_runtime_v1 as N
+        def run(root,job,python):dispatched.append(job['item']);return 0
+        def valid(root,job):
+            if error is not None:raise error
+            record=S.load(Path(root)/'items'/job['item']/'result.json')
+            if record.get('attempt_id')!=job['attempt_id']:raise ValueError('local_result_attempt_changed')
+            return {'research_status':'LOCAL_UNSIGNED_COMPLETE','completed_at':'2026-12-10T00:00:00Z','economic_evidence':'UNKNOWN'}
+        with patch.object(S,'process_alive',return_value=False),patch.object(D,'_capacity',return_value=10),\
+                patch.object(D,'_budget'),patch.object(L,'_local_runtime',return_value=(R,object())),\
+                patch.object(N,'validate_local_result',side_effect=valid),patch.object(N,'local_worker_refusal',return_value=None),\
+                patch.object(D,'queue',return_value={'queued':True}):
+            return L.native_iteration(self.root,python=sys.executable,run=run)
+
+    def _rejections(self):
+        book=self.root/"records/research_late_receipt_rejections.jsonl"
+        return [json.loads(x)for x in book.read_text().splitlines()] if book.is_file() else []
+
+    def test_undecodable_late_result_of_an_isolated_attempt_is_refused_once_and_the_queue_moves(self):
+        # 2e238d72 fourth case: two rounds WAIT_NATIVE_REPAIR, successor dispatched 0 times.
+        job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS')
+        late=self.root/'items'/job['item']/'result.json';late.parent.mkdir(parents=True,exist_ok=True)
+        late.write_bytes(b'{"attempt_id":')
+        dispatched=[]
+        self.assertEqual(self._iterate_real_reader(dispatched),'PROGRESS')
+        self.assertEqual(len(dispatched),1);self.assertNotEqual(dispatched[0],job['item'])
+        self.assertEqual(late.read_bytes(),b'{"attempt_id":')
+        old=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual((old['status'],old['attempt_id']),('RECONCILE_REQUIRED',job['attempt_id']))
+        rows=self._rejections();self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['attempt_id'],rows[0]['economic_evidence'],rows[0]['result_bytes']),(job['attempt_id'],'UNKNOWN',14))
+        self._iterate_real_reader([])
+        self.assertEqual(len(self._rejections()),1)
+        self.assertFalse(any(r['attempt_id']==job['attempt_id']for r in
+                             (json.loads(x)for x in (self.root/'records/qfthin_research.jsonl').read_text().splitlines())))
+        frozen=R.C.research_followup(self.root,S.state_locked(self.root),job['local_plan_id'])
+        self.assertEqual(frozen['reason'],'ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE')
+
+    def test_a_dangling_link_at_the_late_result_of_an_isolated_attempt_still_blocks(self):
+        # 5a48084c (Main review 6284842186): is_file() came first, the dangling link read as
+        # "no receipt" and the successor was dispatched once.
+        job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS')
+        late=self.root/'items'/job['item']/'result.json';late.parent.mkdir(parents=True,exist_ok=True)
+        late.symlink_to(self.root/'items'/job['item']/'missing-target.json')
+        dispatched=[]
+        try:self._iterate_real_reader(dispatched)
+        except (ValueError,OSError):pass
+        self.assertEqual(dispatched,[])
+        self.assertTrue(late.is_symlink());self.assertFalse(late.exists())
+        old=next(j for j in S.jobs(self.root)if j['candidate_hash']==job['candidate_hash'])
+        self.assertEqual((old['status'],old['attempt_id']),('RECONCILE_REQUIRED',job['attempt_id']))
+        self.assertEqual(self._rejections(),[])
+
+    def test_a_late_result_of_an_isolated_attempt_with_another_identity_still_blocks(self):
+        job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS')
+        S.atomic(self.root/'items'/job['item']/'result.json',{'item':job['item'],'attempt_id':'other',
+            'candidate_hash':job['candidate_hash'],'research_status':'LOCAL_UNSIGNED_COMPLETE'})
+        with self.assertRaisesRegex(ValueError,'local_result_attempt_changed'):self._iterate_real_reader([])
+        self.assertEqual(self._rejections(),[])
+
+    def test_unknown_io_on_a_late_result_of_an_isolated_attempt_still_blocks(self):
+        job=self._dead_unknown_parent();self.assertEqual(self._iterate([]),'PROGRESS');self._late_result(job)
+        with self.assertRaises(OSError):self._iterate_real_reader([],error=OSError(5,'io'))
+        self.assertEqual(self._rejections(),[])
+
+    def test_an_undecodable_result_before_any_isolation_still_blocks(self):
+        job=self._dead_unknown_parent()
+        late=self.root/'items'/job['item']/'result.json';late.parent.mkdir(parents=True,exist_ok=True)
+        late.write_bytes(b'{"attempt_id":')
+        with self.assertRaises(ValueError):self._iterate_real_reader([])
+        self.assertEqual(self._rejections(),[]);self.assertEqual(S.state_locked(self.root).get('research_isolations',[]),[])
+
     def test_known_legacy_question_is_reference_not_new_execution(self):
         context=R.local_context(self.root,self.version);catalogue=R._fresh_catalogue(self.root,context)
         member=next(m for m in catalogue['identity']['members']if m['eligible'])

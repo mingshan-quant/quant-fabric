@@ -5,6 +5,7 @@ The original scheduler may wake/recover this script; it does not create batches.
 --resident also remains present during resource/exhaustion waits. No new scheduler.
 """
 import argparse
+import hashlib
 from contextlib import ExitStack
 import os
 from pathlib import Path
@@ -502,6 +503,72 @@ def _local_freeze(path,raw):
     else:S.exclusive(path,raw)
 
 
+LATE_REJECTIONS="records/research_late_receipt_rejections.jsonl"
+
+
+def _late_receipt(root, job):
+    """The original attempt's own result or refusal file is present: validate it, never isolate it.
+
+    Bytes already refused once by _refuse_late_receipt are not a pending receipt;
+    different bytes at the same path are validated again."""
+    if not job.get("local_plan_id"):return False
+    item=Path(root)/"items"/job["item"];refusal=item/"worker_refusal.json"
+    if refusal.exists() or refusal.is_symlink():return True
+    path=item/"result.json"
+    # A link at the receipt path, dangling or not, is a receipt to resolve, never "no receipt".
+    if path.is_symlink():return True
+    if not path.is_file():return False
+    book=Path(root)/LATE_REJECTIONS
+    if not book.is_file():return True
+    rejection=str(job.get("attempt_id"))+":"+S.file_hash(path)
+    return not any(r.get("rejection_id")==rejection for r in S.journal_rows(book))
+
+
+def _refuse_late_receipt(root, job):
+    """A late result.json of an exactly isolated attempt whose child is still gone, and
+    whose bytes are not JSON, is refused once: bytes and isolation stay, the queue moves on.
+
+    Returns False (caller re-raises) for anything else: no isolation on record for this
+    attempt, a child not provably gone, a symlink, or bytes that parse (a decodable
+    result is judged by the original validator, whose identity checks stay in force).
+    I/O errors propagate from here unchanged."""
+    import json
+    path=Path(root)/"items"/job["item"]/"result.json"
+    if path.is_symlink() or not path.is_file():return False
+    with S.lock(Path(root)/"state/.core-write.lock"):
+        state=S.state_locked(root)
+        current=next((j for j in state["supply"]["jobs"] if j.get("candidate_hash")==job.get("candidate_hash")),None)
+        if (current is None or current.get("attempt_id")!=job.get("attempt_id")
+                or not S._child_gone(current) or S.isolation_event(state,current) is None):
+            return False
+        raw=path.read_bytes()
+        try:
+            json.loads(raw);return False
+        except ValueError:
+            pass
+        digest=S.file_hash(path)
+        if hashlib.sha256(raw).hexdigest()!=digest:return False   # changed while read: not settled
+        event=S.isolation_event(state,current)
+        S.append_once(Path(root)/LATE_REJECTIONS,{"rejection_id":current["attempt_id"]+":"+digest,
+            "classification":"LATE_RECEIPT_UNDECODABLE","at":S.now(),"item":current["item"],
+            "candidate_hash":current["candidate_hash"],"attempt_id":current["attempt_id"],
+            "pid":current["pid"],"born":current["born"],"isolated_at":event["at"],
+            "result_path":str(path.relative_to(Path(root))),"result_sha256":digest,"result_bytes":len(raw),
+            "economic_evidence":"UNKNOWN","counts_as_executed_research":False,
+            "global_total_trials":"UNKNOWN_NOT_RESET"},"rejection_id",current["attempt_id"]+":"+digest)
+    return True
+
+
+def _quarantined(state, job):
+    """An unknown job whose original child is provably gone isolates only its own candidate.
+
+    Its outcome stays unresolved: no recompute, no release, its holdout stays
+    reserved as unconfirmed. Every other RECONCILE_REQUIRED job still blocks,
+    because a child that may still run must not share the queue with a new one.
+    """
+    return S.isolated(state, job)
+
+
 def _local_reserve(root,R,*,analysis=None):
     """One frozen-plan reservation under the original writer/queue protocol."""
     import re
@@ -509,6 +576,7 @@ def _local_reserve(root,R,*,analysis=None):
     with S.lock(root/"state/.core-write.lock"):
         state = S.state_locked(root);supply = state["supply"]
         jobs=supply["jobs"];native=R.local_pointer(state)
+        if any([S.record_isolation(state,j) for j in jobs[96:] if not _late_receipt(root,j)]):S.save_state(root,state)
         native_book=state.get('native_test',{})
         if type(native_book) is not dict:raise ValueError('native_test_state')
         analysis_book=native_book.get('fine_analysis')
@@ -535,7 +603,8 @@ def _local_reserve(root,R,*,analysis=None):
             return matches[0]
         if analysis is not None and any(j.get('status')=='FINE_ANALYSIS_RESERVED' for j in jobs):
             raise BlockingIOError('fine_analysis_existing_reservation')
-        if any(j.get("status") in {"STARTING","RESEARCHING","RECONCILE_REQUIRED","FINE_ANALYSIS_RUNNING","FINE_ANALYSIS_RECONCILE_REQUIRED"} for j in jobs):
+        if any(j.get("status") in {"STARTING","RESEARCHING","FINE_ANALYSIS_RUNNING","FINE_ANALYSIS_RECONCILE_REQUIRED"}
+               or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(state,j)) for j in jobs):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
@@ -860,9 +929,23 @@ def _native_bo2_preheat(root, version, python):
 def _native_before_registered(root, python):
     from producer import runtime_context_v1 as R
     import result_delivery as D
+    # A receipt of the same attempt that arrived after it was marked unknown
+    # goes through the existing validation first, isolated or not.
     jobs=S.jobs(root)
+    late=[j for j in jobs[96:] if j["status"]=="RECONCILE_REQUIRED" and _late_receipt(root,j)]
+    for job in late:
+        try:recover(root,job)
+        except ValueError:
+            if not _refuse_late_receipt(root,job):raise
+    if late:jobs=S.jobs(root)
+    isolated=set()
+    if any(j["status"]=="RECONCILE_REQUIRED" and not _late_receipt(root,j) for j in jobs[96:]):
+        with S.lock(root/"state/.core-write.lock"):
+            state=S.state_locked(root);later=state["supply"]["jobs"][96:]
+            if any([S.record_isolation(state,j) for j in later if not _late_receipt(root,j)]):S.save_state(root,state)
+            isolated={j.get("candidate_hash") for j in later if _quarantined(state,j)}
     for job in jobs[96:]:
-        if job["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
+        if job["status"] in {"STARTING","RESEARCHING"} or (job["status"]=="RECONCILE_REQUIRED" and job.get("candidate_hash") not in isolated):
             updated=recover(root,job)
             if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
                 return "WAIT_RECOVERY", None
@@ -879,7 +962,8 @@ def _native_before_registered(root, python):
             plan=R.native_active_plan(root,state)
             parents=[j for j in state['supply']['jobs']if j.get('local_plan_id')==pointer['plan_id']]
             if (plan.get('research_configuration',{}).get('value',{}).get('schema_version')==2
-                    and len(parents)==1 and parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}):
+                    and len(parents)==1 and (parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}
+                        or S.isolation_event(state,parents[0]) is not None)):
                 decision=R.C.research_followup(root,state,pointer['plan_id'])
                 R.C.validate_research_followup(root,state,decision)
                 previous=state['native_test'].get('terminal_research_decision')
@@ -1003,7 +1087,9 @@ def _native_after_registered(root, delivery_wait, python, run):
     existing=[] if pointer is None else [j for j in state["supply"]["jobs"] if j.get("local_plan_id")==pointer["plan_id"]]
     active_h9=pointer is not None and R.native_active_plan(root,state).get('native_profile')==R.NATIVE_H9_PROFILE
     version=state.get("input_version_current")
-    finished=bool(existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"})
+    # A dead unknown parent that is isolated is settled for the queue (UNKNOWN, no inference).
+    finished=bool(existing and (existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}
+                                or S.isolated(state,existing[0])))
     if pointer is None or finished:
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,
