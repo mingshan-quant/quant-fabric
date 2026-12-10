@@ -193,6 +193,12 @@ class SplitJobsTest(MoneyPathCiTest):
             self.assertIn('hub_engine_for(sys.argv[2])["image"]', run)
             self.assertIn("exec /usr/local/bin/python3.14", run)
             runs.append(run)
+            # Root runs (sudo and image) use a root-owned copy of the tree.
+            self.assertIn("sudo chown -R root:root /opt/qf-tree", run)
+            self.assertIn("TREE=/opt/qf-tree", run)
         self.assertEqual(runs[0], runs[1])
+        # A failed or timed-out leg turns its compare red instead of skipping all of them.
+        self.assertRegex(jobs["compare"], r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$")
+        self.assertIn('[ -s "$RUNNER_TEMP/results/$side.json" ] ||', jobs["compare"])
         self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
         self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])

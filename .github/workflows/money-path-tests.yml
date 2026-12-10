@@ -69,6 +69,15 @@ jobs:
           OUT: ${{ runner.temp }}/base.json
         run: |
           runner="$RUNNER_TEMP/money_path_ci.py"
+          if [ "${{ matrix.how }}" != host ]; then
+            # Root runs use a root-owned copy without group or world write: the live
+            # bootstrap refuses protected sources owned by the runner user.
+            sudo rm -rf /opt/qf-tree
+            sudo cp -a "$TREE" /opt/qf-tree
+            sudo chown -R root:root /opt/qf-tree
+            sudo chmod -R go-w /opt/qf-tree
+            TREE=/opt/qf-tree
+          fi
           case "${{ matrix.how }}" in
             host) python "$runner" --root "$TREE" --out "$OUT" ;;
             sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
@@ -135,6 +144,15 @@ jobs:
           OUT: ${{ runner.temp }}/head.json
         run: |
           runner="$RUNNER_TEMP/money_path_ci.py"
+          if [ "${{ matrix.how }}" != host ]; then
+            # Root runs use a root-owned copy without group or world write: the live
+            # bootstrap refuses protected sources owned by the runner user.
+            sudo rm -rf /opt/qf-tree
+            sudo cp -a "$TREE" /opt/qf-tree
+            sudo chown -R root:root /opt/qf-tree
+            sudo chmod -R go-w /opt/qf-tree
+            TREE=/opt/qf-tree
+          fi
           case "${{ matrix.how }}" in
             host) python "$runner" --root "$TREE" --out "$OUT" ;;
             sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
@@ -157,6 +175,9 @@ jobs:
           retention-days: 7
   compare:
     needs: [base, head]
+    # Run even when a base or head leg failed or timed out: its missing result must
+    # turn this variant red, not skip every compare.
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -175,6 +196,9 @@ jobs:
           path: ${{ runner.temp }}/results
       - name: Fail on any failure the base does not have
         run: |
+          for side in base head; do
+            [ -s "$RUNNER_TEMP/results/$side.json" ] || { echo "::error::no $side result for ${{ matrix.variant }}: that run failed or did not finish"; exit 1; }
+          done
           git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
           runner="$RUNNER_TEMP/money_path_ci.py"
           git show "$BASE:tools/money_path_ci.py" > "$runner" 2>/dev/null || true
