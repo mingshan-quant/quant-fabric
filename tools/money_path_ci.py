@@ -122,16 +122,18 @@ def main(argv=None):
     parser.add_argument("--out", required=True, help="write this tree's failures here (JSON)")
     parser.add_argument("--against", help="the base tree's --out; fail on any failure the base does not have")
     args = parser.parse_args(argv)
-    out, against = Path(args.out).resolve(), args.against and Path(args.against).resolve()
+    out = Path(args.out).resolve()
+    # Read the base result before this tree's tests run: they share the filesystem.
+    base = args.against and json.loads(Path(args.against).read_text(encoding="utf-8"))
     code, tests, failures = run(Path(args.root).resolve(), out.with_suffix(".events"))
     out.write_text(json.dumps(failures, indent=0) + "\n", encoding="utf-8")
     if code not in FINISHED:
         print(f"::error::pytest did not finish (exit {code}); money-path tests were not all run")
         return 1
     print(f"money-path tests: {len(tests)} modules, {len(failures)} failures or modules that ran no test")
-    if against is None:
+    if not args.against:
         return 0
-    new, gone = compare(json.loads(against.read_text(encoding="utf-8")), failures)
+    new, gone = compare(base, failures)
     for item in gone:
         print("notice: base failure not seen here (fixed, skipped or removed): " + " ".join(item))
     for item in new:

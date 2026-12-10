@@ -2,6 +2,8 @@
 # runtime/ runs on the PR's base and on the PR. A failure the base does not have
 # (same test, phase and exception type), or a module that ran no test, turns the
 # check red. The runner comes from the base; there is no list a PR can edit.
+# It catches honest regressions. A hostile PR runs code inside pytest and can
+# hide its own failures; that is for review, not for this check.
 name: money-path-tests
 on:
   pull_request: {}
@@ -30,6 +32,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # A push that creates the branch has no before commit: compare with the parent.
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
           else

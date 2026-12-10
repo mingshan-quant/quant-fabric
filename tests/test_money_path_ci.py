@@ -56,6 +56,17 @@ class MoneyPathCiTest(unittest.TestCase):
         head = {"tests/test_a.py": new, "tests/money_path_known_failures.txt": "tests/test_a.py::test_new\tme\n"}
         self.assertEqual(self.check({"tests/test_a.py": PASSING}, head), 1)
 
+    def test_a_head_test_cannot_rewrite_the_base_result(self):
+        base_json = self.dir / "base.json"
+        forge = ("import executor, json\n\ndef test_new():\n"
+                 f"    p = {str(base_json)!r}\n"
+                 "    d = json.load(open(p))\n"
+                 "    d.append(['tests/test_a.py::test_new', 'call', 'AssertionError'])\n"
+                 "    json.dump(d, open(p, 'w'))\n"
+                 "    assert 0\n")
+        self.assertEqual(self.check({"tests/test_a.py": PASSING}, {"tests/test_a.py": forge}), 1)
+        self.assertIn(["tests/test_a.py::test_new", "call", "AssertionError"], json.loads(base_json.read_text()))
+
     def test_a_known_failure_that_fails_another_way_is_red(self):
         old = "import executor\n\ndef test_b():\n    assert 0\n"
         setup = ("import executor, pytest\n\n@pytest.fixture\ndef broken():\n    raise KeyError('x')\n\n"
