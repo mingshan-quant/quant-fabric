@@ -195,6 +195,20 @@ class DrawdownExternalFlows(Fixture):
         # is a 25% loss and latches; the unlock tool is the review path.
         self.assertTrue(self._main_4ae7('150', anchored=False)['drawdown_halt'])
 
+    def test_a_balance_read_just_after_a_withdrawal_that_does_not_show_it_yet(self):
+        # Audit on a7ee20ae: 771.1 is still read at the transfer time and
+        # 2 s later; 500 after; the record arrives late. No trading: no latch.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        out = flow(94, s(10), '-271.1')
+        self.observe('771.1')
+        self.observe('771.1', at=s(0))
+        self.observe('771.1', at=s(10))
+        self.observe('771.1', at=s(12))
+        self.observe('500', at=s(30))
+        state = self.observe('500', [out], at=s(50))
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 500)
+        self.assertFalse(self.observe('500', [out], at=s(50) + timedelta(minutes=12))['drawdown_halt'])
+
     def test_withdrawal_while_offline_without_trading_reopens(self):
         # Audit on 46160146: Hub offline 5 minutes, 300 out, no trading.
         # Peak 700; entries must not stay closed.
@@ -502,14 +516,14 @@ class DrawdownExternalFlows(Fixture):
 
 
 class LiveIncomeRead(unittest.TestCase):
-    def read(self, records, *, cursor=ms(T0) - 3600_000, pages=None):
+    def read(self, records, *, cursor=ms(T0) - 3600_000, pages=None, seed=None):
         calls = []
 
         def read(endpoint, params):
             calls.append((endpoint, params))
             return (pages or {}).get(params['page'], records if params['page'] == 1 else [])
         reader = SimpleNamespace(sources=[], read=read)
-        root = SimpleNamespace(gate=SimpleNamespace(flow_cursor=lambda: cursor))
+        root = SimpleNamespace(gate=SimpleNamespace(flow_cursor=lambda: cursor, flow_seed_ms=lambda: seed))
         return LiveAccountRoot._external_flows(root, reader, {'observed_at': stamp(T0)}), calls
 
     def test_reads_all_income_after_cursor_and_keeps_only_transfers(self):
@@ -535,6 +549,14 @@ class LiveIncomeRead(unittest.TestCase):
         self.assertEqual(calls[0][1]['startTime'], ms(T0) - FLOW_SETTLE_MS - FLOW_LATE_MS + 1)
         with self.assertRaisesRegex(ReadError, 'live_flow_settling'):
             self.read([flow(1, T0 - timedelta(seconds=2), '500')], cursor=None)
+
+    def test_first_read_after_a_stop_reaches_back_to_the_last_balance(self):
+        # Main on 46160146: the first cycle after an upgrade or a stop must
+        # cover transfers made since the last persisted balance.
+        stop = ms(T0 - timedelta(hours=2))
+        out, calls = self.read([flow(1, T0 - timedelta(hours=1), '1000')], cursor=None, seed=stop)
+        self.assertEqual(calls[0][1]['startTime'], stop - FLOW_LATE_MS + 1)
+        self.assertEqual([r['tranId'] for r in out['records']], [1])
 
     def test_endless_pages_are_refused(self):
         full = [flow(i, T0 - timedelta(minutes=5), '0', kind='COMMISSION') for i in range(1000)]

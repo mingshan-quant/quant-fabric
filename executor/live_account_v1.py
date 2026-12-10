@@ -18,7 +18,7 @@ from contextlib import closing
 from time import monotonic
 from types import ModuleType, SimpleNamespace
 
-from executor.account_gate_v1 import AccountGate,EXTERNAL_FLOW_TYPES,FLOW_LATE_MS,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
+from executor.account_gate_v1 import AccountGate,EXTERNAL_FLOW_TYPES,FLOW_LATE_MS,FLOW_SETTLE_MS,LiveTargetAccountFeeUnavailable,LiveTargetOpenRiskUnavailable,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import RULE_SOURCE_BYTES,read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot,native_target_trade_identity,ordinary_slot
@@ -31,7 +31,6 @@ LIVE_SOURCE_BYTES = 4_000_000
 LOG = logging.getLogger(__name__)
 
 
-FLOW_SETTLE_MS=5_000
 FLOW_WINDOW_MS=7*24*3600*1000
 FLOW_MAX_PAGES=20
 
@@ -2367,7 +2366,11 @@ class LiveAccountRoot(NativeAccountRoot):
         # Re-read FLOW_LATE_MS before the cursor for late records (deduped by the
         # gate). First cycle: the balance already holds what is read; the gate
         # only seeds it, after checking that none is settling.
-        before=len(reader.sources);records=[];low=low0=(through if start is None else start)-FLOW_LATE_MS
+        # After an upgrade or a stop the first read starts at the last persisted
+        # balance, so transfers made meanwhile are read too.
+        seed=self.gate.flow_seed_ms() if start is None else None
+        first=through if seed is None else min(through,seed)
+        before=len(reader.sources);records=[];low=low0=(first if start is None else start)-FLOW_LATE_MS
         while low<at+FLOW_SETTLE_MS:
             high=min(low+FLOW_WINDOW_MS,at+FLOW_SETTLE_MS)
             for page in range(1,FLOW_MAX_PAGES+1):

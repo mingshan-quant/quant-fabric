@@ -60,6 +60,8 @@ from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, valid
 # withdrawal of the owner's own funds latched the 20% stop with zero fills).
 EXTERNAL_FLOW_TYPES = frozenset({'TRANSFER', 'INTERNAL_TRANSFER', 'CROSS_COLLATERAL_TRANSFER',
                                  'STRATEGY_UMFUTURES_TRANSFER', 'COIN_SWAP_DEPOSIT', 'COIN_SWAP_WITHDRAW'})
+# A balance read within this of a transfer may or may not show it yet.
+FLOW_SETTLE_MS = 5_000
 FLOW_RECENT_MS = 60_000
 # Transfer records can show up after the balance. Each read re-reads this much
 # history (deduped by tranId), and a new drawdown trigger only closes new entries
@@ -316,7 +318,7 @@ class AccountGate:
         since=since or [0]*len(levels)
         for (t,amount),before in zip(flows,befores):
             need(before>0 and before+amount>0,'external_flow_equity')
-            levels=[rescale_for_flow(x,before,amount) if t>m else x for x,m in zip(levels,since)]
+            levels=[rescale_for_flow(x,before,amount) if t>m-FLOW_SETTLE_MS else x for x,m in zip(levels,since)]
         return levels
 
     @staticmethod
@@ -331,6 +333,17 @@ class AccountGate:
         with self.tx() as c:
             row=c.execute('SELECT through_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
             return None if row is None else row[0]
+
+    def flow_seed_ms(self):
+        """Before the first cursor: time (ms) of the last persisted balance, or None.
+
+        The first income read must reach back past it, so a transfer made while
+        the process was stopped scales the carried peak.
+        """
+        need(self.mode=='LIVE','external_flow_cursor')
+        with self.tx() as c:
+            prior=self._state(c)['observation']
+            return None if prior is None else int(utc(prior['observed_at']).timestamp()*1000)
 
     def apply_external_flows(self, records, *, through_ms, equity):
         """Rescale peak and day basis for deposits/withdrawals up to through_ms (unit NAV).
