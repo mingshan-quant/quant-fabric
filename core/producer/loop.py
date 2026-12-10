@@ -415,6 +415,20 @@ def _local_freeze(path,raw):
     else:S.exclusive(path,raw)
 
 
+def _quarantined(job):
+    """An unknown job whose original child is provably gone isolates only its own candidate.
+
+    Its outcome stays unresolved: no recompute, no release, its holdout stays
+    reserved as unconfirmed. Every other RECONCILE_REQUIRED job still blocks,
+    because a child that may still run must not share the queue with a new one.
+    """
+    if job.get("status") != "RECONCILE_REQUIRED":
+        return False
+    if not (job.get("pid") and job.get("born")):
+        return False
+    return S.process_alive(job["pid"], job["born"]) is False
+
+
 def _local_reserve(root,R):
     """One frozen-plan reservation under the original writer/queue protocol."""
     import re
@@ -432,7 +446,7 @@ def _local_reserve(root,R):
             if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
             if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
             return matches[0]
-        if any(j.get("status") in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"} for j in jobs):
+        if any(j.get("status") in {"STARTING","RESEARCHING"} or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(j)) for j in jobs):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
@@ -743,7 +757,7 @@ def _native_before_registered(root, python):
     import result_delivery as D
     jobs=S.jobs(root)
     for job in jobs[96:]:
-        if job["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
+        if job["status"] in {"STARTING","RESEARCHING"} or (job["status"]=="RECONCILE_REQUIRED" and not _quarantined(job)):
             updated=recover(root,job)
             if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
                 return "WAIT_RECOVERY", None
