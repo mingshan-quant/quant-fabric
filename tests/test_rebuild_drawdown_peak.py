@@ -156,6 +156,8 @@ class Rebuild(unittest.TestCase):
         self.refused(hedge, 'hedge_mode')
         free = [dict(t, commission='0') for t in good]
         self.refused(capture(rows[:2], '700', trades=free, klines=klines), 'fill_without_fee')
+        late = [dict(rows[0], time=T0 + 2 * H + 5000)] + rows[1:]
+        self.refused(capture(late, '698', trades=good, klines=klines), 'realized_pnl_not_at_fill')
 
     def test_a_transfer_with_a_position_open_is_refused(self):
         rows = [income(1, T0 + 2 * H, '-100'), income(2, T0 + 3 * H, '0', 'REALIZED_PNL', 'ETHUSDT')]
