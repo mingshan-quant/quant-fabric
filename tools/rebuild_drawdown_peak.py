@@ -231,9 +231,10 @@ def rebuild(doc, fraction=Decimal('0.2')):
             if dec(t['realizedPnl']):
                 at, pnl = int(t['time']), dec(t['realizedPnl'])
                 own = [r for r in free if abs(int(r['time']) - at) <= PNL_LAG_MS
-                       and (str(r['tradeId']) == str(t['id']) if r.get('tradeId') not in (None, '')
-                            else abs(dec(r['income']) - pnl) <= PNL_TOLERANCE)]
+                       and abs(dec(r['income']) - pnl) <= PNL_TOLERANCE
+                       and (r.get('tradeId') in (None, '') or str(r['tradeId']) == str(t['id']))]
                 need(own, 'realized_pnl_not_at_fill')
+                own.sort(key=lambda r: r.get('tradeId') in (None, ''))   # a row naming this fill first
                 free.remove(own[0])
     for r in income:
         events.append((int(r['time']), 1, 'flow' if r['incomeType'] in EXTERNAL_FLOW_TYPES else 'income', r))

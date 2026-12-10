@@ -176,6 +176,20 @@ class Rebuild(unittest.TestCase):
         ids = [dict(r, tradeId=t) for r, t in zip(on_time, (2, 2))]   # both rows name the first fill
         self.refused(capture(ids + fees(trades), '497', trades=trades, klines=klines), 'realized_pnl_not_at_fill')
 
+    def test_a_row_naming_a_fill_must_also_carry_its_amount(self):
+        # Main on 4d79d9f3: two partial closes 500 ms apart at -200 and +100, rows with
+        # trade ids. Swapping only the two amounts keeps times, ids and the total.
+        at = T0 + 2 * H
+        trades = [trade(1, at - H, 'BUY', '2', '2000'), trade(2, at, 'SELL', '1', '1800', pnl='-200'),
+                  trade(3, at + 500, 'SELL', '1', '2100', pnl='100')]
+        klines = [bar(at - H + m * rb.MINUTE, '2100', '1800') for m in range(62)]
+        rows = [dict(income(1, at, '-200', 'REALIZED_PNL', 'ETHUSDT'), tradeId=2),
+                dict(income(2, at + 500, '100', 'REALIZED_PNL', 'ETHUSDT'), tradeId=3)]
+        swapped = [dict(rows[0], income='100'), dict(rows[1], income='-200')]
+        self.assertEqual(rb.rebuild(capture(rows + fees(trades), '896', trades=trades, klines=klines))['verdict'],
+                         'real_loss')
+        self.refused(capture(swapped + fees(trades), '896', trades=trades, klines=klines), 'realized_pnl_not_at_fill')
+
     def test_a_transfer_with_a_position_open_is_refused(self):
         rows = [income(1, T0 + 2 * H, '-100'), income(2, T0 + 3 * H, '0', 'REALIZED_PNL', 'ETHUSDT')]
         trades = [trade(1, T0 + 1 * H, 'BUY', '1', '2000'), trade(2, T0 + 3 * H, 'SELL', '1', '2000')]
