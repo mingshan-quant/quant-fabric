@@ -34,6 +34,18 @@ LOG = logging.getLogger(__name__)
 FLOW_WINDOW_MS=7*24*3600*1000
 FLOW_MAX_PAGES=20
 
+def asset_clock(account):
+    """The USDT wallet's last-change time (ms) in a /fapi/v3/account response, or None.
+
+    A transfer dated after it is not in that balance yet, whatever the read
+    time. Missing or malformed: None, and the gate falls back to read time.
+    """
+    if type(account) is not dict or type(account.get('assets')) is not list:return None
+    rows=[a for a in account['assets'] if type(a) is dict and a.get('asset')=='USDT']
+    t=rows[0].get('updateTime') if len(rows)==1 else None
+    return t if type(t) is int and t>0 else None
+
+
 def save_source(path,value):
     from executor.native_test_rotation import atomic
     raw=encoded(value).encode()
@@ -2535,7 +2547,8 @@ class LiveAccountRoot(NativeAccountRoot):
                     for v in self.venue_orders.values() if v['order'].get('clientOrderId')
                     and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
-        account=self.gate.observe_account(observation,flows={'records':flows['records'],'through_ms':flows['through_ms']})
+        account=self.gate.observe_account(observation,flows={'records':flows['records'],'through_ms':flows['through_ms'],
+                                                              'asset_ms':asset_clock(venue.get('account'))})
         if current_control.get('live_rule_execution') == 'SIGNED_NET_TARGET_V1':
             from executor.account_native_client import net_entry_deadline
 

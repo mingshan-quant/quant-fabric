@@ -3,6 +3,7 @@ from copy import deepcopy
 from datetime import timedelta
 import gzip
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -36,6 +37,15 @@ class ObservationCodec(unittest.TestCase):
     def read(self, **kwargs):
         return O.read_observation(self.path, binding=self.binding,
             initial_capital='1000', final_balance='1009', **kwargs)
+
+    def test_gzip_snapshot_retains_bytes_when_original_is_replaced(self):
+        self.store()
+        with BytesIO(self.path.read_bytes()) as snapshot:
+            changed = records()
+            changed[1]['gaps'] = ['fixture_gap']
+            self.store(changed)
+            self.assertEqual(self.read()['unknown_points'], 1)
+            self.assertEqual(self.read(source=snapshot)['unknown_points'], 0)
 
     def test_opt_in_name_and_compressed_plain_views_are_equal(self):
         self.assertEqual(O.observation_name(BINDING), 'observations.jsonl')
