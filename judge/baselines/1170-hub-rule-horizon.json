@@ -1,0 +1,16 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Expose a read-only expiry check for the Hub's currently published signed rules.",
+  "tests": ["tests/test_live_rule_horizon.py"],
+  "evidence": {
+    "command": "python3 -B -m unittest discover -s tests -p test_live_rule_horizon.py -v",
+    "base": "b98baf15714ad67a4c346347c1ef97396c6e95d0",
+    "base_result": "New consumer import fails on the base, which does not expose the expiry horizon.",
+    "base_output_sha256": "20a48bec63d78e8b2a8c78c24afcc18c633975a2982d9b244aa93f1aea801ac8",
+    "candidate_result": "9 unit tests pass; network-isolated read produced revision 4 with three active rules, zero published future rules, and the same persistent drawdown block.",
+    "candidate_test_output_sha256": "476e4081b0cb14459917ea61ec4d4fe665ec266a7578e2a27f209875de853489",
+    "candidate_live_read_sha256": "a59554427019972f35866e1fb4ccf63e386ece6d2cf37da0d227e720b0c8d5ca",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7583873815"
+  }
+}
