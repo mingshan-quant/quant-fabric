@@ -1,0 +1,8 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "executor/account_gate_v1.py",
+ "kind": "fix",
+ "tests": ["tests/test_drawdown_external_flows.py"],
+ "data": {"method": "one-off repair: clear a drawdown latch only when the account was flat and transfers alone explain it under the old un-netted rule; dry run by default"},
+ "evidence": "tests/test_drawdown_external_flows.py: repair tests absent on base (#1165 head), all pass on head; refusals covered for no flows, latched start, real-loss latch, moved observation, trading income, open positions."
+}

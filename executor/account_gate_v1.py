@@ -482,6 +482,60 @@ class AccountGate:
                   (self.scope,self.scope,cut))
         return net
 
+    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, since_peak=None, end_source_sha256=None,
+                                apply=False):
+        """One-off repair of a drawdown latch set before flows were netted.
+
+        Proves the account did not trade from since_ms to the last
+        observation: flat at both ends, no trading or funding income, and
+        equity now equals equity then plus net transfers. Then any latch set
+        in that window came from transfers alone. The caller must show the
+        latch was still open at since_ms and give the peak then (since_peak;
+        defaults to since_equity for a retained new-peak source). A latch from an
+        older real loss is out of this method's reach and stays.
+        """
+        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list,'transfer_repair_scope')
+        with self.tx() as c:
+            state=self._state(c);obs=state['observation']
+            need(state['drawdown_halt'] is True and obs is not None,'transfer_repair_no_latch')
+            end_ms=int(utc(obs['observed_at']).timestamp()*1000)
+            need(since_ms<end_ms and number(obs['position_margin'])==0 and not obs['pair_notionals']
+                 and obs['unknown_orders']==0 and obs['reconciled'] is True,'transfer_repair_not_flat')
+            need(end_source_sha256 is None or obs['source_sha256']==end_source_sha256,'transfer_repair_observation_moved')
+            moves=[]
+            for r in records:
+                need(type(r) is dict and {'tranId','time','incomeType','income','asset'}<=set(r),'external_flow_record')
+                if not since_ms<int(r['time'])<=end_ms:continue
+                need(r['incomeType'] in EXTERNAL_FLOW_TYPES,'transfer_repair_trading_seen')
+                if r['asset']!='USDT':continue
+                moves.append((int(r['time']),number(str(r['income']))))
+            need(moves,'transfer_repair_no_flows')
+            net=sum((a for _,a in sorted(moves)),Decimal(0))
+            eq=number(obs['equity']);start=number(since_equity)
+            start_peak=start if since_peak is None else number(since_peak)
+            need(start>0 and start_peak>=start,'transfer_repair_start_basis')
+            # The latch must be explained by these transfers under the old
+            # un-netted rule, from a start that was not already in drawdown.
+            need(not self._drawdown_hit(start,start_peak),'transfer_repair_latched_at_start')
+            e,p,explained=start,start_peak,False
+            for _,a in sorted(moves):
+                e+=a;p=max(p,e);explained=explained or self._drawdown_hit(e,p)
+            need(explained,'transfer_repair_not_from_transfers')
+            peak=start_peak*eq/start  # unit value unchanged, units follow the transfers
+            result={'since_ms':since_ms,'since_equity':str(start),'since_peak':str(start_peak),
+                    'net_external_flow':str(net),'equity':str(eq),'rescaled_peak_equity':str(peak),
+                    'observed_at':obs['observed_at'],
+                    'cleared':eq==start+net and not self._drawdown_hit(eq,peak)}
+            if apply and result['cleared']:
+                state.update(peak_equity=str(peak),drawdown_halt=False)
+                self._save(c,state)
+                # Start the netted ledger from the repaired peak.
+                c.execute('DELETE FROM account_gate_crossings WHERE scope=?',(self.scope,))
+                c.execute('DELETE FROM account_gate_peaks WHERE scope=?',(self.scope,))
+                c.execute('INSERT INTO account_gate_peaks VALUES(?,?,?)',(self.scope,end_ms,str(peak)))
+                c.execute('UPDATE account_gate_flow_cursor SET peak_ms=?,unbound_peak=NULL,unbound_ms=NULL WHERE scope=?',(end_ms,self.scope))
+            return result
+
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
         need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote','entry_source'},'complete_intent_required')
