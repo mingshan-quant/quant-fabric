@@ -6,7 +6,7 @@
 - `equivalence`：迁移、重构等不改行为的改动，附回放输出一致的证据。
 - `fix`：恢复、兼容、备份、错误状态等修复，不必提高收益；`tests` 列出本 PR 新增或改动、在 base 失败而在 head 通过的回归测试（须在 tests/ 下且在本 PR diff 内，门禁核对；“base 失败”由审查方复跑核对），附证据。
 
-门禁只比数字；数字是否有原件支撑由跨家族审查核。
+本门禁只查路径覆盖与记录格式（输出 `verifies: paths_and_claim_format_only`），不证明效果：不跑 fix 测试的新旧对照、不比 equivalence 两边输出、不核 improvement 数字是否同一输入。实质放行由未施工方从固定 base/head 复跑原件判。
 
 ```json
 {

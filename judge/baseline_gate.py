@@ -1,4 +1,6 @@
-"""Baseline gate: a PR that changes a guarded module must beat the best-known baseline.
+"""Baseline gate (path and claim-format check, not proof of effect).
+
+A PR that changes a guarded module must carry a baseline claim in the right shape.
 
 Guarded paths are manifest entries with "baseline": true (position manager,
 strategy pipeline, execution). Such a PR must add or change at least one claim
@@ -15,7 +17,10 @@ file judge/baselines/*.json (schema qf.baseline-claim.v0):
     under tests/ that fail on base and pass on head, plus evidence. The gate checks
     that each listed test is in this PR's diff; reviewers check it failed on base.
 
-The gate compares numbers only; reviewers check that evidence backs them.
+What this gate does NOT verify: that fix tests fail on base and pass on head, that
+equivalence outputs match, or that improvement numbers come from the same inputs.
+Substantive release stays with the independent reviewer rerunning from fixed
+base/head. Its output says so in "verifies".
 Exit 1 on any failure.
 """
 import argparse, json, math, subprocess, sys
@@ -99,7 +104,8 @@ def gate(root, base, head, manifest_path="judge/path_manifest.json"):
     changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
     touched = sorted(f for f in changed if is_guarded(f, prefixes))
     claims = sorted(f for f in changed if f.startswith(CLAIM_DIR) and f.endswith(".json"))
-    result = dict(schema="qf.baseline-gate.v0", guarded_changes=touched, claims={}, ok=True)
+    result = dict(schema="qf.baseline-gate.v0", verifies="paths_and_claim_format_only",
+                  guarded_changes=touched, claims={}, ok=True)
     if not touched:
         return result
     live_claims = [f for f in claims if git(root, "ls-tree", "--name-only", head, f).strip()]

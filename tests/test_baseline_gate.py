@@ -109,13 +109,14 @@ class BaselineGateTest(unittest.TestCase):
                                                             "data": {"method": "replay"}, "evidence": "abc:diff.txt"}))
         self.assertTrue(self.gate()["ok"])
 
-    def test_fix_passes_with_a_regression_test_in_the_diff(self):
+    def test_fix_claim_format_accepts_a_listed_test_in_the_diff(self):
         self.write("g/x.py", "a = 2\n")
         self.write("tests/test_x.py", "assert True\n")
         fix = {"schema": "qf.baseline-claim.v0", "kind": "fix", "tests": ["tests/test_x.py"],
                "evidence": "fails on base: wrong terminal state"}
         self.write("judge/baselines/fix.json", json.dumps(fix))
         self.assertTrue(self.gate()["ok"])
+        self.assertEqual(self.gate()["verifies"], "paths_and_claim_format_only")
 
     def test_fix_without_tests_or_with_tests_outside_the_diff_fails(self):
         self.write("g/x.py", "a = 2\n")
