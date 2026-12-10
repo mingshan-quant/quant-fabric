@@ -192,6 +192,9 @@ class SplitJobsTest(MoneyPathCiTest):
             # The image is the official one the tree pins, run with its own interpreter.
             self.assertIn('hub_engine_for(sys.argv[2])["image"]', run)
             self.assertIn("exec /usr/local/bin/python3.14", run)
+            # The official image has no git; tests that read the tree with git
+            # would fail there for the environment, not for the change.
+            self.assertIn("--no-install-recommends git", run)
             runs.append(run)
             # Root runs (sudo and image) use a root-owned copy of the tree.
             self.assertIn("sudo chown -R root:root /opt/qf-tree", run)

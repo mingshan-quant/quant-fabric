@@ -88,7 +88,7 @@ jobs:
               docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
                 -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
                 --entrypoint /bin/sh "$image" -c \
-                '/usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
                 "$runner" "$TREE" "$OUT" ;;
             *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
           esac
@@ -163,7 +163,7 @@ jobs:
               docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
                 -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
                 --entrypoint /bin/sh "$image" -c \
-                '/usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
                 "$runner" "$TREE" "$OUT" ;;
             *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
           esac
