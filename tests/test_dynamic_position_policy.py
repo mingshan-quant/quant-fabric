@@ -341,7 +341,7 @@ class ForecastPlanContract(unittest.TestCase):
         close = [100 * (1 + .0002 * i + .003 * math.sin(i / 15)) for i in range(len(dates))]
         close[-1] = close[-2]
         frame = pd.DataFrame(dict(date=dates, close=close, enter_long=0, enter_short=0,
-            do_predict=1, **{'&-return_60m': .003, 'qf_frozen_model_version': 'frozen-test'}))
+            do_predict=1, **{'&-return_60m': .01, 'qf_frozen_model_version': 'frozen-test'}))
         frame.loc[frame.index[-1], 'enter_long'] = 1
         control['account_gate']['equity'] = '100'
         bot.strategy.stoploss = -.99
@@ -364,6 +364,32 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertGreater(Decimal(result['stop_price']), 0)
         self.assertGreater(Decimal(result['margin']), 0)
         bot.exchange.create_order.assert_not_called()
+
+    def test_prediction_that_does_not_beat_round_trip_fee_does_not_open(self):
+        # Fixture fee falls back to max(maker, taker) = 0.002, so a round trip costs 0.004.
+        bot, binding, control, frame = self.fixture()
+        frame['&-return_60m'] = .003
+        with self.assertRaisesRegex(ValueError, 'dynamic_forecast_net_edge_not_positive'):
+            plan(bot, binding, control)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_weight_uses_prediction_net_of_round_trip_fee(self):
+        bot, binding, control, frame = self.fixture()
+        _, result = plan(bot, binding, control)
+        source = result['signal_inputs'][PAIR]
+        self.assertEqual(Decimal(source['round_trip_fee_rate']), Decimal('.004'))
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.01') - Decimal('.004'))
+        vol = Decimal(source['volatility'])
+        self.assertEqual(Decimal(result['weights'][PAIR]), Decimal(source['net_strength']) / (vol + vol))
+
+    def test_peer_without_net_edge_leaves_the_budget(self):
+        bot, binding, control, frame = self.fixture()
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = plan(bot, binding, control)
+        self.assertNotIn(other, result['weights'])
+        self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_NOT_POSITIVE')
 
     def test_missing_prediction_and_zero_holding_variance_refuse(self):
         for change in ('missing_prediction', 'zero_variance'):
@@ -433,14 +459,14 @@ class ForecastPlanContract(unittest.TestCase):
             with self.subTest(change=change):
                 bot,binding,control,frame = self.fixture()
                 if change == 'opposite_prediction':
-                    frame['&-return_60m'] = -.003
+                    frame['&-return_60m'] = -.01
                     expected = 'dynamic_forecast_side_mismatch'
                 elif change == 'no_current_signal':
                     frame['enter_long'] = 0
                     expected = 'dynamic_forecast_current_signal_missing'
                 else:
                     other='BBB/USDT:USDT';binding['pairs'].append(other)
-                    extra=frame.copy();extra['&-return_60m']=-.003
+                    extra=frame.copy();extra['&-return_60m']=-.01
                     bot.dataprovider.get_analyzed_dataframe.side_effect=lambda pair,t:(frame if pair==PAIR else extra,None)
                     _,result=plan(bot,binding,control)
                     self.assertNotIn(other,result['weights'])
@@ -453,7 +479,7 @@ class ForecastPlanContract(unittest.TestCase):
         for side in ('long','short'):
             with self.subTest(side=side):
                 bot,binding,control,frame=self.fixture()
-                frame['&-return_60m']=.003 if side=='long' else -.003
+                frame['&-return_60m']=.01 if side=='long' else -.01
                 frame['enter_long']=0;frame['enter_short']=0
                 frame.loc[frame.index[-1],'enter_'+side]=1
                 bot.exchange.dry_run_liquidation_price.side_effect=None
@@ -503,7 +529,7 @@ class ForecastPlanContract(unittest.TestCase):
         from freqtrade.enums import TradingMode,MarginMode
         from types import SimpleNamespace
         bot,binding,control,frame=self.fixture()
-        frame['&-return_60m']=-.008
+        frame['&-return_60m']=-.012
         frame['enter_long']=0;frame.loc[frame.index[-1],'enter_short']=1
         control['account_gate'].update(equity='653',available_balance='653',unreflected_reservations='0')
         bot.wallets.get_available_stake_amount.return_value=653

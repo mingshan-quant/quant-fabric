@@ -864,6 +864,11 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
     weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
     peer_input = None
+    # A horizon prediction is an expected return; it only pays if it beats the
+    # round-trip fee. Same fee source as the order plan below.
+    round_trip_fee = (2 * (decimal(fee_rate) if fee_rate is not None else
+                           max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))
+                               for kind in ('maker', 'taker'))) if horizon is not None else None)
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -952,11 +957,20 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         if horizon is not None:
             if vol <= 0:
                 continue
+            net_strength = decimal(strength) - round_trip_fee
+            if net_strength <= 0:
+                if name == pair:
+                    raise ValueError('dynamic_forecast_net_edge_not_positive')
+                excluded_signals[name] = dict(reason='NET_EDGE_NOT_POSITIVE', prediction=str(prediction),
+                                              round_trip_fee_rate=str(round_trip_fee))
+                continue
             risk_distance = decimal(vol)
             signal_inputs[name] = dict(column=column, prediction=str(prediction),
                 horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
                 allocation_risk_distance=str(risk_distance), capital_stop_ratio=str(stop),
                 risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
+                round_trip_fee_rate=str(round_trip_fee), net_strength=str(net_strength),
+                weight_basis='PREDICTION_NET_OF_ROUND_TRIP_FEE',
                 last_candle_at=dates[-1].isoformat(),
                 model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
             try:
@@ -971,7 +985,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                     signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
             except Exception:
                 signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
-        weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
+        weights[name] = (net_strength if horizon is not None else decimal(strength)) / (decimal(vol) + risk_distance)
         if name == pair:
             selected_vol = vol
     if selected_vol is None and not scheduled:
