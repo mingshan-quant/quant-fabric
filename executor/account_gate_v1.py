@@ -117,7 +117,9 @@ class AccountGate:
               if 'equity_before' not in {r[1] for r in c.execute('PRAGMA table_info(account_gate_flows)')}:
                   c.execute('ALTER TABLE account_gate_flows ADD COLUMN equity_before TEXT')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,peak_ms INTEGER,day_ms INTEGER,unbound_peak TEXT,unbound_ms INTEGER)')
-              c.execute('CREATE TABLE IF NOT EXISTS account_gate_crossings(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,peak TEXT NOT NULL,peak_ms INTEGER NOT NULL,candidates TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_crossings(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,peak TEXT NOT NULL,peak_ms INTEGER NOT NULL,candidates TEXT NOT NULL,explained INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(scope,at_ms))')
+              if 'explained' not in {r[1] for r in c.execute('PRAGMA table_info(account_gate_crossings)')}:
+                  c.execute('ALTER TABLE account_gate_crossings ADD COLUMN explained INTEGER NOT NULL DEFAULT 0')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_equity(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_peaks(scope TEXT,at_ms INTEGER,value TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
             old=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(self.scope,)).fetchone()
@@ -242,7 +244,7 @@ class AccountGate:
 
     def _pending(self,c):
         if self.mode!='LIVE':return None
-        return c.execute('SELECT MIN(at_ms) FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchone()[0]
+        return c.execute('SELECT MIN(at_ms) FROM account_gate_crossings WHERE scope=? AND explained=0',(self.scope,)).fetchone()[0]
 
     def _unbound(self,c):
         if self.mode!='LIVE':return None
@@ -286,7 +288,7 @@ class AccountGate:
             # Keep every peak candidate as it stood at the crossing: later
             # transfers rescale the live rows, and must not judge this loss.
             cands=c.execute('SELECT at_ms,value FROM account_gate_peaks WHERE scope=? ORDER BY at_ms',(self.scope,)).fetchall()
-            c.execute('INSERT OR IGNORE INTO account_gate_crossings VALUES(?,?,?,?,?,?)',
+            c.execute('INSERT OR IGNORE INTO account_gate_crossings(scope,at_ms,equity,peak,peak_ms,candidates) VALUES(?,?,?,?,?,?)',
                       (self.scope,int(at.timestamp()*1000),str(eq),str(peak),peak_ms or 0,json.dumps([list(x) for x in cands])))
         first=self._pending(c)
         if first is not None and through>=first+FLOW_LATE_MS:
@@ -487,20 +489,20 @@ class AccountGate:
             if held is not None:
                 c.execute('UPDATE account_gate_flow_cursor SET unbound_peak=?,unbound_ms=? WHERE scope=?',
                           (str(held),flows[-1][0],self.scope))
-            # Each crossing clears only if transfers dated at or before it
-            # explain it against the peak it was measured with.
+            # Each crossing is explained only if transfers dated at or before it
+            # explain it against the peak it was measured with. An explained one
+            # is kept until no late record can still arrive (see the pruning
+            # below): a later-recorded earlier transfer re-nets these, and the
+            # crossing is judged again.
             for at_ms,eq_c,peak_c,peak_ms_c,cands_c in c.execute(
                     'SELECT at_ms,equity,peak,peak_ms,candidates FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchall():
                 early=[(t,a) for t,a in flows if t<=at_ms]
                 if not early:continue
                 then=[(peak_ms_c,peak_c)]+json.loads(cands_c)
                 now_c=walk([number(v) for _,v in then],len(early),[m for m,_ in then],len(then))
-                peak_then=max(now_c)
-                if self._drawdown_hit(number(eq_c),peak_then):
-                    c.execute('UPDATE account_gate_crossings SET peak=?,candidates=? WHERE scope=? AND at_ms=?',
-                              (str(now_c[0]),json.dumps([[m,str(v)] for (m,_),v in zip(then[1:],now_c[1:])]),self.scope,at_ms))
-                else:
-                    c.execute('DELETE FROM account_gate_crossings WHERE scope=? AND at_ms=?',(self.scope,at_ms))
+                c.execute('UPDATE account_gate_crossings SET peak=?,candidates=?,explained=? WHERE scope=? AND at_ms=?',
+                          (str(now_c[0]),json.dumps([[m,str(v)] for (m,_),v in zip(then[1:],now_c[1:])]),
+                           0 if self._drawdown_hit(number(eq_c),max(now_c)) else 1,self.scope,at_ms))
             for (m,_),v in zip(peaks,new[:n]):
                 c.execute('UPDATE account_gate_peaks SET value=? WHERE scope=? AND at_ms=?',(str(v),self.scope,m))
             state['peak_equity']=str(max(new[:n]))
@@ -511,6 +513,7 @@ class AccountGate:
         # later flow scales all peaks before the window by the same factor, so
         # only the largest can still matter; of the balances only the latest.
         cut=through_ms-FLOW_LATE_MS
+        c.execute('DELETE FROM account_gate_crossings WHERE scope=? AND explained=1 AND at_ms<=?',(self.scope,cut))
         old=c.execute('SELECT at_ms,value FROM account_gate_peaks WHERE scope=? AND at_ms<?',(self.scope,cut)).fetchall()
         if len(old)>1:
             keep=max(old,key=lambda r:number(r[1]))[0]

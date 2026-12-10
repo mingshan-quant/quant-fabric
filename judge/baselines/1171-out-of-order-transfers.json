@@ -2,7 +2,11 @@
  "schema": "qf.baseline-claim.v0",
  "module": "executor/account_gate_v1.py",
  "kind": "fix",
- "tests": ["tests/test_drawdown_external_flows.py"],
- "data": {"method": "regression tests: a later transfer recorded before an earlier one, with no balance read between, was netted against an equity-before that missed the earlier one; the peak came out low and a real 25% drawdown did not latch. New code re-nets it in time order, so the peak does not depend on arrival order."},
- "evidence": "tests/test_drawdown_external_flows.py on base 5d3483d9: the four out-of-order tests fail; on head all pass."
+ "tests": [
+  "tests/test_drawdown_external_flows.py"
+ ],
+ "data": {
+  "method": "regression tests: a later transfer recorded before an earlier one, with no balance read between, was netted against an equity-before that missed the earlier one; the peak came out low and a real 25% drawdown did not latch. New code re-nets it in time order, so the peak does not depend on arrival order. A crossing explained by transfers is kept, marked explained, until no late record can still arrive, and is judged again when an earlier transfer re-nets the ones that explained it."
+ },
+ "evidence": "tests/test_drawdown_external_flows.py on base 5d3483d9: the out-of-order tests fail; on head all pass. The audit case (round trip, real 25% loss, withdrawal recorded first, rebound, deposit recorded last) fails on 1ab1b0ad and latches on head."
 }

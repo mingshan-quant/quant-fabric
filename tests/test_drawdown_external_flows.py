@@ -650,3 +650,28 @@ class OutOfOrderTransfers(Fixture):
         state = self._run([flow(71, T0 + timedelta(seconds=40), '400')],
                           [flow(70, T0 + timedelta(seconds=30), '-400'), flow(71, T0 + timedelta(seconds=40), '400')])
         self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+
+    def test_a_crossing_explained_by_one_leg_is_judged_again_when_the_other_arrives(self):
+        # Audit on 1ab1b0ad: deposit then withdrawal 10 s apart, a real 25% loss,
+        # the withdrawal recorded first explains the crossing, then a rebound,
+        # then the deposit arrives. The loss must still latch.
+        s = lambda n: T0 + timedelta(seconds=n)
+        into, out = flow(76, s(30), '400'), flow(77, s(40), '-400')
+        self.observe('1000')
+        self.assertTrue(self.observe('750', at=s(50))['drawdown_pending'])
+        self.assertFalse(self.observe('750', [out], at=s(70))['drawdown_pending'])
+        self.observe('850', [out], at=s(180))
+        state = self.observe('850', [into, out], at=s(240))
+        self.assertEqual(Decimal(state['peak_equity']).quantize(Decimal('0.01')), 1000)
+        self.assertTrue(state['drawdown_pending'])
+        self.assertTrue(self.observe('850', [into, out], at=s(50) + timedelta(minutes=11))['drawdown_halt'])
+
+    def test_an_explained_crossing_is_forgotten_once_no_record_can_still_arrive(self):
+        s = lambda n: T0 + timedelta(seconds=n)
+        out = flow(78, s(30), '-400')
+        self.observe('1000')
+        self.observe('590', at=s(50))
+        self.assertFalse(self.observe('590', [out], at=s(70))['drawdown_pending'])
+        self.observe('590', at=s(50) + timedelta(minutes=12))
+        with sqlite3.connect(self.path) as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_crossings').fetchone()[0], 0)
