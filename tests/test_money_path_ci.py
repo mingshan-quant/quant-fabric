@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -151,16 +152,17 @@ class SplitJobsTest(MoneyPathCiTest):
             ci.main(["--compare-only", "--out", str(head)])
 
     def test_workflow_runs_base_and_head_in_parallel_and_compares_after(self):
-        import yaml
-        flow = yaml.safe_load((Path(__file__).resolve().parents[1] /
-                               ".github/workflows/money-path-tests.yml").read_text())
-        jobs = flow["jobs"]
-        self.assertNotIn("needs", jobs["base"])
-        self.assertNotIn("needs", jobs["head"])
-        self.assertEqual(sorted(jobs["compare"]["needs"]), ["base", "head"])
-        run = "\n".join(step.get("run", "") for step in jobs["compare"]["steps"])
-        self.assertIn("--compare-only", run)
+        # Plain text, no yaml: CI installs only the engine and pytest.
+        text = (Path(__file__).resolve().parents[1] /
+                ".github/workflows/money-path-tests.yml").read_text()
+        body = text[text.index("\njobs:\n"):]
+        parts = re.split(r"\n  ([A-Za-z_-]+):\n", body)
+        jobs = dict(zip(parts[1::2], parts[2::2]))
+        self.assertEqual(sorted(jobs), ["base", "compare", "head"])
+        self.assertNotIn("needs:", jobs["base"])
+        self.assertNotIn("needs:", jobs["head"])
+        self.assertRegex(jobs["compare"], r"(?m)^    needs: \[base, head\]$")
+        self.assertIn("--compare-only", jobs["compare"])
         for name in ("base", "head"):
-            steps = "\n".join(step.get("run", "") for step in jobs[name]["steps"])
-            self.assertIn('git show "$BASE:tools/money_path_ci.py"', steps)
-            self.assertNotIn("--against", steps)
+            self.assertIn('git show "$BASE:tools/money_path_ci.py"', jobs[name])
+            self.assertNotIn("--against", jobs[name])
