@@ -23,7 +23,7 @@ Substantive release stays with the independent reviewer rerunning from fixed
 base/head. Its output says so in "verifies".
 Exit 1 on any failure.
 """
-import argparse, json, math, subprocess, sys
+import argparse, json, math, re, subprocess, sys
 from pathlib import Path
 
 CLAIM_DIR = "judge/baselines/"
@@ -54,7 +54,7 @@ def check_claim(claim, changed=()):
         tests = claim.get("tests")
         if not isinstance(tests, list) or not tests:
             return errs + ["fix needs tests: regression tests that fail on base"]
-        outside = [t for t in tests if not (isinstance(t, str) and t.startswith("tests/") and t in changed)]
+        outside = [t for t in tests if not (isinstance(t, str) and re.fullmatch(r"tests/test_[A-Za-z0-9_]+\.py", t) and t in changed)]
         if outside:
             errs.append("fix tests must be test files changed in this PR: " + ", ".join(map(str, outside)))
         return errs

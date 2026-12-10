@@ -66,6 +66,12 @@ class BaselineGateTest(unittest.TestCase):
         errs = G.check_claim(claim_big)
         self.assertIn('net gain overflows to non-finite', errs)
 
+    def test_fix_tests_must_be_python_test_files(self):
+        # a README under tests/ is not a regression test and must not pass as one
+        c = claim(kind="fix", tests=["tests/README.md"], evidence="x:y")
+        errs = G.check_claim(c, changed=("tests/README.md",))
+        self.assertTrue(any("fix tests must be test files" in e for e in errs), errs)
+
     def test_unknown_caller_is_not_registered_as_consumer(self):
         # built at runtime so the test file itself does not count as a reference to the module
         target = 'runtime/hub/' + 'model_actual_usage' + '_reconciler' + '.py'
