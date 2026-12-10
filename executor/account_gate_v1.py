@@ -378,6 +378,28 @@ class AccountGate:
             redo.append((g,a,(tran,kind)))
         return redo
 
+    def _anchor(self,c,t):
+        """The last balance that does not hold the transfer at t (ms): (position, equity, read time).
+
+        Placed by the wallet's clock where known, else by read time. With no
+        clock, a read up to FLOW_SETTLE_MS after earlier transfers may not hold
+        them yet. If it could stand either way, it cannot anchor: the one before
+        it does, with those transfers between (which leaves the batch unbound).
+        """
+        lim=t
+        while True:
+            seen=c.execute('SELECT COALESCE(pos_ms,at_ms) AS p,equity,at_ms,pos_ms IS NULL FROM account_gate_equity WHERE scope=? AND p<? ORDER BY p DESC,at_ms DESC LIMIT 1',
+                           (self.scope,lim)).fetchone()
+            if seen is None or not seen[3]:return None if seen is None else seen[:3]
+            amb=[number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms<? AND time_ms BETWEEN ? AND ? ORDER BY time_ms',
+                                                 (self.scope,t,seen[2]-FLOW_SETTLE_MS,seen[2])).fetchall()]
+            # Not holding them, the balance would be the equity before them.
+            level=number(seen[1]);possible=bool(amb)
+            for a in amb:
+                level+=a;possible=possible and level>0
+            if not possible:return seen[:3]
+            lim=seen[0]
+
     @staticmethod
     def _chain(start,flows):
         out=[]
@@ -470,8 +492,7 @@ class AccountGate:
             for i,((t,_),fallback) in enumerate(zip(flows,chain)):
                 # The anchor is the last balance that does not hold this
                 # transfer: by the wallet's clock where known, else read time.
-                seen=c.execute('SELECT COALESCE(pos_ms,at_ms) AS p,equity,at_ms FROM account_gate_equity WHERE scope=? AND p<? ORDER BY p DESC,at_ms DESC LIMIT 1',
-                               (self.scope,t)).fetchone()
+                seen=self._anchor(c,t)
                 if seen is None:befores.append(fallback);bound.append(False);continue
                 gap=c.execute('SELECT time_ms,amount FROM account_gate_flows WHERE scope=? AND time_ms>? AND time_ms<?',
                               (self.scope,seen[0],t)).fetchall()

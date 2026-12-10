@@ -724,6 +724,53 @@ class WalletClock(Fixture):
         with self.gate.tx() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_flows').fetchone()[0], 1)
 
+    def test_without_the_wallet_clock_an_unsure_read_does_not_anchor(self):
+        # Main on c3ccbcdf: the same 25% case with no wallet clock. The read 2 s after
+        # the deposit may or may not hold it, so the withdrawal's equity-before is
+        # 900 or 1300. That read cannot anchor; the one before it can, with the deposit
+        # between: 1300, peak 1000, and the 25% loss latches.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(91, s(30), '400'), flow(92, s(40), '-400')
+        self.observe('1000', at=s(0))
+        self.observe('900', at=s(20))
+        self.observe('900', at=s(32))
+        self.observe('900', [into, out], at=s(60))
+        self.observe('900', [into, out], at=s(80))
+        state = self.observe('750', [into, out], at=s(100))
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        self.assertTrue(state['drawdown_pending'])
+        self.observe('750', [into, out], at=s(100) + timedelta(minutes=11))
+        self.gate = AccountGate(self.path, environment='LIVE', exchange='binance', account_id='fixture',
+                                policy=dynamic_policy(), clock=lambda: self.now)  # restart
+        self.assertTrue(self.observe('750', [into, out], at=s(100) + timedelta(minutes=30))['drawdown_halt'])
+        with self.gate.tx() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_gate_flows').fetchone()[0], 2)
+
+    def test_without_the_wallet_clock_the_same_transfers_without_a_loss_reopen(self):
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(93, s(30), '400'), flow(94, s(40), '-400')
+        self.observe('1000', at=s(0))
+        self.observe('1000', at=s(20))
+        self.observe('1000', at=s(32))
+        self.observe('1000', [into, out], at=s(60))
+        state = self.observe('1000', [into, out], at=s(60) + timedelta(minutes=12))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+
+    def test_without_the_wallet_clock_a_read_that_holds_the_deposit_is_not_inflated(self):
+        # The 1400 read 2 s after the deposit could stand either way, so the
+        # withdrawal is anchored on the 1000 read before it: peak 1000, no loss.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        into, out = flow(95, s(30), '400'), flow(96, s(40), '-400')
+        self.observe('1000', at=s(0))
+        self.observe('1000', at=s(20))
+        self.observe('1400', at=s(32))
+        state = self.observe('1000', [into, out], at=s(60))
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        state = self.observe('1000', [into, out], at=s(60) + timedelta(minutes=12))
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+
     def test_same_transfers_without_a_loss_reopen(self):
         s = lambda n: T0 + timedelta(hours=1, seconds=n)
         into, out = flow(83, s(30), '400'), flow(84, s(40), '-400')
