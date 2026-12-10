@@ -482,26 +482,33 @@ class AccountGate:
                   (self.scope,self.scope,cut))
         return net
 
-    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, since_peak=None, end_source_sha256=None,
-                                apply=False):
+    def clear_transfer_drawdown(self, *, since_ms, since_equity, records, end_source_sha256=None,
+                                apply=False, receipt=None):
         """One-off repair of a drawdown latch set before flows were netted.
 
         Proves the account did not trade from since_ms to the last
         observation: flat at both ends, no trading or funding income, and
         equity now equals equity then plus net transfers. Then any latch set
-        in that window came from transfers alone. The caller must show the
-        latch was still open at since_ms and give the peak then (since_peak;
-        defaults to since_equity for a retained new-peak source). A latch from an
-        older real loss is out of this method's reach and stays.
+        in that window came from transfers alone. The peak is this ledger's
+        own peak, never a caller's number. Under the old rule it is the
+        highest equity ever seen; when no equity inside the window reaches
+        it, it is exactly the peak at since_ms. When one does, that peak is
+        unproven and the latch stays. The caller must show the latch was
+        still open at since_ms. A latch from an older real loss stays.
+        On apply the receipt is stored in this same transaction.
         """
-        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list,'transfer_repair_scope')
+        need(self.mode=='LIVE' and type(since_ms) is int and type(records) is list
+             and (receipt is None or type(receipt) is dict),'transfer_repair_scope')
         with self.tx() as c:
             state=self._state(c);obs=state['observation']
-            need(state['drawdown_halt'] is True and obs is not None,'transfer_repair_no_latch')
+            need(state['drawdown_halt'] is True and obs is not None and state['peak_equity'] is not None,'transfer_repair_no_latch')
             end_ms=int(utc(obs['observed_at']).timestamp()*1000)
             need(since_ms<end_ms and number(obs['position_margin'])==0 and not obs['pair_notionals']
                  and obs['unknown_orders']==0 and obs['reconciled'] is True,'transfer_repair_not_flat')
             need(end_source_sha256 is None or obs['source_sha256']==end_source_sha256,'transfer_repair_observation_moved')
+            # A flow the netted ledger already applied would be counted twice.
+            netted=c.execute('SELECT 1 FROM account_gate_flows WHERE scope=? AND time_ms>? LIMIT 1',(self.scope,since_ms)).fetchone()
+            need(netted is None,'transfer_repair_after_netting')
             moves=[]
             for r in records:
                 need(type(r) is dict and {'tranId','time','incomeType','income','asset'}<=set(r),'external_flow_record')
@@ -512,8 +519,15 @@ class AccountGate:
             need(moves,'transfer_repair_no_flows')
             net=sum((a for _,a in sorted(moves)),Decimal(0))
             eq=number(obs['equity']);start=number(since_equity)
-            start_peak=start if since_peak is None else number(since_peak)
-            need(start>0 and start_peak>=start,'transfer_repair_start_basis')
+            start_peak=number(state['peak_equity'])
+            need(0<start<=start_peak,'transfer_repair_start_basis')
+            # The old rule keeps the highest equity ever seen. If an equity the
+            # window itself produced reaches it, the peak before the window is
+            # unknown (only bounded by the latch being open), so keep the latch;
+            # a start at the peak itself pins it.
+            e=start
+            for _,a in sorted(moves):
+                e+=a;need(e<start_peak or start==start_peak,'transfer_repair_peak_unproven')
             # The latch must be explained by these transfers under the old
             # un-netted rule, from a start that was not already in drawdown.
             need(not self._drawdown_hit(start,start_peak),'transfer_repair_latched_at_start')
@@ -522,11 +536,15 @@ class AccountGate:
                 e+=a;p=max(p,e);explained=explained or self._drawdown_hit(e,p)
             need(explained,'transfer_repair_not_from_transfers')
             peak=start_peak*eq/start  # unit value unchanged, units follow the transfers
-            result={'since_ms':since_ms,'since_equity':str(start),'since_peak':str(start_peak),
+            result={'scope':self.scope,'since_ms':since_ms,'since_equity':str(start),'ledger_peak':str(start_peak),
                     'net_external_flow':str(net),'equity':str(eq),'rescaled_peak_equity':str(peak),
-                    'observed_at':obs['observed_at'],
+                    'observed_at':obs['observed_at'],'end_source_sha256':obs['source_sha256'],
                     'cleared':eq==start+net and not self._drawdown_hit(eq,peak)}
             if apply and result['cleared']:
+                body=encoded({**(receipt or {}),**result,'applied':True})
+                result['receipt_sha256']=digest(json.loads(body))
+                c.execute('CREATE TABLE IF NOT EXISTS account_gate_repairs(scope TEXT,receipt_sha256 TEXT,at_ms INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(scope,receipt_sha256))')
+                c.execute('INSERT INTO account_gate_repairs VALUES(?,?,?,?)',(self.scope,result['receipt_sha256'],end_ms,body))
                 state.update(peak_equity=str(peak),drawdown_halt=False)
                 self._save(c,state)
                 # Start the netted ledger from the repaired peak.
