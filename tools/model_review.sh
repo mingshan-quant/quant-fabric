@@ -12,9 +12,20 @@ p=os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.cla
 d=json.load(open(p)) if os.path.exists(p) else {}
 sys.exit(1 if any(k in d for k in ("hooks","plugins","enabledPlugins","mcpServers")) else 0)' || { echo "refused: user settings contain hooks/plugins/MCP; review them first" >&2; exit 3; }
 fi
+# --setting-sources user keeps a reviewed checkout's own settings and CLAUDE.md out, so the
+# rules come from this script's checkout instead; a PR under review cannot rewrite them.
+RULES=""
+if [ "$TOOL" = claude ]; then
+  ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+  for f in AGENTS.md charter/CONSTITUTION.md; do
+    [ -s "$ROOT/$f" ] || { echo "refused: $ROOT/$f missing; review rules not loaded" >&2; exit 4; }
+  done
+  RULES="$(mktemp)"; trap 'rm -f "$RULES"' EXIT
+  cat "$ROOT/AGENTS.md" "$ROOT/charter/CONSTITUTION.md" > "$RULES"
+fi
 case "$TOOL" in
-  claude) exec claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" --strict-mcp-config \
-            --no-session-persistence --setting-sources user ;;
+  claude) claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" --strict-mcp-config \
+            --no-session-persistence --setting-sources user --append-system-prompt-file "$RULES" ;;
   codex)  exec codex exec --skip-git-repo-check --ephemeral -c 'model_reasoning_effort="high"' \
             -c 'sandbox_mode="read-only"' "$PROMPT" < /dev/null ;;
   *) echo "unknown tool: $TOOL" >&2; exit 2 ;;
