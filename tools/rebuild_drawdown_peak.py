@@ -225,11 +225,16 @@ def rebuild(doc, fraction=Decimal('0.2')):
             need(abs(booked - total) <= PNL_TOLERANCE * max(1, len(in_window)), 'trades_incomplete')
         # Each realised PnL lands in the wallet with its fill. If a row were booked later,
         # the minute walk would hold a closed position at the old wallet: refuse instead.
-        rows_pnl = sorted(int(r['time']) for r in income if r['incomeType'] == 'REALIZED_PNL' and r.get('symbol') == s)
+        # One row per fill: its own trade id where Binance gives one, else the same amount.
+        free = [r for r in income if r['incomeType'] == 'REALIZED_PNL' and r.get('symbol') == s]
         for t in in_window:
             if dec(t['realizedPnl']):
-                at = int(t['time'])
-                need(any(abs(x - at) <= PNL_LAG_MS for x in rows_pnl), 'realized_pnl_not_at_fill')
+                at, pnl = int(t['time']), dec(t['realizedPnl'])
+                own = [r for r in free if abs(int(r['time']) - at) <= PNL_LAG_MS
+                       and (str(r['tradeId']) == str(t['id']) if r.get('tradeId') not in (None, '')
+                            else abs(dec(r['income']) - pnl) <= PNL_TOLERANCE)]
+                need(own, 'realized_pnl_not_at_fill')
+                free.remove(own[0])
     for r in income:
         events.append((int(r['time']), 1, 'flow' if r['incomeType'] in EXTERNAL_FLOW_TYPES else 'income', r))
     events.sort(key=lambda e: (e[0], e[1]))
