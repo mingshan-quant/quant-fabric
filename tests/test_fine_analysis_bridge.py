@@ -64,7 +64,8 @@ class FineBridgePersistenceTest(unittest.TestCase):
         self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
         (self.root/'state').mkdir();(self.root/'freeze').mkdir()
         self.patcher=patch.object(bridge.F,'_core_supply',return_value=supply_core);self.patcher.start();self.addCleanup(self.patcher.stop)
-        body={'schema':'qf.fine-analysis-request.v1','terminal_record_id':'a'*64,'economic_qualification':'NOT_GRANTED'}
+        body={'schema':'qf.fine-analysis-request.v1','terminal_record_id':'a'*64,'economic_qualification':'NOT_GRANTED',
+              'trades':51,'fee_multiplier':2}
         self.request=dict(request_id=bridge.F.digest(body),**body,isolated_originals={'count':0,'examples':[]})
         self.producer=patch.object(bridge,'request_for_terminal',side_effect=lambda *a,**kw:copy.deepcopy(self.request));self.producer.start();self.addCleanup(self.producer.stop)
     def test_repeated_request_does_not_rewrite_or_duplicate(self):
@@ -74,6 +75,26 @@ class FineBridgePersistenceTest(unittest.TestCase):
         self.assertEqual((first['state'],second['state']),('CREATED_OR_RECOVERED','EXISTING'))
         self.assertEqual(before,path.stat().st_ino)
         self.assertEqual(len(list(path.parent.glob('*.json'))),1)
+    def test_recovers_selection_and_keeps_existing_request_bytes(self):
+        first=bridge.persist_request(self.root,'trial',minimum_trades=30)
+        directory=self.root/'freeze/fine-analysis-requests'
+        request_path=directory/('a'*64+'.json')
+        snapshot=request_path.read_bytes(),request_path.stat().st_ino
+        receipt=directory/('a'*64+'.30.selection')
+        receipt.unlink()
+        with self.assertRaises(FileNotFoundError):
+            bridge.require_request_selection(self.root,self.request,minimum_trades=30)
+        recovered=bridge.persist_request(self.root,'trial',minimum_trades=30)
+        self.assertEqual(recovered['selection_sha256'],first['selection_sha256'])
+        self.assertEqual(snapshot,(request_path.read_bytes(),request_path.stat().st_ino))
+        other=bridge.persist_request(self.root,'trial',minimum_trades=31)
+        self.assertEqual(first['request_id'],other['request_id'])
+        self.assertNotEqual(first['selection_sha256'],other['selection_sha256'])
+        receipt.write_bytes((directory/('a'*64+'.31.selection')).read_bytes())
+        with self.assertRaisesRegex(ValueError,'fine_bridge_selection_changed'):
+            bridge.require_request_selection(self.root,self.request,minimum_trades=30)
+        with self.assertRaisesRegex(ValueError,'fine_bridge_selection_changed'):
+            bridge.persist_request(self.root,'trial',minimum_trades=30)
     def test_conflicting_existing_request_is_not_overwritten(self):
         bridge.persist_request(self.root,'trial',minimum_trades=30)
         path=self.root/'freeze/fine-analysis-requests'/('a'*64+'.json');path.write_text('{"other":true}')
@@ -303,7 +324,7 @@ class FineBridgeRealDiscoveryRotationTest(unittest.TestCase):
                 if name.startswith('bad'):raise ValueError('missing_original')
                 prepared.add(name)
                 return {'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{'count':0,'examples':[]}}
-            def already(root,name,*_):return name in prepared
+            def already(root,name,*_,minimum_trades):return name in prepared
             with patch.object(bridge.F,'_core_supply',return_value=S),patch.object(bridge,'_already_prepared',side_effect=already),patch.object(bridge,'persist_request',side_effect=persist):
                 self.assertEqual([bridge.advance_one(root,minimum_trades=30)['experiment_id'] for _ in names],names)
                 found=bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True)
@@ -651,7 +672,7 @@ class FineBridgeRetryHoldTest(unittest.TestCase):
                 root=Path(temp).resolve()
                 for name in ('state','records','freeze'):(root/name).mkdir()
                 available=[False]
-                def watch(root,name,terminal):
+                def watch(root,name,terminal,minimum_trades):
                     if name=='bad' and not available[0]:raise failure
                     return bridge.F.digest(name)
                 good={'state':'CREATED_OR_RECOVERED','request_id':'a'*64,'isolated_originals':{}}
@@ -822,7 +843,8 @@ class FineBridgePreparedDiscoveryTest(unittest.TestCase):
         from core.producer import supply_core as S
         import json
         with TemporaryDirectory() as temp:
-            root=Path(temp).resolve();(root/'records').mkdir();directory=root/'freeze/fine-analysis-requests';directory.mkdir(parents=True)
+            root=Path(temp).resolve();(root/'records').mkdir();(root/'state').mkdir()
+            directory=root/'freeze/fine-analysis-requests';directory.mkdir(parents=True)
             coarse={'fee_multiplier':2,'selection_scope':'DEVELOPMENT_FINE_ONLY','packet_sha256':'p'}
             metrics={'Absolute profit':5.0,'Absolute drawdown':2.0,'trades':31}
             evidence={'artifact':{'sha256':'archive'},'report_sha256':'report','report_member':'member',
@@ -843,6 +865,10 @@ class FineBridgePreparedDiscoveryTest(unittest.TestCase):
             path=directory/(terminal['record_id']+'.json');path.write_bytes(S.canonical(dict(request_id=bridge.F.digest(body),**body))+b'\n')
             journal=root/'records/qfthin_research.jsonl';journal.write_bytes(S.canonical(result)+b'\n'+S.canonical(terminal)+b'\n')
             with patch.object(bridge.F,'_core_supply',return_value=S):
+                self.assertEqual(bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True),['a'])
+                request=dict(request_id=bridge.F.digest(body),**body,isolated_originals={})
+                with patch.object(bridge,'request_for_terminal',return_value=request):
+                    bridge.persist_request(root,'a',minimum_trades=30)
                 found=bridge.discover_candidates(root,minimum_trades=30,exclude_prepared=True)
                 self.assertEqual(found,[])
                 self.assertEqual(found.full_order,['a'])

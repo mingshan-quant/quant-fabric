@@ -2,7 +2,7 @@
 import copy,unittest
 from unittest.mock import patch
 from tests.test_r55_native_fresh_catalogue import FreshCatalogue
-from producer import fine_analysis_plan_v1 as A, runtime_context_v1 as R
+from producer import fine_analysis_bridge as B, fine_analysis_plan_v1 as A, runtime_context_v1 as R
 import loop as L, supply_core as S
 
 class FineWriter(FreshCatalogue):
@@ -21,6 +21,22 @@ class FineWriter(FreshCatalogue):
   job=L._local_reserve(self.root,R,analysis=self.analysis);self.assertEqual(L._local_job_binding(self.root,job),job)
   changed=copy.deepcopy(job);changed['attempt_id']='f'*64
   with self.assertRaisesRegex(ValueError,'fine_analysis_job_binding'):L._local_job_binding(self.root,changed)
+ def test_new_reservation_requires_the_selected_terminal_and_policy(self):
+  body=dict(schema='qf.fine-analysis-request.v1',terminal_record_id='c'*64,trades=51,
+            fee_multiplier=2,economic_qualification='NOT_GRANTED')
+  request=dict(body,request_id=B.F.digest(body),isolated_originals={})
+  self.plan['request']=body;self.plan['identity']['request_id']=request['request_id']
+  with patch.object(B,'request_for_terminal',return_value=request):
+   receipt=B.persist_request(self.root,'fixture',minimum_trades=B.RESIDENT_MINIMUM_TRADES)
+  spec=dict(self.analysis,selection_sha256=receipt['selection_sha256'])
+  setup=[j for j in S.jobs(self.root) if j.get('stage')=='FINE_ANALYSIS']
+  with self.assertRaisesRegex(ValueError,'fine_analysis_selection_changed'):
+   L._local_reserve(self.root,R,analysis=dict(spec,selection_sha256='f'*64))
+  self.assertEqual([j for j in S.jobs(self.root) if j.get('stage')=='FINE_ANALYSIS'],setup)
+  job=L._local_reserve(self.root,R,analysis=spec)
+  again=L._local_reserve(self.root,R,analysis=spec)
+  self.assertEqual(again['attempt_id'],job['attempt_id'])
+  self.assertEqual(L._local_job_binding(self.root,job),job)
  def test_failed_commit_recovers_original_intent(self):
   save=S.save_state;calls=[]
   def fail(root,state):

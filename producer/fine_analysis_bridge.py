@@ -5,9 +5,40 @@ confers qualification. The caller must persist and schedule requests separately.
 """
 import json
 import math
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from producer import freqai_research as F, freqai_historical_run as H
+
+RESIDENT_MINIMUM_TRADES = 30
+
+
+def _request_selection(root, request, minimum_trades):
+    terminal, request_id = request['terminal_record_id'], request['request_id']
+    if (type(minimum_trades) is not int or minimum_trades <= 0
+            or any(type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin)
+                   for pin in (terminal, request_id))
+            or type(request.get('trades')) is not int or request['trades'] < minimum_trades
+            or request.get('fee_multiplier') != 2
+            or request.get('economic_qualification') != 'NOT_GRANTED'):
+        raise ValueError('fine_bridge_selection_identity')
+    directory = Path(root).resolve() / 'freeze' / 'fine-analysis-requests'
+    if directory.resolve() != directory:
+        raise ValueError('fine_bridge_directory_boundary')
+    policy = dict(schema='qf.fine-analysis-selection.v1', minimum_trades=minimum_trades,
+                  fee_multiplier=2, economic_qualification='NOT_GRANTED')
+    value = dict(schema='qf.fine-analysis-selection-binding.v1', request_id=request_id,
+                 terminal_record_id=terminal, selection_policy=policy)
+    return directory / f'{terminal}.{minimum_trades}.selection', value
+
+
+def require_request_selection(root, request, *, minimum_trades):
+    """Read the exact policy receipt for the unchanged scientific request."""
+    path, value = _request_selection(root, request, minimum_trades)
+    raw = F._core_supply(root).canonical(value) + b'\n'
+    if _small_regular_file(path, 50_000) != raw:
+        raise ValueError('fine_bridge_selection_changed')
+    return F.digest(value)
 
 
 def _checked_root(root):
@@ -160,9 +191,12 @@ def persist_request(root, experiment_id, *, minimum_trades):
             raise ValueError('fine_bridge_directory_boundary')
         path = directory/(terminal + '.json')
         original = dict(request_id=request_id, **body)
+        selection_path, selection = _request_selection(root, original, minimum_trades)
         raw = S.canonical(original)+b'\n'
         state = _persist_original(S, path, raw, 'fine_bridge_existing_request_changed')
-        return {'state': state, 'request_id': request_id, 'isolated_originals': request['isolated_originals']}
+        _persist_original(S, selection_path, S.canonical(selection)+b'\n', 'fine_bridge_selection_changed')
+        return {'state': state, 'request_id': request_id, 'selection_sha256': F.digest(selection),
+                'isolated_originals': request['isolated_originals']}
 
 
 def source_relation(root, experiment_id, packet_pin, receipt_pin, *, minimum_trades):
@@ -322,7 +356,7 @@ def _unfinished_attempts(root):
     return pending
 
 
-def _already_prepared(root, name, terminal, result):
+def _already_prepared(root, name, terminal, result, *, minimum_trades):
     """Recognize an intact prior request; the eventual consumer must revalidate."""
     import re
     terminal_id = terminal.get('record_id')
@@ -353,9 +387,12 @@ def _already_prepared(root, name, terminal, result):
         if 'selection_scope' in coarse:
             if coarse['selection_scope']!='DEVELOPMENT_FINE_ONLY':return False
             expected['selection_scope']=coarse['selection_scope']
-        return (request_id==F.digest(body) and body==expected
-                and terminal_id==F.digest({k:v for k,v in terminal.items() if k!='record_id'})
-                and result['record_id']==F.digest({k:v for k,v in result.items() if k!='record_id'}))
+        if (request_id!=F.digest(body) or body!=expected
+                or terminal_id!=F.digest({k:v for k,v in terminal.items() if k!='record_id'})
+                or result['record_id']!=F.digest({k:v for k,v in result.items() if k!='record_id'})):
+            return False
+        require_request_selection(root, request, minimum_trades=minimum_trades)
+        return True
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
         return False
 
@@ -404,13 +441,13 @@ def discover_candidates(root, *, minimum_trades, exclude_prepared=False):
                 candidates.full_order.append(name)
                 candidates.terminal_ids[name] = row.get('record_id')
                 if (not exclude_prepared or F.digest(name) in unfinished
-                        or not _already_prepared(root,name,row,results[name])):
+                        or not _already_prepared(root,name,row,results[name],minimum_trades=minimum_trades)):
                     candidates.append(name)
                 seen.add(name)
     return candidates
 
 
-def _failure_signature(root, name, terminal_id):
+def _failure_signature(root, name, terminal_id, minimum_trades=RESIDENT_MINIMUM_TRADES):
     """Watch only original candidate files; completed attempt records are excluded."""
     import os
     import re
@@ -421,7 +458,8 @@ def _failure_signature(root, name, terminal_id):
     stage=root/'records'/name/'native_history'
     watch=[stage]
     if isinstance(terminal_id,str) and re.fullmatch('[a-f0-9]{64}',terminal_id):
-        watch.append(root/'freeze/fine-analysis-requests'/(terminal_id+'.json'))
+        directory=root/'freeze/fine-analysis-requests'
+        watch.extend((directory/(terminal_id+'.json'),directory/f'{terminal_id}.{minimum_trades}.selection'))
     try:
         request=json.loads(_small_regular_file(stage/'REQUEST.json',1_000_000))
         plan=Path(request['plan']['path'])
@@ -454,9 +492,9 @@ def _failure_signature(root, name, terminal_id):
     return F.digest(dict(terminal_id=terminal_id,files=rows,code=code))
 
 
-def _safe_failure_signature(root, name, terminal_id):
+def _safe_failure_signature(root, name, terminal_id, minimum_trades):
     try:
-        return _failure_signature(root, name, terminal_id), None
+        return _failure_signature(root, name, terminal_id, minimum_trades), None
     except Exception as error:
         safe_name=name.encode('utf-8','backslashreplace').decode('utf-8')
         return F.digest(dict(watch='UNKNOWN',name=safe_name,terminal_id=terminal_id)), error
@@ -640,7 +678,7 @@ def advance_one(root, *, minimum_trades):
                 continue
             if hold_migrate:
                 save_hold(key,hold)
-            sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate))
+            sig,error=_safe_failure_signature(root,candidate,terminals.get(candidate),minimum_trades)
             if len(pending.get(key,[]))>=3:
                 if not hold or hold['attempts']<3:
                     prior_signatures=[]
@@ -700,7 +738,7 @@ def advance_one(root, *, minimum_trades):
         S.exclusive(events/(event_id+'.finished.json'), S.canonical(event)+b'\n', single_link=True)
         old=selected_hold
         if attempt['state']=='INSPECT':
-            current=signature if watch_error is not None else _safe_failure_signature(root,name,terminals.get(name))[0]
+            current=signature if watch_error is not None else _safe_failure_signature(root,name,terminals.get(name),minimum_trades)[0]
             count=min(3,old['attempts']+1) if old and old['signature']==current else 1
             save_hold(name_key,dict(signature=current,attempts=count,
                 retry_after=time.time()+(86400 if count==3 else 30*(2**(count-1)))))

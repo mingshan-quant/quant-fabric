@@ -413,20 +413,27 @@ def _fine_analysis_native(root,analysis,plan):
 
 def _fine_analysis_fields(root,analysis):
     """Rebuild a scoped original-terminal analysis reservation, without granting it."""
+    from producer import fine_analysis_bridge as Bridge
     from producer import fine_analysis_plan_v1 as A
     base={'experiment_id','input_version','pit_manifest_path'}
-    if (type(analysis) is not dict or set(analysis) not in (base,base|{'plan_schema'})
+    if (type(analysis) is not dict or set(analysis) not in (base,base|{'plan_schema'},base|{'selection_sha256'})
         or any(type(analysis[k]) is not str or not analysis[k] for k in analysis)):
         raise ValueError('fine_analysis_reservation_spec')
     version=analysis.get('plan_schema')
+    selection=analysis.get('selection_sha256')
+    options={'minimum_trades':Bridge.RESIDENT_MINIMUM_TRADES} if selection is not None else {}
     if version is not None and version!='qf.fine-analysis-plan.v4-research':raise ValueError('fine_analysis_plan_schema')
     if version is not None:
         if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
         from producer import fine_analysis_plan_v4_research as V4
         import research_item as Runner
         plan=V4.prepare(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
-    else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'])
-    proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'])
+    else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'],**options)
+    if selection is not None:
+        request=dict(plan['request'],request_id=plan['identity']['request_id'])
+        if Bridge.require_request_selection(root,request,**options)!=selection:
+            raise ValueError('fine_analysis_selection_changed')
+    proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'],**options)
     evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3','qf.fine-analysis-plan.v4-research') else 'VERIFIED')
     proof_plan=plan['identity']['legacy_plan_id'] if version is not None else plan['plan_id']
     if proof.get('plan_id')!=proof_plan or proof.get('pit_projection')!=evidence:
@@ -1085,6 +1092,7 @@ def _fine_analysis_cancel_unstarted(root,item,attempt):
 def _fine_analysis_discover(root):
     """Find an original request with a matching published analysis input."""
     import json,re
+    from producer import fine_analysis_bridge as Bridge
     from producer import freqai_research as F
     root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
     manifest=root/'freeze/expression-b-originals/pit_manifest.json'
@@ -1099,9 +1107,13 @@ def _fine_analysis_discover(root):
         if (type(rid)is not str or re.fullmatch('[0-9a-f]{64}',rid) is None or rid in seen
             or request.get('economic_qualification')!='NOT_GRANTED'):continue
         if F.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
-        candidates.append(request)
+        try:
+            selection=Bridge.require_request_selection(root,request,minimum_trades=Bridge.RESIDENT_MINIMUM_TRADES)
+        except (OSError,ValueError,KeyError):
+            continue
+        candidates.append((request,selection))
     current=S.state_locked(root).get('input_version_current');items=sorted(versions.iterdir(),key=lambda p:(p.name!=current,p.name))
-    for request in candidates:
+    for request,selection in candidates:
         for folder in items:
             if not folder.is_dir() or folder.is_symlink() or re.fullmatch('[0-9a-f]{64}',folder.name) is None:continue
             path=folder/'MANIFEST.json'
@@ -1121,13 +1133,15 @@ def _fine_analysis_discover(root):
                         and originals.get('terminal_record_id')==request.get('terminal_record_id')
                         and originals.get('packet_sha256')==request.get('packet_sha256')
                         and originals.get('original_config_sha256')==request.get('execution_config_sha256')):
-                        return {'experiment_id':request['experiment_id'],'input_version':folder.name,'pit_manifest_path':str(source)}
+                        return {'experiment_id':request['experiment_id'],'input_version':folder.name,
+                                'pit_manifest_path':str(source),'selection_sha256':selection}
                     continue
                 originals=identity['expression_originals']
                 if (manifest.is_file() and not manifest.is_symlink() and config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
                     and originals['packet']['sha256']==request.get('packet_sha256')
                     and originals['config']['sha256']==request.get('execution_config_sha256')):
-                    return {'experiment_id':request['experiment_id'],'input_version':folder.name,'pit_manifest_path':str(manifest)}
+                    return {'experiment_id':request['experiment_id'],'input_version':folder.name,
+                            'pit_manifest_path':str(manifest),'selection_sha256':selection}
             except (ValueError,OSError,KeyError,TypeError):continue
     return None
 
@@ -1157,7 +1171,7 @@ def _fine_when_waiting(root, action):
                 return 'FINE_ANALYSIS_PROGRESS|'+action
             return action
         from producer import fine_analysis_bridge
-        result = fine_analysis_bridge.advance_one(root, minimum_trades=1)
+        result = fine_analysis_bridge.advance_one(root, minimum_trades=fine_analysis_bridge.RESIDENT_MINIMUM_TRADES)
         try:
             with snapshot_writes(root):
                 S.observe_changed(root,fine_status=result.get('state'),

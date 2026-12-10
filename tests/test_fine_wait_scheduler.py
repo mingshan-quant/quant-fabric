@@ -45,7 +45,7 @@ class FineWaitSchedulerTest(unittest.TestCase):
     def test_one_creation_advances_but_failure_preserves_wait(self):
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'CREATED_OR_RECOVERED'}) as advance:
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_HOST_CHILD_CAPACITY'),'FINE_PROGRESS|WAIT_HOST_CHILD_CAPACITY')
-            advance.assert_called_once_with('/tmp',minimum_trades=1)
+            advance.assert_called_once_with('/tmp',minimum_trades=B.RESIDENT_MINIMUM_TRADES)
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',side_effect=ValueError('broken')):
             self.assertEqual(L._fine_when_waiting('/tmp','WAIT_RESOURCE'),'WAIT_RESOURCE')
         with patch.object(L.S,'control',return_value={'pause_new':False}),patch.object(L,'guardrails',return_value={'ok':True}),patch.object(B,'advance_one',return_value={'state':'INSPECT'}):
@@ -118,12 +118,17 @@ class FineInputDiscoveryTest(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d).resolve();(root/'state').mkdir();(root/'freeze').mkdir();originals=root/'freeze/expression-b-originals';originals.mkdir();(originals/'pit_manifest.json').write_text('{}')
    version='a'*64;folder=root/'state/native_input_versions'/version;folder.mkdir(parents=True)
-   with patch.object(bridge.F,'_core_supply',return_value=supply_core):bridge.persist_request(root,'trial',minimum_trades=1)
+   with patch.object(bridge.F,'_core_supply',return_value=supply_core):
+    admitted=bridge.persist_request(root,'trial',minimum_trades=bridge.RESIDENT_MINIMUM_TRADES)
    path=root/'freeze/fine-analysis-requests'/('e'*64+'.json');request=json.loads(path.read_text())
    identity={'research_configuration':{'value':{'research_expression_b':True,'research_expression_variant':'F8_DECISION_ONLY_V1'}},'expression_originals':{'packet':{'sha256':'b'*64},'config':{'sha256':'c'*64}}};(folder/'MANIFEST.json').write_text(json.dumps({'identity':identity}))
    with patch.object(L.S,'jobs',return_value=[]),patch.object(L.S,'state_locked',return_value={'input_version_current':version}):
-    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(originals/'pit_manifest.json')}
+    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(originals/'pit_manifest.json'),
+              'selection_sha256':admitted['selection_sha256']}
     self.assertEqual(L._fine_analysis_discover(root),expected)
+    selection=path.with_suffix(f'.{bridge.RESIDENT_MINIMUM_TRADES}.selection')
+    saved=selection.read_bytes();selection.unlink()
+    self.assertIsNone(L._fine_analysis_discover(root));selection.write_bytes(saved)
     path.write_text(json.dumps(request,indent=2));self.assertEqual(L._fine_analysis_discover(root),expected)
     request['request_id']='f'*64;path.write_text(json.dumps(request));self.assertIsNone(L._fine_analysis_discover(root))
     request['request_id']=bridge.F.digest({k:v for k,v in request.items() if k!='request_id'});path.write_text(json.dumps(request))
@@ -141,7 +146,8 @@ class FineInputDiscoveryTest(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d).resolve();(root/'state').mkdir();(root/'freeze').mkdir();(root/'freeze/index.json').write_text('{}')
    version='a'*64;folder=root/'state/native_input_versions'/version;folder.mkdir(parents=True)
-   with patch.object(bridge.F,'_core_supply',return_value=supply_core):bridge.persist_request(root,'trial',minimum_trades=1)
+   with patch.object(bridge.F,'_core_supply',return_value=supply_core):
+    admitted=bridge.persist_request(root,'trial',minimum_trades=bridge.RESIDENT_MINIMUM_TRADES)
    path=root/'freeze/fine-analysis-requests'/('e'*64+'.json');request=json.loads(path.read_text())
    generic={'experiment_id':'trial','packet_sha256':'b'*64,'funding_index_path':'freeze/index.json'}
    orig={'request_id':request['request_id'],'packet_sha256':'b'*64,'original_config_sha256':'c'*64,'terminal_record_id':'e'*64}
@@ -150,7 +156,8 @@ class FineInputDiscoveryTest(unittest.TestCase):
    def write():manifest.write_text(json.dumps({'identity':identity}))
    write()
    with patch.object(L.S,'jobs',return_value=[]),patch.object(L.S,'state_locked',return_value={'input_version_current':version}):
-    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(root/'freeze/index.json')}
+    expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(root/'freeze/index.json'),
+              'selection_sha256':admitted['selection_sha256']}
     self.assertEqual(L._fine_analysis_discover(root),expected)
     for key,bad in [('request_id','f'*64),('packet_sha256','f'*64),('original_config_sha256','f'*64),('terminal_record_id','f'*64)]:
      old=orig[key];orig[key]=bad;write();self.assertIsNone(L._fine_analysis_discover(root));orig[key]=old
