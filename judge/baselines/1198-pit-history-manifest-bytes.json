@@ -1,0 +1,12 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "producer/pit_history.py",
+ "kind": "fix",
+ "tests": [
+  "tests/test_pit_history.py"
+ ],
+ "data": {
+  "method": "regression tests: 932bf2d made manifest_bytes a required argument of freqai_historical_run._exact_history_coverage and updated its own caller, but not pit_history._verify_exact_native_data, so every exact-funding PIT registration raised TypeError. New code reads the funding manifest once through its pin and hands those exact bytes to the coverage proof. Research registration only; no executor or runtime path."
+ },
+ "evidence": "Base 11036d3: test_exact_coverage_proof_hashes_the_pinned_manifest_bytes and the four existing exact-funding tests in tests/test_pit_history.py fail with TypeError (missing manifest_bytes). Head: tests/test_pit_history.py all pass locally (Python 3.13, freqtrade 2026.9)."
+}
