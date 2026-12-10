@@ -29,6 +29,11 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual(r["unreferenced"], ["a/orphan.py", "a/x.py"])
         self.assertTrue(r["expired"])
 
+    def test_manifest_entry_is_not_a_reference(self):
+        d = self.repo({"orphan.py": ""}, ["orphan.py"])
+        r = M.report(d, "m.json")
+        self.assertEqual(r["unreferenced"], ["orphan.py"])
+
     def test_markdown_lists_leads_and_findings_flag(self):
         d = self.repo({"a/x.py": "", "b.md": ""}, ["a/"])
         r = M.report(d, "m.json")

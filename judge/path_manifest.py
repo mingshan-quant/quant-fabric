@@ -45,7 +45,7 @@ def report(root, manifest_path, today=None):
             stems.setdefault(Path(f).stem, []).append(f)
     for stem, paths in sorted(stems.items()):
         hits = set(git(root, "grep", "-l", "-w", "-F", stem, ok=(0, 1)).split("\n")) - {""} if stem else set()
-        if not (hits - set(paths)):
+        if not (hits - set(paths) - {manifest_path}):
             unreferenced.extend(paths)
     return dict(schema="qf.path-manifest-report.v0", files=len(files),
                 unlisted=sorted(files - seen - {manifest_path}), dangling=sorted(dangling),
