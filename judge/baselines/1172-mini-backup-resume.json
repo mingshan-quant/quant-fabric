@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "producer/macos_backup_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_macos_backup_v1.py"],
+  "evidence": "PR #1172 复跑：test_adoption_refusal_reuses_only_the_complete_verified_guest_archive 在 b98baf15 遇到 PRIOR_UNKNOWN_INSPECT_ONLY，在候选同号完成；拒坏归档及替换的数据卷。三项定向原输出 SHA-256 f3ced2ac18200a78f1f5b04caeea1f64881114c67082fac3357292194ed035ff。"
+}
