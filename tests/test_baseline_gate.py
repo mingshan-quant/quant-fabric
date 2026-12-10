@@ -85,11 +85,24 @@ class BaselineGateTest(unittest.TestCase):
                                                             "data": {"method": "replay"}, "evidence": "abc:diff.txt"}))
         self.assertTrue(self.gate()["ok"])
 
+    def test_move_out_of_guarded_path_needs_claim(self):
+        (self.d / "docs").mkdir(exist_ok=True)
+        self.run_git("mv", "g/x.py", "docs/x.py")
+        r = self.gate()
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["guarded_changes"], ["g/x.py"])
+
+    def test_removing_the_guard_in_the_same_pr_does_not_lift_it(self):
+        self.write("g/x.py", "a = 2\n")
+        self.write("judge/path_manifest.json", json.dumps({"entries": [{"path": "g/"}, {"path": "docs/"}]}))
+        self.assertFalse(self.gate()["ok"])
+
     def test_workflow_runs_gate_read_only(self):
         wf = (ROOT / ".github/workflows/baseline-gate.yml").read_text()
         self.assertIn("judge/baseline_gate.py", wf)
         self.assertIn("pull_request", wf)
         self.assertNotIn("write", wf)
+        self.assertIn("$BASE:judge/baseline_gate.py", wf)
 
     def test_manifest_guards_money_and_pipeline_paths(self):
         m = json.loads((ROOT / "judge/path_manifest.json").read_text())

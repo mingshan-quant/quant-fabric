@@ -67,9 +67,14 @@ def check_claim(claim):
 
 def gate(root, base, head, manifest_path="judge/path_manifest.json"):
     root = Path(root)
-    manifest = json.loads(git(root, "show", f"{head}:{manifest_path}"))
-    changed = [f for f in git(root, "diff", "--name-only", f"{base}...{head}").split("\n") if f]
-    prefixes = guarded_prefixes(manifest)
+    prefixes = set()
+    for rev in (base, head):  # union: a PR cannot lift its own guard by editing the manifest
+        try:
+            prefixes |= set(guarded_prefixes(json.loads(git(root, "show", f"{rev}:{manifest_path}"))))
+        except subprocess.CalledProcessError:
+            pass
+    # --no-renames: a move out of a guarded path shows both the deleted source and the new file
+    changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
     touched = sorted(f for f in changed if is_guarded(f, prefixes))
     claims = sorted(f for f in changed if f.startswith(CLAIM_DIR) and f.endswith(".json"))
     result = dict(schema="qf.baseline-gate.v0", guarded_changes=touched, claims={}, ok=True)

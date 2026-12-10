@@ -19,4 +19,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 judge/baseline_gate.py --base "$BASE" --head "$HEAD"
+        # Run the gate as it stands on the base branch, so a PR cannot weaken the check that judges it.
+        run: |
+          git show "$BASE:judge/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null \
+            || cp judge/baseline_gate.py "$RUNNER_TEMP/baseline_gate.py"
+          python3 -I "$RUNNER_TEMP/baseline_gate.py" --base "$BASE" --head "$HEAD"
