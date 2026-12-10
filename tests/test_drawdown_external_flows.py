@@ -167,6 +167,53 @@ class DrawdownExternalFlows(Fixture):
         self.assertEqual(Decimal(state['peak_equity']), 800)
         self.assertTrue(self.observe('620', [out], at=t1 + timedelta(minutes=16))['drawdown_halt'])
 
+    def _main_4ae7(self, after, *, anchored=True):
+        # Main on 4ae7b485: 1000, 800 out at +10 s, 200 seen at +15 s, real
+        # loss to 150 at +20 s, record seen at +40 s.
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        out = flow(70, s(10), '-800')
+        self.observe('1000')
+        if anchored:
+            self.observe('1000', at=s(0))
+        self.observe('200', at=s(15))
+        self.observe(after, at=s(20))
+        self.observe(after, [out], at=s(40))
+        return self.observe(after, [out], at=s(20) + timedelta(minutes=12))
+
+    def test_late_withdrawal_with_a_real_loss_after_it_latches(self):
+        self.assertTrue(self._main_4ae7('150')['drawdown_halt'])
+
+    def test_late_withdrawal_alone_does_not_latch(self):
+        state = self._main_4ae7('200')
+        self.assertFalse(state['drawdown_halt'])
+        self.assertFalse(state['drawdown_pending'])
+        self.assertEqual(Decimal(state['peak_equity']), 200)
+
+    def test_unanchored_withdrawal_keeps_entries_closed_without_latching(self):
+        # No observation within a cycle before the transfer: the loss cannot
+        # be told apart from the transfer, so entries stay closed, no latch.
+        state = self._main_4ae7('150', anchored=False)
+        self.assertFalse(state['drawdown_halt'])
+        self.assertTrue(state['drawdown_pending'])
+
+    def test_two_transfers_without_an_observation_between_stay_unverified(self):
+        # GPT on 4ae7b485: same ends (1000 -> 950) and flows (-800 at +10 s,
+        # +800 at +30 s); a 50 loss at +5 s is 5%, at +20 s it is 25%. The
+        # data cannot tell them apart: entries closed, no latch, and they
+        # reopen once equity clears the worst-case line (peak 1266.67).
+        s = lambda n: T0 + timedelta(hours=1, seconds=n)
+        flows = [flow(71, s(10), '-800'), flow(72, s(30), '800')]
+        self.observe('1000')
+        self.observe('1000', at=s(0))
+        self.observe('950', at=s(40))
+        state = self.observe('950', flows, at=s(50))
+        self.assertEqual(Decimal(state['peak_equity']), 1000)
+        self.assertTrue(state['drawdown_pending'])
+        later = self.observe('950', flows, at=s(50) + timedelta(minutes=12))
+        self.assertFalse(later['drawdown_halt'])
+        self.assertTrue(later['drawdown_pending'])
+        self.assertFalse(self.observe('1020', flows, at=s(50) + timedelta(minutes=13))['drawdown_pending'])
+
     def test_repeated_observation_reports_pending(self):
         self.observe('1000')
         first = self.observe('750', at=T0 + timedelta(seconds=20))
@@ -216,7 +263,7 @@ class DrawdownExternalFlows(Fixture):
 
     def test_withdrawal_mid_drawdown_keeps_the_percentage(self):
         self.observe('1000')
-        self.observe('900', at=T0 + timedelta(hours=1))
+        self.observe('900', at=T0 + timedelta(hours=2) - timedelta(seconds=30))  # observed just before the transfer
         state = self.observe('450', [flow(12, T0 + timedelta(hours=2), '-450')], at=T0 + timedelta(hours=3))
         self.assertEqual(Decimal(state['peak_equity']), 500)  # still 10% down, not 18%
         self.assertFalse(state['drawdown_halt'])

@@ -112,7 +112,7 @@ class AccountGate:
             c.execute('CREATE INDEX IF NOT EXISTS account_gate_held ON account_gate_intents(scope,state)')
             if environment=='LIVE':  # TEST history checkers pin the four original tables
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_flows(scope TEXT,tran_id TEXT,income_type TEXT,time_ms INTEGER NOT NULL,amount TEXT NOT NULL,PRIMARY KEY(scope,tran_id,income_type))')
-              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,peak_ms INTEGER,day_ms INTEGER)')
+              c.execute('CREATE TABLE IF NOT EXISTS account_gate_flow_cursor(scope TEXT PRIMARY KEY,through_ms INTEGER NOT NULL,peak_ms INTEGER,day_ms INTEGER,unbound_peak TEXT,unbound_ms INTEGER)')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_crossings(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,peak TEXT NOT NULL,peak_ms INTEGER NOT NULL,PRIMARY KEY(scope,at_ms))')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_equity(scope TEXT,at_ms INTEGER,equity TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
               c.execute('CREATE TABLE IF NOT EXISTS account_gate_peaks(scope TEXT,at_ms INTEGER,value TEXT NOT NULL,PRIMARY KEY(scope,at_ms))')
@@ -209,7 +209,7 @@ class AccountGate:
             if old:
                 need(at>=utc(old['observed_at']),'out_of_order_account_observation')
                 if at==utc(old['observed_at']):
-                    need(old==observation,'conflicting_account_observation');return dict(state,drawdown_pending=self._pending(c) is not None)
+                    need(old==observation,'conflicting_account_observation');return dict(state,drawdown_pending=self._blocked(c))
             day=at.date().isoformat()
             at_ms=int(at.timestamp()*1000)
             if self.mode=='LIVE':c.execute('INSERT OR IGNORE INTO account_gate_equity VALUES(?,?,?)',(self.scope,at_ms,str(eq)))
@@ -230,12 +230,30 @@ class AccountGate:
                 peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
                 state['day_halt']=state['day_halt'] or drawdown_hit(eq,start,self.caps['daily_loss_fraction'],cap=day_base)
                 state['drawdown_halt']=state['drawdown_halt'] or self._drawdown_trigger(c,at,eq,peak)
+            self._settle_unbound(c,eq)
             state['observation']=json.loads(encoded(observation));self._save(c,state)
-            return dict(state,drawdown_pending=self._pending(c) is not None)
+            return dict(state,drawdown_pending=self._blocked(c))
 
     def _pending(self,c):
         if self.mode!='LIVE':return None
         return c.execute('SELECT MIN(at_ms) FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchone()[0]
+
+    def _unbound(self,c):
+        if self.mode!='LIVE':return None
+        row=c.execute('SELECT unbound_peak,unbound_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
+        return None if row is None or row[0] is None else (number(row[0]),row[1])
+
+    def _blocked(self,c):
+        """New entries stay closed while a crossing is unexplained or unverifiable."""
+        return self._pending(c) is not None or self._unbound(c) is not None
+
+    def _settle_unbound(self,c,eq):
+        """A transfer batch whose equity-before could not be tied to an observation
+        keeps the worst-case peak. Entries stay closed (exits open) until equity
+        clears the line against that peak; it never latches by itself."""
+        held=self._unbound(c)
+        if held is not None and not self._drawdown_hit(eq,held[0]):
+            c.execute('UPDATE account_gate_flow_cursor SET unbound_peak=NULL,unbound_ms=NULL WHERE scope=?',(self.scope,))
 
     def _mark(self,c,column,ms):
         """Remember when a level (peak or day start) was set: flows before it are already in it."""
@@ -258,6 +276,10 @@ class AccountGate:
             'SELECT through_ms,peak_ms FROM account_gate_flow_cursor WHERE scope=?',(self.scope,)).fetchone()
         if row is None:return hit
         through,peak_ms=row
+        # While an unbound transfer batch holds entries closed, the best
+        # estimate of the peak is not trusted either way: entries stay closed
+        # until equity clears the worst-case line, which is stricter.
+        if self._unbound(c) is not None:return False
         if hit:
             c.execute('INSERT OR IGNORE INTO account_gate_crossings VALUES(?,?,?,?,?)',
                       (self.scope,int(at.timestamp()*1000),str(eq),str(peak),peak_ms or 0))
@@ -343,10 +365,11 @@ class AccountGate:
             levels=[number(v) for _,v in peaks];since=[m for m,_ in peaks];n=len(peaks)
             if state['day_start_equity'] is not None:levels.append(number(state['day_start_equity']));since.append(marks[1] or 0)
             # Equity just before each transfer is not reported. Take the last
-            # observation before it plus the other transfers in between. With
-            # no observation within one trading cycle before it, also walk
-            # back from the current balance and keep the larger level, so a
-            # gap never hides a loss.
+            # observation before it plus the other transfers in between. The
+            # estimate is bound to the transfer only when that observation is
+            # within one trading cycle and no other transfer lies between;
+            # otherwise trading may have moved equity in between and the
+            # batch is unbound (see below).
             prior=state['observation']
             if prior is None:start=equity-net
             else:
@@ -354,26 +377,50 @@ class AccountGate:
                 # in that equity: start the walk before it.
                 prior_ms=int(utc(prior['observed_at']).timestamp()*1000)
                 start=number(prior['equity'])-sum((a for t,a in flows if t<=prior_ms),Decimal(0))
-            chain=self._chain(start,flows);befores=[];gap=False
+            chain=self._chain(start,flows);befores=[];bound=[]
             for (t,_),fallback in zip(flows,chain):
                 seen=c.execute('SELECT at_ms,equity FROM account_gate_equity WHERE scope=? AND at_ms<? ORDER BY at_ms DESC LIMIT 1',
                                (self.scope,t)).fetchone()
-                if seen is None:befores.append(fallback);gap=gap or prior is not None;continue
-                extra=sum((number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms>? AND time_ms<?',
-                                                         (self.scope,seen[0],t)).fetchall()),Decimal(0))
-                befores.append(number(seen[1])+extra);gap=gap or t-seen[0]>FLOW_RECENT_MS
-            gap=gap and equity-net>0
-            back=self._chain(equity-net,flows)
+                if seen is None:befores.append(fallback);bound.append(False);continue
+                between=[number(a) for (a,) in c.execute('SELECT amount FROM account_gate_flows WHERE scope=? AND time_ms>? AND time_ms<?',
+                                                          (self.scope,seen[0],t)).fetchall()]
+                befores.append(number(seen[1])+sum(between,Decimal(0)))
+                bound.append(not between and t-seen[0]<=FLOW_RECENT_MS)
             def walk(lv,k,sn):
-                out=self._rescaled(lv,befores[:k],flows[:k],sn)
-                return [max(a,b) for a,b in zip(out,self._rescaled(lv,back[:k],flows[:k],sn))] if gap else out
+                return self._rescaled(lv,befores[:k],flows[:k],sn)
+            held=self._unbound(c)
+            if held is not None:levels.append(held[0]);since.append(held[1])
             new=walk(levels,len(flows),since)
+            if held is not None:held=new.pop()
+            if not all(bound):
+                # Unbound: trading between the anchor and a transfer is
+                # unknown. Take the largest peak any placement of the batch's
+                # trading result could give (all of it before each transfer
+                # in turn, from the current balance backwards), or the peak
+                # not reduced by an unbound withdrawal. Keep it beside the
+                # best estimate; entries stay closed until equity clears it.
+                back=self._chain(equity-net,flows);worst=max(new[:n])
+                options=[befores[:k]+back[k:] for k in range(len(flows))]
+                for b in options:
+                    if all(x>0 and x+a>0 for x,(_,a) in zip(b,flows)):
+                        worst=max(worst,*self._rescaled(levels[:n],b,flows,since[:n]))
+                kept=[(f,b) for f,b,ok in zip(flows,befores,bound) if ok or f[1]>0]
+                if all(x>0 and x+a>0 for (_,a),x in zip([f for f,_ in kept],[b for _,b in kept])):
+                    worst=max(worst,*self._rescaled(levels[:n],[b for _,b in kept],[f for f,_ in kept],since[:n]))
+                held=max(worst,held) if held is not None else worst
+            if held is not None:
+                c.execute('UPDATE account_gate_flow_cursor SET unbound_peak=?,unbound_ms=? WHERE scope=?',
+                          (str(held),flows[-1][0],self.scope))
             # Each crossing clears only if transfers dated at or before it
             # explain it against the peak it was measured with.
             for at_ms,eq_c,peak_c,peak_ms_c in c.execute(
                     'SELECT at_ms,equity,peak,peak_ms FROM account_gate_crossings WHERE scope=?',(self.scope,)).fetchall():
                 early=[(t,a) for t,a in flows if t<=at_ms]
                 if not early:continue
+                if not all(bound[:len(early)]):
+                    # Unverifiable either way: neither cleared nor latched;
+                    # the worst-case peak kept above holds entries closed.
+                    c.execute('DELETE FROM account_gate_crossings WHERE scope=? AND at_ms=?',(self.scope,at_ms));continue
                 then=[(number(peak_c),peak_ms_c)]+[(number(v),m) for m,v in peaks if m<=at_ms]
                 peak_then=max(walk([x for x,_ in then],len(early),[m for _,m in then]))
                 if self._drawdown_hit(number(eq_c),peak_then):
