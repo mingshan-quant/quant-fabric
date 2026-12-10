@@ -56,6 +56,16 @@ class MoneyPathCiTest(unittest.TestCase):
         self.assertEqual(self.check({"tests/test_flat.py": PASSING},
                                     {"tests/test_flat.py": PASSING, "tests/execution/test_position.py": nested}), 1)
 
+    def test_a_test_that_clears_the_environment_is_still_recorded(self):
+        # Main on dd76a6b5: tests that clear os.environ were reported as the hook's own KeyError.
+        root = self.tree("env", {"tests/test_env.py": (
+            "import os, executor\n\n"
+            "def test_ok():\n    os.environ.clear()\n\n"
+            "def test_bad():\n    os.environ.clear()\n    raise ValueError('real')\n")})
+        out = self.dir / "env.json"
+        self.assertEqual(ci.main(["--root", str(root), "--out", str(out)]), 0)
+        self.assertEqual(json.loads(out.read_text()), [["tests/test_env.py::test_bad", "call", "ValueError"]])
+
     def test_a_failure_the_base_also_has_stays_green(self):
         failing = "import executor\n\ndef test_old():\n    assert 0\n"
         self.assertEqual(self.check({"tests/test_a.py": failing}, {"tests/test_a.py": failing}), 0)

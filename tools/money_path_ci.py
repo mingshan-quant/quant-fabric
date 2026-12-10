@@ -88,8 +88,18 @@ def money_path_tests(root):
 
 # Loaded into the pytest subprocess with `-p money_path_ci`: one JSON line per
 # failed phase (with its exception type) and per test body that ran.
+_events = None
+
+
+def pytest_configure(config):
+    # Read the path once, before any test runs: tests may clear os.environ, and a
+    # lookup at report time then fails inside this hook instead of recording the test.
+    global _events
+    _events = os.environ["MONEY_PATH_CI_EVENTS"]
+
+
 def _record(row):
-    with open(os.environ["MONEY_PATH_CI_EVENTS"], "a", encoding="utf-8") as events:
+    with open(_events, "a", encoding="utf-8") as events:
         events.write(json.dumps(row) + "\n")
 
 
