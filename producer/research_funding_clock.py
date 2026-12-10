@@ -31,11 +31,14 @@ def _read_pin(root, pin):
     if relative.is_absolute() or ".." in relative.parts:
         raise ValueError("research_funding_source_path")
     path = root / relative
-    if (path.resolve() != path or not path.is_file()
-            or path.stat().st_size != pin["bytes"]):
+    if path.resolve() != path or type(pin['bytes']) is not int or pin['bytes'] <= 0:
         raise ValueError("research_funding_source_changed")
-    raw = path.read_bytes()
-    if sha256(raw).hexdigest() != pin["sha256"]:
+    from producer.node_runtime_v1 import _metrics_regular_file
+    try:
+        size, digest, raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=pin['bytes'])
+    except (OSError, ValueError) as error:
+        raise ValueError("research_funding_source_changed") from error
+    if size != pin['bytes'] or digest != pin['sha256']:
         raise ValueError("research_funding_source_changed")
     return raw
 
@@ -95,11 +98,14 @@ def official_archive_events(root, pair, source):
     return events
 
 
-def make_binding(data_root, manifest, pairs):
+def make_binding(data_root, manifest, pairs, *, manifest_bytes=None):
     """Bind already captured original pages; no network, download or new ledger."""
     root = Path(data_root).resolve(strict=True)
     path = root / "MANIFEST.json"
-    raw = path.read_bytes()
+    raw = manifest_bytes
+    if raw is None:
+        from producer.node_runtime_v1 import _metrics_regular_file
+        _, _, raw = _metrics_regular_file(path, keep_bytes=True, max_bytes=16_000_000)
     if json.loads(raw) != manifest:
         raise ValueError("research_funding_manifest_changed")
     if (not isinstance(pairs, list) or not pairs or len(set(pairs)) != len(pairs)
@@ -122,27 +128,38 @@ def make_binding(data_root, manifest, pairs):
                 raise ValueError("research_funding_event_identity")
             selected[pair].update({key: source[key] for key in (
                 "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")})
+            if 'time_resolution_contract' in source:
+                if source['time_resolution_contract'] != 'EXACT_MS_V1':
+                    raise ValueError('research_funding_time_contract')
+                selected[pair]['time_resolution_contract'] = source['time_resolution_contract']
             selected[pair]["rate_type_coverage"] = "EXPLICIT_REGULAR_SPECIAL"
         else:
             # Old pages stay legal/readable, but their time-only pagination
             # and missing type never establish a stock-dividend contract.
             selected[pair]["rate_type_coverage"] = "LEGACY_NOT_STOCK_VERIFIED"
+        if 'archive_parent' in source:
+            selected[pair]['archive_parent'] = source['archive_parent']
     binding = {"method": CONTRACT, "data_root": str(root), "pairs": selected,
                "manifest": {"path": "MANIFEST.json", "bytes": len(raw),
                             "sha256": sha256(raw).hexdigest()}}
     # Refuse a missing settlement mark before starting a potentially long study.
-    load_events(binding)
+    load_events(binding, manifest_bytes=raw)
     return binding
 
 
-def load_events(binding):
+def load_events(binding, *, manifest_bytes=None):
     """Return exact exchange event times and settlement prices, with source pins."""
     if binding.get("method") != CONTRACT:
         raise ValueError("research_funding_contract")
     root = Path(binding["data_root"])
     if not root.is_absolute() or root.resolve() != root:
         raise ValueError("research_funding_data_root")
-    manifest = json.loads(_read_pin(root, binding["manifest"]))
+    manifest_pin = binding["manifest"]
+    if manifest_bytes is None:
+        manifest_bytes = _read_pin(root, manifest_pin)
+    elif len(manifest_bytes) != manifest_pin['bytes'] or sha256(manifest_bytes).hexdigest() != manifest_pin['sha256']:
+        raise ValueError("research_funding_source_changed")
+    manifest = json.loads(manifest_bytes)
     sources = manifest["download_receipt"].get("funding_completion", {})
     result = {}
     for pair, selected in binding["pairs"].items():
@@ -163,6 +180,21 @@ def load_events(binding):
         if typed and any(selected.get(key) != source.get(key) for key in (
                 "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")):
             raise ValueError("research_funding_original_binding")
+        if selected.get('archive_parent') != source.get('archive_parent'):
+            raise ValueError('research_funding_original_binding')
+        if 'archive_parent' in source:
+            if len(selected['pages'])!=1:
+                raise ValueError('research_funding_parent_pages')
+            from producer import funding_source_lineage_v1 as Parent
+            parent=source['archive_parent']
+            if (type(parent) is not dict or type(parent.get('index')) is not dict
+                    or parent['index'].get('sha256')!=manifest.get('identity',{}).get('funding_archive_index_sha256')
+                    or typed and (parent.get('start_ms')!=source.get('start_ms') or parent.get('end_ms')!=source.get('end_ms'))):
+                raise ValueError('research_funding_parent_identity')
+            Parent.verify(root,parent,symbol,parent['start_ms'],parent['end_ms'],_read_pin(root,selected['pages'][0]))
+        time_contract=source.get('time_resolution_contract')
+        if time_contract not in (None,'EXACT_MS_V1') or selected.get('time_resolution_contract')!=time_contract:
+            raise ValueError('research_funding_time_contract')
         expected_coverage = "EXPLICIT_REGULAR_SPECIAL" if typed else "LEGACY_NOT_STOCK_VERIFIED"
         if selected.get("rate_type_coverage", expected_coverage) != expected_coverage:
             raise ValueError("research_funding_rate_type_coverage")
@@ -213,7 +245,8 @@ def load_events(binding):
         events = [unique[key][1] for key in sorted(unique)]
         if typed and (not complete or source["rate_types"] != sorted(types)
                 or source["raw_replay_required"] != (
-                    "Special" in types or len(events) != len({row[0]//3600000 for row in events}))):
+                    "Special" in types or len(events) != len({row[0]//3600000 for row in events})
+                    or (time_contract=='EXACT_MS_V1' and any(row[0]%3600000 for row in events)))):
             raise ValueError("research_funding_type_or_coverage")
         if len(events) != (selected["event_count"] if typed else selected["rows"]):
             raise ValueError("research_funding_event_rows")

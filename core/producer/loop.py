@@ -113,7 +113,21 @@ def run_research(root, job, python=PY, control_poll=None, *, admission=None):
             job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
             _local_job_binding(root,job)
             try:
-                admission = R.runner_context(root,job,runner,reservation_only=True)["guard"]
+                if job.get('stage')=='FINE_ANALYSIS':
+                    if job.get('status')!='FINE_ANALYSIS_RESERVED':
+                        raise ValueError('fine_analysis_not_reserved_no_replay')
+                    active=R.local_pointer(state)
+                    others=[j for j in state['supply']['jobs'] if j.get('candidate_hash')!=key]
+                    if (any(j.get('status') in {'STARTING','RESEARCHING','RECONCILE_REQUIRED'} for j in others)
+                        or type(active) is dict and any(j.get('local_plan_id')==active.get('plan_id')
+                            and j.get('status')=='RESERVED' for j in others)):
+                        raise BlockingIOError('fine_analysis_original_slot_busy')
+                    R.loaded_execution(root,runner,analysis_job=job)
+                    admission=R.execution_guard(root)
+                    if not admission['ok']:
+                        raise BlockingIOError('fine_analysis_resource_wait:'+str(admission.get('reason')))
+                else:
+                    admission = R.runner_context(root,job,runner,reservation_only=True)["guard"]
             except BlockingIOError as exc:
                 # The context checker remains read-only. Only the Loop records
                 # this admission decision, before any STARTING transition.
@@ -182,6 +196,8 @@ def finish_research(root, job, code):
 def recover(root, job):
     """Reattach observation to the original child; never use a stale PID or rerun an uncertain exit."""
     if job.get("local_plan_id"):
+        if job.get('stage')=='FINE_ANALYSIS' and job.get('pid') and job.get('born'):
+            if S.process_alive(job['pid'],job['born']) is not False:return job
         refusal=Path(root)/"items"/job["item"]/"worker_refusal.json"
         if (Path(root)/"items"/job["item"]/"result.json").is_file() or refusal.exists() or refusal.is_symlink():
             return _local_finish(root,job,None)
@@ -381,11 +397,82 @@ def iteration(root, *, run=None, guard=guardrails, package_fn=None):
     return "PROGRESS"
 
 
+def _fine_analysis_native(root,analysis,plan):
+    """Reconstruct the existing F8 execution profile without claiming its identity."""
+    from producer import runtime_context_v1 as R
+    context=R.local_context(root,analysis['input_version']);catalogue=R._fresh_catalogue(root,context)
+    label=plan['identity']['profile']
+    members=[m for m in catalogue['identity']['members'] if m.get('legacy_param_id')==label]
+    if len(members)!=1:raise ValueError('fine_analysis_native_catalogue')
+    state=S.state_locked(root);native=R._fresh_candidate(root,context,catalogue,members[0],state,R._fresh_history(root))
+    if (native['strategy_sha256']!=plan['identity']['strategy_sha256']
+        or native['strategy_source']!=plan['strategy_source']):
+        raise ValueError('fine_analysis_native_source_changed')
+    _,fields=R._local_fields(root,state,plan=native)
+    return native,fields
+
+
+def _fine_analysis_fields(root,analysis):
+    """Rebuild a scoped original-terminal analysis reservation, without granting it."""
+    from producer import fine_analysis_bridge as Bridge
+    from producer import fine_analysis_plan_v1 as A
+    base={'experiment_id','input_version','pit_manifest_path'}
+    if (type(analysis) is not dict or set(analysis) not in (base,base|{'plan_schema'},base|{'selection_sha256'})
+        or any(type(analysis[k]) is not str or not analysis[k] for k in analysis)):
+        raise ValueError('fine_analysis_reservation_spec')
+    version=analysis.get('plan_schema')
+    selection=analysis.get('selection_sha256')
+    options={'minimum_trades':Bridge.RESIDENT_MINIMUM_TRADES} if selection is not None else {}
+    if version is not None and version!='qf.fine-analysis-plan.v4-research':raise ValueError('fine_analysis_plan_schema')
+    if version is not None:
+        if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
+        from producer import fine_analysis_plan_v4_research as V4
+        import research_item as Runner
+        plan=V4.prepare(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
+    else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'],**options)
+    if selection is not None:
+        request=dict(plan['request'],request_id=plan['identity']['request_id'])
+        if Bridge.require_request_selection(root,request,**options)!=selection:
+            raise ValueError('fine_analysis_selection_changed')
+    proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'],**options)
+    evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3','qf.fine-analysis-plan.v4-research') else 'VERIFIED')
+    proof_plan=plan['identity']['legacy_plan_id'] if version is not None else plan['plan_id']
+    if proof.get('plan_id')!=proof_plan or proof.get('pit_projection')!=evidence:
+        raise ValueError('fine_analysis_pit_plan_changed')
+    identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)
+    fields.update(stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
+        analysis_plan_id=plan['plan_id'],analysis_native_plan_id=native['plan_id'],
+        analysis_request_id=identity['request_id'],analysis_terminal_id=identity['terminal_record_id'],
+        analysis_experiment_id=analysis['experiment_id'],analysis_input_version=analysis['input_version'],
+        analysis_pit_manifest_path=analysis['pit_manifest_path'],analysis_execution_timerange=identity['timerange'],
+        candidate_hash=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan['plan_id']}))
+    if evidence=='PACKET_BOUND':fields['analysis_input_evidence']='PACKET_BOUND'
+    if version is not None:fields['analysis_plan_schema']=version
+    return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
+
+
 def _local_job_binding(root,job):
     """Closed job keys and exact persistent lifecycle, before any local route."""
     from producer import runtime_context_v1 as R
     if type(job)is not dict:raise ValueError("local_full_persistent_job_binding")
-    state=S.state_locked(root);_,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
+    state=S.state_locked(root)
+    if job.get('stage')=='FINE_ANALYSIS':
+        spec={'experiment_id':job.get('analysis_experiment_id'),'input_version':job.get('analysis_input_version'),
+              'pit_manifest_path':job.get('analysis_pit_manifest_path')}
+        if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
+        _,expected=_fine_analysis_fields(root,spec)
+        rows=[row for row in state['supply']['jobs'] if row.get('candidate_hash')==expected['candidate_hash']]
+        lifecycle={'item','batch_id','attempt_id','status','reserved_at','starting_at','pid','born','started_at',
+                   'research_exit','ended_at','result_sha256','reason','observed_at'}
+        if (len(rows)!=1 or job!=rows[0] or set(job)-set(expected)-lifecycle
+            or any(type(job.get(k)) is not type(v) or job.get(k)!=v for k,v in expected.items())
+            or not {'item','batch_id','attempt_id','status','reserved_at'}<=set(job)
+            or job['status'] not in {'FINE_ANALYSIS_RESERVED','STARTING','RESEARCHING','RECONCILE_REQUIRED',
+                'FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
+            or job['attempt_id']!=S.digest({'candidate_hash':job['candidate_hash'],'item':job['item'],'batch_id':job['batch_id']})):
+            raise ValueError('fine_analysis_job_binding')
+        return rows[0]
+    _,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
     rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]
     lifecycle={"item","batch_id","attempt_id","status","reserved_at","starting_at","pid","born","started_at",
         "research_exit","ended_at","result_sha256","economic_evidence","reason","observed_at"}
@@ -480,15 +567,29 @@ def _quarantined(state, job):
     return S.isolated(state, job)
 
 
-def _local_reserve(root,R):
+def _local_reserve(root,R,*,analysis=None):
     """One frozen-plan reservation under the original writer/queue protocol."""
     import re
     root = Path(root)
     with S.lock(root/"state/.core-write.lock"):
         state = S.state_locked(root);supply = state["supply"]
-        plan,fields = R._local_fields(root,state)
-        jobs = supply["jobs"];local = R.local_pointer(state)
+        jobs=supply["jobs"];native=R.local_pointer(state)
         if any([S.record_isolation(state,j) for j in jobs[96:] if not _late_receipt(root,j)]):S.save_state(root,state)
+        native_book=state.get('native_test',{})
+        if type(native_book) is not dict:raise ValueError('native_test_state')
+        analysis_book=native_book.get('fine_analysis')
+        if analysis is None:
+            if type(analysis_book) is dict and analysis_book.get('reservation_intent') is not None:
+                raise BlockingIOError('fine_analysis_intent_requires_reconciliation')
+            plan,fields=R._local_fields(root,state);local=native;reserved_status='RESERVED'
+        else:
+            if type(native) is dict and native.get('reservation_intent') is not None:
+                raise BlockingIOError('local_intent_requires_reconciliation')
+            plan,fields=_fine_analysis_fields(root,analysis)
+            if analysis_book is None:
+                analysis_book={};state.setdefault('native_test',{})['fine_analysis']=analysis_book
+            if type(analysis_book) is not dict:raise ValueError('fine_analysis_reservation_state')
+            local=analysis_book;reserved_status='FINE_ANALYSIS_RESERVED'
         if type(local) is not dict:
             raise ValueError("local_predeclared_pointer_required")
         intent = local.get("reservation_intent")
@@ -498,12 +599,16 @@ def _local_reserve(root,R):
             if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
             if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
             return matches[0]
-        if any(j.get("status") in {"STARTING","RESEARCHING"} or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(state,j)) for j in jobs):
+        if analysis is not None and any(j.get('status')=='FINE_ANALYSIS_RESERVED' for j in jobs):
+            raise BlockingIOError('fine_analysis_existing_reservation')
+        if any(j.get("status") in {"STARTING","RESEARCHING","FINE_ANALYSIS_RUNNING","FINE_ANALYSIS_RECONCILE_REQUIRED"}
+               or (j.get("status")=="RECONCILE_REQUIRED" and not _quarantined(state,j)) for j in jobs):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
         h9=plan.get('native_profile')==R.NATIVE_H9_PROFILE
-        source = R.C._safe(root,('freeze/native_h9_inputs/'+fields['native_h9_version']+'/strategy.py')
+        source = R.C._safe(root,('freeze/fine-analysis-sources/'+plan['plan_id']+'.py') if analysis is not None
+            else ('freeze/native_h9_inputs/'+fields['native_h9_version']+'/strategy.py')
             if h9 else "strategies/qfthin_"+fields["param_id"].lower()+".py")
         if h9 and (not source.is_file()or S.file_hash(source)!=plan['strategy_sha256']
                    or source.read_bytes()!=plan['strategy_source'].encode()):
@@ -545,7 +650,7 @@ def _local_reserve(root,R):
                     item_highwater=max(item_highwater,int(row["item"]))
             item=str(item_highwater+1);number=batch_highwater+1
             if int(item)>999999999 or number>999999999:raise ValueError("local_allocation_bound")
-            job=dict(fields,item=item,batch_id="B"+str(number),status="RESERVED",reserved_at=S.now())
+            job=dict(fields,item=item,batch_id="B"+str(number),status=reserved_status,reserved_at=S.now())
             job["attempt_id"]=S.digest({"candidate_hash":fields["candidate_hash"],"item":item,"batch_id":job["batch_id"]})
             intent={"plan_id":plan["plan_id"],"job":job,"number":number,"source_sha256":plan["strategy_sha256"]}
             if len(S.canonical(intent))>16384:raise ValueError("local_reservation_intent_bound")
@@ -553,7 +658,7 @@ def _local_reserve(root,R):
         job=intent["job"]
         if (set(intent)!={"plan_id","job","number","source_sha256"}or intent["plan_id"]!=plan["plan_id"]
                 or set(job)!=set(fields)|{"item","batch_id","attempt_id","status","reserved_at"}
-                or any(job.get(k)!=v for k,v in fields.items())or job.get("status")!="RESERVED"
+                or any(job.get(k)!=v for k,v in fields.items())or job.get("status")!=reserved_status
                 or intent["source_sha256"]!=plan["strategy_sha256"]or job["batch_id"]!="B"+str(intent["number"])
                 or job["attempt_id"]!=S.digest({"candidate_hash":fields["candidate_hash"],"item":job["item"],"batch_id":job["batch_id"]})):
             raise ValueError("local_reservation_intent_changed")
@@ -574,6 +679,21 @@ def _local_finish(root,job,code):
     R,runner=_local_runtime(root)
     _local_job_binding(root,job)
     path=R.C._safe(root,"items/"+job["item"]+"/result.json")
+    if job.get('stage')=='FINE_ANALYSIS':
+        if not path.is_file():
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_unknown_no_replay',observed_at=S.now())
+        import node_runtime_v1 as node
+        try:result=node.validate_fine_analysis_result(root,job,runner)
+        except (ValueError,OSError,KeyError,TypeError):
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_result_invalid_no_replay',observed_at=S.now())
+        if code is not None and (type(code)is not int or (code==0)!=(result['execution_status']=='COMPLETE')):
+            return S.update_job(root,job['candidate_hash'],status='RECONCILE_REQUIRED',research_exit=code,
+                reason='fine_analysis_exit_result_conflict',observed_at=S.now())
+        state='FINE_ANALYSIS_RESULT_READY' if result['execution_status']=='COMPLETE' else 'FINE_ANALYSIS_FAILED'
+        return S.update_job(root,job['candidate_hash'],status=state,research_exit=code,
+            result_sha256=S.file_hash(path),ended_at=S.now(),reason='FINE_ANALYSIS_NOT_GRANTED')
     import node_runtime_v1 as node
     refusal_exit=code if code is not None else job.get("research_exit")
     try:refusal=node.local_worker_refusal(root,job,refusal_exit)
@@ -1013,7 +1133,146 @@ def _native_after_registered(root, delivery_wait, python, run):
     return _run_catalogue_job(root,job,python,run)
 
 
-def native_iteration(root, *, python=PY, run=run_research):
+def _fine_analysis_pending(root):
+    """One analysis reservation shares the original resident's wait slot."""
+    rows=[j for j in S.jobs(root) if j.get('stage')=='FINE_ANALYSIS' and j.get('status')=='FINE_ANALYSIS_RESERVED']
+    if len(rows)>1:raise ValueError('fine_analysis_multiple_reservations')
+    return rows[0] if rows else None
+
+
+def _fine_analysis_cancel_unstarted(root,item,attempt):
+    """Terminally record a known unstarted reservation; never replay a child."""
+    import re
+    root=Path(root)
+    if type(item)is not str or not item.isdigit() or type(attempt)is not str or not re.fullmatch('[0-9a-f]{64}',attempt):
+        raise ValueError('fine_analysis_cancel_identity')
+    with S.lock(root/'state/.core-write.lock'):
+        state=S.state_locked(root);matches=[j for j in state['supply']['jobs'] if j.get('item')==item]
+        if len(matches)!=1 or matches[0].get('attempt_id')!=attempt:raise ValueError('fine_analysis_cancel_identity')
+        job=matches[0]
+        if job.get('status')=='FINE_ANALYSIS_CANCELLED':return job
+        if job.get('stage')!='FINE_ANALYSIS' or job.get('status')!='FINE_ANALYSIS_RESERVED':
+            raise ValueError('fine_analysis_cancel_not_unstarted')
+        book=state.get('native_test',{}).get('fine_analysis',{})
+        if type(book) is not dict or book.get('reservation_intent') is not None:
+            raise ValueError('fine_analysis_cancel_unknown_intent')
+        if any(k in job for k in ('starting_at','pid','born','started_at','research_exit','result_sha256')):
+            raise ValueError('fine_analysis_cancel_execution_evidence')
+        if (root/'items'/item).exists() or (root/'items'/item).is_symlink():
+            raise ValueError('fine_analysis_cancel_execution_evidence')
+        plan_id=job.get('analysis_plan_id')
+        if (type(plan_id)is not str or not re.fullmatch('[0-9a-f]{64}',plan_id)
+                or job.get('candidate_hash')!=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan_id})
+                or attempt!=S.digest({'candidate_hash':job['candidate_hash'],'item':item,'batch_id':job.get('batch_id')})):
+            raise ValueError('fine_analysis_cancel_identity')
+        source=root/'freeze/fine-analysis-sources'/(plan_id+'.py')
+        if source.is_symlink() or source.resolve()!=source or not source.is_file() or S.file_hash(source)!=job.get('strategy_sha256'):
+            raise ValueError('fine_analysis_cancel_source_changed')
+        job.update(status='FINE_ANALYSIS_CANCELLED',reason='UNSTARTED_DIAGNOSTIC_IDENTITY_SUPERSEDED',ended_at=S.now())
+        S.save_state(root,state)
+        return job
+
+
+def _fine_analysis_discover(root):
+    """Find an original request with a matching published analysis input."""
+    import json,re
+    from producer import fine_analysis_bridge as Bridge
+    from producer import freqai_research as F
+    root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
+    manifest=root/'freeze/expression-b-originals/pit_manifest.json'
+    if not requests.is_dir() or not versions.is_dir():return None
+    jobs=S.jobs(root);seen={j.get('analysis_request_id') for j in jobs if j.get('stage')=='FINE_ANALYSIS'}
+    candidates=[]
+    for path in sorted(requests.glob('*.json')):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>50000:continue
+        try:request=json.loads(path.read_bytes())
+        except (ValueError,OSError):continue
+        rid=request.get('request_id') if type(request)is dict else None
+        if (type(rid)is not str or re.fullmatch('[0-9a-f]{64}',rid) is None or rid in seen
+            or request.get('economic_qualification')!='NOT_GRANTED'):continue
+        if F.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
+        try:
+            selection=Bridge.require_request_selection(root,request,minimum_trades=Bridge.RESIDENT_MINIMUM_TRADES)
+        except (OSError,ValueError,KeyError):
+            continue
+        candidates.append((request,selection))
+    current=S.state_locked(root).get('input_version_current');items=sorted(versions.iterdir(),key=lambda p:(p.name!=current,p.name))
+    for request,selection in candidates:
+        for folder in items:
+            if not folder.is_dir() or folder.is_symlink() or re.fullmatch('[0-9a-f]{64}',folder.name) is None:continue
+            path=folder/'MANIFEST.json'
+            try:
+                if path.is_symlink() or not path.is_file() or path.stat().st_size>16000000:continue
+                value=json.loads(path.read_bytes());identity=value['identity'];config=identity['research_configuration']['value']
+                generic=config.get('research_expression_generic')
+                if type(generic) is dict:
+                    originals=identity['expression_analysis_originals']
+                    index=generic['funding_index_path']
+                    if (type(index) is not str or not index or Path(index).is_absolute() or '..' in Path(index).parts):continue
+                    source=root/index
+                    if source.is_symlink() or not source.is_file() or source.resolve()!=source:continue
+                    if (generic.get('experiment_id')==request.get('experiment_id')
+                        and generic.get('packet_sha256')==request.get('packet_sha256')
+                        and originals.get('request_id')==request.get('request_id')
+                        and originals.get('terminal_record_id')==request.get('terminal_record_id')
+                        and originals.get('packet_sha256')==request.get('packet_sha256')
+                        and originals.get('original_config_sha256')==request.get('execution_config_sha256')):
+                        return {'experiment_id':request['experiment_id'],'input_version':folder.name,
+                                'pit_manifest_path':str(source),'selection_sha256':selection}
+                    continue
+                originals=identity['expression_originals']
+                if (manifest.is_file() and not manifest.is_symlink() and config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+                    and originals['packet']['sha256']==request.get('packet_sha256')
+                    and originals['config']['sha256']==request.get('execution_config_sha256')):
+                    return {'experiment_id':request['experiment_id'],'input_version':folder.name,
+                            'pit_manifest_path':str(manifest),'selection_sha256':selection}
+            except (ValueError,OSError,KeyError,TypeError):continue
+    return None
+
+
+def _fine_when_waiting(root, action):
+    """Prepare one diagnostic request only while the original research waits."""
+    if (os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
+            or type(action) is not str or not action.startswith('WAIT_')):
+        return action
+    try:
+        if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
+            return action
+        pending=_fine_analysis_pending(root)
+        if pending is not None:
+            from producer import freqai_historical_run as history
+            if history.history_compute_active(root,S.state_locked(root)):return action
+            run_research(root,pending,os.environ.get('QF_THIN_PYTHON',PY))
+            return 'FINE_ANALYSIS_PROGRESS|'+action
+        spec=_fine_analysis_discover(root)
+        if spec is not None:
+            from producer import runtime_context_v1 as R
+            job=_local_reserve(root,R,analysis=spec)
+            if job.get('status')=='FINE_ANALYSIS_RESERVED':
+                from producer import freqai_historical_run as history
+                if history.history_compute_active(root,S.state_locked(root)):return action
+                run_research(root,job,os.environ.get('QF_THIN_PYTHON',PY))
+                return 'FINE_ANALYSIS_PROGRESS|'+action
+            return action
+        from producer import fine_analysis_bridge
+        result = fine_analysis_bridge.advance_one(root, minimum_trades=fine_analysis_bridge.RESIDENT_MINIMUM_TRADES)
+        try:
+            with snapshot_writes(root):
+                S.observe_changed(root,fine_status=result.get('state'),
+                                  fine_candidates=result.get('candidates'))
+        except Exception as error:
+            print('fine_analysis_observe_error:',type(error).__name__,file=sys.stderr,flush=True)
+        if result.get('state') in ('CREATED_OR_RECOVERED', 'EXISTING'):
+            return 'FINE_PROGRESS|'+action
+    except Exception as error:
+        # A diagnostic preparation failure never replaces the original wait.
+        # The resident's managed stderr preserves the failure class for review.
+        reason=(type(error).__name__+': '+str(error)[:256]).encode('utf-8','backslashreplace').decode('utf-8')
+        print('fine_analysis_prepare_error:', reason, file=sys.stderr, flush=True)
+    return action
+
+
+def native_iteration(root, *, python=PY, run=run_research, research_only=False):
     """Keep queue order; registered evaluation owns its own slot and write fences."""
     from producer import runtime_context_v1 as R
     root=Path(root);R.native_policy(root)
@@ -1029,7 +1288,7 @@ def native_iteration(root, *, python=PY, run=run_research):
         action=_native_after_registered(root,delivery_wait,python,run)
     if scan_advanced and action=="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
         return "PROGRESS"
-    return action
+    return _fine_when_waiting(root, action) if research_only else action
 
 
 def _observe_native_failure(root, error, *, research_only):
@@ -1076,17 +1335,21 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
             observe_research("BEFORE_FIRST_ITERATION")
             while not stop.is_set():
                 try:
-                    result=native_iteration(root,python=python)
+                    result=native_iteration(root,python=python,research_only=research_only)
                 except (BlockingIOError,ValueError,OSError) as exc:
                     result=_observe_native_failure(root,exc,research_only=research_only)
+                fine_progress = research_only and type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
+                visible_result = result.split('|',1)[1] if fine_progress else result
+                observation = dict(action=visible_result, checked_at=S.now(),
+                                   next_check_seconds=0 if result == 'PROGRESS' or fine_progress else 30)
+                if result == 'PROGRESS':
+                    observation.update(native_error=None, native_reason=None)
+                if research_only:
+                    observation['fine_preparation'] = 'PREPARED' if fine_progress else None
                 with snapshot_writes(root):
-                    if result=="PROGRESS":
-                        S.observe(root,action=result,native_error=None,native_reason=None,
-                                  checked_at=S.now(),next_check_seconds=0)
-                    else:
-                        S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
-                observe_research(result)
-                if result!="PROGRESS":
+                    S.observe(root, **observation)
+                observe_research(visible_result)
+                if result!="PROGRESS" and not fine_progress:
                     try:
                         queue_source=daily.queue_wait_source(root)
                         classification=daily.queue_wait_class(root,result)

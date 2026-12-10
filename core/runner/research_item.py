@@ -94,14 +94,181 @@ def parse_metrics(stdout):
     return out
 
 
+def _analysis_import_bootstrap(source_root, package_sha256, reason):
+    package = source_root / 'producer/__init__.py'
+    if (not source_root.is_absolute() or source_root.resolve() != source_root
+            or package.resolve() != package or not package.is_file()
+            or sha256_file(package) != package_sha256):
+        raise ValueError(reason)
+    return (
+        'import sys,hashlib;from pathlib import Path;'
+        'p=Path(' + repr(str(package)) + ');'
+        '(p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()==' + repr(package_sha256) +
+        ') or (_ for _ in ()).throw(ValueError(' + repr(reason) + '));'
+        'sys.path.insert(0,' + repr(str(source_root)) + ');import producer,types,json;'
+        '(producer.__file__==str(p)) or (_ for _ in ()).throw(ValueError(' + repr(reason) + '));'
+    )
+
+
 def observation_command(args, item_dir, binding):
     """Source-pinned observer inside this same child, not another job lifecycle."""
     funding = binding.get('research_funding_clock')
     pin = binding.get('backtest_observation')
+    f8_recursive=binding.get('f8_recursive_adapter');f8_analysis=binding.get('f8_analysis_adapter')
+    if f8_recursive is not None and f8_analysis is not None:raise ValueError('f8_child_runner_contract')
+    f8=f8_recursive if f8_recursive is not None else f8_analysis;f8_setup=''
+    generic=binding.get('generic_analysis_adapter')
+    if generic is not None:
+        contract=generic.get('contract') if type(generic)is dict else None
+        activity_keys={'activity_path','activity_sha256','original_futures_dir'}
+        activity=type(contract)is dict and bool(activity_keys & set(contract))
+        names=('expression_snapshot_v1','backtest_observation','expression_generic_analysis_child_v1')
+        if activity:names=('expression_snapshot_v1','backtest_observation','expression_inputs_v1',
+                           'expression_generic_activity_v1','expression_generic_analysis_child_v1')
+        v4=type(contract)is dict and 'v4_startup' in contract
+        if v4:names=names[:-1]+('expression_startup_identity_research_v1',names[-1])
+        if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
+                or set(generic) not in ({'modules','contract'},{'modules','contract','package_sha256'})
+                or v4 and 'package_sha256' in generic or type(generic['modules']) is not list
+                or len(generic['modules'])!=len(names) or type(contract) is not dict
+                or (activity and not activity_keys<=set(contract))
+                or args[:2]!=['-m','freqtrade'] or len(args)<3
+                or args[2] not in ('lookahead-analysis','recursive-analysis')):
+            raise ValueError('generic_child_runner_contract')
+        generic_clock=contract.get('clock_ms')
+        expected_tag=('generic_recursive_'+str(generic_clock) if generic_clock is not None else
+                      'lookahead' if args[2]=='lookahead-analysis' else 'recursive')
+        if (contract.get('candidate_hash')!=binding.get('candidate_hash')
+                or contract.get('attempt_id')!=binding.get('attempt_id') or contract.get('mode')!=args[2]
+                or binding.get('stage_tag')!=expected_tag
+                or any(args.count(flag)!=1 for flag in ('--timerange','--datadir','--strategy-path','--strategy'))
+                or args[args.index('--datadir')+1]!=contract.get('data_root')
+                or args[args.index('--timerange')+1]!=contract.get('timerange')):
+            raise ValueError('generic_child_runner_contract')
+        if v4:
+            proposal=contract.get('v4_startup');requested=proposal.get('requested') if type(proposal)is dict else None
+            if (type(requested) not in (list,tuple) or len(requested)!=4 or any(type(x)is not int or x<=0 for x in requested)
+                    or type(contract.get('receipt_path'))is not str or type(contract.get('receipt_sha256'))is not str):
+                raise ValueError('generic_child_runner_contract')
+            startup_args=[str(x) for x in requested]
+        else:startup_args=['25','30','40']
+        package_sha256=contract.get('package_sha256') if v4 else generic.get('package_sha256')
+        bound_package=v4 or 'package_sha256' in generic
+        import_error='generic_v4_import_root_changed' if v4 else 'generic_child_import_root_changed'
+        source_root=Path(item_dir).parent.parent
+        if v4 and contract.get('source_root')!=str(source_root):
+            raise ValueError(import_error)
+        if v4 and args[2]=='recursive-analysis' and (args.count('--startup-candle')!=1
+                or args[args.index('--startup-candle')+1:]!=startup_args):
+            raise ValueError('generic_child_runner_contract')
+        if generic_clock is not None and (type(generic_clock)is not int or generic_clock%3600000
+                or args[2]!='recursive-analysis' or args.count('--startup-candle')!=1
+                or args[args.index('--startup-candle')+1:]!=startup_args
+                or contract['timerange']!=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)):
+            raise ValueError('generic_child_runner_contract')
+        strategy=Path(contract.get('strategy_path',''));name=args[args.index('--strategy')+1]
+        if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)
+                or strategy.parent!=Path(item_dir)/'execution'/'strategies'
+                or str(strategy.parent)!=args[args.index('--strategy-path')+1]
+                or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
+            raise ValueError('generic_child_runner_strategy')
+        if bound_package:
+            pieces=[_analysis_import_bootstrap(source_root,package_sha256,import_error)]
+        else:pieces=['import producer,sys,types,hashlib,json;']
+        for name,entry in zip(names,generic['modules']):
+            if type(entry) is not dict or set(entry)!={'path','bytes','sha256'}:raise ValueError('generic_child_runner_source')
+            path=Path(entry['path'])
+            if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or (bound_package and not v4 and path.parent!=source_root/'producer')
+                    or path.name!=name+'.py' or path.stat().st_size!=entry['bytes'] or sha256_file(path)!=entry['sha256']):
+                raise ValueError('generic_child_runner_source')
+            qualified='producer.'+name
+            pieces.append('p='+repr(str(path))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(entry['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(entry['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("generic_child_runner_source"));'
+                'm=types.ModuleType('+repr(qualified)+');m.__file__=p;'
+                'exec(compile(b,p,"exec"),m.__dict__);sys.modules[m.__name__]=m;setattr(producer,'+repr(name)+',m);')
+        pieces.append('m.install(json.loads('+repr(S.canonical(contract).decode())+'));')
+        f8_setup=''.join(pieces)
+    if f8 is not None:
+        names=('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1',
+               'expression_f8_recursive_proof_v1',
+               'expression_f8_recursive_child_v1' if f8_recursive is not None else 'expression_f8_analysis_child_v1')
+        if (type(f8) is not dict or set(f8)!={'modules','contract'} or funding is None
+                or args[:2]!=['-m','freqtrade'] or len(args)<3
+                or args[2] not in (('recursive-analysis',) if f8_recursive is not None else ('lookahead-analysis','recursive-analysis'))
+                or pin is not None
+                or type(f8['modules']) is not list or len(f8['modules'])!=len(names)
+                or type(f8['contract']) is not dict
+                or f8['contract'].get('candidate_hash')!=binding.get('candidate_hash')
+                or f8['contract'].get('attempt_id')!=binding.get('attempt_id')
+                or (f8_recursive is not None and binding.get('stage_tag')!='f8_recursive_'+str(f8['contract'].get('clock_ms')))
+                or (f8_analysis is not None and (f8['contract'].get('mode')!=args[2]
+                    or binding.get('stage_tag')!=('lookahead' if args[2]=='lookahead-analysis' else 'recursive')))):
+            raise ValueError('f8_child_runner_contract')
+        contract=f8['contract'];clock=contract.get('clock_ms')
+        if (args.count('--timerange')!=1 or args.count('--datadir')!=1
+                or args.count('--strategy-path')!=1 or args.count('--strategy')!=1
+                or args[args.index('--datadir')+1]!=contract.get('data_root')
+                or (f8_analysis is not None and args[args.index('--timerange')+1]!=contract.get('timerange'))):
+            raise ValueError('f8_child_runner_arguments')
+        if f8_recursive is not None and (type(clock) is not int or clock%3600000 or clock<200*3600000
+                or args.count('--startup-candle')!=1
+                or args[args.index('--timerange')+1]!=str(clock//1000-200*3600)+'-'+str(clock//1000+3600)
+                or args[args.index('--startup-candle')+1:]!=['192','199','256','288','312']):
+            raise ValueError('f8_child_runner_arguments')
+        name=args[args.index('--strategy')+1]
+        strategy=Path(contract.get('strategy_path',''))
+        if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)
+                or strategy.parent!=Path(item_dir)/'execution'/'strategies'
+                or str(strategy.parent)!=args[args.index('--strategy-path')+1]
+                or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
+            raise ValueError('f8_child_runner_strategy')
+        source_root=Path(item_dir).parent.parent
+        manifest_sha256=os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256')
+        bound_package=manifest_sha256 is not None or os.environ.get('QF_LOCAL_RESEARCH_ONLY')=='1'
+        if bound_package:
+            manifest=source_root/'NODE_SOURCE_MANIFEST.json'
+            reason='f8_child_import_root_changed'
+            if (not manifest.is_absolute() or manifest.resolve()!=manifest or not manifest.is_file()
+                    or not re.fullmatch(r'[0-9a-f]{64}',manifest_sha256 or '')):
+                raise ValueError(reason)
+            with manifest.open('rb') as source:
+                raw=source.read(524289)
+            if len(raw)>524288 or hashlib.sha256(raw).hexdigest()!=manifest_sha256:
+                raise ValueError(reason)
+            try:
+                package_sha256=json.loads(raw)['files']['producer/__init__.py']['sha256']
+            except (ValueError,KeyError,TypeError) as error:
+                raise ValueError(reason) from error
+            pieces=[_analysis_import_bootstrap(source_root,package_sha256,reason)]
+        else:
+            pieces=['import producer,sys,types,hashlib,json;']
+        for name,entry in zip(names,f8['modules']):
+            if (type(entry) is not dict or set(entry)!={'path','bytes','sha256'}
+                    or type(entry.get('path')) is not str or type(entry.get('bytes')) is not int
+                    or not isinstance(entry.get('sha256'),str)):
+                raise ValueError('f8_child_runner_source')
+            path=Path(entry['path'])
+            if (not path.is_absolute() or path.resolve()!=path or path.is_symlink() or not path.is_file()
+                    or (bound_package and path.parent!=source_root/'producer')
+                    or path.name!=name+'.py' or path.stat().st_size!=entry['bytes']
+                    or sha256_file(path)!=entry['sha256']):
+                raise ValueError('f8_child_runner_source')
+            qualified='producer.'+name
+            pieces.append('p='+repr(str(path))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(entry['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(entry['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("f8_child_runner_source"));'
+                'm=types.ModuleType('+repr(qualified)+');m.__file__=p;'
+                'exec(compile(b,p,"exec"),m.__dict__);sys.modules[m.__name__]=m;setattr(producer,'+repr(name)+',m);')
+        payload=repr(S.canonical(f8['contract']).decode())
+        pieces.append('m.install(json.loads('+payload+'));')
+        f8_setup=''.join(pieces)
     funding_setup = None
     if funding is not None:
         allowed = ('backtesting', 'lookahead-analysis', 'recursive-analysis')
-        if (type(funding) is not dict or set(funding) != {'path','bytes','sha256','contract'}
+        if (type(funding) is not dict or set(funding) not in ({'path','bytes','sha256','contract'},
+                                                               {'path','bytes','sha256','contract','lineage'})
                 or args[:2] != ['-m','freqtrade'] or len(args) < 3 or args[2] not in allowed
                 or args[2] == 'backtesting' and (args.count('--cache') != 1
                     or args.index('--cache')+1 >= len(args)
@@ -114,12 +281,35 @@ def observation_command(args, item_dir, binding):
                 or module.name != 'research_funding_clock.py' or module.stat().st_size != funding['bytes']
                 or sha256_file(module) != funding['sha256']):
             raise ValueError('research_funding_runner_source_changed')
-        code = ('import importlib.util,json;'
+        pairs=funding['contract'].get('pairs',{})
+        if type(pairs) is not dict or any(type(value) is not dict for value in pairs.values()):
+            raise ValueError('research_funding_runner_contract')
+        parent_needed=any('archive_parent' in value for value in pairs.values())
+        if parent_needed != ('lineage' in funding):
+            raise ValueError('research_funding_runner_lineage_binding')
+        lineage_code=''
+        if parent_needed:
+            lineage_pin=funding['lineage']
+            if type(lineage_pin) is not dict or set(lineage_pin)!={'path','bytes','sha256'}:
+                raise ValueError('research_funding_runner_lineage_binding')
+            helper=Path(lineage_pin['path'])
+            if (not helper.is_absolute() or helper.resolve()!=helper or helper.is_symlink()
+                    or helper.name!='funding_source_lineage_v1.py' or not helper.is_file()
+                    or helper.stat().st_size!=lineage_pin['bytes'] or sha256_file(helper)!=lineage_pin['sha256']):
+                raise ValueError('research_funding_runner_lineage_changed')
+            lineage_code=('import producer,sys,types,hashlib;'
+                'p='+repr(str(helper))+';b=open(p,"rb").read();'
+                '(len(b)=='+repr(lineage_pin['bytes'])+' and hashlib.sha256(b).hexdigest()=='+repr(lineage_pin['sha256'])+') or '
+                '(_ for _ in ()).throw(ValueError("research_funding_runner_lineage_changed"));'
+                'h=types.ModuleType("producer.funding_source_lineage_v1");h.__file__=p;'
+                'exec(compile(b,p,"exec"),h.__dict__);'
+                'sys.modules[h.__name__]=h;producer.funding_source_lineage_v1=h;')
+        code = (lineage_code+'import importlib.util,json;'
             's=importlib.util.spec_from_file_location("_qf_research_funding_clock",'+repr(str(module))+');'
             'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);')
         contract = repr(S.canonical(funding['contract']).decode())
         if pin is None:
-            return ['-c', code+'m.run(json.loads('+contract+'))'] + args[2:]
+            return ['-c', f8_setup+code+'m.run(json.loads('+contract+'))'] + args[2:]
         funding_setup = code+'funding_state=m.install(json.loads('+contract+'))\n'
     if pin is None:
         return args
@@ -239,6 +429,59 @@ def warm_backtest_launcher():
     return launch
 
 
+def _cpu_budget_bound(*, logical=None, cgroup_root='/sys/fs/cgroup',
+                      cgroup_file='/proc/self/cgroup'):
+    """Conservative capacity bound, honoring visible cgroup-v2 ancestors.
+
+    Unknown hierarchy falls back to the old logical-core upper bound. A full
+    logical-core period is added for bandwidth scheduling at interval edges.
+    """
+    logical = max(1, os.cpu_count() or 1) if logical is None else logical
+    if type(logical) is not int or logical < 1: raise ValueError('cpu_budget_logical')
+    fallback={'cores':float(logical),'edge_seconds':0.0,'source':'UNKNOWN_LOGICAL_CORES'}
+    try:
+        rows=Path(cgroup_file).read_text().splitlines()
+        paths=[r[3:] for r in rows if r.startswith('0::')]
+        if len(paths)!=1 or not paths[0].startswith('/') or '..' in Path(paths[0]).parts:
+            return fallback
+        root=Path(cgroup_root).resolve(strict=True)
+        leaf=(root/paths[0].lstrip('/')).resolve(strict=True)
+        if not leaf.is_relative_to(root):return fallback
+        limits=[];node=leaf
+        while True:
+            parts=(node/'cpu.max').read_text().split()
+            if len(parts)!=2: return fallback
+            quota,period=parts;period=int(period)
+            if period<=0:return fallback
+            if quota!='max':
+                quota=int(quota)
+                if quota<=0:return fallback
+                burst_path=node/'cpu.max.burst'
+                burst=int(burst_path.read_text().strip()) if burst_path.exists() else 0
+                if burst<0:return fallback
+                limits.append((quota/period, logical*period/1_000_000 + burst/1_000_000))
+            if node==root:break
+            node=node.parent
+        if not limits:return {'cores':float(logical),'edge_seconds':0.0,'source':'CGROUP_V2_UNLIMITED'}
+        cores=min(float(logical),*(x[0] for x in limits))
+        # Any one ancestor bounds consumption; select its own edge allowance.
+        candidates=[x for x in limits if x[0]==cores]
+        edge=min(x[1] for x in candidates) if candidates else 0.0
+        return {'cores':cores,'edge_seconds':edge,'source':'CGROUP_V2_QUOTA'}
+    except (OSError,ValueError,OverflowError):return fallback
+
+
+def _fine_auxiliary_allowed(binding,args,tag,limits,configured):
+    generic=(re.fullmatch(r'generic_recursive_[0-9]{13}',tag) is not None
+             and type(binding.get('generic_analysis_adapter')) is dict
+             and len(args)>2 and args[2]=='recursive-analysis')
+    return (binding.get('fine_analysis_execution') is True and configured
+        and args[:2]==['-m','freqtrade'] and len(args)>2
+        and args[2] in ('lookahead-analysis','recursive-analysis') and binding.get('stage_tag')==tag
+        and (tag in ('lookahead','recursive') or re.fullmatch(r'f8_recursive_[0-9]{13}',tag) is not None or generic)
+        and limits=={'wall_seconds':None,'cpu_seconds':None})
+
+
 def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None, backtest_launcher=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
@@ -269,10 +512,11 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
                 raise ValueError('native_h9_fixed_fresh_csv_path')
             fresh_csv=expected
     if auxiliary_limits is not None:
-        if (HISTORICAL_JOB or auxiliary_limits != {"wall_seconds": 300, "cpu_seconds": 400}
-                or type(auxiliary_limits.get("wall_seconds")) is not int
-                or type(auxiliary_limits.get("cpu_seconds")) is not int):
-            raise ValueError("auxiliary_calibration_limits")
+        standard=(auxiliary_limits=={"wall_seconds":300,"cpu_seconds":400}
+                  and type(auxiliary_limits.get('wall_seconds')) is int
+                  and type(auxiliary_limits.get('cpu_seconds')) is int)
+        fine=_fine_auxiliary_allowed(INPUT_BINDING,args,tag,auxiliary_limits,configured)
+        if HISTORICAL_JOB or not (standard or fine):raise ValueError("auxiliary_calibration_limits")
         invocation["auxiliary_limits"] = auxiliary_limits
     binding = S.digest(invocation)
     old = S.load(path, {})
@@ -306,6 +550,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         raise ValueError('native_h9_prior_csv_requires_inspection')
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
+    cpu_bound = _cpu_budget_bound()
     allowance = auxiliary_limits
     if HISTORICAL_JOB:
         import history_runtime as H
@@ -367,8 +612,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             except psutil.NoSuchProcess:
                 pass
             elapsed = time.monotonic() - wall
-            timed_out = elapsed > (allowance["wall_seconds"] if allowance else 300)
-            if allowance and elapsed * max(1, os.cpu_count() or 1) > allowance["cpu_seconds"]:
+            wall_limit=allowance["wall_seconds"] if allowance else 300
+            timed_out = wall_limit is not None and elapsed > wall_limit
+            if allowance and allowance["cpu_seconds"] is not None and elapsed * cpu_bound["cores"] + cpu_bound["edge_seconds"] > allowance["cpu_seconds"]:
                 resource_stop = "historical_conservative_cpu_budget"
             if timed_out or resource_stop:
                 # Only descendants of this freshly created process; never historical PIDs.
@@ -413,7 +659,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         # A wall*logical-core upper bound prevents missed short-lived samples
         # from creating free CPU. Keep observed CPU separate from charged budget.
         result["cpu_seconds_budget_charge"] = max(result["cpu_seconds"],
-            math.ceil(result["wall_seconds"] * max(1, os.cpu_count() or 1) * 1000) / 1000)
+            math.ceil((result["wall_seconds"] * cpu_bound["cores"] + cpu_bound["edge_seconds"]) * 1000) / 1000)
+        result["cpu_budget_capacity"] = cpu_bound
     S.atomic(path, receipt)
     if HISTORICAL_JOB:
         H.settle_stage(ROOT, HISTORICAL_JOB, tag, binding, result)

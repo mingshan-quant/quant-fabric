@@ -22,6 +22,9 @@ LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
+EXPRESSION_B_PAIRS = [s+'/USDT:USDT' for s in ('1000PEPE','AAVE','ADA','ALGO','APT','ARB','ATOM','AVAX','BCH','BNB','BTC','DOGE','DOT','ETC','ETH','FIL','INJ','JUP','LINK','LTC','NEAR','OP','SAND','SOL','SUI','TRX','UNI','WIF','XLM','XRP')]
+EXPRESSION_B_FUNDING_INDEX = 'c7382e799dda09488f8c98b857487496fc6ccb17879fde679138ac1ddd0f5406'
+EXPRESSION_B_SOURCE_SHA256 = 'e5e2beccf926be08c3cde09ed1b0f332ee36f6ab0113727212c85709f1754c78'
 
 UTC_HOUR_SEASONALITY = '''"""Previous natural days' same-entry-UTC-hour response; no hour selection."""
 from datetime import timedelta
@@ -475,9 +478,16 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint", "funding_time_contract", "funding_archive_index_sha256", "research_expression_b", "research_expression_variant", "research_expression_generic"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
+    if 'funding_time_contract' in value and (value['schema_version']!=2
+            or value['funding_time_contract']!='EXACT_MS_V1'):
+        raise ValueError('research_funding_time_contract')
+    if 'funding_archive_index_sha256' in value and (value.get('funding_time_contract')!='EXACT_MS_V1'
+            or type(value['funding_archive_index_sha256']) is not str
+            or re.fullmatch(r'[0-9a-f]{64}',value['funding_archive_index_sha256']) is None):
+        raise ValueError('research_funding_archive_index')
     # This metadata is read by the existing offline evaluator, not a new node
     # execution recipe. Old frozen configurations and their criteria stay intact.
     if "comparison_sprint" in value:
@@ -486,9 +496,33 @@ def research_configuration(value):
                 or draft.get("execution_scope") != "OFFLINE_EVALUATOR_ONLY"
                 or draft.get("rankings_enabled") is not False):
             raise ValueError("research_comparison_sprint_scope")
+    generic=value.get('research_expression_generic')
+    minimum_preheat=240
+    if generic is not None:
+        from producer import expression_preheat_research_v1 as ExpressionPreheat
+        base={'schema','experiment_id','packet_sha256','coarse_state','template_path','funding_index_path','expression'}
+        activity={'activity_path','activity_sha256','activity_manifest_path','activity_manifest_sha256',
+                  'activity_config_path','activity_config_sha256'}
+        if (type(generic)is not dict or set(generic) not in (base,base|activity)
+            or generic.get('schema') not in ('qf.expression-research-source.v1','qf.expression-research-source.v2','qf.expression-research-source.v3')
+            or ((generic.get('schema')=='qf.expression-research-source.v3') != ('activity_path' in generic))
+            or (generic.get('schema')=='qf.expression-research-source.v3' and
+                (any(type(generic.get(k))is not str or not generic[k] or generic[k].startswith('/')
+                     or '..' in Path(generic[k]).parts for k in ('activity_path','activity_manifest_path','activity_config_path'))
+                 or any(type(generic.get(k))is not str or re.fullmatch(r'[a-f0-9]{64}',generic[k]) is None
+                        for k in ('activity_sha256','activity_manifest_sha256','activity_config_sha256'))))
+            or type(generic.get('experiment_id'))is not str or re.fullmatch(r'coarse-panel-[a-f0-9]{64}',generic['experiment_id']) is None
+            or type(generic.get('packet_sha256'))is not str or re.fullmatch(r'[a-f0-9]{64}',generic['packet_sha256']) is None
+            or any(type(generic.get(k))is not str or not generic[k] or generic[k].startswith('/') or '..' in Path(generic[k]).parts for k in ('coarse_state','template_path','funding_index_path'))
+            or type(generic.get('expression'))is not str or value['schema_version']!=2
+            or value.get('training_clock')!='FIXED_CLOSED_UTC_WINDOW'
+            or value.get('funding_time_contract')!='EXACT_MS_V1' or 'research_expression_b' in value):
+            raise ValueError('research_expression_generic_configuration')
+        minimum_preheat=ExpressionPreheat.required({'expression':generic['expression']})['preheat_hours']
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
             or type(value["concurrency"]) is not int or value["concurrency"] != 1
-            or type(value["preheat_hours"]) is not int or not 240 <= value["preheat_hours"] <= 720
+            or type(value["preheat_hours"]) is not int or value["preheat_hours"] < minimum_preheat
+            or (generic is None and value["preheat_hours"]>720)
             or value["preheat_hours"] % 24
             or type(value["fee_per_side"]) not in (int, float)
             or not math.isfinite(value["fee_per_side"]) or not 0 < value["fee_per_side"] <= .01):
@@ -573,6 +607,23 @@ def research_configuration(value):
     if minimum_days < criteria["walk_forward_folds"] + 1:
         raise ValueError("research_configuration_training_folds")
     rows = value["coordinates"]
+    if generic is not None:
+        if rows!=[]:raise ValueError('research_expression_generic_configuration')
+        return value
+    if 'research_expression_variant' in value and 'research_expression_b' not in value:
+        raise ValueError('research_expression_b_configuration')
+    if 'research_expression_b' in value:
+        allowed=fields|{'training_clock','minimum_training_days','funding_time_contract','funding_archive_index_sha256','research_expression_b'}
+        variant=value.get('research_expression_variant')
+        if variant is not None:allowed.add('research_expression_variant')
+        if (set(value)!=allowed or variant not in (None,'F8_DECISION_ONLY_V1') or value['research_expression_b'] is not True or value['schema_version']!=2
+                or value.get('training_clock')!='FIXED_CLOSED_UTC_WINDOW'
+                or value['training_interval']!='20260115-20260228' or value['preheat_hours']!=312
+                or value['fee_per_side']!=.0035 or value['pairs']!=EXPRESSION_B_PAIRS or rows!=[]
+                or value.get('funding_time_contract')!='EXACT_MS_V1'
+                or value.get('funding_archive_index_sha256')!=EXPRESSION_B_FUNDING_INDEX):
+            raise ValueError('research_expression_b_configuration')
+        return value
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
     if "utc_hour_seasonality" in value:
@@ -1063,6 +1114,88 @@ def research_folds(configuration):
 def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
+    if configuration.get('research_expression_generic') is not None:
+        # A generic expression consumes the entire frozen pool. Rebuild its
+        # source and data from original receipts before retaining the pool.
+        from producer import expression_input_research_v1 as Expression
+        import input_versions as I
+        source=configuration['research_expression_generic'];data=Path(result['config']['datadir']).resolve(strict=True)
+        root=data.parents[2]
+        if (pair!=configuration['pairs'][0] or data!=I.version_path(root,result['input_version'],native=True)
+                or result['manifest']['identity'].get('analysis_publication_contract')!='MULTIPARENT_FUNDING_V1'):
+            raise ValueError('research_expression_generic_context')
+        original=I.resolve(root,{'input_version':result['input_version']})
+        if any(result.get(k)!=original.get(k) for k in ('research_configuration','config','rules','manifest','data_sha256')):
+            raise ValueError('research_expression_generic_context')
+        packet=I.safe(root,'freeze/coarse-books/'+source['packet_sha256']+'/PACKET.json').read_bytes()
+        proof=Expression.bind_original(root=root,coarse_state=I.safe(root,source['coarse_state']),
+            experiment_id=source['experiment_id'],packet_bytes=packet,
+            template_bytes=I.safe(root,source['template_path']).read_bytes(),input_version=result['input_version'],
+            funding_index_path=I.safe(root,source['funding_index_path']))
+        if proof['identity']['request_id']!=result['manifest']['identity']['expression_analysis_originals']['request_id']:
+            raise ValueError('research_expression_generic_identity')
+        result['expression_research_binding']=proof
+        return result
+    if configuration.get('research_expression_b') is True:
+        # Deliberately unreachable from the current registered configuration
+        # schema/catalogue.  This isolates the original B full-account mapping
+        # while expression registration and runner integration remain closed.
+        from producer import runtime_context_v1 as R, research_funding_clock as Funding
+        from producer import expression_inputs_v1 as Inputs
+        originals=result.get('expression_originals')
+        if type(originals) is not dict or set(originals)!={'profile','packet','pit','source','config','funding_index'}:
+            raise ValueError('research_expression_originals_required')
+        binding=R._expression_isolated_binding(originals['profile'],originals['packet'],originals['pit'],
+                                               originals['source'],originals['config'])
+        packet=Inputs._json(originals['packet']);pool=packet['pool']
+        index_bytes=originals['funding_index'];index_sha=packet.get('exact_funding_index_sha256')
+        if type(index_bytes) is not bytes or S.digest(index_bytes)!=index_sha:
+            raise ValueError('research_expression_b_funding_index_changed')
+        index=Inputs._json(index_bytes)
+        if type(index) is not dict or set(index)!=set(pool):
+            raise ValueError('research_expression_b_funding_index_changed')
+        pairs=[s[:-4]+'/USDT:USDT' for s in pool]
+        cfg=result['config'];manifest=result['manifest'];data=result['data_sha256']
+        expected={p.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
+                  for p in pairs for kind in ('futures','mark','funding_rate')}
+        if (len(pairs)!=30 or len(set(pairs))!=30 or configuration['pairs']!=pairs or pair!=pairs[0]
+                or configuration.get('funding_time_contract')!='EXACT_MS_V1'
+                or manifest.get('identity',{}).get('funding_time_contract')!='EXACT_MS_V1'
+                or configuration.get('funding_archive_index_sha256')!=index_sha
+                or manifest.get('identity',{}).get('funding_archive_index_sha256')!=index_sha
+                or cfg.get('dry_run') is not True or cfg.get('dry_run_wallet')!=600
+                or cfg.get('available_capital')!=600 or cfg.get('stake_amount')!=40
+                or cfg.get('max_open_trades')!=12 or cfg.get('fee')!=.0035
+                or cfg.get('exchange',{}).get('pair_whitelist')!=pairs or set(data)!=expected):
+            raise ValueError('research_expression_b_context_invalid')
+        pins=manifest.get('identity',{}).get('files')
+        if type(pins) is not dict or set(pins)!=expected:
+            raise ValueError('research_expression_b_manifest_files')
+        root=Path(cfg['datadir']).resolve(strict=True)
+        for name in expected:
+            entry=pins.get(name);path=root/'futures'/name
+            if (type(entry) is not dict or entry.get('sha256')!=data[name]
+                    or path.is_symlink() or not path.is_file() or path.resolve()!=path
+                    or S.file_hash(path)!=data[name]):
+                raise ValueError('research_expression_b_input_file_changed')
+            if name.endswith(('-futures.json','-mark.json')):
+                pin=packet.get('path_members',{}).get(name,{})
+                if data[name]!=pin.get('sha256'):
+                    raise ValueError('research_expression_b_market_changed')
+        funding=Funding.make_binding(Path(cfg['datadir']),manifest,pairs)
+        for symbol,selected_pair in zip(pool,pairs):
+            original_pages=index[symbol];selected=funding['pairs'][selected_pair]
+            if type(original_pages) is not list or not original_pages:
+                raise ValueError('research_expression_b_funding_source_changed')
+            if 'archive_parent' in selected:
+                parent=selected['archive_parent']
+                if parent.get('index',{}).get('sha256')!=index_sha:
+                    raise ValueError('research_expression_b_funding_source_changed')
+            elif ([(p.get('sha256'),p.get('bytes')) for p in selected['pages']]
+                    != [(p.get('sha256'),p.get('bytes')) for p in original_pages]):
+                raise ValueError('research_expression_b_funding_source_changed')
+        result['expression_research_binding']=binding
+        return result
     if "execution_pairs" in configuration:
         selected = configuration["execution_pairs"];legacy = configuration["coordinates"][0][1]
         if pair != selected[0]:raise ValueError("research_joint_anchor")
@@ -1091,12 +1224,17 @@ def research_context(root, context):
     configuration = frozen_research(root, context["manifest"])
     if configuration is None:raise ValueError("research_configuration_required")
     cfg, rules, identity = context["config"], context["rules"], context["manifest"]["identity"]
+    generic=configuration.get('research_expression_generic')
+    account=identity.get('expression_analysis_originals',{}).get('account') if generic is not None else None
+    if generic is not None and (type(account)is not dict or any(cfg.get(k)!=account.get(k)
+            for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades'))):
+        raise ValueError('research_expression_account_changed')
     expected = {pair.replace("/", "_").replace(":", "_")+"-1h-"+kind+".json"
                 for pair in configuration["pairs"] for kind in I.KINDS}
     if (identity["timerange"] != configuration["training_interval"]
             or set(context["data_sha256"]) != expected or set(identity.get("download_raw", {})) != expected
             or cfg.get("dry_run") is not True or cfg.get("trading_mode") != "futures"
-            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != 1
+            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != (account['max_open_trades'] if generic is not None else 12 if configuration.get('research_expression_b') is True else 1)
             or cfg.get("timeframe") != "1h" or cfg.get("fee") != configuration["fee_per_side"]
             or cfg.get("exchange", {}).get("pair_whitelist") != configuration["pairs"]
             or rules["ranges"]["out_of_sample_reserved"] != (
@@ -1109,8 +1247,55 @@ def research_context(root, context):
     return dict(context, research_configuration=configuration)
 
 
+def generic_expression_native_source(proof):
+    """Bind an original rendered strategy to the existing node class contract."""
+    source=proof['source'];source_hash=proof['identity']['strategy_sha256']
+    if S.digest(source.encode())!=source_hash:raise ValueError('research_expression_generic_source')
+    tree=ast.parse(source)
+    classes=[n.name for n in tree.body if isinstance(n,ast.ClassDef) and n.name.startswith('QFResearch')]
+    if len(classes)!=1:raise ValueError('research_expression_generic_source')
+    param='NR'+S.digest({'source_sha256':source_hash,'request_id':proof['identity']['request_id']})[:16]
+    wrapped=source+'\nclass QFThin'+param+'('+classes[0]+'):\n    pass\n'
+    ast.parse(wrapped)
+    return {'param_id':param,'source':wrapped,'source_sha256':S.digest(wrapped.encode()),
+            'original_source_sha256':source_hash}
+
+
 def research_catalogue(root, context):
     configuration = context["research_configuration"];members=[]
+    if configuration.get('research_expression_generic') is not None:
+        paired=research_pair(context,configuration['pairs'][0]);proof=paired['expression_research_binding']
+        wrapped=generic_expression_native_source(proof);label=wrapped['param_id']
+        member=dict(coordinate=[],row={'param_id':label},legacy_param_id=label,family='expression',
+            pair=configuration['pairs'][0],mechanism_semantic_sha256='UNKNOWN',
+            mechanism_source_sha256=wrapped['source_sha256'],original_source_sha256=wrapped['original_source_sha256'],
+            research_expression_generic=True,
+            eligible=True,reason='ORIGINAL_EXPRESSION_RESEARCH_ONLY_NOT_ADMITTED',missing_hours=0)
+        member['member_id']=S.digest(member);members.append(member)
+        identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],
+            members=members,input_version=context['input_version'],order='ORIGINAL_EXPRESSION_ONLY',
+            global_total_trials='UNKNOWN_NOT_RESET',first_discovery_countable=False)
+        return {'catalogue_id':S.digest(identity),'identity':identity}
+    if configuration.get('research_expression_b') is True:
+        from producer import expression_b_structural_v1 as Structural
+        originals=context.get('expression_originals')
+        if type(originals) is not dict or type(originals.get('source')) is not bytes:
+            raise ValueError('research_expression_b_originals_required')
+        is_f8=configuration.get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+        selected=Structural.fixed_f8(originals['source']) if is_f8 else originals['source']
+        structural=Structural.structure(selected) if is_f8 else Structural.fixed_b(selected)
+        label='QFExpressionPanelF8' if is_f8 else 'QFExpressionPanel'
+        member={'coordinate':[], 'row':{'param_id':label}, 'legacy_param_id':label,
+                'family':'expression', 'pair':configuration['pairs'][0],
+                'mechanism_semantic_sha256':'UNKNOWN','mechanism_source_sha256':Structural.F8_SOURCE_SHA256 if is_f8 else EXPRESSION_B_SOURCE_SHA256,'research_expression':True,
+                'mechanism_structural_sha256':structural['sha256'],'mechanism_structural_scheme':structural['scheme'],
+                'mechanism_structural_python':structural['python_ast_version'],
+                'eligible':True,'reason':'FIXED_F8_RESEARCH_ONLY_NOT_ADMITTED' if is_f8 else 'FIXED_B_RESEARCH_ONLY_NOT_ADMITTED','missing_hours':0}
+        member['member_id']=S.digest(member);members.append(member)
+        identity=dict(version=NODE_RESEARCH_VERSION,research_configuration=context['manifest']['identity']['research_configuration'],
+            members=members,input_version=context['input_version'],order='FROZEN_FIXED_F8_ONLY' if is_f8 else 'FROZEN_FIXED_B_ONLY',
+            global_total_trials='UNKNOWN_NOT_RESET',first_discovery_countable=False)
+        return {'catalogue_id':S.digest(identity),'identity':identity}
     for family in configuration.get("family_priority", ("trend", "mean_reversion", "breakout")):
         for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
             _, legacy, fast, slow, roi, stop = coordinate
@@ -1348,7 +1533,7 @@ def _source_key(root, param, expected=None):
     if type(param) is not str or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
         raise ValueError("continuing_prior_identity")
     source = _safe(root, "strategies/qfthin_" + param.lower() + ".py")
-    if not source.is_file() or not 0 < source.stat().st_size <= 50_000:
+    if not source.is_file() or source.stat().st_size <= 0:
         raise ValueError("continuing_prior_source_missing_or_bound")
     if expected is not None and S.file_hash(source) != expected:
         raise ValueError("continuing_prior_source_changed")
