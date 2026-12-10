@@ -773,6 +773,23 @@ class WalletClock(Fixture):
         # was open even with a wallet clock.
         self.assertTrue(self._late_read('750', read_at=38, wallet=True, position='500')['drawdown_halt'])
 
+    def test_without_the_wallet_clock_the_withdrawal_record_first_still_latches(self):
+        # Audit on 6526d4be: the withdrawal record arrives before the deposit record. The
+        # unsure s32 read must not count as a read between them when they are re-netted.
+        for position in (None, '500'):
+            with self.subTest(position=position):
+                self.setUp()
+                s = lambda n: T0 + timedelta(hours=1, seconds=n)
+                into, out = flow(99, s(30), '400'), flow(100, s(40), '-400')
+                self.observe('1000', at=s(0), position=position)
+                self.observe('900', at=s(20), position=position)
+                self.observe('900', at=s(32), position=position)
+                self.observe('900', [out], at=s(60), position=position)
+                self.observe('900', [into, out], at=s(80), position=position)
+                self.observe('750', [into, out], at=s(100), position=position)
+                state = self.observe('750', [into, out], at=s(100) + timedelta(minutes=11), position=position)
+                self.assertTrue(state['drawdown_halt'])
+
     def test_without_the_wallet_clock_the_same_transfers_without_a_loss_reopen(self):
         s = lambda n: T0 + timedelta(hours=1, seconds=n)
         into, out = flow(93, s(30), '400'), flow(94, s(40), '-400')

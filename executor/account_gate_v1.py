@@ -356,7 +356,9 @@ class AccountGate:
         one, in time order; the result then does not depend on arrival order.
         """
         def read_between(t,g):
-            return c.execute('SELECT 1 FROM account_gate_equity WHERE scope=? AND COALESCE(pos_ms,at_ms)>=? AND COALESCE(pos_ms,at_ms)<? LIMIT 1',(self.scope,t,g)).fetchone() is not None
+            # Only a read that may anchor g (see _anchor) separates them.
+            a=self._anchor(c,g)
+            return a is not None and a[0]>=t
         redo=[]
         for tran,kind,g,amount,before in c.execute(
                 'SELECT tran_id,income_type,time_ms,amount,equity_before FROM account_gate_flows WHERE scope=? AND equity_before IS NOT NULL AND time_ms>?',
