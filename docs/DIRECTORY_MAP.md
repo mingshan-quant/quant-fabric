@@ -48,7 +48,7 @@
 
 每条写明防哪种损失。
 
-1. **首片迁有实际读者的预算配置**。`ops/repository_budget/` 到 `tools/repository_budget/`，配置字节不变，`tools/check_repository_budget.py` 在两代固定树上都要能读取。`qf/` 包跟随首个实际迁入的模块及其安装方式。身份分开并取到 GitHub 实际路由前，`CODEOWNERS` 只作职责说明。防止空目录提前加入预算，也保住旧树的检查入口。
+1. **首片迁有实际读者的预算配置**。`ops/repository_budget/` 到 `tools/repository_budget/`，配置字节不变，`tools/check_repository_budget.py` 在两代固定树上都要能读取。`qf/` 包跟随首个实际迁入的模块及其安装方式。身份分开并取到 GitHub 实际路由前，`CODEOWNERS` 只作职责说明。防止空目录提前加入预算，也保住旧树的检查入口。旧路径兼容到期即删：检查器按 `tools/`、`ops/`、`governance/` 的顺序找配置；等开着的 PR 头里都不再有 `ops/repository_budget/`（`gh api` 列出 open PR 后逐个查树），单开一个 PR 删掉 `ops/` 与 `governance/` 两个旧路径。
 2. **模块边界由 CI 检查**：import-linter 按下表的允许依赖检查，表外一律禁止。
 
    | 子包 | 可以 import |
@@ -72,4 +72,4 @@
 
 本表合入后逐片迁移，先处理有消费者的非钱路文件。所有现役活动和恢复件保留，钱路迁址排最后。
 
-迁完后，`ops/repository_budget/git-file-policy.json`（届时在 `tools/`）的 `allowed_roots` 收成上面 6 个加 `.github`。
+迁完后，`tools/repository_budget/git-file-policy.json` 的 `allowed_roots` 收成上面 6 个加 `.github`。
