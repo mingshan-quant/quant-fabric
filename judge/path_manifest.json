@@ -1,0 +1,661 @@
+{
+ "schema": "qf.path-manifest.v0",
+ "base": "e14facde5d3e1af2bfc34c25a879bd79bca14604",
+ "legend": {
+  "goal": "服务的目标 G1/O1/G2",
+  "owner": "负责的根 charter/judge/trade/lab",
+  "status": "keep 保留；move:X 消费者读回后迁到 X；split 按模块拆到各根；rewrite 按 #1137 重写；archive-candidate 核实无现役消费者后归档；replace 被新件取代；merge-pending 待裁定"
+ },
+ "review_by": "2027-01-10",
+ "entries": [
+  {
+   "path": "README.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "keep",
+   "files": 1,
+   "why": "仓库入口，新模型第一眼读它"
+  },
+  {
+   "path": "AGENTS.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "keep",
+   "files": 1,
+   "why": "Codex 启动自动读取的位置；压到几行，只指向 charter/"
+  },
+  {
+   "path": "CLAUDE.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "keep",
+   "files": 1,
+   "why": "Claude Code 启动自动读取的位置；压到几行，只指向 charter/"
+  },
+  {
+   "path": "GOALS.md",
+   "goal": "G1",
+   "owner": "charter",
+   "status": "move:charter/GOALS.md",
+   "files": 1,
+   "why": "目标与授权；/goal、外部任务、恢复脚本读回新路径后迁入"
+  },
+  {
+   "path": "SOP.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "风险不变式迁入风险内核，其余条文按规则账本到期退役（§8、§13）"
+  },
+  {
+   "path": "ROLES_SCOREBOARD.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "改为提、审、执角色说明，每家族一页（§13）"
+  },
+  {
+   "path": "PIPELINE.md",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/PIPELINE.md",
+   "files": 1,
+   "why": "入口检查必读项；与 read_projection 投影一起切换，消费者读回前留原位（Dot 反例 2）"
+  },
+  {
+   "path": ".gitignore",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "keep",
+   "files": 1,
+   "why": "Git 本身需要"
+  },
+  {
+   "path": ".env.example",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "keep",
+   "files": 1,
+   "why": "部署环境变量样例"
+  },
+  {
+   "path": ".github",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "keep",
+   "files": 0,
+   "why": "GitHub 识别的特殊路径"
+  },
+  {
+   "path": "charter/",
+   "goal": "G1",
+   "owner": "charter",
+   "status": "keep",
+   "files": 1,
+   "why": "宪法：目标、决策权、资金上限、停机规格"
+  },
+  {
+   "path": "judge/",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "keep",
+   "files": 1,
+   "why": "裁判：采集、账本、记分、仓库检查"
+  },
+  {
+   "path": "trade/",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "keep",
+   "files": 1,
+   "why": "执行：Hub 执行器、风险内核、部署"
+  },
+  {
+   "path": "lab/",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "研究：出题、回测、漏斗、预测卡"
+  },
+  {
+   "path": "executor/",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "move:trade/executor/",
+   "files": 53,
+   "why": "Hub 执行器与仓位管理器；钱路最后移动，Hub 部署读回后切换"
+  },
+  {
+   "path": "runtime/hub/",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "split",
+   "files": 116,
+   "why": "Hub 运行时；研究调度部分归 lab/，执行与对账归 trade/，逐模块核消费者"
+  },
+  {
+   "path": "runtime/api/",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "move:trade/api/",
+   "files": 2,
+   "why": "Hub API 服务；部署路径读回后迁"
+  },
+  {
+   "path": "third_party/",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "move:trade/third_party/",
+   "files": 4,
+   "why": "Freqtrade 依赖与补丁；镜像构建读回后迁"
+  },
+  {
+   "path": "deploy/systemd/",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "move:trade/deploy/systemd/",
+   "files": 4,
+   "why": "Hub 服务单元；安装路径在 /opt，仓内只是源"
+  },
+  {
+   "path": "deploy/hermes/",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "rewrite",
+   "files": 3,
+   "why": "巡检与日报改为由裁判账本直接生成（§13）"
+  },
+  {
+   "path": "deploy/owner_r187/",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "archive-candidate",
+   "files": 8,
+   "why": "R187 一次性接管脚本；producer/macos_backup_v1.py 与 9 个测试仍引用，先核 Mini 是否还调用"
+  },
+  {
+   "path": "deploy/README.md",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "move:trade/deploy/README.md",
+   "files": 1,
+   "why": "部署说明随部署走"
+  },
+  {
+   "path": "deploy/r55_local01_new_writes_freeze.sql",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "R55 一次性冻结 SQL；2 个测试引用，核 Hub 是否还执行"
+  },
+  {
+   "path": "deploy/requirements-api-snapshot.txt",
+   "goal": "G1",
+   "owner": "trade",
+   "status": "move:trade/deploy/",
+   "files": 1,
+   "why": "API 依赖快照"
+  },
+  {
+   "path": "deploy/research01-feedback.env",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "仓内零引用；核 Hub research-feedback 单元是否读它"
+  },
+  {
+   "path": "producer/",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/producer/",
+   "files": 78,
+   "why": "Mini 研究生产者；签包消费者核完后逐模块迁；与 core/producer 按行为等价决定合并"
+  },
+  {
+   "path": "core/",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/core/",
+   "files": 37,
+   "why": "研究核心；逐模块确认消费者，钱路相关的归 trade/"
+  },
+  {
+   "path": "schemas/",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "split",
+   "files": 6,
+   "why": "按协议归属放；消费者走稳定路径（§14 后共识）"
+  },
+  {
+   "path": "ops/",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "merge-pending",
+   "files": 1,
+   "why": "仓库预算门禁；第五根是否设立待 §14 裁定"
+  },
+  {
+   "path": "agents/",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "任务领取改为持久请求 ID 单写租约（§13）"
+  },
+  {
+   "path": "tools/account_flow_source.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/account_product_scope.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/account_report_source.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/account_spot_attribution.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/account_wallet_source.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/check_repository_budget.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/validate_current_entry.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/report_sources/",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 7,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/validation_health/",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 11,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/closed_day_source.py",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "move:judge/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/alpha_factory.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/alpha_grammar.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/build_input_support.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/build_research_queue.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/generate_research_candidates.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/holdout_entry_coverage.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/native_coarse_shadow.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/panel_from_pit.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/research_batch.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/research_null_compare.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/research_pbo.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/run_closed_day_panel.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/run_research_block.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/ts_ridge_sweep.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/vec_panel_screen.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/engine_upgrade_inventory.py",
+   "goal": "G1",
+   "owner": "lab",
+   "status": "move:lab/tools/",
+   "files": 1,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/cloud/",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "move:trade/tools/",
+   "files": 5,
+   "why": "按调用者归属"
+  },
+  {
+   "path": "tools/r44_daily_light_results_assemble.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/r51_access_install.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/r51_access_package.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/r51_custody_reader.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/r51_main_cas.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/r55_current_report_assemble.py",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "按轮次编号的一次性脚本（§12）；有测试引用，r51_main_cas 以 OPERATING_LEDGER 为权威，核现场调用后归档"
+  },
+  {
+   "path": "tools/claude_field_exchange_counts.py",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/claude_field_live_release.py",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/macos_claude_launch.py",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/macos_claude_field_launchagent.json",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/macos_claude_field_permissions.json",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/macos_claude_remote_control.json",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "tools/macos_claude_restart_launchagent.json",
+   "goal": "O1",
+   "owner": "lab",
+   "status": "keep",
+   "files": 1,
+   "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
+  },
+  {
+   "path": "docs/DIRECTORY_MAP.md",
+   "goal": "O1",
+   "owner": "judge",
+   "status": "replace",
+   "files": 1,
+   "why": "被本清单取代；清单合入后归档"
+  },
+  {
+   "path": "docs/HISTORY.md",
+   "goal": "G2",
+   "owner": "judge",
+   "status": "keep",
+   "files": 1,
+   "why": "历史原件取件表；归档的固定提交与原路径都记在这里"
+  },
+  {
+   "path": "docs/REBUILD.md",
+   "goal": "O1",
+   "owner": "trade",
+   "status": "keep",
+   "files": 1,
+   "why": "恢复入口"
+  },
+  {
+   "path": "docs/ENGINEERING_CORE.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "并入宪法与角色说明"
+  },
+  {
+   "path": "docs/GPT_REVIEW.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "审计手册改为三权角色说明（§13）"
+  },
+  {
+   "path": "docs/CLAUDE_AUDIT.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "同上"
+  },
+  {
+   "path": "docs/CLAUDE_FIELD_CHECK.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "同上"
+  },
+  {
+   "path": "docs/overview.md",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "概览随宪法重写"
+  },
+  {
+   "path": "docs/overview.svg",
+   "goal": "O1",
+   "owner": "charter",
+   "status": "rewrite",
+   "files": 1,
+   "why": "同上"
+  },
+  {
+   "path": "docs/history/",
+   "goal": "G2",
+   "owner": "judge",
+   "status": "archive-candidate",
+   "files": 1,
+   "why": "仓内零引用的历史快照"
+  },
+  {
+   "path": "tests/",
+   "goal": "G1",
+   "owner": "judge",
+   "status": "split",
+   "files": 364,
+   "why": "测试随被测模块进各根；夹具随消费者"
+  }
+ ],
+ "unlisted": []
+}
