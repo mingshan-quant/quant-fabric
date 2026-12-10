@@ -415,6 +415,13 @@ def _local_freeze(path,raw):
     else:S.exclusive(path,raw)
 
 
+def _late_receipt(root, job):
+    """The original attempt's own result or refusal file is present: validate it, never isolate it."""
+    if not job.get("local_plan_id"):return False
+    item=Path(root)/"items"/job["item"];refusal=item/"worker_refusal.json"
+    return (item/"result.json").is_file() or refusal.exists() or refusal.is_symlink()
+
+
 def _quarantined(state, job):
     """An unknown job whose original child is provably gone isolates only its own candidate.
 
@@ -433,7 +440,7 @@ def _local_reserve(root,R):
         state = S.state_locked(root);supply = state["supply"]
         plan,fields = R._local_fields(root,state)
         jobs = supply["jobs"];local = R.local_pointer(state)
-        if any([S.record_isolation(state,j) for j in jobs[96:]]):S.save_state(root,state)
+        if any([S.record_isolation(state,j) for j in jobs[96:] if not _late_receipt(root,j)]):S.save_state(root,state)
         if type(local) is not dict:
             raise ValueError("local_predeclared_pointer_required")
         intent = local.get("reservation_intent")
@@ -752,11 +759,17 @@ def _native_bo2_preheat(root, version, python):
 def _native_before_registered(root, python):
     from producer import runtime_context_v1 as R
     import result_delivery as D
-    jobs=S.jobs(root);isolated=set()
-    if any(j["status"]=="RECONCILE_REQUIRED" for j in jobs[96:]):
+    # A receipt of the same attempt that arrived after it was marked unknown
+    # goes through the existing validation first, isolated or not.
+    jobs=S.jobs(root)
+    late=[j for j in jobs[96:] if j["status"]=="RECONCILE_REQUIRED" and _late_receipt(root,j)]
+    for job in late:recover(root,job)
+    if late:jobs=S.jobs(root)
+    isolated=set()
+    if any(j["status"]=="RECONCILE_REQUIRED" and not _late_receipt(root,j) for j in jobs[96:]):
         with S.lock(root/"state/.core-write.lock"):
             state=S.state_locked(root);later=state["supply"]["jobs"][96:]
-            if any([S.record_isolation(state,j) for j in later]):S.save_state(root,state)
+            if any([S.record_isolation(state,j) for j in later if not _late_receipt(root,j)]):S.save_state(root,state)
             isolated={j.get("candidate_hash") for j in later if _quarantined(state,j)}
     for job in jobs[96:]:
         if job["status"] in {"STARTING","RESEARCHING"} or (job["status"]=="RECONCILE_REQUIRED" and job.get("candidate_hash") not in isolated):
@@ -777,7 +790,7 @@ def _native_before_registered(root, python):
             parents=[j for j in state['supply']['jobs']if j.get('local_plan_id')==pointer['plan_id']]
             if (plan.get('research_configuration',{}).get('value',{}).get('schema_version')==2
                     and len(parents)==1 and (parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}
-                        or S.isolated(state,parents[0],honor_stop=False))):
+                        or S.isolation_event(state,parents[0]) is not None)):
                 decision=R.C.research_followup(root,state,pointer['plan_id'])
                 R.C.validate_research_followup(root,state,decision)
                 previous=state['native_test'].get('terminal_research_decision')
@@ -901,7 +914,9 @@ def _native_after_registered(root, delivery_wait, python, run):
     existing=[] if pointer is None else [j for j in state["supply"]["jobs"] if j.get("local_plan_id")==pointer["plan_id"]]
     active_h9=pointer is not None and R.native_active_plan(root,state).get('native_profile')==R.NATIVE_H9_PROFILE
     version=state.get("input_version_current")
-    finished=bool(existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"})
+    # A dead unknown parent that is isolated is settled for the queue (UNKNOWN, no inference).
+    finished=bool(existing and (existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}
+                                or S.isolated(state,existing[0])))
     if pointer is None or finished:
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,

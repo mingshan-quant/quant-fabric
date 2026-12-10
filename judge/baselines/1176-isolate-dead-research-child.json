@@ -2,7 +2,12 @@
  "schema": "qf.baseline-claim.v0",
  "module": "core/producer/loop.py",
  "kind": "fix",
- "tests": ["tests/test_quarantine_unknown_research.py", "tests/test_r55_native_fresh_catalogue.py"],
- "data": {"method": "regression tests: old code leaves the research queue stopped for ever when one research child dies unknown (RECONCILE_REQUIRED): every round recovers the same dead job, and preregister_fresh keeps answering EXISTING_NATIVE_PLAN because research_followup refuses an unsettled parent. New code records a provably dead child (pid+start time gone) once, isolates only that candidate as UNKNOWN (never retried, never recomputed), registers and reserves the next candidate, and stops the whole queue again at the third isolation within 24 h."},
- "evidence": "Base fa31962b code with this PR's tests: 8 of the new tests fail (no isolation record; preregister_fresh stays on the dead plan). Head: all new tests pass. test_BO2_preheat_existing_downloader_publishes_once_without_new_current fails identically on base and head in this environment."
+ "tests": [
+  "tests/test_quarantine_unknown_research.py",
+  "tests/test_r55_native_fresh_catalogue.py"
+ ],
+ "data": {
+  "method": "regression tests: old code leaves the research queue stopped for ever when one research child dies unknown (RECONCILE_REQUIRED): every round recovers the same dead job, and preregister_fresh keeps answering EXISTING_NATIVE_PLAN because research_followup refuses an unsettled parent. New code records a provably dead child (pid+start time gone) once, isolates only that candidate as UNKNOWN (never retried, never recomputed), registers and reserves the next candidate, and stops the whole queue again at the third isolation within 24 h. Main on 1b9482b6: the formal native_iteration still returned WAIT_NATIVE_NEW_FROZEN_INPUT with no dispatch (the after-registered branch did not count an isolated parent as finished); a late result of the same attempt was never validated; a late result turned the parent terminal and the frozen successor attribution was refused. New code counts an isolated parent as finished, validates a late result or refusal of the same attempt through the existing recovery path before any isolation, reads an isolated job by its own plan, and ties the attribution to the recorded isolation event (candidate, item, attempt, pid, born), so it stays valid after a late result and a forged attempt is refused."
+ },
+ "evidence": "Base fa31962b code with this PR's tests: 8 of the new tests fail (no isolation record; preregister_fresh stays on the dead plan). Head: all new tests pass. test_BO2_preheat_existing_downloader_publishes_once_without_new_current fails identically on base and head in this environment. On 1b9482b6 the three cases from Main's review and the exact-attempt test fail (4); on head they pass. 117 related test files: head failure set equals base fa31962b except one base-only flaky host-contract test."
 }

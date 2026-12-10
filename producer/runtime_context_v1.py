@@ -1502,8 +1502,13 @@ def local_job_fields(root):
 
 
 def frozen_job_plan(root,state,job):
-    """Read a terminal configured result by its original plan, without moving it."""
-    if not native_mode() or job.get('research_pair') is None or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED'):
+    """Read a terminal configured result by its original plan, without moving it.
+
+    An isolated unknown job is read by its own plan too: the queue moved on
+    past it, and a late receipt of that attempt is still validated against it."""
+    late=job.get('status')=='RECONCILE_REQUIRED' and S.isolation_event(state,job) is not None
+    if not native_mode() or not late and (job.get('research_pair') is None
+                                          or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED')):
         return local_plan(root,state)
     plan_id=job.get('local_plan_id','')
     if not H.HEX.fullmatch(str(plan_id)):raise ValueError('research_terminal_plan_identity')

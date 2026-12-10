@@ -910,17 +910,26 @@ def record_isolation(state, job, now=None):
     if any(e["candidate_hash"] == job.get("candidate_hash") for e in book):
         return False
     state["research_isolations"] = book + [{"candidate_hash": job["candidate_hash"], "item": job.get("item"),
-        "pid": job["pid"], "born": job["born"], "at": time.time() if now is None else now,
-        "outcome": "UNKNOWN_UNCONFIRMED_NOT_RECOMPUTED"}]
+        "attempt_id": job.get("attempt_id"), "pid": job["pid"], "born": job["born"],
+        "at": time.time() if now is None else now, "outcome": "UNKNOWN_UNCONFIRMED_NOT_RECOMPUTED"}]
     return True
+
+def isolation_event(state, job):
+    """The isolation recorded for this exact attempt (candidate, item, attempt, pid, born), or None.
+
+    Attribution written on it stays tied to the event: a result for the same
+    attempt that arrives later is appended to the ledger, not used to redo it."""
+    for e in _isolation_book(state):
+        if e["candidate_hash"] == job.get("candidate_hash") and all(
+                e.get(k) == job.get(k) for k in ("item", "attempt_id", "pid", "born")):
+            return e
+    return None
 
 def isolated(state, job, now=None, *, honor_stop=True):
     """True only for a recorded isolation whose child is still provably gone.
 
     honor_stop=False is for attribution that must stay stable once written."""
-    if not _child_gone(job):
-        return False
-    if not any(e["candidate_hash"] == job.get("candidate_hash") for e in _isolation_book(state)):
+    if not _child_gone(job) or isolation_event(state, job) is None:
         return False
     return not (honor_stop and isolation_stopped(state, now))
 

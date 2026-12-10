@@ -1195,9 +1195,13 @@ def research_followup(root, state, parent_id):
         return {"parent_plan_id":None, "reason":"INITIAL_PREDECLARED_DEVELOPMENT",
                 "selection":"NEXT_UNTRIED_FROZEN_MECHANISM", "formal_qualification":"NOT_EVALUATED"}
     parents = [j for j in state["supply"]["jobs"] if j.get("local_plan_id") == parent_id]
-    if len(parents) == 1 and S.isolated(state, parents[0], honor_stop=False):
-        job = parents[0]
-        return dict(parent_plan_id=parent_id, parent_item=job.get("item"), parent_attempt_id=job.get("attempt_id"),
+    event = S.isolation_event(state, parents[0]) if len(parents) == 1 else None
+    if event is not None:
+        # Bound to the recorded isolation, not to the job's current status: a
+        # late result for the same attempt is appended to the ledger and does
+        # not reopen a successor already chosen on this attribution.
+        return dict(parent_plan_id=parent_id, parent_item=event["item"], parent_attempt_id=event["attempt_id"],
+            parent_pid=event["pid"], parent_born=event["born"], parent_isolated_at=event["at"],
             parent_result_sha256=None, selection="NEXT_UNTRIED_FROZEN_MECHANISM", formal_qualification="NOT_EVALUATED",
             old_feedback_ack_unchanged=True, reason="ISOLATED_UNKNOWN_EXIT_NO_ECONOMIC_INFERENCE")
     if len(parents) != 1 or parents[0]["status"] not in {"LOCAL_RESULT_READY", "FAILED", "PACKAGED"}:

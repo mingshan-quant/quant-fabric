@@ -26,7 +26,8 @@ def unknown(pid=4242, born=1.5, h='a'):
 
 
 def recorded(*hashes, at=NOW):
-    return {'research_isolations': [{'candidate_hash': h*64, 'at': at} for h in hashes]}
+    return {'research_isolations': [dict(candidate_hash=h*64, item='10100', attempt_id=None, pid=4242, born=1.5, at=at)
+                                    for h in hashes]}
 
 
 class Isolation(unittest.TestCase):
@@ -68,6 +69,18 @@ class Isolation(unittest.TestCase):
             self.assertTrue(S.isolated(state, unknown(h='a'), NOW, honor_stop=False))
             # Outside the window the stop lifts without anyone editing state.
             self.assertTrue(S.isolated(state, unknown(h='a'), NOW + 86400 + 1))
+
+    def test_isolation_belongs_to_one_exact_attempt(self):
+        with patch.object(S, 'process_alive', return_value=False):
+            state = {}
+            job = dict(unknown(), attempt_id='A1')
+            self.assertTrue(S.record_isolation(state, job, NOW))
+            self.assertEqual(S.isolation_event(state, job)['attempt_id'], 'A1')
+            for k, v in (('attempt_id', 'A2'), ('item', '10101'), ('pid', 1), ('born', 2.5)):
+                self.assertIsNone(S.isolation_event(state, dict(job, **{k: v})), k)
+                self.assertFalse(S.isolated(state, dict(job, **{k: v}), NOW), k)
+            # The event outlives the status: a late result does not erase it.
+            self.assertIsNotNone(S.isolation_event(state, dict(job, status='LOCAL_RESULT_READY')))
 
     def test_bad_book_refuses(self):
         with self.assertRaisesRegex(ValueError, 'research_isolation_book'):
