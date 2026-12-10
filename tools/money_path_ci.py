@@ -73,9 +73,17 @@ def reaches_money_path(root, path):
     return False
 
 
+def _is_test_file(root, path):
+    """tests/**/test_*.py, so tests moved into subfolders (#1175) still run; files under a
+    *fixtures folder are data that other tests read, not tests."""
+    parts = path.relative_to(root / "tests").parts[:-1]
+    return not any(p.startswith((".", "__")) or p.endswith("fixtures") for p in parts)
+
+
 def money_path_tests(root):
     root = Path(root)
-    return sorted(str(p.relative_to(root)) for p in (root / "tests").glob("test_*.py") if reaches_money_path(root, p))
+    return sorted(str(p.relative_to(root)) for p in (root / "tests").rglob("test_*.py")
+                  if _is_test_file(root, p) and reaches_money_path(root, p))
 
 
 # Loaded into the pytest subprocess with `-p money_path_ci`: one JSON line per

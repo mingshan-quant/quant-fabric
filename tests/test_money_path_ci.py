@@ -47,6 +47,15 @@ class MoneyPathCiTest(unittest.TestCase):
                                                      "tests/test_p.py", "tests/test_r.py", "tests/test_x.py",
                                                      "tests/test_y.py"])
 
+    def test_tests_in_subfolders_run_and_fixture_data_does_not(self):
+        # Codex on 1fa2be54: a failing test in tests/execution/ was never selected.
+        nested = "import executor\n\ndef test_position():\n    assert 0\n"
+        root = self.tree("nest", {"tests/test_flat.py": PASSING, "tests/execution/test_position.py": nested,
+                                  "tests/source_fixtures/r1/test_data.py": PASSING})
+        self.assertEqual(ci.money_path_tests(root), ["tests/execution/test_position.py", "tests/test_flat.py"])
+        self.assertEqual(self.check({"tests/test_flat.py": PASSING},
+                                    {"tests/test_flat.py": PASSING, "tests/execution/test_position.py": nested}), 1)
+
     def test_a_failure_the_base_also_has_stays_green(self):
         failing = "import executor\n\ndef test_old():\n    assert 0\n"
         self.assertEqual(self.check({"tests/test_a.py": failing}, {"tests/test_a.py": failing}), 0)

@@ -36,8 +36,11 @@ jobs:
           git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
+          elif git cat-file -e "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null; then
+            # The base runs this check but has lost its runner: do not take this tree's.
+            echo "::error::base has this workflow but no tools/money_path_ci.py"; exit 1
           else
-            # Only the PR that introduces the runner: there is none on the base yet.
+            # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
