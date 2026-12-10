@@ -974,7 +974,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                     raise ValueError('dynamic_forecast_fee_unknown')
                 excluded_signals[name] = dict(reason='NET_EDGE_FEE_UNKNOWN')
                 continue
-            round_trip_fee = 2 * fee_one_way
+            from executor.net_edge import round_trip_cost  # forecast path only
+            round_trip_fee = round_trip_cost(fee_one_way, 0, 0, 0)
             net_strength = decimal(strength) - round_trip_fee
             if net_strength <= 0:
                 if name == pair:
