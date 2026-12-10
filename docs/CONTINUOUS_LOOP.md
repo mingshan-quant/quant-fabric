@@ -37,9 +37,11 @@ Mac mini 装两个 GitHub Actions 自托管运行器，按家族分两个 macOS 
 3a. **复算（`needs: scan`，先于审查完成，GitHub 托管机，`permissions: contents: read`，不给其他令牌与密钥，断网跑测试）**：基线门禁只验格式，不验效果，所以要有人在固定 base/head 上真跑。私仓检出要令牌：本作业只用这枚只读的 `GITHUB_TOKEN`，经 `actions/checkout`（`persist-credentials: false`，令牌不落盘）检出该 SHA 与其 base，检出后在 `docker run --network none` 的容器里跑（只挂载检出目录，不挂载 runner 目录与环境变量），各跑一遍 PR 声称的测试（旧版应败、新版应过）与钱路测试；PR 若声称收益变化，用同一输入、同一脚本在两边各算一次。结果写成带 base/head SHA 和摘要的 JSON，作为工作流制品上传。审查作业只下载这份制品读，不执行 PR 代码。复算作业不能写仓库、不能碰运行器，所以 PR 里的代码最多弄坏一次性托管机。它和任何 CI 一样，PR 代码能影响自己的测试结果，所以审查读 diff 时连测试本身一起审。
 4. **发现（`needs: scan`，`if` 矩阵没有可认领项也没有待审 PR）**：清单空了不停。两家族轮流，读线上记分板、实盘盈亏与上周返工，再上网查外部做法，找出对 G1/O1/G2 拖累最大的一处，每次最多开 3 个、全环每天最多 6 个新议题，每个写明影响哪个指标、预计多大、怎么验收，打 `proposed` 标签。提议进入审查：扫描把 `proposed` 议题当作审查行，另一家族的审查作业给 GO 或 NO-GO，GO 的改成可认领，NO-GO 的关闭并写明理由。两次发现之间至少隔 2 小时，避免空转烧额度。
 
-5. **门禁（`needs: review`，`if: always()`，GitHub 托管机，`GITHUB_TOKEN` 只给 `statuses: write` 与 `pull-requests: read`，不调用模型、不检出代码）**：读该 PR 的作者 App 与最新 head SHA，只数另一家族审查 App 登录名（例如作者是 `qf-claude-builder[bot]` 时只认 `qf-codex-reviewer[bot]`）提交在这个 head SHA 上、且是该 App 最新一次的 `APPROVE`；成立就在该 SHA 写状态 `review/other-family` = success，否则写 pending。扫描每轮也对所有开着的环 PR 跑一次门禁，收掉人工审查、撤回与新推送。门禁只在 main 的 `loop.yml` 里，PR 改不到它。
+5. **门禁（`needs: review`，`if: always()`，GitHub 托管机，用只在 main 环境里的门禁 App `qf-loop-gate` 的短期令牌写状态，作业自身 `GITHUB_TOKEN` 只读，不调用模型、不检出代码）**：读该 PR 的作者 App 与最新 head SHA，只数另一家族审查 App 登录名（例如作者是 `qf-claude-builder[bot]` 时只认 `qf-codex-reviewer[bot]`）提交在这个 head SHA 上、且是该 App 最新一次的 `APPROVE`；成立就在该 SHA 写状态 `review/other-family` = success，否则写 pending。扫描每轮也对所有开着的环 PR 跑一次门禁，收掉人工审查、撤回与新推送。门禁只在 main 的 `loop.yml` 里，PR 改不到它。
 
-**合入不由任何作业做。** main 的规则集要求：必过检查（钱路测试 #1156、基线门禁、`review/other-family`）在最新提交上成功，其中 `review/other-family` 限定来源为 GitHub Actions（规则集里该检查绑定 GitHub Actions 的 integration id），施工 App 与普通协作者写的同名状态都不算；新推送使旧批准失效。普通协作者的批准可以满足“至少 1 个批准”，所以不靠原生批准区分家族，家族只由门禁状态区分。仓库默认工作流权限设为只读。条件满足时由 GitHub 的自动合入合并。规则集与默认权限属仓库设置，由 Main 配置。改到钱路与裁判（`executor/`、`runtime/hub/`、`deploy/`、`judge/`）或 `.github/workflows/` 的 PR 合入后不自动部署，部署走现有流程，且施工作业不认领这些路径的议题（只交补丁给 Main）。
+**合入不由任何作业做。** main 的规则集要求：必过检查（钱路测试 #1156、基线门禁、`review/other-family`）在最新提交上成功，其中 `review/other-family` 限定来源为门禁 App `qf-loop-gate`（规则集里该检查绑定这个 App 的 id；只绑 GitHub Actions 不够，任何分支上的工作流都算 GitHub Actions），施工 App 与普通协作者写的同名状态都不算；新推送使旧批准失效。普通协作者的批准可以满足“至少 1 个批准”，所以不靠原生批准区分家族，家族只由门禁状态区分。仓库默认工作流权限设为只读。条件满足时由 GitHub 的自动合入合并。规则集与默认权限属仓库设置，由 Main 配置。改到钱路与裁判（`executor/`、`runtime/hub/`、`deploy/`、`judge/`）或 `.github/workflows/` 的 PR 合入后不自动部署，部署走现有流程，且施工作业不认领这些路径的议题（只交补丁给 Main）。
+
+**分两步启用。** 第一步只装唤醒与审查：推送或评论经 `workflow_run`/`issue_comment` 唤醒另一家族的审查作业，审查结论与 `review/other-family` 状态只作信号，不加进必过检查；合入照现行规则（普通 PR 测试通过后由 Main 合，钱路 PR 由未参与施工的一家在原 PR 留结论），现有身份与 PR 不受影响。门禁对没有审查 App 批准的 PR 写 pending，这只是提示。第二步把 `review/other-family` 加为 main 的必过检查并开自动合入，改变的是合入授权，要等第一步验收通过，并按路线图由明山改授权后再做。防：新门禁让现有普通 PR 与已获独立复核的旧身份 PR 永远拿不到绿灯而卡死。
 
 每个作业固定模型与推理强度（施工与钱路审查：Claude 最高档、Codex 最高档 high；机械活：快档 low），Claude 作业加 `--max-turns`，写在工作流里，日志记录实际值。
 
@@ -65,7 +67,7 @@ Mac mini 装两个 GitHub Actions 自托管运行器，按家族分两个 macOS 
 
 独立审计的 11 条盲验收逐条对上（前 4 条缺一即 NO-GO）：按家族两个 macOS 用户、互不可写、无 Hub root 密钥；只从 main 运行、不响应 pull_request；逐作业最小权限、审查作业不能写代码；审查永远是另一家族的 App 身份、只审一个 SHA、合入只认该 App 的原生批准（最近一次推送须由他人批准）、没有作业合入；GitHub 原语认领；作业超时；额度停并报告；一个停机命令（停用、取消在途、关自动合入）；逐作业固定模型与强度；重启自启（重启 Mac mini 后两台运行器在线的读回截图与时间）；每周报告（第一份周报的议题链接）。另外：
 
-1. 一个小的非钱路工作项，从取活、施工、对方家族审查、合入到关闭议题，全程无人介入，贴出各作业运行链接；其中核对施工 App 推送的提交上，必过检查确实被触发并出结果。
+1. 第一步验收：一次推送经 `workflow_run` 唤醒另一家族的审查作业，在该 SHA 上留下审查与门禁状态，全程无人点按，贴出各环节时间、运行器名与运行链接。第二步验收（授权改后）：一个小的非钱路工作项，从取活、施工、对方家族审查、合入到关闭议题，全程无人介入；其中核对施工 App 推送的提交上，必过检查确实被触发并出结果。
 2. 空扫描不调用模型；24 小时内模型调用次数不超过发现上限（12 次）加实际施工与审查作业数（用量账可查）。
 3. 人为停一家额度，环在一个扫描周期内停派该家族并发出告警。
 4. 清单空时发现作业开出提议，另一家族审过后进入可认领。
