@@ -27,11 +27,37 @@ class LoopWorkflow(unittest.TestCase):
             if 'self-hosted' in str(job['runs-on']):
                 self.assertEqual(job['permissions'], {'contents': 'read'}, name)
 
-    def test_only_hosted_jobs_write_the_merge_signal(self):
-        writers = [n for n, j in WF['jobs'].items() if j.get('permissions', {}).get('statuses') == 'write']
-        self.assertEqual(sorted(writers), ['gate', 'scan'])
-        for n in writers:
-            self.assertEqual(WF['jobs'][n]['runs-on'], 'ubuntu-latest')
+    def test_no_workflow_token_can_write_the_merge_signal(self):
+        # Only the gate App (key in the main-only loop-gate environment) writes it,
+        # so a branch workflow or a runner cannot forge review/other-family.
+        writers = [n for n, j in WF['jobs'].items() if j.get('permissions', {}).get('statuses')]
+        self.assertEqual(writers, [])
+        gate = WF['jobs']['gate']
+        self.assertEqual((gate['runs-on'], gate['environment']), ('ubuntu-latest', 'loop-gate'))
+        self.assertIn('secrets.GATE_KEY', str(gate))
+
+    def test_app_keys_come_only_from_main_only_environments(self):
+        # Repository-level secrets are readable by any branch workflow.
+        for name, job in WF['jobs'].items():
+            if 'secrets.' in str(job):
+                self.assertIn('environment', job, name)
+        self.assertEqual(WF['jobs']['review']['environment'], 'review-${{ matrix.family }}')
+
+    def test_quota_is_judged_from_cli_errors_not_from_the_review_text(self):
+        # A PR that mentions quota must not stop the loop.
+        run = WF['jobs']['review']['steps'][-1]['run']
+        for line in run.splitlines():
+            if 'usage limit' in line or 'rate.?limit' in line:
+                self.assertIn('err.log', line)
+                self.assertNotIn('out.', line.split('err.log')[-1])
+                self.assertNotIn('verdict', line)
+        self.assertIn('[ "$code" = 0 ] && break', run)
+
+    def test_model_never_sees_the_github_token(self):
+        run = WF['jobs']['review']['steps'][-1]['run']
+        for line in run.splitlines():
+            if line.strip().startswith(('claude ', 'codex ')) or ' claude -p' in line or ' codex exec' in line:
+                self.assertIn('env -u GH_TOKEN', line)
 
     def test_reviewer_never_checks_out_pr_code(self):
         steps = WF['jobs']['review']['steps']
@@ -62,6 +88,37 @@ class LoopWorkflow(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Recompute(unittest.TestCase):
+    def test_summary_separates_new_failures_from_old_ones(self):
+        import json, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        def xml(name, failed, passed):
+            cases = ''.join(f'<testcase classname="t" name="{n}"><failure/></testcase>' for n in failed)
+            cases += ''.join(f'<testcase classname="t" name="{n}"/>' for n in passed)
+            (d / name).write_text(f'<testsuites><testsuite>{cases}</testsuite></testsuites>')
+        xml('base.xml', ['old', 'fixed'], ['ok'])
+        xml('head.xml', ['old', 'new'], ['ok', 'fixed'])
+        (d / 'tests.txt').write_text('tests/test_a.py\n')
+        out = subprocess.run(['python3', str(ROOT / 'tools/loop/recompute.py'), 'summarize', str(d / 'base.xml'),
+                              str(d / 'head.xml'), 'B', 'H', str(d / 'tests.txt')], capture_output=True, text=True, check=True)
+        r = json.loads(out.stdout)
+        self.assertEqual((r['new_failures_at_head'], r['fixed_at_head'], r['failing_on_both']), (['t::new'], ['t::fixed'], 1))
+        self.assertTrue(r['base_ran'] and r['head_ran'])
+
+    def test_missing_run_is_reported_not_treated_as_green(self):
+        import json, tempfile
+        d = pathlib.Path(tempfile.mkdtemp()); (d / 'tests.txt').write_text('')
+        out = subprocess.run(['python3', str(ROOT / 'tools/loop/recompute.py'), 'summarize', str(d / 'none.xml'),
+                              str(d / 'none.xml'), 'B', 'H', str(d / 'tests.txt')], capture_output=True, text=True, check=True)
+        self.assertFalse(json.loads(out.stdout)['head_ran'])
+
+    def test_money_path_tests_are_selected(self):
+        out = subprocess.run(['python3', str(ROOT / 'tools/loop/recompute.py'), 'list', str(ROOT)],
+                             capture_output=True, text=True, check=True).stdout.split()
+        self.assertIn('tests/test_dynamic_position_policy.py', out) if (ROOT / 'tests/test_dynamic_position_policy.py').exists() else None
+        self.assertGreater(len(out), 10)
 
 
 class Gate(unittest.TestCase):
