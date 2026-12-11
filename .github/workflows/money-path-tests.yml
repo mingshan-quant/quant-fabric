@@ -17,7 +17,8 @@ concurrency:
   group: money-path-tests-${{ github.ref }}
   cancel-in-progress: true
 env:
-  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  PR_HEAD: ${{ github.event.pull_request.head.sha }}
+  BEFORE: ${{ github.event.before }}
 jobs:
   base:
     runs-on: ubuntu-latest
@@ -33,11 +34,22 @@ jobs:
       - name: Install the live engine and test dependencies
         # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
         run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+      - name: Choose the base
+        run: |
+          # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
+          # base.sha can be older. Test against that merge's own first parent.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] || { echo "::error::checkout is not the merge of this PR's head"; exit 1; }
+            BASE=$(git rev-parse HEAD^1)
+          # A push compares with the commit before all of its commits; one that creates the branch has none.
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BASE=$BEFORE
+          else BASE=$(git rev-parse HEAD^)
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          # Every job records the tree it tested and its base; compare refuses a mismatch.
+          echo "$(git rev-parse HEAD) $BASE" > "$RUNNER_TEMP/${{ github.job }}.tree"
       - name: Take the runner from the base
         run: |
-          # A push that creates the branch has no before commit: compare with the parent.
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
-          echo "BASE_COMMIT=$BASE" >> "$GITHUB_ENV"
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
           elif git cat-file -e "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null; then
@@ -49,12 +61,14 @@ jobs:
           fi
       - name: Run money-path tests on the base
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
           python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-base
-          path: ${{ runner.temp }}/base.json
+          path: |
+            ${{ runner.temp }}/base.json
+            ${{ runner.temp }}/base.tree
           if-no-files-found: error
           retention-days: 7
   head:
@@ -71,11 +85,22 @@ jobs:
       - name: Install the live engine and test dependencies
         # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
         run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+      - name: Choose the base
+        run: |
+          # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
+          # base.sha can be older. Test against that merge's own first parent.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] || { echo "::error::checkout is not the merge of this PR's head"; exit 1; }
+            BASE=$(git rev-parse HEAD^1)
+          # A push compares with the commit before all of its commits; one that creates the branch has none.
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BASE=$BEFORE
+          else BASE=$(git rev-parse HEAD^)
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          # Every job records the tree it tested and its base; compare refuses a mismatch.
+          echo "$(git rev-parse HEAD) $BASE" > "$RUNNER_TEMP/${{ github.job }}.tree"
       - name: Take the runner from the base
         run: |
-          # A push that creates the branch has no before commit: compare with the parent.
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
-          echo "BASE_COMMIT=$BASE" >> "$GITHUB_ENV"
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
           elif git cat-file -e "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null; then
@@ -90,7 +115,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-head
-          path: ${{ runner.temp }}/head.json
+          path: |
+            ${{ runner.temp }}/head.json
+            ${{ runner.temp }}/head.tree
           if-no-files-found: error
           retention-days: 7
   compare:
@@ -107,9 +134,26 @@ jobs:
           pattern: money-path-*
           merge-multiple: true
           path: ${{ runner.temp }}/results
+      - name: Choose the base
+        run: |
+          # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
+          # base.sha can be older. Test against that merge's own first parent.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] || { echo "::error::checkout is not the merge of this PR's head"; exit 1; }
+            BASE=$(git rev-parse HEAD^1)
+          # A push compares with the commit before all of its commits; one that creates the branch has none.
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BASE=$BEFORE
+          else BASE=$(git rev-parse HEAD^)
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          # Every job records the tree it tested and its base; compare refuses a mismatch.
+          echo "$(git rev-parse HEAD) $BASE" > "$RUNNER_TEMP/${{ github.job }}.tree"
       - name: Fail on any failure the base does not have
         run: |
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
+          for job in base head; do
+            cmp -s "$RUNNER_TEMP/compare.tree" "$RUNNER_TEMP/results/$job.tree" || {
+              echo "::error::$job job tested $(cat "$RUNNER_TEMP/results/$job.tree" 2>/dev/null), compare has $(cat "$RUNNER_TEMP/compare.tree")"; exit 1; }
+          done
           runner="$RUNNER_TEMP/money_path_ci.py"
           git show "$BASE:tools/money_path_ci.py" > "$runner" 2>/dev/null || true
           if ! grep -q -- "--compare-only" "$runner"; then
