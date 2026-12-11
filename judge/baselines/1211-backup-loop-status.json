@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "producer/macos_backup_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_macos_backup_v1.py", "tests/test_formal_backup_alert.py"],
+  "evidence": "备份告警改读唯一带 loop-status 标签的开放 issue（与 tools/macos_claude_launch.current_issue 同规则，全页读取，带标签的 PR 不算），不再解析 #233 首行。在 e54b074c 上新测试失败 11 项（零个、两个、跨页两个、仅 PR、页形错误均须保持 PENDING_DELIVERY），候选上两文件 100 通过；仅剩 test_ft11_source_verifier_accepts_exact_installer_executor_support_on_pinned_code_root 在 main 上同样失败（SOURCE_SCOPE，与本改动无关）。"
+}
