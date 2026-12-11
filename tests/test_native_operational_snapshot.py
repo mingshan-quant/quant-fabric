@@ -18,6 +18,19 @@ import supply_core as S
 from producer import native_daily_summary as D, freqai_research as F
 
 
+
+class SteppedClock:
+    """perf_counter that advances 1 us per call: ordered, but never near the deadline."""
+    def __init__(self):
+        self.ticks = 0
+
+    def perf_counter_ns(self):
+        self.ticks += 1
+        return self.ticks * 1000
+
+    def perf_counter(self):
+        return self.perf_counter_ns() / 1e9
+
 class OperationalSnapshot(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -29,6 +42,9 @@ class OperationalSnapshot(unittest.TestCase):
         self.journal.touch()
         self.now = datetime(2026, 11, 26, 5, 0, 0, tzinfo=timezone.utc)
         self.session = "a" * 32
+        # The observation stops at a 0.5 s wall-clock deadline; on a loaded CI machine
+        # that cut these fixtures short. Step the clock 1 us per reading instead.
+        self.enterContext(patch.object(D, "monotonic_clock", SteppedClock()))
 
     def clock(self, offset):
         return D._wire_time(self.now + timedelta(seconds=offset))
