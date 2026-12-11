@@ -1,0 +1,148 @@
+"""tools/repository_layout.py: stage-A pure renames, old-layout view and equivalence proof."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import repository_layout as L  # noqa: E402
+
+
+def sh(repo, *args):
+    return subprocess.run(['git', '-C', str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+class Layout(unittest.TestCase):
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        sh(self.repo, 'init', '-q')
+        sh(self.repo, 'config', 'user.email', 't@t'); sh(self.repo, 'config', 'user.name', 't')
+        files = {'executor/live_ctl.py': 'live\n', 'executor/gate.py': 'gate\n',
+                 'ops/repository_budget/policy.json': '{}\n', 'README.md': 'r\n', 'tools/run.sh': '#!/bin/sh\n'}
+        for name, text in files.items():
+            f = self.repo / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text)
+        (self.repo / 'tools/run.sh').chmod(0o755)
+        sh(self.repo, 'add', '-A'); sh(self.repo, 'commit', '-qm', 'p')
+        self.parent = sh(self.repo, 'rev-parse', 'HEAD')
+        self.rules = [('executor/', 'qf/execution/'), ('ops/repository_budget/', 'tools/repository_budget/')]
+
+    def mapfile(self, rules):
+        f = self.repo.parent / f'map-{os.getpid()}-{id(rules)}.json'
+        f.write_text(json.dumps({'schema': 1, 'rules': [{'from': a, 'to': b} for a, b in rules]}))
+        return f
+
+    def rename_commit(self):
+        L.apply(self.repo, self.rules)
+        sh(self.repo, 'commit', '-qm', 'rename')
+        return sh(self.repo, 'rev-parse', 'HEAD')
+
+    def test_pure_rename_proves_equal_and_view_restores_old_tree(self):
+        s = self.rename_commit()
+        proof = L.prove(self.repo, self.rules, self.parent, s)
+        self.assertTrue(proof['equal'], proof)
+        self.assertTrue(proof['complete'], proof)
+        self.assertEqual((proof['planned'], proof['moved']), (3, 3))
+        self.assertEqual(sorted(L.tree(self.repo, s)), ['README.md', 'qf/execution/gate.py', 'qf/execution/live_ctl.py',
+                                                       'tools/repository_budget/policy.json', 'tools/run.sh'])
+        out = Path(tempfile.mkdtemp()) / 'v'
+        L.view(self.repo, self.rules, s, out)
+        self.assertEqual((out / 'executor/live_ctl.py').read_text(), 'live\n')
+        self.assertTrue(os.access(out / 'tools/run.sh', os.X_OK))
+        self.assertFalse((out / 'qf').exists())
+
+    def test_content_change_hidden_in_rename_is_caught(self):
+        L.apply(self.repo, self.rules)
+        (self.repo / 'qf/execution/gate.py').write_text('gate changed\n')
+        sh(self.repo, 'commit', '-qam', 'rename+edit')
+        proof = L.prove(self.repo, self.rules, self.parent, 'HEAD')
+        self.assertFalse(proof['equal'])
+        self.assertEqual(proof['changed'], ['executor/gate.py'])
+
+    def test_mode_change_and_dropped_file_are_caught(self):
+        L.apply(self.repo, self.rules)
+        (self.repo / 'tools/run.sh').chmod(0o644)
+        sh(self.repo, 'rm', '-qf', 'qf/execution/live_ctl.py')
+        sh(self.repo, 'commit', '-qam', 'bad')
+        proof = L.prove(self.repo, self.rules, self.parent, 'HEAD')
+        self.assertEqual(proof['changed'], ['tools/run.sh'])
+        self.assertEqual(proof['missing'], ['executor/live_ctl.py'])
+
+    def test_collisions_and_ambiguous_maps_are_refused(self):
+        with self.assertRaisesRegex(L.LayoutError, 'collision'):
+            L.plan(self.repo, [('executor/live_ctl.py', 'README.md')], self.parent)
+        with self.assertRaisesRegex(L.LayoutError, 'both map'):
+            L.plan(self.repo, [('executor/gate.py', 'x.py'), ('tools/run.sh', 'x.py')], self.parent)
+        with self.assertRaisesRegex(L.LayoutError, 'matches nothing'):
+            L.plan(self.repo, [('nowhere/', 'qf/nowhere/')], self.parent)
+        with self.assertRaisesRegex(L.LayoutError, 'would map back'):
+            L.plan(self.repo, [('executor/', 'tools/')], self.parent)
+        with self.assertRaisesRegex(L.LayoutError, 'directory and file mixed'):
+            L.load_map(self.mapfile([('executor/', 'qf/x.py')]))
+
+    def test_cli_exit_codes(self):
+        m = self.mapfile(self.rules)
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'plan']), 0)
+        s = self.rename_commit()
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', s]), 0)
+        (self.repo / 'qf/execution/gate.py').write_text('x\n'); sh(self.repo, 'commit', '-qam', 'e')
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', 'HEAD']), 2)
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(self.repo / 'missing.json'), 'plan']), 1)
+
+    def test_file_target_onto_existing_directory_is_refused_before_any_move(self):
+        before = sh(self.repo, 'ls-files')
+        with self.assertRaisesRegex(L.LayoutError, 'file and directory collide at executor'):
+            L.apply(self.repo, [('README.md', 'executor')])
+        with self.assertRaisesRegex(L.LayoutError, 'file and directory collide'):
+            L.plan(self.repo, [('README.md', 'tools/run.sh/x')], self.parent)
+        self.assertEqual(sh(self.repo, 'ls-files'), before)
+        self.assertEqual(sh(self.repo, 'status', '--porcelain'), '')
+
+    def assert_refused_unchanged(self, rules, pattern):
+        before = sh(self.repo, 'ls-files', '-s')
+        with self.assertRaisesRegex(L.LayoutError, pattern):
+            L.apply(self.repo, rules)
+        self.assertEqual(sh(self.repo, 'ls-files', '-s'), before)
+        self.assertEqual(sh(self.repo, 'status', '--porcelain'), '')
+
+    def test_target_on_a_directory_whose_contents_also_move_is_refused(self):
+        # Final tree is valid (dest is a file, its old child moved away), but the first git mv
+        # would put README.md inside the still-existing executor/ directory.
+        rules = [('README.md', 'executor'), ('executor/', 'qf/execution/')]
+        with self.assertRaisesRegex(L.LayoutError, 'target is an existing directory'):
+            L.plan(self.repo, rules, self.parent)
+        self.assert_refused_unchanged(rules, 'target is an existing directory')
+
+    def test_target_that_exists_only_as_an_empty_directory_is_refused(self):
+        (self.repo / 'dest').mkdir()
+        self.assert_refused_unchanged([('README.md', 'dest')], 'already exists in the working tree')
+
+    def test_rename_chain_is_refused_before_any_move(self):
+        # a -> new, b -> x, x -> y: git mv in sorted order would fail halfway after moving a.
+        for name in ('a', 'b', 'x'):
+            (self.repo / name).write_text(name + '\n')
+        sh(self.repo, 'add', '-A'); sh(self.repo, 'commit', '-qm', 'abx')
+        self.assert_refused_unchanged([('a', 'new'), ('b', 'x'), ('x', 'y')], 'rename chain unsupported')
+
+    def test_partial_or_missing_rename_is_equal_but_not_complete(self):
+        sh(self.repo, 'mv', 'executor/gate.py', 'qf_tmp.py')
+        (self.repo / 'qf/execution').mkdir(parents=True)
+        sh(self.repo, 'mv', 'qf_tmp.py', 'qf/execution/gate.py')
+        sh(self.repo, 'commit', '-qm', 'half')
+        proof = L.prove(self.repo, self.rules, self.parent, 'HEAD')
+        self.assertTrue(proof['equal'])
+        self.assertFalse(proof['complete'])
+        self.assertEqual(proof['not_moved'], ['executor/live_ctl.py', 'ops/repository_budget/policy.json'])
+        self.assertEqual((proof['planned'], proof['moved']), (3, 1))
+        same = L.prove(self.repo, self.rules, self.parent, self.parent)
+        self.assertTrue(same['equal'])
+        self.assertFalse(same['complete'])
+        m = self.mapfile(self.rules)
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', 'HEAD']), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
