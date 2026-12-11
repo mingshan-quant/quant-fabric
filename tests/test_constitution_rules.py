@@ -41,7 +41,8 @@ class ConstitutionRulesTest(unittest.TestCase):
 
     def test_seats_run_without_permission_prompts(self):
         rule = [l for l in CONST.splitlines() if l.startswith("13. ")][0]
-        self.assertIn("由系统账户权限强制", rule)
+        self.assertIn("须由系统账户权限强制", rule)
+        self.assertIn("强制读回后", rule)
         self.assertIn("不需要人点允许", rule)
 
     def test_first_sample_not_reviewed_per_package(self):
