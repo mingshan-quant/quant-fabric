@@ -2,9 +2,11 @@
   "schema": "qf.baseline-claim.v0",
   "module": "producer/node_runtime_v1.py",
   "kind": "fix",
-  "tests": ["tests/test_repository_layout.py"],
+  "tests": [
+    "tests/test_repository_layout.py"
+  ],
   "data": {
-    "method": "Build Mini and Hub packages from the same parent tree and an isolated pure-rename commit, using the same reviewed path map and release member lists. Compare each installed member's name, mode and SHA-256 and check source identity on both commits."
+    "method": "Compare the original and pure-rename Git trees through the Mini installation and CLI entry points, verify the tagged manifest, and reject mismatched physical source paths."
   },
-  "evidence": "On the relocated Git commit the original Mini Git reader rejects the former node installation policy path even when the old-layout view exists. The candidate accepts both genuine Git layouts, keeps the original member names, and rejects ambiguous, missing or non-regular source, a switched commit and a changed release member. The existing parent path remains identical through both readers. Frozen scope, input hashes, runnable pair script and first exact source run: https://github.com/quant-fabric-labs/quant-fabric/issues/1220#issuecomment-7624142540 . This is source compatibility; no launch, trade or return claim."
+  "evidence": "The added Mini tests use a real original commit and its pure rename. They pass unchanged with the original layout, confirm the missing legacy Git path after renaming, and verify that the mapped Mini installation, CLI and tagged local manifest read the same installed members from the relocated tree. Both regression tests fail on base d3c0b995059c8b72cb687eed426071179c156d27 and pass with the adapter. The old checkout cannot read the mapped commit. The original compatibility proof, including the separate Hub package rehearsal, is https://github.com/quant-fabric-labs/quant-fabric/issues/1220#issuecomment-7624142540 . This claim covers the Mini source reader and makes no release adoption claim."
 }
