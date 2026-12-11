@@ -1,0 +1,14 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_first_entry_v1.py",
+  "kind": "fix",
+  "tests": [
+    "tests/test_development_pool_diagnostics.py",
+    "tests/test_expression_startup_identity_research_v1.py",
+    "tests/test_fine_analysis_consumer.py"
+  ],
+  "data": {
+    "method": "Replay the original e091 window and the same SDK inputs through the forward fine-analysis worker and S24 reader. Compare with the finite-window contract on the base and reject a switched attempt, modified terminal target, missing terminal sample, or fewer than 20 forward lookahead signals."
+  },
+  "evidence": "The base rejects the forward freeze and lacks the independently sourced terminal target for the seventh pool point. On the forward worker and reader, the same isolated item 14950 and attempt 1e9b46dd3276e3fa2404cc0f47b2622844451010b79ecf17c93ca43217a1840f yielded 20 lookahead signals with no bias and 840 of 840 pool samples; the original result SHA-256 is e3fed51bf5225d1a473c44adc70321e07eae16fb2d501747d08fed5e18652a08. The reader verified nine actual stage receipts. Same-environment ARM64 tests report 87 passed on base and 92 on head. Original evidence: https://github.com/quant-fabric-labs/quant-fabric/pull/1243#issuecomment-7619078254 . The independent review reproduced old failures and scoped the same-head dependency error: https://github.com/quant-fabric-labs/quant-fabric/pull/1243#issuecomment-7619164146 . This fixes evidence custody. Economic qualification, the retained SDK drawdown failure, and any later authorization are tracked separately in #1236."
+}

@@ -405,10 +405,15 @@ def _fine_analysis_native(root,analysis,plan):
     members=[m for m in catalogue['identity']['members'] if m.get('legacy_param_id')==label]
     if len(members)!=1:raise ValueError('fine_analysis_native_catalogue')
     state=S.state_locked(root);native=R._fresh_candidate(root,context,catalogue,members[0],state,R._fresh_history(root))
-    if (native['strategy_sha256']!=plan['identity']['strategy_sha256']
-        or native['strategy_source']!=plan['strategy_source']):
+    forward=plan['identity'].get('schema')=='qf.fine-analysis-plan.v5-forward-research'
+    original_sha=plan['identity']['finite_source_sha256'] if forward else plan['identity']['strategy_sha256']
+    original_source=plan['finite_strategy_source'] if forward else plan['strategy_source']
+    if native['strategy_sha256']!=original_sha or native['strategy_source']!=original_source:
         raise ValueError('fine_analysis_native_source_changed')
     _,fields=R._local_fields(root,state,plan=native)
+    if forward:
+        fields['strategy_sha256']=plan['identity']['strategy_sha256']
+        fields['analysis_strategy_class']=plan['identity']['strategy_class']
     return native,fields
 
 
@@ -423,19 +428,23 @@ def _fine_analysis_fields(root,analysis):
     version=analysis.get('plan_schema')
     selection=analysis.get('selection_sha256')
     options={'minimum_trades':Bridge.RESIDENT_MINIMUM_TRADES} if selection is not None else {}
-    if version is not None and version!='qf.fine-analysis-plan.v4-research':raise ValueError('fine_analysis_plan_schema')
+    forward=version=='qf.fine-analysis-plan.v5-forward-research'
+    if version is not None and version!='qf.fine-analysis-plan.v4-research' and not forward:
+        raise ValueError('fine_analysis_plan_schema')
     if version is not None:
         if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
         from producer import fine_analysis_plan_v4_research as V4
         import research_item as Runner
-        plan=V4.prepare(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
+        build=V4.prepare_forward if forward else V4.prepare
+        plan=build(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
     else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'],**options)
     if selection is not None:
         request=dict(plan['request'],request_id=plan['identity']['request_id'])
         if Bridge.require_request_selection(root,request,**options)!=selection:
             raise ValueError('fine_analysis_selection_changed')
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'],**options)
-    evidence=('PACKET_BOUND' if plan['identity'].get('schema') in ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3','qf.fine-analysis-plan.v4-research') else 'VERIFIED')
+    evidence=('PACKET_BOUND' if version is not None or plan['identity'].get('schema') in
+              ('qf.fine-analysis-plan.v2','qf.fine-analysis-plan.v3') else 'VERIFIED')
     proof_plan=plan['identity']['legacy_plan_id'] if version is not None else plan['plan_id']
     if proof.get('plan_id')!=proof_plan or proof.get('pit_projection')!=evidence:
         raise ValueError('fine_analysis_pit_plan_changed')

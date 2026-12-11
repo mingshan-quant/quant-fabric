@@ -1509,6 +1509,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/expression_generic_activity_v1.py":"producer.expression_generic_activity_v1",
     "producer/backtest_observation.py":"producer.backtest_observation",
     "producer/expression_renderer_research_v1.py":"producer.expression_renderer_research_v1",
+    "producer/expression_dynamic_research_v1.py":"producer.expression_dynamic_research_v1",
     "producer/expression_input_research_v1.py":"producer.expression_input_research_v1",
     "producer/expression_preheat_research_v1.py":"producer.expression_preheat_research_v1",
     "producer/expression_pit_lineage_v1.py":"producer.expression_pit_lineage_v1",
@@ -1529,7 +1530,8 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/loop.py":"loop"}
 
 
-def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None, v4_research_preflight=False):
+def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None,
+                     v4_research_preflight=False, forward_research_preflight=False):
     """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
@@ -1539,7 +1541,10 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
     import sys
     import sysconfig
     import types
-    if type(v4_research_preflight) is not bool or (v4_research_preflight and (analysis_job is not None or plan_view is not None or native_h9)):
+    if (type(v4_research_preflight) is not bool or type(forward_research_preflight) is not bool
+            or (v4_research_preflight and forward_research_preflight)
+            or ((v4_research_preflight or forward_research_preflight)
+                and (analysis_job is not None or plan_view is not None or native_h9))):
         raise ValueError("v4_preflight_scope")
     if type(native_h9)is not bool or native_h9 and not native_mode():
         raise ValueError('native_h9_loaded_closure_scope')
@@ -1628,7 +1633,9 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
                          'producer/freqai_research.py','producer/freqai_historical_run.py'):
             if relative not in manifest['files']:raise ValueError('fine_analysis_loaded_module_missing')
             modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
-    if v4_research_preflight or (analysis_job is not None and analysis_job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'):
+    analysis_schema = analysis_job.get('analysis_plan_schema') if analysis_job is not None else None
+    forward = forward_research_preflight or analysis_schema == 'qf.fine-analysis-plan.v5-forward-research'
+    if forward or v4_research_preflight or analysis_schema == 'qf.fine-analysis-plan.v4-research':
         # The normal non-analysis loaded closure is extended before any v4 plan
         # executes. Old/default releases never enter this explicitly scoped mode.
         required_v4 = ('producer/loop.py','producer/fine_analysis_plan_v1.py',
@@ -1636,6 +1643,10 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
             'producer/freqai_historical_run.py','producer/fine_analysis_plan_v4_research.py',
             'producer/expression_preheat_research_v1.py','producer/expression_startup_identity_research_v1.py',
             'producer/expression_closed_comparison_research_v1.py','tools/alpha_factory.py','tools/vec_panel_screen.py')
+        if forward:
+            required_v4 += ('producer/expression_dynamic_research_v1.py',
+                            'producer/expression_renderer_research_v1.py',
+                            'producer/expression_inputs_v1.py')
         for relative in required_v4:
             if relative not in manifest['files']: raise ValueError('v4_preflight_module_missing')
             modules[relative] = importlib.import_module(EXECUTION_MODULES[relative])
