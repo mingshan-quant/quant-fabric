@@ -156,7 +156,7 @@ class BaselineGateTest(unittest.TestCase):
 
     def test_manifest_guards_money_and_pipeline_paths(self):
         m = json.loads((ROOT / "judge/path_manifest.json").read_text())
-        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "trade/", "lab/"} <= set(G.guarded_prefixes(m)))
+        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "third_party/"} <= set(G.guarded_prefixes(m)))
 
 
 if __name__ == "__main__":
