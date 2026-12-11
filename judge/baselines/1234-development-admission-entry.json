@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "runtime/hub/qf_live_development.py",
+  "kind": "fix",
+  "tests": ["tests/test_qf_live_development.py"],
+  "data": {
+    "method": "Compare the original mismatched r59/r55 control entry with an isolated independent entry. Replay the unchanged controller and frozen e091 inputs on the same sealed source set and confirm receipt registration idempotency under the existing selection lock."
+  },
+  "evidence": "The original CLI raises holdout_publisher_release_changed (https://github.com/quant-fabric-labs/quant-fabric/issues/1155#issuecomment-7615288651). The base lacks the separate entry (7 test fixture errors, SHA-256 896422bcac47cef3ba2b51f94acc539be4ed92c56995f707e4b541993dbe622a), while the candidate passes all 7 tests (265ef479534a6b880f00fee702ed420b881db51441acd6047fc9ccbc4c4a60fd). ARM64 network-off replay loads the actual controller from 65 source components pinned byte-for-byte to main 99961fcb, registers the original freeze twice with one custody receipt and leaves the shared deployment, switch and databases unchanged. Replay script 4541332aae5f3a53f1dd8d474e5976c7857fd8f95e3a478863553bb54243fb97, result 6dc950ce8a8f603c5a5caa1bf098019e9a0fb4af2d4856ced220a2132018344f. TLS isolation uses a fixture, with no live release, admission, trade, or economics claim."
+}
