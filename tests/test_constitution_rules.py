@@ -43,12 +43,16 @@ class ConstitutionRulesTest(unittest.TestCase):
         rule = [l for l in CONST.splitlines() if l.startswith("13. ")][0]
         self.assertIn("须由系统账户权限强制", rule)
         self.assertIn("强制读回后", rule)
+        self.assertIn("既有授权与席位隔离内", rule)
         self.assertIn("不需要人点允许", rule)
 
     def test_first_sample_not_reviewed_per_package(self):
         rule = [l for l in CONST.splitlines() if l.startswith("15. ")][0]
         self.assertNotIn("制品经另一家族 GO", rule)
         self.assertIn("不再逐包审", rule)
+        self.assertIn("已审执行逻辑", rule)
+        self.assertIn("新增执行逻辑、资格规则或超出范围的差额仍按第 18 条事前另一家族 GO", rule)
+        self.assertNotIn("产包代码已经另一家族 GO，不再逐包审", rule)
 
 if __name__ == "__main__":
     unittest.main()
