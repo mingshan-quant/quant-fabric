@@ -33,15 +33,15 @@
 | `core/` | 合并 | 同上，与 `producer/` 按行为等价去重 | `qf/research/` | Mini 常驻循环的加载路径；`core/runner/research_item.py` 被 `producer/node_runtime_v1.py`、`runtime_context_v1.py` 按路径加载 |
 | `schemas/` | 分流 | 契约和历史去重种子有不同读者 | schema 进 `qf/data/contracts/`；`canonical_delivery_seed_20260723.json` 原字节进 `deploy/hub/migrations/` | 部署从新源路径提供同一字节，保留 `09_configs/schemas/` 的安装落点，再用 `runtime/hub/canonical_delivery_registry.py` 核历史登记与去重结果 |
 | `judge/` | 合并 | 只有基线门禁与路径清单两件，不成一个根 | `baseline_gate.py`、`baselines/` 与 `path_manifest*` 进 `tools/repository_checks/`（它们是仓库检查，不是账户风控） | 分两片：搬文件那片的工作流仍从 base 的旧路径取门禁；该片进 main 后，再单独改 `baseline-gate.yml`、`path-cleanup.yml` 取新路径。两片里选中的门禁字节都来自已受保护的提交，取不到基准源就失败，不回退到候选 PR 的副本 |
-| `charter/` | 合并 | 只有宪法一页 | `CONSTITUTION.md` 进 `docs/`，README 删除 | 入口链接与 `tests/test_constitution_rules.py` |
+| `charter/` | 合并 | 权威三十条应进入实际自动加载入口 | 宪法正文并入根 `AGENTS.md`，历史保留；README 在其读者迁出后归档 | 显式读取、校验器、测试与已装技能；两家真实 CLI 的有效加载来源 |
 | `trade/`、`lab/` | 删除 | 只有 #1139 建的骨架 README，无代码 | 有用的一两句并入 `qf/execution/`、`qf/research/` 的 README | 入口链接 |
 | `agents/` | 重塑 | `OPERATIONS.md` 仍承载助理游标、修订、任务接手及 UNKNOWN 投递规则 | 现行运行细节进 `docs/` 的对应入口，已由现行消费者承接的旧页入 Git 历史 | `producer/macos_backup_v1.py`、`tools/macos_claude_launch.py` 实际读写回执及原游标；缺证和接手分别验 |
 | `ops/` | 合并 | 只有预算配置一件 | `repository_budget/` 进 `tools/` | `tools/check_repository_budget.py` 的读取路径 |
 | `tools/` | 重塑 | 61 个脚本，其中不少是一次性的现场与核证脚本 | 留在 `tools/` 的只放仍有调用者的可执行脚本；被代码 import 的模块进 `qf/`；一次性脚本归档 | 逐个查调用者与定时任务 |
 | `deploy/` | 重塑 | `owner_r187/` 等一次性脚本与现役 systemd、Hermes 配置混放 | 留现役部署；一次性脚本归档 | Hub、Mini 实际加载的单元与路径 |
 | `tests/` | 重塑 | 平铺上千个用例，保留历史失败分母 | 按 `qf/` 模块分子目录，夹具随消费者；失败沿原编号修复，归档前保全旧版复跑 | `judge/baseline_gate.py` 与既有 claim 路径、`tools/cloud/validate-dev.sh`、测试仓根定位和 #1156 的实际选取。验证同名模块、收集错误和未执行数，保留 `tests/source_fixtures/` 的原代身份 |
-| `docs/` | 重塑 | 现行说明与历史原件混放 | 只留现行说明（宪法、路线图、设计页）；`history/` 等原件归档并留索引 | 入口链接 |
-| `third_party/freqtrade/` | 整组迁 | `deploy/freqtrade/`，补丁、版本与许可证一起迁；无现役及恢复消费者时另行归档 | 原安装及恢复落点保持 | 实际镜像构建、文档及恢复读者 |
+| `docs/` | 重塑 | 现行说明与历史原件混放 | 只留现行说明（路线图、设计与操作页）；权威三十条在根 `AGENTS.md`；`history/` 等原件归档并留索引 | 入口链接 |
+| `third_party/freqtrade/` | 整组迁 | 构建补丁、依赖版本与许可证属于同一构建输入 | `deploy/freqtrade/`；无现役及恢复消费者时另行归档 | 实际镜像构建、文档及恢复读者，原安装及恢复落点保持 |
 | `.github/` | 保留 | GitHub 识别的路径 | 原处，另加 `CODEOWNERS` | |
 
 ## 根目录文件
