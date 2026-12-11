@@ -44,7 +44,8 @@ class Layout(unittest.TestCase):
         s = self.rename_commit()
         proof = L.prove(self.repo, self.rules, self.parent, s)
         self.assertTrue(proof['equal'], proof)
-        self.assertEqual(proof['moved'], 3)
+        self.assertTrue(proof['complete'], proof)
+        self.assertEqual((proof['planned'], proof['moved']), (3, 3))
         self.assertEqual(sorted(L.tree(self.repo, s)), ['README.md', 'qf/execution/gate.py', 'qf/execution/live_ctl.py',
                                                        'tools/repository_budget/policy.json', 'tools/run.sh'])
         out = Path(tempfile.mkdtemp()) / 'v'
@@ -90,6 +91,31 @@ class Layout(unittest.TestCase):
         (self.repo / 'qf/execution/gate.py').write_text('x\n'); sh(self.repo, 'commit', '-qam', 'e')
         self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', 'HEAD']), 2)
         self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(self.repo / 'missing.json'), 'plan']), 1)
+
+    def test_file_target_onto_existing_directory_is_refused_before_any_move(self):
+        before = sh(self.repo, 'ls-files')
+        with self.assertRaisesRegex(L.LayoutError, 'file and directory collide at executor'):
+            L.apply(self.repo, [('README.md', 'executor')])
+        with self.assertRaisesRegex(L.LayoutError, 'file and directory collide'):
+            L.plan(self.repo, [('README.md', 'tools/run.sh/x')], self.parent)
+        self.assertEqual(sh(self.repo, 'ls-files'), before)
+        self.assertEqual(sh(self.repo, 'status', '--porcelain'), '')
+
+    def test_partial_or_missing_rename_is_equal_but_not_complete(self):
+        sh(self.repo, 'mv', 'executor/gate.py', 'qf_tmp.py')
+        (self.repo / 'qf/execution').mkdir(parents=True)
+        sh(self.repo, 'mv', 'qf_tmp.py', 'qf/execution/gate.py')
+        sh(self.repo, 'commit', '-qm', 'half')
+        proof = L.prove(self.repo, self.rules, self.parent, 'HEAD')
+        self.assertTrue(proof['equal'])
+        self.assertFalse(proof['complete'])
+        self.assertEqual(proof['not_moved'], ['executor/live_ctl.py', 'ops/repository_budget/policy.json'])
+        self.assertEqual((proof['planned'], proof['moved']), (3, 1))
+        same = L.prove(self.repo, self.rules, self.parent, self.parent)
+        self.assertTrue(same['equal'])
+        self.assertFalse(same['complete'])
+        m = self.mapfile(self.rules)
+        self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', 'HEAD']), 2)
 
 
 if __name__ == '__main__':

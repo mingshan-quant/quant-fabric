@@ -7,6 +7,7 @@ One reviewed map turns old repository paths into new ones. This tool only rename
   view   materialise the old-layout tree of any commit into a directory
   prove  show that a commit is a pure rename of its parent under the map:
          every path, mode, type and blob of the parent equals the inverse-mapped commit
+         ("equal"), and every planned rename actually happened ("complete")
 
 The map is JSON: {"schema": 1, "rules": [{"from": "executor/", "to": "qf/execution/"}, ...]}.
 A rule ending in "/" maps a directory prefix; otherwise it maps one file. The longest
@@ -97,6 +98,11 @@ def plan(repo, rules, commit):
     for p in staying:
         if _apply_rules(rules, p, inverse=True) != p:
             raise LayoutError(f'unmoved path sits under a target and would map back: {p}')
+    final = staying | set(targets)
+    dirs = {q[:i] for q in final for i in range(len(q)) if q[i] == '/'}
+    clash = sorted(final & dirs)
+    if clash:
+        raise LayoutError(f'file and directory collide at {clash[0]}')
     unused = [a for a, _ in rules if not any(p == a or (a.endswith('/') and p.startswith(a)) for p in old)]
     if unused:
         raise LayoutError(f'rule matches nothing at {commit}: {unused[0]}')
@@ -151,11 +157,13 @@ def prove(repo, rules, parent, commit):
     missing = sorted(set(before) - set(back))
     extra = sorted(set(back) - set(before))
     changed = sorted(p for p in set(before) & set(back) if before[p] != back[p])
+    planned = {p: _apply_rules(rules, p) for p in before if _apply_rules(rules, p) != p}
+    not_moved = sorted(p for p, q in planned.items() if q not in after)
     return {'parent': git(repo, 'rev-parse', parent).decode().strip(),
             'commit': git(repo, 'rev-parse', commit).decode().strip(),
-            'paths': len(before), 'moved': sum(1 for p in before if _apply_rules(rules, p) != p),
-            'missing': missing, 'extra': extra, 'changed': changed,
-            'equal': not (missing or extra or changed)}
+            'paths': len(before), 'planned': len(planned), 'moved': len(planned) - len(not_moved),
+            'not_moved': not_moved, 'missing': missing, 'extra': extra, 'changed': changed,
+            'equal': not (missing or extra or changed), 'complete': not not_moved}
 
 
 def main(argv=None):
@@ -182,7 +190,7 @@ def main(argv=None):
         print(json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False))
         return 1
     print(json.dumps({'ok': True, 'result': result}, ensure_ascii=False, indent=1))
-    return 0 if a.cmd != 'prove' or result['equal'] else 2
+    return 0 if a.cmd != 'prove' or (result['equal'] and result['complete']) else 2
 
 
 if __name__ == '__main__':
