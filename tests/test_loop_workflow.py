@@ -106,7 +106,8 @@ class LoopWorkflow(unittest.TestCase):
             env = {'GH_TOKEN': gh}
             for leak in ('ghs_' + 'A' * 18 + '\n' + 'A' * 18, 'ghs_' + 'A' * 18 + '`` `' + 'A' * 18,
                          'sk-ant-oat01-' + 'x' * 10 + '\u200b' + 'x' * 12, 'v1.' + 'q' * 20 + ' ' + 'q' * 20,
-                         '"' + gh[:20] + '"\n> "' + gh[20:] + '"', '-----BEGIN RSA\nPRIVATE KEY-----', '3f' * 40):
+                         '"' + gh[:20] + '"\n> "' + gh[20:] + '"', '-----BEGIN RSA\nPRIVATE KEY-----', '3f' * 40,
+                         'token sk-proj-' + 'Ab1' * 8 + '\n' + 'Cd2' * 8):
                 self.assertEqual(self._leak_check('NO-GO\n' + leak, home, env), 1, leak)
             prose = ('NO-GO\n风险-管理的说明里提到 risk-adjusted returns and task-specific steps across the whole '
                      'service without any token at all.\nbase `' + 'ab' * 20 + '`\nhead `' + 'cd' * 20 + '`\n'

@@ -173,7 +173,7 @@ jobs:
           body = open(sys.argv[1], encoding="utf-8", errors="replace").read()
           flat = re.sub("[\\s`*>|\\\\\"'\u200b-\u200f\u2060\ufeff]+", "", body)
           tok = os.environ.get("GH_TOKEN", "")
-          shapes = re.compile(r"sk-ant-[\w-]{20,}|(?<![A-Za-z])sk-[\w-]{32,}|gh[opsur]_\w{30,}|github_pat_\w{30,}|-----BEGIN[A-Z ]*PRIVATEKEY|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{20,}\.[\w-]{20,}\.", re.A)
+          shapes = re.compile(r"sk-ant-[\w-]{20,}|(?<![A-Za-z])sk-[\w-]{32,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|gh[opsur]_\w{30,}|github_pat_\w{30,}|-----BEGIN[A-Z ]*PRIVATEKEY|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{20,}\.[\w-]{20,}\.", re.A)
           # Long mixed-case base64 runs: refresh tokens and key material have no fixed prefix.
           blobs = [b for b in re.findall(r"[A-Za-z0-9+/=_-]{64,}", body) if re.search("[a-z]", b) and re.search("[A-Z]", b) and re.search("[0-9]", b)]
           hexes = re.findall(r"[0-9a-fA-F]{80,}", body)  # longer than any digest this step prints
