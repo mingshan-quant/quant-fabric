@@ -10,6 +10,52 @@ from producer import fine_analysis_plan_v1 as Legacy, expression_preheat_researc
 
 
 def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
+    plan, _, _ = _prepare(root, experiment_id, input_version, runner=runner,
+                          minimum_trades=minimum_trades, forward=False)
+    return plan
+
+
+def prepare_forward(root, experiment_id, input_version, *, runner, minimum_trades=1):
+    """Rebuild the finite plan and propose an independently identified forward plan."""
+    from producer.expression_renderer_research_v1 import render_forward_from_finite
+
+    finite, packet, renderer_sha256 = _prepare(root, experiment_id, input_version, runner=runner,
+                                               minimum_trades=minimum_trades, forward=True)
+    original = finite['identity']
+    rendered = render_forward_from_finite(finite['strategy_source'].encode('utf-8'),
+                                           original['strategy_sha256'])
+    if rendered['finite_last_execution_ms'] != packet['rebalance_points'][-1]['executable_open_ms']:
+        raise ValueError('forward_packet_terminal_changed')
+    evidence = {
+        'finite_plan_id': finite['plan_id'],
+        'finite_request_id': original['request_id'],
+        'finite_source_sha256': rendered['finite_source_sha256'],
+        'finite_last_execution_ms': rendered['finite_last_execution_ms'],
+        'packet_sha256': original['packet_sha256'],
+        'strategy_sha256': rendered['source_sha256'],
+        'strategy_class': rendered['strategy_class'],
+    }
+    request = {'schema': 'qf.fine-analysis-forward-request-research.v1', **evidence}
+    identity = {
+        **original, **evidence,
+        'schema': 'qf.fine-analysis-plan.v5-forward-research',
+        'request_id': Legacy.Bridge.F.digest(request),
+        'forward_renderer_sha256': renderer_sha256,
+        'fee_multiplier': finite['legacy_identity']['fee_multiplier'],
+        'economic_timerange': finite['legacy_identity']['economic_timerange'],
+    }
+    return {
+        'plan_id': Legacy.Bridge.F.digest(identity),
+        'identity': identity,
+        'request': request,
+        'strategy_source': rendered['source'],
+        'state': 'ISOLATED_UNREGISTERED',
+        'qualification': 'NOT_GRANTED',
+        'writer': 'NOT_CONNECTED',
+    }
+
+
+def _prepare(root, experiment_id, input_version, *, runner, minimum_trades, forward):
     root = Path(root).resolve()
     # Use the existing non-analysis loader in this process before running the
     # legacy plan or AST helpers. Its result is reconstructed, not supplied.
@@ -21,6 +67,10 @@ def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
                 'producer/expression_closed_comparison_research_v1.py', 'tools/alpha_factory.py', 'tools/vec_panel_screen.py')
     files = loaded['loaded_files']
     if any(name not in files for name in required): raise ValueError('v4_loaded_closure_missing')
+    renderer_path = 'producer/expression_renderer_research_v1.py'
+    if forward and renderer_path not in files:
+        raise ValueError('forward_loaded_renderer_missing')
+    renderer_sha256 = files[renderer_path]['sha256'] if forward else None
     helpers = {name:files[name]['sha256'] for name in required}
     manifest_sha256 = loaded['manifest_sha256']
     _check_activity_dependency(root, R.local_context(root, input_version))
@@ -46,9 +96,10 @@ def prepare(root, experiment_id, input_version, *, runner, minimum_trades=1):
         'input_version':input_version, 'profile':identity['profile'], 'timerange':identity['timerange'],
         'source_manifest_sha256':manifest_sha256, 'helpers':helpers, 'startup_proposal':startup,
         'actual_loaded_startup':'REQUIRED_AT_RUNTIME'}
-    return {'plan_id':Legacy.Bridge.F.digest(new_identity), 'identity':new_identity,
+    plan = {'plan_id':Legacy.Bridge.F.digest(new_identity), 'identity':new_identity,
         'legacy_identity':identity, 'strategy_source':legacy['strategy_source'],
         'state':'ISOLATED_UNREGISTERED', 'qualification':'NOT_GRANTED', 'writer':'NOT_CONNECTED'}
+    return plan, packet, renderer_sha256
 
 
 def _check_activity_dependency(root, context):
