@@ -55,9 +55,17 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def test_no_live_doc_cites_deleted_agents_numbers():
+def test_no_live_doc_cites_missing_agents_chapters():
+    # AGENTS.md numbers its chapters ①–⑦ again; a citation must name a chapter that exists.
     import re
-    pat = re.compile(r"AGENTS[^\n|]{0,12}[\u2460-\u246b]")
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    live = set(re.findall(r"^## ([\u2460-\u246b])", agents, re.M))
+    pat = re.compile(r"AGENTS[^\n|]{0,12}([\u2460-\u246b])")
+    def missing(line):
+        return [m.group(1) for m in pat.finditer(line) if m.group(1) not in live]
+    assert "②" in live, "AGENTS.md must keep its numbered chapters"
+    assert not missing("读 AGENTS.md，按第②章执行")
+    assert missing("见 AGENTS.md ⑫ 一节"), "a citation of a chapter that does not exist must be caught"
     hits = []
     for f in ROOT.rglob("*"):
         if f.suffix not in {".md", ".py"} or not f.is_file():
@@ -66,7 +74,7 @@ def test_no_live_doc_cites_deleted_agents_numbers():
         if rel.startswith(("archive/", "tests/", ".git/")):
             continue
         for n, line in enumerate(f.read_text(errors="ignore").splitlines(), 1):
-            if pat.search(line):
+            if missing(line):
                 hits.append(f"{rel}:{n}")
     assert not hits, hits
 
