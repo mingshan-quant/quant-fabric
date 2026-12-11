@@ -1,0 +1,16 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Keep offline selection within the existing snapshot budget when unrelated named journal rows exhaust the full snapshot.",
+  "tests": ["tests/test_freqai_research.py"],
+  "evidence": {
+    "base": "d3c0b995059c8b72cb687eed426071179c156d27",
+    "base_result": "The large mixed-journal regression opens the original journal six times in each of the two lower-budget configurations. The expected count with a scoped snapshot is four.",
+    "base_output_sha256": "17dd6ecd8461a215c14f5138d67916d59ad6aeb5f171f68b902d71451918bae5",
+    "candidate_result": "All 49 selector and research tests pass. Three isolated ARM64 replays using the original journal agree on the selected record and diagnostics and reduce 167–174 opens to four. The candidate accepts the original RESULT and rejects a conflicting row for the same name.",
+    "candidate_test_output_sha256": "f179e4e647583c02071f1796fe4fc5953fc9d8346c68421434a40fb135c0e23c",
+    "journal_sha256": "ff7ab9ca832e24b0529872c08ffaf275699daf58a12c0a164c94220ff6113dd2",
+    "replay_sha256": "1e9c0ba958cc7f85631d16e371c69d0b29341b15bee671dc9cb35662a96c2144",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/pull/1210#issuecomment-7626534524"
+  }
+}

@@ -786,7 +786,7 @@ class OfflineBatch(unittest.TestCase):
                 if reuse:
                     self.assertEqual(reader.call_count, 2)
                 else:
-                    self.assertGreater(reader.call_count, 2)
+                    self.assertEqual(reader.call_count, 4)
         self.assertEqual(F.digest(journal.read_bytes()), before)
 
     def test_selector_rechecks_chain_after_append_during_snapshot(self):
