@@ -106,13 +106,13 @@ class BridgeTests(unittest.TestCase):
         o=self.create(self.exchange,pair=pair,ordertype=kw['ordertype'],side='buy',amount=amount,rate=price,leverage=kw['leverage_'])
         with closing(sqlite3.connect(self.tradedb)) as c,c:
             c.execute('INSERT INTO trades VALUES(1,?,?,?,?,?,?,?,?)',('SyntheticDiag',pair,kw['enter_tag'],1,0,o['filled'],str(price),str(stake)))
-            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(o['id'],1,pair,'buy',o['filled'],o['amount'],o['status'],int(o['status']=='open'),self.now.isoformat()))
+            c.execute('INSERT INTO orders(order_id,ft_trade_id,ft_pair,ft_order_side,filled,amount,status,ft_is_open,order_date) VALUES(?,?,?,?,?,?,?,?,?)',(o['id'],1,pair,'buy',o['filled'],o['amount'],o['status'],int(o['status']=='open'),self.now.isoformat()))
         return True
     def exit(self,trade,limit,exit_check,**kw):
         o=self.create(self.exchange,pair=trade.pair,ordertype='market',side='sell',amount=float(trade.amount),rate=limit,leverage=1,reduceOnly=True)
         remaining=Decimal(str(trade.amount))-Decimal(o['filled'])
         with closing(sqlite3.connect(self.tradedb)) as c,c:
-            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(o['id'],trade.id,trade.pair,'sell',o['filled'],o['amount'],o['status'],0,self.now.isoformat()))
+            c.execute('INSERT INTO orders(order_id,ft_trade_id,ft_pair,ft_order_side,filled,amount,status,ft_is_open,order_date) VALUES(?,?,?,?,?,?,?,?,?)',(o['id'],trade.id,trade.pair,'sell',o['filled'],o['amount'],o['status'],0,self.now.isoformat()))
             c.execute('UPDATE trades SET amount=?,is_open=? WHERE id=?',(str(remaining),int(remaining>0),trade.id))
         return True
     def cancel(self,trade,raw,obj,reason,replacing=False):
@@ -322,7 +322,7 @@ class BridgeTests(unittest.TestCase):
     def test_unknown_open_native_exit_blocks_reconciled_completion_and_next_exposure(self):
         self.complete_entry();self.step(121);self.bind()
         with closing(sqlite3.connect(self.tradedb)) as c,c:
-            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',('dry_run_UNKNOWN',1,PAIR,'sell','0','.001','open',1,self.now.isoformat()))
+            c.execute('INSERT INTO orders(order_id,ft_trade_id,ft_pair,ft_order_side,filled,amount,status,ft_is_open,order_date) VALUES(?,?,?,?,?,?,?,?,?)',('dry_run_UNKNOWN',1,PAIR,'sell','0','.001','open',1,self.now.isoformat()))
         out=self.step(122)
         self.assertNotEqual(out['status'],'COMPLETE');self.assertEqual(len(self.runtime.controller.status()['reservations']),1)
     def test_real_process_lock_excludes_disable_through_original_create_return(self):

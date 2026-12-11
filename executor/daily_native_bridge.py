@@ -330,6 +330,14 @@ class NativeWriter:
                 return pair
             except Incompatible as error:
                 failures.append(pair + ':' + str(error))
+            except Blocked as error:
+                # Funds are a fact of the account, not of this pair. Choosing the pair lets
+                # the controller's minimum_order on the same snapshot refuse the entry as
+                # SKIPPED with this reason; escaping here left the cycle PLANNED with an
+                # UNKNOWN observation and no reason, retried on every step.
+                if str(error) != 'native_available_funds_insufficient':
+                    raise
+                return pair
         raise Incompatible('no_signed_compatible_pair:' + ';'.join(failures))
 
     def _minimum(self, pair, rate, available):
