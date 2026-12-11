@@ -33,7 +33,7 @@ class DevelopmentPool(unittest.TestCase):
         if mutation == 'wrong_executable_clock':
             empty['executable_open_ms'] += 1
         packet = dict(pool=symbols, coarse_original_receipt='e' * 64, period_hours=1,
-                      data_end_ms=1768442400000, rebalance_points=points)
+                      data_end_ms=1768442400000, rebalance_points=points, source_fee_per_side=.0035, capital=600)
         packet_raw = native_json(packet)
         packet_sha = sha256(packet_raw.encode())
         terminal_pin = plan_pin = None
@@ -224,10 +224,47 @@ class DevelopmentPool(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaisesRegex(ContractError, 'live_development_pool_clock'):
                 self.validate(*self.originals(mutation=mutation))
 
-    def decide(self, *, params, timeframe='1h', forward=False):
+    def add_realized_drawdown(self, freeze, diagnostics, pairs, case):
+        start = 1768435200000
+        baseline_name = 'FiniteStrategy'
+        candidate_name = diagnostics['strategy']
+
+        def report(name, deltas):
+            trades = [dict(open_timestamp=start, close_timestamp=start + elapsed, is_open=False,
+                           pair=pairs[index], fee_open=.007, fee_close=.007, exit_reason=reason,
+                           profit_abs=profit)
+                      for index, (elapsed, profit, reason) in enumerate(deltas)]
+            return dict(strategy={name: dict(strategy_name=name, timeframe='1h', timerange='1768431600-1768442400',
+                        backtest_start_ts=1768431600000, backtest_end_ts=1768438800000,
+                        pairlist=pairs, starting_balance=600, total_trades=len(trades), trades=trades,
+                        profit_total_abs=sum(profit for _, profit, _ in deltas))})
+
+        baseline = report(baseline_name, [(10, -1, 'exit_signal'), (20, 3, 'exit_signal')])
+        candidate = report(candidate_name, [(10, 3, 'exit_signal'), (10, -2.2, 'exit_signal'),
+                                            (30, 1, 'force_exit')])
+        trades = candidate['strategy'][candidate_name]['trades']
+        if case == 'reordered':
+            trades.reverse()
+        elif case == 'worse':
+            trades[1]['close_timestamp'] += 1
+        elif case == 'wrong_fee':
+            trades[0]['fee_open'] = .0035
+        elif case == 'wrong_window':
+            candidate['strategy'][candidate_name]['backtest_end_ts'] += 1
+        originals = {'baseline_report': native_json(baseline), 'candidate_report': native_json(candidate)}
+        freeze['pool_realized_drawdown'] = dict(
+            basis='SIMULTANEOUS_CLOSE_MS_V1', baseline_strategy=baseline_name,
+            **{key + '_sha256': sha256(value.encode()) for key, value in originals.items()})
+        if case == 'swapped_report':
+            originals['candidate_report'] = originals['baseline_report']
+        diagnostics['realized_drawdown_originals'] = originals
+
+    def decide(self, *, params, timeframe='1h', forward=False, realized_drawdown=None):
         name = 'QFForward1234567890123456' if forward else 'DiagnosticStrategy'
         strategy = f'class {name}:\n    pass\n'.encode()
         freeze, diagnostics, pairs, _ = self.originals(strategy_hash=sha256(strategy), forward=forward)
+        if realized_drawdown is not None:
+            self.add_realized_drawdown(freeze, diagnostics, pairs, realized_drawdown)
         fragment = dict(pairs=pairs, timeframe=timeframe, trading_mode='futures',
                         margin_mode='isolated', leverage_max='EXCHANGE')
         files = {'strategy.py': strategy, 'params.json': canonical(params),
@@ -245,7 +282,8 @@ class DevelopmentPool(unittest.TestCase):
         registration = holdout_registration(freeze_raw, 'd' * 40, evaluated, model_raw=model,
                                             kind=DEVELOPMENT)
         costs = canonical(dict(schema='qf.live.development-cost-result.v1', freeze_sha256=sha256(freeze_raw),
-                               cost_model_sha256=sha256(model), evaluator_sha256='a' * 64, gross_usdt='1.00',
+                               cost_model_sha256=sha256(model), evaluator_sha256='a' * 64,
+                               gross_usdt='1.01' if realized_drawdown == 'different_net' else '1.00',
                                commission_usdt='0.10', funding_usdt='0', engine='2026.11',
                                history_sha256=freeze['history_sha256']))
         evaluation = canonical(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=sha256(freeze_raw),
@@ -261,6 +299,30 @@ class DevelopmentPool(unittest.TestCase):
             self.decide(params={'buy': {'threshold': '0.9'}})
         with self.subTest(which='config'), self.assertRaisesRegex(ContractError, 'live_development_pool_config_binding'):
             self.decide(params={}, timeframe='5m')
+
+    def test_frozen_realized_drawdown_uses_simultaneous_settlement_and_keeps_cost_basis(self):
+        expected = {'basis': 'SIMULTANEOUS_CLOSE_MS_V1', 'baseline_usdt': '1', 'candidate_usdt': '0'}
+        for case in ('original', 'reordered'):
+            with self.subTest(case=case):
+                decision = self.decide(params={}, forward=True, realized_drawdown=case)
+                self.assertEqual(decision['realized_drawdown'], expected)
+                self.assertEqual(decision['net_usdt'], '0.80')
+                self.assertEqual(decision['economic_qualification'], 'NOT_GRANTED')
+        self.assertNotIn('realized_drawdown', self.decide(params={}, forward=True))
+
+    def test_frozen_realized_drawdown_rejects_inconsistent_or_worse_originals(self):
+        cases = {
+            'worse': 'live_development_realized_drawdown_regression',
+            'wrong_fee': 'live_development_realized_drawdown_trade',
+            'wrong_window': 'live_development_realized_drawdown_window',
+            'swapped_report': 'live_development_pool_original_sha256',
+            'different_net': 'live_development_realized_drawdown_cost_net',
+        }
+        for case, reason in cases.items():
+            with self.subTest(case=case), self.assertRaisesRegex(ContractError, reason + '$'):
+                self.decide(params={}, forward=True, realized_drawdown=case)
+        with self.assertRaisesRegex(ContractError, 'live_development_realized_drawdown_freeze'):
+            self.decide(params={}, realized_drawdown='original')
 
     def test_missing_freeze_pin_cannot_enable_pool_format(self):
         freeze, diagnostics, pairs, strategy_hash = self.originals()
