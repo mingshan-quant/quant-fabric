@@ -1,6 +1,7 @@
 """Offline capacity, generated helpers and original Hub refusal identities."""
 from pathlib import Path
 import contextlib
+import gzip
 import io
 import sys
 import tarfile
@@ -68,6 +69,51 @@ class CapacityBudget(unittest.TestCase):
    data=8_000_000_000, files=500_000, gzip=10_000_000_000, archive=7_000_000_000))
   self.assertEqual(B.LIMITS, dict(B.HUB_LIMITS, data=18_000_000_000,
    gzip=20_000_000_000, archive=18_000_000_000))
+
+ def test_guest_archive_compresses_after_releasing_the_research_fence(self):
+  source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source,sharded=True)
+  current=io.BytesIO();B.capture_consistent(source,current)
+  stage=self.root/'guest-stage';stage.mkdir();archive=stage/'archive.tar.gz'
+  original_gzip=gzip.GzipFile;observed=[]
+
+  def observe_compression(*args,**kwargs):
+   with S.snapshot_writes(runtime,wait=False):
+    observed.append(True)
+   return original_gzip(*args,**kwargs)
+
+  capacity=sum(B.MINI_LIMITS[name] for name in ('archive','data','manifest','gzip'))
+  with patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=capacity,f_frsize=1)), \
+       patch.object(B.gzip,'GzipFile',side_effect=observe_compression):
+   pin=B.capture_guest_archive(source,archive)
+  self.assertEqual(observed,[True])
+  self.assertEqual(list(stage.iterdir()),[archive])
+  self.assertEqual(gzip.decompress(archive.read_bytes()),gzip.decompress(current.getvalue()))
+  with archive.open('rb') as stream:
+   dest=self.root/'restored';dest.mkdir()
+   restored=B.restore_tree(stream,dest,modules=(S,F))
+  self.assertEqual((restored['state'],restored['cursor']),('RESTORE_VERIFIED',cursor))
+  self.assertEqual(pin,B.guest_archive_pin(archive))
+
+ def test_guest_archive_without_staging_capacity_uses_the_original_stream(self):
+  source=self.root/'source';source.mkdir();data_fixture(source)
+  stage=self.root/'guest-stage';stage.mkdir();archive=stage/'archive.tar.gz'
+  reserve=sum(B.MINI_LIMITS[name] for name in ('archive','data','manifest'))
+  with patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=reserve,f_frsize=1)), \
+       patch.object(B.tempfile,'TemporaryFile',side_effect=AssertionError('unexpected staging')):
+   pin=B.capture_guest_archive(source,archive)
+  self.assertEqual(pin,B.guest_archive_pin(archive))
+  self.assertEqual(B.validate_archive(archive.read_bytes())['schema'],B.SCHEMA)
+
+ def test_staging_rejects_an_oversized_compressed_archive_and_cleans_the_spool(self):
+  source=self.root/'source';source.mkdir();data_fixture(source)
+  stage=self.root/'guest-stage';stage.mkdir();archive=stage/'archive.tar.gz'
+  limits=dict(B.MINI_LIMITS,archive=64)
+  capacity=sum(limits[name] for name in ('archive','data','manifest','gzip'))
+  with patch.object(B,'MINI_LIMITS',limits), \
+       patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=capacity,f_frsize=1)), \
+       self.assertRaisesRegex(B.Refusal,'COMPRESSED_BOUND'):
+   B.capture_guest_archive(source,archive)
+  self.assertEqual(list(stage.iterdir()),[archive])
 
  def test_generated_capture_and_restore_cross_scaled_old_data_bound(self):
   source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source)

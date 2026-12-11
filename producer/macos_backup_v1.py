@@ -999,11 +999,14 @@ def capture_unsigned_journal(tf,root,scope,meta,limits):
    meta['unsigned_journal_source']=scope
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,
-                 unsigned_journal=None,fenced=False,paper_model_source=None,paper_trials=None,formal_paper=None):
+                 unsigned_journal=None,fenced=False,paper_model_source=None,paper_trials=None,formal_paper=None,
+                 compress=True):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  if paper_model_source is not None:meta['paper_model_source']=paper_model_record(paper_model_source)
- with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
+ stream_options = {'mode': 'w|gz', 'compresslevel': 1} if compress else {'mode': 'w|'}
+ stream_limit = limits['archive'] if compress else limits['gzip']
+ with tarfile.open(fileobj=BoundedWriter(out,stream_limit),**stream_options)as tf:
   if unsigned_journal is not None:
    source,scope=unsigned_journal
    capture_unsigned_journal(tf,source,scope,meta,limits)
@@ -1344,7 +1347,22 @@ def capture_guest_archive(root,path,**sources):
  need(not list(path.parent.iterdir()),"EMPTY_GUEST_STAGE")
  fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,"wb") as out:
-  capture_consistent(root,out,**sources)
+  space = os.statvfs(path.parent)
+  # Keep the existing capture/restore allowance available while the raw
+  # intermediate exists. Low space keeps the direct streaming path.
+  stage_capacity = sum(MINI_LIMITS[name] for name in ('archive','data','manifest','gzip'))
+  if space.f_bavail * space.f_frsize >= stage_capacity:
+   # Stage the same validated tar on the private backup volume. Commit the
+   # gzip only after capture_tree has released both research fences.
+   with tempfile.TemporaryFile(dir=path.parent) as spool:
+    capture_tree(root,spool,fenced=True,compress=False,**sources)
+    spool.seek(0)
+    bounded = BoundedWriter(out,MINI_LIMITS['archive'])
+    with gzip.GzipFile(fileobj=bounded,mode='wb',compresslevel=1,mtime=0) as archive:
+     for block in iter(lambda: spool.read(1048576), b''):
+      archive.write(block)
+  else:
+   capture_consistent(root,out,**sources)
   out.flush();os.fchmod(out.fileno(),0o400);os.fsync(out.fileno())
  fsync_dir(path.parent)
  return guest_archive_pin(path)
