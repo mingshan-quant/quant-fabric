@@ -1,0 +1,16 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "On a safe signed TEST wait, publish the original diagnostic request without claiming or starting the unsigned diagnostics.",
+  "tests": ["tests/test_fine_wait_scheduler.py"],
+  "evidence": {
+    "base": "d3c0b995059c8b72cb687eed426071179c156d27",
+    "base_result": "Two scheduler regressions fail. The signed TEST wait bypasses the bridge and an internal progress marker would be treated as an ordinary sleep.",
+    "base_output_sha256": "cb1099ddffd33a33c21aadd42bb548289c8cd20495561a3e4e64f2e536576bba",
+    "candidate_result": "185 scheduler, bridge, writer and consumer tests pass. The active closed source with the candidate loop delta generates the original request plus selection once in network-disabled scratch state. The old route and paused variant generate none. A repeated validation returns EXISTING with the same bytes.",
+    "candidate_test_output_sha256": "d6aa600fa40a6780d9a8f2966c29782a4f5050084b0248e1901ea748032dc863",
+    "actual_terminal_sha256": "d426a0c72f2156132cc46fcb8da57fc726e0858602f504b3099503e00e82b8d1",
+    "isolated_replay_sha256": "2a838ab08db2fa67242da93188d7564b7b8f778a8f4cf448e265ded4f8b524e0",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/pull/1102#issuecomment-7627684878"
+  }
+}

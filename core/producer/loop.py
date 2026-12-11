@@ -1241,7 +1241,24 @@ def _fine_analysis_discover(root):
     return None
 
 
-def _fine_when_waiting(root, action):
+def _run_fine_when_waiting(root, action):
+    pending = _fine_analysis_pending(root)
+    if pending is None:
+        spec = _fine_analysis_discover(root)
+        if spec is None:
+            return None
+        from producer import runtime_context_v1 as R
+        pending = _local_reserve(root, R, analysis=spec)
+        if pending.get('status') != 'FINE_ANALYSIS_RESERVED':
+            return action
+    from producer import freqai_historical_run as history
+    if history.history_compute_active(root, S.state_locked(root)):
+        return action
+    run_research(root, pending, os.environ.get('QF_THIN_PYTHON', PY))
+    return 'FINE_ANALYSIS_PROGRESS|'+action
+
+
+def _fine_when_waiting(root, action, *, prepare_only=False):
     """Prepare one diagnostic request only while the original research waits."""
     if (os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
             or type(action) is not str or not action.startswith('WAIT_')):
@@ -1249,22 +1266,10 @@ def _fine_when_waiting(root, action):
     try:
         if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
             return action
-        pending=_fine_analysis_pending(root)
-        if pending is not None:
-            from producer import freqai_historical_run as history
-            if history.history_compute_active(root,S.state_locked(root)):return action
-            run_research(root,pending,os.environ.get('QF_THIN_PYTHON',PY))
-            return 'FINE_ANALYSIS_PROGRESS|'+action
-        spec=_fine_analysis_discover(root)
-        if spec is not None:
-            from producer import runtime_context_v1 as R
-            job=_local_reserve(root,R,analysis=spec)
-            if job.get('status')=='FINE_ANALYSIS_RESERVED':
-                from producer import freqai_historical_run as history
-                if history.history_compute_active(root,S.state_locked(root)):return action
-                run_research(root,job,os.environ.get('QF_THIN_PYTHON',PY))
-                return 'FINE_ANALYSIS_PROGRESS|'+action
-            return action
+        if not prepare_only:
+            result = _run_fine_when_waiting(root, action)
+            if result is not None:
+                return result
         from producer import fine_analysis_bridge
         result = fine_analysis_bridge.advance_one(root, minimum_trades=fine_analysis_bridge.RESIDENT_MINIMUM_TRADES)
         try:
@@ -1299,7 +1304,13 @@ def native_iteration(root, *, python=PY, run=run_research, research_only=False):
         action=_native_after_registered(root,delivery_wait,python,run)
     if scan_advanced and action=="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
         return "PROGRESS"
-    return _fine_when_waiting(root, action) if research_only else action
+    if research_only:
+        return _fine_when_waiting(root, action)
+    if os.environ.get('QF_NATIVE_TEST_RESIDENT') == '1':
+        # The signed TEST owner can publish the original request. The
+        # diagnostic child and its reservation stay in the unsigned route.
+        return _fine_when_waiting(root, action, prepare_only=True)
+    return action
 
 
 def _observe_native_failure(root, error, *, research_only):
@@ -1349,7 +1360,7 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                     result=native_iteration(root,python=python,research_only=research_only)
                 except (BlockingIOError,ValueError,OSError) as exc:
                     result=_observe_native_failure(root,exc,research_only=research_only)
-                fine_progress = research_only and type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
+                fine_progress = type(result) is str and result.startswith('FINE_PROGRESS|WAIT_')
                 visible_result = result.split('|',1)[1] if fine_progress else result
                 observation = dict(action=visible_result, checked_at=S.now(),
                                    next_check_seconds=0 if result == 'PROGRESS' or fine_progress else 30)
