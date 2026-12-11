@@ -58,7 +58,7 @@ class LoopWorkflow(unittest.TestCase):
         run = WF['jobs']['review']['steps'][-1]['run']
         self.assertNotIn("pulls/$PR\" -H 'Accept: application/vnd.github.diff'", run)
         self.assertIn('compare/$BASE...$SHA', run)
-        self.assertIn('CONSTITUTION.md?ref=$RULES', run)
+        self.assertIn('contents/AGENTS.md?ref=$RULES', run)
 
     def test_second_run_on_the_same_head_skips_the_model(self):
         run = WF['jobs']['review']['steps'][-1]['run']
@@ -115,7 +115,7 @@ class LoopWorkflow(unittest.TestCase):
                 self.assertEqual(self._leak_check('GO\nlooks fine, diff sha ' + 'ab' * 32 + ' see tests/test_loop_workflow.py', home, {'HOME': str(locked)}), 0)
                 self.assertEqual(self._leak_check('GO', home, {'HOME': str(locked), 'GH_TOKEN': gh}), 0)
                 self.assertEqual(self._leak_check('GO ' + gh, home, {'HOME': str(locked), 'GH_TOKEN': gh}), 1)
-                for fake in ('ghs_' + 'A' * 36, 'sk-ant-oat01-' + 'x' * 30, '-----BEGIN RSA PRIVATE KEY-----',
+                for fake in ('ghs_' + 'A' * 36, 'sk-ant-oat01-' + 'x' * 30, '-----BEGIN RSA ' + 'PRIVATE KEY-----',
                              'eyJ' + 'a' * 20 + '.' + 'b' * 20 + '.c', 'Ab3+' * 20):
                     self.assertEqual(self._leak_check('GO\n' + fake, home, {'HOME': str(locked)}), 1, fake)
             finally:

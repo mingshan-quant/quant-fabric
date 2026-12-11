@@ -126,9 +126,10 @@ class RepositoryBudget(unittest.TestCase):
         # #1164 audit: a CLAUDE.md that only links AGENTS.md does not load it.
         linked = b"# Claude\nSee [AGENTS](AGENTS.md) and ROLES_SCOREBOARD.md.\n"
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": linked})))
-        entry_only = b"@AGENTS.md\n\n# Claude\nRules: [constitution](charter/CONSTITUTION.md)\n"
-        self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": entry_only})))
-        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n@charter/CONSTITUTION.md\n\n# Claude\n"})["ok"])
+        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n\n# Claude\n"})["ok"])
+        # Codex loads only AGENTS.md: an entry page without the rules section leaves it without the rules.
+        no_rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 宪法\n")[0].encode()
+        self.assertIn("shared_entry_authority", self.codes(self.run_case({"AGENTS.md": no_rules})))
 
     def test_new_root_numbered_or_letter_status_names_negative(self):
         for name in ("WORKER214.md", "ROOT342.md", "K_status.md", "M_source.md"):
