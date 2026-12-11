@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import re
 import tempfile
 import unittest
@@ -205,3 +207,96 @@ class SplitJobsTest(MoneyPathCiTest):
         self.assertIn('[ -s "$RUNNER_TEMP/results/$side.json" ] ||', jobs["compare"])
         self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
         self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])
+
+class BaseSelectionTest(unittest.TestCase):
+    """Which commit the base job tests (Main's counterexamples on #1196 3f3d28b)."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        text = (Path(__file__).resolve().parents[1] / ".github/workflows/money-path-tests.yml").read_text()
+        blocks = re.findall(r"      - name: Choose the base\n        run: \|\n((?:          .*\n)+)", text)
+        # All three jobs pick the same base the same way.
+        self.assertEqual(len(blocks), 3)
+        self.assertEqual(len(set(blocks)), 1)
+        self.script = "\n".join(line[10:] for line in blocks[0].splitlines())
+        self.text = text
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.dir / "r"), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def commit(self, name):
+        (self.dir / "r" / name).write_text(name)
+        self.git("add", name)
+        self.git("commit", "-qm", name)
+        return self.git("rev-parse", "HEAD")
+
+    def choose(self, event, pr_head="", before="", job="base"):
+        env = dict(os.environ, GITHUB_EVENT_NAME=event, PR_HEAD=pr_head, BEFORE=before,
+                   RUNNER_TEMP=str(self.dir), GITHUB_ENV=str(self.dir / "env"))
+        (self.dir / "env").write_text("")
+        script = self.script.replace("${{ github.job }}", job)
+        result = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=self.dir / "r", env=env,
+                                capture_output=True, text=True)
+        chosen = dict(line.split("=", 1) for line in (self.dir / "env").read_text().splitlines())
+        return result.returncode, chosen.get("BASE"), result.stdout
+
+    def repo(self):
+        (self.dir / "r").mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.invalid")
+        self.git("config", "user.name", "t")
+        stale = self.commit("a")          # base.sha in the PR event
+        self.git("checkout", "-qb", "pr")
+        head = self.commit("pr")
+        self.git("checkout", "-q", "main")
+        tip = self.commit("b")            # main moved after the event
+        self.git("checkout", "-q", "--detach", tip)
+        self.git("merge", "-q", "--no-edit", "--no-ff", head)  # GitHub's merge ref
+        return stale, head, tip
+
+    def test_pr_tests_against_the_merge_first_parent_not_the_event_base(self):
+        stale, head, tip = self.repo()
+        code, base, _ = self.choose("pull_request", pr_head=head)
+        self.assertEqual((code, base), (0, tip))
+        self.assertNotEqual(base, stale)
+
+    def test_pr_checkout_of_another_head_refuses(self):
+        stale, head, tip = self.repo()
+        code, base, out = self.choose("pull_request", pr_head=stale)
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(base)
+        self.assertIn("not the merge of this PR", out)
+
+    def test_push_keeps_before_over_several_commits_and_new_branch_uses_parent(self):
+        (self.dir / "r").mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.invalid")
+        self.git("config", "user.name", "t")
+        before = self.commit("a")
+        self.commit("b")
+        parent = self.commit("c")
+        self.commit("d")
+        self.assertEqual(self.choose("push", before=before)[:2], (0, before))
+        self.assertEqual(self.choose("push", before="0" * 40)[:2], (0, parent))
+
+    def test_compare_refuses_results_from_another_tree_or_base(self):
+        stale, head, tip = self.repo()
+        self.choose("pull_request", pr_head=head, job="compare")
+        step = self.text[self.text.index("      - name: Fail on any failure the base does not have"):]
+        check = step[step.index("          for job in base head; do"):step.index("          runner=")]
+        check = "\n".join(line[10:] for line in check.splitlines())
+        (self.dir / "results").mkdir()
+        same = (self.dir / "compare.tree").read_text()
+        for job in ("base", "head"):
+            (self.dir / "results" / f"{job}.tree").write_text(same)
+        run = lambda: subprocess.run(["bash", "-eo", "pipefail", "-c", check], env=dict(os.environ, RUNNER_TEMP=str(self.dir)),
+                                     capture_output=True, text=True).returncode
+        self.assertEqual(run(), 0)
+        (self.dir / "results" / "base.tree").write_text(f"{self.git('rev-parse', 'HEAD')} {stale}\n")
+        self.assertNotEqual(run(), 0)

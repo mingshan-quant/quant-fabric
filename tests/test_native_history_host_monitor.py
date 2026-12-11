@@ -217,6 +217,25 @@ class HostCustody(unittest.TestCase):
         self.assertEqual((self.count('create'),self.count('start')), (1,1))
         self.assertEqual(self.state['state'], 'ATTACH_EXISTING')
 
+    def test_terminal_readback_updates_only_the_bound_settled_child(self):
+        self.setup_monitor(); self.tick()
+        with self.assertRaisesRegex(ValueError,'history_terminal_record_identity'):
+            self.monitor._observe_request(dict(self.engine.request,_terminal_record_id='f'*64))
+        self.engine.created['State'].update(Status='exited',Running=False)
+        self.tick()
+        original=deepcopy(self.engine.request)
+        with self.assertRaisesRegex(ValueError,'history_terminal_record_identity'):
+            self.monitor._observe_request(dict(original,_terminal_record_id='invalid'))
+        self.monitor._observe_request(dict(original,_terminal_record_id=None))
+        self.assertIsNone(self.state['native_history']['terminal_record_id'])
+        self.monitor._observe_request(dict(original,_terminal_record_id='f'*64))
+        saved=len(self.saved)
+        self.monitor._observe_request(dict(original,_terminal_record_id='f'*64))
+        self.monitor._observe_request(dict(original,_terminal_record_id=None))
+        self.assertEqual(self.state['native_history']['terminal_record_id'],'f'*64)
+        self.assertEqual(len(self.saved),saved)
+        self.assertEqual((self.count('create'),self.count('start')),(1,1))
+
     def test_committed_completion_with_unknown_exec_result_does_not_block_next(self):
         self.setup_monitor();self.tick()
         self.engine.created['State'].update(Status='exited',Running=False)

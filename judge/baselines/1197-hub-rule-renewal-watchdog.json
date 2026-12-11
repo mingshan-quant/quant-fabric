@@ -1,0 +1,16 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Keep the rehearsed read-only Hub rule expiry watchdog entry point in a reviewable commit.",
+  "tests": ["tests/test_live_rule_renewal_watchdog.py"],
+  "evidence": {
+    "command": "python3 -B -m unittest discover -s tests -p test_live_rule_renewal_watchdog.py -v",
+    "base": "11036d3141c4ac8cd65731f8eec2d1a7cadcda39",
+    "base_result": "The entry point is absent.",
+    "base_output_sha256": "80100100d2eea6e79127bb7c1b981019419ee69d455942d5214b2bde121c10e5",
+    "candidate_result": "Exact wrapper bytes match the isolated rehearsal, and a changed reader is rejected before its code runs under the original interpreter mode.",
+    "candidate_test_output_sha256": "6a407c900d5123b624b4a5829efecca12ec1b21b20cffd82bfbc7dd9c23bebe6",
+    "rehearsal_output_sha256": "9181616a40a5fbd8caadaecaa845a6cffee38586c7d86726a093d6cb005f8e1a",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7599450805"
+  }
+}

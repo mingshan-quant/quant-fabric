@@ -1235,7 +1235,8 @@ def _source_manifest(source):
     return hashlib.sha256(_regular(Path(source)/'NODE_SOURCE_MANIFEST.json', 524_288)).hexdigest()
 
 
-def _running(root, name, spec, *, running_id=None, terminal=False, historical=False):
+def _running(root, name, spec, *, running_id=None, terminal=False, historical=False,
+             observe_terminal=None):
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):
         raise ValueError('historical_experiment_id')
     records, _ = F._offline_records(root, [name])
@@ -1254,6 +1255,8 @@ def _running(root, name, spec, *, running_id=None, terminal=False, historical=Fa
             or running['result']['registration_record_id'] != origin['record_id']
             or running['result']['recipe_key'] != recipe_key(spec)):
         raise InspectRunning('historical_host_original_running_required')
+    if observe_terminal is not None and terminal and latest['result']['state'] in ('DECIDED','FAILED'):
+        observe_terminal(latest['record_id'])
     return origin, running
 
 
@@ -1275,7 +1278,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer, *, historical=False, expected_slot=None):
+def _request(root, pointer, *, historical=False, expected_slot=None, observe_terminal=None):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -1303,7 +1306,8 @@ def _request(root, pointer, *, historical=False, expected_slot=None):
             or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
     origin, running = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                               terminal=pointer['phase']=='EXITED', historical=historical)
+                               terminal=pointer['phase']=='EXITED', historical=historical,
+                               observe_terminal=observe_terminal)
     if expected_slot is not None:
         # Pre-slot journals used only the original pointer.
         claim = running['result'].get('host_slot',{'key':HOST_POINTER})
@@ -1415,13 +1419,13 @@ def history_compute_active(root, state):
     return False
 
 
-def host_read_view(root, index=None):
+def host_read_view(root, index=None, *, include_terminal=False):
     state = _controls(root)
     indices = _slot_numbers(state)
     if index is not None:
         if index not in indices:raise InspectRunning('historical_host_slot_changed')
-        return _host_view(root,_slot_key(index))
-    if indices == [1]:return _host_view(root, HOST_POINTER)
+        return _host_view(root,_slot_key(index),include_terminal=include_terminal)
+    if indices == [1]:return _host_view(root, HOST_POINTER,include_terminal=include_terminal)
     names = set(); running = set()
     for slot in indices:
         item = state.get(_slot_key(slot))
@@ -1434,11 +1438,18 @@ def host_read_view(root, index=None):
     return {'history_slots':indices}
 
 
-def _host_view(root, key):
+def host_read_view_with_terminal(root, index=None):
+    return host_read_view(root,index,include_terminal=True)
+
+
+def _host_view(root, key, *, include_terminal=False):
     """Transient mount facts; the original durable pointer/ACK stays unchanged."""
     pointer = read_host_request(root,key=key)
     if pointer is None:return None
-    request = _request(root,pointer)
+    terminal = []
+    request = _request(root,pointer,observe_terminal=terminal.append if include_terminal else None)
+    if include_terminal and pointer['phase']=='EXITED':
+        pointer = dict(pointer,_terminal_record_id=terminal[0] if terminal else None)
     if 'prediction_cache' not in request['binding']:return pointer
     plan = json.loads(pinned_bytes(request['plan'], limit=500_000))
     return dict(pointer, _prediction_cache_mount=dict(
