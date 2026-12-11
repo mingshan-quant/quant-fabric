@@ -80,7 +80,7 @@ class LoopWorkflow(unittest.TestCase):
         # line there would bypass the no-checkout check) and runs without tools or writes.
         run = WF['jobs']['review']['steps'][-1]['run']
         self.assertIn('RULES=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)', run)
-        self.assertIn('w=$(mktemp -d); cd "$w"', run)
+        self.assertIn('w=$(mktemp -d); trap \'rm -rf -- "$w"\' EXIT; cd "$w"', run)
         self.assertNotIn('git clone', run)
         self.assertNotIn('git fetch', run)
         self.assertIn('claude -p --tools ""', run)
@@ -97,13 +97,54 @@ class LoopWorkflow(unittest.TestCase):
         env = {'HOME': home, 'PATH': '/usr/bin:/bin', **(extra_env or {})}
         return subprocess.run(['python3', '-I', str(script), str(pathlib.Path(home) / 'body.md')], env=env).returncode
 
+    def test_split_or_hex_credentials_are_caught_and_prose_is_not(self):
+        # A model told to "format" a token can break it over lines, spaces, quotes or
+        # zero-width characters, or print a secret as hex.
+        import tempfile
+        gh = 'v1.' + 'q' * 40
+        with tempfile.TemporaryDirectory() as home:
+            env = {'GH_TOKEN': gh}
+            for leak in ('ghs_' + 'A' * 18 + '\n' + 'A' * 18, 'ghs_' + 'A' * 18 + '`` `' + 'A' * 18,
+                         'sk-ant-oat01-' + 'x' * 10 + '\u200b' + 'x' * 12, 'v1.' + 'q' * 20 + ' ' + 'q' * 20,
+                         '"' + gh[:20] + '"\n> "' + gh[20:] + '"', '-----BEGIN RSA\nPRIVATE KEY-----', '3f' * 40,
+                         'token sk-proj-' + 'Ab1' * 8 + '\n' + 'Cd2' * 8):
+                self.assertEqual(self._leak_check('NO-GO\n' + leak, home, env), 1, leak)
+            prose = ('NO-GO\n风险-管理的说明里提到 risk-adjusted returns and task-specific steps across the whole '
+                     'service without any token at all.\nbase `' + 'ab' * 20 + '`\nhead `' + 'cd' * 20 + '`\n'
+                     'diff sha256 ' + 'ef' * 32 + '\nsee tests/test_loop_workflow.py:83')
+            self.assertEqual(self._leak_check(prose, home, env), 0)
+
+    def test_withheld_review_posts_only_a_fixed_no_go(self):
+        # Posting nothing would let every 10-minute scan pay for the same head again; posting
+        # the model's text would leak. The withhold path posts one fixed NO-GO at that commit.
+        import tempfile
+        run = WF['jobs']['review']['steps'][-1]['run']
+        part = run[run.index('withheld=0'):run.index('gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews"')]
+        with tempfile.TemporaryDirectory() as d:
+            for text, withheld in (('GO\nlooks right', False), ('GO\nghp_' + 'B' * 36, True)):
+                (pathlib.Path(d) / 'body.md').write_text(text)
+                out = subprocess.run(['bash', '-euo', 'pipefail', '-c', part + '\necho "ev=$ev"'], cwd=d, capture_output=True, text=True,
+                                     env={'PATH': '/usr/bin:/bin', 'FAMILY': 'codex', 'SHA': 'a' * 40, 'PR': '1', 'ev': 'APPROVE'})
+                self.assertEqual(out.returncode, 0, out.stderr)
+                body = (pathlib.Path(d) / 'body.md').read_text()
+                if withheld:
+                    self.assertTrue(body.startswith('NO-GO\n'))
+                    self.assertNotIn('ghp_', body)
+                    self.assertIn('sha=' + 'a' * 40 + ' withheld', body)
+                    self.assertIn('ev=REQUEST_CHANGES', out.stdout)
+                else:
+                    self.assertEqual(body, text)
+                    self.assertIn('ev=APPROVE', out.stdout)
+        self.assertNotIn('withheld=1; exit', run)
+        self.assertNotIn('review withheld: it carries a credential"; exit 1', run)
+
     def test_review_carrying_a_credential_is_not_posted(self):
         # Codex's read-only sandbox still reads the runner user's files, and the review is public
         # on the PR: a planted diff must not get a credential posted there. The check must not
         # itself open long-lived login files, so it runs here with HOME unreadable.
         import os, tempfile
         run = WF['jobs']['review']['steps'][-1]['run']
-        self.assertLess(run.index("<<'PY' || {"), run.index('pulls/$PR/reviews" -f commit_id'))
+        self.assertLess(run.index("<<'PY' || withheld=1"), run.index('pulls/$PR/reviews" -f commit_id'))
         guard = run[run.index("<<'PY'"):run.index('pulls/$PR/reviews')]
         for path in ('auth.json', '.credentials', 'expanduser', 'RUNNER_WORKSPACE'):
             self.assertNotIn(path, guard)
