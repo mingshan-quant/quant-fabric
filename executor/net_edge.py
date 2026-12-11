@@ -1,4 +1,5 @@
-"""Net edge after round-trip costs. Pure functions; NOT wired into any sizing path.
+"""Net edge after round-trip costs. Pure functions; the forecast sizing path in
+executor/position_policy.py judges a signal's edge with net_edge().
 
 Shadow step of the Hub position-manager plan (#1137 item 19): before any sizing change,
 measure how much of the predicted edge survives fees, funding and slippage.

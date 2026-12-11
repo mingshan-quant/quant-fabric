@@ -685,6 +685,11 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
                 'maximum_notional': fixed(maximum_notional)}
 
 
+def _quote_clock():
+    """Clock for checking peer commission quotes in the forecast sizing path."""
+    return datetime.now(timezone.utc)
+
+
 def _nr_peer_input(row, strategy, binding, pair, opened):
     """Keep the original same-candle analysis seen by the planner."""
     from executor.current_commission import check_quote
@@ -885,6 +890,31 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
     weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
     peer_input = None
+    # A horizon prediction is an expected return; it only pays if it beats the
+    # round-trip fee. The selected pair uses the same fee source as the order plan
+    # below. With a signed commission read bound, every other fee must pass the same
+    # check the order path applies to the selected pair's quote (this pair, the bound
+    # policy and source, the signal clock, still valid, equal to the protected control's
+    # current quote); one that fails stays in the budget at its gross strength (below).
+    def entry_fee(name, row):
+        if name == pair and fee_rate is not None:
+            return decimal(fee_rate), 'SELECTED_ORDER_FEE'
+        if binding.get('execution_commission_read') is None:
+            return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
+                       for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
+        from executor.current_commission import base_quote, check_quote
+        from freqtrade.exchange import timeframe_to_seconds
+        try:
+            quote = json.loads(row['qf_commission_quote_json'])
+            closed = pd.Timestamp(row['date']).to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))
+            check_quote(binding, quote, name, closed.isoformat().replace('+00:00', 'Z'), now=_quote_clock())
+            # The protected control's current quote for this pair, as the entry guard compares it:
+            # a quote from a superseded source passes the field check but is no longer the fee.
+            if control.get('commission_quotes', {}).get(name) != base_quote(quote):
+                return None, 'UNKNOWN'
+            return decimal(quote['fee_rate']), 'PAIR_COMMISSION_QUOTE'
+        except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError):
+            return None, 'UNKNOWN'
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -973,11 +1003,34 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         if horizon is not None:
             if vol <= 0:
                 continue
+            fee_one_way, fee_source = entry_fee(name, row)
+            if fee_one_way is None and name == pair:
+                raise ValueError('dynamic_forecast_fee_unknown')
+            from executor.net_edge import net_edge, round_trip_cost  # forecast path only
+            if fee_one_way is None:
+                # The selected pair's share is equity*w/(1+sum(w)): dropping a peer would
+                # enlarge it. An unverified peer fee keeps the peer at its gross strength,
+                # the largest weight any real fee could give it, so bad peer data can only
+                # shrink the selected position. The peer is only a budget share here; it is
+                # never tradeable on this read.
+                round_trip_fee, net_strength, fee_source = 'UNKNOWN', decimal(strength), 'UNVERIFIED_GROSS_FOR_BUDGET'
+            else:
+                round_trip_fee = round_trip_cost(fee_one_way, 0, 0, 0)
+                net_strength = net_edge(strength, fee_one_way, 0, 0, 0)
+            if net_strength <= 0:
+                if name == pair:
+                    raise ValueError('dynamic_forecast_net_edge_not_positive')
+                excluded_signals[name] = dict(reason='NET_EDGE_NOT_POSITIVE', prediction=str(prediction),
+                                              round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source)
+                continue
             risk_distance = decimal(vol)
             signal_inputs[name] = dict(column=column, prediction=str(prediction),
                 horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
                 allocation_risk_distance=str(risk_distance), capital_stop_ratio=str(stop),
                 risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
+                round_trip_fee_rate=str(round_trip_fee), fee_source=fee_source, net_strength=str(net_strength),
+                weight_basis=('GROSS_PREDICTION_FEE_UNVERIFIED' if fee_one_way is None
+                              else 'PREDICTION_NET_OF_ROUND_TRIP_FEE'),
                 last_candle_at=dates[-1].isoformat(),
                 model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
             try:
@@ -992,7 +1045,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                     signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
             except Exception:
                 signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
-        weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
+        weights[name] = (net_strength if horizon is not None else decimal(strength)) / (decimal(vol) + risk_distance)
         if name == pair:
             selected_vol = vol
     if selected_vol is None and not scheduled:
@@ -1031,6 +1084,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     if notional_first and not scheduled:
         plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
                     allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
+        if horizon is not None:
+            # net_edge(strength, fee, 0, 0, 0): funding and slippage are not estimated here.
+            plan['net_edge_costs'] = 'ROUND_TRIP_FEE_ONLY_FUNDING_SLIPPAGE_ZERO'
         if peer_input is not None:
             plan['nr_peer_input'] = peer_input
     leverage, margin = decimal(plan['leverage']), decimal(plan['margin'])
