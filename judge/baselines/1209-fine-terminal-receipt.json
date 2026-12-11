@@ -1,0 +1,18 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Archive development fine books with an already terminal full execution identity without rotating the campaign pointer.",
+  "tests": [
+    "tests/test_generated_history_supply.py"
+  ],
+  "evidence": {
+    "base": "e54b074c44b2922dfc76b4e9f292135b05e19ceb",
+    "base_result": "A terminal duplicate waits behind an active campaign or replaces an empty pointer.",
+    "candidate_result": "Both duplicate cases keep the incoming originals and return the verified terminal records without changing the pointer. The two distinct cases retain their original wait and publication behavior. Six new subcases passed. Six unrelated Linux host recovery failures were present on both revisions.",
+    "fixture_sha256": "8072353f839b7abcbd37c39f3b0bb21a7b0f6065fe7582e8a23ca98d172fcb0e",
+    "replay_sha256": "4aa1b33395d63fe6f1be41bc37c6404f718ce9791c536a2a41258ad0a7a240d6",
+    "comparison_sha256": "f9e301b1cd41db55b11fb11a458ff9012af610ec60ed8d2821ab690b6dd03a47",
+    "test_output_sha256": "577dac8e83a2a1f8dd3f6f9522dd1c02a5c746449acef5207bf2a3965a2feb64",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1209"
+  }
+}
