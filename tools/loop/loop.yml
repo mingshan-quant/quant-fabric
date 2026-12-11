@@ -163,6 +163,19 @@ jobs:
           case "$first" in GO*) ev=APPROVE ;; *) ev=REQUEST_CHANGES ;; esac
           { cat verdict.md; printf '\n\n普通独审（读过作者正文）。输入：base %s，head %s，规则 %s，diff sha256 %s\n<!-- loop-review family=%s sha=%s -->\n' \
               "$BASE" "$SHA" "$RULES" "$(jq -r .diff_sha256 inputs.json)" "$FAMILY" "$SHA"; } > body.md
+          # A diff can steer the model into printing files the runner user can read: Codex's read-only
+          # sandbox blocks writes, not reads, and the review is posted on the PR. Post nothing that
+          # carries a token shape or any long run of the runner's own credential files.
+          python3 -I - body.md <<'PY' || { echo "review withheld: it carries a credential"; exit 1; }
+          import os, re, sys
+          body = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          if re.search(r"sk-ant-[\w-]{20,}|sk-[\w-]{32,}|gh[opsur]_\w{30,}|github_pat_\w{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{20,}\.[\w-]{20,}\.", body): sys.exit(1)
+          home, root = os.path.expanduser("~"), os.path.dirname(os.path.dirname(os.environ.get("RUNNER_WORKSPACE", "/nonexistent/x")))
+          secrets = [os.environ.get("GH_TOKEN", "")]
+          for f in (f"{home}/.codex/auth.json", f"{home}/.claude/.credentials.json", f"{root}/.credentials", f"{root}/.credentials_rsaparams"):
+              if os.path.isfile(f): secrets += re.findall(r"[\w+/=.-]{24,}", open(f, errors="replace").read())
+          sys.exit(1 if any(s and s in body for s in secrets) else 0)
+          PY
           gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" -f commit_id="$SHA" -f event="$ev" -F body=@body.md >/dev/null
           echo "posted $ev on #$PR@$SHA"
 

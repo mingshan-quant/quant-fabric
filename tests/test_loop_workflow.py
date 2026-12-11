@@ -74,6 +74,51 @@ class LoopWorkflow(unittest.TestCase):
         steps = WF['jobs']['review']['steps']
         self.assertFalse([s for s in steps if 'checkout' in str(s.get('uses', ''))])
 
+    def test_reviewer_reads_rules_from_main_in_an_empty_folder_without_tools(self):
+        # A later edit must not let PR-side CLAUDE.md, AGENTS.md or rules reach the model:
+        # rules come from main's commit, the model starts in a fresh empty folder (a clone
+        # line there would bypass the no-checkout check) and runs without tools or writes.
+        run = WF['jobs']['review']['steps'][-1]['run']
+        self.assertIn('RULES=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)', run)
+        self.assertIn('w=$(mktemp -d); cd "$w"', run)
+        self.assertNotIn('git clone', run)
+        self.assertNotIn('git fetch', run)
+        self.assertIn('claude -p --tools ""', run)
+        self.assertIn('codex exec --sandbox read-only', run)
+
+    def _leak_check(self, body, home, extra_env=None):
+        run = WF['jobs']['review']['steps'][-1]['run']
+        lines = run.splitlines()
+        start = next(i for i, l in enumerate(lines) if "<<'PY'" in l)
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == 'PY')
+        script = pathlib.Path(home) / 'check.py'
+        script.write_text('\n'.join(lines[start + 1:end]) + '\n')
+        (pathlib.Path(home) / 'body.md').write_text(body)
+        env = {'HOME': home, 'PATH': '/usr/bin:/bin', **(extra_env or {})}
+        return subprocess.run(['python3', '-I', str(script), str(pathlib.Path(home) / 'body.md')], env=env).returncode
+
+    def test_review_carrying_a_credential_is_not_posted(self):
+        # Codex's read-only sandbox still reads the runner user's files, and the review is public
+        # on the PR: a planted diff must not get the login file posted there.
+        import json, tempfile
+        run = WF['jobs']['review']['steps'][-1]['run']
+        self.assertLess(run.index("<<'PY' || {"), run.index('pulls/$PR/reviews" -f commit_id'))
+        with tempfile.TemporaryDirectory() as home:
+            (pathlib.Path(home) / '.codex').mkdir()
+            token = 'aQ3' * 12
+            (pathlib.Path(home) / '.codex/auth.json').write_text(json.dumps({'tokens': {'refresh_token': token}}))
+            work = pathlib.Path(home) / 'r/_work/repo'
+            work.mkdir(parents=True)
+            (pathlib.Path(home) / 'r/.credentials').write_text(json.dumps({'data': {'token': 'Zz9' * 10}}))
+            renv = {'RUNNER_WORKSPACE': str(work)}
+            self.assertEqual(self._leak_check('GO\nlooks fine, diff sha ' + 'ab' * 32, home, renv), 0)
+            self.assertEqual(self._leak_check('GO\n' + token, home, renv), 1)
+            self.assertEqual(self._leak_check('GO\n' + 'Zz9' * 10, home, renv), 1)
+            self.assertEqual(self._leak_check('GO\nghs_' + 'A' * 36, home, renv), 1)
+            self.assertEqual(self._leak_check('GO\n-----BEGIN RSA PRIVATE KEY-----', home, renv), 1)
+            self.assertEqual(self._leak_check('GO', home, {**renv, 'GH_TOKEN': 'v1.' + 'q' * 40}), 0)
+            self.assertEqual(self._leak_check('GO ' + 'v1.' + 'q' * 40, home, {**renv, 'GH_TOKEN': 'v1.' + 'q' * 40}), 1)
+
     def test_recompute_runs_tests_without_network(self):
         run = ' '.join(s.get('run', '') for s in WF['jobs']['recompute']['steps'])
         self.assertIn('--network none', run)
