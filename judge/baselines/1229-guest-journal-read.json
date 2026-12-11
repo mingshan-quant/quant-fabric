@@ -1,0 +1,15 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Retain the research selection snapshot on adequately provisioned residents without changing journal validation or eligibility.",
+  "tests": ["tests/test_freqai_research.py"],
+  "evidence": {
+    "base": "3b1d946f623dff9c7a41d32c9228b92adccfb0f0",
+    "base_result": "The large mixed journal regression scans six times, expecting two, with the measured resident memory configuration. The other 162 tests pass.",
+    "base_output_sha256": "6c8c527a5833ed9641762b3561e4b96d18a8f86c887dc5bfb48488870b907898",
+    "candidate_result": "All 163 isolated tests pass. On the original 11,022-line journal prefix, the selector retains the same result and diagnostics and scans four times instead of 166. Production adoption and end-to-end latency remain unverified.",
+    "candidate_test_output_sha256": "748922b05c3f89a96b6a22f15ca0335969e7a6e94ee75d6a46c759e615642acf",
+    "replay_sha256": "bdd978c65b90b6f9d3b7ca570386295717b9005815b058bc21f4d302c2aedb09",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1229"
+  }
+}

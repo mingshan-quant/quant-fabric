@@ -1,17 +1,12 @@
-"""Rule-level checks on charter/. The old wording must fail; the current wording must pass."""
+"""Rule-level checks on the constitution in AGENTS.md. The old wording must fail; the current wording must pass."""
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-README = (ROOT / "charter" / "README.md").read_text(encoding="utf-8")
-CONST = (ROOT / "charter" / "CONSTITUTION.md").read_text(encoding="utf-8")
+CONST = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 宪法\n", 1)[1]
 
 
 class ConstitutionRulesTest(unittest.TestCase):
-    def test_write_rule_does_not_claim_the_whole_folder_for_the_owner(self):
-        self.assertNotIn("谁能写：只有明山", README)
-        self.assertIn("宪法“修改”一节", README)
-
     def test_one_page_of_thirty_numbered_rules(self):
         numbered = [l for l in CONST.splitlines() if l.split(". ")[0].isdigit()]
         self.assertEqual([int(l.split(". ")[0]) for l in numbered], list(range(1, 31)))
@@ -31,6 +26,8 @@ class ConstitutionRulesTest(unittest.TestCase):
         self.assertIn("Main 是 Hub 与 Mac mini 的唯一部署者", CONST)
         self.assertNotIn("Main 是唯一合入者", CONST)
         self.assertIn("通过门禁的自动合入", CONST)
+        self.assertIn("任一非作者席位", CONST)
+        self.assertIn("合入不等于采用", CONST)
         self.assertNotIn("切实盘须明山开关", CONST)
 
     def test_false_drawdown_lock_clears_itself(self):
@@ -58,9 +55,17 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def test_no_live_doc_cites_deleted_agents_numbers():
+def test_no_live_doc_cites_missing_agents_chapters():
+    # AGENTS.md numbers its chapters ①–⑦ again; a citation must name a chapter that exists.
     import re
-    pat = re.compile(r"AGENTS[^\n|]{0,12}[\u2460-\u246b]")
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    live = set(re.findall(r"^## ([\u2460-\u246b])", agents, re.M))
+    pat = re.compile(r"AGENTS[^\n|]{0,12}([\u2460-\u246b])")
+    def missing(line):
+        return [m.group(1) for m in pat.finditer(line) if m.group(1) not in live]
+    assert "②" in live, "AGENTS.md must keep its numbered chapters"
+    assert not missing("读 AGENTS.md，按第②章执行")
+    assert missing("见 AGENTS.md ⑫ 一节"), "a citation of a chapter that does not exist must be caught"
     hits = []
     for f in ROOT.rglob("*"):
         if f.suffix not in {".md", ".py"} or not f.is_file():
@@ -69,7 +74,7 @@ def test_no_live_doc_cites_deleted_agents_numbers():
         if rel.startswith(("archive/", "tests/", ".git/")):
             continue
         for n, line in enumerate(f.read_text(errors="ignore").splitlines(), 1):
-            if pat.search(line):
+            if missing(line):
                 hits.append(f"{rel}:{n}")
     assert not hits, hits
 

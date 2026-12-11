@@ -22,14 +22,14 @@
    "goal": "O1",
    "owner": "root",
    "status": "keep",
-   "why": "Codex 启动自动读取的位置；压到几行，只指向 docs/"
+   "why": "Codex 启动只自动读取这一份、不跟链接；入口段在前，宪法 30 条在后"
   },
   {
    "path": "CLAUDE.md",
    "goal": "O1",
    "owner": "root",
    "status": "keep",
-   "why": "Claude Code 启动自动读取的位置；压到几行，只指向 docs/"
+   "why": "Claude Code 启动自动读取的位置；只 @AGENTS.md 加 Claude 差异"
   },
   {
    "path": "GOALS.md",
@@ -79,13 +79,6 @@
    "owner": "root",
    "status": "keep",
    "why": "GitHub 识别的特殊路径；path-cleanup.yml 每周跑路径清单检查，baseline-gate.yml 在 PR 上判基线对比"
-  },
-  {
-   "path": "charter/",
-   "goal": "G1",
-   "owner": "docs",
-   "status": "move:docs/",
-   "why": "宪法：目标、决策权、资金上限、停机规格"
   },
   {
    "path": "judge/",
@@ -353,6 +346,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/repository_layout.py",
+   "goal": "O1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "目录迁移的 plan/apply/view/prove 工具（#1220、#1231）"
+  },
+  {
    "path": "tools/research_batch.py",
    "goal": "G1",
    "owner": "qf",
@@ -568,6 +568,13 @@
    "owner": "docs",
    "status": "keep",
    "why": "路线图，现行工作入口"
+  },
+  {
+   "path": "docs/decisions/2026-12-12-agents-manual.md",
+   "goal": "O1",
+   "owner": "docs",
+   "status": "keep",
+   "why": "总手册决策记录：AGENTS.md 各章与宪法修订的理由"
   },
   {
    "path": "docs/CONTINUOUS_LOOP.md",

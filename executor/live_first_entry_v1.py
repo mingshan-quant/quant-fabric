@@ -45,9 +45,15 @@ DEVELOPMENT_FREEZE = 'qf.live.development-freeze.v1'
 # Preserve complete stdout and stderr from a 30-pair development evaluation.
 DEVELOPMENT_DIAGNOSTIC_MAX = 6_000_000
 _DEVELOPMENT_POOL_PINS = {'pool_packet_sha256', 'pool_result_sha256', 'pool_input_version'}
+_FORWARD_POOL_PINS = {'pool_forward_plan_sha256', 'pool_forward_terminal_sha256'}
+_FORWARD_CLASS = re.compile(r'QFForward[0-9a-f]{16}\Z')
+_REALIZED_DRAWDOWN_BASIS = 'SIMULTANEOUS_CLOSE_MS_V1'
+_REALIZED_DRAWDOWN_FIELD = 'pool_realized_drawdown'
+_SDK_PNL_UNIT = Decimal('0.00000001')
 _HOUR_MS = 3_600_000
 _SAMPLE_FIELDS = {'clock_ms', 'score', 'eligible', 'rebalance', 'long', 'short'}
 _COVERAGE = 'ORIGINAL_DECISIONS_FULL_POOL_DECLARED_AND_STRATEGY'
+_FORWARD_COVERAGE = 'FORWARD_DECISIONS_AND_TERMINAL_FULL_POOL'
 PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
 RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
 HISTORICAL_FREEZE = 'qf.live.historical-holdout-freeze.v1'
@@ -100,6 +106,22 @@ def _holdout_freeze(freeze_raw):
     if development and _DEVELOPMENT_POOL_PINS & freeze.keys():
         fields.update(_DEVELOPMENT_POOL_PINS)
         _need(all(_digest(freeze.get(key)) for key in _DEVELOPMENT_POOL_PINS), 'live_development_pool_freeze_binding')
+    if development and _FORWARD_POOL_PINS & freeze.keys():
+        fields.update(_FORWARD_POOL_PINS)
+        _need(_DEVELOPMENT_POOL_PINS <= fields and all(_digest(freeze.get(key)) for key in _FORWARD_POOL_PINS),
+              'live_development_forward_freeze_binding')
+    if development and _REALIZED_DRAWDOWN_FIELD in freeze:
+        comparison = freeze[_REALIZED_DRAWDOWN_FIELD]
+        _need(_FORWARD_POOL_PINS <= fields and type(comparison) is dict
+              and set(comparison) == {'basis', 'baseline_strategy', 'baseline_report_sha256', 'candidate_report_sha256'}
+              and comparison['basis'] == _REALIZED_DRAWDOWN_BASIS
+              and type(comparison['baseline_strategy']) is str
+              and re.fullmatch('[A-Za-z_][A-Za-z0-9_]{0,95}', comparison['baseline_strategy']) is not None
+              and _digest(comparison['baseline_report_sha256'])
+              and _digest(comparison['candidate_report_sha256'])
+              and comparison['baseline_report_sha256'] != comparison['candidate_report_sha256'],
+              'live_development_realized_drawdown_freeze')
+        fields.add(_REALIZED_DRAWDOWN_FIELD)
     _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
           and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
           and (not archived or _digest(freeze['history_sha256']))
@@ -177,10 +199,18 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine, *, devel
     schema = 'qf.live.development-diagnostics.v1' if development else 'qf.live.holdout-diagnostics.v1'
     freeze = strict_json(freeze_raw) if development else {}
     full_pool = development and type(freeze) is dict and bool(_DEVELOPMENT_POOL_PINS & freeze.keys())
+    forward = full_pool and _FORWARD_POOL_PINS <= freeze.keys()
+    _need(bool(type(strategy) is str and _FORWARD_CLASS.fullmatch(strategy)) == forward,
+          'live_development_forward_scope')
     fields = {'schema', 'freeze_sha256', 'strategy', 'engine', 'lookahead', 'recursive'}
     if full_pool:
         schema = 'qf.live.development-pool-diagnostics.v1'
         fields.update(('packet_original', 'result_original'))
+    if forward:
+        schema = 'qf.live.development-forward-pool-diagnostics.v1'
+        fields.update(('plan_original', 'terminal_original'))
+        if _REALIZED_DRAWDOWN_FIELD in freeze:
+            fields.add('realized_drawdown_originals')
     _need(type(diagnostics) is dict and set(diagnostics) == fields
         and diagnostics['schema'] == schema
         and diagnostics['freeze_sha256'] == sha256(freeze_raw)
@@ -196,13 +226,15 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine, *, devel
         row = next(reader, None)
         _need(reader.fieldnames == _LOOKAHEAD_COLUMNS and row is not None and next(reader, None) is None
               and None not in row and row['strategy'] == strategy and row['has_bias'] == 'False'
-              and re.fullmatch(r'[0-9]{1,8}', row['total_signals'] or '') and int(row['total_signals']) > 10
+              and re.fullmatch(r'[0-9]{1,8}', row['total_signals'] or '')
+              and int(row['total_signals']) >= (20 if forward else 11)
               and row['biased_entry_signals'] == row['biased_exit_signals'] == '0'
               and row['biased_indicators'] == '', 'live_holdout_lookahead_not_passed')
     except csv.Error as exc:
         raise ContractError('live_holdout_lookahead_not_passed') from exc
     if full_pool:
-        _verify_development_pool(freeze, diagnostics, development_pairs, strategy_source_sha256)
+        return _verify_development_pool(freeze, diagnostics, development_pairs, strategy_source_sha256,
+                                        forward=forward)
     elif development:
         _need(type(recursive) is dict and development_pairs
               and set(recursive) == set(development_pairs), 'live_development_recursive_pairs')
@@ -229,7 +261,7 @@ def _recursive_output(recursive):
     return output
 
 
-def _pool_original_json(text):
+def _pool_original_json(text, *, parse_float=float):
     """Native engine outputs include floating point measurements."""
     def unique(items):
         result = {}
@@ -241,16 +273,17 @@ def _pool_original_json(text):
     def invalid(_):
         raise ContractError('live_development_pool_number')
 
-    return json.loads(text, object_pairs_hook=unique, parse_constant=invalid)
+    return json.loads(text, object_pairs_hook=unique, parse_constant=invalid, parse_float=parse_float)
 
 
-def _pool_pinned_json(text, expected):
+def _pool_pinned_json(text, expected, *, parse_float=float):
     _need(type(text) is str and sha256(text.encode()) == expected,
           'live_development_pool_original_sha256')
-    return _pool_original_json(text)
+    return _pool_original_json(text, parse_float=parse_float)
 
 
-def _pool_stage_original(row, original, *, tag, result, freeze, strategy_sha256, window):
+def _pool_stage_original(row, original, *, tag, result, freeze, strategy_sha256, window,
+                         forward_plan=None):
     _need(row['tag'] == tag and type(original) is dict and set(original) == {'receipt', 'stdout', 'stderr'},
           'live_development_pool_stage_identity')
     receipt = _pool_pinned_json(original['receipt'], row['core_receipt_sha256'])
@@ -273,20 +306,56 @@ def _pool_stage_original(row, original, *, tag, result, freeze, strategy_sha256,
         raw = original[stream]
         _need(type(raw) is str and sha256(raw.encode()) == core[stream + '_sha256'] == row[stream + '_sha256'],
               'live_development_pool_stage_stdio')
+    if forward_plan is not None:
+        adapter = binding['generic_analysis_adapter']['contract']
+        forward = adapter['forward']
+        args = invocation['argv']
+        mode = 'lookahead-analysis' if tag == 'lookahead' else 'recursive-analysis'
+        clock = None if tag in ('lookahead', 'recursive') else int(tag.rsplit('_', 1)[1])
+        interval = window if clock is None else f'{clock // 1000 - 86400}-{clock // 1000 + 3600}'
+        _need(adapter['mode'] == mode and adapter['timerange'] == interval
+              and adapter.get('clock_ms') == clock
+              and adapter['packet_sha256'] == forward_plan['packet_sha256']
+              and adapter['attempt_id'] == result['attempt_id']
+              and adapter['candidate_hash'] == result['candidate_hash']
+              and adapter['strategy_sha256'] == strategy_sha256
+              and adapter['v4_startup'] == forward_plan['startup_proposal']
+              and forward['analysis_plan_id'] == result['analysis_plan_id']
+              and forward['strategy_class'] == forward_plan['strategy_class']
+              and forward['finite_source_sha256'] == forward_plan['finite_source_sha256']
+              and forward['terminal_target_sha256'] == forward_plan['terminal_target_sha256']
+              and type(args) is list and args[:3] == ['-m', 'freqtrade', mode]
+              and args.count('--strategy') == args.count('--timerange') == 1
+              and args[args.index('--strategy') + 1] == forward_plan['strategy_class']
+              and args[args.index('--timerange') + 1] == interval,
+              'live_development_forward_stage_binding')
     return original['stdout']
 
 
-def _pool_trace(stdout, point, *, pairs, startups, freeze, result, packet, strategy_sha256):
-    clock = point['decision_candle_open_ms']
+def _pool_startup(stdout, *, startups, freeze, result, packet, strategy_sha256, forward_plan=None):
     startup_prefix = 'QF_V4_STARTUP_BINDING_V1 '
     expected = dict(schema='qf.expression-startup-binding-research.v1', scope='ISOLATED_UNAUTHENTICATED',
                     qualification='NOT_GRANTED', attempt_id=result['attempt_id'], candidate_hash=result['candidate_hash'],
                     source_sha256=strategy_sha256, packet_sha256=freeze['pool_packet_sha256'],
                     receipt_sha256=packet['coarse_original_receipt'], startup_hours=startups[0])
+    if forward_plan is not None:
+        _need(not any(line.startswith(startup_prefix) for line in stdout.splitlines()),
+              'live_development_pool_startup_identity')
+        startup_prefix = 'QF_FORWARD_STARTUP_BINDING_V1 '
+        expected.update(schema='qf.expression-forward-startup-binding-research.v1',
+                        analysis_plan_id=result['analysis_plan_id'],
+                        **{key: forward_plan[key] for key in ('strategy_class', 'finite_source_sha256',
+                            'finite_last_execution_ms', 'terminal_target_sha256')})
     identities = [_pool_original_json(line[len(startup_prefix):]) for line in stdout.splitlines()
                   if line.startswith(startup_prefix)]
     _need(identities and all(type(value.get('startup_hours')) is int and value == expected for value in identities),
           'live_development_pool_startup_identity')
+
+
+def _pool_trace(stdout, point, *, pairs, startups, freeze, result, packet, strategy_sha256, forward_plan=None):
+    clock = point['decision_candle_open_ms']
+    _pool_startup(stdout, startups=startups, freeze=freeze, result=result, packet=packet,
+                  strategy_sha256=strategy_sha256, forward_plan=forward_plan)
     prefix = 'QF_GENERIC_RECURSIVE_V1 '
     traces = [_pool_original_json(line[len(prefix):]) for line in stdout.splitlines() if line.startswith(prefix)]
     _need(len(traces) == 1, 'live_development_pool_trace')
@@ -315,7 +384,126 @@ def _pool_trace(stdout, point, *, pairs, startups, freeze, result, packet, strat
               'live_development_pool_targets')
 
 
-def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
+def _forward_pool_plan(freeze, diagnostics, packet, result, strategy_sha256, window):
+    plan_pin = freeze['pool_forward_plan_sha256']
+    plan = _pool_pinned_json(diagnostics['plan_original'], plan_pin)
+    # The plan ID uses the original research digest, including JSON separators.
+    encode = lambda value: json.dumps(value, sort_keys=True, allow_nan=False).encode()
+    terminal = _pool_pinned_json(diagnostics['terminal_original'], freeze['pool_forward_terminal_sha256'])
+    decision = {key: value for key, value in terminal.items() if key != 'identity_sha256'}
+    last = packet['rebalance_points'][-1]
+    request_fields = ('finite_plan_id', 'finite_request_id', 'finite_source_sha256', 'finite_last_execution_ms',
+                      'packet_sha256', 'strategy_sha256', 'strategy_class', 'terminal_target_sha256')
+    request = dict(schema='qf.fine-analysis-forward-request-research.v1',
+                   **{key: plan[key] for key in request_fields})
+    _need(plan['schema'] == 'qf.fine-analysis-plan.v5-forward-research' and sha256(encode(plan)) == plan_pin
+          and plan['request_id'] == result['analysis_request_id'] == sha256(encode(request))
+          and plan['strategy_sha256'] == strategy_sha256 and plan['strategy_class'] == diagnostics['strategy']
+          and plan['input_version'] == freeze['pool_input_version'] and plan['timerange'] == window
+          and plan['packet_sha256'] == freeze['pool_packet_sha256']
+          and _digest(plan['finite_source_sha256']) and plan['finite_source_sha256'] != strategy_sha256
+          and _digest(plan['source_manifest_sha256'])
+          and plan['source_manifest_sha256'] == result['source_code']['manifest_sha256']
+          and type(plan['fee_multiplier']) is int and plan['fee_multiplier'] == 2
+          and result['analysis_plan_id'] == plan_pin
+          and result['candidate_hash'] == sha256(canonical({'schema': 'qf.fine-analysis-candidate.v1',
+                                                          'plan_id': plan_pin})),
+          'live_development_forward_plan_binding')
+    _need(set(decision) == {'schema', 'packet_sha256', 'receipt_sha256', 'input_identity_sha256',
+                           'decision_candle_open_ms', 'executable_open_ms', 'long', 'short'}
+          and terminal['schema'] == 'qf.expression-forward-terminal-target-research.v1'
+          and terminal['identity_sha256'] == plan['terminal_target_sha256'] == sha256(canonical(decision))
+          and _digest(terminal['input_identity_sha256'])
+          and terminal['packet_sha256'] == plan['packet_sha256']
+          and terminal['receipt_sha256'] == packet['coarse_original_receipt']
+          and terminal['decision_candle_open_ms'] == last['decision_candle_open_ms']
+          and terminal['executable_open_ms'] == last['executable_open_ms'] == plan['finite_last_execution_ms']
+          and type(terminal['long']) is list and type(terminal['short']) is list
+          and bool(terminal['long']) and len(terminal['long']) == len(terminal['short'])
+          and len(terminal['long'] + terminal['short']) == len(set(terminal['long'] + terminal['short']))
+          and set(terminal['long'] + terminal['short']) <= set(packet['pool']),
+          'live_development_forward_terminal_binding')
+    return plan, dict(last, long=terminal['long'], short=terminal['short'])
+
+
+def _sdk_profit(value):
+    _need(type(value) in (int, Decimal), 'live_development_realized_drawdown_profit')
+    amount = Decimal(value)
+    _need(amount.is_finite() and amount.copy_abs() < 10**18
+          and amount.as_tuple().exponent >= -18, 'live_development_realized_drawdown_profit')
+    return amount
+
+
+def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, capital):
+    document = _pool_pinned_json(original, pin, parse_float=Decimal)
+    reports = document.get('strategy') if type(document) is dict else None
+    _need(type(reports) is dict and set(reports) == {strategy}, 'live_development_realized_drawdown_strategy')
+    report = reports[strategy]
+    start_ms, end_ms = start * 1000, end * 1000
+    _need(type(report) is dict and report.get('strategy_name') == strategy
+          and report.get('timeframe') == '1h' and report.get('timerange') == f'{start - 3600}-{end}'
+          and report.get('backtest_start_ts') == start_ms - _HOUR_MS
+          and report.get('backtest_end_ts') == end_ms - _HOUR_MS
+          and type(report.get('pairlist')) is list and len(report['pairlist']) == len(pairs)
+          and set(report['pairlist']) == set(pairs) and report.get('starting_balance') == capital,
+          'live_development_realized_drawdown_window')
+    trades = report.get('trades')
+    _need(type(trades) is list and bool(trades) and type(report.get('total_trades')) is int
+          and report['total_trades'] == len(trades), 'live_development_realized_drawdown_trades')
+    settled = {}
+    natural_net, natural_count = Decimal(0), 0
+    for trade in trades:
+        _need(type(trade) is dict and type(trade.get('open_timestamp')) is int
+              and type(trade.get('close_timestamp')) is int
+              and start_ms <= trade['open_timestamp'] <= trade['close_timestamp'] < end_ms
+              and trade.get('is_open') is False and trade.get('pair') in pairs
+              and type(trade.get('exit_reason')) is str and bool(trade['exit_reason'])
+              and trade.get('fee_open') == trade.get('fee_close') == fee,
+              'live_development_realized_drawdown_trade')
+        profit = _sdk_profit(trade.get('profit_abs'))
+        closed = trade['close_timestamp']
+        settled[closed] = settled.get(closed, Decimal(0)) + profit
+        if trade['exit_reason'] not in ('force_exit', 'force_sell'):
+            natural_net += profit
+            natural_count += 1
+    # The report supplies a close timestamp, but no ordering inside that instant.
+    level = peak = maximum = Decimal(0)
+    for closed in sorted(settled):
+        level += settled[closed]
+        peak = max(peak, level)
+        maximum = max(maximum, peak - level)
+    _need(abs(level - _sdk_profit(report.get('profit_total_abs'))) <= _SDK_PNL_UNIT * len(trades),
+          'live_development_realized_drawdown_report_total')
+    return maximum, natural_net, natural_count
+
+
+def _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end):
+    frozen = freeze[_REALIZED_DRAWDOWN_FIELD]
+    originals = diagnostics['realized_drawdown_originals']
+    strategy = diagnostics['strategy']
+    _need(type(originals) is dict and set(originals) == {'baseline_report', 'candidate_report'}
+          and frozen['baseline_strategy'] != strategy, 'live_development_realized_drawdown_originals')
+    source_fee, starting_balance = packet.get('source_fee_per_side'), packet.get('capital')
+    _need(type(source_fee) in (int, float) and 0 <= source_fee < math.inf
+          and type(starting_balance) in (int, float) and 0 < starting_balance < math.inf,
+          'live_development_realized_drawdown_terms')
+    with localcontext() as ctx:
+        ctx.prec = 60
+        fee = Decimal(str(source_fee)) * 2
+        capital = Decimal(str(starting_balance))
+        baseline, _, _ = _realized_drawdown_report(
+            originals['baseline_report'], frozen['baseline_report_sha256'], frozen['baseline_strategy'],
+            pairs, start, end, fee, capital)
+        candidate, natural_net, natural_count = _realized_drawdown_report(
+            originals['candidate_report'], frozen['candidate_report_sha256'], strategy,
+            pairs, start, end, fee, capital)
+    _need(candidate <= baseline, 'live_development_realized_drawdown_regression')
+    _need(natural_count > 0, 'live_development_realized_drawdown_natural_exits')
+    return {'basis': frozen['basis'], 'baseline_usdt': format(baseline, 'f'),
+            'candidate_usdt': format(candidate, 'f')}, natural_net, natural_count
+
+
+def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256, *, forward=False):
     """Require the original frozen portfolio, one attempt, and every active decision."""
     try:
         packet = _pool_pinned_json(diagnostics['packet_original'], freeze['pool_packet_sha256'])
@@ -324,9 +512,10 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
               and set(pairs) == {symbol[:-4] + '/USDT:USDT' for symbol in packet['pool']
                                  if type(symbol) is str and re.fullmatch('[A-Z0-9]+USDT', symbol)}
               and len(packet['pool']) == len(pairs), 'live_development_pool_pairs')
+        scope = 'FORWARD_ADAPTED_FULL_POOL' if forward else 'GENERIC_ADAPTED_FULL_POOL'
         _need(result['schema'] == 'qf.fine-analysis-result.v1'
               and result['execution_status'] == 'COMPLETE' and result['qualification'] == 'NOT_GRANTED'
-              and result['diagnostic_scope'] == 'GENERIC_ADAPTED_FULL_POOL'
+              and result['diagnostic_scope'] == scope
               and all(re.fullmatch('[0-9a-f]{64}', result[key])
                       for key in ('attempt_id', 'candidate_hash', 'analysis_request_id')),
               'live_development_pool_result')
@@ -335,8 +524,16 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
         window = f'{start - 3600}-{end}'
         points = packet['rebalance_points']
         clocks = [point['decision_candle_open_ms'] for point in points]
-        _need(clocks and clocks == sorted(set(clocks)) and clocks[0] // 1000 == start - 3600
-              and all(type(clock) is int and clock % _HOUR_MS == 0 and clock + _HOUR_MS <= end * 1000 for clock in clocks),
+        period = packet.get('period_hours')
+        _need(type(period) is int and period > 0 and packet.get('data_end_ms') == end * 1000,
+              'live_development_pool_clock')
+        # The source panel ends before `end` and includes a final flat decision.
+        grid = range(start * 1000 - _HOUR_MS, end * 1000 - _HOUR_MS, period * _HOUR_MS)
+        _need(clocks and len(clocks) == len(grid)
+              and all(type(clock) is int and clock % _HOUR_MS == 0 and clock == expected
+                      and point.get('executable_open_ms') == clock + _HOUR_MS
+                      for point, clock, expected in zip(points, clocks, grid))
+              and points[-1].get('long') == points[-1].get('short') == [],
               'live_development_pool_clock')
         for point in points:
             long, short = point['long'], point['short']
@@ -345,14 +542,25 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
                   and point['executable_open_ms'] == point['decision_candle_open_ms'] + _HOUR_MS,
                   'live_development_pool_targets')
         active = [point for point in points if point['long'] or point['short']]
+        plan = None
+        if forward:
+            _need(len(active) + 1 == len(points), 'live_development_forward_clock_coverage')
+            plan, terminal = _forward_pool_plan(freeze, diagnostics, packet, result, strategy_sha256, window)
+            active.append(terminal)
         records = result['decision_coverage']
         coverage = records['coverage']
         startups = coverage['startup_candles']
         _need(type(startups) is list and len(startups) >= 4 and all(type(n) is int and n > 0 for n in startups)
-              and startups == sorted(set(startups)) and active
-              and coverage == dict(status='PASS', scope=_COVERAGE, qualification='NOT_GRANTED',
-                                   decision_count=len(active), pair_count=len(pairs),
-                                   samples=len(active) * len(pairs) * len(startups), startup_candles=startups)
+              and startups == sorted(set(startups)) and active, 'live_development_pool_coverage')
+        expected_coverage = dict(status='PASS', scope=_COVERAGE, qualification='NOT_GRANTED',
+                                 decision_count=len(active), pair_count=len(pairs),
+                                 samples=len(active) * len(pairs) * len(startups), startup_candles=startups)
+        if forward:
+            _need(len(startups) == 4 and plan['startup_proposal']['effective'] == startups
+                  and plan['startup_proposal']['strategy_startup'] == startups[0],
+                  'live_development_forward_startup_coverage')
+            expected_coverage.update(scope=_FORWARD_COVERAGE, terminal_target_sha256=plan['terminal_target_sha256'])
+        _need(coverage == expected_coverage
               and result['bounded_recursive'] == coverage, 'live_development_pool_coverage')
         expected = ['generic_recursive_' + str(point['decision_candle_open_ms']) for point in active]
         _need([row['tag'] for row in records['stages']] == expected
@@ -365,17 +573,28 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
         _need(lookahead['analysis_status'] == 'PASS' and original_csv['bytes'] == len(csv_raw)
               and original_csv['sha256'] == sha256(csv_raw), 'live_development_pool_lookahead_original')
         for tag, row in result['reports'].items():
-            _pool_stage_original(row, diagnostics['recursive'][tag], tag=tag, result=result, freeze=freeze,
-                   strategy_sha256=strategy_sha256, window=window)
+            stdout = _pool_stage_original(row, diagnostics['recursive'][tag], tag=tag, result=result, freeze=freeze,
+                   strategy_sha256=strategy_sha256, window=window, forward_plan=plan)
+            if forward:
+                _pool_startup(stdout, startups=startups, freeze=freeze, result=result, packet=packet,
+                              strategy_sha256=strategy_sha256, forward_plan=plan)
+        recursive = diagnostics['recursive']['recursive']
+        # The adapter can report UNKNOWN even when the original SDK output
+        # explicitly passes. Require that evidence as well as the pool trace.
+        _need(result['reports']['recursive'].get('analysis_status') in ('PASS', 'UNKNOWN'),
+              'live_development_pool_recursive_status')
+        _recursive_output(dict(exit_code=0, stdout=recursive['stdout'], stderr=recursive['stderr']))
         for point, row in zip(active, records['stages']):
             tag = row['tag']
             stdout = _pool_stage_original(row, diagnostics['recursive'][tag], tag=tag, result=result, freeze=freeze,
-                            strategy_sha256=strategy_sha256, window=window)
+                            strategy_sha256=strategy_sha256, window=window, forward_plan=plan)
             _pool_trace(stdout, point, pairs=pairs, startups=startups, freeze=freeze, result=result, packet=packet,
-                   strategy_sha256=strategy_sha256)
+                   strategy_sha256=strategy_sha256, forward_plan=plan)
+        if forward and _REALIZED_DRAWDOWN_FIELD in freeze:
+            return _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end)
     except ContractError:
         raise
-    except (AttributeError, KeyError, OverflowError, RecursionError, TypeError, ValueError) as error:
+    except (AttributeError, IndexError, KeyError, OverflowError, RecursionError, TypeError, ValueError) as error:
         raise ContractError('live_development_pool_original') from error
 
 
@@ -443,9 +662,20 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
             _need(training_cutoff == utc(freeze['training_cutoff']), 'live_holdout_model_freeze')
     except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
         raise ContractError('live_holdout_model_freeze') from exc
-    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine,
-                         development_pairs=strict_json(files['config_fragment.json'])['pairs']
-                         if development else None, strategy_source_sha256=sha256(files['strategy.py']))
+    development_pairs = None
+    if development:
+        fragment = strict_json(files['config_fragment.json'])
+        if _DEVELOPMENT_POOL_PINS <= freeze.keys():
+            # Full-pool proofs execute the baked strategy without parameter
+            # overrides and with the hourly USD-M execution contract.
+            _need(strict_json(files['params.json']) == {}, 'live_development_pool_params_binding')
+            _need(type(fragment) is dict and fragment.get('timeframe') == '1h'
+                  and fragment.get('trading_mode') == 'futures' and fragment.get('margin_mode') == 'isolated'
+                  and fragment.get('leverage_max') == 'EXCHANGE', 'live_development_pool_config_binding')
+        development_pairs = fragment['pairs']
+    risk_comparison = _holdout_diagnostics(
+        freeze_raw, diagnostics_raw, strategy, engine,
+        development_pairs=development_pairs, strategy_source_sha256=sha256(files['strategy.py']))
 
     def cost(name, *, signed=False):
         value = native[name]
@@ -459,12 +689,18 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
                + cost('funding_usdt', signed=True))
         if not development:
             net -= cost('slippage_usdt') + cost('unfilled_usdt')
+        if risk_comparison is not None:
+            realized_drawdown, natural_net, natural_count = risk_comparison
+            _need(abs(net - natural_net) <= _SDK_PNL_UNIT * natural_count,
+                  'live_development_realized_drawdown_cost_net')
     _need(net > 0, 'live_holdout_net_not_positive')
     decision = {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
                 'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'),
                 'costs': _COSTS[:2] if development else _COSTS}
     if development:
         decision.update(economic_qualification='NOT_GRANTED', costs_to_measure=_COSTS[2:])
+    if risk_comparison is not None:
+        decision['realized_drawdown'] = realized_drawdown
     return decision
 
 

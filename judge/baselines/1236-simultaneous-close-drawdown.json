@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_first_entry_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_development_pool_diagnostics.py"],
+  "data": {
+    "method": "Replay the two digest-bound Freqtrade 2026.11 reports over the identical dual-fee e091 window. Treat profit settled at the same millisecond as one cashflow and compare to the baseline on that same basis. Confirm that the native cost result matches the candidate's natural exits."
+  },
+  "evidence": "The original SDK metrics are 29.66501535 and 32.26478939 USDT. The isolated comparison on the same reports gives 18.10359873 USDT on both arms, with 800 input shuffles unchanged (https://github.com/quant-fabric-labs/quant-fabric/issues/1236#issuecomment-7620966131). The old module rejects the new, valid frozen proof and cannot distinguish its rejection controls (old test output bab7ce9d65acb12482236b65082dc17c0026bdec6601e0e4b17e715bba1161b4). The candidate's full protected decision and receipt replay uses the real 56 and 65 trade reports, rejects a substituted report and modified decision, and yields +34.980631209819857889 USDT over 53 natural exits (replay d48109b6522018995f232f875d2f4a6961b996b107a2de763be74c2a49bcec9a). The registration in this replay is an isolated fixture. The original SDK result and the existing account risk controls retain their current meaning."
+}

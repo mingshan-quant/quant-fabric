@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "producer/macos_backup_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_mini_backup_capacity_budget.py"],
+  "data": {
+    "method": "Compare the same archive contents and same research fences on the fixed ARM64 SDK, with and without enough free space for a raw tar spool. Keep the existing compressed byte limit and verify unchanged restore members."
+  },
+  "evidence": "The same archive regression fails on base 63cde0cf48b21b35633008a5e1f64a1306020e16 because gzip still holds the research fence. The reviewed implementation at fc7252a31f43c0dea3c77c7190c843ac49ee33ba passes compression after the fence, insufficient-space fallback, and oversized compressed archive cleanup. The paired native SDK run reports 213 passed and 1 skipped on base, 216 passed and the same skip on head (https://github.com/quant-fabric-labs/quant-fabric/pull/1242#issuecomment-7617553669). Independent base-fail/head-pass and same-base integration evidence: https://github.com/quant-fabric-labs/quant-fabric/pull/1242#issuecomment-7620831151 . These checks do not establish production lock duration."
+}

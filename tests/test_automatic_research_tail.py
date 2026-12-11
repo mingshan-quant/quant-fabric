@@ -145,6 +145,38 @@ class AutomaticTail(unittest.TestCase):
   self.assertEqual(I.current(self.root)['input_version'],before)
   self.assertEqual(I.current(self.root)['rules']['ranges']['out_of_sample_reserved'],'20260112-20260114')
 
+ def test_reserved_dates_use_one_verified_scan(self):
+  import automatic_research_tail as tail
+  import research_reservation_snapshot as reservations
+  rule=dict(schema='closed_seeded_tail_v1',template=self.profile,first_end='20260118',step_days=1)
+  slot=dict(schema='fixed_development_queue_v1',profiles=[self.entry],automatic_tail=rule,
+            sealed_interval_utc=['2026-01-10T00:00:00Z','2026-01-15T00:00:00Z'])
+  S.atomic(self.root/C.NODE_RESEARCH_PATH,slot)
+  with patch.object(reservations,'_entries',wraps=reservations._entries) as scan:
+   self.assertIsNone(tail.generate(self.root,slot,slot,I.day('20260123')))
+  scan.assert_called_once_with(self.root)
+
+ def test_new_seal_prevents_writing_an_already_selected_window(self):
+  import automatic_research_tail as tail
+  rule=dict(schema='closed_seeded_tail_v1',template=self.profile,first_end='20260118',step_days=1)
+  slot=dict(schema='fixed_development_queue_v1',profiles=[self.entry],automatic_tail=rule)
+  S.atomic(self.root/C.NODE_RESEARCH_PATH,slot)
+  original_configuration=C.research_configuration
+  installed=False
+
+  def add_seal_when_selecting(value):
+   nonlocal installed
+   if value.get('training_interval')=='20260112-20260118' and not installed:
+    sealed=dict(slot,sealed_interval_utc=['2026-01-10T00:00:00Z','2026-01-15T00:00:00Z'])
+    S.atomic(self.root/C.NODE_RESEARCH_PATH,sealed)
+    installed=True
+   return original_configuration(value)
+
+  with patch.object(C,'research_configuration',side_effect=add_seal_when_selecting):
+   self.assertIsNone(tail.generate(self.root,slot,slot,I.day('20260118')))
+  self.assertTrue(installed)
+  self.assertFalse((self.root/'state/research_queue_snapshots').exists())
+
  def test_linked_reader_original_publisher_and_unknown_restart(self):
   first=self.seed('20260101','20260117');second=self.seed('20260102','20260118')
   rule=dict(schema='closed_seeded_tail_v1',template=self.profile,first_end='20260118',step_days=1,storage='linked_v1')

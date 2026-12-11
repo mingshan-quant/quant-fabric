@@ -102,6 +102,41 @@ class FineWaitSchedulerTest(unittest.TestCase):
         self.assertEqual(set(observe.call_args.kwargs),
                          {'action', 'native_error', 'native_reason', 'checked_at', 'next_check_seconds'})
 
+    def test_signed_test_wait_prepares_without_reserving_or_starting_analysis(self):
+        with patch.dict(os.environ, {'QF_NATIVE_TEST_RESIDENT': '1'}), \
+             patch.object(R, 'native_policy'), patch.object(L, 'snapshot_writes', return_value=nullcontext()), \
+             patch.object(L, '_native_before_registered', return_value=(None, None)), \
+             patch.object(L, '_native_registered_evaluation', return_value=None), \
+             patch.object(L, '_native_after_registered', return_value='WAIT_CONFIGURED_INPUT'), \
+             patch.object(L.S, 'control', return_value={'pause_new': False}), \
+             patch.object(L, 'guardrails', return_value={'ok': True}), patch.object(L.S, 'observe_changed'), \
+             patch.object(L, '_fine_analysis_pending') as pending, patch.object(L, '_fine_analysis_discover') as discover, \
+             patch.object(L, '_local_reserve') as reserve, patch.object(L, 'run_research') as run, \
+             patch.object(B, 'advance_one', return_value={'state': 'CREATED_OR_RECOVERED'}) as advance:
+            self.assertEqual(L.native_iteration('/tmp'), 'FINE_PROGRESS|WAIT_CONFIGURED_INPUT')
+            advance.assert_called_once_with(Path('/tmp'), minimum_trades=B.RESIDENT_MINIMUM_TRADES)
+            for operation in (pending, discover, reserve, run):
+                operation.assert_not_called()
+
+    def test_signed_resident_preserves_the_wait_when_a_request_is_prepared(self):
+        class Stop:
+            calls = 0
+            def is_set(self):
+                self.calls += 1
+                return self.calls > 1
+            def wait(self, seconds):
+                raise AssertionError('preparing a request should immediately continue')
+
+        with patch.object(R, 'native_mode', return_value=True), patch.object(R, 'bootstrap_native'), \
+             patch.object(L.S, 'lock', return_value=nullcontext()), \
+             patch.object(L, 'snapshot_writes', return_value=nullcontext()), patch.object(L, 'SideWork'), \
+             patch.object(L, 'native_iteration', return_value='FINE_PROGRESS|WAIT_CONFIGURED_INPUT'), \
+             patch.object(L.S, 'observe') as observe:
+            L.native_resident('/tmp', signer=object(), opener=object(), stop=Stop())
+        self.assertEqual(observe.call_args.kwargs['action'], 'WAIT_CONFIGURED_INPUT')
+        self.assertEqual(observe.call_args.kwargs['next_check_seconds'], 0)
+        self.assertNotIn('fine_preparation', observe.call_args.kwargs)
+
 
 if __name__=='__main__':unittest.main()
 

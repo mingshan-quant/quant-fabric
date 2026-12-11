@@ -92,6 +92,88 @@ class FineConsumer(unittest.TestCase):
   with patch('analysis_gate_v1.native_h9_analysis_conclusion',return_value='PASS'):
    self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'recursive',{}),'UNKNOWN')
    self.assertEqual(N._expression_stage_conclusion(self.root,self.job,self.execution,'lookahead',{}),'PASS')
+ def test_forward_terminal_replaces_only_the_execution_view(self):
+  import hashlib,json
+  import supply_core as S
+  clock=1772060400000
+  pool=['COIN%02dUSDT'%i for i in range(30)]
+  terminal={'decision_candle_open_ms':clock,'executable_open_ms':clock+3600000,'long':[],'short':[]}
+  first={'decision_candle_open_ms':clock-86400000,'long':pool[:6],'short':pool[6:12]}
+  packet={'coarse_original_receipt':'e'*64,'pool':pool,'rebalance_points':[first,terminal]}
+  raw=json.dumps(packet).encode()
+  pin=hashlib.sha256(raw).hexdigest()
+  target={'schema':'qf.expression-forward-terminal-target-research.v1','packet_sha256':pin,
+          'receipt_sha256':'e'*64,**dict(terminal,long=pool[:6],short=pool[6:12])}
+  target['identity_sha256']=S.digest(target)
+  path=self.root/'freeze'/'coarse-books'/pin/'PACKET.json'
+  path.parent.mkdir(parents=True)
+  path.write_bytes(raw)
+  self.execution['context']['research_configuration']={'research_expression_generic':{'packet_sha256':pin}}
+  self.assertEqual(N._generic_decision_clocks(self.root,self.execution),(packet,[first['decision_candle_open_ms']]))
+  self.execution['analysis_proposal']={'identity':{'schema':N.FORWARD_ANALYSIS_SCHEMA,
+     'packet_sha256':pin,'finite_last_execution_ms':clock+3600000,
+     'terminal_target_sha256':target['identity_sha256']}, 'terminal_target':target}
+  view,clocks=N._generic_decision_clocks(self.root,self.execution)
+  self.assertEqual(clocks,[first['decision_candle_open_ms'],clock])
+  self.assertEqual(view['rebalance_points'],[first,dict(terminal,long=pool[:6],short=pool[6:12])])
+  self.assertEqual(path.read_bytes(),raw)
+  target['long']=pool[12:18]
+  with self.assertRaisesRegex(ValueError,'generic_forward_terminal_target_changed'):
+   N._generic_decision_clocks(self.root,self.execution)
+
+ def test_forward_attestation_cannot_replay_a_v4_marker_or_another_attempt(self):
+  import hashlib,json
+  schema='qf.fine-analysis-plan.v5-forward-research'
+  self.job.update(analysis_plan_schema=schema,strategy_sha256='f'*64,analysis_strategy_class='QFForward'+'a'*16)
+  identity={'schema':schema,'packet_sha256':'e'*64,'startup_proposal':{'strategy_startup':96},
+            'strategy_class':self.job['analysis_strategy_class'],'finite_source_sha256':'1'*64,
+            'finite_last_execution_ms':1772064000000,'terminal_target_sha256':'2'*64}
+  proposal={'identity':identity}
+  expected={'schema':'qf.expression-forward-startup-binding-research.v1','scope':'ISOLATED_UNAUTHENTICATED',
+      'qualification':'NOT_GRANTED','source_sha256':self.job['strategy_sha256'],'packet_sha256':identity['packet_sha256'],
+      'receipt_sha256':'3'*64,'startup_hours':96,'attempt_id':self.job['attempt_id'],
+      'candidate_hash':self.job['candidate_hash'],'analysis_plan_id':self.job['analysis_plan_id']}
+  expected.update({key:identity[key] for key in ('strategy_class','finite_source_sha256',
+                                                  'finite_last_execution_ms','terminal_target_sha256')})
+  path=self.item/'lookahead.stdout.txt'
+  def check(prefix,evidence):
+   path.write_text(prefix+' '+json.dumps(evidence)+'\n')
+   row={'tag':'lookahead','stdout_sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+   return N._v4_startup_evidence(self.root,self.job,{'analysis_proposal':proposal},row)
+  marker='QF_FORWARD_STARTUP_BINDING_V1'
+  with patch.object(N,'_generic_decision_clocks',return_value=({'coarse_original_receipt':'3'*64},[1])):
+   self.assertEqual(check(marker,expected)['count'],1)
+   with self.assertRaisesRegex(ValueError,'generic_v4_startup_missing'):
+    check('QF_V4_STARTUP_BINDING_V1',expected)
+   for key in ('attempt_id','terminal_target_sha256','analysis_plan_id','finite_source_sha256'):
+    with self.subTest(key=key),self.assertRaisesRegex(ValueError,'generic_v4_startup_binding_changed'):
+     check(marker,dict(expected,**{key:'9'*64}))
+  self.assertEqual(N._analysis_strategy(self.job),('QFForward'+'a'*16,'qfforward'+'a'*16+'.py'))
+
+ def test_forward_unknown_lookahead_stops_before_recursive_stages(self):
+  import json
+  import supply_core as S
+  self.job.update(analysis_plan_schema='qf.fine-analysis-plan.v5-forward-research',
+                  analysis_strategy_class='QFForward'+'b'*16)
+  terminal={'clock':1772060400000}
+  terminal['identity_sha256']=S.digest(terminal)
+  identity={'schema':self.job['analysis_plan_schema'],'terminal_target_sha256':terminal['identity_sha256']}
+  self.job['analysis_plan_id']=S.digest(json.dumps(identity,sort_keys=True,allow_nan=False).encode())
+  self.execution['analysis_proposal']={'finite_strategy_source':'class Finite: pass\n',
+      'identity':identity,'terminal_target':terminal,'plan_id':self.job['analysis_plan_id']}
+  self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
+  with (patch.object(N,'_original_api_stage',return_value=dict(self.row('lookahead'),analysis_status='UNKNOWN')) as stage,
+        patch.object(N,'_v4_startup_evidence'),patch.object(N,'_validate_native_h9_stage')):
+   self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1)
+   stage.assert_called_once()
+   result=N.validate_fine_analysis_result(self.root,self.job,object())
+   (self.item/'execution'/'forward-terminal.json').write_text('{}')
+   with self.assertRaisesRegex(ValueError,'fine_analysis_forward_plan_original_changed'):
+    N.validate_fine_analysis_result(self.root,self.job,object())
+  self.assertEqual(result['failed_stage'],'lookahead')
+  self.assertEqual(result['diagnostic_scope'],'FORWARD_ADAPTED_FULL_POOL')
+  self.assertEqual(result['qualification'],'NOT_GRANTED')
+
  def test_generic_recursive_requires_nonempty_exact_decision_samples(self):
   import copy
   clock=1795824000000;packet={'pool':['COIN%02dUSDT'%i for i in range(30)]};rows=[]

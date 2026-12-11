@@ -6,6 +6,7 @@ import re
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 HORIZONS = (5, 15, 60, 240)
@@ -1500,6 +1501,14 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     # bytes in this call and continue reading new or uncached bytes normally.
     decoded = {}
     snapshot_limit = 24 * 1024 * 1024
+    try:
+        resident_memory = json.loads(os.environ.get("QF_RESEARCH_RESOURCES", "{}"))["memory_bytes"]
+    except (ValueError, KeyError, TypeError):
+        resident_memory = None
+    # A 48 MiB budget retained the selection view for the measured 61 MiB journal.
+    # Keep the smaller budget for unconfigured or smaller research containers.
+    if type(resident_memory) is int and resident_memory >= 2 * 1024**3:
+        snapshot_limit *= 2
     remaining = snapshot_limit
     snapshot_checked = False
     snapshot_key, snapshot, duplicate_snapshot = None, None, None
@@ -1526,55 +1535,81 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         st = journal.stat()
         return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
+    def is_offline_record(row):
+        body = row.get('result')
+        return (row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
+                and type(body) is dict and body.get('kind') == OFFLINE_BATCH_KIND)
+
+    def reserve_snapshot_space(cost):
+        nonlocal remaining
+        if cost > snapshot_limit:
+            raise SnapshotBudgetExceeded
+        while remaining < cost:
+            discarded, _ = decoded.popitem()
+            remaining += charge(discarded)
+
+    def offline_snapshot_names(journal):
+        names, reserved = set(), 0
+        for row in core.journal_rows(journal):
+            name = row.get('experiment_id')
+            if type(name) is str and name not in names and is_offline_record(row):
+                # Charge the set entry and a conservative bound on its text.
+                reserved += len(name) * 4 + 128
+                reserve_snapshot_space(reserved)
+                names.add(name)
+        return names, reserved
+
+    def capture_snapshot(journal, names=None, names_cost=0):
+        nonlocal remaining
+        retained = 0
+        rows, duplicate_rows = [], []
+
+        def decode_snapshot(raw):
+            nonlocal retained, remaining
+            row = decoded.get(raw)
+            if row is None:
+                row = json.loads(raw)
+            if type(row) is not dict:
+                return row  # journal_rows rejects the same invalid line.
+            cost = charge(raw)
+            duplicate = is_offline_record(row)
+            name = row.get('experiment_id')
+            if duplicate or (type(name) is str and (names is None or name in names)):
+                retained += cost
+                reserve_snapshot_space(retained + names_cost)
+                rows.append(row)
+                if duplicate:
+                    duplicate_rows.append(row)
+            if raw not in decoded and cost <= remaining - retained - names_cost:
+                decoded[raw] = row
+                remaining -= cost
+            return row
+
+        for _ in core.journal_rows(journal, decode=decode_snapshot):
+            pass
+        return rows, duplicate_rows, retained
+
     def read_rows(journal):
         nonlocal remaining, snapshot_checked, snapshot_key, snapshot, duplicate_snapshot
         if not snapshot_checked:
             snapshot_checked = True
             before = journal_identity(journal)
-            # Validate every line, but retain only rows that can affect a
-            # requested chain or recipe check. Named conflicts of any kind
-            # and malformed offline records must stay visible.
-            retained = 0
-            rows, duplicate_rows = [], []
-
-            def decode_snapshot(raw):
-                nonlocal retained, remaining
-                row = decoded.get(raw)
-                if row is None:
-                    row = json.loads(raw)
-                if type(row) is not dict:
-                    return row  # journal_rows rejects the same invalid line.
-                cost = charge(raw)
-                body = row.get('result')
-                duplicate = (row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
-                             and type(body) is dict and body.get('kind') == OFFLINE_BATCH_KIND)
-                if type(row.get('experiment_id')) is str or duplicate:
-                    retained += cost
-                    if retained > snapshot_limit:
-                        raise SnapshotBudgetExceeded
-                    # Keep named rows for the snapshot first. Exact-byte
-                    # decoding for the outer scan uses only unused capacity.
-                    while remaining < retained:
-                        discarded, _ = decoded.popitem()
-                        remaining += charge(discarded)
-                    rows.append(row)
-                    if duplicate:
-                        duplicate_rows.append(row)
-                if raw not in decoded and cost <= remaining - retained:
-                    decoded[raw] = row
-                    remaining -= cost
-                return row
-
             try:
-                for _ in core.journal_rows(journal, decode=decode_snapshot):
-                    pass
+                captured = capture_snapshot(journal)
             except SnapshotBudgetExceeded:
-                pass
-            else:
-                if journal_identity(journal) == before:
-                    remaining -= retained
-                    snapshot_key, snapshot = before, rows
-                    duplicate_snapshot = duplicate_rows
+                captured = None
+            # A mixed journal may be over budget because of names that can
+            # never be looked up here. Keep every row for each offline name,
+            # including earlier unrelated rows and later conflicts on aliases.
+            if captured is None and journal_identity(journal) == before:
+                try:
+                    captured = capture_snapshot(journal, *offline_snapshot_names(journal))
+                except SnapshotBudgetExceeded:
+                    pass
+            if captured is not None and journal_identity(journal) == before:
+                snapshot, duplicate_snapshot, retained = captured
+                remaining -= retained
+                snapshot_key = before
         if snapshot is not None:
             if journal_identity(journal) == snapshot_key:
                 return iter(snapshot)
