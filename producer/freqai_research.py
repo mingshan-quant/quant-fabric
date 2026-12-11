@@ -6,6 +6,7 @@ import re
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 HORIZONS = (5, 15, 60, 240)
@@ -1500,6 +1501,14 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     # bytes in this call and continue reading new or uncached bytes normally.
     decoded = {}
     snapshot_limit = 24 * 1024 * 1024
+    try:
+        resident_memory = json.loads(os.environ.get("QF_RESEARCH_RESOURCES", "{}"))["memory_bytes"]
+    except (ValueError, KeyError, TypeError):
+        resident_memory = None
+    # A 48 MiB budget retained the selection view for the measured 61 MiB journal.
+    # Keep the smaller budget for unconfigured or smaller research containers.
+    if type(resident_memory) is int and resident_memory >= 2 * 1024**3:
+        snapshot_limit *= 2
     remaining = snapshot_limit
     snapshot_checked = False
     snapshot_key, snapshot, duplicate_snapshot = None, None, None
