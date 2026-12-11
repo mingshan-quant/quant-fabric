@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "source": "Owner file-level audit CSV (move-to rows), 2026-12-11; charter/CONSTITUTION.md left to #1221",
+ "source": "Owner file-level audit CSV (move-to rows), 2026-12-11; charter/CONSTITUTION.md left to #1221; tools/loop/loop.yml stays put (moving it under .github/workflows would enable a workflow; install stays with #1158)",
  "rules": [
   {
    "from": "GOALS.md",
@@ -2717,10 +2717,6 @@
   {
    "from": "tools/loop/INSTALL.md",
    "to": "docs/CONTINUOUS_LOOP_INSTALL.md"
-  },
-  {
-   "from": "tools/loop/loop.yml",
-   "to": ".github/workflows/loop.yml"
   },
   {
    "from": "tools/macos_claude_field_launchagent.json",
