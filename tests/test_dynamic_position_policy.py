@@ -429,9 +429,13 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
         self.assertIn(other, result['weights'])
 
-    def test_peer_fee_that_fails_the_quote_check_leaves_the_budget(self):
-        # Main counterexamples on 681695f6 (7606911902, 7606978317): each of these got the peer +0.002 net edge and a
-        # weight, pulling the selected pair's planned notional from 54.299 to 48.4499 USDT.
+    def test_unverified_peer_fee_never_enlarges_the_selected_position(self):
+        # Main counterexamples on 681695f6 (7606911902, 7606978317) gave the peer a fee it does not have.
+        # Audit on 44687160: excluding it instead shrinks sum(w) and enlarges the selected pair's share of
+        # equity*w/(1+sum(w)). The peer stays in the budget at its gross strength, the largest weight any real
+        # fee could give it, so the selected position is never larger than with the peer's verified fee.
+        _, verified = self.bound_peer(lambda quote, other: quote(other, '0.0005'))
+        cap = Decimal(verified['target_notional'])
         cases = {
             'selected_pairs_quote': lambda quote, other: quote(PAIR, '0.0005'),
             'expired_same_bar': lambda quote, other: quote(other, '0.0005', valid_until='2026-11-11T07:01:06Z'),
@@ -441,14 +445,19 @@ class ForecastPlanContract(unittest.TestCase):
         for name, peer_quote in cases.items():
             with self.subTest(name):
                 other, result = self.bound_peer(peer_quote)
-                self.assertNotIn(other, result['weights'])
-                self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_FEE_UNKNOWN')
+                source = result['signal_inputs'][other]
+                self.assertEqual(source['fee_source'], 'UNVERIFIED_GROSS_FOR_BUDGET')
+                self.assertEqual(source['round_trip_fee_rate'], 'UNKNOWN')
+                self.assertEqual(Decimal(source['net_strength']), Decimal('.003'))
+                self.assertNotIn(other, result['excluded_signals'])
                 self.assertIn(PAIR, result['weights'])
+                self.assertLess(Decimal(result['target_notional']), cap)
+                self.assertEqual(result['net_edge_costs'], 'ROUND_TRIP_FEE_ONLY_FUNDING_SLIPPAGE_ZERO')
 
     def test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee(self):
         # Mac mini Codex counterexample on 818043c6: with a signed commission read, a
-        # peer missing its quote used the selected pair's 0.0005 and joined the budget,
-        # although its real 0.002 fee makes the 0.003 prediction a net loss.
+        # peer missing its quote was netted at the selected pair's 0.0005. It now keeps
+        # its gross strength for the budget only, never a fee it may not have.
         bot, binding, control, frame = self.fixture()
         binding['execution_commission_read'] = {'policy_sha256': 'b' * 64}
         bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
@@ -456,8 +465,9 @@ class ForecastPlanContract(unittest.TestCase):
         extra = frame.copy(); extra['&-return_60m'] = .003
         bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
         _, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.0005')
-        self.assertNotIn(other, result['weights'])
-        self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_FEE_UNKNOWN')
+        source = result['signal_inputs'][other]
+        self.assertEqual(source['fee_source'], 'UNVERIFIED_GROSS_FOR_BUDGET')
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.003'))
         self.assertIn(PAIR, result['weights'])
         bot.exchange.create_order.assert_not_called()
 
