@@ -546,7 +546,7 @@
    "goal": "O1",
    "owner": "docs",
    "status": "keep",
-   "why": "被本清单取代；清单合入后归档"
+   "why": "目录迁移映射与迁移规则，本清单的去向按它定"
   },
   {
    "path": "docs/HISTORY.md",
@@ -637,7 +637,7 @@
    "goal": "G1",
    "owner": "tests",
    "status": "split",
-   "why": "测试随被测模块进各根；夹具随消费者"
+   "why": "测试按 qf/ 模块分子目录；夹具随消费者"
   }
  ],
  "unlisted": []

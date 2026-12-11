@@ -21,9 +21,7 @@
     "gate",
     "ops",
     "charter",
-    "judge",
-    "trade",
-    "lab"
+    "judge"
   ],
   "allowed_root_files": [
     "SOP.md",
