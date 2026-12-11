@@ -701,6 +701,22 @@ class Acquisition(unittest.TestCase):
         history = F._core_supply(runtime).journal_rows(runtime / 'records/qfthin_research.jsonl')
         self.assertEqual(len(list(history)), 1)
 
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_coverage_proof_hashes_the_pinned_manifest_bytes(self):
+        # Regression: the exact coverage proof requires manifest_bytes; registration
+        # must hand it the bytes it pinned, not omit them (TypeError) or reread the file.
+        template, runtime, args = self.exact_funding_input()
+        pin = json.loads(template.read_bytes())['raw_funding_manifest']
+        seen = []
+        real = N._exact_history_coverage
+        def spy(*a, **kw):
+            seen.append(kw.get('manifest_bytes'))
+            return real(*a, **kw)
+        with patch.object(N, '_exact_history_coverage', spy):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual((len(seen[0]), P.digest(seen[0])), (pin['bytes'], pin['sha256']))
+
     def test_exact_registration_refuses_caller_claim_of_acquisition(self):
         template, runtime, args = self.exact_funding_input()
         plan = json.loads(template.read_bytes())
