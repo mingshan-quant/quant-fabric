@@ -664,6 +664,11 @@ def live_target_add_risk(order, *, position, bracket, leverage, stop_price, fee_
                 'maximum_notional': fixed(maximum_notional)}
 
 
+def _quote_clock():
+    """Clock for checking peer commission quotes in the forecast sizing path."""
+    return datetime.now(timezone.utc)
+
+
 def _nr_peer_input(row, strategy, binding, pair, opened):
     """Keep the original same-candle analysis seen by the planner."""
     from executor.current_commission import check_quote
@@ -866,22 +871,25 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     peer_input = None
     # A horizon prediction is an expected return; it only pays if it beats the
     # round-trip fee. The selected pair uses the same fee source as the order plan
-    # below; each peer must carry its own quote when a signed commission read is bound.
+    # below. With a signed commission read bound, every other fee must pass the same
+    # check the order path applies to the selected pair's quote (this pair, the bound
+    # policy and source, the signal clock, still valid); one that fails leaves the
+    # budget instead of being netted at a fee that may be too low.
     def entry_fee(name, row):
         if name == pair and fee_rate is not None:
             return decimal(fee_rate), 'SELECTED_ORDER_FEE'
-        try:
-            own = decimal(json.loads(row['qf_commission_quote_json'])['fee_rate'])
-            if 0 <= own < 1:
-                return own, 'PAIR_COMMISSION_QUOTE'
-        except (KeyError, TypeError, ValueError, ArithmeticError):
-            pass
         if binding.get('execution_commission_read') is None:
             return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
                        for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
-        # Another pair's fee says nothing about this one: a peer without its own quote
-        # leaves the budget instead of being netted at a fee that may be too low.
-        return None, 'UNKNOWN'
+        from executor.current_commission import check_quote
+        from freqtrade.exchange import timeframe_to_seconds
+        try:
+            quote = json.loads(row['qf_commission_quote_json'])
+            closed = pd.Timestamp(row['date']).to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))
+            check_quote(binding, quote, name, closed.isoformat().replace('+00:00', 'Z'), now=_quote_clock())
+            return decimal(quote['fee_rate']), 'PAIR_COMMISSION_QUOTE'
+        except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError):
+            return None, 'UNKNOWN'
     for name in () if scheduled else binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))

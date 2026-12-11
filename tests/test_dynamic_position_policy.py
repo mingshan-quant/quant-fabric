@@ -1,14 +1,15 @@
-import json
 """Pure allocation and native-SDK planner counterexamples; no account/order access."""
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_FLOOR
 import importlib.util
+import json
 import math
 import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pandas as pd
 from ccxt import TICK_SIZE, binance
@@ -21,6 +22,8 @@ SPEC = importlib.util.spec_from_file_location("dynamic_position_policy", ROOT / 
 P = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(P)
 PAIR = "AAA/USDT:USDT"
+# One minute candles end 07:00; the signal closes 07:01Z and the sizer checks quotes ten seconds later.
+QUOTE_NOW = datetime(2026, 11, 11, 7, 1, 10, tzinfo=timezone.utc)
 
 
 def allocate(**changes):
@@ -392,18 +395,52 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertNotIn(other, result['weights'])
         self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_NOT_POSITIVE')
 
-    def test_each_peer_nets_its_own_fee(self):
-        # Selected pair falls back to 0.002 (round trip 0.004); the peer carries its own 0.0005 quote.
+    def bound_peer(self, peer_quote):
+        """Two pairs under a signed ROOT_CURRENT_V1 read; the selected pair's own quote is 0.0005."""
+        from executor.current_commission import digest
         bot, binding, control, frame = self.fixture()
         other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        stamp = lambda t: t.isoformat().replace('+00:00', 'Z')
+        later = stamp(QUOTE_NOW + timedelta(hours=2))
+        policy = dict(schema_version=1, mode='ROOT_CURRENT_V1', producer_id='producer', account_scope=['TEST', 'binance', 'SYNTH'],
+                      reader_source_commit='a' * 40, model_valid_until={p: later for p in binding['pairs']})
+        binding.update(execution_commission_read=policy, producer_id='producer', expires_at=later)
+        binding['account_gate_scope'].update(environment='TEST', exchange='binance', account_id='SYNTH', signal_ttl_seconds=60)
+        bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
+        def quote(pair, rate, valid_until=later):
+            return dict(schema_version=1, policy_sha256=digest(policy), source_sha256='c' * 64, pair=pair,
+                        observed_at='2026-11-11T07:00:30Z', decided_at='2026-11-11T07:01:05Z',
+                        valid_until=valid_until, fee_rate=rate)
+        frame['qf_commission_quote_json'] = json.dumps(quote(PAIR, '0.0005'))
         extra = frame.copy(); extra['&-return_60m'] = .003
-        extra['qf_commission_quote_json'] = json.dumps({'fee_rate': '0.0005'})
+        extra['qf_commission_quote_json'] = json.dumps(peer_quote(quote, other))
         bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
-        _, result = plan(bot, binding, control)
+        with patch.object(P, '_quote_clock', return_value=QUOTE_NOW):
+            _, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.0005')
+        return other, result
+
+    def test_each_peer_nets_its_own_fee(self):
+        # The peer's own valid 0.0005 quote: 0.003 prediction nets 0.002 and joins the budget.
+        other, result = self.bound_peer(lambda quote, other: quote(other, '0.0005'))
         source = result['signal_inputs'][other]
         self.assertEqual(source['fee_source'], 'PAIR_COMMISSION_QUOTE')
         self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
         self.assertIn(other, result['weights'])
+
+    def test_peer_fee_that_fails_the_quote_check_leaves_the_budget(self):
+        # Main counterexamples on 681695f6: each of these got the peer +0.002 net edge and a
+        # weight, pulling the selected pair's planned notional from 54.299 to 48.4499 USDT.
+        cases = {
+            'selected_pairs_quote': lambda quote, other: quote(PAIR, '0.0005'),
+            'expired_same_bar': lambda quote, other: quote(other, '0.0005', valid_until='2026-11-11T07:01:06Z'),
+            'amount_without_identity': lambda quote, other: {'fee_rate': '0.0005'},
+        }
+        for name, peer_quote in cases.items():
+            with self.subTest(name):
+                other, result = self.bound_peer(peer_quote)
+                self.assertNotIn(other, result['weights'])
+                self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_FEE_UNKNOWN')
+                self.assertIn(PAIR, result['weights'])
 
     def test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee(self):
         # Mac mini Codex counterexample on 818043c6: with a signed commission read, a

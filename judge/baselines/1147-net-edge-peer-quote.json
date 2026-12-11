@@ -2,7 +2,11 @@
  "schema": "qf.baseline-claim.v0",
  "module": "executor/position_policy.py",
  "kind": "fix",
- "tests": ["tests/test_dynamic_position_policy.py"],
- "data": {"method": "regression tests: on 818043c6 a peer pair without its own signed commission quote is netted at the selected pair's lower fee and gets a positive weight (forecast 0.003, real one-way fee 0.002, selected 0.0005); on head it is excluded as NET_EDGE_FEE_UNKNOWN. A forecast policy reached through the daily scheduled entry raises unbound_registered_daily_entry instead of skipping the net-edge check."},
- "evidence": "tests/test_dynamic_position_policy.py::test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee fails on 818043c6 and passes on head. 38 test files that use position_policy or net_edge: failure set identical between 818043c6 and head."
+ "tests": [
+  "tests/test_dynamic_position_policy.py"
+ ],
+ "data": {
+  "method": "regression tests: on 818043c6 a peer pair without its own signed commission quote is netted at the selected pair's lower fee and gets a positive weight (forecast 0.003, real one-way fee 0.002, selected 0.0005); on head it is excluded as NET_EDGE_FEE_UNKNOWN. A forecast policy reached through the daily scheduled entry raises unbound_registered_daily_entry instead of skipping the net-edge check. On 681695f6 a peer's fee came from its DataFrame marker without the quote check: the selected pair's valid 0.0005 quote, an expired same-bar quote, or an amount with no identity each gave the peer +0.002 net edge and a weight (selected notional 54.299 -> 48.4499 USDT). On head every peer fee under a signed read passes executor.current_commission.check_quote (pair, bound policy and source, signal clock, validity) or the peer is excluded as NET_EDGE_FEE_UNKNOWN."
+ },
+ "evidence": "tests/test_dynamic_position_policy.py::test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee fails on 818043c6 and passes on head; tests/test_dynamic_position_policy.py::test_peer_fee_that_fails_the_quote_check_leaves_the_budget (3 cases) fails on 681695f6 and passes on head. 48 test files that use position_policy or native_plan: failure set identical between 681695f6 and head."
 }
