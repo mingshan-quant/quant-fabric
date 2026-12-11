@@ -150,6 +150,8 @@ class StartingView(unittest.TestCase):
         t=self.t
         if original:t.contract._db=types.MethodType(OLD.IncidentContract._db,t.contract)
         n=N.NativeSupervisor.__new__(N.NativeSupervisor)
+        # __new__ skips __init__: keep its defaults (no maintenance generation, no net worker).
+        n.maintenance=None;n.maintenance_schema=N.LIVE_MAINTENANCE_SCHEMA;n.net_worker=None
         n.consumer=types.SimpleNamespace(directory=t.base,db=t.db,
             _authoritative=Mock(return_value=t.record),
             connect=lambda:sqlite3.connect(t.db,factory=_ClosingConnection),bind_order=Mock())

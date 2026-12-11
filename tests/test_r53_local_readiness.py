@@ -32,6 +32,15 @@ class LocalReadiness(unittest.TestCase):
     def runtime(self):
         shutil.copyfile(HERE/"producer/public_market_proxy_v1.py",self.root/"producer/public_market_proxy_v1.py")
         names=set(R.EXECUTION_MODULES)|{"producer/__init__.py","runner/research_item.py"}
+        # The node runtime keeps the flat producer/ and tools/ names; in this
+        # repository those modules live under producer/, core/producer/ or tools/.
+        for name in sorted(names):
+            if not (self.root/name).exists():
+                original=HERE/name if (HERE/name).is_file() else HERE/"core"/name
+                (self.root/name).parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(original,self.root/name)
+        # configured_engine() imports the engine table; it is not a manifest member.
+        shutil.copyfile(HERE/"producer/node_runtime_v1.py",self.root/"producer/node_runtime_v1.py")
         manifest={"source_commit":"1"*40,"source_tag":"r53-mini-inert-b1","fixture":"NOT_ADOPTION",
             "files":{n:{"bytes":(self.root/n).stat().st_size,"sha256":S.file_hash(self.root/n),"mode":"100644"} for n in names}}
         S.atomic(self.root/"NODE_SOURCE_MANIFEST.json",manifest)

@@ -38,8 +38,10 @@ class HeldEntry(unittest.TestCase):
         f=self.f=sdk.OfficialMultiCoin('test_eth_open_then_sol_and_no_duplicate_stack_or_overspend')
         self.assertIn(sdk.freqtrade.__version__, ('2026.10', '2026.11'))
         f.engine_version = sdk.freqtrade.__version__
-        f.setUp()
+        # Register first: if f.setUp() fails after patching, its patches must still be undone,
+        # or they leak into every later test in the process.
         self.addCleanup(f.doCleanups)
+        f.setUp()
         if platform.machine() in ('x86_64', 'amd64'):
             self.assertTrue(f.hooks, 'amd64 must use the native account hooks')
             self.assertEqual(f.record['execution_profile']['engine']['image'],

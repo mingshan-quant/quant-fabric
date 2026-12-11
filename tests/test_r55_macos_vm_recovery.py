@@ -1463,7 +1463,7 @@ class Recovery(unittest.TestCase):
    'Mounts':[{'Destination':'/qf/runtime','Name':'inert-source','RW':False}],
    'HostConfig':{'NetworkMode':'bridge','ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],
     'CapAdd':[],'RestartPolicy':{'Name':'no','MaximumRetryCount':0},'Memory':4*1024**3,
-    'NanoCpus':2_000_000_000,'PidsLimit':128,
+    'NanoCpus':H.RESEARCH_CONTAINER_NANO_CPUS,'PidsLimit':128,
     'Mounts':[{'Target':'/qf/runtime','VolumeOptions':{'Subpath':'runtime'}}]}}
   return root,c,v
 
