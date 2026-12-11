@@ -47,6 +47,9 @@ DEVELOPMENT_DIAGNOSTIC_MAX = 6_000_000
 _DEVELOPMENT_POOL_PINS = {'pool_packet_sha256', 'pool_result_sha256', 'pool_input_version'}
 _FORWARD_POOL_PINS = {'pool_forward_plan_sha256', 'pool_forward_terminal_sha256'}
 _FORWARD_CLASS = re.compile(r'QFForward[0-9a-f]{16}\Z')
+_REALIZED_DRAWDOWN_BASIS = 'SIMULTANEOUS_CLOSE_MS_V1'
+_REALIZED_DRAWDOWN_FIELD = 'pool_realized_drawdown'
+_SDK_PNL_UNIT = Decimal('0.00000001')
 _HOUR_MS = 3_600_000
 _SAMPLE_FIELDS = {'clock_ms', 'score', 'eligible', 'rebalance', 'long', 'short'}
 _COVERAGE = 'ORIGINAL_DECISIONS_FULL_POOL_DECLARED_AND_STRATEGY'
@@ -107,6 +110,18 @@ def _holdout_freeze(freeze_raw):
         fields.update(_FORWARD_POOL_PINS)
         _need(_DEVELOPMENT_POOL_PINS <= fields and all(_digest(freeze.get(key)) for key in _FORWARD_POOL_PINS),
               'live_development_forward_freeze_binding')
+    if development and _REALIZED_DRAWDOWN_FIELD in freeze:
+        comparison = freeze[_REALIZED_DRAWDOWN_FIELD]
+        _need(_FORWARD_POOL_PINS <= fields and type(comparison) is dict
+              and set(comparison) == {'basis', 'baseline_strategy', 'baseline_report_sha256', 'candidate_report_sha256'}
+              and comparison['basis'] == _REALIZED_DRAWDOWN_BASIS
+              and type(comparison['baseline_strategy']) is str
+              and re.fullmatch('[A-Za-z_][A-Za-z0-9_]{0,95}', comparison['baseline_strategy']) is not None
+              and _digest(comparison['baseline_report_sha256'])
+              and _digest(comparison['candidate_report_sha256'])
+              and comparison['baseline_report_sha256'] != comparison['candidate_report_sha256'],
+              'live_development_realized_drawdown_freeze')
+        fields.add(_REALIZED_DRAWDOWN_FIELD)
     _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
           and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
           and (not archived or _digest(freeze['history_sha256']))
@@ -194,6 +209,8 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine, *, devel
     if forward:
         schema = 'qf.live.development-forward-pool-diagnostics.v1'
         fields.update(('plan_original', 'terminal_original'))
+        if _REALIZED_DRAWDOWN_FIELD in freeze:
+            fields.add('realized_drawdown_originals')
     _need(type(diagnostics) is dict and set(diagnostics) == fields
         and diagnostics['schema'] == schema
         and diagnostics['freeze_sha256'] == sha256(freeze_raw)
@@ -216,7 +233,8 @@ def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine, *, devel
     except csv.Error as exc:
         raise ContractError('live_holdout_lookahead_not_passed') from exc
     if full_pool:
-        _verify_development_pool(freeze, diagnostics, development_pairs, strategy_source_sha256, forward=forward)
+        return _verify_development_pool(freeze, diagnostics, development_pairs, strategy_source_sha256,
+                                        forward=forward)
     elif development:
         _need(type(recursive) is dict and development_pairs
               and set(recursive) == set(development_pairs), 'live_development_recursive_pairs')
@@ -243,7 +261,7 @@ def _recursive_output(recursive):
     return output
 
 
-def _pool_original_json(text):
+def _pool_original_json(text, *, parse_float=float):
     """Native engine outputs include floating point measurements."""
     def unique(items):
         result = {}
@@ -255,13 +273,13 @@ def _pool_original_json(text):
     def invalid(_):
         raise ContractError('live_development_pool_number')
 
-    return json.loads(text, object_pairs_hook=unique, parse_constant=invalid)
+    return json.loads(text, object_pairs_hook=unique, parse_constant=invalid, parse_float=parse_float)
 
 
-def _pool_pinned_json(text, expected):
+def _pool_pinned_json(text, expected, *, parse_float=float):
     _need(type(text) is str and sha256(text.encode()) == expected,
           'live_development_pool_original_sha256')
-    return _pool_original_json(text)
+    return _pool_original_json(text, parse_float=parse_float)
 
 
 def _pool_stage_original(row, original, *, tag, result, freeze, strategy_sha256, window,
@@ -408,6 +426,83 @@ def _forward_pool_plan(freeze, diagnostics, packet, result, strategy_sha256, win
     return plan, dict(last, long=terminal['long'], short=terminal['short'])
 
 
+def _sdk_profit(value):
+    _need(type(value) in (int, Decimal), 'live_development_realized_drawdown_profit')
+    amount = Decimal(value)
+    _need(amount.is_finite() and amount.copy_abs() < 10**18
+          and amount.as_tuple().exponent >= -18, 'live_development_realized_drawdown_profit')
+    return amount
+
+
+def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, capital):
+    document = _pool_pinned_json(original, pin, parse_float=Decimal)
+    reports = document.get('strategy') if type(document) is dict else None
+    _need(type(reports) is dict and set(reports) == {strategy}, 'live_development_realized_drawdown_strategy')
+    report = reports[strategy]
+    start_ms, end_ms = start * 1000, end * 1000
+    _need(type(report) is dict and report.get('strategy_name') == strategy
+          and report.get('timeframe') == '1h' and report.get('timerange') == f'{start - 3600}-{end}'
+          and report.get('backtest_start_ts') == start_ms - _HOUR_MS
+          and report.get('backtest_end_ts') == end_ms - _HOUR_MS
+          and type(report.get('pairlist')) is list and len(report['pairlist']) == len(pairs)
+          and set(report['pairlist']) == set(pairs) and report.get('starting_balance') == capital,
+          'live_development_realized_drawdown_window')
+    trades = report.get('trades')
+    _need(type(trades) is list and bool(trades) and type(report.get('total_trades')) is int
+          and report['total_trades'] == len(trades), 'live_development_realized_drawdown_trades')
+    settled = {}
+    natural_net, natural_count = Decimal(0), 0
+    for trade in trades:
+        _need(type(trade) is dict and type(trade.get('open_timestamp')) is int
+              and type(trade.get('close_timestamp')) is int
+              and start_ms <= trade['open_timestamp'] <= trade['close_timestamp'] < end_ms
+              and trade.get('is_open') is False and trade.get('pair') in pairs
+              and type(trade.get('exit_reason')) is str and bool(trade['exit_reason'])
+              and trade.get('fee_open') == trade.get('fee_close') == fee,
+              'live_development_realized_drawdown_trade')
+        profit = _sdk_profit(trade.get('profit_abs'))
+        closed = trade['close_timestamp']
+        settled[closed] = settled.get(closed, Decimal(0)) + profit
+        if trade['exit_reason'] not in ('force_exit', 'force_sell'):
+            natural_net += profit
+            natural_count += 1
+    # The report supplies a close timestamp, but no ordering inside that instant.
+    level = peak = maximum = Decimal(0)
+    for closed in sorted(settled):
+        level += settled[closed]
+        peak = max(peak, level)
+        maximum = max(maximum, peak - level)
+    _need(abs(level - _sdk_profit(report.get('profit_total_abs'))) <= _SDK_PNL_UNIT * len(trades),
+          'live_development_realized_drawdown_report_total')
+    return maximum, natural_net, natural_count
+
+
+def _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end):
+    frozen = freeze[_REALIZED_DRAWDOWN_FIELD]
+    originals = diagnostics['realized_drawdown_originals']
+    strategy = diagnostics['strategy']
+    _need(type(originals) is dict and set(originals) == {'baseline_report', 'candidate_report'}
+          and frozen['baseline_strategy'] != strategy, 'live_development_realized_drawdown_originals')
+    source_fee, starting_balance = packet.get('source_fee_per_side'), packet.get('capital')
+    _need(type(source_fee) in (int, float) and 0 <= source_fee < math.inf
+          and type(starting_balance) in (int, float) and 0 < starting_balance < math.inf,
+          'live_development_realized_drawdown_terms')
+    with localcontext() as ctx:
+        ctx.prec = 60
+        fee = Decimal(str(source_fee)) * 2
+        capital = Decimal(str(starting_balance))
+        baseline, _, _ = _realized_drawdown_report(
+            originals['baseline_report'], frozen['baseline_report_sha256'], frozen['baseline_strategy'],
+            pairs, start, end, fee, capital)
+        candidate, natural_net, natural_count = _realized_drawdown_report(
+            originals['candidate_report'], frozen['candidate_report_sha256'], strategy,
+            pairs, start, end, fee, capital)
+    _need(candidate <= baseline, 'live_development_realized_drawdown_regression')
+    _need(natural_count > 0, 'live_development_realized_drawdown_natural_exits')
+    return {'basis': frozen['basis'], 'baseline_usdt': format(baseline, 'f'),
+            'candidate_usdt': format(candidate, 'f')}, natural_net, natural_count
+
+
 def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256, *, forward=False):
     """Require the original frozen portfolio, one attempt, and every active decision."""
     try:
@@ -495,6 +590,8 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256, *, for
                             strategy_sha256=strategy_sha256, window=window, forward_plan=plan)
             _pool_trace(stdout, point, pairs=pairs, startups=startups, freeze=freeze, result=result, packet=packet,
                    strategy_sha256=strategy_sha256, forward_plan=plan)
+        if forward and _REALIZED_DRAWDOWN_FIELD in freeze:
+            return _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end)
     except ContractError:
         raise
     except (AttributeError, IndexError, KeyError, OverflowError, RecursionError, TypeError, ValueError) as error:
@@ -576,8 +673,9 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
                   and fragment.get('trading_mode') == 'futures' and fragment.get('margin_mode') == 'isolated'
                   and fragment.get('leverage_max') == 'EXCHANGE', 'live_development_pool_config_binding')
         development_pairs = fragment['pairs']
-    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine,
-                         development_pairs=development_pairs, strategy_source_sha256=sha256(files['strategy.py']))
+    risk_comparison = _holdout_diagnostics(
+        freeze_raw, diagnostics_raw, strategy, engine,
+        development_pairs=development_pairs, strategy_source_sha256=sha256(files['strategy.py']))
 
     def cost(name, *, signed=False):
         value = native[name]
@@ -591,12 +689,18 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
                + cost('funding_usdt', signed=True))
         if not development:
             net -= cost('slippage_usdt') + cost('unfilled_usdt')
+        if risk_comparison is not None:
+            realized_drawdown, natural_net, natural_count = risk_comparison
+            _need(abs(net - natural_net) <= _SDK_PNL_UNIT * natural_count,
+                  'live_development_realized_drawdown_cost_net')
     _need(net > 0, 'live_holdout_net_not_positive')
     decision = {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
                 'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'),
                 'costs': _COSTS[:2] if development else _COSTS}
     if development:
         decision.update(economic_qualification='NOT_GRANTED', costs_to_measure=_COSTS[2:])
+    if risk_comparison is not None:
+        decision['realized_drawdown'] = realized_drawdown
     return decision
 
 
