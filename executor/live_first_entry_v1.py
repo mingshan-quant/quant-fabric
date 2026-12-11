@@ -335,8 +335,16 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
         window = f'{start - 3600}-{end}'
         points = packet['rebalance_points']
         clocks = [point['decision_candle_open_ms'] for point in points]
-        _need(clocks and clocks == sorted(set(clocks)) and clocks[0] // 1000 == start - 3600
-              and all(type(clock) is int and clock % _HOUR_MS == 0 and clock + _HOUR_MS <= end * 1000 for clock in clocks),
+        period = packet.get('period_hours')
+        _need(type(period) is int and period > 0 and packet.get('data_end_ms') == end * 1000,
+              'live_development_pool_clock')
+        # The source panel ends before `end` and includes a final flat decision.
+        grid = range(start * 1000 - _HOUR_MS, end * 1000 - _HOUR_MS, period * _HOUR_MS)
+        _need(clocks and len(clocks) == len(grid)
+              and all(type(clock) is int and clock % _HOUR_MS == 0 and clock == expected
+                      and point.get('executable_open_ms') == clock + _HOUR_MS
+                      for point, clock, expected in zip(points, clocks, grid))
+              and points[-1].get('long') == points[-1].get('short') == [],
               'live_development_pool_clock')
         for point in points:
             long, short = point['long'], point['short']
@@ -367,6 +375,12 @@ def _verify_development_pool(freeze, diagnostics, pairs, strategy_sha256):
         for tag, row in result['reports'].items():
             _pool_stage_original(row, diagnostics['recursive'][tag], tag=tag, result=result, freeze=freeze,
                    strategy_sha256=strategy_sha256, window=window)
+        recursive = diagnostics['recursive']['recursive']
+        # The adapter can report UNKNOWN even when the original SDK output
+        # explicitly passes. Require that evidence as well as the pool trace.
+        _need(result['reports']['recursive'].get('analysis_status') in ('PASS', 'UNKNOWN'),
+              'live_development_pool_recursive_status')
+        _recursive_output(dict(exit_code=0, stdout=recursive['stdout'], stderr=recursive['stderr']))
         for point, row in zip(active, records['stages']):
             tag = row['tag']
             stdout = _pool_stage_original(row, diagnostics['recursive'][tag], tag=tag, result=result, freeze=freeze,
@@ -443,9 +457,19 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
             _need(training_cutoff == utc(freeze['training_cutoff']), 'live_holdout_model_freeze')
     except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
         raise ContractError('live_holdout_model_freeze') from exc
+    development_pairs = None
+    if development:
+        fragment = strict_json(files['config_fragment.json'])
+        if _DEVELOPMENT_POOL_PINS <= freeze.keys():
+            # Full-pool proofs execute the baked strategy without parameter
+            # overrides and with the hourly USD-M execution contract.
+            _need(strict_json(files['params.json']) == {}, 'live_development_pool_params_binding')
+            _need(type(fragment) is dict and fragment.get('timeframe') == '1h'
+                  and fragment.get('trading_mode') == 'futures' and fragment.get('margin_mode') == 'isolated'
+                  and fragment.get('leverage_max') == 'EXCHANGE', 'live_development_pool_config_binding')
+        development_pairs = fragment['pairs']
     _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy, engine,
-                         development_pairs=strict_json(files['config_fragment.json'])['pairs']
-                         if development else None, strategy_source_sha256=sha256(files['strategy.py']))
+                         development_pairs=development_pairs, strategy_source_sha256=sha256(files['strategy.py']))
 
     def cost(name, *, signed=False):
         value = native[name]
