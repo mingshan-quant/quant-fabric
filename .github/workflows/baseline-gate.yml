@@ -1,4 +1,4 @@
-# Baseline gate (#1137): PRs that change the position manager, strategy pipeline
+# Baseline gate (docs/ROADMAP.md): PRs that change the position manager, strategy pipeline
 # or execution must carry a judge/baselines/ claim that beats the best-known
 # baseline on our own cost-inclusive replay or backtest.
 name: baseline-gate
