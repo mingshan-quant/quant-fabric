@@ -1,0 +1,6 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/test_analysis_input_publication.py"],
+  "evidence": "#1102 comment 7628428264 freezes the original successful-download receipt and the lock-reentry control. The new test recovers a publication interrupted after rename, retains the original receipt and current input, and never starts a second download. The isolated original-receipt readback SHA-256 is 4aa0b823029ec4575bd1cbd35ecf0372479aa19be9071e65c1cfb6bc979f194d."
+}
