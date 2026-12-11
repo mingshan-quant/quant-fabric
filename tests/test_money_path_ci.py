@@ -201,6 +201,12 @@ class SplitJobsTest(MoneyPathCiTest):
             # Root runs (sudo and image) use a root-owned copy of the tree.
             self.assertIn("sudo chown -R root:root /opt/qf-tree", run)
             self.assertIn("TREE=/opt/qf-tree", run)
+            # Official-engine tests need an empty private /input and /state, or they fail on
+            # the directory check in every variant and the compare accepts it on both sides.
+            self.assertIn('sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state', run)
+            self.assertIn('mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"', run)
+            self.assertIn('-v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state"', run)
+            self.assertLess(run.index("/input /state"), run.index("case "))
         self.assertEqual(runs[0], runs[1])
         # A failed or timed-out leg turns its compare red instead of skipping all of them.
         self.assertRegex(jobs["compare"], r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$")

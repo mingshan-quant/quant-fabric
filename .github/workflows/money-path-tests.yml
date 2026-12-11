@@ -90,6 +90,13 @@ jobs:
             sudo chmod -R go-w /opt/qf-tree
             TREE=/opt/qf-tree
           fi
+          # Official-engine integration tests write their own fixtures into an empty private
+          # TEST /input and /state and refuse to run without them; each job gets fresh ones.
+          if [ "${{ matrix.how }}" = image ]; then
+            mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"
+          else
+            sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state
+          fi
           case "${{ matrix.how }}" in
             host) python "$runner" --root "$TREE" --out "$OUT" ;;
             sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
@@ -99,6 +106,7 @@ jobs:
               # The engine lives in ftuser's user site; pytest goes to the image's system site.
               docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
                 -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                -v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state" \
                 --entrypoint /bin/sh "$image" -c \
                 '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
                 "$runner" "$TREE" "$OUT" ;;
@@ -178,6 +186,13 @@ jobs:
             sudo chmod -R go-w /opt/qf-tree
             TREE=/opt/qf-tree
           fi
+          # Official-engine integration tests write their own fixtures into an empty private
+          # TEST /input and /state and refuse to run without them; each job gets fresh ones.
+          if [ "${{ matrix.how }}" = image ]; then
+            mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"
+          else
+            sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state
+          fi
           case "${{ matrix.how }}" in
             host) python "$runner" --root "$TREE" --out "$OUT" ;;
             sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
@@ -187,6 +202,7 @@ jobs:
               # The engine lives in ftuser's user site; pytest goes to the image's system site.
               docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
                 -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                -v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state" \
                 --entrypoint /bin/sh "$image" -c \
                 '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
                 "$runner" "$TREE" "$OUT" ;;
