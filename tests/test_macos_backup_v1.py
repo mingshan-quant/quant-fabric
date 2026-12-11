@@ -81,7 +81,7 @@ def selector_fixture(root,generation="a",forward=False,science=False):
    Env=[k+"="+x for k,x in env.items()]),
   HostConfig=dict(NetworkMode="bridge",ReadonlyRootfs=True,Privileged=False,CapDrop=["ALL"],CapAdd=[],
    RestartPolicy=dict(Name="no",MaximumRetryCount=0),SecurityOpt=["no-new-privileges"],Memory=4*1024**3,
-   NanoCpus=2000000000,PidsLimit=128,Mounts=[dict(Target=k,VolumeOptions={"Subpath":x})for k,x in sub.items()]),
+   NanoCpus=B.RESEARCH_CONTAINER_NANO_CPUS,PidsLimit=128,Mounts=[dict(Target=k,VolumeOptions={"Subpath":x})for k,x in sub.items()]),
   Mounts=[dict(Destination=k,Name=x[0],RW=x[1])for k,x in mounts.items()])
  if science:
   declared=next(m for m in v['HostConfig']['Mounts']if m['Target']=='/deps')
@@ -1959,7 +1959,10 @@ class Backups(unittest.TestCase):
  def test_guest_transfer_keeps_verified_stage_when_a_second_data_writer_appears(self):
   self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER")
 
- def exercise_guest_transfer_late_source_check(self,source_conflict):
+ def test_adoption_refusal_reuses_only_the_complete_verified_guest_archive(self):
+  self.exercise_guest_transfer_late_source_check("WAIT_DEPENDENCY",retained_complete=True)
+
+ def exercise_guest_transfer_late_source_check(self,source_conflict,*,retained_complete=False):
   source,runtime,_,cursor,plist,_,_,fake=self.paired()
   directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
   archive=stage/"archive.tar.gz"
@@ -1984,6 +1987,8 @@ class Backups(unittest.TestCase):
     if source_conflict=="OTHER_DATA_WRITER" and argv[3:5]==["ps","--no-trunc"]:
      fail_last_inspect=False
      fake.shared["e"*64]=[dict(Name="data-vol",Destination="/qf/runtime/state",RW=True)]
+   if argv[3:6]==["inspect","--type","container"] and code.startswith("qf-backup-") and code not in fake.created_init:
+    return subprocess.CompletedProcess(argv,1,b"",("No such container: "+code).encode())
    if argv[3:7]==["volume","inspect","--format","{{.Name}}"]:
     if volume_unavailable:return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
     if code in fake.volumes:return subprocess.CompletedProcess(argv,0,code.encode()+b"\n",b"")
@@ -2049,6 +2054,28 @@ class Backups(unittest.TestCase):
    self.assertEqual(B.decode((directory/"RUN_STATE.json").read_bytes())["run_id"],run)
    self.assertEqual((directory/(run+".partial")).read_bytes(),archive.read_bytes())
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   if retained_complete:
+    statepath=directory/"RUN_STATE.json"
+    current=statepath.read_bytes()
+    stranded=B.decode(current)
+    stranded.update(state="INSPECT_REQUIRED",reason="ADOPTED_INSTANCE")
+    original=B.wire(stranded)
+    B.cas(statepath,original,B.sha(current))
+    retained=directory/(run+".interrupted-guest.json")
+    partial=directory/(run+".partial")
+    data=partial.read_bytes()
+    partial.write_bytes(b"incorrect"+data[9:])
+    with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_HASH"):
+     B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual(statepath.read_bytes(),original)
+    self.assertFalse(retained.exists())
+    partial.write_bytes(data)
+    fake.data_created_at="different_volume"
+    with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_SOURCE_CHANGED"):
+     B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual(statepath.read_bytes(),original)
+    self.assertFalse(retained.exists())
+    fake.data_created_at="original-volume-creation"
    original_rename=os.rename
    def fail_before_final(source,target):
     if target==directory/(run+'.tar.gz'):raise OSError(errno.EIO,'rename unavailable')
@@ -2056,6 +2083,7 @@ class Backups(unittest.TestCase):
    with patch.object(B.os,'rename',side_effect=fail_before_final):
     waiting=B.once(plist,directory,runner,guest_stage=True)
    self.assertEqual((waiting['state'],waiting['blocked_by']),('TRANSFER_PENDING','OSError'))
+   if retained_complete:self.assertEqual(retained.read_bytes(),original)
    receipt=(directory/(run+'.verified.json')).read_bytes()
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
    original_replace=os.replace
