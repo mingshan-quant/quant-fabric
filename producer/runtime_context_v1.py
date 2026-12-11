@@ -450,7 +450,7 @@ def local_plan(root, state):
         raise ValueError("local_plan_original_changed")
     plan = S.load(path)
     source = plan.get("strategy_source")
-    if (type(source) is not str or len(source.encode()) > 50_000
+    if (type(source) is not str or not source
             or S.digest(source.encode()) != plan.get("strategy_sha256")
             or H.mechanism_semantic_hash(source) != plan["identity"]["mechanism_semantic_sha256"]
             or [n.name for n in ast.parse(source).body if isinstance(n,ast.ClassDef)] != ["QFThinD24"+pointer["plan_id"][:16]]):
@@ -841,10 +841,13 @@ def _fresh_input(context, *, settled_original_funding=False):
         economic['public_market_metadata_sha256']=common['public_market_metadata_sha256']
     if context.get('research_configuration') is not None:
         configuration=context['research_configuration']
-        if 'mark_price_deviation' in configuration:
+        if ('mark_price_deviation' in configuration
+                or configuration.get('funding_time_contract')=='EXACT_MS_V1'):
             from producer import research_funding_clock as Funding
+            funding_pairs=(configuration['execution_pairs'] if 'mark_price_deviation' in configuration
+                           else context['config']['exchange']['pair_whitelist'])
             original=Funding.make_binding(Path(context['config']['datadir']),context['manifest'],
-                                          configuration['execution_pairs'])
+                                          funding_pairs)
             model_sha256=S.file_hash(Path(Funding.__file__).resolve())
             if settled_original_funding:
                 if any(p['rate_type_coverage']!='LEGACY_NOT_STOCK_VERIFIED' for p in original['pairs'].values()):
@@ -1007,7 +1010,247 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
     return I.make_native_preheat_plan(root,input_version,target,attempt)
 
 
+_EXPRESSION_B_PACKET_SHA256='66d36077c79cdea13864ba904b5f1a5362d26b531bab190da7aa61b59cacc67b'
+_EXPRESSION_B_PIT_SHA256='b89c84f6060c7f1701ca65460190a90c900bee253afeaa297c53cd8f90ae2ac9'
+
+
+def _expression_isolated_binding(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Inspect one fixed B research identity; never reserve a native job."""
+    import hashlib
+    import json
+    from decimal import Decimal, InvalidOperation
+    from producer import expression_inputs_v1 as Inputs
+    from producer import expression_reference_runner_v1 as Reference
+    def digest(raw):
+        return hashlib.sha256(raw).hexdigest()
+    if type(profile) is not dict or type(profile.get('pins')) is not dict:
+        raise ValueError('expression_binding_profile')
+    body={k:v for k,v in profile.items() if k!='profile_id'}
+    try:
+        encoded=json.dumps(body,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    except (ValueError,TypeError) as exc:
+        raise ValueError('expression_binding_profile') from exc
+    pins=profile['pins']
+    if (profile.get('profile_id')!=digest(encoded) or profile.get('schema')!='qf.expression-profile-inputs.v1'
+            or profile.get('engine')!='2026.11' or profile.get('state')!='PREPARED_UNREGISTERED'
+            or profile.get('economic_qualification')!='NOT_GRANTED'):
+        raise ValueError('expression_binding_profile')
+    if any(type(raw) is not bytes for raw in (packet_bytes,pit_bytes,source_bytes,config_bytes)):
+        raise ValueError('expression_binding_bytes')
+    if (digest(source_bytes)!=Reference.ORIGINAL_B_SHA256 or pins.get('original_source')!=Reference.ORIGINAL_B_SHA256
+            or digest(config_bytes)!=Reference.ORIGINAL_CONFIG_SHA256 or pins.get('execution_config')!=Reference.ORIGINAL_CONFIG_SHA256
+            or digest(packet_bytes)!=_EXPRESSION_B_PACKET_SHA256 or pins.get('packet')!=_EXPRESSION_B_PACKET_SHA256
+            or digest(pit_bytes)!=_EXPRESSION_B_PIT_SHA256 or pins.get('pit')!=_EXPRESSION_B_PIT_SHA256):
+        raise ValueError('expression_binding_original_changed')
+    packet=Inputs._json(packet_bytes);config=Inputs._json(config_bytes)
+    if type(packet) is not dict or type(config) is not dict:
+        raise ValueError('expression_binding_shape')
+    try:
+        fee=Decimal(str(config['fee'])); original_fee=Decimal(str(packet['source_fee_per_side']))
+        if (not fee.is_finite() or not original_fee.is_finite() or original_fee<=0 or fee!=2*original_fee
+                or config.get('dry_run') is not True or config.get('timeframe')!='1h'
+                or config.get('trading_mode')!='futures'):
+            raise ValueError('expression_binding_cost_config')
+    except (KeyError,InvalidOperation,TypeError) as exc:
+        raise ValueError('expression_binding_cost_config') from exc
+    points=packet.get('rebalance_points')
+    if type(points) is not list or not points:
+        raise ValueError('expression_binding_clock')
+    previous=-1
+    for point in points:
+        if (type(point) is not dict or type(point.get('decision_candle_open_ms')) is not int
+                or type(point.get('executable_open_ms')) is not int
+                or point['executable_open_ms']!=point['decision_candle_open_ms']+3600000
+                or point['executable_open_ms']<=previous or point['executable_open_ms']%3600000
+                or type(point.get('long')) is not list or type(point.get('short')) is not list):
+            raise ValueError('expression_binding_clock')
+        previous=point['executable_open_ms']
+    return {'profile_id':profile['profile_id'],'packet_sha256':pins['packet'],'pit_sha256':pins['pit'],
+            'source_sha256':pins['original_source'],'config_sha256':pins['execution_config'],
+            'points':points,'writer':'NOT_CONNECTED','qualification':'NOT_GRANTED'}
+
+
+def _expression_isolated_native_config(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Derive a research-only native base-fee config from the fixed B originals."""
+    import copy
+    import hashlib
+    from producer import expression_inputs_v1 as Inputs
+    binding=_expression_isolated_binding(profile,packet_bytes,pit_bytes,source_bytes,config_bytes)
+    packet=Inputs._json(packet_bytes); original=Inputs._json(config_bytes)
+    history=original.get('qf_panel_history')
+    if (original.get('strategy')!='QFHistoricalPanel' or type(history) is not dict
+            or type(history.get('frozen_book')) is not dict):
+        raise ValueError('expression_native_historical_config_required')
+    derived=copy.deepcopy(original)
+    derived.pop('strategy');derived.pop('qf_panel_history')
+    derived['fee']=packet['source_fee_per_side']
+    economic=execution_config(derived)
+    canonical=S.canonical(derived)
+    return {'config':derived,'economic':economic,'config_sha256':hashlib.sha256(canonical).hexdigest(),
+            'original_config_sha256':binding['config_sha256'],'profile_id':binding['profile_id'],
+            'changes':['remove_historical_strategy','remove_historical_frozen_book','use_packet_source_fee'],
+            'state':'ISOLATED_NOT_REGISTERED','qualification':'NOT_GRANTED'}
+
+
+def _expression_isolated_renderer(profile, packet_bytes, pit_bytes, source_bytes, config_bytes):
+    """Create a node-named research class from fixed B; never queue or execute it."""
+    import hashlib
+    binding=_expression_isolated_binding(profile,packet_bytes,pit_bytes,source_bytes,config_bytes)
+    try:
+        original=source_bytes.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        raise ValueError('expression_render_source_encoding') from exc
+    # Candidate-scoped class name is generated, never supplied as code by caller.
+    param_id='NR'+S.digest(binding)[:16]
+    strategy_class='QFThin'+param_id
+    rendered=original+'\n\nclass '+strategy_class+'(QFExpressionPanel):\n    pass\n'
+    return {'param_id':param_id,'strategy_class':strategy_class,'source':rendered,
+            'source_sha256':hashlib.sha256(rendered.encode()).hexdigest(),
+            'binding':binding,'lookahead':'UNKNOWN','recursive':'UNKNOWN',
+            'qualification':'NOT_GRANTED','writer':'NOT_CONNECTED'}
+
+
+def _unsupported_expression_member(member):
+    """Known expression capability is not yet supported by the native builder."""
+    if type(member) is not dict or type(member.get("row")) is not dict:
+        return False
+    row = member["row"]
+    label = row.get("param_id")
+    if type(label) is str and label.casefold().startswith("qfexpressionpanel"):
+        return True
+    return (member.get("mechanism_profile") == "EXPRESSION_PANEL"
+            or "research_expression" in member or "expression" in row)
+
+
+def _expression_b_prepared_plan(context, catalogue, member):
+    """Rebuild a B research identity without registering or authorizing a job."""
+    from producer import expression_b_structural_v1 as Structural
+    is_f8=context.get('research_configuration', {}).get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+    label='QFExpressionPanelF8' if is_f8 else 'QFExpressionPanel'
+    if (context.get('research_configuration', {}).get('research_expression_b') is not True
+            or member not in catalogue.get('identity', {}).get('members', [])
+            or member.get('legacy_param_id') != label):
+        raise ValueError('expression_b_prepared_catalogue')
+    raw = context.get('expression_originals', {})
+    try:
+        selected=Structural.fixed_f8(raw['source']) if is_f8 else raw['source']
+        structural = Structural.structure(selected) if is_f8 else Structural.fixed_b(selected)
+        if (member['mechanism_structural_sha256'] != structural['sha256']
+                or member['mechanism_source_sha256'] != S.digest(selected)
+                or member['mechanism_semantic_sha256'] != 'UNKNOWN'):
+            raise ValueError('expression_b_prepared_identity')
+        paired = C.research_pair(context, member['pair'])
+        economic, evaluation = _fresh_input(paired)
+        rendered = _expression_isolated_renderer(raw['profile'], raw['packet'], raw['pit'], raw['source'], raw['config'])
+        if is_f8:
+            param='NR'+S.digest({'base_binding':rendered['binding'],'variant_sha256':Structural.F8_SOURCE_SHA256})[:16]
+            rendered['strategy_class']='QFThin'+param
+            rendered['source']=selected.decode('utf-8')+'\n\nclass '+rendered['strategy_class']+'(QFExpressionPanel):\n    pass\n'
+            rendered['source_sha256']=S.digest(rendered['source'].encode())
+    except (KeyError, TypeError) as exc:
+        raise ValueError('expression_b_prepared_originals') from exc
+    identity = {'version': 'qf.expression-b-prepared-plan.v1',
+                'catalogue_id': catalogue['catalogue_id'], 'member_id': member['member_id'],
+                'structural': structural, 'mechanism_semantic_sha256': 'UNKNOWN',
+                'strategy_sha256': rendered['source_sha256'], 'economic': economic, 'evaluation': evaluation}
+    return {'plan_id': S.digest(identity), 'identity': identity, 'binding': _local_binding(paired),
+            'strategy_source': rendered['source'], 'strategy_class': rendered['strategy_class'],
+            'history_status': 'UNKNOWN_NOT_RESET', 'state': 'PREPARED_UNREGISTERED',
+            'formal_reports': 'NOT_EXECUTED', 'qualification': 'NOT_GRANTED'}
+
+
+def _fresh_expression_b_candidate(root, context, catalogue, member, state, index):
+    prepared = _expression_b_prepared_plan(context, catalogue, member)
+    economic = prepared['identity']['economic']; evaluation = prepared['identity']['evaluation']
+    is_f8=context['research_configuration'].get('research_expression_variant')=='F8_DECISION_ONLY_V1'
+    identity = {'version': C.NODE_RESEARCH_VERSION, 'profile': 'FIXED_EXPRESSION_F8' if is_f8 else 'FIXED_EXPRESSION_B',
+        'mechanism_semantic_sha256': 'UNKNOWN', 'mechanism_structural': prepared['identity']['structural'],
+        'original_source_sha256': member['mechanism_source_sha256'], 'pair': member['pair'],
+        'execution_config': economic['execution_config'], 'timerange': economic['timerange'],
+        'data_sha256': economic['data_sha256'], 'engine': economic['engine'],
+        'engine_manifest_digest': economic['engine_manifest_digest'], 'rule': evaluation}
+    if is_f8:
+        identity['original_source_sha256']=S.digest(context['expression_originals']['source'])
+        identity['variant_source_sha256']=member['mechanism_source_sha256']
+    for key in ('public_market_metadata_sha256', 'research_funding'):
+        if key in economic: identity[key] = economic[key]
+    plan_id = S.digest(identity); source = prepared['strategy_source']; binding = prepared['binding']
+    param = prepared['strategy_class'].removeprefix('QFThin')
+    if not re.fullmatch(r'NR[0-9a-f]{16}', param): raise ValueError('expression_b_prepared_param')
+    source_sha = S.digest(source.encode())
+    candidate_hash = S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
+                               'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
+    # Unknown old semantics are not represented as a fabricated legacy query.
+    queries = [[candidate_hash, S.digest(identity['data_sha256']), binding['evaluation_sha256']]]
+    matches = [index[tuple(q)] for q in queries if tuple(q) in index]
+    relative = 'freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
+    question=dict(economic,pair=member['pair'],mechanism_structural=prepared['identity']['structural'],
+                  original_source_sha256=identity['original_source_sha256'])
+    if is_f8:question['variant_source_sha256']=identity['variant_source_sha256']
+    return {'plan_id':plan_id,'identity':identity,'binding':binding,
+        'catalogue_ref':{'path':relative,'sha256':S.digest(S.canonical(catalogue)+b'\n'),
+                         'catalogue_id':catalogue['catalogue_id']},
+        'member_id':member['member_id'],'param_id':param,'historical_base':historical_base(root,state),
+        'global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,'strategy_source':source,
+        'strategy_sha256':source_sha,'continuing_plan_id':plan_id,'research_purpose':'DEVELOPMENT_ONLY',
+        'first_discovery_countable':False,'historical_dedup':'RETEST' if matches else 'UNKNOWN',
+        'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
+        'independent_supply_not_feedback_application':True,
+        'research_configuration':context['manifest']['identity']['research_configuration'],
+        'execution_pairs':context['research_configuration']['pairs'],
+        'research_question_sha256':S.digest(question)}
+
+
+def _fresh_expression_generic_candidate(root,context,catalogue,member,state,index):
+    if member not in catalogue.get('identity',{}).get('members',[]) or member.get('research_expression_generic') is not True:
+        raise ValueError('expression_generic_catalogue')
+    paired=C.research_pair(context,member['pair']);proof=paired['expression_research_binding']
+    wrapped=C.generic_expression_native_source(proof)
+    if (member['legacy_param_id']!=wrapped['param_id'] or member['mechanism_source_sha256']!=wrapped['source_sha256']
+            or member['original_source_sha256']!=wrapped['original_source_sha256']):
+        raise ValueError('expression_generic_source_changed')
+    economic,evaluation=_fresh_input(paired);binding=_local_binding(paired)
+    identity={'version':C.NODE_RESEARCH_VERSION,'profile':'ORIGINAL_GENERIC_EXPRESSION',
+        'mechanism_semantic_sha256':'UNKNOWN','original_source_sha256':wrapped['original_source_sha256'],
+        'strategy_sha256':wrapped['source_sha256'],'original_request_id':proof['identity']['request_id'],
+        'pair':member['pair'],'execution_config':economic['execution_config'],'timerange':economic['timerange'],
+        'data_sha256':economic['data_sha256'],'engine':economic['engine'],
+        'engine_manifest_digest':economic['engine_manifest_digest'],'rule':evaluation}
+    for key in ('public_market_metadata_sha256','research_funding'):
+        if key in economic:identity[key]=economic[key]
+    plan_id=S.digest(identity)
+    candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':wrapped['source_sha256'],
+        'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
+    queries=[[candidate_hash,S.digest(identity['data_sha256']),binding['evaluation_sha256']]]
+    matches=[index[tuple(q)] for q in queries if tuple(q) in index]
+    return {'plan_id':plan_id,'identity':identity,'binding':binding,
+        'catalogue_ref':{'path':'freeze/native_catalogues/'+catalogue['catalogue_id']+'.json',
+            'sha256':S.digest(S.canonical(catalogue)+b'\n'),'catalogue_id':catalogue['catalogue_id']},
+        'member_id':member['member_id'],'param_id':wrapped['param_id'],'historical_base':historical_base(root,state),
+        'global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,'strategy_source':wrapped['source'],
+        'strategy_sha256':wrapped['source_sha256'],'continuing_plan_id':plan_id,'research_purpose':'DEVELOPMENT_ONLY',
+        'first_discovery_countable':False,'historical_dedup':'RETEST' if matches else 'UNKNOWN',
+        'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
+        'independent_supply_not_feedback_application':True,
+        'research_configuration':context['manifest']['identity']['research_configuration'],
+        'execution_pairs':context['research_configuration']['pairs'],
+        'research_question_sha256':S.digest({'economic':economic,'original_request_id':proof['identity']['request_id'],
+            'original_source_sha256':wrapped['original_source_sha256']})}
+
+
 def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
+    if context.get('research_configuration',{}).get('research_expression_generic') is not None:
+        if settled_original_funding:raise ValueError('expression_generic_original_funding_not_supported')
+        return _fresh_expression_generic_candidate(root,context,catalogue,member,state,index)
+    if (context.get('research_configuration',{}).get('research_expression_b') is True
+            and member.get('legacy_param_id') == ('QFExpressionPanelF8' if context['research_configuration'].get('research_expression_variant')=='F8_DECISION_ONLY_V1' else 'QFExpressionPanel')):
+        if settled_original_funding: raise ValueError('expression_b_original_funding_not_supported')
+        return _fresh_expression_b_candidate(root, context, catalogue, member, state, index)
+    if _unsupported_expression_member(member):
+        raise ValueError("native_expression_profile_not_declared")
+    if ("legacy_param_id" in member and type(member.get("row")) is dict
+            and member["row"].get("param_id") != member["legacy_param_id"]):
+        raise ValueError("native_catalogue_source_identity_mismatch")
     configured=context.get('research_configuration') is not None
     if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
                                         panel_kind=member.get('research_panel_kind','futures'))
@@ -1139,12 +1382,16 @@ def preregister_fresh(root,input_version):
         later=state['supply']['jobs'][96:]
         if previous is None and later:
             raise ValueError('fresh_active_plan_lost_inspect')
+        def settled(j):
+            # A recorded isolation (child provably gone) settles as UNKNOWN: its
+            # plan id stays in `seen`, so the candidate is never retried.
+            return j['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'} or S.isolated(state,j)
         if previous is not None and any(j.get('local_plan_id')!=previous['plan_id']
-                and j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in later):
+                and not settled(j)for j in later):
             raise BlockingIOError('fresh_unbound_inflight_plan_inspect')
         if previous is not None:
             jobs=[j for j in state['supply']['jobs']if j.get('local_plan_id')==previous['plan_id']]
-            if not jobs or any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in jobs):
+            if not jobs or any(not settled(j)for j in jobs):
                 return {'state':'EXISTING_NATIVE_PLAN','plan_id':previous['plan_id'],'reserved':False}
             if len(jobs)!=1:raise ValueError('fresh_previous_plan_not_unique')
         previous_original_funding=(previous is not None and previous['binding']['input_version']==input_version
@@ -1181,6 +1428,10 @@ def preregister_fresh(root,input_version):
         ordered.extend((m,None)for m in members if not m.get('feedback_only'))
         for member,parent in ordered:
             if not member['eligible']:continue
+            if _unsupported_expression_member(member):
+                waits.append(dict(legacy_param_id=member.get('legacy_param_id'),missing_hours=0,
+                                  reason='WAIT_NATIVE_EXPRESSION_PROFILE_UNSUPPORTED'))
+                continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
             if plan.get('research_question_sha256')in questions:continue
@@ -1246,10 +1497,39 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/input_versions.py":"input_versions", "producer/throughput.py":"throughput",
     "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
     "producer/public_market_proxy_v1.py":"public_market_proxy_v1",
-    "producer/research_funding_clock.py":"producer.research_funding_clock"}
+    "producer/research_funding_clock.py":"producer.research_funding_clock",
+    "producer/funding_source_lineage_v1.py":"producer.funding_source_lineage_v1",
+    "producer/expression_inputs_v1.py":"producer.expression_inputs_v1",
+    "producer/expression_snapshot_v1.py":"producer.expression_snapshot_v1",
+    "producer/expression_reference_runner_v1.py":"producer.expression_reference_runner_v1",
+    "producer/expression_b_structural_v1.py":"producer.expression_b_structural_v1",
+    "producer/expression_f8_recursive_child_v1.py":"producer.expression_f8_recursive_child_v1",
+    "producer/expression_f8_analysis_child_v1.py":"producer.expression_f8_analysis_child_v1",
+    "producer/expression_generic_analysis_child_v1.py":"producer.expression_generic_analysis_child_v1",
+    "producer/expression_generic_activity_v1.py":"producer.expression_generic_activity_v1",
+    "producer/backtest_observation.py":"producer.backtest_observation",
+    "producer/expression_renderer_research_v1.py":"producer.expression_renderer_research_v1",
+    "producer/expression_input_research_v1.py":"producer.expression_input_research_v1",
+    "producer/expression_preheat_research_v1.py":"producer.expression_preheat_research_v1",
+    "producer/expression_pit_lineage_v1.py":"producer.expression_pit_lineage_v1",
+    "producer/pit_history.py":"producer.pit_history",
+    "producer/research_allocation.py":"research_allocation",
+    "core/producer/development_funnel.py":"core.producer.development_funnel",
+    "tools/run_research_block.py":"run_research_block","tools/alpha_factory.py":"alpha_factory",
+    "tools/research_batch.py":"research_batch","tools/panel_from_pit.py":"panel_from_pit",
+    "tools/vec_panel_screen.py":"vec_panel_screen",
+    "producer/expression_f8_recursive_proof_v1.py":"producer.expression_f8_recursive_proof_v1",
+    "producer/fine_analysis_plan_v4_research.py":"producer.fine_analysis_plan_v4_research",
+    "producer/expression_startup_identity_research_v1.py":"producer.expression_startup_identity_research_v1",
+    "producer/expression_closed_comparison_research_v1.py":"producer.expression_closed_comparison_research_v1",
+    "producer/fine_analysis_plan_v1.py":"producer.fine_analysis_plan_v1",
+    "producer/fine_analysis_bridge.py":"producer.fine_analysis_bridge",
+    "producer/freqai_research.py":"producer.freqai_research",
+    "producer/freqai_historical_run.py":"producer.freqai_historical_run",
+    "producer/loop.py":"loop"}
 
 
-def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
+def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_job=None, v4_research_preflight=False):
     """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
@@ -1259,6 +1539,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
     import sys
     import sysconfig
     import types
+    if type(v4_research_preflight) is not bool or (v4_research_preflight and (analysis_job is not None or plan_view is not None or native_h9)):
+        raise ValueError("v4_preflight_scope")
     if type(native_h9)is not bool or native_h9 and not native_mode():
         raise ValueError('native_h9_loaded_closure_scope')
     # Verify the objects actually used by this caller, not fresh aliases loaded
@@ -1329,6 +1611,78 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
             raise ValueError("local_active_plan_view_scope")
         active = plan_view.read(root, S.VERSION)
     active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
+    if analysis_job is not None:
+        if native_h9 or plan_view is not None or not native_mode() or type(analysis_job)is not dict:
+            raise ValueError('fine_analysis_loaded_scope')
+        import loop as AnalysisLoop
+        rows=[j for j in S.state_locked(root)['supply']['jobs'] if j.get('candidate_hash')==analysis_job.get('candidate_hash')]
+        if len(rows)!=1 or rows[0].get('attempt_id')!=analysis_job.get('attempt_id'):
+            raise ValueError('fine_analysis_loaded_job_changed')
+        AnalysisLoop._local_job_binding(root,rows[0])
+        spec={'experiment_id':analysis_job['analysis_experiment_id'],'input_version':analysis_job['analysis_input_version'],
+              'pit_manifest_path':analysis_job['analysis_pit_manifest_path']}
+        if 'analysis_plan_schema' in analysis_job:spec['plan_schema']=analysis_job['analysis_plan_schema']
+        prepared,_=AnalysisLoop._fine_analysis_fields(root,spec)
+        active_plan,_=AnalysisLoop._fine_analysis_native(root,spec,prepared)
+        for relative in ('producer/loop.py','producer/fine_analysis_plan_v1.py','producer/fine_analysis_bridge.py',
+                         'producer/freqai_research.py','producer/freqai_historical_run.py'):
+            if relative not in manifest['files']:raise ValueError('fine_analysis_loaded_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
+    if v4_research_preflight or (analysis_job is not None and analysis_job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'):
+        # The normal non-analysis loaded closure is extended before any v4 plan
+        # executes. Old/default releases never enter this explicitly scoped mode.
+        required_v4 = ('producer/loop.py','producer/fine_analysis_plan_v1.py',
+            'producer/fine_analysis_bridge.py','producer/freqai_research.py',
+            'producer/freqai_historical_run.py','producer/fine_analysis_plan_v4_research.py',
+            'producer/expression_preheat_research_v1.py','producer/expression_startup_identity_research_v1.py',
+            'producer/expression_closed_comparison_research_v1.py','tools/alpha_factory.py','tools/vec_panel_screen.py')
+        for relative in required_v4:
+            if relative not in manifest['files']: raise ValueError('v4_preflight_module_missing')
+            modules[relative] = importlib.import_module(EXECUTION_MODULES[relative])
+        from producer import fine_analysis_plan_v4_research as V4, fine_analysis_plan_v1 as Legacy
+        from producer import fine_analysis_bridge as Bridge, freqai_research as Frequency
+        from producer import expression_preheat_research_v1 as Preheat
+        if V4.Legacy is not Legacy or V4.Preheat is not Preheat or Legacy.Bridge is not Bridge or Bridge.F is not Frequency:
+            raise ValueError('v4_preflight_module_relationship')
+    research_configuration=active_plan.get('research_configuration')
+    if research_configuration is None:
+        research_configuration={}
+    if type(research_configuration) is not dict or type(research_configuration.get('value',{})) is not dict:
+        raise ValueError('local_active_research_configuration')
+    research_values=research_configuration.get('value',{})
+    parent_helper='producer/funding_source_lineage_v1.py'
+    if parent_helper in manifest['files']:
+        modules[parent_helper]=importlib.import_module('producer.funding_source_lineage_v1')
+    elif research_values.get('funding_archive_index_sha256'):
+        raise ValueError('local_funding_parent_module_missing')
+    if analysis_job is not None and 'producer/expression_pit_lineage_v1.py' in manifest['files']:
+        for relative in ('producer/expression_pit_lineage_v1.py','producer/pit_history.py'):
+            if relative not in manifest['files']:raise ValueError('fine_analysis_pit_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
+    expression_modules=('producer/expression_inputs_v1.py','producer/expression_snapshot_v1.py','producer/expression_reference_runner_v1.py','producer/expression_b_structural_v1.py')
+    if research_values.get('research_expression_variant')=='F8_DECISION_ONLY_V1':
+        expression_modules+=('producer/expression_f8_recursive_child_v1.py','producer/expression_f8_recursive_proof_v1.py')
+        if analysis_job is not None:expression_modules+=('producer/expression_f8_analysis_child_v1.py',)
+    if research_values.get('research_expression_b') is True:
+        for relative in expression_modules:
+            if relative not in manifest['files']:
+                raise ValueError('local_expression_b_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
+    generic_research=research_values.get('research_expression_generic')
+    if generic_research is not None:
+        if type(generic_research) is not dict:
+            raise ValueError('local_active_research_configuration')
+        generic_modules=('producer/expression_snapshot_v1.py','producer/backtest_observation.py','producer/expression_generic_analysis_child_v1.py',
+            'producer/expression_renderer_research_v1.py','producer/expression_input_research_v1.py',
+            'producer/expression_preheat_research_v1.py','producer/expression_pit_lineage_v1.py',
+            'producer/expression_inputs_v1.py','producer/pit_history.py','producer/research_allocation.py',
+            'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
+            'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py')
+        if generic_research.get('schema')=='qf.expression-research-source.v3':
+            generic_modules+=('producer/expression_generic_activity_v1.py','producer/expression_inputs_v1.py')
+        for relative in generic_modules:
+            if relative not in manifest['files']:raise ValueError('local_expression_generic_module_missing')
+            modules[relative]=importlib.import_module(EXECUTION_MODULES[relative])
     h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
     configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION
     extra=[]
@@ -1341,6 +1695,11 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         main=sys.modules.get('__main__')
         if main is not None and Path(getattr(main,'__file__','')).resolve()==C._safe(root,'producer/node_runtime_v1.py'):
             extra.append(('producer/node_runtime_v1.py',main))
+        # The bridge and plan import the package-qualified module, which can
+        # coexist with the node's top-level module. Attest both actual objects.
+        alias=sys.modules.get('producer.node_runtime_v1')
+        if analysis_job is not None and alias is not None and alias is not modules['producer/node_runtime_v1.py']:
+            extra.append(('producer/node_runtime_v1.py',alias))
     # Bind each source-declared contextmanager to the standard wrapper and its
     # original function; the body/default checks below still apply after unwrap.
     # Never trust an arbitrary __wrapped__ chain or a per-function allowlist.
@@ -1367,6 +1726,8 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
                 name={'producer/node_runtime_v1.py':'node_runtime_v1',
                       'producer/analysis_gate_v1.py':'analysis_gate_v1','producer/history_runtime.py':'history_runtime'}[relative]
                 if module is sys.modules.get('__main__') and relative=='producer/node_runtime_v1.py':name='__main__'
+                if analysis_job is not None and relative=='producer/node_runtime_v1.py' and module is sys.modules.get('producer.node_runtime_v1'):
+                    name='producer.node_runtime_v1'
             if importlib.import_module(name) is not module:raise ValueError("local_canonical_module_not_actual")
         path = C._safe(root,relative)
         source,mode = read_once(path,262144)
@@ -1382,6 +1743,44 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
         def literal_default(node):
             # Only source literals and the existing literal constant defaults;
             # never trust a mutated live global as the expected default.
+            if isinstance(node,ast.Name) and ((relative=='producer/loop.py' and node.id in ('guardrails','run_research'))
+                    or (relative=='producer/pit_history.py' and node.id=='read_url')):
+                target=module.__dict__.get(node.id)
+                expected=next((c for c in compiled.co_consts if isinstance(c,types.CodeType) and c.co_name==node.id),None)
+                if (type(target) is not types.FunctionType or target.__globals__ is not module.__dict__
+                        or target.__code__!=expected or target.__code__.co_filename!=str(path.resolve())):
+                    raise ValueError('local_default_source_unknown')
+                return target
+            if isinstance(node,ast.Name) and relative=='tools/vec_panel_screen.py' and node.id=='FULL_ROTATION':
+                bindings=[n for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                    and isinstance(n.targets[0],ast.Tuple) and [getattr(x,'id',None) for x in n.targets[0].elts]==['FULL_ROTATION','TURNOVER']]
+                values=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                    and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='FEE_MODELS']
+                if (len(bindings)!=1 or not isinstance(bindings[0].value,ast.Name) or bindings[0].value.id!='FEE_MODELS'
+                        or len(values)!=1 or ast.literal_eval(values[0])!=('full_rotation','turnover')
+                        or module.__dict__.get('FULL_ROTATION')!='full_rotation'):
+                    raise ValueError('local_default_source_unknown')
+                return 'full_rotation'
+            if (relative in ('tools/alpha_factory.py','tools/research_batch.py') and isinstance(node,ast.Attribute)
+                    and isinstance(node.value,ast.Name) and node.value.id=='V' and node.attr=='FULL_ROTATION'):
+                target=module.__dict__.get('V')
+                if target is not sys.modules.get('vec_panel_screen') or getattr(target,'FULL_ROTATION',None)!='full_rotation':
+                    raise ValueError('local_default_source_unknown')
+                return 'full_rotation'
+            if (relative=='tools/panel_from_pit.py' and isinstance(node,ast.Call)
+                    and isinstance(node.func,ast.Name) and node.func.id=='slice' and len(node.args)==1
+                    and isinstance(node.args[0],ast.Constant) and node.args[0].value is None and not node.keywords
+                    and 'slice' not in module.__dict__):
+                return slice(None)
+            if isinstance(node,ast.Name) and relative=='producer/loop.py' and node.id=='PY':
+                assignments=[n.value for n in parsed.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                             and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='PY']
+                expected=ast.parse("os.getenv('QF_THIN_PYTHON', sys.executable)",mode='eval').body
+                actual=module.__dict__.get('PY')
+                if (len(assignments)!=1 or ast.dump(assignments[0],include_attributes=False)!=ast.dump(expected,include_attributes=False)
+                        or type(actual) is not str or actual!=os.getenv('QF_THIN_PYTHON',sys.executable)):
+                    raise ValueError('local_default_source_unknown')
+                return actual
             if isinstance(node,ast.Name):
                 matches = [n.value for n in parsed.body if isinstance(n,ast.Assign)
                     and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id==node.id]
@@ -1391,6 +1790,10 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
                     and isinstance(node.left,ast.Constant) and type(node.left.value) is int
                     and isinstance(node.right,ast.Constant) and type(node.right.value) is int):
                 return node.left.value*node.right.value
+            if (isinstance(node,ast.BinOp) and isinstance(node.op,ast.LShift)
+                    and isinstance(node.left,ast.Constant) and type(node.left.value) is int and 0<=node.left.value<=1
+                    and isinstance(node.right,ast.Constant) and type(node.right.value) is int and 0<=node.right.value<=63):
+                return node.left.value<<node.right.value
             try:return ast.literal_eval(node)
             except (ValueError,TypeError):raise ValueError("local_default_source_unknown")
         def check_body(namespace,nodes,parent,qual=""):
@@ -1440,15 +1843,23 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None):
                     check_body(value,node.body,code[node.name],qual+node.name+".")
                 elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
                     if node.decorator_list:
-                        if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
-                                or node.decorator_list[0].id!="contextmanager"
-                                or module.__dict__.get("contextmanager") is not contextlib.contextmanager
-                                or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
-                                or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
-                                or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
-                                or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
-                            raise ValueError("local_loaded_decorator_changed")
-                        value = value.__wrapped__
+                        if (len(node.decorator_list)==1 and isinstance(node.decorator_list[0],ast.Name)
+                                and node.decorator_list[0].id=='staticmethod'):
+                            if (not qual or ('staticmethod' in module.__dict__ and module.__dict__['staticmethod'] is not staticmethod)
+                                    or type(value) is not staticmethod or type(value.__func__) is not types.FunctionType
+                                    or hasattr(value.__func__,'__wrapped__')):
+                                raise ValueError("local_loaded_decorator_changed")
+                            value=value.__func__
+                        else:
+                            if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
+                                    or node.decorator_list[0].id!="contextmanager"
+                                    or module.__dict__.get("contextmanager") is not contextlib.contextmanager
+                                    or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
+                                    or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
+                                    or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
+                                    or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
+                                raise ValueError("local_loaded_decorator_changed")
+                            value = value.__wrapped__
                     defaults = tuple(literal_default(n) for n in node.args.defaults) or None
                     kwdefaults = {a.arg:literal_default(n) for a,n in zip(node.args.kwonlyargs,node.args.kw_defaults) if n is not None} or None
                     actual = value.__code__ if type(value) is types.FunctionType else None
@@ -1498,8 +1909,13 @@ def local_job_fields(root):
 
 
 def frozen_job_plan(root,state,job):
-    """Read a terminal configured result by its original plan, without moving it."""
-    if not native_mode() or job.get('research_pair') is None or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED'):
+    """Read a terminal configured result by its original plan, without moving it.
+
+    An isolated unknown job is read by its own plan too: the queue moved on
+    past it, and a late receipt of that attempt is still validated against it."""
+    late=job.get('status')=='RECONCILE_REQUIRED' and S.isolation_event(state,job) is not None
+    if not native_mode() or not late and (job.get('research_pair') is None
+                                          or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED')):
         return local_plan(root,state)
     plan_id=job.get('local_plan_id','')
     if not H.HEX.fullmatch(str(plan_id)):raise ValueError('research_terminal_plan_identity')
@@ -1529,6 +1945,8 @@ def _local_fields(root,state,*,plan=None):
         if 'execution_pairs' in plan:expected['execution_pairs']=plan['execution_pairs']
         deviation=plan['research_configuration']['value'].get('mark_price_deviation')
         if deviation is not None:expected['research_funding_contract']=deviation['funding_contract']
+        if plan['research_configuration']['value'].get('funding_time_contract')=='EXACT_MS_V1':
+            expected['research_funding_contract']='RAW_MS_FUNDING_EXIT_ENTRY_V1'
         if plan.get('research_panel'):
             expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
         if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']

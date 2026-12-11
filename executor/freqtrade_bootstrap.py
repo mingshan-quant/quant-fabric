@@ -216,7 +216,7 @@ class EntryGuard:
     def allow(self, *, now=None, target=None):
         if self.maintenance is not None:
             return False, "native_live_maintenance_entries_closed"
-        from executor.position_policy import is_dynamic, LEGACY_POLICY
+        from executor.position_policy import is_dynamic, LEGACY_POLICY, drawdown_hit
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
@@ -258,8 +258,8 @@ class EntryGuard:
             if not all(x.is_finite() and x > 0 for x in (equity, day, peak)):
                 return False, "risk_basis_invalid"
             policy=self.binding.get('account_gate_scope',{}).get('account_policy',LEGACY_POLICY)
-            if ((not is_dynamic(self.binding) and equity<=day*(1-Decimal(policy['daily_loss_fraction'])))
-                    or equity<=peak*(1-Decimal(policy['drawdown_fraction']))):
+            if ((not is_dynamic(self.binding) and drawdown_hit(equity,day,Decimal(policy['daily_loss_fraction'])))
+                    or drawdown_hit(equity,peak,Decimal(policy['drawdown_fraction']))):
                 return False, "loss_limit"
             return True, "PASS"
         except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, InvalidOperation):

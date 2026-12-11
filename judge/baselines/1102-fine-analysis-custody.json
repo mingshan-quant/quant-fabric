@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_first_entry_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_development_pool_diagnostics.py"],
+  "data": {
+    "method": "Same original closed-data packet, diagnostic attempt and strategy bytes. Read the original full pool through the development-sample Root reader and compare missing or changed evidence against the same frozen inputs. Test the isolated F8 child import separately."
+  },
+  "evidence": "On main 156ee8c32f19e0d78be6678aebab5845208e8623 the new regression fails at live_holdout_freeze_binding (log SHA-256 2b30a35d6204b3ffedc3320bae91cd090a54009b9ea453e838feefc159297c3e); the candidate passes all three tests (ca3dcf078063fdb28d91e34bfb42032e3e70af47717ac32ee57110ea8aaaf10f). The fixed reader accepts the 720 original samples and rejects eight incomplete or altered variants. ARM64 comparison and hash: https://github.com/quant-fabric-labs/quant-fabric/pull/1102#issuecomment-7591797212. F8 parent/child comparison: https://github.com/quant-fabric-labs/quant-fabric/pull/1102#issuecomment-7591501067. This claim covers diagnostic custody and execution, with no live adoption, economic qualification or realized return claim."
+}

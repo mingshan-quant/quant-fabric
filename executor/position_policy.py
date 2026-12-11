@@ -57,6 +57,27 @@ def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction'], *,
     return policy
 
 
+def drawdown_hit(equity, peak, fraction, *, cap=None):
+    """The one drawdown and day-loss test for every executor path.
+
+    equity and the level (peak or day start) must be on the same basis: the
+    live gate rescales the level at each external transfer (unit NAV), so a
+    deposit or withdrawal is never a gain or a loss. cap limits the base the
+    fraction applies to (legacy capital cap).
+    """
+    base = peak if cap is None else min(peak, cap)
+    return equity <= peak - base * fraction
+
+
+def rescale_for_flow(level, equity_before, flow):
+    """Unit NAV: a transfer buys or redeems units at the current unit value.
+
+    A level measured in units (peak, day start) scales with the units, so a
+    withdrawal in the middle of a drawdown leaves the drawdown percentage as it was.
+    """
+    return level * (equity_before + flow) / equity_before
+
+
 def is_dynamic(value):
     if not isinstance(value, dict):
         return False

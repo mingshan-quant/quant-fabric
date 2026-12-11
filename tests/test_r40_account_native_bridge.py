@@ -4,16 +4,67 @@ Bot/exchange/clock are synthetic, no Linux/native process or real orders.
 from contextlib import closing
 from datetime import timedelta
 from decimal import Decimal
-import hashlib,json,os,sqlite3,unittest
+import errno,hashlib,json,os,sqlite3,tempfile,unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import r39_bridge_fixture as prior
 from executor.account_native_root import NativeAccountRoot
-from executor.account_native_client import atomic
+from executor.account_native_client import atomic, read_fixed_bytes
 from executor.account_gate_v1 import encoded,digest
 from executor.freqtrade_supervisor import risk_control
 from executor.daily_probe_ctl import Blocked
 from producer.contract_v1 import ContractError
+
+
+class ProtectedReadTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.path = self.root / 'entry_gate.json'
+        self.path.write_bytes(b'old')
+        self.next = self.root / 'next.json'
+        self.next.write_bytes(b'new')
+        self.fstat = os.fstat
+
+    def read_across_replacement(self, replace):
+        observed = []
+
+        def fstat(fd):
+            if not observed:
+                replace()
+            st = self.fstat(fd)
+            observed.append(st.st_nlink)
+            return st
+
+        with patch('executor.account_native_client.os.fstat', side_effect=fstat):
+            return read_fixed_bytes(self.path, os.getuid(), 64)
+
+    def test_retry_reads_only_the_replacement(self):
+        result = self.read_across_replacement(lambda: self.next.replace(self.path))
+        self.assertEqual(result, b'new')
+
+    def test_unlinked_path_is_still_rejected(self):
+        with self.assertRaisesRegex(Blocked, 'account_protected_file'):
+            self.read_across_replacement(self.path.unlink)
+
+    def test_unsafe_replacement_remains_rejected(self):
+        self.next.chmod(0o666)
+        with self.assertRaisesRegex(Blocked, 'account_protected_file'):
+            self.read_across_replacement(lambda: self.next.replace(self.path))
+
+    def test_hard_link_does_not_trigger_retry(self):
+        os.link(self.path, self.root / 'alias.json')
+        with self.assertRaisesRegex(Blocked, 'account_protected_file'):
+            read_fixed_bytes(self.path, os.getuid(), 64)
+
+    def test_symlink_replacement_is_never_followed(self):
+        target = self.root / 'link.json'
+        target.symlink_to(self.next)
+        with self.assertRaises(OSError) as error:
+            self.read_across_replacement(lambda: target.replace(self.path))
+        self.assertEqual(error.exception.errno, errno.ELOOP)
 
 
 class AccountBridge(prior.BridgeTests):

@@ -55,19 +55,32 @@ class InterruptedExecution(KnownExitedFailure):
                     economic_outcome='NOT_OBSERVED')
 
 
-def pinned(pin, *, limit):
+def _read_pinned(pin, *, limit, keep_bytes):
     if (type(pin) is not dict or set(pin) != {'path', 'bytes', 'sha256'}
             or type(pin['path']) is not str or not Path(pin['path']).is_absolute()
             or type(pin['bytes']) is not int or not 0 < pin['bytes'] <= limit
             or not re.fullmatch('[a-f0-9]{64}', str(pin['sha256']))):
         raise ValueError('historical_input_pin')
     path = Path(pin['path'])
-    if path.is_symlink() or path.resolve() != path or not path.is_file() or path.stat().st_size != pin['bytes']:
+    if path.resolve() != path:
         raise ValueError('historical_input_changed')
-    with path.open('rb') as stream:
-        if hashlib.file_digest(stream, 'sha256').hexdigest() != pin['sha256']:
-            raise ValueError('historical_input_changed')
-    return path
+    from producer import node_runtime_v1 as Node
+    try:
+        size, digest, raw = Node._metrics_regular_file(path, keep_bytes=keep_bytes, max_bytes=pin['bytes'])
+    except (OSError, ValueError) as exc:
+        raise ValueError('historical_input_changed') from exc
+    if size != pin['bytes'] or digest != pin['sha256']:
+        raise ValueError('historical_input_changed')
+    return path, raw
+
+
+def pinned(pin, *, limit):
+    return _read_pinned(pin, limit=limit, keep_bytes=False)[0]
+
+
+def pinned_bytes(pin, *, limit):
+    """Read and return the exact bounded bytes checked against the pin."""
+    return _read_pinned(pin, limit=limit, keep_bytes=True)[1]
 
 
 def pinned_sources(source, pins):
@@ -99,8 +112,8 @@ def coarse_panel_inputs(origin):
     if (type(origin) is not dict or set(origin) != {'receipt', 'packet', 'fee_multiplier'}
             or type(origin['fee_multiplier']) is not int or origin['fee_multiplier'] not in (1, 2)):
         raise ValueError('historical_coarse_origin')
-    packet = json.loads(pinned(origin['packet'], limit=500_000).read_bytes())
-    receipt = json.loads(pinned(origin['receipt'], limit=8_000_000).read_bytes())
+    packet = json.loads(pinned_bytes(origin['packet'], limit=500_000))
+    receipt = json.loads(pinned_bytes(origin['receipt'], limit=8_000_000))
     attempt=receipt.get('attempt_start') or {}
     fee_pin=attempt.get('fee_binding_sha256');host_pin=attempt.get('fee_host_state_sha256')
     if fee_pin is not None or host_pin is not None:
@@ -273,7 +286,7 @@ def recipe_key(spec):
         raise ValueError('historical_clock')
     # The plan is small and immutable; file location and experiment rename do not
     # permit duplicate runs. The original journal still owns claims and results.
-    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    plan = json.loads(pinned_bytes(spec['inputs']['plan'], limit=500_000))
     expected_schema = ('QF_NATIVE_FREQAI_HISTORY_V1' if spec['backend']=='NATIVE_FREQAI_BACKTEST'
         else 'QF_NATIVE_RULE_HISTORY_V1')
     if plan.get('schema') != expected_schema:
@@ -311,7 +324,7 @@ def recipe_key(spec):
             or v['parent_experiment_id']!=cache.get('experiment_id')
             or v['parent_result_record_id']!=cache.get('result_record_id')):
         raise ValueError('historical_verification_binding')
-    parent=json.loads(pinned(v['parent_plan'],limit=500_000).read_bytes())
+    parent=json.loads(pinned_bytes(v['parent_plan'], limit=500_000))
     # Code regression is allowed; a changed scientific recipe is a new trial,
     # not an engineering reproduction. The original cache must still be used.
     before=dict(parent['recipe_identity']);after=dict(plan['recipe_identity'])
@@ -370,7 +383,7 @@ def generated_input_span(plan):
 def _generated_return(plan, experiment_id):
     """Bind the proposed mechanism, actual data and costs before preparing it."""
     from producer.historical_return_strategy import from_candidate
-    candidate = json.loads(pinned(plan['generated_candidate'], limit=500_000).read_bytes())
+    candidate = json.loads(pinned_bytes(plan['generated_candidate'], limit=500_000))
     settings = from_candidate(candidate)
     identity = plan['recipe_identity']
     mech = {k:candidate[k] for k in (
@@ -517,7 +530,7 @@ def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500, pair=
         raise ValueError(f'historical_{scope}_funding_projection')
 
 
-def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, warmup, scope):
+def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, warmup, scope, manifest_bytes):
     """Bind exact settlements and prove completeness through the cutoff slot."""
     from producer import research_funding_clock as Funding
 
@@ -557,7 +570,7 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
         from continuing_plan import research_reserved_overlap
         if research_reserved_overlap(reserved, [(end, through)]) is not None:
             raise ValueError(f'historical_{scope}_reserved_window')
-    binding = Funding.make_binding(data, original, pairs)
+    binding = Funding.make_binding(data, original, pairs, manifest_bytes=manifest_bytes)
     events = Funding.load_events(binding)
     for pair in pairs:
         # The final slot must have an observed settlement even if it arrived
@@ -631,7 +644,7 @@ def _validate_fee(plan, *, backend):
     if (backend != 'NATIVE_RULE_BACKTEST' or parent_pin is None or identity['fee_per_side'] != .0014
             or plan.get('validation_stage') != 'IS_COMMISSION_STRESS_2X'):
         raise ValueError('historical_frozen_recipe')
-    parent = json.loads(pinned(parent_pin, limit=500_000).read_bytes())
+    parent = json.loads(pinned_bytes(parent_pin, limit=500_000))
     if (parent.get('commission_stress_base') is not None
             or parent['recipe_identity']['fee_per_side'] != .0007
             or dict(parent['recipe_identity'], fee_per_side=.0014) != identity):
@@ -745,7 +758,7 @@ def claim_wait_reason(spec):
     if spec.get('backend') not in ('NATIVE_RULE_BACKTEST', 'NATIVE_FREQAI_BACKTEST'):
         return None
     from producer import runtime_context_v1 as R
-    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    plan = json.loads(pinned_bytes(spec['inputs']['plan'], limit=500_000))
     if not _engine_matches(plan['recipe_identity'], R.configured_engine()[1]):
         return 'WAIT_NATIVE_HISTORY_ENGINE'
     return host_wait_reason(spec) if _host_mode() else None
@@ -787,7 +800,7 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
     if (parent['result'] is None or parent['latest']['result']['state'] != 'DECIDED'
             or parent['result']['record_id'] != reuse['result_record_id']):
         raise ValueError('historical_cache_parent_result')
-    prior = json.loads(pinned(parent['origin']['result']['spec']['inputs']['plan'],limit=500_000).read_bytes())
+    prior = json.loads(pinned_bytes(parent['origin']['result']['spec']['inputs']['plan'], limit=500_000))
     if ('verification' in plan
             and plan['verification']['parent_plan'] != parent['origin']['result']['spec']['inputs']['plan']):
         raise ValueError('historical_verification_parent_plan_changed')
@@ -855,7 +868,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         raise ValueError('historical_experiment_id')
     if not host and other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
-    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    plan = json.loads(pinned_bytes(spec['inputs']['plan'], limit=500_000))
     if 'prediction_cache' in plan and spec['backend'] != 'NATIVE_FREQAI_BACKTEST':
         raise ValueError('rule_prediction_cache_not_applicable')
     if host and host_wait_reason(spec) is not None:
@@ -961,15 +974,15 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     raw_funding = None
     if funding_manifest is not None:
         from producer import research_funding_clock as Funding
-        captured = pinned(funding_manifest, limit=S.MAX_STATE)
-        if captured != data/'MANIFEST.json' or Path(Funding.__file__).resolve() != sources[funding_source]:
+        if Path(funding_manifest['path']) != data/'MANIFEST.json' or Path(Funding.__file__).resolve() != sources[funding_source]:
             raise ValueError('historical_raw_funding_source')
-        original = json.loads(captured.read_bytes())
+        captured_bytes = pinned_bytes(funding_manifest, limit=S.MAX_STATE)
+        original = json.loads(captured_bytes)
         if exact_scope:
             binding = _exact_history_coverage(data, plan, spec['as_of'], original, exact_reserved,
-                pairs=pairs, warmup=exact_warmup, scope=exact_scope)
+                pairs=pairs, warmup=exact_warmup, scope=exact_scope, manifest_bytes=captured_bytes)
         else:
-            binding = Funding.make_binding(data, original, pairs)
+            binding = Funding.make_binding(data, original, pairs, manifest_bytes=captured_bytes)
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
                            contract=binding)
     if generated:
@@ -1149,7 +1162,7 @@ def _run(context, *, readonly=False):
     return runner
 
 
-def _output(context, runner):
+def _output(context, runner, *, stderr=None):
     from producer import node_runtime_v1 as Node
     root, stage, userdir, spec = (context[k] for k in ('root','stage','userdir','spec'))
     S = F._core_supply(root)
@@ -1161,8 +1174,9 @@ def _output(context, runner):
     metrics, evidence = Node.exact_backtest_metrics(runner['artifacts'], dict(argv=args,
         input_binding=binding, execution_config_sha256=binding['execution_config_sha256']))
     models = sorted((userdir/'models').rglob('*_metadata.json'))
-    fit_lines = sum('Starting training' in line for line in
-        Path(runner['stderr_path']).read_text().splitlines())
+    if stderr is None:
+        stderr = _regular(Path(runner['stderr_path']), 16_000_000, empty=True)
+    fit_lines = sum(b'Starting training' in line for line in stderr.splitlines())
     if context['cache_pins'] and fit_lines:
         raise ValueError('historical_cached_run_trained')
     verification = context['plan'].get('verification')
@@ -1202,7 +1216,7 @@ def _regular(path, maximum, *, empty=False):
     path = Path(path)
     if not path.is_absolute() or path.resolve() != path:
         raise ValueError('historical_host_regular_path')
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         st = os.fstat(fd)
         if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1
@@ -1221,7 +1235,8 @@ def _source_manifest(source):
     return hashlib.sha256(_regular(Path(source)/'NODE_SOURCE_MANIFEST.json', 524_288)).hexdigest()
 
 
-def _running(root, name, spec, *, running_id=None, terminal=False, historical=False):
+def _running(root, name, spec, *, running_id=None, terminal=False, historical=False,
+             observe_terminal=None):
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):
         raise ValueError('historical_experiment_id')
     records, _ = F._offline_records(root, [name])
@@ -1240,6 +1255,8 @@ def _running(root, name, spec, *, running_id=None, terminal=False, historical=Fa
             or running['result']['registration_record_id'] != origin['record_id']
             or running['result']['recipe_key'] != recipe_key(spec)):
         raise InspectRunning('historical_host_original_running_required')
+    if observe_terminal is not None and terminal and latest['result']['state'] in ('DECIDED','FAILED'):
+        observe_terminal(latest['record_id'])
     return origin, running
 
 
@@ -1261,7 +1278,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer, *, historical=False, expected_slot=None):
+def _request(root, pointer, *, historical=False, expected_slot=None, observe_terminal=None):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -1275,9 +1292,9 @@ def _request(root, pointer, *, historical=False, expected_slot=None):
         raise InspectRunning('historical_host_prior_request_unsettled')
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):raise ValueError('historical_experiment_id')
     expected = root/'records'/name/'native_history/REQUEST.json'
-    pin = pointer['request']; path = pinned(pin, limit=65_536)
+    pin = pointer['request']; raw = pinned_bytes(pin, limit=65_536); path = Path(pin['path'])
     if path != expected:raise ValueError('historical_host_request_path')
-    request = json.loads(_regular(path, 65_536))
+    request = json.loads(raw)
     if (type(request) is not dict or set(request) != {'schema','plan','spec','argv','binding','engine',
             'registration_record_id','running_record_id','source_manifest_sha256'}
             or request['schema'] != HOST_SCHEMA or request['plan'] != request['spec']['inputs']['plan']
@@ -1289,13 +1306,14 @@ def _request(root, pointer, *, historical=False, expected_slot=None):
             or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
     origin, running = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                               terminal=pointer['phase']=='EXITED', historical=historical)
+                               terminal=pointer['phase']=='EXITED', historical=historical,
+                               observe_terminal=observe_terminal)
     if expected_slot is not None:
         # Pre-slot journals used only the original pointer.
         claim = running['result'].get('host_slot',{'key':HOST_POINTER})
         if not isinstance(claim,dict) or claim.get('key') != expected_slot:
             raise ValueError('historical_host_original_slot_required')
-    plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
+    plan = json.loads(pinned_bytes(request['plan'], limit=500_000))
     if 'prediction_cache' in plan:
         expected_cache = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
             parent_result_record_id=plan['prediction_cache']['result_record_id'],
@@ -1401,13 +1419,13 @@ def history_compute_active(root, state):
     return False
 
 
-def host_read_view(root, index=None):
+def host_read_view(root, index=None, *, include_terminal=False):
     state = _controls(root)
     indices = _slot_numbers(state)
     if index is not None:
         if index not in indices:raise InspectRunning('historical_host_slot_changed')
-        return _host_view(root,_slot_key(index))
-    if indices == [1]:return _host_view(root, HOST_POINTER)
+        return _host_view(root,_slot_key(index),include_terminal=include_terminal)
+    if indices == [1]:return _host_view(root, HOST_POINTER,include_terminal=include_terminal)
     names = set(); running = set()
     for slot in indices:
         item = state.get(_slot_key(slot))
@@ -1420,13 +1438,20 @@ def host_read_view(root, index=None):
     return {'history_slots':indices}
 
 
-def _host_view(root, key):
+def host_read_view_with_terminal(root, index=None):
+    return host_read_view(root,index,include_terminal=True)
+
+
+def _host_view(root, key, *, include_terminal=False):
     """Transient mount facts; the original durable pointer/ACK stays unchanged."""
     pointer = read_host_request(root,key=key)
     if pointer is None:return None
-    request = _request(root,pointer)
+    terminal = []
+    request = _request(root,pointer,observe_terminal=terminal.append if include_terminal else None)
+    if include_terminal and pointer['phase']=='EXITED':
+        pointer = dict(pointer,_terminal_record_id=terminal[0] if terminal else None)
     if 'prediction_cache' not in request['binding']:return pointer
-    plan = json.loads(pinned(request['plan'],limit=500_000).read_bytes())
+    plan = json.loads(pinned_bytes(request['plan'], limit=500_000))
     return dict(pointer, _prediction_cache_mount=dict(
         parent_experiment_id=plan['prediction_cache']['experiment_id'],
         model_identifier=plan['recipe_identity']['model_recipe']['identifier'],
@@ -1663,13 +1688,29 @@ def collect(root, pointer):
         if (type(runner.get('exit_code')) is not int or type(runner.get('timed_out')) is not bool
                 or runner.get('resource_stop') is not None and type(runner['resource_stop']) is not str):
             raise ValueError('runner_exit_shape')
+        logs = {}
         for stream in ('stdout','stderr'):
             path = stage/('main.'+stream+'.txt')
             if runner.get(stream+'_path') != str(path):raise ValueError('runner_log_path')
-            _regular(path, 16_000_000, empty=True)
-        for artifact in runner['artifacts']:
-            path = pinned(artifact, limit=2_000_000_000)
-            if path.parent != stage/'user_data/backtest_results':raise ValueError('runner_artifact_path')
+            logs[stream] = _regular(path, 16_000_000, empty=True)
+        artifacts = runner['artifacts']
+        if type(artifacts) is not list:
+            raise ValueError('runner_artifact_list')
+        paths = set()
+        artifact_bytes = 0
+        for artifact in artifacts:
+            path = Path(artifact['path'])
+            size = artifact['bytes']
+            if path.parent != stage/'user_data/backtest_results' or path in paths:
+                raise ValueError('runner_artifact_path')
+            if type(size) is not int or size <= 0:
+                raise ValueError('runner_artifact_size')
+            artifact_bytes += size
+            if artifact_bytes > 2_000_000_000:
+                raise ValueError('runner_artifact_bound')
+            paths.add(path)
+        for artifact in artifacts:
+            pinned(artifact, limit=2_000_000_000)
         failed = bool(runner['exit_code'] or runner['timed_out'] or runner['resource_stop'])
         if current['host_exit']['exit_code'] != int(failed):raise ValueError('host_runner_exit_differs')
     except KnownExitedFailure:
@@ -1680,7 +1721,7 @@ def collect(root, pointer):
         error = KnownExitedFailure('historical_engine_failed:'+str(stage/'main.execution.json'))
         error.host_execution = _host_evidence(current)
         raise error
-    try:output = _output(context, runner)
+    try:output = _output(context, runner, stderr=logs['stderr'])
     except (ValueError,OSError,KeyError,TypeError,ImportError) as error:
         raise InspectRunning('historical_host_output_requires_inspection:'+str(error)) from error
     output['host_execution'] = _host_evidence(current)

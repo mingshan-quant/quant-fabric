@@ -188,10 +188,13 @@ def private_dir(p):
  physical(p);s=p.stat();need(stat.S_ISDIR(s.st_mode)and s.st_uid==os.getuid()
   and stat.S_IMODE(s.st_mode)==0o700,"PRIVATE_BACKUP_DIRECTORY");return p
 
+# Real CPU count of the research VM (Colima profile quant-fabric, 14 CPUs). Was 2 (hard-coded).
+RESEARCH_CONTAINER_NANO_CPUS=14_000_000_000
+
 def container_resources(c):
  raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
  need(raw is None or type(raw)is str,'NODE_RESOURCE_CONFIG')
- value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else decode(raw)
+ value=dict(memory_bytes=4*1024**3,nano_cpus=RESEARCH_CONTAINER_NANO_CPUS)if raw is None else decode(raw)
  need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
   and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
   and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'NODE_RESOURCE_CONFIG')
@@ -2057,11 +2060,18 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
  directory=private_dir(directory)
  with backup_lock(directory):
   statepath=directory/"RUN_STATE.json"
-  prior_raw=None;continuing=False
+  prior_raw=None;continuing=False;retained_complete=False
   if statepath.exists():
    prior_raw=read_file(statepath,524288);prior=decode(prior_raw)
-   continuing=(guest_stage and resume_capture is None and prior.get("guest_stage") is True
-    and prior.get("state")=="GUEST_TRANSFERRING")
+   if guest_stage and resume_capture is None and prior.get("guest_stage") is True:
+    # The selector changed after a complete, guest-verified transfer.
+    archive=prior.get("guest_archive") or {}
+    retained_complete=(prior.get("state")=="INSPECT_REQUIRED" and prior.get("reason")=="ADOPTED_INSTANCE"
+     and (prior.get("guest_restore") or {}).get("state")=="RESTORE_VERIFIED"
+     and type(archive.get("bytes")) is int and archive["bytes"]>0
+     and archive["bytes"]==prior.get("received_bytes")
+     and hexval(archive.get("sha256")) and archive["sha256"]==prior.get("received_sha256"))
+    continuing=prior.get("state")=="GUEST_TRANSFERRING" or retained_complete
    if resume_capture is None:
     need(continuing or prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
   else:need(resume_capture is None,"CAPTURE_RESUME_RUN")
@@ -2121,9 +2131,23 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   if continuing:
    if not same_guest_data_scope(prior['instance'],before,prior['guest_restore'].get('paper_model_source')) or any(prior.get(k)!=state.get(k) for k in
      ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source","paper_trials_source","formal_sources")):
+    if retained_complete:
+     raise Refusal("GUEST_TRANSFER_SOURCE_CHANGED")
     prior.update(state="INSPECT_REQUIRED",reason="GUEST_TRANSFER_SOURCE_CHANGED",at_epoch=time.time())
     cas(statepath,wire(prior),sha(prior_raw))
     return prior
+   if retained_complete:
+    retained=directory/(run+".interrupted-guest.json")
+    prove_backup_helpers_absent(docker,run)
+    need(guest_volume_exists(docker,run),"GUEST_STAGED_VOLUME_MISSING")
+    partial=directory/(run+".partial")
+    expected={k:prior["guest_archive"][k] for k in ("bytes","sha256")}
+    need(archive_pin(partial)==expected,"GUEST_TRANSFER_HASH")
+    if not os.path.lexists(retained):exclusive(retained,prior_raw)
+    need(read_file(retained,1048576)==prior_raw,"GUEST_RESUME_ORIGINAL_CHANGED")
+    prior.update(state="GUEST_TRANSFERRING",at_epoch=time.time())
+    prior.pop("reason")
+    cas(statepath,wire(prior),sha(prior_raw))
    state=prior
   else:cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz");final=directory/(run+".tar.gz")

@@ -166,7 +166,8 @@ class LiveEntryObservationRetention(unittest.TestCase):
                 self.assertIs(combined_account_modes, True)
                 return venue
 
-            observer = SimpleNamespace(snapshot=snapshot, permissions=lambda: {'allowed': True}, sources=[])
+            observer = SimpleNamespace(snapshot=snapshot, permissions=lambda: {'allowed': True}, sources=[],
+                                       read=lambda endpoint, params: [])  # no transfers
             root = live.LiveAccountRoot(consumer, record, worker_uid=os.geteuid(),
                 clock=lambda: tick, reader_factory=lambda *args, **kwargs: observer)
             eligible = commit_during_reconciliation is None

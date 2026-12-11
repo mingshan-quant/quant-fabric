@@ -438,7 +438,7 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
             'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
             'new_entries_allowed':False,'live_candidate_entry_eligible':eligible,'snapshot_sha256':snapshot['snapshot_sha256'],
             'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
-    from executor.position_policy import is_dynamic,LEGACY_POLICY
+    from executor.position_policy import is_dynamic,LEGACY_POLICY,drawdown_hit
     dynamic=is_dynamic(binding)
     seed=Decimal(binding.get('account_gate_scope',{}).get('simulation_wallet',LEGACY_POLICY['capital_usdt']))
     equity = seed
@@ -480,8 +480,8 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
     prior = previous or {}
     day_base = _decimal(prior["day_start_equity"]) if prior.get("risk_date") == day else equity
     peak = max(equity, _decimal(prior.get("peak_equity", seed)))
-    day_halt = False if dynamic else (prior.get("day_halt") is True and prior.get("risk_date") == day) or equity <= day_base * Decimal("0.95")
-    dd_halt = prior.get("drawdown_halt") is True or equity <= peak * (1-Decimal(binding.get('account_gate_scope',{}).get('account_policy',LEGACY_POLICY)['drawdown_fraction']))
+    day_halt = False if dynamic else (prior.get("day_halt") is True and prior.get("risk_date") == day) or drawdown_hit(equity, day_base, Decimal("0.05"))
+    dd_halt = prior.get("drawdown_halt") is True or drawdown_hit(equity, peak, Decimal(binding.get('account_gate_scope',{}).get('account_policy',LEGACY_POLICY)['drawdown_fraction']))
     allowed = not day_halt and not dd_halt and utc(binding["expires_at"]) > now
     return {"schema_version": 1, "package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
             "observed_at": now.isoformat().replace("+00:00", "Z"),
