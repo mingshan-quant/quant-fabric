@@ -111,6 +111,22 @@ def _entries(root):
     return result
 
 
+def _protected_windows(root, entries):
+    # Respect exactly the current queue's declared reserved intervals and
+    # seals. Historical private OOS is provenance, not a new global rule;
+    # an explicit frozen comparison seal remains protected.
+    windows = C.research_reserved_windows(root)
+    for record in entries.values():
+        for interval in record['sealed']:
+            windows[interval] = C._sprint_interval(interval.split('/'))
+    return windows
+
+
+def protected_windows(root):
+    """Read verified global reservations for one planning pass."""
+    return _protected_windows(root, _entries(root))
+
+
 def assert_no_overlap(root, span, *, initial=None):
     """Re-enumerate rather than assuming previously listed files are complete."""
     entries = _entries(root)
@@ -118,17 +134,8 @@ def assert_no_overlap(root, span, *, initial=None):
         for path, record in initial.items():
             if entries.get(path) != record:
                 raise ValueError('research_reservation_original_changed')
-    # Respect exactly the current queue's declared reserved intervals and
-    # seals. Historical private OOS is provenance, not a new global rule;
-    # an explicit frozen comparison seal remains protected.
-    declared = C.research_reserved_windows(root)
-    if C.research_reserved_overlap(declared, [span]) is not None:
+    if C.research_reserved_overlap(_protected_windows(root, entries), [span]) is not None:
         raise ValueError('research_reserved_overlap')
-    for record in entries.values():
-        for interval in record['sealed']:
-            left,right = C._sprint_interval(interval.split('/'))
-            if span[0] < right and left < span[1]:
-                raise ValueError('research_reserved_overlap')
     return entries
 
 
