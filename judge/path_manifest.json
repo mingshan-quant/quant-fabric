@@ -563,6 +563,13 @@
    "why": "路线图，现行工作入口"
   },
   {
+   "path": "docs/decisions/2026-12-12-agents-manual.md",
+   "goal": "O1",
+   "owner": "docs",
+   "status": "keep",
+   "why": "总手册决策记录：AGENTS.md 各章与宪法修订的理由"
+  },
+  {
    "path": "docs/CONTINUOUS_LOOP.md",
    "goal": "O1",
    "owner": "docs",
