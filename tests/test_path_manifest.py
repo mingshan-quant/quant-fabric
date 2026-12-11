@@ -53,6 +53,22 @@ class PathManifestTest(unittest.TestCase):
         clean = dict(r, unlisted=[], dangling=[], expired=False, unreferenced=[])
         self.assertFalse(M.findings(clean))
 
+    def test_default_manifest_found_under_either_generation(self):
+        for path in M.MANIFEST_PATHS:
+            d = self.repo({"a/x.py": "", "b.md": ""}, ["a/"])
+            (d / path).parent.mkdir(parents=True, exist_ok=True)
+            (d / "m.json").rename(d / path)
+            subprocess.run(["git", "-C", str(d), "add", "-A"], check=True)
+            self.assertEqual(M.report(d)["unlisted"], ["b.md"])
+        d = self.repo({"a/x.py": ""}, ["a/"])
+        with self.assertRaises(RuntimeError):
+            M.report(d)
+        for path in M.MANIFEST_PATHS:
+            (d / path).parent.mkdir(parents=True, exist_ok=True)
+            (d / path).write_text((d / "m.json").read_text())
+        with self.assertRaises(RuntimeError):
+            M.report(d)
+
     def test_weekly_workflow_runs_the_check(self):
         wf = (ROOT / ".github/workflows/path-cleanup.yml").read_text()
         self.assertIn("judge/path_manifest.py", wf)
