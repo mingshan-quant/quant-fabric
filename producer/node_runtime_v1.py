@@ -1391,6 +1391,18 @@ def _fine_diagnostic_scope(job,execution):
          'ORIGINAL_GENERIC_EXPRESSION':'GENERIC_ADAPTED_FULL_POOL'}.get(profile,'ORIGINAL_PROFILE')
 
 
+def _forward_plan_originals(job,execution):
+ """The S24 reader uses these exact bytes alongside the process receipts."""
+ import supply_core as S
+ proposal=execution['analysis_proposal'];plan=proposal['identity'];terminal=proposal['terminal_target']
+ raw=json.dumps(plan,sort_keys=True,allow_nan=False).encode('utf-8')
+ target_body={key:value for key,value in terminal.items() if key!='identity_sha256'}
+ _need(S.digest(raw)==job['analysis_plan_id']==proposal['plan_id']
+       and S.digest(target_body)==terminal['identity_sha256']==plan['terminal_target_sha256'],
+       'fine_analysis_forward_plan_original_changed')
+ return {'forward-plan.json':raw,'forward-terminal.json':S.canonical(terminal)}
+
+
 def _inside_fine_analysis(root,job,core):
  """One original attempt, two raw analyses; unknown exits are never replayed."""
  import supply_core as S
@@ -1406,6 +1418,7 @@ def _inside_fine_analysis(root,job,core):
   if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:
    ancestor=execution['analysis_proposal']['finite_strategy_source'].encode('utf-8')
    S.exclusive(directory/'finite-strategy.py',ancestor)
+   for name,raw in _forward_plan_originals(job,execution).items():S.exclusive(directory/name,raw)
   record=dict(schema='qf.fine-analysis-result.v1',item=job['item'],attempt_id=job['attempt_id'],
       candidate_hash=job['candidate_hash'],analysis_plan_id=job['analysis_plan_id'],
       analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
@@ -1528,6 +1541,12 @@ def validate_fine_analysis_result(root,job,core):
  cfgpath=Path(root)/'items'/job['item']/'execution/config_analysis.json'
  _need(not cfgpath.is_symlink() and S.load(cfgpath)==expected_cfg and S.file_hash(cfgpath)==record.get('analysis_config_sha256'),
        'fine_analysis_double_cost_config_changed')
+ if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:
+  for name,raw in _forward_plan_originals(job,execution).items():
+   original=cfgpath.parent/name
+   _need(not original.is_symlink() and original.is_file() and original.stat().st_size==len(raw)
+         and original.read_bytes()==raw,
+         'fine_analysis_forward_plan_original_changed')
  reports=record.get('reports');_need(type(reports)is dict and list(reports) in (['lookahead'],['lookahead','recursive']),
   'fine_analysis_reports_scope')
  for tag,row in reports.items():

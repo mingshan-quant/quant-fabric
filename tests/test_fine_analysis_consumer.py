@@ -151,15 +151,25 @@ class FineConsumer(unittest.TestCase):
   self.assertEqual(N._analysis_strategy(self.job),('QFForward'+'a'*16,'qfforward'+'a'*16+'.py'))
 
  def test_forward_unknown_lookahead_stops_before_recursive_stages(self):
+  import json
+  import supply_core as S
   self.job.update(analysis_plan_schema='qf.fine-analysis-plan.v5-forward-research',
                   analysis_strategy_class='QFForward'+'b'*16)
-  self.execution['analysis_proposal']={'finite_strategy_source':'class Finite: pass\n'}
+  terminal={'clock':1772060400000}
+  terminal['identity_sha256']=S.digest(terminal)
+  identity={'schema':self.job['analysis_plan_schema'],'terminal_target_sha256':terminal['identity_sha256']}
+  self.job['analysis_plan_id']=S.digest(json.dumps(identity,sort_keys=True,allow_nan=False).encode())
+  self.execution['analysis_proposal']={'finite_strategy_source':'class Finite: pass\n',
+      'identity':identity,'terminal_target':terminal,'plan_id':self.job['analysis_plan_id']}
   self.execution['plan']['identity']['profile']='ORIGINAL_GENERIC_EXPRESSION'
   with (patch.object(N,'_original_api_stage',return_value=dict(self.row('lookahead'),analysis_status='UNKNOWN')) as stage,
         patch.object(N,'_v4_startup_evidence'),patch.object(N,'_validate_native_h9_stage')):
    self.assertEqual(N._inside_fine_analysis(self.root,self.job,object()),1)
    stage.assert_called_once()
    result=N.validate_fine_analysis_result(self.root,self.job,object())
+   (self.item/'execution'/'forward-terminal.json').write_text('{}')
+   with self.assertRaisesRegex(ValueError,'fine_analysis_forward_plan_original_changed'):
+    N.validate_fine_analysis_result(self.root,self.job,object())
   self.assertEqual(result['failed_stage'],'lookahead')
   self.assertEqual(result['diagnostic_scope'],'FORWARD_ADAPTED_FULL_POOL')
   self.assertEqual(result['qualification'],'NOT_GRANTED')
