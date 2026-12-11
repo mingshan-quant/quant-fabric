@@ -5,6 +5,7 @@ One reviewed map turns old repository paths into new ones. This tool only rename
   plan   list every old -> new path at a commit, refusing ambiguous or colliding maps
   apply  `git mv` the planned paths in the working tree (pure renames, no content edits)
   view   materialise the old-layout tree of any commit into a directory
+  blob   read a regular source blob by its stable name from the actual Git commit
   prove  show that a commit is a pure rename of its parent under the map:
          every path, mode, type and blob of the parent equals the inverse-mapped commit
          ("equal"), and every planned rename actually happened ("complete")
@@ -27,7 +28,8 @@ class LayoutError(Exception):
 
 
 def git(repo, *args, data=None):
-    r = subprocess.run(['git', '-C', str(repo), *args], input=data, capture_output=True)
+    r = subprocess.run(['git', '-C', str(repo), '--no-replace-objects', *args],
+                       input=data, capture_output=True, timeout=30)
     if r.returncode:
         raise LayoutError(f"git {' '.join(args)}: {r.stderr.decode(errors='replace').strip()}")
     return r.stdout
@@ -77,6 +79,48 @@ def tree(repo, commit):
         mode, typ, obj = meta.decode().split(' ')
         out[path.decode()] = (mode, typ, obj)
     return out
+
+
+class GitSource:
+    """Read regular Git blobs using stable source names and return physical paths."""
+
+    def __init__(self, repo, commit, rules):
+        self.repo = Path(repo).resolve()
+        self.commit = commit
+        if (not isinstance(commit, str) or len(commit) != 40
+                or any(ch not in '0123456789abcdef' for ch in commit)
+                or git(self.repo, 'cat-file', '-t', commit).strip() != b'commit'):
+            raise LayoutError('Git source requires a full commit SHA')
+        self._entries = {}
+        for path, entry in tree(self.repo, commit).items():
+            name = _apply_rules(rules, path, inverse=True)
+            if name in self._entries:
+                raise LayoutError(f'two physical paths for source {name}')
+            self._entries[name] = path, *entry
+
+    def names(self):
+        return self._entries.keys()
+
+    def _regular_entry(self, name):
+        try:
+            path, mode, kind, blob = self._entries[name]
+        except KeyError as error:
+            raise LayoutError(f'no Git source for {name}') from error
+        if kind != 'blob' or mode not in ('100644', '100755'):
+            raise LayoutError(f'Git source is not a regular file: {name}')
+        return path, mode, blob
+
+    def position(self, name):
+        path, mode, _ = self._regular_entry(name)
+        return path, mode
+
+    def read(self, name, *, max_bytes=None):
+        _, _, blob = self._regular_entry(name)
+        if max_bytes is not None:
+            size = int(git(self.repo, 'cat-file', '-s', blob))
+            if size > max_bytes:
+                raise LayoutError(f'Git source exceeds {max_bytes} bytes: {name}')
+        return git(self.repo, 'cat-file', 'blob', blob)
 
 
 def plan(repo, rules, commit):
@@ -195,6 +239,7 @@ def main(argv=None):
     s = sub.add_parser('plan'); s.add_argument('--commit', default='HEAD')
     sub.add_parser('apply')
     s = sub.add_parser('view'); s.add_argument('--commit', default='HEAD'); s.add_argument('--out', required=True)
+    s = sub.add_parser('blob'); s.add_argument('--commit', required=True); s.add_argument('name')
     s = sub.add_parser('prove'); s.add_argument('--parent', required=True); s.add_argument('--commit', default='HEAD')
     a = ap.parse_args(argv)
     try:
@@ -205,10 +250,14 @@ def main(argv=None):
             result = apply(a.repo, rules)
         elif a.cmd == 'view':
             result = {'files': view(a.repo, rules, a.commit, a.out)}
+        elif a.cmd == 'blob':
+            sys.stdout.buffer.write(GitSource(a.repo, a.commit, rules).read(a.name))
+            return 0
         else:
             result = prove(a.repo, rules, a.parent, a.commit)
-    except (LayoutError, json.JSONDecodeError, OSError) as e:
-        print(json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False))
+    except (LayoutError, json.JSONDecodeError, OSError, subprocess.TimeoutExpired) as e:
+        print(json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False),
+              file=sys.stderr if a.cmd == 'blob' else sys.stdout)
         return 1
     print(json.dumps({'ok': True, 'result': result}, ensure_ascii=False, indent=1))
     return 0 if a.cmd != 'prove' or (result['equal'] and result['complete']) else 2

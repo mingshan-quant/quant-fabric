@@ -54,6 +54,36 @@ class Layout(unittest.TestCase):
         self.assertTrue(os.access(out / 'tools/run.sh', os.X_OK))
         self.assertFalse((out / 'qf').exists())
 
+    def test_git_source_reads_both_commits_and_rejects_ambiguous_or_unsafe_paths(self):
+        parent = L.GitSource(self.repo, self.parent, self.rules)
+        moved_commit = self.rename_commit()
+        moved = L.GitSource(self.repo, moved_commit, self.rules)
+        self.assertEqual(set(parent.names()), set(moved.names()))
+        name = 'executor/live_ctl.py'
+        self.assertEqual(parent.position(name), (name, '100644'))
+        self.assertEqual(moved.position(name), ('qf/execution/live_ctl.py', '100644'))
+        self.assertEqual(parent.read(name), moved.read(name))
+        self.assertEqual(moved.position('tools/run.sh')[1], '100755')
+        with self.assertRaisesRegex(L.LayoutError, 'exceeds 1 bytes'):
+            moved.read(name, max_bytes=1)
+        with self.assertRaisesRegex(L.LayoutError, 'no Git source'):
+            L.GitSource(self.repo, moved_commit, []).read(name)
+
+        (self.repo / 'shortcut').symlink_to('README.md')
+        sh(self.repo, 'add', 'shortcut')
+        sh(self.repo, 'commit', '-qm', 'symlink')
+        new_commit = sh(self.repo, 'rev-parse', 'HEAD')
+        with self.assertRaisesRegex(L.LayoutError, 'not a regular file'):
+            L.GitSource(self.repo, new_commit, self.rules).read('shortcut')
+
+        duplicate = self.repo / name
+        duplicate.parent.mkdir(exist_ok=True)
+        duplicate.write_bytes(parent.read(name))
+        sh(self.repo, 'add', name)
+        sh(self.repo, 'commit', '-qm', 'ambiguous')
+        with self.assertRaisesRegex(L.LayoutError, 'two physical paths'):
+            L.GitSource(self.repo, sh(self.repo, 'rev-parse', 'HEAD'), self.rules)
+
     def test_content_change_hidden_in_rename_is_caught(self):
         L.apply(self.repo, self.rules)
         (self.repo / 'qf/execution/gate.py').write_text('gate changed\n')
