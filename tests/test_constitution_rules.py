@@ -31,6 +31,8 @@ class ConstitutionRulesTest(unittest.TestCase):
         self.assertIn("Main 是 Hub 与 Mac mini 的唯一部署者", CONST)
         self.assertNotIn("Main 是唯一合入者", CONST)
         self.assertIn("通过门禁的自动合入", CONST)
+        self.assertIn("任一非作者席位", CONST)
+        self.assertIn("合入不等于采用", CONST)
         self.assertNotIn("切实盘须明山开关", CONST)
 
     def test_false_drawdown_lock_clears_itself(self):
