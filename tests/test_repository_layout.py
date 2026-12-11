@@ -101,6 +101,32 @@ class Layout(unittest.TestCase):
         self.assertEqual(sh(self.repo, 'ls-files'), before)
         self.assertEqual(sh(self.repo, 'status', '--porcelain'), '')
 
+    def assert_refused_unchanged(self, rules, pattern):
+        before = sh(self.repo, 'ls-files', '-s')
+        with self.assertRaisesRegex(L.LayoutError, pattern):
+            L.apply(self.repo, rules)
+        self.assertEqual(sh(self.repo, 'ls-files', '-s'), before)
+        self.assertEqual(sh(self.repo, 'status', '--porcelain'), '')
+
+    def test_target_on_a_directory_whose_contents_also_move_is_refused(self):
+        # Final tree is valid (dest is a file, its old child moved away), but the first git mv
+        # would put README.md inside the still-existing executor/ directory.
+        rules = [('README.md', 'executor'), ('executor/', 'qf/execution/')]
+        with self.assertRaisesRegex(L.LayoutError, 'target is an existing directory'):
+            L.plan(self.repo, rules, self.parent)
+        self.assert_refused_unchanged(rules, 'target is an existing directory')
+
+    def test_target_that_exists_only_as_an_empty_directory_is_refused(self):
+        (self.repo / 'dest').mkdir()
+        self.assert_refused_unchanged([('README.md', 'dest')], 'already exists in the working tree')
+
+    def test_rename_chain_is_refused_before_any_move(self):
+        # a -> new, b -> x, x -> y: git mv in sorted order would fail halfway after moving a.
+        for name in ('a', 'b', 'x'):
+            (self.repo / name).write_text(name + '\n')
+        sh(self.repo, 'add', '-A'); sh(self.repo, 'commit', '-qm', 'abx')
+        self.assert_refused_unchanged([('a', 'new'), ('b', 'x'), ('x', 'y')], 'rename chain unsupported')
+
     def test_partial_or_missing_rename_is_equal_but_not_complete(self):
         sh(self.repo, 'mv', 'executor/gate.py', 'qf_tmp.py')
         (self.repo / 'qf/execution').mkdir(parents=True)

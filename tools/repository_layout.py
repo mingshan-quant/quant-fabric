@@ -106,6 +106,19 @@ def plan(repo, rules, commit):
     unused = [a for a, _ in rules if not any(p == a or (a.endswith('/') and p.startswith(a)) for p in old)]
     if unused:
         raise LayoutError(f'rule matches nothing at {commit}: {unused[0]}')
+    # The final tree being valid is not enough: apply runs one `git mv` at a time against the
+    # current tree, so a target must not exist there in any form. Rename chains (b->x, x->y) and
+    # targets that are, or sit under, a path of the old tree are refused rather than ordered.
+    old_dirs = {q[:i] for q in old for i in range(len(q)) if q[i] == '/'}
+    for a, b in sorted(moves.items()):
+        if b in old:
+            raise LayoutError(f'target is itself a moved source (rename chain unsupported): {a} -> {b}')
+        if b in old_dirs:
+            raise LayoutError(f'target is an existing directory: {a} -> {b}')
+        parents = [b[:i] for i in range(len(b)) if b[i] == '/']
+        hit = next((d for d in parents if d in old), None)
+        if hit:
+            raise LayoutError(f'target parent is an existing file: {a} -> {b} (under {hit})')
     return dict(sorted(moves.items()))
 
 
@@ -113,6 +126,14 @@ def apply(repo, rules):
     moves = plan(repo, rules, 'HEAD')
     if git(repo, 'status', '--porcelain'):
         raise LayoutError('working tree not clean')
+    root = Path(repo)
+    for a, b in moves.items():
+        if os.path.lexists(root / b):
+            raise LayoutError(f'target already exists in the working tree: {a} -> {b}')
+        hit = next((d for d in (b[:i] for i in range(len(b)) if b[i] == '/')
+                    if os.path.lexists(root / d) and not (root / d).is_dir()), None)
+        if hit:
+            raise LayoutError(f'target parent is not a directory in the working tree: {a} -> {b} (at {hit})')
     for a, b in moves.items():
         (Path(repo) / b).parent.mkdir(parents=True, exist_ok=True)
         git(repo, 'mv', '--', a, b)
