@@ -346,6 +346,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/repository_layout.py",
+   "goal": "O1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "目录迁移的 plan/apply/view/prove 工具（#1220、#1231）"
+  },
+  {
    "path": "tools/research_batch.py",
    "goal": "G1",
    "owner": "qf",
