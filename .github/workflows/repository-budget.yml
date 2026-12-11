@@ -1,6 +1,8 @@
-# Repository budget check on every PR: allowed roots, file types and sizes,
+# Repository budget self-check on every PR: allowed roots, file types and sizes,
 # secrets, changed-file and byte caps (tools/check_repository_budget.py).
 # One light job, no dependencies; reads git objects only.
+# Candidate self-check, authoritative=false: the checker and policy come from the
+# PR head, so a green result here is a hint, never a trusted budget gate.
 name: repository-budget
 on:
   pull_request: {}
@@ -10,7 +12,7 @@ concurrency:
   group: repository-budget-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  budget:
+  self-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,7 +20,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the PR against the repository budget
+      - name: Budget self-check (candidate, authoritative=false)
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -39,5 +41,6 @@ jobs:
           rc=$?
           set -e
           cat "$RUNNER_TEMP/budget.json"
-          { echo '```json'; python3 -m json.tool "$RUNNER_TEMP/budget.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Candidate self-check, authoritative=false. Checker and policy read from head $HEAD ($tool)."
+            echo '```json'; python3 -m json.tool "$RUNNER_TEMP/budget.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
