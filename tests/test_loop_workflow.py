@@ -99,26 +99,27 @@ class LoopWorkflow(unittest.TestCase):
 
     def test_review_carrying_a_credential_is_not_posted(self):
         # Codex's read-only sandbox still reads the runner user's files, and the review is public
-        # on the PR: a planted diff must not get the login file posted there.
-        import json, tempfile
+        # on the PR: a planted diff must not get a credential posted there. The check must not
+        # itself open long-lived login files, so it runs here with HOME unreadable.
+        import os, tempfile
         run = WF['jobs']['review']['steps'][-1]['run']
         self.assertLess(run.index("<<'PY' || {"), run.index('pulls/$PR/reviews" -f commit_id'))
+        guard = run[run.index("<<'PY'"):run.index('pulls/$PR/reviews')]
+        for path in ('auth.json', '.credentials', 'expanduser', 'RUNNER_WORKSPACE'):
+            self.assertNotIn(path, guard)
         with tempfile.TemporaryDirectory() as home:
-            (pathlib.Path(home) / '.codex').mkdir()
-            token = 'aQ3' * 12
-            (pathlib.Path(home) / '.codex/auth.json').write_text(json.dumps({'tokens': {'refresh_token': token}}))
-            work = pathlib.Path(home) / 'r/_work/repo'
-            work.mkdir(parents=True)
-            (pathlib.Path(home) / 'r/.credentials').write_text(json.dumps({'data': {'token': 'Zz9' * 10}}))
-            renv = {'RUNNER_WORKSPACE': str(work)}
-            self.assertEqual(self._leak_check('GO\nlooks fine, diff sha ' + 'ab' * 32, home, renv), 0)
-            self.assertEqual(self._leak_check('GO\n' + token, home, renv), 1)
-            self.assertEqual(self._leak_check('GO\n' + 'Zz9' * 10, home, renv), 1)
-            self.assertEqual(self._leak_check('GO\nghs_' + 'A' * 36, home, renv), 1)
-            self.assertEqual(self._leak_check('GO\n-----BEGIN RSA PRIVATE KEY-----', home, renv), 1)
-            self.assertEqual(self._leak_check('GO', home, {**renv, 'GH_TOKEN': 'v1.' + 'q' * 40}), 0)
-            self.assertEqual(self._leak_check('GO ' + 'v1.' + 'q' * 40, home, {**renv, 'GH_TOKEN': 'v1.' + 'q' * 40}), 1)
-
+            locked = pathlib.Path(home) / 'locked'
+            locked.mkdir(mode=0)
+            try:
+                gh = 'v1.' + 'q' * 40
+                self.assertEqual(self._leak_check('GO\nlooks fine, diff sha ' + 'ab' * 32 + ' see tests/test_loop_workflow.py', home, {'HOME': str(locked)}), 0)
+                self.assertEqual(self._leak_check('GO', home, {'HOME': str(locked), 'GH_TOKEN': gh}), 0)
+                self.assertEqual(self._leak_check('GO ' + gh, home, {'HOME': str(locked), 'GH_TOKEN': gh}), 1)
+                for fake in ('ghs_' + 'A' * 36, 'sk-ant-oat01-' + 'x' * 30, '-----BEGIN RSA PRIVATE KEY-----',
+                             'eyJ' + 'a' * 20 + '.' + 'b' * 20 + '.c', 'Ab3+' * 20):
+                    self.assertEqual(self._leak_check('GO\n' + fake, home, {'HOME': str(locked)}), 1, fake)
+            finally:
+                os.chmod(locked, 0o700)
     def test_recompute_runs_tests_without_network(self):
         run = ' '.join(s.get('run', '') for s in WF['jobs']['recompute']['steps'])
         self.assertIn('--network none', run)
