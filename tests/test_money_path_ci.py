@@ -66,6 +66,15 @@ class MoneyPathCiTest(unittest.TestCase):
         self.assertEqual(ci.main(["--root", str(root), "--out", str(out)]), 0)
         self.assertEqual(json.loads(out.read_text()), [["tests/test_env.py::test_bad", "call", "ValueError"]])
 
+    def test_ci_installs_the_newest_hub_live_engine(self):
+        # Main on #1156: CI installed freqtrade 2026.9 while the Hub's live run used 2026.11.
+        from executor import account_native_client as live
+        flow = (Path(__file__).resolve().parents[1] / ".github/workflows/money-path-tests.yml").read_text()
+        newest = max(live.HUB_LIVE_ENGINE_VERSIONS, key=lambda v: tuple(map(int, v.split("."))))
+        engine = live.hub_engine_for(newest)
+        self.assertIn(f"freqtrade=={newest} ", flow)
+        self.assertIn(f'python-version: "{engine["python_entry"].rsplit("python", 1)[1]}"', flow)
+
     def test_a_failure_the_base_also_has_stays_green(self):
         failing = "import executor\n\ndef test_old():\n    assert 0\n"
         self.assertEqual(self.check({"tests/test_a.py": failing}, {"tests/test_a.py": failing}), 0)
