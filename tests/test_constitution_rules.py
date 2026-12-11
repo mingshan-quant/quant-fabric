@@ -1,17 +1,12 @@
-"""Rule-level checks on charter/. The old wording must fail; the current wording must pass."""
+"""Rule-level checks on the constitution in AGENTS.md. The old wording must fail; the current wording must pass."""
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-README = (ROOT / "charter" / "README.md").read_text(encoding="utf-8")
-CONST = (ROOT / "charter" / "CONSTITUTION.md").read_text(encoding="utf-8")
+CONST = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 宪法\n", 1)[1]
 
 
 class ConstitutionRulesTest(unittest.TestCase):
-    def test_write_rule_does_not_claim_the_whole_folder_for_the_owner(self):
-        self.assertNotIn("谁能写：只有明山", README)
-        self.assertIn("宪法“修改”一节", README)
-
     def test_one_page_of_thirty_numbered_rules(self):
         numbered = [l for l in CONST.splitlines() if l.split(". ")[0].isdigit()]
         self.assertEqual([int(l.split(". ")[0]) for l in numbered], list(range(1, 31)))

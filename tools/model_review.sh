@@ -17,11 +17,11 @@ fi
 RULES=""
 if [ "$TOOL" = claude ]; then
   ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-  for f in AGENTS.md charter/CONSTITUTION.md; do
-    [ -s "$ROOT/$f" ] || { echo "refused: $ROOT/$f missing; review rules not loaded" >&2; exit 4; }
-  done
+  # AGENTS.md carries the entry and the constitution; without the rules section it is not the rules.
+  grep -qx '## 宪法' "$ROOT/AGENTS.md" 2>/dev/null \
+    || { echo "refused: $ROOT/AGENTS.md has no constitution; review rules not loaded" >&2; exit 4; }
   RULES="$(mktemp)"; trap 'rm -f "$RULES"' EXIT
-  cat "$ROOT/AGENTS.md" "$ROOT/charter/CONSTITUTION.md" > "$RULES"
+  cat "$ROOT/AGENTS.md" > "$RULES"
 fi
 case "$TOOL" in
   claude) claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" --strict-mcp-config \

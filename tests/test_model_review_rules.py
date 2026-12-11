@@ -31,7 +31,7 @@ class ModelReviewRules(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("ARG:--setting-sources", out.stdout)
         self.assertIn((ROOT / "AGENTS.md").read_text().splitlines()[0], out.stdout)
-        self.assertIn((ROOT / "charter" / "CONSTITUTION.md").read_text().splitlines()[0], out.stdout)
+        self.assertIn("## 宪法", out.stdout)
         self.assertNotIn("PR REWROTE THE RULES", out.stdout)
 
     def test_missing_rules_refuse(self):
