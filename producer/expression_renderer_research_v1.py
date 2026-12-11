@@ -6,6 +6,67 @@ import math
 import re
 
 TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
+FIXED_WINDOW_TEMPLATE_SHA256='41d366aa9a38dd1624ddd371b728ec22355d6cbd6098a9eb58a2b2d7ad7488c6'
+
+_FIXED_CORRELATION = '''def ts_corr(x, y, d):
+    """Compute Pearson correlation in each trailing window's own row order."""
+    out = np.full(x.shape, np.nan)
+    windows = x.shape[0] - d + 1
+    if windows < 1:
+        return out
+    x0, y0 = x[:windows], y[:windows]
+    mx, my, sxx, syy, sxy = (np.zeros(x0.shape) for _ in range(5))
+    with np.errstate(invalid='ignore', divide='ignore'):
+        for lag in range(d):
+            dx = x[lag:lag + windows] - x0
+            dy = y[lag:lag + windows] - y0
+            mx += dx
+            my += dy
+            sxx += dx * dx
+            syy += dy * dy
+            sxy += dx * dy
+        mx /= d
+        my /= d
+        sxx /= d
+        syy /= d
+        sxy /= d
+        vx, vy = sxx - mx * mx, syy - my * my
+        score = np.clip((sxy - mx * my) / np.sqrt(vx * vy), -1.0, 1.0)
+        out[d - 1:] = np.where((vx <= TOL * sxx) | (vy <= TOL * syy), np.nan, score)
+    return out'''
+
+
+def fixed_window_template(original):
+    """Derive a separate research template from the pinned original bytes."""
+    if type(original) is not bytes or hashlib.sha256(original).hexdigest() != TEMPLATE_SHA256:
+        raise ValueError('expression_renderer_template_changed')
+    source = original.decode('utf-8')
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
+            continue
+        call = node.value
+        if not isinstance(call.func, ast.Name) or call.func.id != 'exec' or not call.args:
+            continue
+        literal = call.args[0]
+        if not isinstance(literal, ast.Constant) or not isinstance(literal.value, str):
+            continue
+        embedded = literal.value
+        functions = [definition for definition in ast.parse(embedded).body
+                     if isinstance(definition, ast.FunctionDef) and definition.name == 'ts_corr']
+        if not functions:
+            continue
+        if len(functions) != 1:
+            break
+        old_function = ast.get_source_segment(embedded, functions[0])
+        old_literal = ast.get_source_segment(source, literal)
+        if embedded.count(old_function) != 1 or source.count(old_literal) != 1:
+            break
+        updated = embedded.replace(old_function, _FIXED_CORRELATION, 1)
+        candidate = source.replace(old_literal, repr(updated), 1).encode('utf-8')
+        if hashlib.sha256(candidate).hexdigest() != FIXED_WINDOW_TEMPLATE_SHA256:
+            raise ValueError('expression_renderer_fixed_template_changed')
+        return candidate
+    raise ValueError('expression_renderer_correlation_shape')
 
 
 def render_from_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes):
@@ -37,7 +98,10 @@ def render(*,template_bytes,packet_bytes,request,selected,min_n):
     """Use verified upstream records; caller must independently verify provenance."""
     from producer import freqai_research as F
     digest=lambda data:hashlib.sha256(data).hexdigest()
-    if type(template_bytes)is not bytes or digest(template_bytes)!=TEMPLATE_SHA256:
+    if type(template_bytes)is not bytes:
+        raise ValueError('expression_renderer_template_changed')
+    template_sha256=digest(template_bytes)
+    if template_sha256 not in (TEMPLATE_SHA256,FIXED_WINDOW_TEMPLATE_SHA256):
         raise ValueError('expression_renderer_template_changed')
     if type(packet_bytes)is not bytes or type(request)is not dict or type(selected)is not dict:
         raise ValueError('expression_renderer_input')
@@ -68,7 +132,7 @@ def render(*,template_bytes,packet_bytes,request,selected,min_n):
     spec={'expression':packet['expression'],'pairs':tuple(s[:-4]+'/USDT:USDT' for s in pool),
           'rebalance_hours':period,'quantile':q,'min_n':min_n,'first_execution_ms':times[0],'last_execution_ms':times[-1]}
     identity={'schema':'qf.research-expression-renderer.v1','request_id':request['request_id'],
-              'packet_sha256':digest(packet_bytes),'question_id':packet['question_id'],'template_sha256':TEMPLATE_SHA256,'spec':spec}
+              'packet_sha256':digest(packet_bytes),'question_id':packet['question_id'],'template_sha256':template_sha256,'spec':spec}
     scientific_id=F.digest(identity);strategy_class='QFResearch'+scientific_id[:16]
     try:source=template_bytes.decode('utf-8');tree=ast.parse(source)
     except (UnicodeDecodeError,SyntaxError) as exc:raise ValueError('expression_renderer_template_invalid') from exc
