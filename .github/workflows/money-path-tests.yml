@@ -52,17 +52,30 @@ jobs:
         run: |
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
+          elif git cat-file -e "$BASE:tools/repository_checks/money_path_ci.py" 2>/dev/null; then
+            git show "$BASE:tools/repository_checks/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
           elif git cat-file -e "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null; then
             # The base runs this check but has lost its runner: do not take this tree's.
-            echo "::error::base has this workflow but no tools/money_path_ci.py"; exit 1
+            echo "::error::base has this workflow but no money_path_ci.py at either supported path"; exit 1
           else
             # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
       - name: Run money-path tests on the base
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
-          python "$RUNNER_TEMP/money_path_ci.py" --root "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/base.json"
+          ROOT="$RUNNER_TEMP/base"
+          if git cat-file -e "$BASE:deploy/layout_map.json" 2>/dev/null; then
+            # Keep the tested Git commit real, with the old layout only on disk.
+            # A PR cannot alter the base's view tool or map for this test run.
+            git show "$BASE:tools/repository_layout.py" > "$RUNNER_TEMP/repository_layout.py"
+            git show "$BASE:deploy/layout_map.json" > "$RUNNER_TEMP/layout_map.json"
+            python "$RUNNER_TEMP/repository_layout.py" --map "$RUNNER_TEMP/layout_map.json" view --commit "$BASE" --out "$RUNNER_TEMP/base-view"
+            git worktree add --detach --no-checkout "$ROOT" "$BASE"
+            cp -a "$RUNNER_TEMP/base-view/." "$ROOT/"
+          else
+            git worktree add --detach "$ROOT" "$BASE"
+          fi
+          python "$RUNNER_TEMP/money_path_ci.py" --root "$ROOT" --out "$RUNNER_TEMP/base.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-base
@@ -103,15 +116,28 @@ jobs:
         run: |
           if git cat-file -e "$BASE:tools/money_path_ci.py" 2>/dev/null; then
             git show "$BASE:tools/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
+          elif git cat-file -e "$BASE:tools/repository_checks/money_path_ci.py" 2>/dev/null; then
+            git show "$BASE:tools/repository_checks/money_path_ci.py" > "$RUNNER_TEMP/money_path_ci.py"
           elif git cat-file -e "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null; then
             # The base runs this check but has lost its runner: do not take this tree's.
-            echo "::error::base has this workflow but no tools/money_path_ci.py"; exit 1
+            echo "::error::base has this workflow but no money_path_ci.py at either supported path"; exit 1
           else
             # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
       - name: Run money-path tests on this tree
-        run: python "$RUNNER_TEMP/money_path_ci.py" --root . --out "$RUNNER_TEMP/head.json"
+        run: |
+          ROOT=.
+          if git cat-file -e "$BASE:deploy/layout_map.json" 2>/dev/null; then
+            TESTED=$(git rev-parse HEAD)
+            ROOT="$RUNNER_TEMP/head"
+            git show "$BASE:tools/repository_layout.py" > "$RUNNER_TEMP/repository_layout.py"
+            git show "$BASE:deploy/layout_map.json" > "$RUNNER_TEMP/layout_map.json"
+            python "$RUNNER_TEMP/repository_layout.py" --map "$RUNNER_TEMP/layout_map.json" view --commit "$TESTED" --out "$RUNNER_TEMP/head-view"
+            git worktree add --detach --no-checkout "$ROOT" "$TESTED"
+            cp -a "$RUNNER_TEMP/head-view/." "$ROOT/"
+          fi
+          python "$RUNNER_TEMP/money_path_ci.py" --root "$ROOT" --out "$RUNNER_TEMP/head.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: money-path-head
@@ -155,7 +181,9 @@ jobs:
               echo "::error::$job job tested $(cat "$RUNNER_TEMP/results/$job.tree" 2>/dev/null), compare has $(cat "$RUNNER_TEMP/compare.tree")"; exit 1; }
           done
           runner="$RUNNER_TEMP/money_path_ci.py"
-          git show "$BASE:tools/money_path_ci.py" > "$runner" 2>/dev/null || true
+          if ! git show "$BASE:tools/money_path_ci.py" > "$runner" 2>/dev/null; then
+            git show "$BASE:tools/repository_checks/money_path_ci.py" > "$runner" 2>/dev/null || true
+          fi
           if ! grep -q -- "--compare-only" "$runner"; then
             # Only the PR that splits this check: the base runner cannot compare alone yet.
             if git show "$BASE:.github/workflows/money-path-tests.yml" 2>/dev/null | grep -q -- "--compare-only"; then
