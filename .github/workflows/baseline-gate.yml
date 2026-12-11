@@ -1,11 +1,16 @@
 # Baseline gate (docs/ROADMAP.md): PRs that change the position manager, strategy pipeline
 # or execution must carry a judge/baselines/ claim that beats the best-known
 # baseline on our own cost-inclusive replay or backtest.
+# The same job then runs the repository budget self-check (tools/check_repository_budget.py),
+# sharing one checkout to save a runner per PR.
 name: baseline-gate
 on:
   pull_request: {}
 permissions:
   contents: read
+concurrency:
+  group: baseline-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -24,3 +29,28 @@ jobs:
           git show "$BASE:judge/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null \
             || cp judge/baseline_gate.py "$RUNNER_TEMP/baseline_gate.py"
           python3 -I "$RUNNER_TEMP/baseline_gate.py" --base "$BASE" --head "$HEAD"
+      - name: Budget self-check (candidate, authoritative=false)
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # The checker and its policy are read from the PR head, so a PR that moves
+        # or widens them is judged by its own version; such a PR is flagged for review.
+        run: |
+          tool=""
+          for p in tools/repository_checks/check_repository_budget.py tools/check_repository_budget.py; do
+            if git cat-file -e "$HEAD:$p" 2>/dev/null; then tool="$p"; break; fi
+          done
+          [ -n "$tool" ] || { echo "::error::budget checker not found at head"; exit 1; }
+          if git diff --name-only "$BASE" "$HEAD" | grep -Eq '(^|/)check_repository_budget\.py$|(^|/)repository_budget/|^governance/git-file-policy\.json$'; then
+            echo "::warning::This PR changes the budget checker or its policy; review that change before trusting this result."
+          fi
+          git show "$HEAD:$tool" > "$RUNNER_TEMP/check_repository_budget.py"
+          set +e
+          python3 -I "$RUNNER_TEMP/check_repository_budget.py" --root . --base "$BASE" --head "$HEAD" > "$RUNNER_TEMP/budget.json"
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/budget.json"
+          { echo "Candidate self-check, authoritative=false. Checker and policy read from head $HEAD ($tool)."
+            echo '```json'; python3 -m json.tool "$RUNNER_TEMP/budget.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
