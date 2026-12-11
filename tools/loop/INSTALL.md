@@ -15,7 +15,7 @@
 3. **模型变量**（仓库级变量即可，不是密钥）：`CLAUDE_REVIEW_MODEL`、`CODEX_REVIEW_MODEL`，各家最高档模型名。
 4. **两台运行器**（Mac mini Claude）：macOS 用户 `qf-claude`、`qf-codex`，各装一个自托管运行器，标签 `mini-claude`、`mini-codex`，`svc.sh install` 开机自启；各自用户下登录 Claude Code / Codex，不放个人 GitHub 登录。两台都放进组织的一个运行器组，该组只允许工作流 `quant-fabric-labs/quant-fabric/.github/workflows/loop.yml@refs/heads/main` 使用。读回两台在线。
 5. **核 CLI 参数**：在两台上分别跑 `claude --help`（要有 `--tools ""`、`--effort max`、`--output-format json`、`--no-session-persistence`）和 `codex exec --help`（要有 `--sandbox read-only`、`--skip-git-repo-check`、`--json`、`--output-last-message`、`-` 读标准输入）。不认的参数会让每次审查都失败。
-6. **环状态议题**：开一个议题，打标签 `loop-status`，置顶。
+6. **环状态议题**：复用当前唯一 open 的 `loop-status` 议题（现为 #949），不另开；查得数量不是 1 就停装。启动器、`scan.sh` 与记账都只认唯一的那一个。
 7. **停机规则集**：建规则集 `loop-freeze`（目标 main，禁止更新，只有 Main 可绕过），状态设为关闭。`tools/loop/stop.sh` 找不到它就拒绝运行。
 8. **工作流**：把 `tools/loop/loop.yml` 复制到 `.github/workflows/loop.yml`，把三个第三方 action 钉到提交 SHA（`gh api repos/<owner>/<action>/git/ref/tags/<tag>`）：`actions/create-github-app-token@v1`（经手私钥，最要紧）、`actions/download-artifact@v4`、`actions/upload-artifact@v4`。核对 main 上 `.github/workflows/baseline-gate.yml` 的 `name:` 仍是 `baseline-gate`（`workflow_run` 按名字触发）。
 
