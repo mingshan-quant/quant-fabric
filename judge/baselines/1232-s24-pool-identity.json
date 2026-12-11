@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/live_first_entry_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_development_pool_diagnostics.py"],
+  "data": {
+    "method": "Run the same new mutations on base and candidate, covering changed parameters, execution config, rebalance clock and retained recursive results. Reuse the original e091 and e031 full-pool evidence and the original 175f per-pair diagnostic logs."
+  },
+  "evidence": "On base 3b1d946f623dff9c7a41d32c9228b92adccfb0f0, six rehashed counterexamples passed incorrectly; the seventh (wrong executable clock) was rejected later under live_development_pool_targets. The candidate rejects all seven at the intended checks. Both trees ran 49 ARM64 tests offline; 48 candidate tests passed and one existing case was skipped. Base log SHA-256 fec1a07a47580e4742d5d662fb9537ff776de1b4581a2c5b6cfb22bf8ce0e6f2 and candidate log a1430e12490ef522edafe893fa51b459e0f1c0ddbb20a49300256ccdea9b29b0. Real-input replay details and scope are recorded in https://github.com/quant-fabric-labs/quant-fabric/issues/1232."
+}

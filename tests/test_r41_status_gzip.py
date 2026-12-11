@@ -201,7 +201,10 @@ class GzipASGI(unittest.TestCase):
         value=json.loads(client._decode_gzip(wire))
         self.assertEqual(len(value['simulation']['prepared_runs']),32)
         self.assertEqual(len(value['simulation']['result_events']),32)
-        self.assertEqual(value['simulation']['result_sources'][-1]['state'],'UNKNOWN')
+        # Rows tie on prepared_at and are ordered by digest, so position says
+        # nothing; check every run without native state by its run_id instead.
+        states={row['run_id']:row['state'] for row in value['simulation']['result_sources']}
+        for i in range(3,32):self.assertEqual(states['dry-'+f'{i:032x}'],'UNKNOWN')
         self.assertLessEqual(len(wire),50000)
 
     def test_old_client_identity_star_and_qzero_still_503_without_truncation(self):

@@ -4,7 +4,8 @@ A PR that changes a guarded module must carry a baseline claim in the right shap
 
 Guarded paths are manifest entries with "baseline": true (position manager,
 strategy pipeline, execution). Such a PR must add or change at least one claim
-file judge/baselines/*.json (schema qf.baseline-claim.v0):
+file judge/baselines/*.json, or tools/repository_checks/baselines/*.json once the
+checks move there (schema qf.baseline-claim.v0):
 
   kind "improvement": baseline (source + metrics) and candidate metrics measured
     on our own replay or backtest with fees, funding and slippage included. Passes
@@ -26,7 +27,9 @@ Exit 1 on any failure.
 import argparse, json, math, re, subprocess, sys
 from pathlib import Path
 
-CLAIM_DIR = "judge/baselines/"
+# Both tree generations (DIRECTORY_MAP rule 1): judge/ now, tools/repository_checks/ after the move.
+MANIFEST_PATHS = ("judge/path_manifest.json", "tools/repository_checks/path_manifest.json")
+CLAIM_DIRS = ("judge/baselines/", "tools/repository_checks/baselines/")
 COSTS = ("fees", "funding", "slippage")
 
 
@@ -92,26 +95,32 @@ def check_claim(claim, changed=()):
     return errs
 
 
-def gate(root, base, head, manifest_path="judge/path_manifest.json"):
+def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
     root = Path(root)
-    prefixes = set()
+    prefixes, found = set(), False
     for rev in (base, head):  # union: a PR cannot lift its own guard by editing the manifest
-        try:
-            prefixes |= set(guarded_prefixes(json.loads(git(root, "show", f"{rev}:{manifest_path}"))))
-        except subprocess.CalledProcessError:
-            pass
+        for manifest_path in manifest_paths:
+            try:
+                raw = git(root, "show", f"{rev}:{manifest_path}")
+            except subprocess.CalledProcessError:
+                continue
+            prefixes |= set(guarded_prefixes(json.loads(raw)))
+            found = True
     # --no-renames: a move out of a guarded path shows both the deleted source and the new file
     changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
     touched = sorted(f for f in changed if is_guarded(f, prefixes))
-    claims = sorted(f for f in changed if f.startswith(CLAIM_DIR) and f.endswith(".json"))
+    claims = sorted(f for f in changed if f.startswith(CLAIM_DIRS) and f.endswith(".json"))
     result = dict(schema="qf.baseline-gate.v0", verifies="paths_and_claim_format_only",
                   guarded_changes=touched, claims={}, ok=True)
+    if not found:  # no manifest means no guard list: fail closed rather than pass everything
+        result.update(ok=False, error="path manifest not found at base or head: " + ", ".join(manifest_paths))
+        return result
     if not touched:
         return result
     live_claims = [f for f in claims if git(root, "ls-tree", "--name-only", head, f).strip()]
     in_head = {f for f in changed if git(root, "ls-tree", "--name-only", head, f).strip()}
     if not live_claims:
-        result.update(ok=False, error=f"guarded paths changed without a claim in {CLAIM_DIR}")
+        result.update(ok=False, error="guarded paths changed without a claim in " + " or ".join(CLAIM_DIRS))
         return result
     for f in live_claims:
         try:

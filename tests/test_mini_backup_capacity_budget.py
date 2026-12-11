@@ -179,7 +179,7 @@ class CapacityBudget(unittest.TestCase):
   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
    ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),
-   ('need',' if not ok: raise Refusal(code)')]
+   ('need',' if not ok: raise Refusal(code, diagnostic=diagnostic)')]
   frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
   raw=B.wire(dict(stage='status_check_begin'))+B.wire(dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',frames=frames))
   prior=dict(run_id=run,state='INSPECT_REQUIRED',transfer_schema=1,reason='HUB_SELECTION_CHANGED')

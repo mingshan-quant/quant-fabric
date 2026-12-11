@@ -126,10 +126,12 @@ def observation_command(args, item_dir, binding):
         if activity:names=('expression_snapshot_v1','backtest_observation','expression_inputs_v1',
                            'expression_generic_activity_v1','expression_generic_analysis_child_v1')
         v4=type(contract)is dict and 'v4_startup' in contract
+        forward=type(contract)is dict and 'forward' in contract
         if v4:names=names[:-1]+('expression_startup_identity_research_v1',names[-1])
+        if forward:names=names[:-1]+('expression_renderer_research_v1',names[-1])
         if (f8 is not None or pin is not None or funding is None or type(generic) is not dict
                 or set(generic) not in ({'modules','contract'},{'modules','contract','package_sha256'})
-                or v4 and 'package_sha256' in generic or type(generic['modules']) is not list
+                or forward and not v4 or v4 and 'package_sha256' in generic or type(generic['modules']) is not list
                 or len(generic['modules'])!=len(names) or type(contract) is not dict
                 or (activity and not activity_keys<=set(contract))
                 or args[:2]!=['-m','freqtrade'] or len(args)<3
@@ -167,11 +169,24 @@ def observation_command(args, item_dir, binding):
                 or contract['timerange']!=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)):
             raise ValueError('generic_child_runner_contract')
         strategy=Path(contract.get('strategy_path',''));name=args[args.index('--strategy')+1]
-        if (not re.fullmatch('QFThinNR[0-9a-f]{16}',name)
+        pattern='QFForward[0-9a-f]{16}' if forward else 'QFThinNR[0-9a-f]{16}'
+        filename=name.lower()+'.py' if forward else 'qfthin_'+name[len('QFThin'):].lower()+'.py'
+        if (not re.fullmatch(pattern,name)
                 or strategy.parent!=Path(item_dir)/'execution'/'strategies'
                 or str(strategy.parent)!=args[args.index('--strategy-path')+1]
-                or strategy.name!='qfthin_'+name[len('QFThin'):].lower()+'.py'):
+                or strategy.name!=filename):
             raise ValueError('generic_child_runner_strategy')
+        if forward:
+            proof=contract['forward']
+            identifiers={'analysis_plan_id','finite_source_sha256','terminal_target_sha256'}
+            ancestor=Path(item_dir)/'execution'/'finite-strategy.py'
+            if (type(proof) is not dict or set(proof)!=identifiers|{'finite_source_path','strategy_class'}
+                    or any(type(proof[key]) is not str or not re.fullmatch('[0-9a-f]{64}',proof[key])
+                           for key in identifiers)
+                    or proof['strategy_class']!=name or proof['finite_source_path']!=str(ancestor)
+                    or ancestor.is_symlink() or ancestor.resolve()!=ancestor or not ancestor.is_file()
+                    or sha256_file(ancestor)!=proof['finite_source_sha256']):
+                raise ValueError('generic_child_runner_forward_binding')
         if bound_package:
             pieces=[_analysis_import_bootstrap(source_root,package_sha256,import_error)]
         else:pieces=['import producer,sys,types,hashlib,json;']

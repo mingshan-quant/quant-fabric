@@ -91,10 +91,12 @@ CREATE INDEX account_gate_held ON account_gate_intents(scope,state);
           patch.object(A,'_isolated_kernel',return_value={9001}),patch.object(A,'_ISOLATED_UID',os.getuid()),
           patch.object(P,'inactive_reference',return_value={'synthetic':True}),
           patch.object(P,'inactive_fresh_guard',return_value=None)]
-        for p in self.patches:p.start()
+        # Stop via addCleanup (LIFO), not tearDown: tests that patch the same
+        # attributes later with their own addCleanup must be undone first, or
+        # they restore these fixture mocks into the module for later suites.
+        for p in self.patches:p.start();self.addCleanup(p.stop)
         A._ISOLATED_FILES.clear()
     def tearDown(self):
-        for p in reversed(self.patches):p.stop()
         self.temp.cleanup()
     def old_dump(self):
         with self.c.connect() as c:
@@ -266,6 +268,8 @@ class ScopeTests(Fixture):
 class NativeTests(Fixture):
     def supervisor(self):
         n=N.NativeSupervisor.__new__(N.NativeSupervisor);n.consumer=self.c
+        # __new__ skips __init__: keep its defaults (no maintenance generation, no net worker).
+        n.maintenance=None;n.maintenance_schema=N.LIVE_MAINTENANCE_SCHEMA;n.net_worker=None
         n.limits=SimpleNamespace(uid=os.getuid(),memory_bytes=256*1024**2,state_bytes=32*1024**2,release_root=str(WORKTREE),
           collector_source_sha256=sha(b'bootstrap'))
         self.started=[];self.active=False

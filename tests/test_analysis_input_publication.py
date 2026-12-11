@@ -1,6 +1,8 @@
 """Original publisher's explicit non-adopting mode; synthetic isolated data."""
-import copy,os,unittest
+import copy,os,sys,unittest
+from pathlib import Path
 from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
 import input_versions as I, continuing_plan as C, supply_core as S
 from tests.test_r55_native_fresh_catalogue import FreshCatalogue
 from tests.test_r55_node_research_config import configuration

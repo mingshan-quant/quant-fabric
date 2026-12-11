@@ -422,6 +422,12 @@ class GeneratedReturnPrepare(unittest.TestCase):
             calls_before_successor=key.calls
             S.atomic(self.root/'config/forward_prepare.json',dict(self.inputs,paper_engine='2026.11',candidate_fee_stage=True))
             ready.side_effect=None;ready.return_value=None
+            # This successor reuses the original's files, so its unsigned manifest
+            # differs from the original only by generated_at, in whole seconds.
+            # Signed within the same second, both are one package; wait for the next.
+            import time
+            first=S.load(pending)['unsigned_manifest']['generated_at']
+            while datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')==first: time.sleep(0.01)
             self.assertEqual(tick()['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
             self.assertEqual(prepare_fn.call_args.kwargs['_return_predecessor'],active)
             successor_package=successor_kw['package_id']

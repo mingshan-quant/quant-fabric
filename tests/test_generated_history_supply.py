@@ -12,6 +12,10 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
+# Producer modules import moved Core modules by bare name (flat on the node).
+REPO = Path(__file__).resolve().parents[1]
+CORE_PATHS = [str(REPO / "core" / "producer"), str(REPO / "core" / "runner")]
+sys.path[:0] = CORE_PATHS
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
 
@@ -348,7 +352,8 @@ with patch.object(h,'_build',side_effect=lambda root,trial,spec,**kw:dict(reques
     s._coarse_result(root,origin,base,plan)
 '''
         child = subprocess.run([sys.executable, '-B', '-c', script, str(self.root), json.dumps(self.origin)],
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True, timeout=30,
+                               env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO), *CORE_PATHS])))
         self.assertEqual(child.returncode, 23, child.stderr)
         first_member = (self.base / 'members' / (self.trials[0] + '.json')).read_bytes()
         seen = []
