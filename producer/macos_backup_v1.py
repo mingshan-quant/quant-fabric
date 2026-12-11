@@ -21,6 +21,7 @@ MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
 ALERT_FORMAL_REPOSITORY = "quant-fabric-labs/quant-fabric"
 ALERT_LEGACY_REPOSITORY = "aba415319ming/quant-fabric"
+ALERT_STATUS_LABEL = "loop-status"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 ENGINE_VERSIONS = {
     ENGINE_DIGEST: "2026.10",
@@ -2464,18 +2465,17 @@ def deliver_alert(path,gh,body,runner=None):
   need(repository in repositories,"ALERT_REPOSITORY_INVALID")
   target=v.get("alarm_target")
   if target is None:
-   r=run([str(gh),"api","repos/"+repository+"/issues/233"],
-    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+   # Same rule as tools/macos_claude_launch.current_issue: the single open issue
+   # labelled loop-status, every page read; pull requests carrying the label do not count.
+   r=run([str(gh),"api","repos/"+repository+"/issues?labels="+ALERT_STATUS_LABEL+"&state=open&per_page=100",
+    "--paginate","--slurp"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
    need(r.returncode==0 and len(r.stdout)<=524288,"ALERT_QUEUE_UNAVAILABLE")
-   queue=decode(r.stdout);text=queue.get("body");need(type(text)is str,"ALERT_QUEUE_BODY")
-   # Same strict first-line rule as tools/macos_claude_launch.current_issue.
-   header=next((line for line in text.splitlines()if line.strip()),"").replace("**","")
-   fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
-   need(len(fields)==1,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
-   aliases="(?:"+"|".join(map(re.escape,repositories))+")"
-   match=re.match(rf"\s*(?:\[[^\]]*\]\()?https://github\.com/{aliases}/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
-   need(match is not None,"ALERT_QUEUE_ENTRY_MISSING")
-   target=dict(repository=repository,issue_number=int(match[1]))
+   pages=decode(r.stdout)
+   need(type(pages)is list and all(type(page)is list for page in pages),"ALERT_QUEUE_BODY")
+   numbers=[row.get("number")for page in pages for row in page if type(row)is dict and "pull_request" not in row]
+   need(numbers,"ALERT_QUEUE_ENTRY_MISSING")
+   need(len(numbers)==1 and type(numbers[0])is int and numbers[0]>0,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
+   target=dict(repository=repository,issue_number=numbers[0])
   # A frozen target retains its original spelling and issue number across transfer.
   need(type(target)is dict and target.get("repository") in repositories
    and type(target.get("issue_number"))is int and target["issue_number"]>0,"ALERT_TARGET_INVALID")
