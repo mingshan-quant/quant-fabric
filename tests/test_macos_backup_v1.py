@@ -23,12 +23,14 @@ def backup_fixture_statvfs(path):
  return SimpleNamespace(f_bavail=(128 * 1024**3) // actual.f_frsize,
                         f_frsize=actual.f_frsize, f_flag=actual.f_flag)
 
+LOOP_STATUS_QUERY=['api','repos/aba415319ming/quant-fabric/issues?labels=loop-status&state=open&per_page=100',
+ '--paginate','--slurp']
+
 def channel_runner(send,issue=412):
  """Offline fixture: queue resolution is a GET, only sends reach the stub."""
  def run(argv,**kw):
-  if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
-   body='Main232｜现役互督入口：[互督](https://github.com/aba415319ming/quant-fabric/issues/'+str(issue)+')'
-   return subprocess.CompletedProcess(argv,0,B.wire(dict(body=body)),b'')
+  if argv[1:]==LOOP_STATUS_QUERY:
+   return subprocess.CompletedProcess(argv,0,B.wire([[dict(number=issue)]]),b'')
   return send(argv,**kw)
  return run
 
@@ -709,11 +711,16 @@ class Backups(unittest.TestCase):
   namespace={};exec(compile(source,'isolated-backup-helper','exec'),namespace)
   self.assertEqual(namespace['verify_source'](root,actual_pin,'a'*40,image)['members'],len(files))
   for engine,changes,reason in ((installer.LOCAL_ENGINE,{},'SOURCE_SCOPE'),
-     (profile,{'executor/unknown.py':files['executor/position_policy.py']},'SOURCE_SCOPE')):
+     (profile,{'executor/unknown.py':files['executor/position_policy.py']},'SOURCE_SCOPE'),
+     (profile,{'core/producer/unknown.py':files['core/producer/development_funnel.py']},'SOURCE_SCOPE'),
+     (profile,{'tools/unknown.py':files['tools/research_batch.py']},'SOURCE_SCOPE')):
    pin=manifest(dict(files,**changes),engine)
    with self.assertRaisesRegex(B.Refusal,reason):B.verify_source(root,pin,'a'*40,engine['manifest_digest'])
   pin=manifest(files,profile)
   surprise=root/'executor/unlisted.py';surprise.write_text('unlisted')
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_EXACT_SET'):B.verify_source(root,pin,'a'*40,image)
+  surprise.unlink()
+  surprise=root/'tools/unlisted.py';surprise.write_text('unlisted')
   with self.assertRaisesRegex(B.Refusal,'SOURCE_EXACT_SET'):B.verify_source(root,pin,'a'*40,image)
   surprise.unlink()
   chosen='executor/daily_probe_ctl.py'
@@ -1738,7 +1745,7 @@ class Backups(unittest.TestCase):
   path=directory/'LAST_FAILURE.json';queue=[412]
   def run(argv,**kw):
    calls.append(argv)
-   if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
+   if argv[1:]==LOOP_STATUS_QUERY:
     return channel_runner(None,queue[0])(argv,**kw)
    # A response from another issue cannot certify this send.
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=17,
@@ -1791,7 +1798,7 @@ class Backups(unittest.TestCase):
   B.notify_failure(directory,Path('/existing/gh'),missing);pending=B.decode(path.read_bytes())
   self.assertEqual(pending['alarm_delivery'],'PENDING_DELIVERY');self.assertNotIn('alarm_target',pending)
   self.assertEqual(pending['first_failure_at_epoch'],original['first_failure_at_epoch'])
-  self.assertEqual(queries[0],['/existing/gh','api','repos/aba415319ming/quant-fabric/issues/233'])
+  self.assertEqual(queries[0],['/existing/gh',*LOOP_STATUS_QUERY])
   def sent(argv,**kw):
    posts.append(argv)
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=19,

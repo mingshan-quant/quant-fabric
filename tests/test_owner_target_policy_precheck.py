@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 
 from executor.position_policy import dynamic_policy, policy_for, validate_policy
 from executor.account_gate_v1 import digest
+from real_stdin import real_stdin
 
 ROOT = Path(__file__).resolve().parents[1] / 'deploy/owner_r187'
 
@@ -130,6 +131,7 @@ class TargetPolicyPrecheck(unittest.TestCase):
                 cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']='0'*64
                 with self.assertRaisesRegex(RuntimeError,'next_policy_pin'): mini.target_freeze(cfg)
 
+    @real_stdin
     def test_resume_reuses_hold_and_api_only_finishes_pending_stages(self):
         hub=load('R187_OWNER_HUB_COORDINATE');calls=[];p0={'public':{},'api':{}}
         @contextlib.contextmanager

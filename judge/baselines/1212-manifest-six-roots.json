@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "equivalence",
+  "data": {"method": "replay"},
+  "summary": "删除 #1139 骨架 trade/README.md 与 lab/README.md，路径清单改按六根方案记负责根与去向；不改任何代码或运行路径。",
+  "evidence": "两个 README 无代码、无仓内读者（git grep 只命中 docs/DIRECTORY_MAP.md 的计划行）。清单中带 baseline 的条目除 trade/、lab/ 外不变：executor/、runtime/hub/、producer/、core/、third_party/ 仍受门禁保护，tests/test_baseline_gate.py 改为断言这五项。复跑 tests/test_baseline_gate.py、tests/test_path_manifest.py、tests/test_repository_budget.py 全部通过，main 上原有的 test_current_repository_is_fully_listed 失败随清单补全一起消除。"
+}

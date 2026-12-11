@@ -1,0 +1,16 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "When available funds are below the exchange minimum, the daily native bridge skips the entry with reason native_available_funds_insufficient instead of staying PLANNED; inherited money-path tests wait for the root account permit.",
+  "tests": [
+    "tests/test_r40_account_native_bridge.py"
+  ],
+  "evidence": {
+    "base": "b6c9a823bb971594ad9a59af017a4210a77880ca",
+    "base_result": "With this PR's tests on base code: 1 failed, 61 passed. test_stale_ETH_quote_or_insufficient_funds_never_falls_back gets PLANNED instead of SKIPPED.",
+    "base_output_sha256": "305875b71fd3a057b3f3894b1e451d299bb26147e5c609b5f075a6137e0a3886",
+    "candidate_result": "62 passed. No order is placed in either case (exchange calls stay empty). Across 28 related test files, failures go from 77 on main to 57, with no new failure. This is a liveness fix; it makes no PnL claim.",
+    "candidate_test_output_sha256": "075628f4d4425ee66d63a571fb7c7d666e57fdba254dc0199a967b6e3173bee3",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1214"
+  }
+}

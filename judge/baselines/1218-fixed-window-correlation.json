@@ -1,0 +1,14 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Keep historical expression templates available and bind prefix-independent rolling correlation to a new research template and strategy identity.",
+  "tests": ["tests/test_expression_renderer_original.py", "tests/test_expression_input_research.py"],
+  "evidence": {
+    "base": "220245f299602e3ca7dcde15978cf79156c28c39",
+    "base_result": "The original managed recursive attempt changed 680 of 720 scores with no rank or clock changes.",
+    "candidate_prototype_result": "The fixed window agreed byte-for-byte on 720 scores with the same six long and short groups. The prior managed failure remains recorded. No cost or live approval follows from numerical agreement.",
+    "script_sha256": "2af37e2f7ff6cb7a97ea8a7f92c3fcffe85c3afb3f4d62c30de7ffde567c75b8",
+    "comparison_sha256": "fec665609c516de2a8eef17351830dd6c9366c71c2370ea5148da9dd7e2040c1",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1218"
+  }
+}

@@ -155,7 +155,8 @@ class LocalHost(unittest.TestCase):
   with tarfile.open(self.evidence/'source.tar')as archive:
    names=archive.getnames();self.assertIn('runtime/data/input_versions/'+self.version+'/config.json',names)
    self.assertNotIn('runtime/state/continuation.json',names)
-  self.assertEqual(len([n for n in rows if n in self.manifest['files']]),41)
+  # Every source product of the current signed plan is carried (41 when written; the plan has grown).
+  self.assertEqual({n for n in rows if n in self.manifest['files']},set(self.manifest['files']))
  def test_ingress_rejects_link_secret_name_and_changed_source(self):
   self.fixture();secret=self.root/'state/privateKey.json';secret.write_text('INERT')
   with self.assertRaisesRegex(ValueError,'local_ingress_no_secret_path'):N._host_snapshot(self.root,self.manifest,self.evidence)
@@ -288,7 +289,7 @@ class LocalHost(unittest.TestCase):
   self.fixture();pointer=self.root/'records/local-runs/HOST_VOLUME_POINTER.json';before=self.snapshot();calls=[];created={}
   node={'schema_version':2,'root':str(self.root),'runtime_root':'/qf/runtime','input_version':self.version,'platform':'darwin','python':sys.executable,'data_dir':'/qf/runtime/data/input_versions/'+self.version}
   image={'Id':N.LOCAL_EXECUTION_ID,'Descriptor':{'digest':N.LOCAL_EXECUTION_ID},'Architecture':'arm64','Os':'linux','Config':{'User':'ftuser','Entrypoint':['freqtrade'],'Env':['PATH=/inert/vendor']}}
-  resources=getattr(self,'resources',dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000))
+  resources=getattr(self,'resources',dict(memory_bytes=4*1024**3,nano_cpus=N.RESEARCH_CONTAINER_NANO_CPUS))
   if hasattr(self,'resources'):node['container_resources']=resources
   # Docker29 actual inspect projection: original full 19543B sha256
   # f34382303d76ac03c00da68ee1a0ad9ff17c2a99d2a8aed3bd1752e2a8934c9a.

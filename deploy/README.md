@@ -2,6 +2,10 @@
 
 Hub每次发布的读回必须执行实际入口`/usr/local/sbin/qf-live status`，保留完整输出、退出码、入口使用的解释器与源码路径。不能用另一虚拟环境的导入测试或直接调用Controller替代。现有入口模板为`runtime/hub/qf_live.sh`：采用固定发布时只渲染发布路径，使用与Hub父监督相同的API虚拟环境；不安装另一套依赖，也不执行on/off。status失败则本次发布读回未通过，保原错并修。
 
+开发首样的登记和收据走独立入口 `runtime/hub/qf_live_development.py`。Main 安装时使用现有 Hub API 虚拟环境，入口以 root 持有，目录及制品为 root 持有且组和其他用户不可写。用 `09_configs/research_executor_v1/live_development_publisher.json` 固定发布目录名 `release` 和清单的 `manifest_sha256`，发布目录放在 `06_services/research-executor-v1/releases/`。这个入口的配置、发布目录和回退与 `qf-live` 的开关及现役发布独立。
+
+先由实际入口运行 `check`，回读执行源提交及清单哈希。随后用 `register <freeze_sha256>` 登记，保留实际登记时刻。按原诊断及成本口径重新评估并完成现行制品签入后，以 `receipt <package_sha256> <evaluation_sha256>` 让原保管验证器发布收据。验登记、收据和现役消费各自的原件。
+
 `systemd/` 为 Hub 启用入口的只读定义，含原路径注释。不能在 clone 中原样启动，也不能用基线复原覆盖生产后来写入；采用须核合法的原 canonical、实时配置、账本及权限。
 
 ## 依赖身份与固定来源

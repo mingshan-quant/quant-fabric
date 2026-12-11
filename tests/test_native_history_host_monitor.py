@@ -236,6 +236,24 @@ class HostCustody(unittest.TestCase):
         self.assertEqual(len(self.saved),saved)
         self.assertEqual((self.count('create'),self.count('start')),(1,1))
 
+    def test_legacy_settled_child_keeps_its_original_wake_identity(self):
+        self.setup_monitor()
+        self.tick()
+        self.engine.created['State'].update(Status='exited', Running=False)
+        self.tick()
+        custody = self.state['native_history']
+        custody.pop('terminal_record_id', None)
+        old_custody = deepcopy(custody)
+        saved = len(self.saved)
+        calls = len(self.engine.calls)
+
+        self.monitor._observe_request(dict(self.engine.request, _terminal_record_id=None))
+        self.monitor._observe_request(dict(self.engine.request, _terminal_record_id='4'*64))
+
+        self.assertEqual(self.state['native_history'], old_custody)
+        self.assertEqual(len(self.saved), saved)
+        self.assertEqual(len(self.engine.calls), calls)
+
     def test_committed_completion_with_unknown_exec_result_does_not_block_next(self):
         self.setup_monitor();self.tick()
         self.engine.created['State'].update(Status='exited',Running=False)

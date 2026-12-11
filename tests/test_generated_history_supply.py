@@ -12,6 +12,10 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
+# Producer modules import moved Core modules by bare name (flat on the node).
+REPO = Path(__file__).resolve().parents[1]
+CORE_PATHS = [str(REPO / "core" / "producer"), str(REPO / "core" / "runner")]
+sys.path[:0] = CORE_PATHS
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
 
@@ -127,6 +131,90 @@ class FinePublicationControl(unittest.TestCase):
                 self.assertEqual(receive(), delivered)
                 self.assertEqual(list((root / 'freeze/coarse-books').iterdir()),
                                  [root / 'freeze/coarse-books' / packet])
+
+    def test_development_reuses_only_complete_terminal_execution_alias(self):
+        scope = "DEVELOPMENT_FINE_ONLY"
+        payload_name = "futures/BTC_USDT_USDT-1h-futures.json"
+        originals = {
+            "PACKET.json": json.dumps({"selection_scope": scope}).encode(),
+            "RECEIPT.json": b'{"receipt":1}',
+            payload_name: b"[]",
+        }
+        packet, receipt = (sha256(originals[name]).hexdigest() for name in ("PACKET.json", "RECEIPT.json"))
+        data = {payload_name.removeprefix("futures/"): {"sha256": sha256(b"[]").hexdigest(), "bytes": 2}}
+        names = {"coarse-panel-single", "coarse-panel-double"}
+        terminal = {
+            name: {"latest": {"record_id": name + "-record", "result": {"state": state}}}
+            for name, state in (("coarse-panel-single", "FAILED"), ("coarse-panel-double", "DECIDED"))
+        }
+
+        def payload(files):
+            stream = BytesIO()
+            with tarfile.open(fileobj=stream, mode="w:") as archive:
+                for name, raw in files.items():
+                    member = tarfile.TarInfo(name)
+                    member.size = len(raw)
+                    archive.addfile(member, BytesIO(raw))
+            stream.seek(0)
+            return stream
+
+        for scenario in ("terminal", "empty_terminal", "running", "unregistered", "invalid_bytes", "available"):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                for name in ("state", "freeze", "records"):
+                    (root / name).mkdir()
+                journal = root / "records/qfthin_research.jsonl"
+                journal.write_bytes(b"original journal")
+                pointer = root / supply.REQUEST
+                current = b'{"coarse_panel":{"existing":"active"}}'
+                if scenario != "empty_terminal":
+                    pointer.write_bytes(current)
+                files = originals
+                if scenario == "invalid_bytes":
+                    files = dict(files, **{payload_name: b"{}"})
+                rows = dict(terminal)
+                if scenario in ("running", "available"):
+                    rows["coarse-panel-double"] = {"latest": {"result": {"state": "RUNNING"}}}
+                with patch.dict(os.environ, QF_LOCAL_RESEARCH_ONLY="1"), patch.object(
+                        history, "_host_mode", return_value=True), patch.object(
+                        history, "coarse_panel_inputs", return_value={"data_files": data}), patch.object(
+                        supply, "_coarse_panel_settled", return_value=scenario == "available"), patch.object(
+                        supply, "_coarse_panel_recipes", return_value=dict.fromkeys(names)), patch.object(
+                        research, "_offline_records", return_value=(rows, {})) as read_records:
+                    if scenario == "unregistered":
+                        read_records.side_effect = ValueError("offline_experiment_not_registered")
+                    if scenario == "invalid_bytes":
+                        with self.assertRaisesRegex(ValueError, "coarse_panel_delivery_data_pin"):
+                            supply.receive_coarse_panel(root, payload(files), packet, receipt, selection_scope=scope)
+                        read_records.assert_not_called()
+                    else:
+                        result = supply.receive_coarse_panel(root, payload(files), packet, receipt, selection_scope=scope)
+                        read_records.assert_called_once_with(root, names, selection_only=True)
+                        if scenario in ("terminal", "empty_terminal"):
+                            self.assertEqual(result["reused_terminal_records"], {
+                                name: entry["latest"]["record_id"] for name, entry in terminal.items()})
+                            self.assertEqual(
+                                supply.receive_coarse_panel(root, payload(files), packet, receipt, selection_scope=scope),
+                                result,
+                            )
+                        elif scenario in ("running", "unregistered"):
+                            self.assertEqual(result["state"], "WAIT_EXISTING_FINE_CAMPAIGN")
+                        else:
+                            self.assertEqual(result["state"], "FINE_COARSE_BOOK_DELIVERED")
+                            self.assertNotIn("reused_terminal_records", result)
+                stored = root / "freeze/coarse-books" / packet
+                if scenario in ("terminal", "empty_terminal", "available"):
+                    for name, raw in originals.items():
+                        self.assertEqual((stored / name).read_bytes(), raw)
+                else:
+                    self.assertFalse(stored.exists())
+                if scenario == "empty_terminal":
+                    self.assertFalse(pointer.exists())
+                elif scenario == "available":
+                    self.assertEqual(json.loads(pointer.read_bytes())["coarse_panel"]["packet"]["sha256"], packet)
+                else:
+                    self.assertEqual(pointer.read_bytes(), current)
+                self.assertEqual(journal.read_bytes(), b"original journal")
 
 
 class ArchiveEvaluatorBinding(unittest.TestCase):
@@ -264,7 +352,8 @@ with patch.object(h,'_build',side_effect=lambda root,trial,spec,**kw:dict(reques
     s._coarse_result(root,origin,base,plan)
 '''
         child = subprocess.run([sys.executable, '-B', '-c', script, str(self.root), json.dumps(self.origin)],
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True, timeout=30,
+                               env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO), *CORE_PATHS])))
         self.assertEqual(child.returncode, 23, child.stderr)
         first_member = (self.base / 'members' / (self.trials[0] + '.json')).read_bytes()
         seen = []

@@ -1,0 +1,12 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "producer/macos_backup_v1.py",
+ "kind": "fix",
+ "tests": [
+  "tests/test_macos_backup_v1.py"
+ ],
+ "data": {
+  "method": "regression tests: the node installer ships six core/ and tools/ research members, but macos_backup_v1.verify_source checked the source tree against producer/ and judge/ only, so a backup of a correctly installed node was refused. New code accepts exactly those six named core/ and tools/ members and still refuses any other core/ or tools/ file (SOURCE_SCOPE) and any unlisted file (SOURCE_EXACT_SET). Backup verification only; no executor or runtime path."
+ },
+ "evidence": "Base 11036d3: the installed-node source test in tests/test_macos_backup_v1.py fails (SOURCE_SCOPE on core/ and tools/ members). Head, with the PR #1195 fixture patch applied: tests/test_macos_backup_v1.py, test_macos_paper_backup_v1 and test_mini_backup_capacity_budget pass 143/143; the new refusal cases for an unknown core/ member, an unknown tools/ member and an unlisted tools/unlisted.py pass."
+}

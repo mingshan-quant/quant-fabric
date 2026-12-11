@@ -29,6 +29,9 @@ def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,
     if render['identity']['request_id']!=request['request_id']:
         raise ValueError('expression_input_terminal_changed')
     context=I.resolve(root,{'input_version':input_version});manifest=context['manifest'];cfg=context['config'];packet=json.loads(packet_bytes)
+    published_original=manifest['identity'].get('expression_analysis_originals',{})
+    if published_original.get('strategy_sha256')!=render['source_sha256']:
+        raise ValueError('expression_input_published_strategy_changed')
     base=Path(cfg['datadir']).resolve(strict=True);original=Path(root).resolve()/'freeze/coarse-books'/request['packet_sha256']/'futures'
     if not original.is_dir() or original.is_symlink():raise ValueError('expression_input_original_book_missing')
     files=manifest['identity']['files'];members=packet.get('path_members')

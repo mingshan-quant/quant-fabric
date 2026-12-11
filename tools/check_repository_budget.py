@@ -213,12 +213,12 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
         if name in FIXED_DOC_IMAGE_TYPES and not static_svg(raw):
             issues.append({"code": "svg_not_static_subset", "path": name})
         if canonical == "agents.md":
-            if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
+            if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md", "\n## 宪法\n")):
                 issues.append({"code": "shared_entry_authority", "path": name})
         elif canonical == "claude.md":
             # Claude Code loads CLAUDE.md, not AGENTS.md, and a plain link loads nothing:
-            # without these imports every Claude seat misses the entry and the rules.
-            if text.splitlines()[:2] != ["@AGENTS.md", "@charter/CONSTITUTION.md"]:
+            # without this import every Claude seat misses the entry and the rules in it.
+            if text.splitlines()[:1] != ["@AGENTS.md"]:
                 issues.append({"code": "shared_entry_authority", "path": name})
         checked.append({"path": name, "bytes": len(raw)})
     if changed_bytes > policy["max_changed_bytes"]:

@@ -12,7 +12,8 @@ def install(contract):
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
     activity_keys={'activity_path','activity_sha256','original_futures_dir'}
     v4_keys={'v4_startup','receipt_path','receipt_sha256','source_root','package_sha256'}
-    if (type(contract) is not dict or (set(contract)-v4_keys) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+    if (type(contract) is not dict or (set(contract)-v4_keys-{'forward'}) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+            or ('forward' in contract and not v4_keys<=set(contract))
             or (bool(set(contract)&v4_keys) and not v4_keys<=set(contract))
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
         raise ValueError('generic_analysis_contract')
@@ -33,6 +34,10 @@ def install(contract):
         from freqtrade.resolvers import StrategyResolver
         receipt=pinned(contract['receipt_path'],contract['receipt_sha256'])
         proposal=contract['v4_startup']
+        forward=contract.get('forward')
+        if 'forward' in contract and (type(forward) is not dict or set(forward)!={
+                'finite_source_path','finite_source_sha256','strategy_class','terminal_target_sha256','analysis_plan_id'}):
+            raise ValueError('generic_forward_startup_contract')
         if (type(proposal)is not dict or type(proposal.get('strategy_startup'))is not int
                 or proposal.get('base_hours')!=proposal['strategy_startup']
                 or type(proposal.get('requested')) is not list or not proposal['requested']
@@ -46,12 +51,26 @@ def install(contract):
                 effective=config['startup_candle_count']
                 if type(effective) is not int or effective not in set(proposal['requested'])|{proposal['strategy_startup']}:
                     raise ValueError('generic_v4_startup_changed')
-            evidence=bind_loaded_strategy(strategy=strategy,source_path=contract['strategy_path'],
+            binding=dict(strategy=strategy,source_path=contract['strategy_path'],
                 source_sha256=contract['strategy_sha256'],packet_bytes=pinned(contract['packet_path'],contract['packet_sha256']),
                 packet_sha256=contract['packet_sha256'],receipt_bytes=receipt,effective_startup=effective)
+            marker='QF_V4_STARTUP_BINDING_V1 '
+            if forward is None:
+                evidence=bind_loaded_strategy(**binding)
+            else:
+                from producer.expression_startup_identity_research_v1 import bind_loaded_forward_strategy
+
+                if (type(strategy).__name__!=forward['strategy_class'] or config.get('dry_run') is not True):
+                    raise ValueError('generic_forward_startup_changed')
+                ancestor=pinned(forward['finite_source_path'],forward['finite_source_sha256'])
+                evidence=bind_loaded_forward_strategy(**binding,finite_source_bytes=ancestor,
+                    finite_source_sha256=forward['finite_source_sha256'])
+                evidence.update(terminal_target_sha256=forward['terminal_target_sha256'],
+                                analysis_plan_id=forward['analysis_plan_id'])
+                marker='QF_FORWARD_STARTUP_BINDING_V1 '
             if evidence['startup_hours']!=proposal['strategy_startup']:
                 raise ValueError('generic_v4_startup_changed')
-            print('QF_V4_STARTUP_BINDING_V1 '+json.dumps(dict(evidence,attempt_id=contract['attempt_id'],
+            print(marker+json.dumps(dict(evidence,attempt_id=contract['attempt_id'],
                 candidate_hash=contract['candidate_hash']),sort_keys=True,separators=(',',':')),flush=True)
             return strategy
         StrategyResolver.load_strategy=staticmethod(guarded_load)

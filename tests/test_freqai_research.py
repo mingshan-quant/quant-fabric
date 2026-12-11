@@ -758,6 +758,37 @@ class OfflineBatch(unittest.TestCase):
         self.assertEqual(reader.call_count, 2)
         self.assertEqual(journal.read_bytes(), before)
 
+    def test_selector_uses_resident_memory_for_a_large_mixed_snapshot(self):
+        self.register("conflicted")
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        journal = self.root / "records/qfthin_research.jsonl"
+        with journal.open("a") as stream:
+            foreign = dict(classification="UNRELATED", experiment_id="conflicted", result={})
+            stream.write(json.dumps(dict(foreign, record_id=F.digest(foreign))) + "\n")
+            for index in range(65):
+                row = dict(classification="UNRELATED", experiment_id=f"archive-{index}",
+                           result={"padding": "x" * 400_000})
+                stream.write(json.dumps(row) + "\n")
+
+        core = F._core_supply(self.root)
+        before = F.digest(journal.read_bytes())
+        for resource_config, reuse in (('{"memory_bytes":2684354560}', True),
+                                       ('{"memory_bytes":536870912}', False),
+                                       ('invalid', False)):
+            with self.subTest(resource_config=resource_config):
+                notes = []
+                with patch.dict("os.environ", {"QF_RESEARCH_RESOURCES": resource_config}), \
+                        patch.object(core, "journal_rows", wraps=core.journal_rows) as reader:
+                    choice = F.next_registered_evaluation(self.root, observations=notes)
+                self.assertEqual(choice["experiment_id"], "independent")
+                self.assertIn(dict(experiment_id="conflicted", state="INSPECT",
+                                   reason="offline_journal_chain"), notes)
+                if reuse:
+                    self.assertEqual(reader.call_count, 2)
+                else:
+                    self.assertEqual(reader.call_count, 4)
+        self.assertEqual(F.digest(journal.read_bytes()), before)
+
     def test_selector_rechecks_chain_after_append_during_snapshot(self):
         self.register("conflicted")
         self.register("independent", self.spec("SOL/USDT:USDT"))

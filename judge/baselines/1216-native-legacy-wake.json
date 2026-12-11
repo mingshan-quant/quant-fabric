@@ -1,0 +1,12 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/test_native_history_host_monitor.py"],
+  "evidence": {
+    "base": "220245f299602e3ca7dcde15978cf79156c28c39",
+    "regression": "A legacy settled slot loses its request-based wake identity when a terminal observation is attached. Preserve it while continuing to track a newly acknowledged exit.",
+    "base_output_sha256": "d57fd003d7d68fdc550ab0fb5ef2117361c5c0743e1315531ae28a40cd0f0a35",
+    "head_output_sha256": "be47d2c1eb04e85a5d7a139a37dbe7944e4672bf8ff9881c3447998971a86acd",
+    "recovery_existing_failure_list_sha256": "56a8de312288f8ed33302898246b2e77b2387fe16ff595c347cda399a6d6c521"
+  }
+}

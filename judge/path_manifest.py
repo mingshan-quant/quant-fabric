@@ -15,6 +15,10 @@ import argparse, datetime, json, subprocess, sys
 from pathlib import Path
 
 
+# Both tree generations (DIRECTORY_MAP rule 1): judge/ now, tools/repository_checks/ after the move.
+MANIFEST_PATHS = ("judge/path_manifest.json", "tools/repository_checks/path_manifest.json")
+
+
 def git(root, *args, ok=(0,)):
     r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
     if r.returncode not in ok:
@@ -28,8 +32,16 @@ def covered(entry_path, files):
     return {f for f in files if f == entry_path or f.startswith(entry_path + "/")}
 
 
-def report(root, manifest_path, today=None):
+def default_manifest(root):
+    found = [p for p in MANIFEST_PATHS if (Path(root) / p).is_file()]
+    if len(found) != 1:
+        raise RuntimeError("expected exactly one path manifest, found: " + (", ".join(found) or "none"))
+    return found[0]
+
+
+def report(root, manifest_path=None, today=None):
     root = Path(root)
+    manifest_path = manifest_path or default_manifest(root)
     manifest = json.loads((root / manifest_path).read_text())
     files = set(git(root, "ls-files").split("\n")) - {""}
     seen, dangling = set(), []
@@ -74,7 +86,7 @@ def findings(r):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
-    ap.add_argument("--manifest", default="judge/path_manifest.json")
+    ap.add_argument("--manifest", default=None, help="default: the one manifest under judge/ or tools/repository_checks/")
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--markdown", action="store_true", help="print the weekly cleanup issue body")
     a = ap.parse_args()

@@ -1,0 +1,17 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Validate the reservation corpus once when scanning blocked closed days and refresh it before writing a successor.",
+  "tests": ["tests/test_automatic_research_tail.py"],
+  "evidence": {
+    "base": "d3c0b995059c8b72cb687eed426071179c156d27",
+    "base_result": "Two added tests fail. Six blocked dates read the verified corpus six times. A new seal placed during selection leaves a stale window eligible for a snapshot.",
+    "base_output_sha256": "d0e622e690fd3043817257696d9496ab79ef508f48ae08f084effc2db5c4420e",
+    "candidate_result": "13 automatic-tail tests pass, including the pinned public seed through the original publisher, and 11 reservation tests pass. On 153 original evidence documents, the exact candidate checks all 31 dates with one source scan and produces the same wait as the original 31 scans. It also refuses to write when a new seal is installed during selection.",
+    "candidate_tail_test_output_sha256": "1908d89f9028ea5b754fba8515582a7e6b7f7bd5314c92c6c47a73c5cdde5457",
+    "candidate_reservation_test_output_sha256": "cb5cf60da919dcdc345f5a156e491cba65625dc5ecd319eb5a2720f875a8fe44",
+    "original_and_alternatives_sha256": "5bceabd65321b158aceaf4f255af24edf0031f36610ee0c91d900aca4149802d",
+    "exact_candidate_replay_sha256": "6aadea3a63814fc10c2751cb9db38dc56fd210b621817c926f0f9149237b373b",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/pull/1210#issuecomment-7627290287"
+  }
+}

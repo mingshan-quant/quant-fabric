@@ -16,6 +16,7 @@ from unittest.mock import Mock, patch
 
 import test_current_commission_provider as fee_fixture
 from executor.live_venue_v1 import ReadError
+from real_stdin import real_stdin
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'deploy/owner_r187'
@@ -254,9 +255,11 @@ class OriginalFeeBootstrap(unittest.TestCase):
             (c.resume if resume else c.adopt)(g)
         self.assertEqual(order,['fee','prepare'])
 
+    @real_stdin
     def test_original_owner_adopt_carries_the_published_reader_to_exact_prepare(self):
         self.coordinator_path(False)
 
+    @real_stdin
     def test_held_owner_resume_carries_the_published_reader_to_exact_prepare(self):
         self.coordinator_path(True)
 

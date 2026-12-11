@@ -457,8 +457,9 @@ class Monitor:
                  and custody.get('container_id') == completion.get('container_id')
                  and child_name(request) == custody.get('name') == completion.get('container_name'),
                  'history_settled_receipt_binding')
-            if observes_terminal:
-                self._save(terminal_record_id=terminal or custody.get('terminal_record_id'))
+            # Slots settled by the old Host keep their request-based wake hint.
+            if observes_terminal and 'terminal_record_id' in custody:
+                self._save(terminal_record_id=terminal or custody['terminal_record_id'])
             return
         pointer(request, source_manifest)
         identity = request['request']['sha256']
@@ -567,4 +568,5 @@ class Monitor:
         reply = self._reader(COMPLETE_CODE, identity, json.dumps(completion, sort_keys=True))
         need(reply == dict(request, phase='EXITED', host_exit=completion),
              'history_original_completion_unknown')
-        self._save(phase='EXITED_PUBLISHED', observation='EXACT_CHILD_EXIT_PUBLISHED')
+        self._save(phase='EXITED_PUBLISHED', observation='EXACT_CHILD_EXIT_PUBLISHED',
+                   terminal_record_id=None)

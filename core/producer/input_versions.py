@@ -966,6 +966,7 @@ def _publish(root, plan, receipt, *, adopt):
             resolve(root, {"input_version": intent["version"]})
             if preheat:
                 S.sync_directory(stage_path(root, plan).parent)
+            if preheat or plan['identity'].get('analysis_only') is True:
                 S.sync_directory(destination.parent)
             return _adopt(root, plan, intent["version"]) if adopt else intent["version"]
     def publication_file(path, raw):
@@ -1143,7 +1144,7 @@ def _publish(root, plan, receipt, *, adopt):
             raise ValueError("input_publish_conflict")
     else:
         os.rename(stage, destination)
-    if preheat:
+    if preheat or identity.get('analysis_only') is True:
         S.sync_directory(stage.parent)
         S.sync_directory(destination.parent)
     return _adopt(root, plan, version) if adopt else version
@@ -1947,6 +1948,15 @@ def advance(root, python, *, at=None, run=None):
                       "release_condition": "bounded new attempt on original loop; prior receipts and bytes preserved"}
         else:
             try:
+                if plan['identity'].get('analysis_only') is True:
+                    # The resident already owns the input lock. Finish the
+                    # diagnostic publication without advancing regular input.
+                    version = _publish(root, plan, receipt, adopt=False)
+                    result = {"state": "WAIT_FINE_ANALYSIS", "plan_id": plan["plan_id"],
+                              "execution_id": plan["execution_id"], "input_version": version}
+                    if previous != result:
+                        S.observe(root, input_update=result)
+                    return result
                 version = publish(root, plan, receipt)
                 return {"state": "PUBLISHED", "input_version": version}
             except (ValueError, FileNotFoundError) as exc:

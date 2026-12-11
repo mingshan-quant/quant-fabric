@@ -67,6 +67,9 @@ class ProtectedReadTests(unittest.TestCase):
         self.assertEqual(error.exception.errno, errno.ELOOP)
 
 
+INHERITED={n for n in vars(prior.BridgeTests) if n.startswith('test_')}
+
+
 class AccountBridge(prior.BridgeTests):
     def setUp(self):
         super().setUp()
@@ -83,6 +86,9 @@ class AccountBridge(prior.BridgeTests):
         with sqlite3.connect(self.tradedb) as c:
             for n,v in [('fee_open','0.0004'),('fee_close','0.0004'),('funding_fees','0'),('realized_profit','0'),('close_profit_abs','0'),('close_date','2026-10-24T00:00:00Z')]:
                 c.execute(f"ALTER TABLE trades ADD COLUMN {n} TEXT DEFAULT '{v}'")
+            # Freqtrade records each order's fill price; the collector prices a fill still
+            # open from it and never from the trade's open rate.
+            c.execute("ALTER TABLE orders ADD COLUMN average TEXT")
         self.runtime=self.new_runtime();self.attach()
         self.peer=NativeAccountRoot(self.consumer,self.binding,worker_uid=os.getuid(),clock=lambda:self.now)
         self.previous_run_control=None
@@ -91,7 +97,7 @@ class AccountBridge(prior.BridgeTests):
         o=self.create(self.exchange,pair=pair,ordertype=kw['ordertype'],side='buy',amount=amount,rate=price,leverage=kw['leverage_'])
         with closing(sqlite3.connect(self.tradedb)) as c,c:
             c.execute('INSERT INTO trades(id,strategy,pair,enter_tag,is_open,is_short,amount,open_rate,stake_amount) VALUES(1,?,?,?,?,?,?,?,?)',('SyntheticDiag',pair,kw['enter_tag'],1,0,o['filled'],str(price),str(stake)))
-            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(o['id'],1,pair,'buy',o['filled'],o['amount'],o['status'],int(o['status']=='open'),self.now.isoformat()))
+            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?,?)',(o['id'],1,pair,'buy',o['filled'],o['amount'],o['status'],int(o['status']=='open'),self.now.isoformat(),str(price)))
         return True
     def quotes(self,pairs):
         return {p:dict(mark=str(self.exchange.get_rate(p)),observed_at=self.now.isoformat().replace('+00:00','Z'),raw_sha256='f'*64) for p in pairs}
@@ -105,8 +111,34 @@ class AccountBridge(prior.BridgeTests):
         account=self.peer.update(snap,view,self.quotes,collector=self.collect,quotes=quotes)
         atomic(self.control/'entry_gate.json',{**view,'account_gate':account},mode=0o444)
         return account
+    # The inherited original-bridge cases were written for a writer without the Root
+    # account permit: one step dispatches. Under this writer the first step only files
+    # the request and waits; the Root poll grants it and the same instant dispatches.
+    # Those cases keep their timing by taking that wait in the same step; the cases
+    # written here assert the wait itself and see it unchanged.
+    def step(self,seconds=0):
+        result=super().step(seconds)
+        if (self._testMethodName in INHERITED and result.get('status')=='PLANNED'
+                and result.get('reason')=='WAIT_ROOT_ACCOUNT_PERMIT'):
+            self.gate();result=self.runtime.step()
+        return result
     def entry_ready(self):
         self.enable();a=self.step(0);b=self.step(1);self.bind();self.now=prior.NOW+timedelta(seconds=2);self.root_poll();return a,b
+    # Two cases differ under the Root account gate on purpose, so they are restated here.
+    def test_expiry_denies_new_but_stock_exit_runs(self):
+        # The Root gate refuses a second, different account observation at the same
+        # instant (conflicting_account_observation); a real poll is always later.
+        self.complete_entry();self.now=prior.datetime(2026,10,31,tzinfo=prior.timezone.utc);self.gate()
+        out=self.runtime.step();self.assertEqual(out['status'],'EXIT_INTENT');self.bind()
+        self.now+=timedelta(seconds=1);self.gate()
+        self.assertEqual(self.runtime.step()['status'],'COMPLETE')
+    def test_natural_exposure_respects_daily_shared_reservation(self):
+        # With the shared account gate, an order outside a daily request is refused
+        # outright, before any reservation arithmetic.
+        self.complete_entry()
+        with self.assertRaisesRegex(Blocked,'shared_account_non_daily_entry_closed'):
+            self.create(self.exchange,pair=prior.PAIR,ordertype='market',side='buy',amount=.009,rate=2400,leverage=1)
+        self.assertEqual(len(self.exchange.calls),1)
     def gate_intents(self):
         with sqlite3.connect(self.consumer.db) as c:return c.execute('SELECT state,order_id,body FROM account_gate_intents').fetchall()
     def worker_intents(self):
@@ -122,7 +154,7 @@ class AccountBridge(prior.BridgeTests):
         with sqlite3.connect(state/'trades.dryrun.sqlite') as c:
             c.execute("INSERT INTO trades(id,strategy,pair,enter_tag,is_open,is_short,amount,open_rate,stake_amount,close_profit_abs) VALUES(1,'LegacyDiag',?,'old',0,0,'.01','2400','24',?)",(pair,profit))
             for oid,side in [('dry_run_old_entry','buy'),('dry_run_old_exit','sell')]:
-                c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(oid,1,pair,side,'.01','.01','closed',0,self.now.isoformat()))
+                c.execute('INSERT INTO orders(order_id,ft_trade_id,ft_pair,ft_order_side,filled,amount,status,ft_is_open,order_date) VALUES(?,?,?,?,?,?,?,?,?)',(oid,1,pair,side,'.01','.01','closed',0,self.now.isoformat()))
         snap=self.collect(state,r)
         view=risk_control(snap,self.quotes(r['pairs']),r,{'risk_date':self.now.date().isoformat(),'day_start_equity':'500','peak_equity':'500'},now=self.now)
         atomic(base/'control/entry_gate.json',view,mode=0o444)

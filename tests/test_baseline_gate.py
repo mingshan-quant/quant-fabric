@@ -147,6 +147,32 @@ class BaselineGateTest(unittest.TestCase):
         self.write("judge/path_manifest.json", json.dumps({"entries": [{"path": "g/"}, {"path": "docs/"}]}))
         self.assertFalse(self.gate()["ok"])
 
+    def test_manifest_and_claim_at_the_new_checks_path(self):
+        self.run_git("mv", "judge", "tools_tmp")
+        (self.d / "tools/repository_checks").mkdir(parents=True)
+        self.run_git("mv", "tools_tmp/path_manifest.json", "tools/repository_checks/path_manifest.json")
+        self.base = self.commit()
+        self.write("g/x.py", "a = 2\n")
+        self.assertFalse(self.gate()["ok"])
+        self.write("tools/repository_checks/baselines/x.json", json.dumps(claim()))
+        r = self.gate()
+        self.assertTrue(r["ok"], r)
+        self.assertIn("tools/repository_checks/baselines/x.json", r["claims"])
+
+    def test_moving_the_manifest_keeps_the_guard(self):
+        (self.d / "tools/repository_checks").mkdir(parents=True)
+        self.run_git("mv", "judge/path_manifest.json", "tools/repository_checks/path_manifest.json")
+        self.write("g/x.py", "a = 2\n")
+        self.assertFalse(self.gate()["ok"])
+
+    def test_no_manifest_at_base_or_head_fails_closed(self):
+        self.run_git("rm", "-q", "judge/path_manifest.json")
+        self.base = self.commit()
+        self.write("docs/a.md", "y\n")
+        r = self.gate()
+        self.assertFalse(r["ok"])
+        self.assertIn("path manifest not found", r["error"])
+
     def test_workflow_runs_gate_read_only(self):
         wf = (ROOT / ".github/workflows/baseline-gate.yml").read_text()
         self.assertIn("judge/baseline_gate.py", wf)
@@ -156,7 +182,7 @@ class BaselineGateTest(unittest.TestCase):
 
     def test_manifest_guards_money_and_pipeline_paths(self):
         m = json.loads((ROOT / "judge/path_manifest.json").read_text())
-        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "trade/", "lab/"} <= set(G.guarded_prefixes(m)))
+        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "third_party/"} <= set(G.guarded_prefixes(m)))
 
 
 if __name__ == "__main__":

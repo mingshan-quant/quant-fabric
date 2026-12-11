@@ -332,6 +332,11 @@ class ConfiguredQueue(unittest.TestCase):
             (self.root/'producer'/name).write_bytes((ROOT/'producer'/name).read_bytes())
         (self.root/'producer/analysis_gate_v1.py').write_bytes((ROOT/'core/producer/analysis_gate_v1.py').read_bytes())
         names=set(R.EXECUTION_MODULES)|{'producer/__init__.py','runner/research_item.py','producer/node_runtime_v1.py','producer/analysis_gate_v1.py'}
+        # Installed runtime names stay flat; the repository keeps them under producer/, core/producer/ or tools/.
+        for name in sorted(names):
+            if not (self.root/name).exists():
+                (self.root/name).parent.mkdir(parents=True,exist_ok=True)
+                (self.root/name).write_bytes((ROOT/name if (ROOT/name).is_file() else ROOT/'core'/name).read_bytes())
         manifest={'source_commit':'1'*40,'source_tag':'r53-mini-inert-b1','fixture':'NOT_ADOPTION',
             'files':{name:{'bytes':(self.root/name).stat().st_size,'sha256':S.file_hash(self.root/name),'mode':'100644'}for name in names}}
         S.atomic(self.root/'NODE_SOURCE_MANIFEST.json',manifest)

@@ -1,6 +1,8 @@
 """Original publisher's explicit non-adopting mode; synthetic isolated data."""
-import copy,os,unittest
+import copy,os,sys,unittest
+from pathlib import Path
 from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
 import input_versions as I, continuing_plan as C, supply_core as S
 from tests.test_r55_native_fresh_catalogue import FreshCatalogue
 from tests.test_r55_node_research_config import configuration
@@ -60,3 +62,34 @@ class AnalysisInputPublication(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'analysis_input_adoption_forbidden'):
    I.publish(self.root,self.plan,self.receipt,adopt=True)
   self.assertEqual(S.state_locked(self.root),self.original)
+
+ def test_resident_recovers_analysis_publication_with_original_receipt(self):
+  self.plan['identity']['analysis_only'] = True
+  execution_id = self.plan['execution_id']
+  download = self.root / 'state/input_download'
+  S.exclusive(download / (execution_id + '.receipt.json'), S.canonical(self.receipt) + b'\n')
+  S.exclusive(download / (execution_id + '.plan.json'), S.canonical(self.plan) + b'\n')
+  S.observe(self.root, input_update={'state': 'DOWNLOAD_STARTING', 'execution_id': execution_id})
+  original_cursor = self.original['input_version_current']
+  rename = os.rename
+
+  def interrupted(source, destination):
+   rename(source, destination)
+   raise OSError('synthetic_after_rename')
+
+  with patch.dict(os.environ, {'QF_NATIVE_TEST_RESIDENT': '1'}), \
+       patch.object(I, 'make_native_plan', return_value=self.plan), \
+       patch.object(I, '_child_exit_evidence') as child:
+   with patch.object(I.os, 'rename', side_effect=interrupted):
+    with self.assertRaisesRegex(OSError, 'synthetic_after_rename'):
+     I.advance(self.root, sys.executable, at=self.fixture.at)
+   first = I.advance(self.root, sys.executable, at=self.fixture.at)
+   self.assertEqual(first['state'], 'WAIT_FINE_ANALYSIS')
+   self.assertEqual(first['execution_id'], execution_id)
+   self.assertEqual(S.state_locked(self.root)['input_update'], first)
+   self.assertEqual(I.advance(self.root, sys.executable, at=self.fixture.at), first)
+   child.assert_not_called()
+  published = I.resolve(self.root, {'input_version': first['input_version']})
+  self.assertTrue(published['manifest']['identity']['analysis_only'])
+  self.assertEqual(published['manifest']['download_receipt'], self.receipt)
+  self.assertEqual(S.state_locked(self.root)['input_version_current'], original_cursor)

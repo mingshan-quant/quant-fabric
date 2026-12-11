@@ -21,6 +21,7 @@ MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
 ALERT_FORMAL_REPOSITORY = "quant-fabric-labs/quant-fabric"
 ALERT_LEGACY_REPOSITORY = "aba415319ming/quant-fabric"
+ALERT_STATUS_LABEL = "loop-status"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 ENGINE_VERSIONS = {
     ENGINE_DIGEST: "2026.10",
@@ -368,6 +369,12 @@ def verify_source(root,pin,commit,image):
   and profile.get("uid")==1000 and profile.get("gid")==1000
   and profile.get("home")=="/home/ftuser","OFFICIAL_ARM_ENGINE_MAPPING")
  source_dirs=('producer','runner','dashboard')
+ # node_runtime_v1.SOURCE_FILES (932bf2d) installs these at their repository paths;
+ # anything else under core/ or tools/ is outside the node source.
+ extra={n for n in v['files'] if n.split('/')[0]in('core','tools')}
+ need(extra<={'core/producer/development_funnel.py','tools/run_research_block.py','tools/alpha_factory.py',
+  'tools/research_batch.py','tools/panel_from_pit.py','tools/vec_panel_screen.py'},'SOURCE_SCOPE')
+ source_dirs+=('core','tools')
  if ENGINE_VERSIONS[image]=='2026.11':
   # node_runtime_v1.LOCAL_EXTRAS is shipped with this signed layout; the
   # isolated verifier must not import or execute the source it is checking.
@@ -992,11 +999,14 @@ def capture_unsigned_journal(tf,root,scope,meta,limits):
    meta['unsigned_journal_source']=scope
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,
-                 unsigned_journal=None,fenced=False,paper_model_source=None,paper_trials=None,formal_paper=None):
+                 unsigned_journal=None,fenced=False,paper_model_source=None,paper_trials=None,formal_paper=None,
+                 compress=True):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  if paper_model_source is not None:meta['paper_model_source']=paper_model_record(paper_model_source)
- with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
+ stream_options = {'mode': 'w|gz', 'compresslevel': 1} if compress else {'mode': 'w|'}
+ stream_limit = limits['archive'] if compress else limits['gzip']
+ with tarfile.open(fileobj=BoundedWriter(out,stream_limit),**stream_options)as tf:
   if unsigned_journal is not None:
    source,scope=unsigned_journal
    capture_unsigned_journal(tf,source,scope,meta,limits)
@@ -1337,7 +1347,22 @@ def capture_guest_archive(root,path,**sources):
  need(not list(path.parent.iterdir()),"EMPTY_GUEST_STAGE")
  fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,"wb") as out:
-  capture_consistent(root,out,**sources)
+  space = os.statvfs(path.parent)
+  # Keep the existing capture/restore allowance available while the raw
+  # intermediate exists. Low space keeps the direct streaming path.
+  stage_capacity = sum(MINI_LIMITS[name] for name in ('archive','data','manifest','gzip'))
+  if space.f_bavail * space.f_frsize >= stage_capacity:
+   # Stage the same validated tar on the private backup volume. Commit the
+   # gzip only after capture_tree has released both research fences.
+   with tempfile.TemporaryFile(dir=path.parent) as spool:
+    capture_tree(root,spool,fenced=True,compress=False,**sources)
+    spool.seek(0)
+    bounded = BoundedWriter(out,MINI_LIMITS['archive'])
+    with gzip.GzipFile(fileobj=bounded,mode='wb',compresslevel=1,mtime=0) as archive:
+     for block in iter(lambda: spool.read(1048576), b''):
+      archive.write(block)
+  else:
+   capture_consistent(root,out,**sources)
   out.flush();os.fchmod(out.fileno(),0o400);os.fsync(out.fileno())
  fsync_dir(path.parent)
  return guest_archive_pin(path)
@@ -2464,18 +2489,17 @@ def deliver_alert(path,gh,body,runner=None):
   need(repository in repositories,"ALERT_REPOSITORY_INVALID")
   target=v.get("alarm_target")
   if target is None:
-   r=run([str(gh),"api","repos/"+repository+"/issues/233"],
-    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+   # Same rule as tools/macos_claude_launch.current_issue: the single open issue
+   # labelled loop-status, every page read; pull requests carrying the label do not count.
+   r=run([str(gh),"api","repos/"+repository+"/issues?labels="+ALERT_STATUS_LABEL+"&state=open&per_page=100",
+    "--paginate","--slurp"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
    need(r.returncode==0 and len(r.stdout)<=524288,"ALERT_QUEUE_UNAVAILABLE")
-   queue=decode(r.stdout);text=queue.get("body");need(type(text)is str,"ALERT_QUEUE_BODY")
-   # Same strict first-line rule as tools/macos_claude_launch.current_issue.
-   header=next((line for line in text.splitlines()if line.strip()),"").replace("**","")
-   fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
-   need(len(fields)==1,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
-   aliases="(?:"+"|".join(map(re.escape,repositories))+")"
-   match=re.match(rf"\s*(?:\[[^\]]*\]\()?https://github\.com/{aliases}/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
-   need(match is not None,"ALERT_QUEUE_ENTRY_MISSING")
-   target=dict(repository=repository,issue_number=int(match[1]))
+   pages=decode(r.stdout)
+   need(type(pages)is list and all(type(page)is list for page in pages),"ALERT_QUEUE_BODY")
+   numbers=[row.get("number")for page in pages for row in page if type(row)is dict and "pull_request" not in row]
+   need(numbers,"ALERT_QUEUE_ENTRY_MISSING")
+   need(len(numbers)==1 and type(numbers[0])is int and numbers[0]>0,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
+   target=dict(repository=repository,issue_number=numbers[0])
   # A frozen target retains its original spelling and issue number across transfer.
   need(type(target)is dict and target.get("repository") in repositories
    and type(target.get("issue_number"))is int and target["issue_number"]>0,"ALERT_TARGET_INVALID")

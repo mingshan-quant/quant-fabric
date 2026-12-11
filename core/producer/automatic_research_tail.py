@@ -75,14 +75,13 @@ def generate(root, static_slot, slot, at, *, previous_identity=None):
     seed_dir = Path(root)/'state/native_input_seeds'
     if seed_dir.is_symlink():
         raise ValueError('research_tail_seed_directory')
+    if end > closed:
+        return None
+    reserved = R.protected_windows(root)
     while end <= closed:
         start = end-timedelta(days=days)
         left = start-timedelta(hours=profile['preheat_hours'])
-        try:
-            R.assert_no_overlap(root, (left,end))
-        except ValueError as exc:
-            if str(exc) != 'research_reserved_overlap':
-                raise
+        if C.research_reserved_overlap(reserved, [(left, end)]) is not None:
             end += timedelta(days=rule['step_days'])
             continue
         timerange = left.strftime('%Y%m%d')+'-'+end.strftime('%Y%m%d')
@@ -117,6 +116,12 @@ def generate(root, static_slot, slot, at, *, previous_identity=None):
                     if set(manifest.get('files',{})) == expected:
                         seed = directory.name
                         break
+        # A window can be sealed after the scan starts. Revalidate before
+        # writing a snapshot or a linked shard; publication checks it again.
+        reserved = R.protected_windows(root)
+        if C.research_reserved_overlap(reserved, [(left, end)]) is not None:
+            end += timedelta(days=rule['step_days'])
+            continue
         result = json.loads(S.canonical(slot))
         result['profiles'].append({'value':value,'sha256':pin})
         if seed is not None:

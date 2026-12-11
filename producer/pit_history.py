@@ -944,9 +944,11 @@ def _verify_exact_native_data(root, runtime, plan, state, as_of, start, end):
     reserved = research_reserved_windows(runtime)
     if research_reserved_overlap(reserved, [history.generated_input_span(plan)]) is not None:
         raise ValueError('pit_exact_native_reserved_window')
-    original_funding = json.loads(manifest.read_bytes())
+    # Bind exactly the pinned bytes the coverage proof hashes, not a second unchecked read.
+    captured = history.pinned_bytes(funding_pin, limit=LIMIT)
+    original_funding = json.loads(captured)
     binding = history._exact_history_coverage(data, plan, as_of, original_funding, reserved,
-        pairs=pairs, warmup=history.PANEL_WARMUP_BARS, scope='panel')
+        pairs=pairs, warmup=history.PANEL_WARMUP_BARS, scope='panel', manifest_bytes=captured)
     # The monthly archive corroborates only settlement time and rate. The
     # settlement marks are supplied by the pinned raw funding pages.
     events = funding.load_events(binding)

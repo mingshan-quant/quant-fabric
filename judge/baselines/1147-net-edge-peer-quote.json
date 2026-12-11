@@ -1,0 +1,12 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "module": "executor/position_policy.py",
+ "kind": "fix",
+ "tests": [
+  "tests/test_dynamic_position_policy.py"
+ ],
+ "data": {
+  "method": "regression tests: on 818043c6 a peer pair without its own signed commission quote was netted at the selected pair's lower fee (forecast 0.003, real one-way fee 0.002, selected 0.0005). On 681695f6 a peer's fee came from its DataFrame marker without the quote check (the selected pair's valid quote, an expired same-bar quote, an amount with no identity, a superseded source). On 44687160 such peers were excluded, which shrinks sum(w) in equity*w/(1+sum(w)) and enlarged the selected pair (48.4499 -> 54.299 USDT, +12%). On head every peer fee under a signed read must pass executor.current_commission.check_quote and equal the protected control's current quote (base_quote); a peer that fails stays in the budget at its gross strength (fee_source UNVERIFIED_GROSS_FOR_BUDGET), the largest weight any real fee could give it, so the selected target is 45.9738 USDT, below the 48.4499 it gets with the peer's verified fee. Only a verified fee with net edge <= 0 removes a peer. The plan records net_edge_costs=ROUND_TRIP_FEE_ONLY_FUNDING_SLIPPAGE_ZERO. A forecast policy reached through the daily scheduled entry raises unbound_registered_daily_entry."
+ },
+ "evidence": "tests/test_dynamic_position_policy.py::test_unverified_peer_fee_never_enlarges_the_selected_position (4 cases) and ::test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee fail on 44687160 and pass on head. 48 test files that use position_policy or native_plan: failure set (50) identical between 44687160 and head."
+}

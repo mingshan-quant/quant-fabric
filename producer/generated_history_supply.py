@@ -239,6 +239,18 @@ def _coarse_panel_recipes(coarse):
         recipes[name] = (multiplier, identity)
     return recipes
 
+def _terminal_replay_records(root, names):
+    try:
+        rows, _ = research._offline_records(root, names, selection_only=True)
+    except ValueError as error:
+        if str(error) == "offline_experiment_not_registered":
+            return None
+        raise
+    if set(rows) != set(names) or any(
+            row["latest"]["result"]["state"] not in ("DECIDED", "FAILED") for row in rows.values()):
+        return None
+    return {name: row["latest"]["record_id"] for name, row in rows.items()}
+
 
 def _coarse_panel_settled(root, originals):
     """Allow another book only after the original fee pair is terminal."""
@@ -267,13 +279,7 @@ def _coarse_panel_settled(root, originals):
         by_fee[factor] = row["experiment_id"]
     expected = {1, 2} if prior["recipe"]["fee_per_side"] else {2}
     names = set(by_fee.values()) if set(by_fee) == expected else set(_coarse_panel_recipes(prior))
-    try:
-        rows, _ = research._offline_records(root, names, selection_only=True)
-    except ValueError as error:
-        if str(error) == "offline_experiment_not_registered":
-            return False
-        raise
-    return all(row["latest"]["result"]["state"] in ("DECIDED", "FAILED") for row in rows.values())
+    return _terminal_replay_records(root, names) is not None
 
 
 def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selection_scope=None):
@@ -322,17 +328,17 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
     originals = {key: dict(path=str(bundle / name), bytes=len(members[name]), sha256=pin_values[name])
                  for key, name in (("packet", "PACKET.json"), ("receipt", "RECEIPT.json"))}
     request = dict(coarse_panel=originals)
+    reused = None
     try:
         with core.lock(root / "state/.core-research.lock", wait=False), core.snapshot_writes(root, wait=False):
             _require_unpaused(root)
             pointer = paths._safe(root, REQUEST)
-            if pointer.exists():
-                current = json.loads(history._regular(pointer, core.MAX_STATE))
-                if current != request and (type(current) is not dict or set(current) != {"coarse_panel"}
-                        or not _coarse_panel_settled(root, current["coarse_panel"])):
-                    return dict(state="WAIT_EXISTING_FINE_CAMPAIGN", packet_sha256=packet_sha256)
-            else:
-                current = None
+            has_current = pointer.exists()
+            current = json.loads(history._regular(pointer, core.MAX_STATE)) if has_current else None
+            replacing = has_current and current != request
+            if replacing and (type(current) is not dict or set(current) != {"coarse_panel"}
+                    or selection_scope is None and not _coarse_panel_settled(root, current["coarse_panel"])):
+                return dict(state="WAIT_EXISTING_FINE_CAMPAIGN", packet_sha256=packet_sha256)
             parent.mkdir(exist_ok=True)
             with TemporaryDirectory(prefix=".incoming-book-", dir=parent) as location:
                 partial = Path(location) / "book"
@@ -348,6 +354,12 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
                     value = members[name]
                     if len(value) != pin["bytes"] or sha256(value).hexdigest() != pin["sha256"]:
                         raise ValueError("coarse_panel_delivery_data_pin")
+                if (selection_scope is not None and current != request
+                        and (root / "records/qfthin_research.jsonl").is_file()):
+                    reused = _terminal_replay_records(root, set(_coarse_panel_recipes(coarse)))
+                if replacing and selection_scope is not None and reused is None and not _coarse_panel_settled(
+                        root, current["coarse_panel"]):
+                    return dict(state="WAIT_EXISTING_FINE_CAMPAIGN", packet_sha256=packet_sha256)
                 if bundle.exists():
                     for name, value in members.items():
                         if history._regular(paths._safe(root, bundle / name), len(value)) != value:
@@ -355,7 +367,7 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
                 else:
                     core._rename_noreplace(partial, bundle)
                     core.sync_directory(parent)
-            if current != request:
+            if current != request and reused is None:
                 core.atomic(pointer, request)
     except core.LockBusy:
         return dict(state="WAIT_FINE_PUBLICATION_CONTROL", packet_sha256=packet_sha256, retry_cause="LOCK_BUSY")
@@ -365,6 +377,8 @@ def receive_coarse_panel(root, stream, packet_sha256, receipt_sha256, *, selecti
                  receipt_sha256=receipt_sha256, members=len(members))
     if selection_scope is not None:
         reply["selection_scope"] = selection_scope
+    if reused is not None:
+        reply["reused_terminal_records"] = reused
     return reply
 
 

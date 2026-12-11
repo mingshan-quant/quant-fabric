@@ -1,13 +1,15 @@
 """Pure allocation and native-SDK planner counterexamples; no account/order access."""
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_FLOOR
 import importlib.util
+import json
 import math
 import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pandas as pd
 from ccxt import TICK_SIZE, binance
@@ -20,6 +22,8 @@ SPEC = importlib.util.spec_from_file_location("dynamic_position_policy", ROOT / 
 P = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(P)
 PAIR = "AAA/USDT:USDT"
+# One minute candles end 07:00; the signal closes 07:01Z and the sizer checks quotes ten seconds later.
+QUOTE_NOW = datetime(2026, 11, 11, 7, 1, 10, tzinfo=timezone.utc)
 
 
 def allocate(**changes):
@@ -341,7 +345,7 @@ class ForecastPlanContract(unittest.TestCase):
         close = [100 * (1 + .0002 * i + .003 * math.sin(i / 15)) for i in range(len(dates))]
         close[-1] = close[-2]
         frame = pd.DataFrame(dict(date=dates, close=close, enter_long=0, enter_short=0,
-            do_predict=1, **{'&-return_60m': .003, 'qf_frozen_model_version': 'frozen-test'}))
+            do_predict=1, **{'&-return_60m': .01, 'qf_frozen_model_version': 'frozen-test'}))
         frame.loc[frame.index[-1], 'enter_long'] = 1
         control['account_gate']['equity'] = '100'
         bot.strategy.stoploss = -.99
@@ -363,6 +367,121 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(Decimal(source['capital_stop_ratio']), Decimal('.99'))
         self.assertGreater(Decimal(result['stop_price']), 0)
         self.assertGreater(Decimal(result['margin']), 0)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_prediction_that_does_not_beat_round_trip_fee_does_not_open(self):
+        # Fixture fee falls back to max(maker, taker) = 0.002, so a round trip costs 0.004.
+        bot, binding, control, frame = self.fixture()
+        frame['&-return_60m'] = .003
+        with self.assertRaisesRegex(ValueError, 'dynamic_forecast_net_edge_not_positive'):
+            plan(bot, binding, control)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_weight_uses_prediction_net_of_round_trip_fee(self):
+        bot, binding, control, frame = self.fixture()
+        _, result = plan(bot, binding, control)
+        source = result['signal_inputs'][PAIR]
+        self.assertEqual(Decimal(source['round_trip_fee_rate']), Decimal('.004'))
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.01') - Decimal('.004'))
+        vol = Decimal(source['volatility'])
+        self.assertEqual(Decimal(result['weights'][PAIR]), Decimal(source['net_strength']) / (vol + vol))
+
+    def test_peer_without_net_edge_leaves_the_budget(self):
+        bot, binding, control, frame = self.fixture()
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = plan(bot, binding, control)
+        self.assertNotIn(other, result['weights'])
+        self.assertEqual(result['excluded_signals'][other]['reason'], 'NET_EDGE_NOT_POSITIVE')
+
+    def bound_peer(self, peer_quote):
+        """Two pairs under a signed ROOT_CURRENT_V1 read; the selected pair's own quote is 0.0005."""
+        from executor.current_commission import digest
+        bot, binding, control, frame = self.fixture()
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        stamp = lambda t: t.isoformat().replace('+00:00', 'Z')
+        later = stamp(QUOTE_NOW + timedelta(hours=2))
+        policy = dict(schema_version=1, mode='ROOT_CURRENT_V1', producer_id='producer', account_scope=['TEST', 'binance', 'SYNTH'],
+                      reader_source_commit='a' * 40, model_valid_until={p: later for p in binding['pairs']})
+        binding.update(execution_commission_read=policy, producer_id='producer', expires_at=later)
+        binding['account_gate_scope'].update(environment='TEST', exchange='binance', account_id='SYNTH', signal_ttl_seconds=60)
+        bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
+        def quote(pair, rate, valid_until=later):
+            return dict(schema_version=1, policy_sha256=digest(policy), source_sha256='c' * 64, pair=pair,
+                        observed_at='2026-11-11T07:00:30Z', decided_at='2026-11-11T07:01:05Z',
+                        valid_until=valid_until, fee_rate=rate)
+        frame['qf_commission_quote_json'] = json.dumps(quote(PAIR, '0.0005'))
+        current = {p: {k: v for k, v in quote(p, '0.0005').items() if k != 'decided_at'} for p in binding['pairs']}
+        control['commission_quotes'] = current
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        extra['qf_commission_quote_json'] = json.dumps(peer_quote(quote, other))
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        with patch.object(P, '_quote_clock', return_value=QUOTE_NOW):
+            _, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.0005')
+        return other, result
+
+    def test_each_peer_nets_its_own_fee(self):
+        # The peer's own valid 0.0005 quote: 0.003 prediction nets 0.002 and joins the budget.
+        other, result = self.bound_peer(lambda quote, other: quote(other, '0.0005'))
+        source = result['signal_inputs'][other]
+        self.assertEqual(source['fee_source'], 'PAIR_COMMISSION_QUOTE')
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.003') - Decimal('.001'))
+        self.assertIn(other, result['weights'])
+
+    def test_unverified_peer_fee_never_enlarges_the_selected_position(self):
+        # Main counterexamples on 681695f6 (7606911902, 7606978317) gave the peer a fee it does not have.
+        # Audit on 44687160: excluding it instead shrinks sum(w) and enlarges the selected pair's share of
+        # equity*w/(1+sum(w)). The peer stays in the budget at its gross strength, the largest weight any real
+        # fee could give it, so the selected position is never larger than with the peer's verified fee.
+        _, verified = self.bound_peer(lambda quote, other: quote(other, '0.0005'))
+        cap = Decimal(verified['target_notional'])
+        cases = {
+            'selected_pairs_quote': lambda quote, other: quote(PAIR, '0.0005'),
+            'expired_same_bar': lambda quote, other: quote(other, '0.0005', valid_until='2026-11-11T07:01:06Z'),
+            'amount_without_identity': lambda quote, other: {'fee_rate': '0.0005'},
+            'superseded_source': lambda quote, other: dict(quote(other, '0.0005'), source_sha256='d' * 64),
+        }
+        for name, peer_quote in cases.items():
+            with self.subTest(name):
+                other, result = self.bound_peer(peer_quote)
+                source = result['signal_inputs'][other]
+                self.assertEqual(source['fee_source'], 'UNVERIFIED_GROSS_FOR_BUDGET')
+                self.assertEqual(source['round_trip_fee_rate'], 'UNKNOWN')
+                self.assertEqual(Decimal(source['net_strength']), Decimal('.003'))
+                self.assertNotIn(other, result['excluded_signals'])
+                self.assertIn(PAIR, result['weights'])
+                self.assertLess(Decimal(result['target_notional']), cap)
+                self.assertEqual(result['net_edge_costs'], 'ROUND_TRIP_FEE_ONLY_FUNDING_SLIPPAGE_ZERO')
+
+    def test_peer_without_its_own_quote_is_not_netted_at_the_selected_pair_fee(self):
+        # Mac mini Codex counterexample on 818043c6: with a signed commission read, a
+        # peer missing its quote was netted at the selected pair's 0.0005. It now keeps
+        # its gross strength for the budget only, never a fee it may not have.
+        bot, binding, control, frame = self.fixture()
+        binding['execution_commission_read'] = {'policy_sha256': 'b' * 64}
+        bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
+        other = 'BBB/USDT:USDT'; binding['pairs'].append(other)
+        extra = frame.copy(); extra['&-return_60m'] = .003
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.0005')
+        source = result['signal_inputs'][other]
+        self.assertEqual(source['fee_source'], 'UNVERIFIED_GROSS_FOR_BUDGET')
+        self.assertEqual(Decimal(source['net_strength']), Decimal('.003'))
+        self.assertIn(PAIR, result['weights'])
+        bot.exchange.create_order.assert_not_called()
+
+    def test_scheduled_entry_cannot_bypass_the_net_edge_check(self):
+        # The daily diagnostic path skips the per-pair loop; it must be unreachable
+        # for a forecast policy, whose entries are judged net of round-trip fee.
+        bot, binding, control, frame = self.fixture()
+        frame['&-return_60m'] = 0.0
+        binding['mode'] = 'LIVE'; binding['daily_execution_role'] = 'OWNER_DAILY_DIAGNOSTIC'
+        binding['daily_config_sha256'] = 'c' * 64
+        diagnostic = dict(command_id='x', config_sha256='c' * 64, slot='2026-11-11T07:00:00Z')
+        with self.assertRaisesRegex(ValueError, 'unbound_registered_daily_entry'):
+            P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market',
+                          fee_rate='.0005', daily_diagnostic=diagnostic)
         bot.exchange.create_order.assert_not_called()
 
     def test_missing_prediction_and_zero_holding_variance_refuse(self):
@@ -433,14 +552,14 @@ class ForecastPlanContract(unittest.TestCase):
             with self.subTest(change=change):
                 bot,binding,control,frame = self.fixture()
                 if change == 'opposite_prediction':
-                    frame['&-return_60m'] = -.003
+                    frame['&-return_60m'] = -.01
                     expected = 'dynamic_forecast_side_mismatch'
                 elif change == 'no_current_signal':
                     frame['enter_long'] = 0
                     expected = 'dynamic_forecast_current_signal_missing'
                 else:
                     other='BBB/USDT:USDT';binding['pairs'].append(other)
-                    extra=frame.copy();extra['&-return_60m']=-.003
+                    extra=frame.copy();extra['&-return_60m']=-.01
                     bot.dataprovider.get_analyzed_dataframe.side_effect=lambda pair,t:(frame if pair==PAIR else extra,None)
                     _,result=plan(bot,binding,control)
                     self.assertNotIn(other,result['weights'])
@@ -453,7 +572,7 @@ class ForecastPlanContract(unittest.TestCase):
         for side in ('long','short'):
             with self.subTest(side=side):
                 bot,binding,control,frame=self.fixture()
-                frame['&-return_60m']=.003 if side=='long' else -.003
+                frame['&-return_60m']=.01 if side=='long' else -.01
                 frame['enter_long']=0;frame['enter_short']=0
                 frame.loc[frame.index[-1],'enter_'+side]=1
                 bot.exchange.dry_run_liquidation_price.side_effect=None
@@ -503,7 +622,7 @@ class ForecastPlanContract(unittest.TestCase):
         from freqtrade.enums import TradingMode,MarginMode
         from types import SimpleNamespace
         bot,binding,control,frame=self.fixture()
-        frame['&-return_60m']=-.008
+        frame['&-return_60m']=-.012
         frame['enter_long']=0;frame.loc[frame.index[-1],'enter_short']=1
         control['account_gate'].update(equity='653',available_balance='653',unreflected_reservations='0')
         bot.wallets.get_available_stake_amount.return_value=653
