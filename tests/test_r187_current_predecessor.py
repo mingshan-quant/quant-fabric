@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from real_stdin import real_stdin
 
 SOURCE=Path(__file__).resolve().parents[1]/'deploy/owner_r187'
 
@@ -288,6 +289,7 @@ class CurrentPredecessor(unittest.TestCase):
                 self.h.resume_precheck(g)
             recover.assert_not_called()
 
+    @real_stdin
     def test_initial_publication_gets_fresh_fee_after_slow_hold(self):
         g,pin=self.freeze_predecessor()
         meta,_=self.o.before_post_meta()
@@ -377,6 +379,7 @@ class CurrentPredecessor(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'CURRENT_HUB_PUBLICATION_WINDOW_EXHAUSTED'):
                 local.publication_deadline(hold,current=True)
 
+    @real_stdin
     def test_current_resume_uses_verified_packet_before_any_resume_write(self):
         g,pin=self.freeze_predecessor()
         meta,_=self.o.before_post_meta()
@@ -546,6 +549,7 @@ class CurrentPredecessor(unittest.TestCase):
             self.h.exact_receipt(g,p0,packet)
         g['event'].assert_not_called()
 
+    @real_stdin
     def test_failed_selected_resume_rejects_previous_quote_without_its_cutoff(self):
         g,p0,packet,_=self.timed_intake(protected_fee=True)
         retained=g['read'](Path('COMMISSION_CURRENT.json'))
@@ -658,6 +662,7 @@ class CurrentPredecessor(unittest.TestCase):
         self.assertEqual(p0['receipt_commission_policy']['mode'], 'ROOT_CURRENT_V1')
         g['event'].assert_not_called()
 
+    @real_stdin
     def test_expired_historical_fee_resumes_only_after_verified_timely_dynamic_receipt(self):
         g,p0,packet,received=self.timed_intake()
         with patch.object(self.h,'recover_held',return_value=p0), \
@@ -794,6 +799,7 @@ class CurrentPredecessor(unittest.TestCase):
                  window=Mock(),hold_before_post=Mock(),prepare=Mock(),finish_after_post=Mock())
         return g,pin,meta,p0
 
+    @real_stdin
     def test_first_publication_resumes_without_repeating_hold_and_later_recovers_the_same_ready(self):
         g,pin,meta,p0=self.pre_ready_resume_context()
         events=[]
