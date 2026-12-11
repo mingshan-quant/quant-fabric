@@ -1,0 +1,13 @@
+name: Repository runner probe
+on:
+  push:
+    branches: [codex/self-hosted-runner-probe-1211]
+permissions: {}
+jobs:
+  probe:
+    runs-on: [qf-probe-1211]
+    steps:
+      - name: Confirm isolated ARM64 runner
+        run: |
+          test "$(uname -m)" = aarch64
+          printf 'Repository runner accepted and executed its isolated probe job.\n'
