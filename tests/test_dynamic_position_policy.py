@@ -412,6 +412,8 @@ class ForecastPlanContract(unittest.TestCase):
                         observed_at='2026-11-11T07:00:30Z', decided_at='2026-11-11T07:01:05Z',
                         valid_until=valid_until, fee_rate=rate)
         frame['qf_commission_quote_json'] = json.dumps(quote(PAIR, '0.0005'))
+        current = {p: {k: v for k, v in quote(p, '0.0005').items() if k != 'decided_at'} for p in binding['pairs']}
+        control['commission_quotes'] = current
         extra = frame.copy(); extra['&-return_60m'] = .003
         extra['qf_commission_quote_json'] = json.dumps(peer_quote(quote, other))
         bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
@@ -428,12 +430,13 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertIn(other, result['weights'])
 
     def test_peer_fee_that_fails_the_quote_check_leaves_the_budget(self):
-        # Main counterexamples on 681695f6: each of these got the peer +0.002 net edge and a
+        # Main counterexamples on 681695f6 (7606911902, 7606978317): each of these got the peer +0.002 net edge and a
         # weight, pulling the selected pair's planned notional from 54.299 to 48.4499 USDT.
         cases = {
             'selected_pairs_quote': lambda quote, other: quote(PAIR, '0.0005'),
             'expired_same_bar': lambda quote, other: quote(other, '0.0005', valid_until='2026-11-11T07:01:06Z'),
             'amount_without_identity': lambda quote, other: {'fee_rate': '0.0005'},
+            'superseded_source': lambda quote, other: dict(quote(other, '0.0005'), source_sha256='d' * 64),
         }
         for name, peer_quote in cases.items():
             with self.subTest(name):

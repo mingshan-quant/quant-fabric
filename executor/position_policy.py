@@ -873,20 +873,25 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     # round-trip fee. The selected pair uses the same fee source as the order plan
     # below. With a signed commission read bound, every other fee must pass the same
     # check the order path applies to the selected pair's quote (this pair, the bound
-    # policy and source, the signal clock, still valid); one that fails leaves the
-    # budget instead of being netted at a fee that may be too low.
+    # policy and source, the signal clock, still valid, equal to the protected control's
+    # current quote); one that fails leaves the budget instead of being netted at a fee
+    # that may be too low.
     def entry_fee(name, row):
         if name == pair and fee_rate is not None:
             return decimal(fee_rate), 'SELECTED_ORDER_FEE'
         if binding.get('execution_commission_read') is None:
             return max(decimal(bot.exchange.get_fee(symbol=name, taker_or_maker=kind))
                        for kind in ('maker', 'taker')), 'EXCHANGE_FEE_SCHEDULE'
-        from executor.current_commission import check_quote
+        from executor.current_commission import base_quote, check_quote
         from freqtrade.exchange import timeframe_to_seconds
         try:
             quote = json.loads(row['qf_commission_quote_json'])
             closed = pd.Timestamp(row['date']).to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))
             check_quote(binding, quote, name, closed.isoformat().replace('+00:00', 'Z'), now=_quote_clock())
+            # The protected control's current quote for this pair, as the entry guard compares it:
+            # a quote from a superseded source passes the field check but is no longer the fee.
+            if control.get('commission_quotes', {}).get(name) != base_quote(quote):
+                return None, 'UNKNOWN'
             return decimal(quote['fee_rate']), 'PAIR_COMMISSION_QUOTE'
         except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError):
             return None, 'UNKNOWN'
