@@ -276,6 +276,8 @@ class ExplicitReportScope(unittest.TestCase):
   self.c.execute("UPDATE research_results_v1 SET result=? WHERE producer='research-01' AND digest=(SELECT max(digest) FROM research_results_v1 WHERE producer='research-01')",(b'{}',));self.c.commit()
   self.assertEqual(bounded()['status'],'UNKNOWN')
  def test_active_capacity_pressure_boundary_keeps_complete_reader(self):
+  from types import SimpleNamespace
+
   policy=dict(REPORT_POLICY,results=16384,transports=32768,logical_bytes=64000000,
    full_retained_bytes=192000000,physical_bytes=640000000,write_reserve_bytes=4000000)
   total=policy['results']*80//100
@@ -285,12 +287,36 @@ class ExplicitReportScope(unittest.TestCase):
   self.c.commit()
   expected=self.read(policy)
   self.assertEqual(expected['status'],'READ')
-  c=M._ri_readonly(self.path,result_capacity=policy)
-  try:actual=M._ri_research_result_receipts(c,start=self.start,end=self.end,
-   observed=self.observed,result_capacity=policy)
-  finally:c.close()
+  # Keep the real SQLite instruction budget independent of runner wall time.
+  calls=0
+  elapsed=0
+
+  def monotonic():
+   nonlocal calls
+   calls+=1
+   return elapsed+calls/1_000_000
+
+  with patch.object(M,'time',SimpleNamespace(monotonic=monotonic)):
+   c=M._ri_readonly(self.path,result_capacity=policy)
+   try:
+    actual=M._ri_research_result_receipts(c,start=self.start,end=self.end,
+     observed=self.observed,result_capacity=policy)
+   finally:c.close()
+   c=M._ri_readonly(self.path,result_capacity=policy)
+   try:
+    before_expiry=calls
+    elapsed=3
+    expired=M._ri_research_result_receipts(c,start=self.start,end=self.end,
+     observed=self.observed,result_capacity=policy)
+   finally:c.close()
+  self.assertEqual(calls-before_expiry,1)
   self.assertEqual(actual,expected)
   self.assertEqual(actual['accepted_total_as_of_observed'],total)
+  self.assertEqual(expired['status'],'UNKNOWN')
+  self.assertEqual(expired['error_class'],'OperationalError')
+  self.assertFalse(expired['coverage_complete'])
+  self.assertIsNone(expired['accepted_total_as_of_observed'])
+  self.assertIsNone(expired['ledger_projection_sha256'])
  def test_generated_snapshot_runs_expanded_policy_and_scope_without_new_global(self):
   import importlib.util,types
   from unittest.mock import patch
