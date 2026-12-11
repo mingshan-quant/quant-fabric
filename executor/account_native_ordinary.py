@@ -1471,6 +1471,13 @@ _FROZEN_PANEL_REUSE_SOURCES = frozenset({
     '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
 })
 
+# The two forward strategies can reuse the joined market fields while
+# continuing to evaluate their own panel for each peer.
+_FROZEN_PANEL_JOIN_REUSE_SOURCES = _FROZEN_PANEL_REUSE_SOURCES | {
+    'c1c1203606d87490c8518564e9dbe771de4ae38139bf2720024f47bc8016cfff',
+    '1ca54293207507d5baaefb3b9cdf5d72d5be06ad9a369c0eaf44050b6da658df',
+}
+
 
 def _readonly_panel_result(value):
     if isinstance(value, dict):
@@ -1947,7 +1954,7 @@ class LiveRuleEvaluator:
                 self.source_check(source, strategy, input_root=input_root)
                 raise RuleWarmupUnavailable(market.rows, strategy.startup_candle_count, market.sha256)
             provider = RuleDataProvider(market, pairs, config['runmode'],
-                                        reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_REUSE_SOURCES)
+                                        reuse_closed_panel=source['strategy_sha256'] in _FROZEN_PANEL_JOIN_REUSE_SOURCES)
             strategy.dp = provider
             selected_flow = None
             selected_panel = None

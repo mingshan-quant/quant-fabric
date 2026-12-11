@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/account_native_ordinary.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "window": "Compare the original and changed Freqtrade 2026.11 signal receipts for the two exact signed forward sources on the same 30 markets. Use 500 closed hourly candles ending at the historical scheduled boundary 1771459200000 and again one hour later. Keep the original activity and OHLCV file digests."
+  },
+  "evidence": "The four complete strategy receipts, including all 120 market rows, are byte-identical to the base. The unscheduled boundary emits no entry or exit signals in either version. The two scheduled evaluations fall from 0.896 to 0.340 seconds and from 0.977 to 0.345 seconds. Peak RSS is 391180 versus 382648 KiB and all 42 targeted tests pass. Equivalence output: aad4d714e1a04c5aaaea14c750d559c77cd61801ee286d7d4837da31653545ec. Originals and replay instructions are linked in https://github.com/quant-fabric-labs/quant-fabric/issues/1236#issuecomment-7632277618. The replay does not sample live fills, costs or returns."
+}
