@@ -146,11 +146,14 @@ class QFThinNR1234567890123456(QFResearch1234567890123456):
             'producer/expression_preheat_research_v1.py', 'producer/expression_startup_identity_research_v1.py',
             'producer/expression_closed_comparison_research_v1.py', 'tools/alpha_factory.py', 'tools/vec_panel_screen.py',
             'producer/expression_renderer_research_v1.py',
+            'producer/expression_dynamic_research_v1.py',
         )}
         loaded = {'loaded_files': files, 'manifest_sha256': 'b' * 64}
+        target = {'identity_sha256': 'f' * 64, 'executable_open_ms': 90_000_000}
         with (patch.object(Plan.Legacy.R, 'loaded_execution', return_value=loaded),
               patch.object(Plan.Legacy.R, 'local_context', return_value={}),
-              patch.object(Plan.Legacy, 'prepare', return_value=finite)):
+              patch.object(Plan.Legacy, 'prepare', return_value=finite),
+              patch.object(Plan, '_forward_terminal_target', return_value=target)):
             old = Plan.prepare(self.root, 'experiment', 'version', runner=None)
             new = Plan.prepare_forward(self.root, 'experiment', 'version', runner=None)
             self.assertEqual(new, Plan.prepare_forward(self.root, 'experiment', 'version', runner=None))
@@ -160,12 +163,15 @@ class QFThinNR1234567890123456(QFResearch1234567890123456):
             self.assertEqual(new['identity']['finite_plan_id'], old['plan_id'])
             self.assertEqual(new['identity']['strategy_sha256'], self.forward['source_sha256'])
             self.assertEqual(new['identity']['forward_renderer_sha256'], 'a' * 64)
+            self.assertEqual(new['identity']['forward_terminal_reader_sha256'], 'a' * 64)
+            self.assertEqual(new['identity']['terminal_target_sha256'], target['identity_sha256'])
+            self.assertEqual(new['terminal_target'], target)
             self.assertEqual(new['identity']['source_manifest_sha256'], loaded['manifest_sha256'])
             self.assertEqual(new['identity']['fee_multiplier'], 2)
             self.assertEqual(new['identity']['timerange'], old['identity']['timerange'])
             self.assertEqual((new['writer'], new['qualification']), ('NOT_CONNECTED', 'NOT_GRANTED'))
             del files['producer/expression_renderer_research_v1.py']
-            with self.assertRaisesRegex(ValueError, 'forward_loaded_renderer_missing'):
+            with self.assertRaisesRegex(ValueError, 'forward_loaded_sources_missing'):
                 Plan.prepare_forward(self.root, 'experiment', 'version', runner=None)
             self.assertEqual(old, Plan.prepare(self.root, 'experiment', 'version', runner=None))
 

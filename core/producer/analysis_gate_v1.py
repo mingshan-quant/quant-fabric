@@ -317,7 +317,7 @@ def _native_h9_analysis_scope(analysis_config_policy, strategy):
     if analysis_config_policy == NATIVE_H9_DIAGNOSTIC_POLICY and strategy in ('QFThinBO1', 'QFThinMR1'):
         return 'config_analysis.json'
     if (analysis_config_policy == CONFIGURED_ANALYSIS_POLICY
-            and type(strategy) is str and re.fullmatch('QFThinNR[0-9a-f]{16}', strategy)):
+            and type(strategy) is str and re.fullmatch('(?:QFThinNR|QFForward)[0-9a-f]{16}', strategy)):
         return 'config_analysis.json'
     raise ValueError('native_h9_analysis_policy_or_strategy')
 
@@ -527,10 +527,11 @@ def native_h9_analysis_conclusion(root, item, tag, row, *, analysis_config_polic
                 reader = csv.DictReader(handle)
                 rows = list(reader)
                 columns = reader.fieldnames
+            minimum = 20 if strategy.startswith('QFForward') else NATIVE_H9_MIN_LOOKAHEAD_SIGNALS + 1
             if (not columns or len(set(columns)) != len(columns) or len(rows) != 1 or None in rows[0]
                     or rows[0].get('strategy') != strategy
                     or rows[0].get('has_bias') != 'False'
-                    or int(rows[0].get('total_signals', '0')) <= NATIVE_H9_MIN_LOOKAHEAD_SIGNALS
+                    or int(rows[0].get('total_signals', '0')) < minimum
                     or rows[0].get('biased_entry_signals') != '0'
                     or rows[0].get('biased_exit_signals') != '0'
                     or rows[0].get('biased_indicators') not in ('', None)):

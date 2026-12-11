@@ -43,6 +43,8 @@ SHARDLESS_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/research_tail_shards.py',)
 PRE_FEE_SOURCE_FILES = SOURCE_FILES
 SOURCE_FILES += ('core/producer/research_fee_snapshot.py',)
+PRE_FORWARD_SOURCE_FILES = SOURCE_FILES
+SOURCE_FILES += ('producer/expression_dynamic_research_v1.py',)
 
 # Exact ordered policy from the pre-integration main release; never inferred from the current list.
 MAIN_846_SOURCE_FILES = (
@@ -184,14 +186,16 @@ def installation_plan(repo,commit):
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
- _need(declared in (list(SOURCE_FILES),list(PRE_FEE_SOURCE_FILES),list(SHARDLESS_SOURCE_FILES),list(LEGACY_SOURCE_FILES),*[list(p) for p in MAIN_HISTORY_POLICIES]),'node_installation_allowlist')
- required=(SOURCE_FILES if declared==list(SOURCE_FILES) else
-           PRE_FEE_SOURCE_FILES if declared==list(PRE_FEE_SOURCE_FILES) else
-           SHARDLESS_SOURCE_FILES if declared==list(SHARDLESS_SOURCE_FILES) else
-           LEGACY_SOURCE_FILES if declared==list(LEGACY_SOURCE_FILES) else next(p for p in MAIN_HISTORY_POLICIES if declared==list(p)))
+ policies=(SOURCE_FILES,PRE_FORWARD_SOURCE_FILES,PRE_FEE_SOURCE_FILES,SHARDLESS_SOURCE_FILES,
+           LEGACY_SOURCE_FILES,*MAIN_HISTORY_POLICIES)
+ required=next((p for p in policies if declared==list(p)),None)
+ _need(required is not None,'node_installation_allowlist')
  main_history=any(required is p for p in MAIN_HISTORY_POLICIES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
- if required is not SOURCE_FILES and not (main_history and len(required)==62):
+ if required is PRE_FORWARD_SOURCE_FILES:
+  plan=git('show',commit+':producer/fine_analysis_plan_v4_research.py')
+  _need(b'expression_dynamic_research_v1' not in plan,'node_legacy_source_requires_forward_module')
+ if required is not SOURCE_FILES and required is not PRE_FORWARD_SOURCE_FILES and not (main_history and len(required)==62):
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
    if name.endswith('.py'):
@@ -659,6 +663,25 @@ def _generic_decision_clocks(root,execution):
   'generic_analysis_packet_changed')
  packet=json.loads(path.read_bytes());points=packet.get('rebalance_points')
  _need(type(points)is list and points,'generic_recursive_decisions');clocks=[]
+ prepared=execution.get('analysis_proposal')
+ if prepared is not None and prepared['identity'].get('schema')==FORWARD_ANALYSIS_SCHEMA:
+  target=prepared['terminal_target']
+  identity=prepared['identity']
+  body={key:value for key,value in target.items() if key!='identity_sha256'}
+  last=points[-1]
+  _need(target.get('schema')=='qf.expression-forward-terminal-target-research.v1'
+   and target.get('identity_sha256')==S.digest(body)==identity['terminal_target_sha256']
+   and target.get('packet_sha256')==identity['packet_sha256']==descriptor['packet_sha256']
+   and target.get('receipt_sha256')==packet['coarse_original_receipt']
+   and target.get('executable_open_ms')==identity['finite_last_execution_ms']==last['executable_open_ms']
+   and target.get('decision_candle_open_ms')==last['decision_candle_open_ms']
+   and last.get('long')==last.get('short')==[]
+   and all(type(target.get(side)) is list and target[side] and len(set(target[side]))==len(target[side])
+           for side in ('long','short'))
+   and set(target['long']+target['short'])<=set(packet['pool'])
+   and not set(target['long'])&set(target['short']),'generic_forward_terminal_target_changed')
+  points=[*points[:-1],dict(last,long=target['long'],short=target['short'])]
+  packet=dict(packet,rebalance_points=points)
  for point in points:
   _need(type(point)is dict and type(point.get('long'))is list and type(point.get('short'))is list,
    'generic_recursive_decisions')
@@ -668,6 +691,21 @@ def _generic_decision_clocks(root,execution):
   clocks.append(clock)
  _need(clocks,'generic_recursive_decisions')
  return packet,clocks
+
+
+FORWARD_ANALYSIS_SCHEMA='qf.fine-analysis-plan.v5-forward-research'
+BOUND_ANALYSIS_SCHEMAS=('qf.fine-analysis-plan.v4-research',FORWARD_ANALYSIS_SCHEMA)
+
+
+def _analysis_strategy(job):
+ """Return the exact SDK class and staged source filename."""
+ if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:
+  name=job.get('analysis_strategy_class')
+  _need(type(name) is str and re.fullmatch(r'QFForward[0-9a-f]{16}',name) is not None,
+        'generic_forward_strategy_class')
+  return name,name.lower()+'.py'
+ param=job['param_id']
+ return 'QFThin'+param,'qfthin_'+param.lower()+'.py'
 
 
 def _stage_spec(root,job,execution,tag,interval):
@@ -696,6 +734,7 @@ def _stage_spec(root,job,execution,tag,interval):
  _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=(tag=='cost2x' or job.get('stage')=='FINE_ANALYSIS'))
+ strategy_name,strategy_filename=_analysis_strategy(job)
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
  normalization=None
  if h9:
@@ -705,7 +744,7 @@ def _stage_spec(root,job,execution,tag,interval):
    config=item/'execution/config_analysis.json'
  if configured and analysis:
   from analysis_gate_v1 import configured_analysis_config
-  strategy='QFThin'+job['param_id']
+  strategy=strategy_name
   cfg,normalization=configured_analysis_config(cfg,strategy=strategy)
   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
@@ -738,7 +777,7 @@ def _stage_spec(root,job,execution,tag,interval):
     and S.file_hash(helper)==expected.get('sha256'),'research_funding_parent_source_changed')
    binding['research_funding_clock']['lineage']={'path':str(helper),'bytes':expected['bytes'],'sha256':expected['sha256']}
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
-  '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
+  '--strategy-path',str(item/'execution/strategies'),'--strategy',strategy_name,'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
  if analysis and h9:
   from analysis_gate_v1 import native_h9_argv
@@ -783,13 +822,13 @@ def _stage_spec(root,job,execution,tag,interval):
   args+=['--startup-candle','192','199','256','288','312']
  if generic_clock is not None:
   args[args.index('--timerange')+1]=str(generic_clock//1000-24*3600)+'-'+str(generic_clock//1000+3600)
-  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+  if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS:
    packet,_=_generic_decision_clocks(root,execution)
    proposal=execution['analysis_proposal']['identity']
    _generic_recursive_startups(packet,proposal)
    args+=['--startup-candle']+[str(x) for x in proposal['startup_proposal']['requested']]
   else:args+=['--startup-candle','25','30','40']
- if (generic_clock is None and tag=='recursive' and job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research'
+ if (generic_clock is None and tag=='recursive' and job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS
      and execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'):
   packet,_=_generic_decision_clocks(root,execution)
   proposal=execution['analysis_proposal']['identity']
@@ -815,16 +854,20 @@ def _stage_spec(root,job,execution,tag,interval):
   if descriptor.get('schema')=='qf.expression-research-source.v3':
    from producer import expression_generic_activity_v1 as Activity, expression_inputs_v1 as Inputs
    modules=(Snapshot,Observation,Inputs,Activity,AnalysisChild)
-  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+  if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS:
    from producer import expression_startup_identity_research_v1 as Startup
    modules=modules[:-1]+(Startup,AnalysisChild)
+  forward=job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA
+  if forward:
+   from producer import expression_renderer_research_v1 as Renderer
+   modules=modules[:-1]+(Renderer,AnalysisChild)
   pins=[]
   for module in modules:
    path=Path(module.__file__).resolve();relative='producer/'+path.name;expected=execution['loaded']['loaded_files'].get(relative)
    _need(type(expected)is dict and path.is_file() and not path.is_symlink() and path.stat().st_size==expected.get('bytes')
     and S.file_hash(path)==expected.get('sha256'),'generic_analysis_source_changed')
    pins.append({'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)})
-  source=item/'execution'/'strategies'/('qfthin_'+job['param_id'].lower()+'.py')
+  source=item/'execution'/'strategies'/strategy_filename
   packet=root/'freeze'/'coarse-books'/descriptor['packet_sha256']/'PACKET.json'
   _need(packet.is_file() and not packet.is_symlink() and S.file_hash(packet)==descriptor['packet_sha256'],
    'generic_analysis_packet_changed')
@@ -842,7 +885,7 @@ def _stage_spec(root,job,execution,tag,interval):
     'generic_activity_input_changed')
    binding['generic_analysis_adapter']['contract'].update(activity_path=str(activity),activity_sha256=descriptor['activity_sha256'],
     original_futures_dir=str(packet.parent/'futures'))
-  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+  if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS:
    original=json.loads(packet.read_bytes());receipt=packet.parent/'RECEIPT.json'
    _need(receipt.is_file() and not receipt.is_symlink() and S.file_hash(receipt)==original.get('coarse_original_receipt'),
     'generic_v4_receipt_changed')
@@ -850,6 +893,15 @@ def _stage_spec(root,job,execution,tag,interval):
    binding['generic_analysis_adapter']['contract'].update(v4_startup=json.loads(S.canonical(proposal['startup_proposal'])),
     receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'],
     source_root=str(root),package_sha256=package_pin['sha256'])
+   if forward:
+    ancestor=item/'execution'/'finite-strategy.py'
+    _need(not ancestor.is_symlink() and ancestor.is_file()
+     and S.file_hash(ancestor)==proposal['finite_source_sha256']
+     and strategy_name==proposal['strategy_class'],'generic_forward_stage_source_changed')
+    binding['generic_analysis_adapter']['contract'].update(
+     forward={'finite_source_path':str(ancestor),'finite_source_sha256':proposal['finite_source_sha256'],
+              'strategy_class':strategy_name,'terminal_target_sha256':proposal['terminal_target_sha256'],
+              'analysis_plan_id':job['analysis_plan_id']})
   else:binding['generic_analysis_adapter']['package_sha256']=package_pin['sha256']
   if generic_clock is not None:binding['generic_analysis_adapter']['contract']['clock_ms']=generic_clock
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
@@ -958,7 +1010,7 @@ def _generic_recursive_startups(packet,proposal=None):
  from producer import expression_preheat_research_v1 as P
  lookback=P.required({'expression':packet.get('expression')})['lookback_hours']
  if proposal is None:return tuple(sorted({25,30,40,max(24,lookback)}))
- _need(type(proposal)is dict and proposal.get('schema')=='qf.fine-analysis-plan.v4-research',
+ _need(type(proposal)is dict and proposal.get('schema') in BOUND_ANALYSIS_SCHEMAS,
        'generic_v4_proposal_scope')
  expected=P.recursive_startups_research({'expression':packet.get('expression')},strategy_startup=max(24,lookback))
  _need(proposal.get('startup_proposal')==expected and proposal.get('actual_loaded_startup')=='REQUIRED_AT_RUNTIME',
@@ -1006,7 +1058,8 @@ def _v4_startup_evidence(root,job,execution,row):
  tag=row['tag'];path=Path(root)/'items'/job['item']/(tag+'.stdout.txt')
  _need(path.is_file() and not path.is_symlink() and S.file_hash(path)==row.get('stdout_sha256'),
        'generic_v4_startup_output_changed')
- prefix='QF_V4_STARTUP_BINDING_V1 '
+ forward=job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA
+ prefix='QF_FORWARD_STARTUP_BINDING_V1 ' if forward else 'QF_V4_STARTUP_BINDING_V1 '
  lines=[line[len(prefix):] for line in path.read_text(encoding='utf-8').splitlines() if line.startswith(prefix)]
  _need(lines,'generic_v4_startup_missing')
  proposal=execution['analysis_proposal']['identity'];packet,_=_generic_decision_clocks(root,execution)
@@ -1014,6 +1067,11 @@ def _v4_startup_evidence(root,job,execution,row):
    'qualification':'NOT_GRANTED','source_sha256':job['strategy_sha256'],'packet_sha256':proposal['packet_sha256'],
    'receipt_sha256':packet['coarse_original_receipt'],'startup_hours':proposal['startup_proposal']['strategy_startup'],
    'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash']}
+ if forward:
+  expected.update(schema='qf.expression-forward-startup-binding-research.v1',
+    strategy_class=proposal['strategy_class'],finite_source_sha256=proposal['finite_source_sha256'],
+    finite_last_execution_ms=proposal['finite_last_execution_ms'],
+    terminal_target_sha256=proposal['terminal_target_sha256'],analysis_plan_id=job['analysis_plan_id'])
  def unique(pairs):
   value={}
   for key,item in pairs:
@@ -1030,7 +1088,7 @@ def _generic_recursive_evidence(root,job,execution,core,rows):
  """Verify same-attempt, nonempty decision samples; never grant trading."""
  import supply_core as S
  packet,clocks=_generic_decision_clocks(root,execution);pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']]
- proposal=execution.get('analysis_proposal') if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' else None
+ proposal=execution.get('analysis_proposal') if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS else None
  startups=_generic_recursive_startups(packet,proposal['identity'] if proposal is not None else None)
  _need(len(pairs)==30 and len(set(pairs))==30 and len(rows)==len(clocks),'generic_recursive_coverage')
  item=Path(root)/'items'/job['item'];count=0
@@ -1063,6 +1121,9 @@ def _generic_recursive_evidence(root,job,execution,core,rows):
   'decision_count':len(clocks),'pair_count':len(pairs),'samples':count,'qualification':'NOT_GRANTED'}
  if startups!=(25,30,40):
   result.update(scope='ORIGINAL_DECISIONS_FULL_POOL_DECLARED_AND_STRATEGY',startup_candles=list(startups))
+ if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:
+  result.update(scope='FORWARD_DECISIONS_AND_TERMINAL_FULL_POOL',
+                terminal_target_sha256=proposal['identity']['terminal_target_sha256'])
  return result
 
 
@@ -1109,7 +1170,7 @@ def _expression_stage_conclusion(root,job,execution,tag,row):
  """F8 requires nonvacuous bound recursive evidence, not generic log text."""
  from analysis_gate_v1 import native_h9_analysis_conclusion, CONFIGURED_ANALYSIS_POLICY
  if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
- else:strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
+ else:strategy,policy=_analysis_strategy(job)[0],CONFIGURED_ANALYSIS_POLICY
  result=native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy)
  if tag=='recursive' and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   # A trusted same-attempt seven-clock, 30-pair, nonempty proof producer has
@@ -1319,8 +1380,15 @@ def _fine_analysis_context(root,job,core):
                'ledger_sha256':cache.ledger_sha256}
  if generic_unpinned:public_cache['declaration']='EXECUTION_TIME_ONLY_NOT_PREDECLARED'
  result={'context':context,'plan':native,'loaded':loaded,'source':source,'public_cache':public_cache}
- if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':result['analysis_proposal']=prepared
+ if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS:result['analysis_proposal']=prepared
  return result
+
+
+def _fine_diagnostic_scope(job,execution):
+ if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:return 'FORWARD_ADAPTED_FULL_POOL'
+ profile=execution['plan']['identity'].get('profile')
+ return {'FIXED_EXPRESSION_F8':'F8_ADAPTED_FULL_POOL',
+         'ORIGINAL_GENERIC_EXPRESSION':'GENERIC_ADAPTED_FULL_POOL'}.get(profile,'ORIGINAL_PROFILE')
 
 
 def _inside_fine_analysis(root,job,core):
@@ -1331,23 +1399,27 @@ def _inside_fine_analysis(root,job,core):
  with S.lock(root/'state/.core-research.lock'):
   execution=_fine_analysis_context(root,job,core);item=root/'items'/job['item'];directory=item/'execution';path=item/'result.json'
   _need(not path.exists() and not directory.exists(),'fine_analysis_existing_work_requires_inspection')
-  cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+  strategy,filename=_analysis_strategy(job)
+  cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy=strategy)
   S.exclusive(directory/'config_analysis.json',S.canonical(cfg)+b'\n')
-  S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['source'].read_bytes())
+  S.exclusive(directory/'strategies'/filename,execution['source'].read_bytes())
+  if job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA:
+   ancestor=execution['analysis_proposal']['finite_strategy_source'].encode('utf-8')
+   S.exclusive(directory/'finite-strategy.py',ancestor)
   record=dict(schema='qf.fine-analysis-result.v1',item=job['item'],attempt_id=job['attempt_id'],
       candidate_hash=job['candidate_hash'],analysis_plan_id=job['analysis_plan_id'],
       analysis_request_id=job['analysis_request_id'],source_code=execution['loaded'],public_cache=execution['public_cache'],
       analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
-      diagnostic_scope=('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
-                        else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
-                        else 'ORIGINAL_PROFILE'),
+      diagnostic_scope=_fine_diagnostic_scope(job,execution),
       execution_status='COMPLETE',qualification='NOT_GRANTED',reports={},decision_coverage={'status':'UNKNOWN'},
       bounded_recursive={'status':'UNKNOWN'})
   for tag in ('lookahead','recursive'):
    row=_original_api_stage(root,job,execution,core,tag,job['timerange'],analysis_job=job);record['reports'][tag]=row
    if row['core_result']['exit_code']!=0 or row['core_result']['timed_out'] or row['core_result'].get('resource_stop'):
     record['execution_status']='FAILED';record['failed_stage']=tag;break
-   if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':_v4_startup_evidence(root,job,execution,row)
+   if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS:_v4_startup_evidence(root,job,execution,row)
+   if tag=='lookahead' and job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA and row.get('analysis_status')!='PASS':
+    record['execution_status']='FAILED';record['failed_stage']=tag;break
   if record['execution_status']=='COMPLETE' and len(record['reports'])==2 and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
    record['decision_coverage']=_run_f8_recursive_stages(root,job,execution,core,
        [record['reports']['lookahead'],record['reports']['recursive']],analysis_job=job)
@@ -1448,13 +1520,11 @@ def validate_fine_analysis_result(root,job,core):
  _need(type(record)is dict and record.get('schema')=='qf.fine-analysis-result.v1'
   and all(record.get(k)==job[k] for k in ('item','attempt_id','candidate_hash','analysis_plan_id','analysis_request_id'))
   and record.get('qualification')=='NOT_GRANTED' and record.get('source_code')==execution['loaded']
-  and record.get('diagnostic_scope')==('F8_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8'
-      else 'GENERIC_ADAPTED_FULL_POOL' if execution['plan']['identity'].get('profile')=='ORIGINAL_GENERIC_EXPRESSION'
-      else 'ORIGINAL_PROFILE')
+  and record.get('diagnostic_scope')==_fine_diagnostic_scope(job,execution)
   and record.get('public_cache')==execution['public_cache'] and record.get('execution_status') in ('COMPLETE','FAILED'),
   'fine_analysis_result_identity')
  from analysis_gate_v1 import configured_analysis_config
- expected_cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy='QFThin'+job['param_id'])
+ expected_cfg,_=configured_analysis_config(local_backtest_config(execution['context'],cost2x=True),strategy=_analysis_strategy(job)[0])
  cfgpath=Path(root)/'items'/job['item']/'execution/config_analysis.json'
  _need(not cfgpath.is_symlink() and S.load(cfgpath)==expected_cfg and S.file_hash(cfgpath)==record.get('analysis_config_sha256'),
        'fine_analysis_double_cost_config_changed')
@@ -1462,10 +1532,14 @@ def validate_fine_analysis_result(root,job,core):
   'fine_analysis_reports_scope')
  for tag,row in reports.items():
   _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
-  if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research' and not _f8_process_failed(row):
+  if job.get('analysis_plan_schema') in BOUND_ANALYSIS_SCHEMAS and not _f8_process_failed(row):
    _v4_startup_evidence(root,job,execution,row)
  failed=next((tag for tag,row in reports.items() if row['core_result']['exit_code']!=0
   or row['core_result']['timed_out'] or row['core_result'].get('resource_stop')),None)
+ if (job.get('analysis_plan_schema')==FORWARD_ANALYSIS_SCHEMA
+     and reports['lookahead'].get('analysis_status')!='PASS'):
+  _need(list(reports)==['lookahead'],'generic_forward_analysis_after_failed_lookahead')
+  failed='lookahead'
  coverage=record.get('decision_coverage');coverage_failed=None
  if len(reports)==2 and failed is None and execution['plan']['identity'].get('profile')=='FIXED_EXPRESSION_F8':
   from producer import expression_f8_recursive_proof_v1 as Proof
