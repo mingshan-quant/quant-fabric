@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/account_native_ordinary.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "window": "Use the same 30 markets and 500 closed hourly candles for four verified signed sources at the historical scheduled boundary 1771459200000 and one hour later. Compare the deployed join allowlist, the four additional hashes, and full panel memoization under Freqtrade 2026.11."
+  },
+  "evidence": "The eight complete decision receipts in each arm matched, including 240 per-market signals. Joined market fields reduced total wall time from 7.951 to 3.352 seconds and CPU time from 7.915 to 3.344 seconds. Peak RSS was 398844 and 412084 KiB. Full panel memoization used 3.431 CPU seconds. The replay sampled signals on closed history. See the frozen comparison at https://github.com/quant-fabric-labs/quant-fabric/pull/1257#issuecomment-7643044413 and the comparison output SHA-256 967f2c40efaa815f06e679719f87e4097d85aeaaa1be73abae7e6dabb580108e."
+}
