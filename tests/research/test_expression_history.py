@@ -3,13 +3,18 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from producer import expression_renderer_research_v1 as renderer
 from producer import fine_analysis_bridge as bridge
-import run_research_block as blocks
+
+# This module is collected before the older top-level research tests. Use
+# the runner's own import name and restore the caller's path on return.
+with patch.object(sys, 'path', [str(Path(__file__).resolve().parents[2] / 'tools'), *sys.path]):
+    import run_research_block as blocks
 
 
 def line(row):
