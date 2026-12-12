@@ -689,12 +689,23 @@ class LiveRuleExitEvaluation(unittest.TestCase):
             self.assertIs(strategy.populate_indicators(), original)
 
     def test_forward_panel_reuses_only_bound_unchanged_frames_for_one_analysis(self):
+        for digest in (
+                'c4e89d7794f8997ff92008a39e2e7bd6d25aa18fb017142c44ba49800ff32b77',
+                'f19da7f682639853674478cc6a7051515758b138a10327d9b1c78aa5cf9e905c'):
+            with self.subTest(source=digest):
+                self._check_forward_panel(digest)
+
+    def _check_forward_panel(self, digest):
+        from executor.account_native_ordinary import _FROZEN_PANEL_JOIN_REUSE_SOURCES
+
         frame = self.bot.dataprovider.ohlcv()
         market = SimpleNamespace(timeframe='1h', candle_type='futures', frames={PAIR: frame})
-        provider = RuleDataProvider(market, [PAIR], None, reuse_closed_panel=True)
+        provider = RuleDataProvider(market, [PAIR], None, reuse_closed_panel=digest in _FROZEN_PANEL_JOIN_REUSE_SOURCES)
         anchor = int(frame['date'].iloc[-1].timestamp()*1000)
         provider.bind_closed_panel({PAIR: [(anchor, 123.5, 19, 41.0)]})
-        source = {'strategy_sha256': 'c4e89d7794f8997ff92008a39e2e7bd6d25aa18fb017142c44ba49800ff32b77'}
+        source = {'strategy_sha256': digest}
+        other = digest[:-1] + ('1' if digest[-1] == '0' else '0')
+        self.assertNotIn(other, _FROZEN_PANEL_JOIN_REUSE_SOURCES)
         calls = []
 
         class Adapter:
