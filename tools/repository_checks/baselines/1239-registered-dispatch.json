@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/loop.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_fine_analysis_writer.py", "tests/research/test_fine_wait_scheduler.py"],
+  "data": {
+    "method": "Compare the original owner, wait-only dispatch and publication-bound single-slot dispatch. Match the immutable receipt, version, funding parents, request and selected finite plan. Refuse unmatched, busy or paused dispatch. Use the existing worker without signer transport."
+  },
+  "evidence": "Same Stage A tests, SDK 2026.11. Parent b168637a8334443f07897fb6546fba046d50fb71 failed 3 of 225 tests. Candidate 225/225. Logs db6b0cf12778b5f35964dd42fa9143deb1ee6a2db2315c74fe69c2e2d8a083f5 and 01d9b9d0f15739368ce98cf19e5e2be54159e202545a4ceaf866ff9242f2d22d. https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7651783806"
+}

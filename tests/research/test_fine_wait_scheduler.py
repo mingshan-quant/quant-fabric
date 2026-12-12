@@ -140,6 +140,83 @@ class FineWaitSchedulerTest(unittest.TestCase):
 
 if __name__=='__main__':unittest.main()
 
+
+class PublishedFineWaitTest(unittest.TestCase):
+    def setUp(self):
+        from contextlib import ExitStack
+        from producer import freqai_historical_run as history
+        stack=ExitStack()
+        self.addCleanup(stack.close)
+        def stub(obj,name,**kwargs):
+            return stack.enter_context(patch.object(obj,name,**kwargs))
+        stack.enter_context(patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'1','QF_LOCAL_RESEARCH_ONLY':'1'}))
+        plan,version,rid='a'*64,'b'*64,'c'*64
+        self.wait='WAIT_FINE_ANALYSIS'
+        self.update=dict(state=self.wait,plan_id=plan,input_version=version,execution_id=plan+'-0001')
+        data=dict(analysis_only=True,analysis_publication_contract='MULTIPARENT_FUNDING_V1',
+                  expression_analysis_originals={'request_id':rid},funding_parent_bindings=['f'*64])
+        self.manifest=dict(version=version,identity=data,download_receipt=dict(
+            status='EXITED',plan_id=plan,execution_id=self.update['execution_id']))
+        self.intent=dict(version=version,publication_mode='ANALYSIS_ONLY',
+                         manifest_sha256=L.S.digest(L.S.canonical(self.manifest)+b'\n'),
+                         funding_parent_bindings_sha256=L.S.digest(data['funding_parent_bindings']))
+        self.spec=dict(plan_schema='qf.fine-analysis-plan.v4-research',input_version=version,selection_sha256='d'*64)
+        self.job=dict(status='FINE_ANALYSIS_RESERVED',analysis_input_version=version,analysis_request_id=rid,
+                      analysis_plan_schema=self.spec['plan_schema'],analysis_selection_sha256='d'*64,attempt_id='e'*64)
+        stub(R,'native_policy')
+        stub(L,'snapshot_writes',return_value=nullcontext())
+        stub(L,'_native_before_registered',return_value=(None,None))
+        stub(L,'_native_registered_evaluation',return_value=None)
+        stub(L,'_native_after_registered',return_value=self.wait)
+        self.control=stub(L.S,'control',return_value={'pause_new':False})
+        stub(L,'guardrails',return_value={'ok':True})
+        stub(L.S,'state_locked',return_value={'input_update':self.update})
+        stub(L.S,'load',return_value=self.intent)
+        stub(R,'local_context',return_value={'manifest':self.manifest})
+        self.active=stub(history,'history_compute_active',return_value=False)
+        self.pending=stub(L,'_fine_analysis_pending',return_value=None)
+        self.discover=stub(L,'_fine_analysis_discover',return_value=self.spec)
+        self.reserve=stub(L,'_local_reserve',return_value=self.job)
+        self.launch=stub(L,'run_research')
+        stub(B,'advance_one',return_value={'state':'NONE'})
+        stub(L.S,'observe_changed')
+
+    def test_original_owner_only_dispatches_a_matched_publication(self):
+        self.assertEqual(L.native_iteration('/tmp'),'FINE_ANALYSIS_PROGRESS|'+self.wait)
+        self.discover.assert_called_once_with(Path('/tmp'),publication=('b'*64,'c'*64))
+        self.reserve.assert_called_once()
+        self.launch.assert_called_once()
+        self.assertEqual(self.launch.call_args.args[1],self.job)
+        self.assertEqual(self.launch.call_args.kwargs,{})
+
+    def test_wait_is_not_authority_when_evidence_changes(self):
+        for record,key,value in [(self.intent,'publication_mode','ORDINARY'),(self.intent,'manifest_sha256','0'*64),
+                                 (self.intent,'funding_parent_bindings_sha256','0'*64),
+                                 (self.update,'execution_id','old'),(self.update,'input_version','9'*64),
+                                 (self.update,'state','DOWNLOAD_RECONCILE_REQUIRED'),
+                                 (self.spec,'plan_schema','qf.fine-analysis-plan.v5-forward-research'),
+                                 (self.spec,'selection_sha256',None)]:
+            with self.subTest(key=key),patch.dict(record,{key:value}):
+                self.assertEqual(L.native_iteration('/tmp'),self.wait)
+                self.launch.assert_not_called()
+                self.reserve.assert_not_called()
+
+    def test_busy_paused_or_unrelated_attempt_never_launches(self):
+        self.pending.return_value=self.job
+        self.active.return_value=True
+        self.assertEqual(L.native_iteration('/tmp'),self.wait)
+        self.active.return_value=False
+        self.control.return_value={'pause_new':True}
+        self.assertEqual(L.native_iteration('/tmp'),self.wait)
+        self.control.return_value={'pause_new':False}
+        with patch.dict(self.job,{'analysis_request_id':'f'*64}):
+            self.assertEqual(L.native_iteration('/tmp'),self.wait)
+        self.launch.assert_not_called()
+        self.assertEqual(L.native_iteration('/tmp'),'FINE_ANALYSIS_PROGRESS|'+self.wait)
+        self.launch.assert_called_once()
+        self.assertEqual(self.launch.call_args.args[1]['attempt_id'],'e'*64)
+        self.reserve.assert_not_called()
+
 class FineInputDiscoveryTest(unittest.TestCase):
  def test_matches_only_original_packet_and_config(self):
   import json,tempfile
