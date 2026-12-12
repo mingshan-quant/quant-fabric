@@ -28,6 +28,8 @@ class ForwardPreview(unittest.TestCase):
         files = dict(args[6])
         del files['evidence.json']
         return args[:6], files, dict(strategy=kw['strategy'], now=args[7],
+                                     evaluation_sha256=sha256(args[1]),
+                                     registration_sha256=sha256(args[3]),
                                      not_after=args[7] + timedelta(minutes=15))
 
     def test_roundtrip_original_bytes_through_pack_and_intake(self):

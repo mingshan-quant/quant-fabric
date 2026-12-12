@@ -13,7 +13,8 @@ from executor import intake_v1, live_first_entry_v1 as entry
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 
 
-def forward_preview(originals, inputs, *, strategy, now, not_after):
+def forward_preview(originals, inputs, *, strategy, evaluation_sha256, registration_sha256,
+                    now, not_after):
     """Return request bytes and package files for offline comparison only."""
     if set(inputs) != {'strategy.py', 'params.json', 'config_fragment.json'}:
         raise ContractError('preview_candidate_files')
@@ -22,6 +23,10 @@ def forward_preview(originals, inputs, *, strategy, now, not_after):
     if now.utcoffset() is None or not_after.utcoffset() is None or not_after <= now:
         raise ContractError('preview_expired')
     freeze, evaluation, cost, registration, model, diagnostics = originals
+    # The evaluation is the root of the diagnostic chain. Its bytes and the
+    # independently observed registration must match the caller's original pins.
+    if sha256(evaluation) != evaluation_sha256 or sha256(registration) != registration_sha256:
+        raise ContractError('preview_original_identity')
     files = {**inputs, 'evidence.json': canonical({'freqtrade_version': '2026.11'})}
     decision = entry.verified_holdout_decision(
         freeze, evaluation, cost, registration, model, diagnostics, files, now,
@@ -60,6 +65,6 @@ def forward_preview(originals, inputs, *, strategy, now, not_after):
         schema='qf.native.development-package.v1', strategy_class=strategy,
         not_after=not_after.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z'),
         files={name: pin['sha256'] for name, pin in pins.items()},
-        freeze_sha256=sha256(freeze), registration_sha256=sha256(registration),
-        evaluation_sha256=sha256(evaluation)))
+        freeze_sha256=sha256(freeze), registration_sha256=registration_sha256,
+        evaluation_sha256=evaluation_sha256))
     return request, files
