@@ -80,16 +80,19 @@ jobs:
       - name: Check out the base
         run: |
           ROOT="$RUNNER_TEMP/base"
+          # /opt/qf-tree is copied into an image without the runner's checkout.
+          # Keep Git objects in the copy, and leave the compatibility view unindexed.
+          git clone -q --local --no-checkout "$GITHUB_WORKSPACE" "$ROOT"
           if git cat-file -e "$BASE:deploy/layout_map.json" 2>/dev/null; then
             # Keep the tested Git commit real, with the old layout only on disk.
             # A PR cannot alter the base's view tool or map for this test run.
             git show "$BASE:tools/repository_layout.py" > "$RUNNER_TEMP/repository_layout.py"
             git show "$BASE:deploy/layout_map.json" > "$RUNNER_TEMP/layout_map.json"
             python "$RUNNER_TEMP/repository_layout.py" --map "$RUNNER_TEMP/layout_map.json" view --commit "$BASE" --out "$RUNNER_TEMP/base-view"
-            git worktree add --detach --no-checkout "$ROOT" "$BASE"
+            git -C "$ROOT" update-ref --no-deref HEAD "$BASE"
             cp -a "$RUNNER_TEMP/base-view/." "$ROOT/"
           else
-            git worktree add --detach "$ROOT" "$BASE"
+            git -C "$ROOT" checkout -q --detach "$BASE"
           fi
       - name: Run money-path tests on the base
         env:
@@ -198,7 +201,9 @@ jobs:
             git show "$BASE:tools/repository_layout.py" > "$RUNNER_TEMP/repository_layout.py"
             git show "$BASE:deploy/layout_map.json" > "$RUNNER_TEMP/layout_map.json"
             python "$RUNNER_TEMP/repository_layout.py" --map "$RUNNER_TEMP/layout_map.json" view --commit "$TESTED" --out "$RUNNER_TEMP/head-view"
-            git worktree add --detach --no-checkout "$ROOT" "$TESTED"
+            # A linked worktree points outside the image after the root-owned copy.
+            git clone -q --local --no-checkout "$GITHUB_WORKSPACE" "$ROOT"
+            git -C "$ROOT" update-ref --no-deref HEAD "$TESTED"
             cp -a "$RUNNER_TEMP/head-view/." "$ROOT/"
           fi
           echo "HEAD_TREE=$ROOT" >> "$GITHUB_ENV"

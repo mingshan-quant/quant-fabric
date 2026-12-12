@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import re
@@ -381,6 +382,19 @@ a.out.write_text(json.dumps([head, value, (a.root / "qf/risk/fence.py").exists()
                            check=True)
             self.assertEqual(json.loads((directory / f"{label}.json").read_text()),
                              [commit, "SETTING = 1\n", False])
+            # Reproduce the image's root-owned copy with the host checkout absent.
+            copied = shutil.copytree(laid_out(label, directory), directory / "image", symlinks=True)
+            hidden = self.dir / "outside-image"
+            repo.rename(hidden)
+            try:
+                def read_git(*args):
+                    return subprocess.check_output(["git", *args], cwd=copied, text=True).strip()
+                self.assertEqual(read_git("rev-parse", "HEAD"), commit)
+                self.assertFalse((copied / ".git/index").exists())
+                self.assertEqual(read_git("show", "HEAD:" + (old if label == "base" else moved)), "SETTING = 1")
+                self.assertEqual((copied / old).read_text(), "SETTING = 1\n")
+            finally:
+                hidden.rename(repo)
         self.assertEqual(self.git("show", f"{head}:{moved}"), "SETTING = 1")
         self.assertFalse((repo / old).exists())
 
