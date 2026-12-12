@@ -60,6 +60,40 @@ class InputTests(unittest.TestCase):
         self.assertFalse(marker.exists())
         self.assertNotEqual(Path(result.stdout.strip()).resolve(), (root/'argparse.py').resolve())
 
+    def test_direct_entry_can_load_installed_expression_preheat(self):
+        # The installed child has a flat producer directory and a sibling tools
+        # directory. Do not inherit the test runner's extra module paths.
+        root = self.root / "installed"
+        producer, tools = root / "producer", root / "tools"
+        producer.mkdir(parents=True)
+        tools.mkdir()
+        shutil.copyfile(I.__file__, producer / "input_versions.py")
+        (producer / "supply_core.py").write_text("")
+        repo = HERE.parent
+        shutil.copy(repo / "producer/expression_preheat_research_v1.py", producer)
+        for name in ("alpha_factory.py", "vec_panel_screen.py"):
+            shutil.copy(repo / "tools" / name, tools)
+        (tools / "argparse.py").write_text("raise AssertionError('stdlib shadow')")
+        probe = """
+import runpy, sys
+sys.path[0] = sys.argv[1]
+sys.argv = [sys.argv[2]]
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit as error:
+    if error.code != 1:
+        raise
+import argparse
+from producer.expression_preheat_research_v1 import required
+print(required({"expression": "ts_rank(trades,168)"})["qualification"])
+"""
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONSAFEPATH")}
+        result = subprocess.run([sys.executable, "-B", "-c", probe,
+                                 str(producer), str(producer / "input_versions.py")],
+                                cwd=root, env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "NOT_GRANTED")
+
     def test_child_pre_receipt_failure_is_recorded_without_relaunch(self):
         plan = self.plan()
         def failed(argv, root):
