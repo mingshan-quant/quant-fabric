@@ -123,6 +123,8 @@ def run_research(root, job, python=PY, control_poll=None, *, admission=None):
                             and j.get('status')=='RESERVED' for j in others)):
                         raise BlockingIOError('fine_analysis_original_slot_busy')
                     R.loaded_execution(root,runner,analysis_job=job)
+                    if S.control(root).get('pause_new') is not False:
+                        raise BlockingIOError('fine_analysis_paused')
                     admission=R.execution_guard(root)
                     if not admission['ok']:
                         raise BlockingIOError('fine_analysis_resource_wait:'+str(admission.get('reason')))
@@ -1142,6 +1144,13 @@ def _native_after_registered(root, delivery_wait, python, run):
     finished=bool(existing and (existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}
                                 or S.isolated(state,existing[0])))
     if pointer is None or finished:
+        # A reserved diagnostic is already in the planner's "seen" set. Replanning
+        # would replace its publication before the original attempt can resume.
+        # The wait handler still revalidates the publication and all start guards.
+        if (state.get("input_update", {}).get("state") == "WAIT_FINE_ANALYSIS"
+                and any(j.get("stage") == "FINE_ANALYSIS" and j.get("status") == "FINE_ANALYSIS_RESERVED"
+                        for j in state["supply"]["jobs"])):
+            return "WAIT_FINE_ANALYSIS"
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,
                 I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')):
@@ -1226,7 +1235,7 @@ def _fine_analysis_cancel_unstarted(root,item,attempt):
         return job
 
 
-def _fine_analysis_discover(root):
+def _fine_analysis_discover(root, *, publication=None):
     """Find an original request with a matching published analysis input."""
     import json,re
     from producer import fine_analysis_bridge as Bridge
@@ -1241,6 +1250,7 @@ def _fine_analysis_discover(root):
         try:request=json.loads(path.read_bytes())
         except (ValueError,OSError):continue
         rid=request.get('request_id') if type(request)is dict else None
+        if publication is not None and rid!=publication[1]:continue
         if (type(rid)is not str or re.fullmatch('[0-9a-f]{64}',rid) is None or rid in seen
             or request.get('economic_qualification')!='NOT_GRANTED'):continue
         if F.digest({k:v for k,v in request.items() if k!='request_id'})!=rid:continue
@@ -1250,6 +1260,7 @@ def _fine_analysis_discover(root):
             continue
         candidates.append((request,selection))
     current=S.state_locked(root).get('input_version_current');items=sorted(versions.iterdir(),key=lambda p:(p.name!=current,p.name))
+    if publication is not None:items=[p for p in items if p.name==publication[0]]
     for request,selection in candidates:
         for folder in items:
             if not folder.is_dir() or folder.is_symlink() or re.fullmatch('[0-9a-f]{64}',folder.name) is None:continue
@@ -1287,16 +1298,52 @@ def _fine_analysis_discover(root):
     return None
 
 
-def _run_fine_when_waiting(root, action):
+def _fine_publication(root):
+    # A wait string alone is not a handoff. Bind the original publisher's
+    # durable intent, receipt, funding parents and dedicated version.
+    import re
+    from producer import runtime_context_v1 as R
+    state=S.state_locked(root)
+    update=state.get('input_update',{})
+    if update.get('state')!='WAIT_FINE_ANALYSIS':return None
+    version=update.get('input_version')
+    plan=update.get('plan_id')
+    if not all(type(x)is str and re.fullmatch('[0-9a-f]{64}',x) for x in (version,plan)):
+        return None
+    receipt=S.load(R.C._safe(root,'state/input_download/'+plan+'.publish.json'))
+    manifest=R.local_context(root,version)['manifest']
+    data=manifest['identity']
+    download=manifest['download_receipt']
+    if (manifest['version']!=version or data.get('analysis_only') is not True
+            or data.get('analysis_publication_contract')!='MULTIPARENT_FUNDING_V1'
+            or download.get('status')!='EXITED' or download.get('plan_id')!=plan
+            or not download.get('execution_id') or download['execution_id']!=update.get('execution_id')
+            or receipt!={'version':version,'publication_mode':'ANALYSIS_ONLY',
+                         'manifest_sha256':S.digest(S.canonical(manifest)+b'\n'),
+                         'funding_parent_bindings_sha256':S.digest(data['funding_parent_bindings'])}):
+        return None
+    return version,data['expression_analysis_originals']['request_id']
+
+
+def _run_fine_when_waiting(root, action, *, publication=None):
     pending = _fine_analysis_pending(root)
     if pending is None:
-        spec = _fine_analysis_discover(root)
+        spec = (_fine_analysis_discover(root) if publication is None
+                else _fine_analysis_discover(root,publication=publication))
         if spec is None:
             return None
         from producer import runtime_context_v1 as R
+        if publication is not None and (spec.get('plan_schema')!='qf.fine-analysis-plan.v4-research'
+                or not spec.get('selection_sha256') or spec.get('input_version')!=publication[0]):
+            return action
         pending = _local_reserve(root, R, analysis=spec)
         if pending.get('status') != 'FINE_ANALYSIS_RESERVED':
             return action
+    if publication is not None and (
+            (pending.get('analysis_input_version'),pending.get('analysis_request_id'))!=publication
+            or pending.get('analysis_plan_schema')!='qf.fine-analysis-plan.v4-research'
+            or not pending.get('analysis_selection_sha256')):
+        return action
     from producer import freqai_historical_run as history
     if history.history_compute_active(root, S.state_locked(root)):
         return action
@@ -1312,6 +1359,10 @@ def _fine_when_waiting(root, action, *, prepare_only=False):
     try:
         if S.control(root).get('pause_new') is not False or guardrails(root).get('ok') is not True:
             return action
+        if prepare_only and action=='WAIT_FINE_ANALYSIS':
+            publication=_fine_publication(root)
+            if publication is None:return action
+            return _run_fine_when_waiting(root,action,publication=publication) or action
         if not prepare_only:
             result = _run_fine_when_waiting(root, action)
             if result is not None:
@@ -1353,8 +1404,8 @@ def native_iteration(root, *, python=PY, run=run_research, research_only=False):
     if research_only:
         return _fine_when_waiting(root, action)
     if os.environ.get('QF_NATIVE_TEST_RESIDENT') == '1':
-        # The signed TEST owner can publish the original request. The
-        # diagnostic child and its reservation stay in the unsigned route.
+        # Ordinary waits only prepare requests. A completed dedicated publication
+        # can use the same single slot and the existing unsigned worker.
         return _fine_when_waiting(root, action, prepare_only=True)
     return action
 

@@ -105,6 +105,15 @@ class FineWriter(FreshCatalogue):
    self.assertEqual(L.recover(self.root,job),job);run.assert_not_called()
   with patch.object(S,'process_alive',return_value=False),patch.object(L,'run_research') as run:
    held=L.recover(self.root,job);self.assertEqual(held['status'],'RECONCILE_REQUIRED');run.assert_not_called()
+ def test_pause_during_diagnostic_revalidation_preserves_reservation(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(R,'loaded_execution'),\
+       patch.object(S,'control',return_value={'pause_new':True}),patch.object(L.subprocess,'Popen') as launch,\
+       patch.object(R,'execution_guard',side_effect=AssertionError('paused before admission')):
+   with self.assertRaisesRegex(BlockingIOError,'fine_analysis_paused'):L.run_research(self.root,job,python='/python')
+   launch.assert_not_called()
+  self.assertEqual(L._fine_analysis_pending(self.root),job)
+
  def test_original_active_reservation_blocks_analysis_launch(self):
   job=L._local_reserve(self.root,R,analysis=self.analysis);state=S.state_locked(self.root);pointer=state['native_test']['active_plan'];state['supply']['jobs'].append({'candidate_hash':'f'*64,'item':'10036','param_id':'P1','local_plan_id':pointer['plan_id'],'status':'RESERVED'});S.save_state(self.root,state)
   with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(L.subprocess,'Popen') as launch:
