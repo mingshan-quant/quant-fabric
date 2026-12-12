@@ -142,3 +142,53 @@ class Handoff(unittest.TestCase):
             S.atomic(staged, dict(binding, **{key: '3'*64}))
             with self.assertRaisesRegex(ValueError, 'diagnostic_input_changed'):
                 self.plan()
+
+    def shared_source(self):
+        source = self.root/'freeze/fine-analysis-sources'
+        spec = dict(window=['2026-01-15T00:00:00Z', '2026-02-28T00:00:00Z'], fee_bps=35,
+                    warmup_hours=312, pool=['S'+str(n)+'USDT' for n in range(30)])
+        receipt = source/'coarse/receipts'/('a'*64+'.json')
+        S.exclusive(receipt, S.canonical(dict(spec=spec)))
+        packet = dict(coarse_original_block='a'*64, coarse_original_receipt=S.file_hash(receipt),
+                      pool=spec['pool'], source_fee_per_side=.0035, selection_scope='DEVELOPMENT_FINE_ONLY',
+                      expression='ts_rank(trades,168)', exact_funding_index_sha256='b'*64,
+                      rebalance_points=[dict(executable_open_ms=1768435200000)])
+        raw = S.canonical(packet)
+        pin = S.digest(raw)
+        S.exclusive(self.root/'freeze/coarse-books'/pin/'PACKET.json', raw)
+        self.req.pop('request_id')
+        self.req.update(selection_scope=packet['selection_scope'], packet_sha256=pin)
+        self.req['request_id'] = bridge.F.digest(self.req)
+        self.original.update(packet_sha256=pin, request_id=self.req['request_id'])
+        S.atomic(self.request, self.req)
+        S.atomic(self.selection, bridge._request_selection(self.root, self.req, 30)[1])
+        S.exclusive(source/'pit/manifest.json', b'{}')
+        S.atomic(source/'coarse-config.json', self.queue)
+        return receipt
+
+    def test_shared_sources_prepare_once_after_exhaustion(self):
+        self.shared_source()
+        before = self.slot.read_bytes(), S.state_locked(self.root)
+        with patch('producer.expression_pit_lineage_v1.project_activity', return_value=b'projection') as rebuild:
+            with patch.dict(os.environ, QF_NATIVE_TEST_RESIDENT='0'):
+                self.assertFalse(self.plan()['ready'])
+            with patch.object(S, 'jobs', return_value=[dict(stage='FINE_ANALYSIS', analysis_request_id=self.req['request_id'])]):
+                self.assertFalse(self.plan()['ready'])
+            rebuild.assert_not_called()
+            plan = self.plan()
+            self.assertEqual(plan, self.plan())
+            rebuild.assert_called_once()
+        config = plan['identity']['research_configuration']['value']
+        self.assertTrue(plan['identity']['analysis_only'])
+        self.assertEqual(config['training_interval'], '20260115-20260228')
+        self.assertEqual(config['research_expression_generic']['activity_sha256'], S.digest(b'projection'))
+        self.assertEqual((self.slot.read_bytes(), S.state_locked(self.root)), before)
+
+    def test_missing_and_changed_coarse_receipt_never_stage(self):
+        receipt = self.shared_source()
+        receipt.unlink()
+        self.assertFalse(self.plan()['ready'])
+        receipt.write_bytes(b'{}')
+        with self.assertRaisesRegex(ValueError, 'diagnostic_receipt_changed'):
+            self.plan()
+        self.assertFalse((self.root/'freeze/fine-analysis-inputs'/self.request.name).exists())

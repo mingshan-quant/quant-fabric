@@ -602,16 +602,94 @@ def stage_analysis_input(root, value):
     return binding['request_id']
 
 
+def _prepare_analysis_input(root, seen):
+    """A TEST material bundle is shared. Derive just the next selected development request."""
+    from producer import expression_pit_lineage_v1 as lineage, fine_analysis_bridge as bridge
+    source = 'freeze/fine-analysis-sources/'
+    if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1' or not safe(root, source).is_dir():
+        return None
+    requests = safe(root, 'freeze/fine-analysis-requests')
+    for path in sorted(requests.glob('*.json')):
+        if not re.fullmatch(r'[a-f0-9]{64}\.json', path.name):
+            raise ValueError('diagnostic_request_name')
+        request = json.loads(bridge._small_regular_file(path, 50000))
+        if request.get('selection_scope') != 'DEVELOPMENT_FINE_ONLY' or request['request_id'] in seen:
+            continue
+        if path.stem != request['terminal_record_id']:
+            raise ValueError('diagnostic_request_changed')
+        bridge.require_request_selection(root, request, minimum_trades=bridge.RESIDENT_MINIMUM_TRADES)
+        packet_id = request['packet_sha256']
+        if not isinstance(packet_id, str) or not re.fullmatch('[0-9a-f]{64}', packet_id):
+            raise ValueError('diagnostic_packet_changed')
+        raw = _context_bytes(root, 'freeze/coarse-books/'+packet_id+'/PACKET.json', 500000)
+        packet = json.loads(raw)
+        if S.digest(raw) != packet_id or packet.get('selection_scope') != 'DEVELOPMENT_FINE_ONLY':
+            raise ValueError('diagnostic_packet_changed')
+        block = packet['coarse_original_block']
+        if not isinstance(block, str) or not re.fullmatch('[0-9a-f]{64}', block):
+            raise ValueError('diagnostic_block')
+        receipt = source+'coarse/receipts/'+block+'.json'
+        if not safe(root, receipt).exists():
+            continue
+        receipt_raw = _context_bytes(root, receipt, 8000000)
+        if S.digest(receipt_raw) != packet['coarse_original_receipt']:
+            raise ValueError('diagnostic_receipt_changed')
+        spec = json.loads(receipt_raw)['spec']
+        coarse = _context_bytes(root, source+'coarse-config.json', 32768)
+        profiles = [p['value'] for p in json.loads(coarse)['profiles']]
+        if not profiles or any(p['criteria'] != profiles[0]['criteria'] for p in profiles):
+            raise ValueError('diagnostic_criteria_ambiguous')
+        left, right = (datetime.strptime(d, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+                       for d in spec['window'])
+        if (any(t.hour or t.minute or t.second for t in (left, right)) or left >= right
+                or spec['pool'] != packet['pool']
+                or int(left.timestamp()*1000) != packet['rebalance_points'][0]['executable_open_ms']
+                or Decimal(str(spec['fee_bps'])) != Decimal(str(packet['source_fee_per_side']))*10000):
+            raise ValueError('diagnostic_receipt_scope')
+        manifest = source+'pit/manifest.json'
+        manifest_pin = S.file_hash(safe(root, manifest))
+        activity = lineage.project_activity(safe(root, manifest), raw)
+        activity_path = 'freeze/fine-analysis-activity/'+S.digest(activity)+'.json.gz'
+        generic = dict(schema='qf.expression-research-source.v3',
+                       experiment_id=request['experiment_id'], packet_sha256=packet_id,
+                       expression=packet['expression'], coarse_state=source+'coarse',
+                       template_path=source+'template.py', funding_index_path=source+'funding-index.json',
+                       activity_path=activity_path, activity_sha256=S.digest(activity),
+                       activity_manifest_path=manifest, activity_manifest_sha256=manifest_pin,
+                       activity_config_path=source+'coarse-config.json', activity_config_sha256=S.digest(coarse))
+        value = dict(schema_version=2, purpose='DEVELOPMENT_ONLY', concurrency=1, timeframe='1h',
+                     training_clock='FIXED_CLOSED_UTC_WINDOW', minimum_training_days=(right-left).days,
+                     training_interval=left.strftime('%Y%m%d')+'-'+right.strftime('%Y%m%d'),
+                     preheat_hours=spec['warmup_hours'], fee_per_side=packet['source_fee_per_side'],
+                     funding_time_contract=FUNDING_TIME_CONTRACT,
+                     funding_archive_index_sha256=packet['exact_funding_index_sha256'],
+                     criteria=profiles[0]['criteria'], coordinates=[], research_expression_generic=generic,
+                     reserved_intervals=sorted({r for p in profiles for r in p['reserved_intervals']}),
+                     pairs=[s[:-4]+'/USDT:USDT' for s in packet['pool']])
+        S.exclusive(safe(root, activity_path), activity, single_link=True)
+        if stage_analysis_input(root, value) != request['request_id']:
+            raise ValueError('diagnostic_input_changed')
+        return safe(root, 'freeze/fine-analysis-inputs/'+path.name)
+    return None
+
+
 def _next_analysis_input(root):
-    """Consume only staged profiles, after checking for ordinary successors and prior work."""
+    """Use a staged profile first, then prepare from shared sources after ordinary work."""
     if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1':
         return None
     directory = safe(root, 'freeze/fine-analysis-inputs')
-    if not directory.exists():
+    if not directory.exists() and not safe(root, 'freeze/fine-analysis-sources').is_dir():
         return None
     from producer import fine_analysis_bridge as bridge
     seen = {j.get('analysis_request_id') for j in S.jobs(root) if j.get('stage') == 'FINE_ANALYSIS'}
-    for path in sorted(directory.glob('*.json')):
+
+    def candidates():
+        yield from sorted(directory.glob('*.json'))
+        prepared = _prepare_analysis_input(root, seen)
+        if prepared is not None:
+            yield prepared
+
+    for path in candidates():
         if not re.fullmatch(r'[a-f0-9]{64}\.json', path.name):
             raise ValueError('diagnostic_input_name')
         raw = bridge._small_regular_file(path, 32768)
