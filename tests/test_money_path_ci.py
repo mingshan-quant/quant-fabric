@@ -79,14 +79,16 @@ class MoneyPathCiTest(unittest.TestCase):
         self.assertEqual(ci.main(["--root", str(root), "--out", str(out)]), 0)
         self.assertEqual(json.loads(out.read_text()), [["tests/test_env.py::test_bad", "call", "ValueError"]])
 
-    def test_ci_installs_the_newest_hub_live_engine(self):
+    def test_ci_installs_every_hub_live_engine(self):
         # Main on #1156: CI installed freqtrade 2026.9 while the Hub's live run used 2026.11.
+        # Audit on #1196: tests that need 2026.10 ran nowhere, so CI installs each live engine.
         from executor import account_native_client as live
         flow = (Path(__file__).resolve().parents[1] / ".github/workflows/money-path-tests.yml").read_text()
-        newest = max(live.HUB_LIVE_ENGINE_VERSIONS, key=lambda v: tuple(map(int, v.split("."))))
-        engine = live.hub_engine_for(newest)
-        self.assertIn(f"freqtrade=={newest} ", flow)
-        self.assertIn(f'python-version: "{engine["python_entry"].rsplit("python", 1)[1]}"', flow)
+        installed = set(re.findall(r'engine: "([\d.]+)"', flow))
+        self.assertEqual(installed, set(live.HUB_LIVE_ENGINE_VERSIONS))
+        for version in installed:
+            engine = live.hub_engine_for(version)
+            self.assertIn(f'python-version: "{engine["python_entry"].rsplit("python", 1)[1]}"', flow)
 
     def test_a_failure_the_base_also_has_stays_green(self):
         failing = "import executor\n\ndef test_old():\n    assert 0\n"
@@ -169,6 +171,49 @@ class SplitJobsTest(MoneyPathCiTest):
         for name in ("base", "head"):
             self.assertIn('git show "$BASE:tools/money_path_ci.py"', jobs[name])
             self.assertNotIn("--against", jobs[name])
+
+    def test_workflow_runs_each_live_engine_and_root_and_compares_like_with_like(self):
+        text = (Path(__file__).resolve().parents[1] /
+                ".github/workflows/money-path-tests.yml").read_text()
+        body = text[text.index("\njobs:\n"):]
+        parts = re.split(r"\n  ([A-Za-z_-]+):\n", body)
+        jobs = dict(zip(parts[1::2], parts[2::2]))
+        want = {"ft11": ("2026.11", "host"), "root": ("2026.11", "sudo"),
+                "img10": ("2026.10", "image"), "img11": ("2026.11", "image")}
+        runs = []
+        for name in ("base", "head"):
+            rows = re.findall(r'\{variant: (\w+), engine: "([\d.]+)", how: (\w+)\}', jobs[name])
+            self.assertEqual({v: (e, how) for v, e, how in rows}, want)
+            self.assertIn("fail-fast: false", jobs[name])
+            self.assertIn("freqtrade==${{ matrix.engine }}", jobs[name])
+            self.assertIn("if: matrix.how != 'image'", jobs[name])
+            self.assertNotRegex(jobs[name], r"freqtrade==\d")
+            self.assertIn(f"name: money-path-{name}-${{{{ matrix.variant }}}}", jobs[name])
+            run = jobs[name][jobs[name].index('runner="$RUNNER_TEMP/money_path_ci.py"'):jobs[name].index("esac")]
+            for how in ("host", "sudo", "image"):
+                self.assertIn(f"\n            {how})", run)
+            # The image is the official one the tree pins, run with its own interpreter.
+            self.assertIn('hub_engine_for(sys.argv[2])["image"]', run)
+            self.assertIn("exec /usr/local/bin/python3.14", run)
+            # The official image has no git; tests that read the tree with git
+            # would fail there for the environment, not for the change.
+            self.assertIn("--no-install-recommends git", run)
+            runs.append(run)
+            # Root runs (sudo and image) use a root-owned copy of the tree.
+            self.assertIn("sudo chown -R root:root /opt/qf-tree", run)
+            self.assertIn("TREE=/opt/qf-tree", run)
+            # Official-engine tests need an empty private /input and /state, or they fail on
+            # the directory check in every variant and the compare accepts it on both sides.
+            self.assertIn('sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state', run)
+            self.assertIn('mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"', run)
+            self.assertIn('-v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state"', run)
+            self.assertLess(run.index("/input /state"), run.index("case "))
+        self.assertEqual(runs[0], runs[1])
+        # A failed or timed-out leg turns its compare red instead of skipping all of them.
+        self.assertRegex(jobs["compare"], r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$")
+        self.assertIn('[ -s "$RUNNER_TEMP/results/$side.json" ] ||', jobs["compare"])
+        self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
+        self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])
 
     def test_main_pushes_are_never_cancelled(self):
         # #1244: with one group per ref, three merges in 24 seconds cancelled the first two
@@ -307,19 +352,33 @@ a.out.write_text(json.dumps([head, value, (a.root / "qf/risk/fence.py").exists()
             marker = f"      - name: {name}\n        run: "
             block = self.text.split(marker, 1)[1].split("\n      - ", 1)[0]
             step = block[2:] if block.startswith("|\n") else block
-            env = dict(os.environ, BASE=base, RUNNER_TEMP=str(directory),
+            (directory / "github_env").touch()
+            env = dict(os.environ, BASE=base, RUNNER_TEMP=str(directory), GITHUB_WORKSPACE=str(repo),
+                       GITHUB_ENV=str(directory / "github_env"),
                        PATH=str(bin_dir) + os.pathsep + os.environ.get("PATH", os.defpath))
             return subprocess.run(["bash", "-eo", "pipefail", "-c", step], cwd=repo,
                                   env=env, capture_output=True, text=True)
 
+        # The matrix run steps take the tree from these: the base checkout, and the laid-out head.
+        self.assertIn("TREE: ${{ runner.temp }}/base\n", self.text)
+        self.assertIn("TREE: ${{ env.HEAD_TREE }}\n", self.text)
+        def laid_out(label, directory):
+            if label == "base":
+                return directory / "base"
+            lines = (directory / "github_env").read_text().splitlines()
+            return Path([line for line in lines if line.startswith("HEAD_TREE=")][-1].split("=", 1)[1])
+
         base_run = self.dir / "run-base"
         head_run = self.dir / "run-head"
         for name, label, directory, commit in (
-            ("Run money-path tests on the base", "base", base_run, base),
-            ("Run money-path tests on this tree", "head", head_run, head),
+            ("Check out the base", "base", base_run, base),
+            ("Lay out this tree", "head", head_run, head),
         ):
             result = run_step(name, directory)
             self.assertEqual(result.returncode, 0, result.stderr)
+            subprocess.run([sys.executable, str(directory / "money_path_ci.py"), "--root",
+                            str(laid_out(label, directory)), "--out", str(directory / f"{label}.json")],
+                           check=True)
             self.assertEqual(json.loads((directory / f"{label}.json").read_text()),
                              [commit, "SETTING = 1\n", False])
         self.assertEqual(self.git("show", f"{head}:{moved}"), "SETTING = 1")
@@ -328,7 +387,7 @@ a.out.write_text(json.dumps([head, value, (a.root / "qf/risk/fence.py").exists()
         write(old, "SETTING = 2\n")
         self.git("add", old)
         self.git("commit", "-qm", "colliding source")
-        collision = run_step("Run money-path tests on this tree", self.dir / "collision")
+        collision = run_step("Lay out this tree", self.dir / "collision")
         self.assertNotEqual(collision.returncode, 0)
         self.assertIn("view collision", collision.stdout + collision.stderr)
         self.assertFalse((self.dir / "collision" / "head.json").exists())

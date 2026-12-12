@@ -5,7 +5,9 @@
 # It catches honest regressions. A hostile PR runs code inside pytest and can
 # hide its own failures; that is for review, not for this check.
 # The base and this tree run in parallel jobs on separate machines (one run takes
-# about 25 minutes on the live engine); a third job compares their results.
+# about 25 minutes on the live engine); a third job compares their results. Each of
+# the three variants (engine 2026.11, engine 2026.10, 2026.11 as root) is compared
+# only with the same variant on the base.
 name: money-path-tests
 on:
   pull_request: {}
@@ -23,6 +25,18 @@ env:
   BEFORE: ${{ github.event.before }}
 jobs:
   base:
+    strategy:
+      fail-fast: false
+      matrix:
+        # host: the newest live engine from PyPI. sudo: the same as root (protected files,
+        # UID drop, root locks skip without it). image: inside the pinned official image of
+        # each engine the Hub runs live, as root, where exact-engine tests check the
+        # interpreter and SDK bytes (they refuse a PyPI install).
+        include:
+          - {variant: ft11, engine: "2026.11", how: host}
+          - {variant: root, engine: "2026.11", how: sudo}
+          - {variant: img10, engine: "2026.10", how: image}
+          - {variant: img11, engine: "2026.11", how: image}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -34,8 +48,8 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
-        # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
-        run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+        if: matrix.how != 'image'
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Choose the base
         run: |
           # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
@@ -63,7 +77,7 @@ jobs:
             # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
-      - name: Run money-path tests on the base
+      - name: Check out the base
         run: |
           ROOT="$RUNNER_TEMP/base"
           if git cat-file -e "$BASE:deploy/layout_map.json" 2>/dev/null; then
@@ -77,16 +91,64 @@ jobs:
           else
             git worktree add --detach "$ROOT" "$BASE"
           fi
-          python "$RUNNER_TEMP/money_path_ci.py" --root "$ROOT" --out "$RUNNER_TEMP/base.json"
+      - name: Run money-path tests on the base
+        env:
+          TREE: ${{ runner.temp }}/base
+          OUT: ${{ runner.temp }}/base.json
+        run: |
+          runner="$RUNNER_TEMP/money_path_ci.py"
+          if [ "${{ matrix.how }}" != host ]; then
+            # Root runs use a root-owned copy without group or world write: the live
+            # bootstrap refuses protected sources owned by the runner user.
+            sudo rm -rf /opt/qf-tree
+            sudo cp -a "$TREE" /opt/qf-tree
+            sudo chown -R root:root /opt/qf-tree
+            sudo chmod -R go-w /opt/qf-tree
+            TREE=/opt/qf-tree
+          fi
+          # Official-engine integration tests write their own fixtures into an empty private
+          # TEST /input and /state and refuse to run without them; each job gets fresh ones.
+          if [ "${{ matrix.how }}" = image ]; then
+            mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"
+          else
+            sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state
+          fi
+          case "${{ matrix.how }}" in
+            host) python "$runner" --root "$TREE" --out "$OUT" ;;
+            sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
+            image)
+              # The image is the one the tree under test pins for this engine.
+              image=$(python -c 'import sys; sys.path.insert(0, sys.argv[1]); from executor.account_native_client import hub_engine_for; print(hub_engine_for(sys.argv[2])["image"])' "$TREE" "${{ matrix.engine }}")
+              # The engine lives in ftuser's user site; pytest goes to the image's system site.
+              docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
+                -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                -v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state" \
+                --entrypoint /bin/sh "$image" -c \
+                '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                "$runner" "$TREE" "$OUT" ;;
+            *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: money-path-base
+          name: money-path-base-${{ matrix.variant }}
           path: |
             ${{ runner.temp }}/base.json
             ${{ runner.temp }}/base.tree
           if-no-files-found: error
           retention-days: 7
   head:
+    strategy:
+      fail-fast: false
+      matrix:
+        # host: the newest live engine from PyPI. sudo: the same as root (protected files,
+        # UID drop, root locks skip without it). image: inside the pinned official image of
+        # each engine the Hub runs live, as root, where exact-engine tests check the
+        # interpreter and SDK bytes (they refuse a PyPI install).
+        include:
+          - {variant: ft11, engine: "2026.11", how: host}
+          - {variant: root, engine: "2026.11", how: sudo}
+          - {variant: img10, engine: "2026.10", how: image}
+          - {variant: img11, engine: "2026.11", how: image}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -98,8 +160,8 @@ jobs:
         with:
           python-version: "3.14"   # the Hub engine's interpreter
       - name: Install the live engine and test dependencies
-        # The newest Hub live engine (executor/account_native_client.py HUB_LIVE_ENGINE_VERSIONS).
-        run: python -m pip install -q freqtrade==2026.11 fastapi httpx pytest
+        if: matrix.how != 'image'
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
       - name: Choose the base
         run: |
           # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
@@ -127,9 +189,9 @@ jobs:
             # Only the PR that introduces this check: neither is on the base yet.
             cp tools/money_path_ci.py "$RUNNER_TEMP/money_path_ci.py"
           fi
-      - name: Run money-path tests on this tree
+      - name: Lay out this tree
         run: |
-          ROOT=.
+          ROOT="$GITHUB_WORKSPACE"
           if git cat-file -e "$BASE:deploy/layout_map.json" 2>/dev/null; then
             TESTED=$(git rev-parse HEAD)
             ROOT="$RUNNER_TEMP/head"
@@ -139,10 +201,47 @@ jobs:
             git worktree add --detach --no-checkout "$ROOT" "$TESTED"
             cp -a "$RUNNER_TEMP/head-view/." "$ROOT/"
           fi
-          python "$RUNNER_TEMP/money_path_ci.py" --root "$ROOT" --out "$RUNNER_TEMP/head.json"
+          echo "HEAD_TREE=$ROOT" >> "$GITHUB_ENV"
+      - name: Run money-path tests on this tree
+        env:
+          TREE: ${{ env.HEAD_TREE }}
+          OUT: ${{ runner.temp }}/head.json
+        run: |
+          runner="$RUNNER_TEMP/money_path_ci.py"
+          if [ "${{ matrix.how }}" != host ]; then
+            # Root runs use a root-owned copy without group or world write: the live
+            # bootstrap refuses protected sources owned by the runner user.
+            sudo rm -rf /opt/qf-tree
+            sudo cp -a "$TREE" /opt/qf-tree
+            sudo chown -R root:root /opt/qf-tree
+            sudo chmod -R go-w /opt/qf-tree
+            TREE=/opt/qf-tree
+          fi
+          # Official-engine integration tests write their own fixtures into an empty private
+          # TEST /input and /state and refuse to run without them; each job gets fresh ones.
+          if [ "${{ matrix.how }}" = image ]; then
+            mkdir "$RUNNER_TEMP/input" "$RUNNER_TEMP/state"
+          else
+            sudo install -d -o "$(id -u)" -g "$(id -g)" /input /state
+          fi
+          case "${{ matrix.how }}" in
+            host) python "$runner" --root "$TREE" --out "$OUT" ;;
+            sudo) sudo -E env "PATH=$PATH" python "$runner" --root "$TREE" --out "$OUT" ;;
+            image)
+              # The image is the one the tree under test pins for this engine.
+              image=$(python -c 'import sys; sys.path.insert(0, sys.argv[1]); from executor.account_native_client import hub_engine_for; print(hub_engine_for(sys.argv[2])["image"])' "$TREE" "${{ matrix.engine }}")
+              # The engine lives in ftuser's user site; pytest goes to the image's system site.
+              docker run --rm --platform linux/amd64 --user 0:0 -e PYTHONUSERBASE=/home/ftuser/.local \
+                -e PIP_ROOT_USER_ACTION=ignore -v "$TREE:$TREE" -v "$RUNNER_TEMP:$RUNNER_TEMP" -w "$TREE" \
+                -v "$RUNNER_TEMP/input:/input" -v "$RUNNER_TEMP/state:/state" \
+                --entrypoint /bin/sh "$image" -c \
+                '(command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null)) && /usr/local/bin/python3.14 -m pip install -q pytest && exec /usr/local/bin/python3.14 "$0" --root "$1" --out "$2"' \
+                "$runner" "$TREE" "$OUT" ;;
+            *) echo "::error::unknown variant ${{ matrix.how }}"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: money-path-head
+          name: money-path-head-${{ matrix.variant }}
           path: |
             ${{ runner.temp }}/head.json
             ${{ runner.temp }}/head.tree
@@ -150,6 +249,13 @@ jobs:
           retention-days: 7
   compare:
     needs: [base, head]
+    # Run even when a base or head leg failed or timed out: its missing result must
+    # turn this variant red, not skip every compare.
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [ft11, root, img10, img11]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -159,7 +265,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          pattern: money-path-*
+          pattern: money-path-*-${{ matrix.variant }}
           merge-multiple: true
           path: ${{ runner.temp }}/results
       - name: Choose the base
@@ -178,6 +284,9 @@ jobs:
           echo "$(git rev-parse HEAD) $BASE" > "$RUNNER_TEMP/${{ github.job }}.tree"
       - name: Fail on any failure the base does not have
         run: |
+          for side in base head; do
+            [ -s "$RUNNER_TEMP/results/$side.json" ] || { echo "::error::no $side result for ${{ matrix.variant }}: that run failed or did not finish"; exit 1; }
+          done
           for job in base head; do
             cmp -s "$RUNNER_TEMP/compare.tree" "$RUNNER_TEMP/results/$job.tree" || {
               echo "::error::$job job tested $(cat "$RUNNER_TEMP/results/$job.tree" 2>/dev/null), compare has $(cat "$RUNNER_TEMP/compare.tree")"; exit 1; }
