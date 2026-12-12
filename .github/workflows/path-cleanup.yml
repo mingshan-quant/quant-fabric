@@ -1,5 +1,5 @@
 # Weekly path cleanup check (docs/ROADMAP.md standing cleanup).
-# Reads judge/path_manifest.json against the tree; when there are leads,
+# Reads the repository path manifest against the tree; when there are leads,
 # opens or comments on the "路径清理周报" issue. It never edits the repo:
 # cleanup goes in by archive PR, merged on the other family's GO.
 name: path-cleanup
@@ -24,9 +24,11 @@ jobs:
       - name: Run path manifest check
         id: check
         run: |
-          python3 judge/path_manifest.py > report.json
-          python3 judge/path_manifest.py --markdown > body.md
-          leads=$(python3 -c 'import json,sys; sys.path.insert(0,"judge"); import path_manifest as M; print(int(M.findings(json.load(open("report.json")))))')
+          checks=tools/repository_checks
+          [ -f "$checks/path_manifest.py" ] || checks=judge
+          python3 "$checks/path_manifest.py" > report.json
+          python3 "$checks/path_manifest.py" --markdown > body.md
+          leads=$(python3 -c 'import json,sys; sys.path.insert(0,sys.argv[1]); import path_manifest as M; print(int(M.findings(json.load(open("report.json")))))' "$checks")
           echo "leads=$leads" >> "$GITHUB_OUTPUT"
           cat body.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open or update the cleanup issue
