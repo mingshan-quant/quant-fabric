@@ -81,10 +81,15 @@ def forecast_cost(*, strength, fee_rate, slippage, side, entry_ms, holding_ms,
     if (any(type(x) is not int for x in (entry_ms, holding_ms, grace_ms, next_ms))
             or entry_ms < 0 or holding_ms <= 0 or grace_ms < 0 or next_ms < entry_ms):
         return unknown
+    # Check the first settlement even when the reported time is outside the
+    # window. A skipped interval could otherwise look like zero funding.
+    if interval_ms is not None and (type(interval_ms) is not int or interval_ms <= 0
+                                    or next_ms - entry_ms > interval_ms):
+        return unknown
     end = entry_ms + holding_ms + grace_ms
     periods = 0
     if next_ms <= end:
-        if type(interval_ms) is not int or interval_ms <= 0:
+        if interval_ms is None:
             return unknown
         if next_ms == entry_ms:
             next_ms += interval_ms

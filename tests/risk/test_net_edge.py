@@ -51,10 +51,26 @@ class ForecastFundingTest(unittest.TestCase):
         at_entry = self.forecast([(2000, '0.0001'), (3000, '0.0002')], next_ms=1000)
         self.assertEqual(at_entry.periods, 2)
         self.assertEqual(at_entry.net_strength, 0)
-        end = self.forecast([(3001, '0.0004')], next_ms=3001, grace_ms=1)
+        end = self.forecast([(3001, '0.0004')], next_ms=3001, interval_ms=3000, grace_ms=1)
         self.assertEqual(end.periods, 1)
         self.assertEqual(end.net_strength, Decimal('-0.0001'))
-        self.assertEqual(self.forecast([], next_ms=3002, grace_ms=1).periods, 0)
+        self.assertEqual(self.forecast([], next_ms=3002, interval_ms=3000, grace_ms=1).periods, 0)
+
+    def test_skipped_first_settlement_is_unknown_even_beyond_the_window(self):
+        for side, rate in (('long', '.0003'), ('short', '-.0003')):
+            valid = self.forecast([(2000, rate), (3000, rate)], side=side)
+            self.assertEqual((valid.periods, valid.net_strength), (2, Decimal('-.0003')))
+            for next_ms, events in ((2001, [(2001, rate)]), (3000, [(3000, rate)]), (4000, [])):
+                with self.subTest(side=side, next_ms=next_ms):
+                    cost = self.forecast(events, side=side, next_ms=next_ms)
+                    self.assertEqual(cost, N.ForecastCost('UNKNOWN', None, None, None, None))
+
+    def test_bad_interval_cannot_prove_zero_settlements(self):
+        for interval in (0, -1, True, False, 3000.0, '3000'):
+            with self.subTest(interval=interval):
+                cost = self.forecast([], next_ms=3001, interval_ms=interval)
+                self.assertEqual(cost.status, 'UNKNOWN')
+                self.assertIsNone(cost.net_strength)
 
     def test_direction_and_rebate_do_not_inflate_budget(self):
         events = [(2000, '.003'), (3000, '-.002')]
