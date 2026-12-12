@@ -1660,6 +1660,55 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
             "--data-format-ohlcv", "json", "--no-parallel-download"]
 
 
+def _stage_analysis_parents(root, plan, stage, left, right):
+    """Bind each public capture to every archived page of its original symbol."""
+    from producer import funding_source_lineage_v1 as Parent
+    identity = plan['identity']
+    cfg = identity['research_configuration']['value']
+    relative = cfg['research_expression_generic']['funding_index_path']
+    digest = identity.get('funding_archive_index_sha256')
+    if (identity.get('analysis_only') is not True
+            or identity.get('analysis_publication_contract') != 'MULTIPARENT_FUNDING_V1'
+            or cfg.get('funding_archive_index_sha256') != digest
+            or identity['sources'].get(relative) != digest):
+        raise ValueError('input_funding_parent_index_identity')
+    raw = _context_bytes(root, relative, 8_000_000)
+    if S.digest(raw) != digest:
+        raise ValueError('input_funding_parent_index_identity')
+    index = Parent._json(raw)
+    index_pin = dict(path='original-index.json', bytes=len(raw), sha256=digest)
+    copies = {index_pin['path']: (relative, index_pin)}
+    parents = {}
+    for name in input_names(plan):
+        if not name.endswith('-funding_rate.json'):
+            continue
+        symbol = name.removesuffix('_USDT_USDT-1h-funding_rate.json') + 'USDT'
+        entries = index.get(symbol) if type(index) is dict else None
+        if type(entries) is not list or not entries:
+            raise ValueError('funding_parent_index_mismatch')
+        pages = []
+        for entry in entries:
+            if (type(entry) is not dict or type(entry.get('sha256')) is not str
+                    or not re.fullmatch('[0-9a-f]{64}', entry['sha256'])
+                    or type(entry.get('bytes')) is not int or not 0 < entry['bytes'] <= 8_000_000):
+                raise ValueError('funding_parent_pin')
+            # The original index contains historical Host paths. Only the hash
+            # selects an object in the local, frozen research bundle.
+            filename = entry['sha256'] + '.json'
+            pin = dict(path='original-pages/' + filename, bytes=entry['bytes'], sha256=entry['sha256'])
+            copies[pin['path']] = (Path(relative).parent / 'funding-pages' / filename, pin)
+            pages.append(pin)
+        parents[name] = dict(index=index_pin, pages=pages, start_ms=left, end_ms=right)
+    if managed_bytes(root) + sum(pin['bytes'] for _, pin in copies.values()) > DOWNLOAD_LIMIT:
+        raise ValueError('download_new_data_limit')
+    for source, pin in copies.values():
+        data = _context_bytes(root, source, pin['bytes'])
+        if len(data) != pin['bytes'] or S.digest(data) != pin['sha256']:
+            raise ValueError('funding_parent_source_changed')
+        S.exclusive(safe(stage, pin['path']), data, single_link=True)
+    return parents
+
+
 def complete_public_funding(
     root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None, archive_parents=None,
 ):
@@ -1676,6 +1725,11 @@ def complete_public_funding(
     def public_read(url):
         with urllib.request.urlopen(url,timeout=20) as response:return response.read(FILE_LIMIT+1)
     read = read or public_read;stage=stage_path(root,plan);records={}
+    left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
+    right=_analysis_cutoff(plan,right)
+    if archive_parents is None and plan['identity'].get('analysis_only') is True:
+        archive_parents = _stage_analysis_parents(root, plan, stage, left, right)
+        verify_existing = True
     if archive_parents is None:archive_parents={}
     if type(archive_parents) is not dict or not set(archive_parents)<=set(input_names(plan)):
         raise ValueError('input_funding_parent_scope')
@@ -1683,8 +1737,6 @@ def complete_public_funding(
            or p['index'].get('sha256')!=plan['identity'].get('funding_archive_index_sha256')
            for p in archive_parents.values()):
         raise ValueError('input_funding_parent_index_identity')
-    left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
-    right=_analysis_cutoff(plan,right)
     for name in input_names(plan):
         path=stage/'futures'/name
         if not name.endswith('-funding_rate.json') or path.exists() and not verify_existing:continue
