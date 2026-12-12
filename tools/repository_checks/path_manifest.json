@@ -8,6 +8,20 @@
   "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）",
   "consumer": "仓外消费者（Hub cron/systemd、Mini launchd 等按部署路径调用）；登记了的文件不再列为无引用线索"
  },
+ "physical_baseline_prefixes": [
+  "deploy/freqtrade/",
+  "deploy/hub/bin/",
+  "qf/data/",
+  "qf/execution/",
+  "qf/ledger/",
+  "qf/research/",
+  "qf/risk/",
+  "qf/runtime/api/",
+  "qf/runtime/mini/",
+  "qf/runtime/ops/",
+  "qf/runtime/reporting/",
+  "qf/strategy/"
+ ],
  "review_by": "2027-01-10",
  "entries": [
   {

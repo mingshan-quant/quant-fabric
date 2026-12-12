@@ -63,6 +63,48 @@ class BaselineGateTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["guarded_changes"], ["qf/execution/x.py"])
 
+    def test_relocated_guard_covers_new_files_even_if_head_removes_it(self):
+        self.run_git("rm", "judge/path_manifest.json", "g/x.py")
+        manifest_path = "tools/repository_checks/path_manifest.json"
+        manifest = {"entries": [{"path": "g/", "baseline": True}, {"path": "docs/"}],
+                    "physical_baseline_prefixes": ["qf/execution/", "qf/research/", "deploy/freqtrade/"]}
+        self.write(manifest_path, json.dumps(manifest))
+        self.write("deploy/layout_map.json", json.dumps({"schema": 1, "rules": [
+            {"from": "g/x.py", "to": "qf/execution/x.py"}]}))
+        self.write("qf/execution/x.py", "a = 1\n")
+        self.base = self.commit()
+
+        self.write("docs/new.md", "new documentation\n")
+        self.assertTrue(self.gate()["ok"])
+
+        manifest["physical_baseline_prefixes"] = []
+        self.write(manifest_path, json.dumps(manifest))
+        protected = ["deploy/freqtrade/new_patch.py", "qf/execution/new_money_path.py",
+                     "qf/research/new_research.py"]
+        for path in protected:
+            self.write(path, "pass\n")
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["guarded_changes"], protected)
+        self.assertIn("without a claim", result["error"])
+
+        test_path = "tests/execution/test_new.py"
+        self.write(test_path, "def test_new():\n    assert True\n")
+        self.write("tools/repository_checks/baselines/x.json", json.dumps(
+            claim(kind="fix", tests=[test_path], evidence="replay:old-fail-new-pass")))
+        result = self.gate()
+        self.assertTrue(result["ok"], result)
+
+    def test_fix_claim_accepts_changed_nested_tests_only(self):
+        for path in ("tests/execution/test_new.py", "tests/tools/test_new.py"):
+            with self.subTest(path=path):
+                fixed = claim(kind="fix", tests=[path], evidence="replay:old-fail-new-pass")
+                self.assertEqual(G.check_claim(fixed, changed=(path,)), [])
+                self.assertTrue(G.check_claim(fixed, changed=()))
+        traversal = "tests/../tools/test_new.py"
+        fixed = claim(kind="fix", tests=[traversal], evidence="replay:old-fail-new-pass")
+        self.assertTrue(G.check_claim(fixed, changed=(traversal,)))
+
     def test_unguarded_change_passes(self):
         self.write("docs/a.md", "y\n")
         self.assertTrue(self.gate()["ok"])
