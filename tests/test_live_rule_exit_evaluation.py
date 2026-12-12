@@ -688,6 +688,62 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with _reuse_frozen_panel({'strategy_sha256': '0'*64}, strategy, provider):
             self.assertIs(strategy.populate_indicators(), original)
 
+    def test_forward_panel_reuses_only_bound_unchanged_frames_for_one_analysis(self):
+        frame = self.bot.dataprovider.ohlcv()
+        market = SimpleNamespace(timeframe='1h', candle_type='futures', frames={PAIR: frame})
+        provider = RuleDataProvider(market, [PAIR], None, reuse_closed_panel=True)
+        anchor = int(frame['date'].iloc[-1].timestamp()*1000)
+        provider.bind_closed_panel({PAIR: [(anchor, 123.5, 19, 41.0)]})
+        source = {'strategy_sha256': 'c4e89d7794f8997ff92008a39e2e7bd6d25aa18fb017142c44ba49800ff32b77'}
+        calls = []
+
+        class Adapter:
+            dp = provider
+            panel_spec = SimpleNamespace(pairs=(PAIR,), expression='close')
+            _panel_evaluation_cache = None
+
+            def _evaluate_panel(self, peers, clocks, funding):
+                calls.append((tuple(clocks), funding))
+                result = [{'scores': {PAIR: len(calls)}}]
+                snapshots = tuple(f.copy(deep=True) for f in peers.values())
+                self._panel_evaluation_cache = (self.panel_spec, tuple(clocks), snapshots, result)
+                return result
+
+        strategy = Adapter()
+        peers = {PAIR: provider.get_pair_dataframe(PAIR)}
+        def score(clock=1, funding=None):
+            return strategy._evaluate_panel(peers, [clock], funding)[0]['scores']
+
+        with self.assertRaisesRegex(RuntimeError, 'abort analysis'):
+            with _reuse_frozen_panel(source, strategy, provider):
+                self.assertEqual(score()[PAIR], 1)
+                peers[PAIR] = provider.get_pair_dataframe(PAIR)
+                self.assertEqual(score()[PAIR], 1)
+                with self.assertRaises(TypeError):
+                    score()[PAIR] = 0
+                peers[PAIR].loc[frame.index[-1], 'close'] += 1
+                self.assertEqual(score()[PAIR], 2)
+                self.assertEqual(score(2)[PAIR], 3)
+                self.assertEqual(score(2, {PAIR: {}})[PAIR], 4)
+                self.assertEqual(score(2)[PAIR], 5)
+                provider.bind_closed_panel({PAIR: [(anchor, 123.5, 20, 41.0)]})
+                self.assertEqual(score(2)[PAIR], 6)
+                raise RuntimeError('abort analysis')
+        self.assertNotIn('_evaluate_panel', vars(strategy))
+        with _reuse_frozen_panel(source, strategy, provider):
+            self.assertEqual(score(2)[PAIR], 7)
+            self.assertEqual(score(2)[PAIR], 7)
+        self.assertNotIn('_evaluate_panel', vars(strategy))
+        with _reuse_frozen_panel({'strategy_sha256': '0'*64}, strategy, provider):
+            self.assertNotIn('_evaluate_panel', vars(strategy))
+        strategy.panel_spec.expression = 'funding_rate_last'
+        with _reuse_frozen_panel(source, strategy, provider):
+            self.assertNotIn('_evaluate_panel', vars(strategy))
+        strategy.panel_spec.expression = 'close'
+        provider.bind_closed_panel({})
+        with _reuse_frozen_panel(source, strategy, provider):
+            self.assertNotIn('_evaluate_panel', vars(strategy))
+
     def test_worker_retains_cached_sdk_validation_without_rewriting_original_decision(self):
         from executor.live_net_targets import validation_weights
         from executor.position_policy import replay_live_validation_envelope
