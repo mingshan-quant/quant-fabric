@@ -129,7 +129,11 @@ class DynamicOfficialFT10(official.OfficialMultiCoin):
         raw = dict(self.bot.config)
         raw.pop("runmode")
         raw.pop("available_capital", None)
-        raw.update(user_data_dir=str(self.root), strategy="EntryStrategy", strategy_path=str(strategy_dir),
+        # Docker Freqtrade can recursively chown user_data_dir during configuration.
+        # Keep the consumer database and control files outside that subtree.
+        user_data = self.root / "ft_user_data"
+        user_data.mkdir()
+        raw.update(user_data_dir=str(user_data), strategy="EntryStrategy", strategy_path=str(strategy_dir),
             dry_run_wallet=653, stake_amount=.0001, tradable_balance_ratio=1., max_open_trades=-1,
             position_adjustment_enable=False, db_url="sqlite:///" + str(self.state / "trades.dryrun.sqlite"),
             pairlists=[{"method": "StaticPairList"}],
@@ -173,6 +177,7 @@ class DynamicOfficialFT10(official.OfficialMultiCoin):
 
     def _load_dynamic_bot(self):
         config = official.Configuration({"config": [str(self.config_path)]}, official.RunMode.DRY_RUN).get_config()
+        self.assertEqual(self.consumer.db.stat().st_uid, self.peer.owner)
         def public_markets(exchange, *args, **kwargs):
             markets = deepcopy(self.public_markets)
             exchange._api.set_markets(markets)
@@ -202,7 +207,7 @@ class DynamicOfficialFT10(official.OfficialMultiCoin):
         self.assertEqual(self.bot.config["dry_run_wallet"], 653)
         self.assertEqual(self.bot.config["stake_amount"], .0001)
         self.assertEqual(Decimal(self.init_receipt["capital_usdt"]), Decimal("653"))
-        self.assertEqual(self.init_receipt["engine_image"], official.OFFICIAL_FT10_ENGINE["image"])
+        self.assertEqual(self.init_receipt["engine_image"], official.OFFICIAL_AMD64_IMAGES[self.engine_version])
         self.assertTrue(self.init_receipt["dry_run"])
         self.assertFalse(self.init_receipt["exchange_credentials_present"])
         self.assertEqual(self.bot.strategy.custom_stake_amount(), 0.)
