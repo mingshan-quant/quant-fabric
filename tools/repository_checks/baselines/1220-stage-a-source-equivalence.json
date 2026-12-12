@@ -1,0 +1,15 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "equivalence",
+  "module": "Stage A repository layout",
+  "data": {
+    "method": "replay",
+    "parent": "cf8614f12f168de083f467cb1565273b13343345",
+    "relocated": "a4158a1b91efab13c697b0012549f5a2801e3b83",
+    "layout_mapping_blob": "3714ccbb1bb4326ec0df33e80994224f0fa7956d",
+    "inverse_tree_proof_sha256": "8eb76e98778027bba422140fc82d5c7bd7449d71f51a510dad2ba87db7544660",
+    "mini_installation_replay_sha256": "af21c1f4327d3415fe69fe149d8e0f9f923208377bb014db5d7fe7dec7c8ac7e",
+    "hub_release_replay_sha256": "62f5f9901b0d394ef216cf80fc88fe22868d7f74837e306836e64ff9e369311a"
+  },
+  "evidence": "The approved map produced 699 exact renames. Inverting the mapped tree recovered all 921 parent paths with identical modes and blob IDs. Mini installation recovered the same 96 source members and identical source archive and rejected a missing map. Both Hub builders produced the same 65-member source archive with the original financial profile pin. The recovery verifier validated the bytes using a synthetic profile and rejected a tampered member. This claim covers the pure move and these build and recovery paths."
+}
