@@ -1,8 +1,8 @@
 import json, subprocess, sys, tempfile, unittest, datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "judge"))
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
+sys.path[:0] = [str(ROOT / "tools/repository_checks"), str(ROOT / "judge")]
 import path_manifest as M
 
 
@@ -16,6 +16,25 @@ class PathManifestTest(unittest.TestCase):
         (d / "m.json").write_text(json.dumps(dict(review_by=review_by, entries=[dict(path=p) for p in entries])))
         subprocess.run(["git", "-C", str(d), "add", "-A"], check=True)
         return d
+
+    def test_mapped_file_keeps_manifest_coverage_and_registered_consumer(self):
+        path = "qf/execution/orphan.py"
+        manifest_path = "tools/repository_checks/path_manifest.json"
+        layout_path = "deploy/layout_map.json"
+        d = self.repo({
+            path: "pass\n",
+            manifest_path: json.dumps({"review_by": "2099-01-01", "entries": [
+                {"path": "executor/orphan.py", "consumer": "Hub service"},
+                {"path": "deploy/"},
+            ]}),
+            layout_path: json.dumps({"schema": 1, "rules": [
+                {"from": "executor/orphan.py", "to": path}
+            ]}),
+        }, [])
+        result = M.report(d)
+        self.assertEqual(result["dangling"], [])
+        self.assertEqual(result["unreferenced"], [])
+        self.assertEqual(result["unlisted"], ["m.json"])
 
     def test_unlisted_and_dangling(self):
         d = self.repo({"a/x.py": "import y\n", "a/y.py": "", "b.md": ""}, ["a/", "gone/"])
@@ -58,8 +77,14 @@ class PathManifestTest(unittest.TestCase):
             d = self.repo({"a/x.py": "", "b.md": ""}, ["a/"])
             (d / path).parent.mkdir(parents=True, exist_ok=True)
             (d / "m.json").rename(d / path)
+            if path == M.MANIFEST_PATHS[1]:
+                (d / "deploy").mkdir()
+                (d / "deploy/layout_map.json").write_text(json.dumps({"schema": 1, "rules": [
+                    {"from": "a/old.py", "to": "a/x.py"}
+                ]}))
             subprocess.run(["git", "-C", str(d), "add", "-A"], check=True)
-            self.assertEqual(M.report(d)["unlisted"], ["b.md"])
+            reported = M.report(d)["unlisted"]
+            self.assertEqual(reported, ["b.md"] if path == M.MANIFEST_PATHS[0] else ["b.md", "deploy/layout_map.json"])
         d = self.repo({"a/x.py": ""}, ["a/"])
         with self.assertRaises(RuntimeError):
             M.report(d)
@@ -71,12 +96,14 @@ class PathManifestTest(unittest.TestCase):
 
     def test_weekly_workflow_runs_the_check(self):
         wf = (ROOT / ".github/workflows/path-cleanup.yml").read_text()
-        self.assertIn("judge/path_manifest.py", wf)
+        self.assertIn('checks=tools/repository_checks', wf)
+        self.assertIn('|| checks=judge', wf)
+        self.assertIn('$checks/path_manifest.py', wf)
         self.assertIn("schedule:", wf)
         self.assertNotIn("contents: write", wf)
 
     def test_current_repository_is_fully_listed(self):
-        r = M.report(ROOT, "judge/path_manifest.json")
+        r = M.report(ROOT)
         self.assertEqual((r["unlisted"], r["dangling"]), ([], []))
 
 

@@ -35,8 +35,8 @@
    "path": "GOALS.md",
    "goal": "G1",
    "owner": "docs",
-   "status": "move:docs/GOALS.md",
-   "why": "目标与授权；/goal、外部任务、恢复脚本读回新路径后迁入"
+   "status": "keep",
+   "why": "目标与授权；保留 /goal、外部任务、恢复脚本共用的根入口"
   },
   {
    "path": "SOP.md",
@@ -86,6 +86,13 @@
    "owner": "tools",
    "status": "move:tools/repository_checks/",
    "why": "裁判：采集、账本、记分、仓库检查"
+  },
+  {
+   "path": "tools/repository_checks/",
+   "goal": "O1",
+   "owner": "checks",
+   "status": "keep",
+   "why": "阶段 A 后裁判、路径清单和基线声明的实际入口"
   },
   {
    "path": "executor/",
@@ -153,6 +160,13 @@
    "owner": "deploy",
    "status": "archive-candidate",
    "why": "R187 一次性接管脚本；producer/macos_backup_v1.py 与 9 个测试仍引用，先核 Mini 是否还调用"
+  },
+  {
+   "path": "deploy/layout_map.json",
+   "goal": "O1",
+   "owner": "deploy",
+   "status": "keep",
+   "why": "阶段 A 路径映射供现役构建和仓库检查读取"
   },
   {
    "path": "deploy/README.md",
@@ -344,6 +358,13 @@
    "owner": "qf",
    "status": "move:qf/research/",
    "why": "按调用者归属"
+  },
+  {
+   "path": "tools/hub_release_source.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "Hub 发布和恢复按同一 Git 源视图读取"
   },
   {
    "path": "tools/repository_layout.py",

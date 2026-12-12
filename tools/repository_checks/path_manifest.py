@@ -44,16 +44,24 @@ def report(root, manifest_path=None, today=None):
     manifest_path = manifest_path or default_manifest(root)
     manifest = json.loads((root / manifest_path).read_text())
     files = set(git(root, "ls-files").split("\n")) - {""}
+    physical_by_name = {path: path for path in files}
+    if manifest_path == MANIFEST_PATHS[1]:
+        layout = json.loads((root / "deploy/layout_map.json").read_text())
+        if layout.get("schema") != 1 or not layout.get("rules"):
+            raise RuntimeError("physical manifest requires the Stage A layout map")
+        for rule in layout["rules"]:
+            if rule["to"] in files:
+                physical_by_name[rule["from"]] = rule["to"]
     seen, dangling = set(), []
     for entry in manifest["entries"]:
-        hit = covered(entry["path"], files)
+        hit = {physical_by_name[name] for name in covered(entry["path"], physical_by_name)}
         if not hit and entry["path"] != ".github":
             dangling.append(entry["path"])
         seen |= hit
     today = today or datetime.date.today()
     expired = datetime.date.fromisoformat(manifest["review_by"]) < today
     unreferenced = []
-    external = {e["path"] for e in manifest["entries"] if e.get("consumer")}
+    external = {physical_by_name.get(e["path"], e["path"]) for e in manifest["entries"] if e.get("consumer")}
     stems = {}
     for f in files:
         if f.endswith(".py") and not Path(f).name.startswith(("test_", "__")):
