@@ -15,6 +15,29 @@ def _same_json(left,right):
     return type(left) in (str,type(None)) and left==right
 
 
+def _same_funding_projection(original, hourly, events, source, identity, index_sha256):
+    """Prove both file shapes from the same verified, exact settlement events."""
+    parent = source.get('archive_parent')
+    if (identity.get('analysis_only') is not True
+            or identity.get('analysis_publication_contract') != 'MULTIPARENT_FUNDING_V1'
+            or identity.get('funding_archive_index_sha256') != index_sha256
+            or not isinstance(parent, dict) or not isinstance(parent.get('index'), dict)
+            or parent['index'].get('sha256') != index_sha256
+            or 'original_sdk_projection' in source or source.get('matched_existing') is not True
+            or source.get('rate_types') != ['Regular'] or not events):
+        return False
+
+    # Only a one-to-one projection is reversible. Never infer an event time
+    # from a candle, combine settlements, or compare a rounded fee.
+    hours = [stamp // 3600000 * 3600000 for stamp, _, _ in events]
+    if len(set(hours)) != len(hours):
+        return False
+    exact = [[stamp, rate, rate, rate, rate, 0] for stamp, rate, _ in events]
+    projected = [[hour, event[1]] for hour, event in zip(hours, events)]
+    return (_same_json(original, exact) and _same_json(hourly, projected)
+            and all(type(row[0]) is int for rows in (original, hourly) for row in rows))
+
+
 def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,input_version,funding_index_path):
     """Resolve a published input with the original program and compare source data.
 
@@ -37,6 +60,7 @@ def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,
     files=manifest['identity']['files'];members=packet.get('path_members')
     if type(members)is not dict or not members:raise ValueError('expression_input_packet_members')
     byte_equal=semantic_equal=0
+    pending_funding={}
     for name,pin in members.items():
         if type(name)is not str or Path(name).name!=name or name not in files:raise ValueError('expression_input_member_missing')
         original_path=original/name;published=base/'futures'/name
@@ -61,10 +85,15 @@ def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,
         if (len(raw)!=pin['bytes'] or hashlib.sha256(raw).hexdigest()!=pin['sha256']):raise ValueError('expression_input_original_changed')
         if raw==new:byte_equal+=1
         else:
-            try:same=_same_json(json.loads(raw),json.loads(new))
+            try:left,right=json.loads(raw),json.loads(new)
             except (ValueError,UnicodeDecodeError) as exc:raise ValueError('expression_input_projection_changed') from exc
-            if not same:raise ValueError('expression_input_projection_changed')
-            semantic_equal+=1
+            if _same_json(left,right):
+                semantic_equal+=1
+            elif name.endswith('-funding_rate.json') and preimage is None:
+                # Wait for the existing page, archive and event checks below.
+                pending_funding[name]=(left,right,funding_source)
+            else:
+                raise ValueError('expression_input_projection_changed')
     config_path=Path(root).resolve()/'records'/experiment_id/'native_history/config.json';original_config=config_path.read_bytes()
     if hashlib.sha256(original_config).hexdigest()!=request['execution_config_sha256']:
         raise ValueError('expression_input_original_config_changed')
@@ -93,6 +122,15 @@ def bind_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes,
             raise ValueError('expression_input_funding_clock_missing')
         original_events=[(x['fundingTime'],float(x['fundingRate']),float(x['markPrice'])) for x in source if lo<=x['fundingTime']<hi]
         if original_events!=events[pair]:raise ValueError('expression_input_funding_events_changed')
+        name=record.get('source_name')
+        if name in pending_funding:
+            left,right,receipt=pending_funding.pop(name)
+            if not _same_funding_projection(left,right,events[pair],receipt,manifest['identity'],
+                                            packet['exact_funding_index_sha256']):
+                raise ValueError('expression_input_projection_changed')
+            semantic_equal+=1
+    if pending_funding:
+        raise ValueError('expression_input_projection_changed')
     identity={'schema':'qf.expression-input-binding-research.v1','input_version':input_version,'request_id':request['request_id'],
               'terminal_record_id':request['terminal_record_id'],'packet_sha256':request['packet_sha256'],
               'strategy_sha256':render['source_sha256'],'funding_index_sha256':hashlib.sha256(index_raw).hexdigest(),

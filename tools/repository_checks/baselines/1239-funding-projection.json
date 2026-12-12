@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/expression/input_research_v1.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_expression_input_research.py"],
+  "data": {
+    "method": "Freeze the packet, archive index and pages, published input and original configuration. Derive both views from the same verified events. Check the millisecond and hourly rows independently. Reject collisions, missing evidence, changed values and out-of-scope inputs."
+  },
+  "evidence": "https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7654348879. Base 70a4d85982f85db3bfbd1e9241364871c35881a3 passed 229/231 on each SDK, rejecting the valid projection before checking archive pages. Candidate passed 231/231 on each. SDK 11 logs 5c96be7151223848d7457e9f5a0ab5ef0de42e41a4cf83088916fcd038a4d400 and b566ff73da3d0f63f5acaafa07241d039a897e43482ad5a6d19d83bb57851ff8. SDK 10 logs 455ba5edb63a7d2fa09ac36be2d0152fd0e389b1638e7ed099974e33bd3b94a5 and c306d2b4b7a0db925a416ad5a2a973572e8e43af517dbf4ee574d18def7a22b9. Isolated tests only."
+}
