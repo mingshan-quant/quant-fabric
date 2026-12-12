@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/freqtrade_native_supervisor.py",
+  "kind": "fix",
+  "tests": ["tests/test_native_supervisor.py"],
+  "data": {
+    "method": "Linux inotify and a real SQLite transaction. Commit or roll back the original request after the first delayed check observes an uncommitted row."
+  },
+  "evidence": "At 57f9f846cdbf9b8255dcf03ad2615c21f9dee3a0, test_commit_after_first_recheck_still_wakes_original_head returns None instead of the original slot. The candidate returns the slot and ignores a rollback. Isolated Linux supervisor suite with matching archive modes passed 59/59 on base and 61/61 on candidate. A separate 200 ms commit probe changed the wait from 5.010 s to 0.316 s. No live execution or financial effect measured. Frozen comparison https://github.com/quant-fabric-labs/quant-fabric/issues/1244#issuecomment-7644621850"
+}

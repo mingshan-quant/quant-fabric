@@ -167,6 +167,48 @@ class LiveEntryWake(Fixture):
         finally:
             publisher.join(5)
 
+    @unittest.skipUnless(sys.platform == "linux", "Linux file event")
+    def test_commit_after_first_recheck_still_wakes_original_head(self):
+        self._finish_after_first_recheck(commit=True)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux file event")
+    def test_rollback_after_first_recheck_never_wakes(self):
+        self._finish_after_first_recheck(commit=False)
+
+    def _finish_after_first_recheck(self, *, commit):
+        real_select = n.select.select
+        real_hint = n._committed_live_entry_slot
+        observed = []
+        stop = threading.Event()
+        with closing(sqlite3.connect(self.db)) as writer:
+            def publish_once(*args):
+                if not observed:
+                    writer.execute("INSERT INTO account_native_requests VALUES(?,?,?)",
+                                   (self.intent["client_order_id"], json.dumps(self.intent), "REQUESTED"))
+                    self.publish(self.intent)
+                return real_select(*args)
+
+            def observe(state, *args):
+                slot = real_hint(state, *args)
+                if (state / n._ENTRY_REQUEST).exists():
+                    observed.append(slot)
+                    # Both the rename and the first retry saw an open transaction.
+                    # Finish it here, independent of thread scheduling.
+                    if len(observed) == 2:
+                        if commit:
+                            writer.commit()
+                        else:
+                            writer.rollback()
+                return slot
+
+            with (patch.object(n.select, "select", side_effect=publish_once),
+                  patch.object(n, "_committed_live_entry_slot", side_effect=observe)):
+                got = n._wait_for_live_entry(stop, self.state, self.record, os.getuid(), None, None)
+        self.assertEqual(observed[:2], [None, None])
+        self.assertEqual(got, self.slot if commit else None)
+        if not commit:
+            self.assertFalse(any(observed))
+
     def test_missing_watch_leaves_original_wait(self):
         stop = Mock()
         with patch.object(n.ctypes, "CDLL", side_effect=OSError):

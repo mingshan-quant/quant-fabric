@@ -122,7 +122,7 @@ def _wait_for_live_entry(stop_event, state, record, owner, previous_slot, answer
             # Register first, then check once so arrivals across the boundary
             # are observed either here or in the watch queue.
             inspect = True
-            retry_commit = False
+            commit_delays = ()
             # A noisy directory can consume the optional watch budget, but
             # cannot turn the original wait into repeated database work.
             for _ in range(8):
@@ -134,16 +134,16 @@ def _wait_for_live_entry(stop_event, state, record, owner, previous_slot, answer
                                                       answered_intent, datetime.now(timezone.utc))
                     if slot is not None and time.monotonic() < deadline and not stop_event.is_set():
                         return slot
-                    if retry_commit:
-                        # The worker renames the mailbox before its SQLite
-                        # transaction commits. Recheck once within this wait.
-                        retry_commit = False
-                        stop_event.wait(min(0.1, max(0, deadline - time.monotonic())))
+                    if commit_delays:
+                        # The rename can precede the SQLite commit by more than
+                        # one poll. Both retries share the original watch budget.
+                        delay, commit_delays = commit_delays[0], commit_delays[1:]
+                        stop_event.wait(min(delay, max(0, deadline - time.monotonic())))
                         continue
                 timeout = min(max(0, deadline - time.monotonic()), 1)
                 ready, _, _ = select.select([fd], [], [], timeout)
                 inspect = bool(ready and _request_replaced(os.read(fd, 16384)))
-                retry_commit = inspect
+                commit_delays = (0.1, 0.2) if inspect else ()
     except Exception:
         pass  # This optimization cannot end the original supervisor loop.
     finally:
