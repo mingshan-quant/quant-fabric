@@ -584,7 +584,7 @@
    "why": "被本清单取代；清单合入后归档"
   },
   {
-   "path": "docs/EXPERIMENTS.md",
+   "path": "docs/decisions/EXPERIMENTS.md",
    "goal": "G2",
    "owner": "docs",
    "status": "keep",
