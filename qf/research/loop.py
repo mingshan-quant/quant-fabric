@@ -1144,6 +1144,13 @@ def _native_after_registered(root, delivery_wait, python, run):
     finished=bool(existing and (existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}
                                 or S.isolated(state,existing[0])))
     if pointer is None or finished:
+        # A reserved diagnostic is already in the planner's "seen" set. Replanning
+        # would replace its publication before the original attempt can resume.
+        # The wait handler still revalidates the publication and all start guards.
+        if (state.get("input_update", {}).get("state") == "WAIT_FINE_ANALYSIS"
+                and any(j.get("stage") == "FINE_ANALYSIS" and j.get("status") == "FINE_ANALYSIS_RESERVED"
+                        for j in state["supply"]["jobs"])):
+            return "WAIT_FINE_ANALYSIS"
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,
                 I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')):

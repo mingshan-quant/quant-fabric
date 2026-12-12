@@ -288,3 +288,57 @@ class FineInputDiscoveryTest(unittest.TestCase):
     generic['funding_index_path']='../outside';write();self.assertIsNone(L._fine_analysis_discover(root));generic['funding_index_path']='freeze/index.json'
     generic['experiment_id']='other';write();self.assertIsNone(L._fine_analysis_discover(root));generic['experiment_id']='trial';write()
     with patch.object(L.S,'jobs',return_value=[{'stage':'FINE_ANALYSIS','analysis_request_id':request['request_id'],'status':'RECONCILE_REQUIRED'}]):self.assertIsNone(L._fine_analysis_discover(root))
+
+class FineReservationReentryTest(unittest.TestCase):
+    def test_pending_publication_survives_the_next_planning_pass(self):
+        import result_delivery as D
+        import input_versions as I
+        from producer import freqai_historical_run as history
+        from contextlib import ExitStack
+        state={'supply':{'jobs':[]},'input_update':{'state':'WAIT_FINE_ANALYSIS'}}
+        job=dict(stage='FINE_ANALYSIS',status='FINE_ANALYSIS_RESERVED',
+                 analysis_input_version='b'*64,analysis_request_id='c'*64,attempt_id='e'*64,
+                 analysis_plan_schema='qf.fine-analysis-plan.v4-research',analysis_selection_sha256='d'*64)
+        state['supply']['jobs'].append(job)
+        root=Path('/tmp')
+        with ExitStack() as stack:
+            def stub(obj,name,**kwargs):
+                return stack.enter_context(patch.object(obj,name,**kwargs))
+            stack.enter_context(patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'1','QF_LOCAL_RESEARCH_ONLY':'1'}))
+            stub(R,'native_policy')
+            stub(L,'snapshot_writes',return_value=nullcontext())
+            stub(L,'_native_before_registered',return_value=(None,None))
+            stub(L,'_native_registered_evaluation',return_value=None)
+            stub(L.S,'lock',return_value=nullcontext())
+            stub(L.S,'state_locked',return_value=state)
+            stub(L.S,'jobs',return_value=state['supply']['jobs'])
+            stub(L.S,'control',return_value={'pause_new':False})
+            stub(L,'guardrails',return_value={'ok':True})
+            stub(D,'_capacity',return_value={})
+            stub(D,'_budget')
+            stub(R.C,'node_research',return_value=None)
+            stub(R,'preregister_fresh',return_value={'state':'WAIT_CATALOGUE'})
+            stub(R,'local_context',return_value={'research_configuration':{}})
+            advance=stub(I,'advance',return_value={'state':'WAIT_CONFIGURED_INPUT'})
+            stub(B,'advance_one',return_value={'state':'NONE'})
+            stub(L.S,'observe_changed')
+            publication=stub(L,'_fine_publication',return_value=('b'*64,'c'*64))
+            busy=stub(history,'history_compute_active',return_value=True)
+            launch=stub(L,'run_research')
+            reserve=stub(L,'_local_reserve')
+            self.assertEqual(L.native_iteration(root),'WAIT_FINE_ANALYSIS')
+            launch.assert_not_called()
+            busy.return_value=False
+            publication.return_value=None
+            self.assertEqual(L.native_iteration(root),'WAIT_FINE_ANALYSIS')
+            launch.assert_not_called()
+            publication.return_value=('b'*64,'c'*64)
+            self.assertEqual(L.native_iteration(root),'FINE_ANALYSIS_PROGRESS|WAIT_FINE_ANALYSIS')
+            self.assertIs(launch.call_args.args[1],job)
+            launch.assert_called_once()
+            reserve.assert_not_called()
+            advance.assert_not_called()
+            job['status']='FINE_ANALYSIS_RESULT_READY'
+            self.assertEqual(L.native_iteration(root),'WAIT_CONFIGURED_INPUT')
+            advance.assert_called_once()
+            launch.assert_called_once()
