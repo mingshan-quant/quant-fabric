@@ -1,0 +1,9 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": [
+    "tests/test_diagnostic_input_handoff.py",
+    "tests/test_expression_pit_lineage_v1.py"
+  ],
+  "evidence": "#1239 comments 7648204821 and 7648617426. Original queue returned WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED. A TEST resident can now derive one selected development profile from shared coarse and pinned archive sources after ordinary work. Tests cover restart, missing bars, changed receipts, and queue precedence. Input list SHA256 92a15892200859efd0333156c70e00bf8811235a4c8bb8c7adec472bf0a1d683. No deployment or qualification."
+}
