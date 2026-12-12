@@ -1,6 +1,9 @@
 """Join one pinned TEST export to the matching host coarse receipt.
 
-Run python -m tools.receive_fine_analysis --help on the offline host.
+Run python -m tools.receive_fine_analysis --help in the offline repository_layout
+view. For a complete source set, give absolute paths, the original PIT and
+configuration hashes and the digest of the entire frozen coarse ledger.
+Keep that snapshot for replays. Appending rows changes the input identity.
 Use the request and selection from the receiver's independent queue snapshot,
 and the SHA256 of a successfully completed export. The output is a data-only
 overlay for a fresh isolated research copy, never a reservation or a release.
@@ -127,8 +130,75 @@ def join(export, coarse, *, sha256, request, selection):
     return overlay
 
 
-def receive(export, coarse, output, **pins):
+PREFIX = 'runtime/freeze/fine-analysis-sources/'
+
+
+def checked_file(path, pin):
+    require(path.resolve() == path and path.is_file() and not path.is_symlink(), 'source_path')
+    raw = path.read_bytes()
+    require(research.digest(raw) == pin, 'source_digest')
+    return raw
+
+
+def project_pit(packet, pit, manifest_sha256):
+    """Relocate only the original hourly archives used by this packet."""
+    raw = checked_file(pit / 'manifest.json', manifest_sha256)
+    state = json.loads(raw)
+    require(state['schema'] == 'QF_PIT_HISTORY_ACQUISITION_V1'
+            and json.dumps(state, sort_keys=True, separators=(',', ':'), allow_nan=False).encode() + b'\n' == raw,
+            'pit_manifest')
+    lo, hi, pool = packet['data_start_ms'], packet['data_end_ms'], packet['pool']
+    require(type(lo) is type(hi) is int and 0 <= lo < hi and lo % 3600000 == hi % 3600000 == 0
+            and isinstance(pool, list) and len(pool) == len(set(pool)) == 30
+            and all(re.fullmatch('[A-Z0-9]+USDT', s) for s in pool), 'pit_scope')
+    covered = {symbol: [] for symbol in pool}
+    sources = {}
+    for task in state['tasks'].values():
+        if task.get('kind') != 'klines' or task.get('state') != 'ACQUIRED' or task.get('symbol') not in covered:
+            continue
+        start, end = task['start_ms'], task['end_ms']
+        if start >= hi or end <= lo:
+            continue
+        pin = task['originals']['archive']
+        digest = pin['sha256']
+        require(re.fullmatch('[0-9a-f]{64}', digest), 'archive_hash')
+        path = pit / 'objects' / (digest + '.zip')
+        require(pin['path'] == str(path), 'archive_path')
+        raw = checked_file(path, digest)
+        require(type(pin['bytes']) is int and len(raw) == pin['bytes'], 'archive_length')
+        member = PREFIX + 'pit/objects/' + path.name
+        require(member not in sources, 'duplicate_archive')
+        sources[member] = raw
+        pin['path'] = '/qf/' + member
+        covered[task['symbol']].append((max(start, lo), min(end, hi)))
+    for spans in covered.values():
+        cursor = lo
+        for start, end in sorted(spans):
+            require(start == cursor and end > start, 'archive_coverage')
+            cursor = end
+        require(cursor == hi, 'archive_coverage')
+    sources[PREFIX + 'pit/manifest.json'] = json.dumps(
+        state, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    return sources
+
+
+def add_sources(overlay, *, pit, pit_sha256, template, coarse_config, config_sha256, funding_index, blocks_sha256):
+    from producer import expression_renderer_research_v1 as renderer
+    require(research.digest(overlay[PREFIX + 'coarse/blocks.jsonl']) == blocks_sha256, 'coarse_snapshot')
+    packet_raw, = (raw for key, raw in overlay.items() if key.endswith('/PACKET.json'))
+    packet = json.loads(packet_raw)
+    sources = project_pit(packet, pit, pit_sha256)
+    sources[PREFIX + 'template.py'] = checked_file(template, renderer.TEMPLATE_SHA256)
+    sources[PREFIX + 'coarse-config.json'] = checked_file(coarse_config, config_sha256)
+    sources[PREFIX + 'funding-index.json'] = checked_file(funding_index, packet['exact_funding_index_sha256'])
+    require(sources.keys().isdisjoint(overlay), 'duplicate_member')
+    overlay.update(sources)
+
+
+def receive(export, coarse, output, *, sources=None, **pins):
     overlay = join(export, coarse, **pins)
+    if sources is not None:
+        add_sources(overlay, **sources)
     # Publish only a complete archive. A second invocation cannot replace the first.
     with tempfile.NamedTemporaryFile(dir=output.parent) as temp:
         with tarfile.open(fileobj=temp, mode='w') as dest:
@@ -147,4 +217,12 @@ if __name__ == '__main__':
         parser.add_argument(arg, type=Path)
     for arg in ('sha256', 'request', 'selection'):
         parser.add_argument('--' + arg, required=True)
-    receive(**vars(parser.parse_args()))
+    group = parser.add_argument_group('complete TEST sources (provide all or none)')
+    keys = ('pit', 'template', 'coarse_config', 'funding_index', 'pit_sha256', 'config_sha256', 'blocks_sha256')
+    for key in keys:
+        group.add_argument('--' + key.replace('_', '-'), type=str if key.endswith('sha256') else Path)
+    args = vars(parser.parse_args())
+    sources = {k: args.pop(k) for k in keys}
+    if any(sources.values()) and not all(sources.values()):
+        parser.error('incomplete TEST source arguments')
+    receive(**args, sources=sources if all(sources.values()) else None)

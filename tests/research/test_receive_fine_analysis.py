@@ -136,3 +136,87 @@ class ReceiverTest(unittest.TestCase):
         self.rejected('fine_receive_receipt')
         self.log.write_bytes(encode(self.row))
         self.rejected('block_state_torn_line')
+
+
+class PitProjectionTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        (self.root / 'objects').mkdir()
+        pool = ['COIN%dUSDT' % i for i in range(30)]
+        self.packet = dict(pool=pool, data_start_ms=3600000, data_end_ms=7200000)
+        self.tasks = {}
+        for symbol in pool + ['OTHERUSDT']:
+            data = symbol.encode()
+            path = self.root / 'objects' / (sha(data) + '.zip')
+            if symbol in pool:
+                path.write_bytes(data)
+            pin = dict(path=str(path), sha256=sha(data), bytes=len(data))
+            self.tasks[symbol] = dict(kind='klines', state='ACQUIRED', symbol=symbol, start_ms=0,
+                                      end_ms=7200000, originals=dict(archive=pin))
+        self.first = self.tasks[pool[0]]
+        self.pin = self.first['originals']['archive']
+        self.path = Path(self.pin['path'])
+        self.manifest = self.root / 'manifest.json'
+
+    def project(self):
+        state = dict(schema='QF_PIT_HISTORY_ACQUISITION_V1', tasks=self.tasks)
+        raw = json.dumps(state, sort_keys=True, separators=(',', ':')).encode() + b'\n'
+        self.manifest.write_bytes(raw)
+        result = receiver.project_pit(self.packet, self.root, sha(raw))
+        self.assertEqual(self.manifest.read_bytes(), raw)
+        return result
+
+    def test_only_consumed_archives_are_relocated_without_rewriting_host(self):
+        result = self.project()
+        self.assertEqual(result, self.project())
+        self.assertEqual(len(result), 31)
+        tasks = json.loads(result[receiver.PREFIX + 'pit/manifest.json'])['tasks']
+        self.assertEqual(tasks['OTHERUSDT'], self.tasks['OTHERUSDT'])
+        for symbol in self.packet['pool']:
+            pin = tasks[symbol]['originals']['archive']
+            self.assertTrue(pin['path'].startswith('/qf/runtime/freeze/fine-analysis-sources/pit/objects/'))
+            self.assertEqual(result[pin['path'][4:]], symbol.encode())
+        with self.assertRaisesRegex(ValueError, 'source_digest'):
+            receiver.project_pit(self.packet, self.root, '0'*64)
+
+    def test_bytes_missing_hash_and_link(self):
+        self.path.write_bytes(b'wrong')
+        with self.assertRaisesRegex(ValueError, 'source_digest'):
+            self.project()
+        self.path.unlink()
+        with self.assertRaisesRegex(ValueError, 'source_path'):
+            self.project()
+        other = self.root / 'copy'
+        other.write_bytes(self.first['symbol'].encode())
+        self.path.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, 'source_path'):
+            self.project()
+
+    def test_external_path_wrong_length_or_duplicate(self):
+        self.pin['path'] = str(self.root / 'other.zip')
+        with self.assertRaisesRegex(ValueError, 'archive_path'):
+            self.project()
+        self.pin['path'] = str(self.path)
+        self.pin['bytes'] += 1
+        with self.assertRaisesRegex(ValueError, 'archive_length'):
+            self.project()
+        self.pin['bytes'] -= 1
+        self.tasks['duplicate'] = self.first
+        with self.assertRaisesRegex(ValueError, 'duplicate_archive'):
+            self.project()
+
+    def test_required_window_must_be_covered(self):
+        self.first['end_ms'] -= 1
+        with self.assertRaisesRegex(ValueError, 'archive_coverage'):
+            self.project()
+        self.first['end_ms'] = self.packet['data_start_ms']
+        with self.assertRaisesRegex(ValueError, 'archive_coverage'):
+            self.project()
+
+    def test_different_ledger_rejected_before_accessing_pit(self):
+        with self.assertRaisesRegex(ValueError, 'coarse_snapshot'):
+            receiver.add_sources({receiver.PREFIX+'coarse/blocks.jsonl': b'first\nsecond\n'},
+                                 pit=None, pit_sha256=None, template=None, coarse_config=None,
+                                 config_sha256=None, funding_index=None, blocks_sha256=sha(b'first\n'))
