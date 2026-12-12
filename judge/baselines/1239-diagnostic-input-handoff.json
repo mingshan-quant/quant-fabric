@@ -1,0 +1,6 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/test_diagnostic_input_handoff.py"],
+  "evidence": "#1239 comment 7648204821. The original planner returned WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED with a complete diagnostic handoff. Under the same queue, the TEST resident now prepares an analysis-only input after ordinary successors, with request and selection bytes pinned. Offline comparison including #1268 and #1270 recovered one version before and after interruption, and refused missing download evidence. Input proof list sha256 e520e7d2b353a5180c0001bf9ca39bf1152a6bb5d8319ca1c3558cecf94f9849. No deployment or qualification."
+}

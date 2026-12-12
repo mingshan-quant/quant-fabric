@@ -561,6 +561,76 @@ def expression_analysis_originals(root,configuration):
     return result
 
 
+def _diagnostic_binding(root, value):
+    """A prepared analysis must match both the original decision and the resident selection."""
+    import continuing_plan as C
+    from producer import fine_analysis_bridge as bridge
+    profile = C.research_configuration(value)
+    source = profile.get('research_expression_generic')
+    if not source or source['schema'] != 'qf.expression-research-source.v3':
+        raise ValueError('diagnostic_configuration_scope')
+    threshold = bridge.RESIDENT_MINIMUM_TRADES
+    request = bridge.request_for_terminal(root, source['experiment_id'], minimum_trades=threshold)
+    if source['packet_sha256'] != request['packet_sha256']:
+        raise ValueError('diagnostic_packet_changed')
+    original = {k: v for k, v in request.items() if k not in ('isolated_originals', 'selection_minimum_trades')}
+    terminal = original['terminal_record_id']
+    selection = bridge.require_request_selection(root, original, minimum_trades=threshold)
+    _, receipt = bridge._request_selection(root, original, threshold)
+    rel = 'freeze/fine-analysis-requests/' + terminal
+    raw = _context_bytes(root, rel + '.json', 50000)
+    if raw != S.canonical(original) + b'\n':
+        raise ValueError('diagnostic_request_changed')
+    selection_rel = rel + '.' + str(threshold) + '.selection'
+    binding = dict(request_id=original['request_id'], selection_sha256=selection, configuration=profile)
+    return terminal, binding, {rel + '.json': S.digest(raw), selection_rel: S.digest(S.canonical(receipt) + b'\n')}
+
+
+def stage_analysis_input(root, value):
+    """Freeze one already sourced research profile without replacing the ordinary queue."""
+    if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1':
+        raise ValueError('diagnostic_input_test_only')
+    terminal, binding, _ = _diagnostic_binding(root, value)
+    raw = S.canonical(binding) + b'\n'
+    if len(raw) > 32768:
+        raise ValueError('diagnostic_configuration_size')
+    original = expression_analysis_originals(root, value)
+    if original['request_id'] != binding['request_id'] or original['terminal_record_id'] != terminal:
+        raise ValueError('diagnostic_original_changed')
+    target = safe(root, 'freeze/fine-analysis-inputs/' + terminal + '.json')
+    S.exclusive(target, raw, single_link=True)
+    return binding['request_id']
+
+
+def _next_analysis_input(root):
+    """Consume only staged profiles, after checking for ordinary successors and prior work."""
+    if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1':
+        return None
+    directory = safe(root, 'freeze/fine-analysis-inputs')
+    if not directory.exists():
+        return None
+    from producer import fine_analysis_bridge as bridge
+    seen = {j.get('analysis_request_id') for j in S.jobs(root) if j.get('stage') == 'FINE_ANALYSIS'}
+    for path in sorted(directory.glob('*.json')):
+        if not re.fullmatch(r'[a-f0-9]{64}\.json', path.name):
+            raise ValueError('diagnostic_input_name')
+        raw = bridge._small_regular_file(path, 32768)
+        entry = json.loads(raw)
+        if entry['request_id'] in seen:
+            continue
+        value = entry['configuration']
+        terminal, expected, pins = _diagnostic_binding(root, value)
+        if terminal != path.stem or raw != S.canonical(expected) + b'\n':
+            raise ValueError('diagnostic_input_changed')
+        pins[str(path.relative_to(root))] = S.digest(raw)
+        profile = S.canonical(value) + b'\n'
+        pin = S.digest(profile)
+        relative = 'freeze/research_configs/' + pin + '.json'
+        S.exclusive(safe(root, relative), profile)
+        return dict(value=value, sha256=pin), relative, pins
+    return None
+
+
 def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
     """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
     root = Path(root)
@@ -616,11 +686,18 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
             configuration = C.queued_successor(queue, previous_configuration)
         else:
             configuration = C.next_node_research(root, previous_configuration)
+        diagnostic_sources = {}
         if configuration is None:
-            return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
-        frozen_configuration = C.freeze_node_research(
-            root, configuration, reviewed_queue=slot if snapshot is not None else None,
-            incremental=snapshot is not None and snapshot[0].startswith('state/research_tail_shards/'))
+            staged = _next_analysis_input(root) if queue is not None and allow_auto_tail else None
+            if staged is None:
+                return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
+            configuration, frozen_configuration, diagnostic_sources = staged
+            # This is not a member or a successor of the ordinary research queue.
+            queue = snapshot = None
+        else:
+            frozen_configuration = C.freeze_node_research(
+                root, configuration, reviewed_queue=slot if snapshot is not None else None,
+                incremental=snapshot is not None and snapshot[0].startswith('state/research_tail_shards/'))
         if old["manifest"]["identity"].get("research_configuration") == configuration:
             if configuration["value"].get("training_clock"):
                 end = day(configuration["value"]["training_interval"].split("-")[1])
@@ -633,6 +710,7 @@ def make_native_plan(root, at=None, attempt=1, *, allow_auto_tail=False):
         base = old["config_path"].parent
         sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
         sources[frozen_configuration] = configuration["sha256"]
+        sources.update(diagnostic_sources)
         if value.get('research_expression_b') is True:
             expression_b_originals(root)
             sources.update({'freeze/expression-b-originals/'+name:digest for name,digest in EXPRESSION_B_ORIGINALS.items()})
