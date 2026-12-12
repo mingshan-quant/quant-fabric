@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -18,6 +19,36 @@ CORE_PATHS = [str(REPO / "core" / "producer"), str(REPO / "core" / "runner")]
 sys.path[:0] = CORE_PATHS
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
+
+
+@contextmanager
+def offline_network(interfaces=("lo",), addresses=("127.0.0.1",)):
+    """Give the real offline check a deterministic interface list and resolver."""
+    import socket
+    check = research._joint_once_loopback
+
+    def verify():
+        network = SimpleNamespace(iterdir=lambda: [Path(name) for name in interfaces])
+        records = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 8080)) for ip in addresses]
+        with patch.object(research, "Path", return_value=network) as path, \
+                patch.object(socket, "getaddrinfo", return_value=records) as resolve:
+            check()
+            path.assert_called_once_with("/sys/class/net")
+            resolve.assert_called_once_with("qf-public-egress", 8080, type=socket.SOCK_STREAM)
+
+    with patch.object(research, "_joint_once_loopback", side_effect=verify) as checked:
+        yield
+        checked.assert_called()
+
+
+class OfflineNetworkFixture(unittest.TestCase):
+    def test_extra_interface_or_nonlocal_alias_is_rejected(self):
+        original = research._joint_once_loopback
+        for facts in ({"interfaces": ("lo", "eth0")}, {"addresses": ("127.0.0.1", "192.0.2.1")}):
+            with self.subTest(facts=facts), offline_network(**facts):
+                with self.assertRaisesRegex(ValueError, "joint_once_loopback_only"):
+                    research._joint_once_loopback()
+            self.assertIs(research._joint_once_loopback, original)
 
 
 class FinePublicationControl(unittest.TestCase):
@@ -1326,6 +1357,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_GENERATED_INPUT")
 
+    @offline_network()
     def test_reserved_window_in_later_profile_blocks_generated_development(self):
         busy = "20261006-20261009"
         profiles = [
@@ -1358,6 +1390,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             origin = supply._coarse_next(self.root, current, "a" * 64, "b" * 64, {}, campaign, universe)
         self.assertEqual(origin["result"]["state"], "READY")
 
+    @offline_network()
     def test_reserved_input_guard_counts_mark_prehistory_and_terminal_open(self):
         campaign = supply._read(self.root, self.request["campaign"])
         universe = supply._read(self.root, self.request["universe"])
@@ -1380,6 +1413,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             row = supply.refill(self.root)
         self.assertEqual(row["result"]["state"], "READY")
 
+    @offline_network()
     def test_sprint_seal_blocks_the_terminal_price_before_market_reads(self):
         interval = ["2026-10-15T00:00:00Z", "2026-10-21T19:43:00Z"]
         profile = {"value": {"reserved_intervals": ["20260301-20260731"],
@@ -1401,6 +1435,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         with patch.object(supply.paths, "_profile_queue", return_value=[profile]):
             self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
 
+    @offline_network()
     def test_declared_sprint_seal_rejects_a_malformed_interval(self):
         profile = {"value": {"reserved_intervals": [], "comparison_sprint": {
             "state": "FROZEN_METHOD_NOT_RANKING",
@@ -1412,6 +1447,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertFalse((self.root / supply.SCAN_STATE).exists())
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
 
+    @offline_network()
     def test_registered_generated_plan_cannot_bypass_a_later_installed_sprint_seal(self):
         origin = supply.refill(self.root)
         self.assertEqual(origin["result"]["state"], "READY")
@@ -1865,6 +1901,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)),before)
         self.assertNotIn("fine_handoff_complete",supply.core.load(self.root/supply.SCAN_STATE,{}))
 
+    @offline_network()
     def test_terminal_scope_switches_to_its_frozen_successor_once(self):
         from producer import runtime_context_v1
         campaign = supply._read(self.root, self.request["campaign"])
