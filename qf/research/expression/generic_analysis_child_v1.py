@@ -5,6 +5,81 @@ from pathlib import Path
 
 _DECODER=None
 
+def panel_provider(packet, data_root, binding, events):
+    """Expose only the already validated raw events before a closed signal clock."""
+    import pandas as pd
+    from bisect import bisect_left
+
+    lo, hi = packet['data_start_ms'], packet['data_end_ms']
+    hour = 3600000
+    pairs = {symbol[:-4]+'/USDT:USDT' for symbol in packet['pool']}
+    if (binding.get('data_root') != data_root or set(binding['pairs']) != pairs
+            or set(events) != pairs or not lo < hi or lo % hour or hi % hour):
+        raise ValueError('generic_funding_identity')
+    values = {}
+    for pair, source in binding['pairs'].items():
+        if (source.get('time_resolution_contract') != 'EXACT_MS_V1'
+                or source.get('start_ms') != lo or source.get('end_ms') != hi
+                or source.get('archive_parent', {}).get('index', {}).get('sha256')
+                != packet['exact_funding_index_sha256']):
+            raise ValueError('generic_funding_coverage')
+        rows = tuple(events[pair])
+        times = tuple(row[0] for row in rows)
+        if not rows or times != tuple(sorted(times)) or not lo <= times[0] <= times[-1] < hi:
+            raise ValueError('generic_funding_events')
+        values[pair] = times, rows
+    index = pd.date_range(pd.Timestamp(lo, unit='ms', tz='UTC'), periods=(hi-lo)//hour, freq='h')
+
+    def before(pair, until_ms):
+        if (pair not in values or type(until_ms) is not int
+                or not lo < until_ms <= hi or until_ms % hour):
+            raise ValueError('generic_funding_cutoff')
+        times, rows = values[pair]
+        return {'events': rows[:bisect_left(times, until_ms)],
+                'known': pd.Series(True, index=index[:(until_ms-lo)//hour], dtype=bool)}
+    return before
+
+
+def pinned(path,digest):
+    p=Path(path)
+    if not p.is_absolute() or p.is_symlink() or p.resolve()!=p or not p.is_file():
+        raise ValueError('generic_analysis_source_changed')
+    raw=p.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('generic_analysis_source_changed')
+    return raw
+
+
+def bound_panel(packet, contract):
+    """Rebuild the same raw clock from pinned files, without changing the runner."""
+    from types import ModuleType
+    import sys
+
+    pins = contract.get('funding_pins')
+    if type(pins) is not dict or set(pins) != {'clock', 'lineage', 'manifest', 'binding'}:
+        raise ValueError('generic_funding_pins')
+    root = Path(contract['source_root']) / 'producer'
+    data = Path(contract['data_root'])
+    raw = pinned(data / 'MANIFEST.json', pins['manifest'])
+    # By first query the runner has loaded the pinned lineage reader for fees.
+    lineage = sys.modules.get('producer.funding_source_lineage_v1')
+    helper = root / 'funding_source_lineage_v1.py'
+    if getattr(lineage, '__file__', None) != str(helper):
+        raise ValueError('generic_funding_lineage')
+    pinned(helper, pins['lineage'])
+    path = root / 'research_funding_clock.py'
+    model = ModuleType('_qf_panel_clock')
+    model.__file__ = str(path)
+    exec(compile(pinned(path, pins['clock']), str(path), 'exec'), model.__dict__)
+    pairs = [symbol[:-4] + '/USDT:USDT' for symbol in packet['pool']]
+    binding = model.make_binding(data, json.loads(raw), pairs, manifest_bytes=raw)
+    encoded = json.dumps(binding, ensure_ascii=False, sort_keys=True, separators=(',', ':'),
+                         allow_nan=False).encode()
+    if hashlib.sha256(encoded).hexdigest() != pins['binding']:
+        raise ValueError('generic_funding_binding')
+    events = model.load_events(binding, manifest_bytes=raw)
+    return panel_provider(packet, contract['data_root'], binding, events)
+
+
 def install(contract):
     global _DECODER
     import pandas as pd
@@ -12,7 +87,7 @@ def install(contract):
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
     activity_keys={'activity_path','activity_sha256','original_futures_dir'}
     v4_keys={'v4_startup','receipt_path','receipt_sha256','source_root','package_sha256'}
-    if (type(contract) is not dict or (set(contract)-v4_keys-{'forward'}) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+    if (type(contract) is not dict or (set(contract)-v4_keys-{'forward','funding_pins'}) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
             or ('forward' in contract and not v4_keys<=set(contract))
             or (bool(set(contract)&v4_keys) and not v4_keys<=set(contract))
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
@@ -20,13 +95,6 @@ def install(contract):
     clock=contract.get('clock_ms')
     if clock is not None and (contract['mode']!='recursive-analysis' or type(clock)is not int or clock%3600000):
         raise ValueError('generic_analysis_clock')
-    def pinned(path,digest):
-        p=Path(path)
-        if not p.is_absolute() or p.is_symlink() or p.resolve()!=p or not p.is_file():
-            raise ValueError('generic_analysis_source_changed')
-        raw=p.read_bytes()
-        if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('generic_analysis_source_changed')
-        return raw
     packet=json.loads(pinned(contract['packet_path'],contract['packet_sha256']))
     strategy_bytes=pinned(contract['strategy_path'],contract['strategy_sha256'])
     if v4_keys<=set(contract):
@@ -97,6 +165,20 @@ def install(contract):
             strategy_sha256=contract['strategy_sha256'])
     from freqtrade.data.dataprovider import DataProvider
     from freqtrade.configuration.timerange import TimeRange
+    needs_funding = v4_keys <= set(contract) and 'funding_rate_last' in packet.get('expression', '')
+    if needs_funding != ('funding_pins' in contract):
+        raise ValueError('generic_funding_pins')
+    if needs_funding:
+        before = None
+        def signal_events(self, *, pair, until_ms):
+            nonlocal before
+            stop = TimeRange.parse_timerange(self._config.get('timerange')).stopts
+            if not stop or type(until_ms) is not int or until_ms > stop * 1000:
+                raise ValueError('generic_funding_future')
+            if before is None:
+                before = bound_panel(packet, contract)
+            return before(pair, until_ms)
+        DataProvider.get_qf_panel_funding = signal_events
     previous=DataProvider.get_pair_dataframe
     def bounded(self,pair,timeframe=None,candle_type=''):
         frame=previous(self,pair,timeframe,candle_type)
