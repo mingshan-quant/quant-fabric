@@ -665,6 +665,60 @@ class LiveNetTargets(unittest.TestCase):
         partial = apply_rule_decision(rules, only_a, None, None, now=NOW, validation_envelopes=envelope)
         self.assertEqual(partial['contributions'][A], first['contributions'][A])
 
+    def test_reopen_requires_flat_projection_and_new_quote_without_losing_expiry_history(self):
+        from executor.live_net_targets import _idle_validation_symbols
+
+        rules = revision(2, [A, B])
+        for member in rules['rules']:
+            member['minimum_validation_authority'] = 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+        rules['validation_weights'] = dict(method=NET_VALIDATION_ENVELOPE,
+                                           shares=validation_weights(rules['rules']))
+        voted = receipt(rules, NOW, [signal('long'), signal()])
+        expiry = dict(initial_active={}, initial_expired={WRITER: '0.01'}, active={}, expired={},
+                      fresh={}, expired_packages=[WRITER])
+        prev = dict(run_id=RUN_ID, writer_package_sha256=WRITER, revision=1, revision_sha256='5'*64,
+                    boundary=stamp(NOW-timedelta(hours=1)), decision_sha256='6'*64,
+                    expiry_inputs={PAIR: expiry}, contributions={}, targets={}, entry_boundaries={},
+                    initial_order_quotes={})
+        prev['targets_sha256'] = digest(prev)
+        stock = dict(pair=PAIR, targets_sha256=prev['targets_sha256'], expired_packages=[WRITER],
+                     trade_id=None, latest_trade_id=None, holding='0', target_quantity='0', active={},
+                     carried={}, released_stock_pending='0', entry_filled='0', exit_filled='0')
+        quote = dict(pair=PAIR, side='buy', observed_at=stamp(NOW), valid_until=stamp(NOW+timedelta(seconds=9)))
+        opts = dict(now=NOW, validation_envelopes={PAIR: '0.01'}, validation_basis_sha256='1'*64,
+                    witnessed_projections={PAIR: stock}, idle_validation_pairs=[PAIR],
+                    initial_order_quotes={PAIR: quote})
+        def idle(prior, proof):
+            return _idle_validation_symbols(prior, {PAIR}, witnessed_projections={PAIR: proof})
+
+        self.assertEqual(_idle_validation_symbols(prev, {PAIR}), set())
+        self.assertEqual(idle(prev, stock), {PAIR})
+        for key, value in [('pair', 'another'), ('targets_sha256', '9'*64), ('trade_id', 1),
+                           ('latest_trade_id', 1), ('active', {A: '1'}), ('carried', {A: '1'}),
+                           ('released_stock_pending', '1'), ('target_quantity', '1'), ('holding', '1'),
+                           ('entry_filled', '1'), ('exit_filled', '1'), ('expired_packages', [])]:
+            with self.subTest(field=key):
+                bad = dict(stock, **{key: value})
+                self.assertEqual(idle(prev, bad), set())
+                self.assertEqual(idle(prev, {k:v for k,v in stock.items() if k != key}), set())
+        for field in ('contributions', 'entry_boundaries', 'initial_order_quotes', 'targets'):
+            self.assertFalse(idle({k: v for k, v in prev.items() if k != field}, stock))
+        for field in ('active', 'expired', 'fresh'):
+            self.assertFalse(idle(dict(prev, expiry_inputs={PAIR: dict(expiry, **{field: {A:'1'}})}), stock))
+        for other in (dict(prev, entry_expired_targets={PAIR:'-1'}), dict(prev, targets={PAIR:'1'}), dict(prev, entry_boundaries={A:{PAIR:stamp(NOW)}}),
+                      dict(prev, contributions={A:{PAIR:'1'}, B:{PAIR:'-1'}}),
+                      dict(prev, initial_order_quotes={PAIR: quote})):
+            self.assertFalse(idle(other, stock))
+        for q in ({}, dict(quote, side='sell'), dict(quote, valid_until=stamp(NOW))):
+            with self.assertRaisesRegex(ContractError, 'validation_expiry_quote'):
+                apply_rule_decision(rules, voted, None, prev, **dict(opts, initial_order_quotes={PAIR:q}))
+        with self.assertRaisesRegex(ContractError, 'validation_idle_basis'):
+            apply_rule_decision(rules, voted, None, prev, **dict(opts, witnessed_projections={}))
+        result = apply_rule_decision(rules, voted, None, prev, **opts)
+        self.assertEqual(Decimal(result['targets'][PAIR]), Decimal('0.01'))
+        self.assertEqual(result['expiry_inputs'][PAIR]['initial_expired'], {WRITER:'0.01'})
+        self.assertIs(apply_rule_decision(rules, voted, None, result, **dict(opts, witnessed_projections={})), result)
+
     def test_netted_envelope_is_frozen_and_keeps_existing_rule_exits(self):
         third = 'f' * 64
         published = revision(1, [A, B, third])

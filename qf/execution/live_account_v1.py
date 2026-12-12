@@ -1055,6 +1055,7 @@ class LiveAccountRoot(NativeAccountRoot):
             protection_resets = None
             order_quotes = None
             expired_quote_resets = ()
+            witnessed_projections = {}
             if netted:
                 from executor.live_net_targets import validation_vote_sides
                 from executor.position_policy import replay_live_validation_envelope
@@ -1092,8 +1093,20 @@ class LiveAccountRoot(NativeAccountRoot):
                     cleared = set(protection_resets) | set(expired_quote_resets)
                     validation_envelopes = dict(validation_envelopes or {})
                     initial_sides = validation_vote_sides(revision, decision)
+                    # Witnesses already exclude live exposure, offers and unresolved orders.
+                    # Existing quotes and any native trade history keep their own reset rules.
+                    candidates = (witnessed.keys() & initial_sides.keys()
+                                  & (previous or {}).get('expiry_inputs', {}).keys()) - order_quotes.keys()
+                    if candidates:
+                        candidates -= {trade['pair'] for trade in snapshot['trades']}
+                        candidates -= {order['ft_pair'] for order in snapshot['orders']}
+                    if candidates:
+                        projections = self._expiry_projections(connection, previous, snapshot,
+                                                               target_trade_ids, unknown, retain=False)
+                        witnessed_projections = {s: projections[s] for s in candidates if s in projections}
                     idle_validation_pairs = sorted(_idle_validation_symbols(
-                        previous, validation_envelopes.keys() - occupied, cleared))
+                        previous, validation_envelopes.keys() - occupied, cleared,
+                        witnessed_projections=witnessed_projections))
                     retained_sources = {}
                     for symbol in idle_validation_pairs:
                         if symbol not in initial_sides:
@@ -1112,7 +1125,8 @@ class LiveAccountRoot(NativeAccountRoot):
                                           validation_basis_sha256=validation_pin,
                                           idle_validation_pairs=idle_validation_pairs,
                                           protection_resets=protection_resets, initial_order_quotes=order_quotes,
-                                          expired_quote_resets=expired_quote_resets)
+                                          expired_quote_resets=expired_quote_resets,
+                                          witnessed_projections=witnessed_projections)
             if targets is not previous:
                 connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
                                    (self.gate.scope, run, targets['boundary'], targets['revision'],
