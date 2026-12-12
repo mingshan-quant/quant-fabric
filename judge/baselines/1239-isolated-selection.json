@@ -1,0 +1,13 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "core/producer/loop.py",
+  "kind": "fix",
+  "tests": [
+    "tests/test_fine_analysis_writer.py",
+    "tests/test_fine_wait_scheduler.py"
+  ],
+  "data": {
+    "method": "Run both revisions offline with identical tests, a finite generic request, a 30-trade selection receipt and a v4 plan. Check discovery, repeat reservation, original request and selection changes, frozen batch, reload, forward scope and nonisolated refusal. Keep legacy plans and the signed resident route unchanged."
+  },
+  "evidence": "Against 57f9f846cdbf9b8255dcf03ad2615c21f9dee3a0 with candidate tests, three cases fail. The candidate passes 212 of 212 in the same Freqtrade 2026.11 image. The initial 480 MiB scratch mount also caused two identical resource waits on both sides. The rerun used the writable isolated container filesystem with the original disk guard. Output SHA-256 4dba7a40c26fcb268d85c5aa11c1174199cb134af680460e0b161a9066855bda. The subsequent main change is confined to the separate execution panel reuse, its test and baseline. Scope and acceptance are recorded at https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7646596577. This does not publish inputs, authorize live trades or change economic qualification."
+}

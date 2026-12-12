@@ -126,3 +126,50 @@ class FineWriter(FreshCatalogue):
   intent=copy.deepcopy(S.state_locked(self.root)['native_test']['fine_analysis']['reservation_intent'])
   job=L._local_reserve(self.root,R,analysis=self.spec)
   self.assertEqual(job['attempt_id'],intent['job']['attempt_id']);self.assertEqual(L._local_reserve(self.root,R,analysis=self.spec),job)
+
+ def _selected_v4(self):
+  self._setup_v4()
+  body=dict(schema='qf.fine-analysis-request.v1',terminal_record_id='c'*64,trades=52,
+            fee_multiplier=2,economic_qualification='NOT_GRANTED')
+  request=dict(body,request_id=B.F.digest(body),isolated_originals={})
+  self.v4['identity']['request_id']=request['request_id']
+  with patch.object(B,'request_for_terminal',return_value=request):
+   receipt=B.persist_request(self.root,'fixture',minimum_trades=B.RESIDENT_MINIMUM_TRADES)
+  return dict(self.spec,selection_sha256=receipt['selection_sha256'])
+
+ def test_selected_v4_rebuilds_original_receipt_at_reservation_and_reload(self):
+  from producer import fine_analysis_plan_v4_research as V4
+  spec=self._selected_v4()
+  before=copy.deepcopy(S.state_locked(self.root)['native_test']['active_plan'])
+  job=L._local_reserve(self.root,R,analysis=spec)
+  self.assertEqual(V4.prepare.call_args.kwargs['minimum_trades'],30)
+  self.assertEqual(L._fine_analysis_job_spec(job),spec)
+  self.assertEqual(L._local_reserve(self.root,R,analysis=spec),job)
+  self.assertEqual(L._local_job_binding(self.root,job),job)
+  self.assertEqual(S.state_locked(self.root)['native_test']['active_plan'],before)
+  with self.assertRaisesRegex(ValueError,'local_committed_identity_changed'):
+   L._local_reserve(self.root,R,analysis=self.spec)
+  directory=self.root/'freeze/fine-analysis-requests'
+  for suffix in ('.json','.30.selection'):
+   path=directory/('c'*64+suffix);original=path.read_bytes()
+   path.write_bytes(b'{}\n')
+   with self.assertRaises(ValueError):L._local_job_binding(self.root,job)
+   path.unlink()
+   with self.assertRaises((ValueError,OSError)):L._local_job_binding(self.root,job)
+   path.write_bytes(original)
+   self.assertEqual(L._local_job_binding(self.root,job),job)
+
+  state=S.state_locked(self.root)
+  altered=next(x for x in state['supply']['jobs'] if x.get('attempt_id')==job['attempt_id'])
+  del altered['analysis_selection_sha256']
+  S.save_state(self.root,state)
+  with self.assertRaisesRegex(ValueError,'fine_analysis_frozen_candidate_changed'):
+   L._local_job_binding(self.root,altered)
+
+ def test_selected_v4_refuses_wrong_receipt_version_or_live_mode(self):
+  spec=self._selected_v4()
+  for change in (dict(selection_sha256='0'*64),dict(plan_schema='qf.fine-analysis-plan.v5-forward-research')):
+   with self.assertRaises(ValueError):L._local_reserve(self.root,R,analysis=dict(spec,**change))
+  with patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}):
+   with self.assertRaisesRegex(ValueError,'isolation_required'):L._local_reserve(self.root,R,analysis=spec)
+  self.assertFalse([x for x in S.jobs(self.root) if x.get('stage')=='FINE_ANALYSIS'])
