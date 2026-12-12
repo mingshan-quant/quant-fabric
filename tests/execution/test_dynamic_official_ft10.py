@@ -202,7 +202,7 @@ class DynamicOfficialFT10(official.OfficialMultiCoin):
         self.assertEqual(self.bot.config["dry_run_wallet"], 653)
         self.assertEqual(self.bot.config["stake_amount"], .0001)
         self.assertEqual(Decimal(self.init_receipt["capital_usdt"]), Decimal("653"))
-        self.assertEqual(self.init_receipt["engine_image"], official.OFFICIAL_FT10_ENGINE["image"])
+        self.assertEqual(self.init_receipt["engine_image"], official.OFFICIAL_AMD64_IMAGES[self.engine_version])
         self.assertTrue(self.init_receipt["dry_run"])
         self.assertFalse(self.init_receipt["exchange_credentials_present"])
         self.assertEqual(self.bot.strategy.custom_stake_amount(), 0.)
