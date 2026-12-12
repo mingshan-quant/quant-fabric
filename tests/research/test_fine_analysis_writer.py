@@ -178,6 +178,32 @@ class FineWriter(FreshCatalogue):
    receipt=B.persist_request(self.root,'fixture',minimum_trades=B.RESIDENT_MINIMUM_TRADES)
   return dict(self.spec,selection_sha256=receipt['selection_sha256'])
 
+ def test_resident_finite_reload_requires_analysis_only_publication(self):
+  spec=self._selected_v4()
+  identity={'analysis_only':True,'analysis_publication_contract':'MULTIPARENT_FUNDING_V1'}
+  context={'manifest':{'identity':identity}}
+  before=copy.deepcopy(S.state_locked(self.root)['native_test']['active_plan'])
+  with patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}),patch.object(R,'local_context',return_value=context):
+   job=L._local_reserve(self.root,R,analysis=spec)
+   self.assertEqual(L._local_reserve(self.root,R,analysis=spec),job)
+   self.assertEqual(L._fine_analysis_job_spec(job),spec)
+   for key,bad in [('analysis_only',False),('analysis_only',1),('analysis_publication_contract','other')]:
+    with self.subTest(key=key,bad=bad),patch.dict(identity,{key:bad}):
+     with self.assertRaisesRegex(ValueError,'isolation_required'):L._local_job_binding(self.root,job)
+   self.assertEqual(L._local_job_binding(self.root,job),job)
+   self.assertEqual(S.state_locked(self.root)['native_test']['active_plan'],before)
+ def test_resident_finite_rejects_forward_unselected_and_nonresearch(self):
+  spec=self._selected_v4()
+  context={'manifest':{'identity':{'analysis_only':True,'analysis_publication_contract':'MULTIPARENT_FUNDING_V1'}}}
+  with patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}),patch.object(R,'local_context',return_value=context):
+   for bad in [self.spec,dict(self.spec,plan_schema='qf.fine-analysis-plan.v5-forward-research'),
+               dict(spec,selection_sha256='0'*64)]:
+    with self.assertRaises(ValueError):L._local_reserve(self.root,R,analysis=bad)
+   for key in ('QF_NATIVE_TEST_RESIDENT','QF_LOCAL_RESEARCH_ONLY'):
+    with patch.dict('os.environ',{key:'0'}):
+     with self.assertRaises(ValueError):L._local_reserve(self.root,R,analysis=spec)
+   self.assertFalse([x for x in S.jobs(self.root) if x.get('stage')=='FINE_ANALYSIS'])
+
  def test_selected_v4_rebuilds_original_receipt_at_reservation_and_reload(self):
   from producer import fine_analysis_plan_v4_research as V4
   spec=self._selected_v4()

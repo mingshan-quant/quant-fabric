@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/loop.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_fine_analysis_writer.py", "tests/research/test_fine_wait_scheduler.py"],
+  "data": {
+    "method": "Run the same discovery, writer, diagnostic handoff and development diagnostic tests in the Stage A compatibility view with Freqtrade 2026.11. Keep selection, dedicated publication, native research mode and the original attempt bound on reload. Forward plans stay offline."
+  },
+  "evidence": "0e7c8cd1828df34b8c78a3d751ea84ca1587ca35 failed test_generic_original_request_and_source_matching and test_resident_finite_reload_requires_analysis_only_publication, 219/221. Same tests with this fix 221/221. Log SHA256 1c5d1f6a51de66a3755dd7279c2ccc7c2383af02d6b0e5191ce3d75d3768aade and 714a916940bf645c5fb9ed77d30df402e6d4e1df66f17442b31d8e46836a5b9f. https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7651631754"
+}
