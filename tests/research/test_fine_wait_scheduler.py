@@ -150,11 +150,12 @@ class PublishedFineWaitTest(unittest.TestCase):
         def stub(obj,name,**kwargs):
             return stack.enter_context(patch.object(obj,name,**kwargs))
         stack.enter_context(patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'1','QF_LOCAL_RESEARCH_ONLY':'1'}))
-        plan,version,rid='a'*64,'b'*64,'c'*64
+        plan,rid='a'*64,'c'*64
         self.wait='WAIT_FINE_ANALYSIS'
-        self.update=dict(state=self.wait,plan_id=plan,input_version=version,execution_id=plan+'-0001')
         data=dict(analysis_only=True,analysis_publication_contract='MULTIPARENT_FUNDING_V1',
                   expression_analysis_originals={'request_id':rid},funding_parent_bindings=['f'*64])
+        version=L.S.digest(data)
+        self.update=dict(state=self.wait,plan_id=plan,input_version=version,execution_id=plan+'-0001')
         self.manifest=dict(version=version,identity=data,download_receipt=dict(
             status='EXITED',plan_id=plan,execution_id=self.update['execution_id']))
         self.intent=dict(version=version,publication_mode='ANALYSIS_ONLY',
@@ -183,11 +184,34 @@ class PublishedFineWaitTest(unittest.TestCase):
 
     def test_original_owner_only_dispatches_a_matched_publication(self):
         self.assertEqual(L.native_iteration('/tmp'),'FINE_ANALYSIS_PROGRESS|'+self.wait)
-        self.discover.assert_called_once_with(Path('/tmp'),publication=('b'*64,'c'*64))
+        self.discover.assert_called_once_with(Path('/tmp'),publication=(L.S.digest(self.manifest['identity']),'c'*64))
         self.reserve.assert_called_once()
         self.launch.assert_called_once()
         self.assertEqual(self.launch.call_args.args[1],self.job)
         self.assertEqual(self.launch.call_args.kwargs,{})
+
+    def assert_rejected_with_matching_receipt(self):
+        # Rebind every reference so a stale digest cannot mask a missing semantic check.
+        version=L.S.digest(self.manifest['identity'])
+        self.manifest['version']=self.intent['version']=version
+        self.update['input_version']=self.spec['input_version']=self.job['analysis_input_version']=version
+        self.intent['manifest_sha256']=L.S.digest(L.S.canonical(self.manifest)+b'\n')
+        self.assertIsNone(L._fine_publication(Path('/tmp')))
+        self.assertEqual(L.native_iteration('/tmp'),self.wait)
+        self.pending.assert_not_called()
+        self.discover.assert_not_called()
+        self.reserve.assert_not_called()
+        self.launch.assert_not_called()
+
+    def test_matching_receipt_requires_explicit_analysis_only(self):
+        for value in (False, 1):
+            with self.subTest(analysis_only=value):
+                self.manifest['identity']['analysis_only']=value
+                self.assert_rejected_with_matching_receipt()
+
+    def test_matching_receipt_requires_exited_download(self):
+        self.manifest['download_receipt']['status']='RUNNING'
+        self.assert_rejected_with_matching_receipt()
 
     def test_wait_is_not_authority_when_evidence_changes(self):
         for record,key,value in [(self.intent,'publication_mode','ORDINARY'),(self.intent,'manifest_sha256','0'*64),
