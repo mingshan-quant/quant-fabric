@@ -203,7 +203,7 @@ def observation_command(args, item_dir, binding):
                 '(_ for _ in ()).throw(ValueError("generic_child_runner_source"));'
                 'm=types.ModuleType('+repr(qualified)+');m.__file__=p;'
                 'exec(compile(b,p,"exec"),m.__dict__);sys.modules[m.__name__]=m;setattr(producer,'+repr(name)+',m);')
-        pieces.append('m.install(json.loads('+repr(S.canonical(contract).decode())+'));')
+        pieces.append('attach_funding=m.install(json.loads('+repr(S.canonical(contract).decode())+'));')
         f8_setup=''.join(pieces)
     if f8 is not None:
         names=('expression_inputs_v1','expression_snapshot_v1','expression_b_structural_v1',
@@ -323,6 +323,11 @@ def observation_command(args, item_dir, binding):
             's=importlib.util.spec_from_file_location("_qf_research_funding_clock",'+repr(str(module))+');'
             'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);')
         contract = repr(S.canonical(funding['contract']).decode())
+        if generic is not None:
+            setup = (f8_setup + code + 'funding_contract=json.loads(' + contract + ');'
+                     'attach_funding is None or attach_funding(funding_contract,m.load_events);'
+                     'm.run(funding_contract)')
+            return ['-c', setup] + args[2:]
         if pin is None:
             return ['-c', f8_setup+code+'m.run(json.loads('+contract+'))'] + args[2:]
         funding_setup = code+'funding_state=m.install(json.loads('+contract+'))\n'

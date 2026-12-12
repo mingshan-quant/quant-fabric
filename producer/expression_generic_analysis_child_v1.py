@@ -5,6 +5,41 @@ from pathlib import Path
 
 _DECODER=None
 
+def panel_provider(packet, data_root, binding, events):
+    """Expose only the already validated raw events before a closed signal clock."""
+    import pandas as pd
+    from bisect import bisect_left
+
+    lo, hi = packet['data_start_ms'], packet['data_end_ms']
+    hour = 3600000
+    pairs = {symbol[:-4]+'/USDT:USDT' for symbol in packet['pool']}
+    if (binding.get('data_root') != data_root or set(binding['pairs']) != pairs
+            or set(events) != pairs or not lo < hi or lo % hour or hi % hour):
+        raise ValueError('generic_funding_identity')
+    values = {}
+    for pair, source in binding['pairs'].items():
+        if (source.get('time_resolution_contract') != 'EXACT_MS_V1'
+                or source.get('start_ms') != lo or source.get('end_ms') != hi
+                or source.get('archive_parent', {}).get('index', {}).get('sha256')
+                != packet['exact_funding_index_sha256']):
+            raise ValueError('generic_funding_coverage')
+        rows = tuple(events[pair])
+        times = tuple(row[0] for row in rows)
+        if not rows or times != tuple(sorted(times)) or not lo <= times[0] <= times[-1] < hi:
+            raise ValueError('generic_funding_events')
+        values[pair] = times, rows
+    index = pd.date_range(pd.Timestamp(lo, unit='ms', tz='UTC'), periods=(hi-lo)//hour, freq='h')
+
+    def before(pair, until_ms):
+        if (pair not in values or type(until_ms) is not int
+                or not lo < until_ms <= hi or until_ms % hour):
+            raise ValueError('generic_funding_cutoff')
+        times, rows = values[pair]
+        return {'events': rows[:bisect_left(times, until_ms)],
+                'known': pd.Series(True, index=index[:(until_ms-lo)//hour], dtype=bool)}
+    return before
+
+
 def install(contract):
     global _DECODER
     import pandas as pd
@@ -97,6 +132,17 @@ def install(contract):
             strategy_sha256=contract['strategy_sha256'])
     from freqtrade.data.dataprovider import DataProvider
     from freqtrade.configuration.timerange import TimeRange
+    attach_funding = None
+    if v4_keys <= set(contract) and 'funding_rate_last' in packet.get('expression', ''):
+        def attach_funding(binding, load_events):
+            # The runner supplies its pinned funding module after loading the adapter.
+            before = panel_provider(packet, contract['data_root'], binding, load_events(binding))
+            def signal_events(self, *, pair, until_ms):
+                stop = TimeRange.parse_timerange(self._config.get('timerange')).stopts
+                if not stop or until_ms > stop * 1000:
+                    raise ValueError('generic_funding_future')
+                return before(pair, until_ms)
+            DataProvider.get_qf_panel_funding = signal_events
     previous=DataProvider.get_pair_dataframe
     def bounded(self,pair,timeframe=None,candle_type=''):
         frame=previous(self,pair,timeframe,candle_type)
@@ -164,7 +210,7 @@ def install(contract):
             print('QF_GENERIC_RECURSIVE_V1 '+json.dumps({'packet_sha256':contract['packet_sha256'],'clock_ms':clock,
                 'samples':samples},sort_keys=True,separators=(',',':'),allow_nan=False),flush=True)
         RecursiveAnalysis.analyze_indicators=observe
-        return
+        return attach_funding
     if contract['mode']=='lookahead-analysis':
         from freqtrade.optimize.analysis.lookahead import LookaheadAnalysis
         from freqtrade.optimize.analysis.lookahead_helpers import LookaheadAnalysisSubFunctions
@@ -220,3 +266,4 @@ def install(contract):
                 if value is not None:updated[key]=value
             return updated
         LookaheadAnalysisSubFunctions.calculate_config_overrides=staticmethod(economics)
+    return attach_funding
