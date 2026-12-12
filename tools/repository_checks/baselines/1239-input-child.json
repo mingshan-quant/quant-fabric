@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/input_versions.py",
+  "kind": "fix",
+  "tests": ["tests/ledger/test_windows_input_versions.py"],
+  "data": {
+    "method": "Start the installed input entry without the test runner's PYTHONPATH. Check expression preheat with the real parser and check standard library precedence. Repeat the original offline plan with the prior frozen configuration and shards. Preserve the no-relaunch check for missing receipts."
+  },
+  "evidence": "https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7655541303. Base c4d9a930dd963d8f4a2f379a6bb25f2ac9bff0eb passed 332/333 on each of FT 2026.10 and 2026.11 ARM, failing only the direct import. Candidate passed 333/333 on each. Offline child advanced to the SDK and recorded EXITED 2 with network disabled. Evidence index SHA256 86b0d172fcbb363a3e185d8e0230161a7563f7c37c5296222ef04d164d28a19f. No successful download or economic qualification claimed."
+}

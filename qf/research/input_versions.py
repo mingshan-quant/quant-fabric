@@ -22,7 +22,10 @@ import supply_core as S
 # producer directory on sys.path, hiding the sibling producer package.
 if __name__ == "__main__" and not __package__:
     # Do not put writable project files ahead of Python's standard library.
-    sys.path.append(str(Path(__file__).resolve().parent.parent))
+    root = Path(__file__).resolve().parent.parent
+    sys.path.append(str(root))
+    # Installed TEST children validate generic expression preheat before staging.
+    sys.path.append(str(root / "tools"))
 
 SCOPE = "R40-new-closed-input-v1"
 ANCHOR = "20260901"
