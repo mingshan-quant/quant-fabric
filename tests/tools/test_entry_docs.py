@@ -11,8 +11,8 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
-ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('entry_r55',ROOT/'tools/validate_current_entry.py')
+ROOT=Path(__file__).resolve().parents[2]
+spec=importlib.util.spec_from_file_location('entry_r55',ROOT/'tools/repository_checks/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 
 class CurrentEntry(unittest.TestCase):
@@ -37,7 +37,7 @@ class CurrentEntry(unittest.TestCase):
             self.assertFalse(self.issues())
         self.assertEqual([call.args[1] for call in reader.call_args_list],list(E.CURRENT_DOCS))
         # A standalone import without r53_sop_authority.py must work.
-        script=self.root/'entry.py';shutil.copyfile(ROOT/'tools/validate_current_entry.py',script)
+        script=self.root/'entry.py';shutil.copyfile(ROOT/'tools/repository_checks/validate_current_entry.py',script)
         p=subprocess.run([sys.executable,'-I','-B',str(script),'--root',str(self.root)],capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr+p.stdout)
         value=json.loads(p.stdout);self.assertFalse(value['business_or_consumer_adoption'])
