@@ -91,6 +91,15 @@ jobs:
             python "$RUNNER_TEMP/repository_layout.py" --map "$RUNNER_TEMP/layout_map.json" view --commit "$BASE" --out "$RUNNER_TEMP/base-view"
             git -C "$ROOT" update-ref --no-deref HEAD "$BASE"
             cp -a "$RUNNER_TEMP/base-view/." "$ROOT/"
+            # The old path reader uses ls-files. Install the real index only when
+            # every tracked path is present under its original name in this view.
+            (
+              cd "$ROOT"
+              export GIT_INDEX_FILE="$RUNNER_TEMP/view.index"
+              git read-tree HEAD
+              git ls-files --deleted -z > "$RUNNER_TEMP/missing.paths"
+              if [ ! -s "$RUNNER_TEMP/missing.paths" ]; then mv "$GIT_INDEX_FILE" .git/index; fi
+            )
           else
             git -C "$ROOT" checkout -q --detach "$BASE"
           fi
@@ -205,6 +214,15 @@ jobs:
             git clone -q --local --no-checkout "$GITHUB_WORKSPACE" "$ROOT"
             git -C "$ROOT" update-ref --no-deref HEAD "$TESTED"
             cp -a "$RUNNER_TEMP/head-view/." "$ROOT/"
+            # The old path reader uses ls-files. Install the real index only when
+            # every tracked path is present under its original name in this view.
+            (
+              cd "$ROOT"
+              export GIT_INDEX_FILE="$RUNNER_TEMP/view.index"
+              git read-tree HEAD
+              git ls-files --deleted -z > "$RUNNER_TEMP/missing.paths"
+              if [ ! -s "$RUNNER_TEMP/missing.paths" ]; then mv "$GIT_INDEX_FILE" .git/index; fi
+            )
           fi
           echo "HEAD_TREE=$ROOT" >> "$GITHUB_ENV"
       - name: Run money-path tests on this tree

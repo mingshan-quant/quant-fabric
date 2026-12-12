@@ -390,7 +390,9 @@ a.out.write_text(json.dumps([head, value, (a.root / "qf/risk/fence.py").exists()
                 def read_git(*args):
                     return subprocess.check_output(["git", *args], cwd=copied, text=True).strip()
                 self.assertEqual(read_git("rev-parse", "HEAD"), commit)
-                self.assertFalse((copied / ".git/index").exists())
+                self.assertEqual((copied / ".git/index").exists(), label == "base")
+                if label == "base":
+                    self.assertIn(old, read_git("ls-files").splitlines())
                 self.assertEqual(read_git("show", "HEAD:" + (old if label == "base" else moved)), "SETTING = 1")
                 self.assertEqual((copied / old).read_text(), "SETTING = 1\n")
             finally:
