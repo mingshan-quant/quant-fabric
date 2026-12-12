@@ -346,6 +346,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/forward_development_preview.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "以诊断和成本原件核对 S24、Mini 和 Hub 的未签研究预览（#1239）"
+  },
+  {
    "path": "tools/generate_research_candidates.py",
    "goal": "G1",
    "owner": "qf",
