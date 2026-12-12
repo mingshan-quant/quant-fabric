@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import repository_layout as L  # noqa: E402
+from producer import node_runtime_v1 as node  # noqa: E402
 
 
 def sh(repo, *args):
@@ -53,6 +54,36 @@ class Layout(unittest.TestCase):
         self.assertEqual((out / 'executor/live_ctl.py').read_text(), 'live\n')
         self.assertTrue(os.access(out / 'tools/run.sh', os.X_OK))
         self.assertFalse((out / 'qf').exists())
+
+    def test_git_source_reads_both_commits_and_rejects_ambiguous_or_unsafe_paths(self):
+        parent = L.GitSource(self.repo, self.parent, self.rules)
+        moved_commit = self.rename_commit()
+        moved = L.GitSource(self.repo, moved_commit, self.rules)
+        self.assertEqual(set(parent.names()), set(moved.names()))
+        name = 'executor/live_ctl.py'
+        self.assertEqual(parent.position(name), (name, '100644'))
+        self.assertEqual(moved.position(name), ('qf/execution/live_ctl.py', '100644'))
+        self.assertEqual(parent.read(name), moved.read(name))
+        self.assertEqual(moved.position('tools/run.sh')[1], '100755')
+        with self.assertRaisesRegex(L.LayoutError, 'exceeds 1 bytes'):
+            moved.read(name, max_bytes=1)
+        with self.assertRaisesRegex(L.LayoutError, 'no Git source'):
+            L.GitSource(self.repo, moved_commit, []).read(name)
+
+        (self.repo / 'shortcut').symlink_to('README.md')
+        sh(self.repo, 'add', 'shortcut')
+        sh(self.repo, 'commit', '-qm', 'symlink')
+        new_commit = sh(self.repo, 'rev-parse', 'HEAD')
+        with self.assertRaisesRegex(L.LayoutError, 'not a regular file'):
+            L.GitSource(self.repo, new_commit, self.rules).read('shortcut')
+
+        duplicate = self.repo / name
+        duplicate.parent.mkdir(exist_ok=True)
+        duplicate.write_bytes(parent.read(name))
+        sh(self.repo, 'add', name)
+        sh(self.repo, 'commit', '-qm', 'ambiguous')
+        with self.assertRaisesRegex(L.LayoutError, 'two physical paths'):
+            L.GitSource(self.repo, sh(self.repo, 'rev-parse', 'HEAD'), self.rules)
 
     def test_content_change_hidden_in_rename_is_caught(self):
         L.apply(self.repo, self.rules)
@@ -142,6 +173,86 @@ class Layout(unittest.TestCase):
         self.assertFalse(same['complete'])
         m = self.mapfile(self.rules)
         self.assertEqual(L.main(['--repo', str(self.repo), '--map', str(m), 'prove', '--parent', self.parent, '--commit', 'HEAD']), 2)
+
+
+class NodeInstallationLayout(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.scratch = Path(temporary.name)
+        self.repo = self.scratch / 'repo'
+        self.repo.mkdir()
+        sh(self.repo, 'init', '-q')
+        sh(self.repo, 'config', 'user.email', 'test@example.invalid')
+        sh(self.repo, 'config', 'user.name', 'Mini source fixture')
+        for name in set(node.SOURCE_FILES) | set(node.LOCAL_EXTRAS):
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f'# source fixture for {name}\n')
+        self.policy = 'producer/node_installation_v1.json'
+        (self.repo / self.policy).write_bytes((ROOT / self.policy).read_bytes())
+        executable = 'producer/native_daily_summary.py'
+        (self.repo / executable).chmod(0o755)
+        sh(self.repo, 'add', '-A')
+        sh(self.repo, 'commit', '-qm', 'original Mini build inputs')
+        self.parent = sh(self.repo, 'rev-parse', 'HEAD')
+        self.rules = [(self.policy, 'qf/runtime/mini/node_installation_v1.json'),
+                      (executable, 'qf/runtime/mini/native_daily_summary.py'),
+                      ('executor/', 'qf/execution/')]
+        L.apply(self.repo, self.rules)
+        sh(self.repo, 'commit', '-qm', 'move the original inputs')
+        self.relocated = sh(self.repo, 'rev-parse', 'HEAD')
+        self.source = L.GitSource(self.repo, self.relocated, self.rules)
+
+    def test_mini_plan_and_tag_verification_use_the_relocated_git_objects(self):
+        original = node.installation_plan(self.repo, self.parent)
+        with self.assertRaises(subprocess.CalledProcessError):
+            node.installation_plan(self.repo, self.relocated)
+        relocated = node.installation_plan(self.repo, self.relocated, source=self.source)
+        self.assertEqual(relocated['source_commit'], self.relocated)
+        self.assertEqual(original['files'].keys(), relocated['files'].keys())
+        for name, pin in original['files'].items():
+            actual = relocated['files'][name]
+            self.assertEqual(actual, dict(pin, git_path=self.source.position(pin['git_path'])[0]))
+
+        parent_tag = 'r53-mini-a0-parent'
+        new_tag = 'r53-mini-a0-relocated'
+        sh(self.repo, 'tag', parent_tag, self.parent)
+        sh(self.repo, 'tag', new_tag, self.relocated)
+        old_plan = node.local_installation_plan(self.repo, self.parent, parent_tag)
+        new_plan = node.local_installation_plan(self.repo, self.relocated, new_tag, source=self.source)
+        self.assertEqual(new_plan['files'].keys(), old_plan['files'].keys())
+        for name, pin in old_plan['files'].items():
+            path, mode = self.source.position(pin['git_path'])
+            self.assertEqual(new_plan['files'][name], dict(pin, git_path=path, mode=mode))
+        node._verify_local_source(self.repo, self.parent, parent_tag, old_plan)
+        node._verify_local_source(self.repo, self.relocated, new_tag, new_plan, source=self.source)
+        with self.assertRaisesRegex(ValueError, 'local_git_manifest_mismatch'):
+            node._verify_local_source(self.repo, self.relocated, new_tag,
+                                      dict(new_plan, files=old_plan['files']), source=self.source)
+
+    def test_mini_cli_reads_the_pinned_relocated_policy(self):
+        mapping = self.scratch / 'map.json'
+        mapping.write_text(json.dumps({'schema': 1, 'rules': [
+            {'from': before, 'to': after} for before, after in self.rules]}))
+        config = self.scratch / 'node.json'
+        config.write_text(json.dumps({'schema_version': 1, 'node_id': 'a0-inert',
+            'platform': 'linux', 'root': '/fixture/runtime', 'python': sys.executable,
+            'data_dir': '/fixture/data'}))
+        # A dirty worktree must not override the committed installation policy.
+        published = self.repo / self.source.position(self.policy)[0]
+        published.write_text('{}')
+        run = subprocess.run(
+            [sys.executable, str(ROOT / 'producer/node_runtime_v1.py'), '--node-config', str(config),
+             '--source-root', str(self.repo), '--source-commit', self.relocated,
+             '--source-layout-map', str(mapping)],
+            check=True, capture_output=True, text=True,
+        )
+        observed = json.loads(run.stdout)
+        self.assertIs(observed['actual_core_started'], False)
+        self.assertEqual(observed['installation_plan']['source_commit'], self.relocated)
+        self.assertEqual(observed['installation_plan']['files'][self.policy]['git_path'],
+                         self.source.position(self.policy)[0])
 
 
 if __name__ == '__main__':

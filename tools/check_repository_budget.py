@@ -22,7 +22,7 @@ SECRET_PATTERNS = (
 BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
 DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
-ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
+ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "qf",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
                  "agents", "gate", "ops", "charter", "judge", "trade", "lab"}
 ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
@@ -37,7 +37,10 @@ RESPONSIBILITY_FILES = frozenset({
 })
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.
 # Retire this exact-path exception with that migration; SQL is not a general type.
-FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
+FIXED_MIGRATION_SOURCE_TYPES = {
+    "deploy/r55_local01_new_writes_freeze.sql",
+    "deploy/hub/migrations/r55_local01_new_writes_freeze.sql",
+}
 # README overview image: phone Git clients do not render mermaid. Source docs/overview.md,
 # consumer README.md; only this exact path, static text SVG. Retire with that image.
 FIXED_DOC_IMAGE_TYPES = {"docs/overview.svg"}
@@ -141,7 +144,7 @@ def path_aliases(tree):
     return aliases
 
 
-def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
+def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(), relocated_paths=()):
     """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
     validate_policy(policy)
     issues, changed_bytes, checked = [], 0, []
@@ -151,12 +154,15 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     responsibility_delta = responsibility_after - responsibility_before
     names = sorted(set(changes))
     retired = set(retired_paths)
+    relocated = set(relocated_paths)
     if any(n not in base or n in head or n.split("/")[0] not in {"archive", "candidates", "evidence"}
            for n in retired):
         raise ValueError("retirement_delta_scope")
     # Pure deletions do not add storage or active review surface; protected
     # execution/security removals still use the existing review gate.
-    budgeted_names = {name for name in names if name in head} - retired
+    if not relocated.issubset(set(names) & (head.keys() - base.keys())):
+        raise ValueError("relocation_delta_scope")
+    budgeted_names = {name for name in names if name in head} - retired - relocated
     if len(budgeted_names) > policy["max_changed_files"]:
         issues.append({"code": "changed_file_count", "path": "<PR>"})
     roots = set(policy["allowed_roots"])
@@ -187,9 +193,11 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
                 and name not in FIXED_MIGRATION_SOURCE_TYPES and name not in FIXED_DOC_IMAGE_TYPES):
             issues.append({"code": "type_not_allowed", "path": name})
         cap = policy["max_file_bytes"]  # Actual per-blob scan bound, shared by source and documents.
-        changed_bytes += row["bytes"]
+        if name not in relocated:
+            changed_bytes += row["bytes"]
         if row["bytes"] > cap:
-            issues.append({"code": "file_byte_cap", "path": name})
+            if name not in relocated:
+                issues.append({"code": "file_byte_cap", "path": name})
             continue
         if (name not in base and len(parts) == 2 and normalized_parts[0] == "docs"
                 and re.match(policy["new_root_doc_name_pattern"], parts[-1], re.I)):
@@ -229,6 +237,8 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     return {"schema": "qf.pr-budget-result.v1", "ok": not issues, "issues": issues,
             "changed_files": len(names), "budgeted_changed_files": len(budgeted_names),
             "exact_archived_deletions": len(retired),
+            "exact_layout_relocations": len(relocated),
+            "relocated_bytes": sum(head[name]["bytes"] for name in relocated),
             "changed_bytes": changed_bytes, "checked": checked,
             "docs_root_navigation_before": len(before), "docs_root_navigation_after": len(after),
             "docs_root_navigation_cap": policy["max_root_navigation"],
@@ -258,8 +268,42 @@ def git_tree(root, ref):
             continue
         info, name = raw.split(b"\t", 1)
         mode, kind, sha, size = info.decode("ascii").split()
-        rows[name.decode("utf-8")] = {"mode": mode, "bytes": int(size) if size != "-" else 0}
+        rows[name.decode("utf-8")] = {
+            "mode": mode, "type": kind, "oid": sha, "bytes": int(size) if size != "-" else 0,
+        }
     return rows
+
+
+def exact_layout_relocations(root, base_ref, base, head):
+    """Separate unchanged reviewed moves from newly authored content."""
+    name = "deploy/layout_map.json"
+    if name not in base or base[name] != head.get(name):
+        return set()
+    raw = git(root, "show", f"{base_ref}:{name}")
+    if len(raw) > 262144:
+        return set()
+    try:
+        plan = json.loads(raw)
+    except (ValueError, UnicodeError):
+        return set()
+    if type(plan) is not dict or plan.get("schema") != 1 or type(plan.get("rules")) is not list:
+        return set()
+    sources, targets, relocated = set(), set(), set()
+    for rule in plan["rules"]:
+        if type(rule) is not dict or set(rule) != {"from", "to"}:
+            return set()
+        source, target = rule["from"], rule["to"]
+        if not all(type(path) is str and safe_path(path) for path in (source, target)):
+            return set()
+        if source == target or source in sources or target in targets:
+            return set()
+        sources.add(source)
+        targets.add(target)
+        if (source in base and source not in head and target in head and target not in base
+                and base[source]["type"] == "blob" and base[source]["mode"] in ("100644", "100755")
+                and base[source] == head[target]):
+            relocated.add(target)
+    return set() if sources & targets else relocated
 
 
 ARCHIVE_RETIREMENT_COMMIT = "953039b6d9741f0029e42eed7b3328ba97aabf25"
@@ -307,9 +351,8 @@ def main():
     args = p.parse_args()
     try:
         base, head = git_tree(args.root, args.base), git_tree(args.root, args.head)
-        policy_path = ("ops/repository_budget/git-file-policy.json"
-                       if "ops/repository_budget/git-file-policy.json" in head
-                       else "governance/git-file-policy.json")
+        paths = ("ops/repository_budget/git-file-policy.json", "tools/repository_budget/git-file-policy.json")
+        policy_path = next((path for path in paths if path in head), "governance/git-file-policy.json")
         policy_raw = git(args.root, "show", args.head + ":" + policy_path)
         if len(policy_raw) > 8192:
             raise ValueError("policy_byte_bound")
@@ -317,9 +360,10 @@ def main():
         changes = git(args.root, "diff", "--no-renames", "--name-only", "-z", args.base, args.head).decode("utf-8").split("\0")
         changed = [x for x in changes if x]
         retired = exact_archived_deletions(args.root, args.base, args.head, changed)
+        relocated = exact_layout_relocations(args.root, args.base, base, head)
         result = evaluate(base, head, changed,
                           lambda n: git(args.root, "show", args.head + ":" + n), policy,
-                          retired_paths=retired)
+                          retired_paths=retired, relocated_paths=relocated)
         result.update(base_commit=args.base, head_commit=args.head,
                       checkout_logical_bytes=sum(x["bytes"] for x in head.values()),
                       weekly_growth="UNKNOWN_REQUIRES_WEEK_BASELINE",

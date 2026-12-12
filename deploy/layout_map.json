@@ -1,0 +1,2802 @@
+{
+ "schema": 1,
+ "source": "Owner file-level audit CSV (move-to rows), 2026-12-11; charter/CONSTITUTION.md left to #1221; tools/loop/loop.yml stays put (moving it under .github/workflows would enable a workflow; install stays with #1158)",
+ "rules": [
+  {
+   "from": "core/feedback_policy.template.json",
+   "to": "tests/fixtures/research/feedback_policy.template.json"
+  },
+  {
+   "from": "core/producer/analysis_gate_v1.py",
+   "to": "qf/research/analysis_gate_v1.py"
+  },
+  {
+   "from": "core/producer/automatic_research_tail.py",
+   "to": "qf/research/automatic_research_tail.py"
+  },
+  {
+   "from": "core/producer/consume_cost_observation.py",
+   "to": "qf/research/consume_cost_observation.py"
+  },
+  {
+   "from": "core/producer/consume_cost_quote_v2.py",
+   "to": "qf/research/consume_cost_quote_v2.py"
+  },
+  {
+   "from": "core/producer/consume_feedback.py",
+   "to": "qf/research/consume_feedback.py"
+  },
+  {
+   "from": "core/producer/continuing_plan.py",
+   "to": "qf/research/continuing_plan.py"
+  },
+  {
+   "from": "core/producer/cost_application_preparer_v1.py",
+   "to": "qf/research/cost_application_preparer_v1.py"
+  },
+  {
+   "from": "core/producer/cost_application_proposal_v1.py",
+   "to": "qf/research/cost_application_proposal_v1.py"
+  },
+  {
+   "from": "core/producer/cost_application_runtime_v1.py",
+   "to": "qf/research/cost_application_runtime_v1.py"
+  },
+  {
+   "from": "core/producer/cost_application_target_v1.py",
+   "to": "qf/research/cost_application_target_v1.py"
+  },
+  {
+   "from": "core/producer/cost_feedback_v1.py",
+   "to": "qf/research/cost_feedback_v1.py"
+  },
+  {
+   "from": "core/producer/development_funnel.py",
+   "to": "qf/research/development_funnel.py"
+  },
+  {
+   "from": "core/producer/feedback_state.py",
+   "to": "qf/research/feedback_state.py"
+  },
+  {
+   "from": "core/producer/forward_paper_prepare.py",
+   "to": "qf/research/forward_paper_prepare.py"
+  },
+  {
+   "from": "core/producer/generated_return_package.py",
+   "to": "qf/research/generated_return_package.py"
+  },
+  {
+   "from": "core/producer/generated_return_replay.py",
+   "to": "qf/research/generated_return_replay.py"
+  },
+  {
+   "from": "core/producer/generated_return_risk.py",
+   "to": "qf/research/generated_return_risk.py"
+  },
+  {
+   "from": "core/producer/historical_research_v1.py",
+   "to": "qf/research/historical_research_v1.py"
+  },
+  {
+   "from": "core/producer/history_runtime.py",
+   "to": "qf/research/history_runtime.py"
+  },
+  {
+   "from": "core/producer/input_versions.py",
+   "to": "qf/research/input_versions.py"
+  },
+  {
+   "from": "core/producer/loop.py",
+   "to": "qf/research/loop.py"
+  },
+  {
+   "from": "core/producer/pack_new.py",
+   "to": "qf/runtime/mini/pack_new.py"
+  },
+  {
+   "from": "core/producer/pair_context_v1.py",
+   "to": "qf/research/pair_context_v1.py"
+  },
+  {
+   "from": "core/producer/refresh_hub_status.py",
+   "to": "qf/runtime/mini/refresh_hub_status.py"
+  },
+  {
+   "from": "core/producer/research_allocation.py",
+   "to": "qf/research/research_allocation.py"
+  },
+  {
+   "from": "core/producer/research_fee_snapshot.py",
+   "to": "qf/research/research_fee_snapshot.py"
+  },
+  {
+   "from": "core/producer/research_generator.py",
+   "to": "qf/research/research_generator.py"
+  },
+  {
+   "from": "core/producer/research_reservation_snapshot.py",
+   "to": "qf/research/research_reservation_snapshot.py"
+  },
+  {
+   "from": "core/producer/research_tail_shards.py",
+   "to": "qf/research/research_tail_shards.py"
+  },
+  {
+   "from": "core/producer/result_delivery.py",
+   "to": "qf/runtime/mini/result_delivery.py"
+  },
+  {
+   "from": "core/producer/semantic_ast_v1.py",
+   "to": "qf/research/semantic_ast_v1.py"
+  },
+  {
+   "from": "core/producer/supply_core.py",
+   "to": "qf/research/supply_core.py"
+  },
+  {
+   "from": "core/producer/throughput.py",
+   "to": "qf/research/throughput.py"
+  },
+  {
+   "from": "core/runner/research_item.py",
+   "to": "qf/research/runner/research_item.py"
+  },
+  {
+   "from": "deploy/r55_local01_new_writes_freeze.sql",
+   "to": "deploy/hub/migrations/r55_local01_new_writes_freeze.sql"
+  },
+  {
+   "from": "executor/__init__.py",
+   "to": "qf/execution/__init__.py"
+  },
+  {
+   "from": "executor/account_gate_v1.py",
+   "to": "qf/risk/account_gate_v1.py"
+  },
+  {
+   "from": "executor/account_native_client.py",
+   "to": "qf/risk/account_native_client.py"
+  },
+  {
+   "from": "executor/account_native_ordinary.py",
+   "to": "qf/execution/account_native_ordinary.py"
+  },
+  {
+   "from": "executor/account_native_root.py",
+   "to": "qf/execution/account_native_root.py"
+  },
+  {
+   "from": "executor/api_config_v1.py",
+   "to": "qf/runtime/api/api_config_v1.py"
+  },
+  {
+   "from": "executor/api_v1.py",
+   "to": "qf/runtime/api/api_v1.py"
+  },
+  {
+   "from": "executor/cost_feedback_projection_v1.py",
+   "to": "qf/ledger/cost_feedback_projection_v1.py"
+  },
+  {
+   "from": "executor/cost_observation_v1.py",
+   "to": "qf/ledger/cost_observation_v1.py"
+  },
+  {
+   "from": "executor/cost_quote_runtime_v2.py",
+   "to": "qf/ledger/cost_quote_runtime_v2.py"
+  },
+  {
+   "from": "executor/cost_quote_status_v2.py",
+   "to": "qf/ledger/cost_quote_status_v2.py"
+  },
+  {
+   "from": "executor/cost_status_v1.py",
+   "to": "qf/ledger/cost_status_v1.py"
+  },
+  {
+   "from": "executor/cost_window_seal_v1.py",
+   "to": "qf/ledger/cost_window_seal_v1.py"
+  },
+  {
+   "from": "executor/current_commission.py",
+   "to": "qf/risk/current_commission.py"
+  },
+  {
+   "from": "executor/daily_native_bridge.py",
+   "to": "qf/execution/daily_native_bridge.py"
+  },
+  {
+   "from": "executor/daily_native_ctl.py",
+   "to": "qf/execution/daily_native_ctl.py"
+  },
+  {
+   "from": "executor/daily_native_intents.py",
+   "to": "qf/execution/daily_native_intents.py"
+  },
+  {
+   "from": "executor/daily_probe_ctl.py",
+   "to": "qf/risk/daily_probe_ctl.py"
+  },
+  {
+   "from": "executor/engineering_inventory_v1.py",
+   "to": "qf/data/contracts/engineering_inventory_receiver_v1.py"
+  },
+  {
+   "from": "executor/engineering_policy_v1.py",
+   "to": "qf/runtime/api/engineering_policy_v1.py"
+  },
+  {
+   "from": "executor/engineering_source_v1.py",
+   "to": "qf/data/contracts/engineering_source_v1.py"
+  },
+  {
+   "from": "executor/execution_environment.py",
+   "to": "qf/data/contracts/execution_environment.py"
+  },
+  {
+   "from": "executor/feedback_v1.py",
+   "to": "qf/ledger/feedback_v1.py"
+  },
+  {
+   "from": "executor/freqtrade_bootstrap.py",
+   "to": "qf/execution/freqtrade_bootstrap.py"
+  },
+  {
+   "from": "executor/freqtrade_consumer.py",
+   "to": "qf/execution/freqtrade_consumer.py"
+  },
+  {
+   "from": "executor/freqtrade_native_supervisor.py",
+   "to": "qf/execution/freqtrade_native_supervisor.py"
+  },
+  {
+   "from": "executor/freqtrade_supervisor.py",
+   "to": "qf/execution/freqtrade_supervisor.py"
+  },
+  {
+   "from": "executor/intake_v1.py",
+   "to": "qf/ledger/intake_v1.py"
+  },
+  {
+   "from": "executor/keyless_test_incident_root_source_v1.py",
+   "to": "qf/execution/incidents/keyless_test_incident_root_source_v1.py"
+  },
+  {
+   "from": "executor/keyless_test_incident_v1.py",
+   "to": "qf/execution/incidents/keyless_test_incident_v1.py"
+  },
+  {
+   "from": "executor/live_account_v1.py",
+   "to": "qf/execution/live_account_v1.py"
+  },
+  {
+   "from": "executor/live_credentials_v1.py",
+   "to": "qf/execution/live_credentials_v1.py"
+  },
+  {
+   "from": "executor/live_ctl.py",
+   "to": "qf/execution/live_ctl.py"
+  },
+  {
+   "from": "executor/live_first_entry_v1.py",
+   "to": "qf/execution/live_first_entry_v1.py"
+  },
+  {
+   "from": "executor/live_net_targets.py",
+   "to": "qf/execution/live_net_targets.py"
+  },
+  {
+   "from": "executor/live_orders_v1.py",
+   "to": "qf/execution/live_orders_v1.py"
+  },
+  {
+   "from": "executor/live_retirement_v1.py",
+   "to": "qf/execution/live_retirement_v1.py"
+  },
+  {
+   "from": "executor/live_selection_v1.py",
+   "to": "qf/execution/live_selection_v1.py"
+  },
+  {
+   "from": "executor/live_timed_exit.py",
+   "to": "qf/execution/live_timed_exit.py"
+  },
+  {
+   "from": "executor/live_venue_v1.py",
+   "to": "qf/execution/live_venue_v1.py"
+  },
+  {
+   "from": "executor/native_development_custody.py",
+   "to": "qf/execution/native_development_custody.py"
+  },
+  {
+   "from": "executor/native_prepare_profile.py",
+   "to": "qf/execution/native_prepare_profile.py"
+  },
+  {
+   "from": "executor/native_recovery_v1.py",
+   "to": "qf/execution/native_recovery_v1.py"
+  },
+  {
+   "from": "executor/native_renewal_custody.py",
+   "to": "qf/execution/native_renewal_custody.py"
+  },
+  {
+   "from": "executor/native_test_rotation.py",
+   "to": "qf/execution/native_test_rotation.py"
+  },
+  {
+   "from": "executor/net_edge.py",
+   "to": "qf/risk/net_edge.py"
+  },
+  {
+   "from": "executor/pairing_v1.py",
+   "to": "qf/runtime/api/pairing_v1.py"
+  },
+  {
+   "from": "executor/position_policy.py",
+   "to": "qf/risk/position_policy.py"
+  },
+  {
+   "from": "executor/read_delivery_v1.py",
+   "to": "qf/execution/read_delivery_v1.py"
+  },
+  {
+   "from": "executor/read_projection_v1.py",
+   "to": "qf/runtime/api/read_projection_v1.py"
+  },
+  {
+   "from": "executor/rejected_retention_v1.py",
+   "to": "qf/ledger/rejected_retention_v1.py"
+  },
+  {
+   "from": "executor/reporting_intake_v1.py",
+   "to": "qf/runtime/reporting/reporting_intake_v1.py"
+  },
+  {
+   "from": "executor/research_result_v1.py",
+   "to": "qf/ledger/research_result_v1.py"
+  },
+  {
+   "from": "executor/source_frozen_parameters.py",
+   "to": "qf/data/contracts/source_frozen_parameters.py"
+  },
+  {
+   "from": "judge/baseline_gate.py",
+   "to": "tools/repository_checks/baseline_gate.py"
+  },
+  {
+   "from": "judge/baselines/README.md",
+   "to": "tools/repository_checks/baselines/README.md"
+  },
+  {
+   "from": "judge/path_manifest.json",
+   "to": "tools/repository_checks/path_manifest.json"
+  },
+  {
+   "from": "judge/path_manifest.py",
+   "to": "tools/repository_checks/path_manifest.py"
+  },
+  {
+   "from": "ops/repository_budget/git-file-policy.json",
+   "to": "tools/repository_budget/git-file-policy.json"
+  },
+  {
+   "from": "producer/INTERFACE.md",
+   "to": "docs/research/INTERFACE.md"
+  },
+  {
+   "from": "producer/backtest_observation.py",
+   "to": "qf/research/backtest_observation.py"
+  },
+  {
+   "from": "producer/closed_jobs_v1.py",
+   "to": "qf/research/closed_jobs_v1.py"
+  },
+  {
+   "from": "producer/contract_v1.py",
+   "to": "qf/data/contracts/signed_wire_v1.py"
+  },
+  {
+   "from": "producer/contract_vectors_v1.json",
+   "to": "qf/data/contracts/contract_vectors_v1.json"
+  },
+  {
+   "from": "producer/cost_quote_units_v2.py",
+   "to": "qf/data/contracts/cost_quote_units_v2.py"
+  },
+  {
+   "from": "producer/cost_quote_window_v2.py",
+   "to": "qf/data/contracts/cost_quote_window_v2.py"
+  },
+  {
+   "from": "producer/cross_contract_vectors_v1.json",
+   "to": "qf/data/contracts/cross_contract_vectors_v1.json"
+  },
+  {
+   "from": "producer/expression_b_structural_v1.py",
+   "to": "qf/research/expression/b_structural_v1.py"
+  },
+  {
+   "from": "producer/expression_closed_comparison_research_v1.py",
+   "to": "qf/research/expression/closed_comparison_research_v1.py"
+  },
+  {
+   "from": "producer/expression_f8_analysis_child_v1.py",
+   "to": "qf/research/expression/f8_analysis_child_v1.py"
+  },
+  {
+   "from": "producer/expression_f8_recursive_child_v1.py",
+   "to": "qf/research/expression/f8_recursive_child_v1.py"
+  },
+  {
+   "from": "producer/expression_f8_recursive_proof_v1.py",
+   "to": "qf/research/expression/f8_recursive_proof_v1.py"
+  },
+  {
+   "from": "producer/expression_generic_activity_v1.py",
+   "to": "qf/research/expression/generic_activity_v1.py"
+  },
+  {
+   "from": "producer/expression_generic_analysis_child_v1.py",
+   "to": "qf/research/expression/generic_analysis_child_v1.py"
+  },
+  {
+   "from": "producer/expression_input_research_v1.py",
+   "to": "qf/research/expression/input_research_v1.py"
+  },
+  {
+   "from": "producer/expression_inputs_v1.py",
+   "to": "qf/research/expression/inputs_v1.py"
+  },
+  {
+   "from": "producer/expression_pit_lineage_v1.py",
+   "to": "qf/research/expression/pit_lineage_v1.py"
+  },
+  {
+   "from": "producer/expression_preheat_research_v1.py",
+   "to": "qf/research/expression/preheat_research_v1.py"
+  },
+  {
+   "from": "producer/expression_reference_runner_v1.py",
+   "to": "qf/research/expression/reference_runner_v1.py"
+  },
+  {
+   "from": "producer/expression_renderer_research_v1.py",
+   "to": "qf/research/expression/renderer_research_v1.py"
+  },
+  {
+   "from": "producer/expression_snapshot_v1.py",
+   "to": "qf/research/expression/snapshot_v1.py"
+  },
+  {
+   "from": "producer/expression_startup_identity_research_v1.py",
+   "to": "qf/research/expression/startup_identity_research_v1.py"
+  },
+  {
+   "from": "producer/fine_analysis_bridge.py",
+   "to": "qf/research/fine/fine_analysis_bridge.py"
+  },
+  {
+   "from": "producer/fine_analysis_plan_v1.py",
+   "to": "qf/research/fine/fine_analysis_plan_v1.py"
+  },
+  {
+   "from": "producer/fine_analysis_plan_v4_research.py",
+   "to": "qf/research/fine/fine_analysis_plan_v4_research.py"
+  },
+  {
+   "from": "producer/forward_paper_eligibility.py",
+   "to": "qf/research/forward_paper_eligibility.py"
+  },
+  {
+   "from": "producer/freqai/QFCachedPredictionReader.py",
+   "to": "qf/strategy/freqai/QFCachedPredictionReader.py"
+  },
+  {
+   "from": "producer/freqai/QFMultiTargetRegressor.py",
+   "to": "qf/strategy/freqai/QFMultiTargetRegressor.py"
+  },
+  {
+   "from": "producer/freqai_fit_observation.py",
+   "to": "qf/strategy/freqai/freqai_fit_observation.py"
+  },
+  {
+   "from": "producer/freqai_frozen_strategy.py",
+   "to": "qf/strategy/freqai_frozen_strategy.py"
+  },
+  {
+   "from": "producer/freqai_historical_run.py",
+   "to": "qf/research/freqai_historical_run.py"
+  },
+  {
+   "from": "producer/freqai_historical_strategy.py",
+   "to": "qf/strategy/freqai_historical_strategy.py"
+  },
+  {
+   "from": "producer/freqai_multi_target_strategy.py",
+   "to": "qf/strategy/freqai_multi_target_strategy.py"
+  },
+  {
+   "from": "producer/freqai_research.py",
+   "to": "qf/research/freqai_research.py"
+  },
+  {
+   "from": "producer/funding_source_lineage_v1.py",
+   "to": "qf/research/funding_source_lineage_v1.py"
+  },
+  {
+   "from": "producer/generated_history_supply.py",
+   "to": "qf/research/generated_history_supply.py"
+  },
+  {
+   "from": "producer/generated_return_probe.py",
+   "to": "qf/strategy/generated_return_probe.py"
+  },
+  {
+   "from": "producer/historical_panel_strategy.py",
+   "to": "qf/strategy/historical_panel_strategy.py"
+  },
+  {
+   "from": "producer/historical_return_strategy.py",
+   "to": "qf/strategy/historical_return_strategy.py"
+  },
+  {
+   "from": "producer/historical_trend_strategy.py",
+   "to": "qf/strategy/historical_trend_strategy.py"
+  },
+  {
+   "from": "producer/live_retirement_signer_v1.py",
+   "to": "qf/runtime/mini/live_retirement_signer_v1.py"
+  },
+  {
+   "from": "producer/macos_backup_v1.py",
+   "to": "qf/runtime/mini/backup_v1.py"
+  },
+  {
+   "from": "producer/macos_resident_host.py",
+   "to": "qf/runtime/mini/resident_host.py"
+  },
+  {
+   "from": "producer/native_daily_summary.py",
+   "to": "qf/runtime/mini/native_daily_summary.py"
+  },
+  {
+   "from": "producer/native_history_host.py",
+   "to": "qf/runtime/mini/native_history_host.py"
+  },
+  {
+   "from": "producer/native_paper_host.py",
+   "to": "qf/runtime/mini/native_paper_host.py"
+  },
+  {
+   "from": "producer/node.example.json",
+   "to": "deploy/mini/node.example.json"
+  },
+  {
+   "from": "producer/node_installation_v1.json",
+   "to": "qf/runtime/mini/node_installation_v1.json"
+  },
+  {
+   "from": "producer/node_research_current.json",
+   "to": "tests/fixtures/research/node_research_current.json"
+  },
+  {
+   "from": "producer/node_research_v1.json",
+   "to": "tests/fixtures/research/node_research_v1.json"
+  },
+  {
+   "from": "producer/node_runtime_v1.py",
+   "to": "qf/runtime/mini/node_runtime_v1.py"
+  },
+  {
+   "from": "producer/package_v1.py",
+   "to": "tests/support/package_v1.py"
+  },
+  {
+   "from": "producer/paired_backtest.py",
+   "to": "qf/research/paired_backtest.py"
+  },
+  {
+   "from": "producer/pairing_client_v1.py",
+   "to": "qf/data/contracts/pairing_v1.py"
+  },
+  {
+   "from": "producer/paper_account_snapshot.py",
+   "to": "qf/research/paper_account_snapshot.py"
+  },
+  {
+   "from": "producer/paper_forward_comparison.py",
+   "to": "qf/research/paper_forward_comparison.py"
+  },
+  {
+   "from": "producer/pit_history.py",
+   "to": "qf/research/pit_history.py"
+  },
+  {
+   "from": "producer/public_market_proxy_v1.py",
+   "to": "qf/data/public_market_proxy_v1.py"
+  },
+  {
+   "from": "producer/research_activity_v1.py",
+   "to": "qf/data/contracts/research_activity_v1.py"
+  },
+  {
+   "from": "producer/research_evaluation.py",
+   "to": "qf/research/research_evaluation.py"
+  },
+  {
+   "from": "producer/research_funding_clock.py",
+   "to": "qf/research/research_funding_clock.py"
+  },
+  {
+   "from": "producer/research_profiles/current_closed_day_feedback_v2.json",
+   "to": "tests/fixtures/research/current_closed_day_feedback_v2.json"
+  },
+  {
+   "from": "producer/research_profiles/development_feedback_v1.json",
+   "to": "tests/fixtures/research/development_feedback_v1.json"
+  },
+  {
+   "from": "producer/runtime_context_v1.py",
+   "to": "qf/research/runtime_context_v1.py"
+  },
+  {
+   "from": "producer/summary_v2.py",
+   "to": "qf/data/contracts/summary_v2.py"
+  },
+  {
+   "from": "producer/weekly_venue_observation.py",
+   "to": "qf/runtime/mini/weekly_venue_observation.py"
+  },
+  {
+   "from": "runtime/api/main.py",
+   "to": "qf/runtime/api/main.py"
+  },
+  {
+   "from": "runtime/api/worker_transport_mux.py",
+   "to": "qf/runtime/api/worker_transport_mux.py"
+  },
+  {
+   "from": "runtime/hub/OWNED_V2_STRATEGY_BUILD_FACTS.json",
+   "to": "qf/research/hub/OWNED_V2_STRATEGY_BUILD_FACTS.json"
+  },
+  {
+   "from": "runtime/hub/active_root_contract.py",
+   "to": "qf/research/hub/active_root_contract.py"
+  },
+  {
+   "from": "runtime/hub/artifact_rebind_template.py",
+   "to": "qf/research/hub/artifact_rebind_template.py"
+  },
+  {
+   "from": "runtime/hub/binance_rate_limit_guard.py",
+   "to": "qf/data/binance_rate_limit_guard.py"
+  },
+  {
+   "from": "runtime/hub/blind_hypothesis_admission.py",
+   "to": "qf/research/hub/blind_hypothesis_admission.py"
+  },
+  {
+   "from": "runtime/hub/canonical_delivery_registry.py",
+   "to": "qf/research/hub/canonical_delivery_registry.py"
+  },
+  {
+   "from": "runtime/hub/canonical_research_evidence.py",
+   "to": "qf/research/hub/canonical_research_evidence.py"
+  },
+  {
+   "from": "runtime/hub/capacity_guard.py",
+   "to": "qf/ledger/hub/capacity_guard.py"
+  },
+  {
+   "from": "runtime/hub/daily_report.sh",
+   "to": "deploy/hub/bin/daily_report.sh"
+  },
+  {
+   "from": "runtime/hub/daily_report_deliver_existing.sh",
+   "to": "deploy/hub/bin/daily_report_deliver_existing.sh"
+  },
+  {
+   "from": "runtime/hub/daily_report_v6.py",
+   "to": "qf/runtime/reporting/daily_report_v6.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_delegation_review.py",
+   "to": "qf/research/hub/deterministic_delegation_review.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_hypothesis_dsl.py",
+   "to": "qf/research/hub/deterministic_hypothesis_dsl.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_intake_sources.py",
+   "to": "qf/research/hub/deterministic_intake_sources.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_preengine_snapshot.py",
+   "to": "qf/research/hub/deterministic_preengine_snapshot.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_snapshot_query.py",
+   "to": "qf/research/hub/deterministic_snapshot_query.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_snapshot_sandbox.py",
+   "to": "qf/research/hub/deterministic_snapshot_sandbox.py"
+  },
+  {
+   "from": "runtime/hub/deterministic_validator_metadata_artifact_producer.py",
+   "to": "qf/research/hub/deterministic_validator_metadata_artifact_producer.py"
+  },
+  {
+   "from": "runtime/hub/development_economic_interpretation.py",
+   "to": "qf/research/hub/development_economic_interpretation.py"
+  },
+  {
+   "from": "runtime/hub/evolution_sentinel.py",
+   "to": "qf/runtime/reporting/evolution_sentinel.py"
+  },
+  {
+   "from": "runtime/hub/fresh_behavior_identity.py",
+   "to": "qf/research/hub/fresh_behavior_identity.py"
+  },
+  {
+   "from": "runtime/hub/ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+   "to": "qf/research/hub/ft9_original_qf_ft9_exact_r4_adapter_r2.py"
+  },
+  {
+   "from": "runtime/hub/hermes_deterministic_intake.py",
+   "to": "qf/research/hub/hermes_deterministic_intake.py"
+  },
+  {
+   "from": "runtime/hub/hermes_gateway_cloud_hub_run.sh",
+   "to": "deploy/hub/bin/hermes_gateway_cloud_hub_run.sh"
+  },
+  {
+   "from": "runtime/hub/hub_canonical_accept.py",
+   "to": "qf/research/hub/hub_canonical_accept.py"
+  },
+  {
+   "from": "runtime/hub/hypothesis_execution_gate.py",
+   "to": "qf/research/hub/hypothesis_execution_gate.py"
+  },
+  {
+   "from": "runtime/hub/jsonl_safe_reader.py",
+   "to": "qf/data/jsonl_safe_reader.py"
+  },
+  {
+   "from": "runtime/hub/live_rule_horizon.py",
+   "to": "qf/execution/live_rule_horizon.py"
+  },
+  {
+   "from": "runtime/hub/metadata_preflight_observability_contract.py",
+   "to": "qf/data/metadata_preflight_observability_contract.py"
+  },
+  {
+   "from": "runtime/hub/native_execution_result_custody.py",
+   "to": "qf/research/hub/native_execution_result_custody.py"
+  },
+  {
+   "from": "runtime/hub/normal_run_recovered_consumer.py",
+   "to": "qf/research/hub/normal_run_recovered_consumer.py"
+  },
+  {
+   "from": "runtime/hub/normal_run_recovery_custody.py",
+   "to": "qf/research/hub/normal_run_recovery_custody.py"
+  },
+  {
+   "from": "runtime/hub/observer_candidate_bridge.py",
+   "to": "qf/research/hub/observer_candidate_bridge.py"
+  },
+  {
+   "from": "runtime/hub/operating_report.py",
+   "to": "qf/runtime/reporting/operating_report.py"
+  },
+  {
+   "from": "runtime/hub/original_export_consumer.py",
+   "to": "qf/research/hub/original_export_consumer.py"
+  },
+  {
+   "from": "runtime/hub/original_export_custody.py",
+   "to": "qf/research/hub/original_export_custody.py"
+  },
+  {
+   "from": "runtime/hub/owned_D_interpreter_review_v1.py",
+   "to": "qf/research/hub/owned_D_interpreter_review_v1.py"
+  },
+  {
+   "from": "runtime/hub/owner_attention_gate.py",
+   "to": "qf/runtime/reporting/owner_attention_gate.py"
+  },
+  {
+   "from": "runtime/hub/paired_program_runtime.py",
+   "to": "qf/research/hub/paired_program_runtime.py"
+  },
+  {
+   "from": "runtime/hub/paired_research_contract.py",
+   "to": "qf/research/hub/paired_research_contract.py"
+  },
+  {
+   "from": "runtime/hub/private_paired_artifact.py",
+   "to": "qf/research/hub/private_paired_artifact.py"
+  },
+  {
+   "from": "runtime/hub/producer_attestation.py",
+   "to": "qf/ledger/hub/producer_attestation.py"
+  },
+  {
+   "from": "runtime/hub/qf-live-rule-renewal.py",
+   "to": "deploy/hub/bin/qf-live-rule-renewal.py"
+  },
+  {
+   "from": "runtime/hub/qf_claim_reply_cache.py",
+   "to": "qf/ledger/hub/qf_claim_reply_cache.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_dispatch_selector_r8_r2.py",
+   "to": "qf/research/hub/qf_current_dispatch_selector_r8_r2.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_eligible_common_r8.py",
+   "to": "qf/research/hub/qf_current_eligible_common_r8.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_eligible_issuer_r8.py",
+   "to": "qf/research/hub/qf_current_eligible_issuer_r8.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_eligible_p_r8.py",
+   "to": "qf/research/hub/qf_current_eligible_p_r8.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_reader_binding_r8_r2.py",
+   "to": "qf/research/hub/qf_current_reader_binding_r8_r2.py"
+  },
+  {
+   "from": "runtime/hub/qf_current_reader_r8_r2.py",
+   "to": "qf/research/hub/qf_current_reader_r8_r2.py"
+  },
+  {
+   "from": "runtime/hub/qf_d_finite_effect_hub_v2.py",
+   "to": "qf/research/hub/qf_d_finite_effect_hub_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_d_finite_effect_mediated_hub_v2.py",
+   "to": "qf/research/hub/qf_d_finite_effect_mediated_hub_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_d_finite_effect_protocol_v2.py",
+   "to": "qf/research/hub/qf_d_finite_effect_protocol_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_finite_namespace_issuer_r19.py",
+   "to": "qf/research/hub/qf_finite_namespace_issuer_r19.py"
+  },
+  {
+   "from": "runtime/hub/qf_ft9_received_cost_r1.py",
+   "to": "qf/research/hub/qf_ft9_received_cost_r1.py"
+  },
+  {
+   "from": "runtime/hub/qf_live.sh",
+   "to": "deploy/hub/bin/qf_live.sh"
+  },
+  {
+   "from": "runtime/hub/qf_native_execution_artifact.py",
+   "to": "qf/research/hub/qf_native_execution_artifact.py"
+  },
+  {
+   "from": "runtime/hub/qf_native_execution_contract.py",
+   "to": "qf/research/hub/qf_native_execution_contract.py"
+  },
+  {
+   "from": "runtime/hub/qf_normal_run_source_recovery.py",
+   "to": "qf/research/hub/qf_normal_run_source_recovery.py"
+  },
+  {
+   "from": "runtime/hub/qf_owned_leaf_economics_v2.py",
+   "to": "qf/research/hub/qf_owned_leaf_economics_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_owned_leaf_received_v2.py",
+   "to": "qf/research/hub/qf_owned_leaf_received_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_owned_leaf_resource_v2.py",
+   "to": "qf/research/hub/qf_owned_leaf_resource_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_owned_leaf_source_v2.py",
+   "to": "qf/research/hub/qf_owned_leaf_source_v2.py"
+  },
+  {
+   "from": "runtime/hub/qf_paired_calibration.py",
+   "to": "qf/research/hub/qf_paired_calibration.py"
+  },
+  {
+   "from": "runtime/hub/qf_research_cashflow.py",
+   "to": "qf/research/hub/qf_research_cashflow.py"
+  },
+  {
+   "from": "runtime/hub/qf_typed_engine_r1/__init__.py",
+   "to": "qf/research/hub/qf_typed_engine_r1/__init__.py"
+  },
+  {
+   "from": "runtime/hub/qf_typed_engine_r1/source.py",
+   "to": "qf/research/hub/qf_typed_engine_r1/source.py"
+  },
+  {
+   "from": "runtime/hub/qf_typed_migration_r2/__init__.py",
+   "to": "qf/research/hub/qf_typed_migration_r2/__init__.py"
+  },
+  {
+   "from": "runtime/hub/qf_typed_migration_r2/loaded.py",
+   "to": "qf/research/hub/qf_typed_migration_r2/loaded.py"
+  },
+  {
+   "from": "runtime/hub/qf_typed_migration_r2/native_source.py",
+   "to": "qf/research/hub/qf_typed_migration_r2/native_source.py"
+  },
+  {
+   "from": "runtime/hub/qq_soul_healthcheck.py",
+   "to": "qf/runtime/ops/qq_soul_healthcheck.py"
+  },
+  {
+   "from": "runtime/hub/report_build.json",
+   "to": "qf/runtime/reporting/report_build.json"
+  },
+  {
+   "from": "runtime/hub/reporting_dimensions.py",
+   "to": "qf/runtime/reporting/reporting_dimensions.py"
+  },
+  {
+   "from": "runtime/hub/reporting_snapshot.py",
+   "to": "qf/runtime/reporting/reporting_snapshot.py"
+  },
+  {
+   "from": "runtime/hub/research_api_bootstrap_v1.py",
+   "to": "qf/runtime/api/research_api_bootstrap_v1.py"
+  },
+  {
+   "from": "runtime/hub/research_consumer_bootstrap.py",
+   "to": "qf/research/hub/research_consumer_bootstrap.py"
+  },
+  {
+   "from": "runtime/hub/research_data_time_contract.py",
+   "to": "qf/data/research_data_time_contract.py"
+  },
+  {
+   "from": "runtime/hub/research_deterministic_grant.py",
+   "to": "qf/research/hub/research_deterministic_grant.py"
+  },
+  {
+   "from": "runtime/hub/research_development_feedback.py",
+   "to": "qf/research/hub/research_development_feedback.py"
+  },
+  {
+   "from": "runtime/hub/research_development_finite_allocation.py",
+   "to": "qf/research/hub/research_development_finite_allocation.py"
+  },
+  {
+   "from": "runtime/hub/research_development_governance.py",
+   "to": "qf/research/hub/research_development_governance.py"
+  },
+  {
+   "from": "runtime/hub/research_development_material_reopen.py",
+   "to": "qf/research/hub/research_development_material_reopen.py"
+  },
+  {
+   "from": "runtime/hub/research_development_materializer.py",
+   "to": "qf/research/hub/research_development_materializer.py"
+  },
+  {
+   "from": "runtime/hub/research_development_operational_allocation.py",
+   "to": "qf/research/hub/research_development_operational_allocation.py"
+  },
+  {
+   "from": "runtime/hub/research_development_publication.py",
+   "to": "qf/research/hub/research_development_publication.py"
+  },
+  {
+   "from": "runtime/hub/research_development_supply.py",
+   "to": "qf/research/hub/research_development_supply.py"
+  },
+  {
+   "from": "runtime/hub/research_development_supply_contract.py",
+   "to": "qf/research/hub/research_development_supply_contract.py"
+  },
+  {
+   "from": "runtime/hub/research_identity_v7.py",
+   "to": "qf/research/hub/research_identity_v7.py"
+  },
+  {
+   "from": "runtime/hub/research_material_contract.py",
+   "to": "qf/research/hub/research_material_contract.py"
+  },
+  {
+   "from": "runtime/hub/research_material_projection.py",
+   "to": "qf/research/hub/research_material_projection.py"
+  },
+  {
+   "from": "runtime/hub/research_program_controller.py",
+   "to": "qf/research/hub/research_program_controller.py"
+  },
+  {
+   "from": "runtime/hub/research_program_recovery.py",
+   "to": "qf/research/hub/research_program_recovery.py"
+  },
+  {
+   "from": "runtime/hub/research_program_review.py",
+   "to": "qf/research/hub/research_program_review.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_abstention.py",
+   "to": "qf/research/hub/research_proposal_abstention.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_feasibility.py",
+   "to": "qf/research/hub/research_proposal_feasibility.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_guidance.py",
+   "to": "qf/research/hub/research_proposal_guidance.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_interface.py",
+   "to": "qf/research/hub/research_proposal_interface.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_layout_derivation.py",
+   "to": "qf/research/hub/research_proposal_layout_derivation.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_layout_resume.py",
+   "to": "qf/research/hub/research_proposal_layout_resume.py"
+  },
+  {
+   "from": "runtime/hub/research_proposal_rejection.py",
+   "to": "qf/research/hub/research_proposal_rejection.py"
+  },
+  {
+   "from": "runtime/hub/research_run_bootstrap.py",
+   "to": "qf/research/hub/research_run_bootstrap.py"
+  },
+  {
+   "from": "runtime/hub/research_run_profile.py",
+   "to": "qf/research/hub/research_run_profile.py"
+  },
+  {
+   "from": "runtime/hub/research_supply_migration.py",
+   "to": "qf/research/hub/research_supply_migration.py"
+  },
+  {
+   "from": "runtime/hub/research_supply_versions.py",
+   "to": "qf/research/hub/research_supply_versions.py"
+  },
+  {
+   "from": "runtime/hub/safe_task_ingestion.py",
+   "to": "qf/research/hub/safe_task_ingestion.py"
+  },
+  {
+   "from": "runtime/hub/strategy_compatibility.py",
+   "to": "qf/research/hub/strategy_compatibility.py"
+  },
+  {
+   "from": "runtime/hub/topology_policy.py",
+   "to": "qf/ledger/hub/topology_policy.py"
+  },
+  {
+   "from": "runtime/hub/v8_canonical_kernel.py",
+   "to": "qf/ledger/hub/v8_canonical_kernel.py"
+  },
+  {
+   "from": "runtime/hub/worker_dispatch_gate.py",
+   "to": "qf/ledger/hub/worker_dispatch_gate.py"
+  },
+  {
+   "from": "runtime/hub/worker_paired_readiness_contract.py",
+   "to": "qf/research/hub/worker_paired_readiness_contract.py"
+  },
+  {
+   "from": "runtime/hub/worker_release_preflight_check.py",
+   "to": "qf/research/hub/worker_release_preflight_check.py"
+  },
+  {
+   "from": "schemas/config/canonical_delivery_acceptance_v3.schema.json",
+   "to": "qf/data/contracts/canonical_delivery_acceptance_v3.schema.json"
+  },
+  {
+   "from": "schemas/config/canonical_delivery_seed_20260723.json",
+   "to": "deploy/hub/migrations/canonical_delivery_seed_20260723.json"
+  },
+  {
+   "from": "schemas/config/research_identity_v7.schema.json",
+   "to": "qf/data/contracts/research_identity_v7.schema.json"
+  },
+  {
+   "from": "tests/fixtures/auto-tail/research-config.json",
+   "to": "tests/research/fixtures/auto-tail/research-config.json"
+  },
+  {
+   "from": "tests/fixtures/r40_native_daily.TEST.json",
+   "to": "tests/_shared/fixtures/r40_native_daily.TEST.json"
+  },
+  {
+   "from": "tests/fixtures/r41_cost_application_RULE.synthetic_schema.json",
+   "to": "tests/ledger/fixtures/r41_cost_application_RULE.synthetic_schema.json"
+  },
+  {
+   "from": "tests/fixtures/r41_cost_quote_units.synthetic.json",
+   "to": "tests/_shared/fixtures/r41_cost_quote_units.synthetic.json"
+  },
+  {
+   "from": "tests/fixtures/r41_units_root203.public.json",
+   "to": "tests/data/fixtures/r41_units_root203.public.json"
+  },
+  {
+   "from": "tests/fixtures/r44_7ef_wallet_snapshot.json",
+   "to": "tests/risk/fixtures/r44_7ef_wallet_snapshot.json"
+  },
+  {
+   "from": "tests/fixtures/r53_semantic_legacy/ORIGIN.json",
+   "to": "tests/research/fixtures/r53_semantic_legacy/ORIGIN.json"
+  },
+  {
+   "from": "tests/fixtures/r53_semantic_legacy/qfthin_r40td8d2ea05ee96.py",
+   "to": "tests/research/fixtures/r53_semantic_legacy/qfthin_r40td8d2ea05ee96.py"
+  },
+  {
+   "from": "tests/fixtures/r53_semantic_legacy/qfthin_r40tfabb1aaf2c5b.py",
+   "to": "tests/research/fixtures/r53_semantic_legacy/qfthin_r40tfabb1aaf2c5b.py"
+  },
+  {
+   "from": "tests/fixtures/retention_evidence/PROVENANCE.json",
+   "to": "tests/data/fixtures/retention_evidence/PROVENANCE.json"
+  },
+  {
+   "from": "tests/fixtures/retention_evidence/evidence-new.json",
+   "to": "tests/data/fixtures/retention_evidence/evidence-new.json"
+  },
+  {
+   "from": "tests/fixtures/retention_evidence/evidence-old.json",
+   "to": "tests/data/fixtures/retention_evidence/evidence-old.json"
+  },
+  {
+   "from": "tests/r39_bridge_fixture.py",
+   "to": "tests/risk/_r39_bridge_fixture.py"
+  },
+  {
+   "from": "tests/r53_fixed_science_fixture.py",
+   "to": "tests/_shared/r53_fixed_science_fixture.py"
+  },
+  {
+   "from": "tests/received_p1_fixture.json",
+   "to": "tests/data/received_p1_fixture.json"
+  },
+  {
+   "from": "tests/source_fixtures/current_daily_summary_original.py",
+   "to": "tests/data/source_fixtures/current_daily_summary_original.py"
+  },
+  {
+   "from": "tests/source_fixtures/r41/consume_feedback_a4690093.py",
+   "to": "tests/research/source_fixtures/r41/consume_feedback_a4690093.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_result_delivery_original.py",
+   "to": "tests/runtime/source_fixtures/r44_result_delivery_original.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/PREPARATION_PROJECTION.patch",
+   "to": "tests/execution/source_fixtures/r44_stopped098/PREPARATION_PROJECTION.patch"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/PROVENANCE.json",
+   "to": "tests/execution/source_fixtures/r44_stopped098/PROVENANCE.json"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/executor/__init__.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/executor/__init__.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/executor/account_gate_v1.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/executor/account_gate_v1.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/original_bootstrap.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/original_bootstrap.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/original_prepare.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/original_prepare.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/original_r5.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/original_r5.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/producer/__init__.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/producer/__init__.py"
+  },
+  {
+   "from": "tests/source_fixtures/r44_stopped098/producer/contract_v1.py",
+   "to": "tests/execution/source_fixtures/r44_stopped098/producer/contract_v1.py"
+  },
+  {
+   "from": "tests/source_fixtures/registered_return_paper_source.py",
+   "to": "tests/risk/source_fixtures/registered_return_paper_source.py"
+  },
+  {
+   "from": "tests/test_account_flow_source.py",
+   "to": "tests/execution/test_account_flow_source.py"
+  },
+  {
+   "from": "tests/test_account_product_scope.py",
+   "to": "tests/execution/test_account_product_scope.py"
+  },
+  {
+   "from": "tests/test_account_report_source.py",
+   "to": "tests/execution/test_account_report_source.py"
+  },
+  {
+   "from": "tests/test_account_spot_attribution.py",
+   "to": "tests/execution/test_account_spot_attribution.py"
+  },
+  {
+   "from": "tests/test_account_spot_snapshot.py",
+   "to": "tests/execution/test_account_spot_snapshot.py"
+  },
+  {
+   "from": "tests/test_account_wallet_detail.py",
+   "to": "tests/execution/test_account_wallet_detail.py"
+  },
+  {
+   "from": "tests/test_af5_retained.py",
+   "to": "tests/risk/test_af5_retained.py"
+  },
+  {
+   "from": "tests/test_alpha_factory.py",
+   "to": "tests/research/test_alpha_factory.py"
+  },
+  {
+   "from": "tests/test_alpha_grammar.py",
+   "to": "tests/research/test_alpha_grammar.py"
+  },
+  {
+   "from": "tests/test_analysis_input_publication.py",
+   "to": "tests/research/test_analysis_input_publication.py"
+  },
+  {
+   "from": "tests/test_automatic_research_tail.py",
+   "to": "tests/research/test_automatic_research_tail.py"
+  },
+  {
+   "from": "tests/test_b_loaded_execution_compat.py",
+   "to": "tests/runtime/test_b_loaded_execution_compat.py"
+  },
+  {
+   "from": "tests/test_backtest_observation.py",
+   "to": "tests/research/test_backtest_observation.py"
+  },
+  {
+   "from": "tests/test_backtest_observation_codec.py",
+   "to": "tests/research/test_backtest_observation_codec.py"
+  },
+  {
+   "from": "tests/test_baseline_gate.py",
+   "to": "tests/tools/test_baseline_gate.py"
+  },
+  {
+   "from": "tests/test_block_appearance_counts.py",
+   "to": "tests/research/test_block_appearance_counts.py"
+  },
+  {
+   "from": "tests/test_claude_field_exchange_counts.py",
+   "to": "tests/tools/test_claude_field_exchange_counts.py"
+  },
+  {
+   "from": "tests/test_claude_field_live_release.py",
+   "to": "tests/tools/test_claude_field_live_release.py"
+  },
+  {
+   "from": "tests/test_closed_day_source.py",
+   "to": "tests/research/test_closed_day_source.py"
+  },
+  {
+   "from": "tests/test_comment_report_intervals.py",
+   "to": "tests/runtime/test_comment_report_intervals.py"
+  },
+  {
+   "from": "tests/test_compatibility_refresh_v1.py",
+   "to": "tests/data/test_compatibility_refresh_v1.py"
+  },
+  {
+   "from": "tests/test_configured_finite_research.py",
+   "to": "tests/research/test_configured_finite_research.py"
+  },
+  {
+   "from": "tests/test_constitution_rules.py",
+   "to": "tests/tools/test_constitution_rules.py"
+  },
+  {
+   "from": "tests/test_crash_rebound_research.py",
+   "to": "tests/research/test_crash_rebound_research.py"
+  },
+  {
+   "from": "tests/test_cross_contracts_v1.py",
+   "to": "tests/data/test_cross_contracts_v1.py"
+  },
+  {
+   "from": "tests/test_cross_sectional_research.py",
+   "to": "tests/research/test_cross_sectional_research.py"
+  },
+  {
+   "from": "tests/test_current_commission_provider.py",
+   "to": "tests/execution/test_current_commission_provider.py"
+  },
+  {
+   "from": "tests/test_current_test_packaging.py",
+   "to": "tests/data/test_current_test_packaging.py"
+  },
+  {
+   "from": "tests/test_daily_consumer_binding.py",
+   "to": "tests/runtime/test_daily_consumer_binding.py"
+  },
+  {
+   "from": "tests/test_daily_feedback_purpose.py",
+   "to": "tests/ledger/test_daily_feedback_purpose.py"
+  },
+  {
+   "from": "tests/test_daily_window_config.py",
+   "to": "tests/risk/test_daily_window_config.py"
+  },
+  {
+   "from": "tests/test_development_funnel.py",
+   "to": "tests/research/test_development_funnel.py"
+  },
+  {
+   "from": "tests/test_development_pool_diagnostics.py",
+   "to": "tests/data/test_development_pool_diagnostics.py"
+  },
+  {
+   "from": "tests/test_development_sample_packaging.py",
+   "to": "tests/runtime/test_development_sample_packaging.py"
+  },
+  {
+   "from": "tests/test_drawdown_external_flows.py",
+   "to": "tests/risk/test_drawdown_external_flows.py"
+  },
+  {
+   "from": "tests/test_dynamic_official_ft10.py",
+   "to": "tests/execution/test_dynamic_official_ft10.py"
+  },
+  {
+   "from": "tests/test_dynamic_position_policy.py",
+   "to": "tests/risk/test_dynamic_position_policy.py"
+  },
+  {
+   "from": "tests/test_dynamic_requested_official_ft10.py",
+   "to": "tests/execution/test_dynamic_requested_official_ft10.py"
+  },
+  {
+   "from": "tests/test_dynamic_requested_recovery.py",
+   "to": "tests/risk/test_dynamic_requested_recovery.py"
+  },
+  {
+   "from": "tests/test_engine_upgrade_inventory.py",
+   "to": "tests/tools/test_engine_upgrade_inventory.py"
+  },
+  {
+   "from": "tests/test_engineering_client_e2e.py",
+   "to": "tests/data/test_engineering_client_e2e.py"
+  },
+  {
+   "from": "tests/test_engineering_client_v1.py",
+   "to": "tests/data/test_engineering_client_v1.py"
+  },
+  {
+   "from": "tests/test_engineering_handoff_gate_v1.py",
+   "to": "tests/data/test_engineering_handoff_gate_v1.py"
+  },
+  {
+   "from": "tests/test_engineering_inventory_v1.py",
+   "to": "tests/data/test_engineering_inventory_v1.py"
+  },
+  {
+   "from": "tests/test_engineering_source_v1.py",
+   "to": "tests/data/test_engineering_source_v1.py"
+  },
+  {
+   "from": "tests/test_execution_environment.py",
+   "to": "tests/data/test_execution_environment.py"
+  },
+  {
+   "from": "tests/test_expression_b_input_version.py",
+   "to": "tests/research/test_expression_b_input_version.py"
+  },
+  {
+   "from": "tests/test_expression_b_research_pair.py",
+   "to": "tests/research/test_expression_b_research_pair.py"
+  },
+  {
+   "from": "tests/test_expression_b_stage_window.py",
+   "to": "tests/runtime/test_expression_b_stage_window.py"
+  },
+  {
+   "from": "tests/test_expression_b_structural.py",
+   "to": "tests/research/test_expression_b_structural.py"
+  },
+  {
+   "from": "tests/test_expression_closed_comparison_research_v1.py",
+   "to": "tests/research/test_expression_closed_comparison_research_v1.py"
+  },
+  {
+   "from": "tests/test_expression_f8_native.py",
+   "to": "tests/research/test_expression_f8_native.py"
+  },
+  {
+   "from": "tests/test_expression_funding_plan_contract.py",
+   "to": "tests/research/test_expression_funding_plan_contract.py"
+  },
+  {
+   "from": "tests/test_expression_generic_activity.py",
+   "to": "tests/research/test_expression_generic_activity.py"
+  },
+  {
+   "from": "tests/test_expression_hour_cutoff.py",
+   "to": "tests/research/test_expression_hour_cutoff.py"
+  },
+  {
+   "from": "tests/test_expression_input_research.py",
+   "to": "tests/research/test_expression_input_research.py"
+  },
+  {
+   "from": "tests/test_expression_inputs_v1.py",
+   "to": "tests/research/test_expression_inputs_v1.py"
+  },
+  {
+   "from": "tests/test_expression_native_binding.py",
+   "to": "tests/research/test_expression_native_binding.py"
+  },
+  {
+   "from": "tests/test_expression_native_config.py",
+   "to": "tests/research/test_expression_native_config.py"
+  },
+  {
+   "from": "tests/test_expression_pit_lineage_v1.py",
+   "to": "tests/research/test_expression_pit_lineage_v1.py"
+  },
+  {
+   "from": "tests/test_expression_recursive_startups_research_v1.py",
+   "to": "tests/research/test_expression_recursive_startups_research_v1.py"
+  },
+  {
+   "from": "tests/test_expression_reference_runner_v1.py",
+   "to": "tests/research/test_expression_reference_runner_v1.py"
+  },
+  {
+   "from": "tests/test_expression_renderer_original.py",
+   "to": "tests/research/test_expression_renderer_original.py"
+  },
+  {
+   "from": "tests/test_expression_snapshot_v1.py",
+   "to": "tests/research/test_expression_snapshot_v1.py"
+  },
+  {
+   "from": "tests/test_expression_startup_identity_research_v1.py",
+   "to": "tests/research/test_expression_startup_identity_research_v1.py"
+  },
+  {
+   "from": "tests/test_f8_recursive_consumer.py",
+   "to": "tests/runtime/test_f8_recursive_consumer.py"
+  },
+  {
+   "from": "tests/test_f8_recursive_coverage.py",
+   "to": "tests/research/test_f8_recursive_coverage.py"
+  },
+  {
+   "from": "tests/test_f8_recursive_receipts.py",
+   "to": "tests/research/test_f8_recursive_receipts.py"
+  },
+  {
+   "from": "tests/test_f8_recursive_runner.py",
+   "to": "tests/research/test_f8_recursive_runner.py"
+  },
+  {
+   "from": "tests/test_f8_recursive_worker.py",
+   "to": "tests/research/test_f8_recursive_worker.py"
+  },
+  {
+   "from": "tests/test_feedback_entry_capacity_compat.py",
+   "to": "tests/research/test_feedback_entry_capacity_compat.py"
+  },
+  {
+   "from": "tests/test_feedback_entry_input_consumer.py",
+   "to": "tests/ledger/test_feedback_entry_input_consumer.py"
+  },
+  {
+   "from": "tests/test_feedback_entry_input_mixed_version.py",
+   "to": "tests/ledger/test_feedback_entry_input_mixed_version.py"
+  },
+  {
+   "from": "tests/test_feedback_entry_input_projection.py",
+   "to": "tests/ledger/test_feedback_entry_input_projection.py"
+  },
+  {
+   "from": "tests/test_feedback_flat_account_projection.py",
+   "to": "tests/data/test_feedback_flat_account_projection.py"
+  },
+  {
+   "from": "tests/test_feedback_get_repair.py",
+   "to": "tests/ledger/test_feedback_get_repair.py"
+  },
+  {
+   "from": "tests/test_final_sample.py",
+   "to": "tests/risk/test_final_sample.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_bridge.py",
+   "to": "tests/research/test_fine_analysis_bridge.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_consumer.py",
+   "to": "tests/research/test_fine_analysis_consumer.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_limits.py",
+   "to": "tests/research/test_fine_analysis_limits.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_plan.py",
+   "to": "tests/research/test_fine_analysis_plan.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_plan_v4_research.py",
+   "to": "tests/research/test_fine_analysis_plan_v4_research.py"
+  },
+  {
+   "from": "tests/test_fine_analysis_writer.py",
+   "to": "tests/research/test_fine_analysis_writer.py"
+  },
+  {
+   "from": "tests/test_fine_state_recovery.py",
+   "to": "tests/research/test_fine_state_recovery.py"
+  },
+  {
+   "from": "tests/test_fine_wait_scheduler.py",
+   "to": "tests/research/test_fine_wait_scheduler.py"
+  },
+  {
+   "from": "tests/test_forecast_replay_evidence.py",
+   "to": "tests/ledger/test_forecast_replay_evidence.py"
+  },
+  {
+   "from": "tests/test_formal_backup_alert.py",
+   "to": "tests/runtime/test_formal_backup_alert.py"
+  },
+  {
+   "from": "tests/test_formal_field_check.py",
+   "to": "tests/tools/test_formal_field_check.py"
+  },
+  {
+   "from": "tests/test_forward_execution_probe.py",
+   "to": "tests/ledger/test_forward_execution_probe.py"
+  },
+  {
+   "from": "tests/test_forward_paper_eligibility.py",
+   "to": "tests/research/test_forward_paper_eligibility.py"
+  },
+  {
+   "from": "tests/test_forward_paper_package_reader.py",
+   "to": "tests/runtime/test_forward_paper_package_reader.py"
+  },
+  {
+   "from": "tests/test_forward_paper_prepare.py",
+   "to": "tests/ledger/test_forward_paper_prepare.py"
+  },
+  {
+   "from": "tests/test_freqai_affine_export.py",
+   "to": "tests/strategy/test_freqai_affine_export.py"
+  },
+  {
+   "from": "tests/test_freqai_fit_observation.py",
+   "to": "tests/strategy/test_freqai_fit_observation.py"
+  },
+  {
+   "from": "tests/test_freqai_frozen_strategy.py",
+   "to": "tests/execution/test_freqai_frozen_strategy.py"
+  },
+  {
+   "from": "tests/test_freqai_historical_run.py",
+   "to": "tests/research/test_freqai_historical_run.py"
+  },
+  {
+   "from": "tests/test_freqai_historical_strategy.py",
+   "to": "tests/strategy/test_freqai_historical_strategy.py"
+  },
+  {
+   "from": "tests/test_freqai_research.py",
+   "to": "tests/research/test_freqai_research.py"
+  },
+  {
+   "from": "tests/test_freqtrade_consumer.py",
+   "to": "tests/data/test_freqtrade_consumer.py"
+  },
+  {
+   "from": "tests/test_freqtrade_runtime_candidate.py",
+   "to": "tests/execution/test_freqtrade_runtime_candidate.py"
+  },
+  {
+   "from": "tests/test_frozen_package_publication.py",
+   "to": "tests/research/test_frozen_package_publication.py"
+  },
+  {
+   "from": "tests/test_funding_lineage_installation.py",
+   "to": "tests/research/test_funding_lineage_installation.py"
+  },
+  {
+   "from": "tests/test_funding_parent_lineage.py",
+   "to": "tests/research/test_funding_parent_lineage.py"
+  },
+  {
+   "from": "tests/test_funding_shadow.py",
+   "to": "tests/research/test_funding_shadow.py"
+  },
+  {
+   "from": "tests/test_generated_history_supply.py",
+   "to": "tests/research/test_generated_history_supply.py"
+  },
+  {
+   "from": "tests/test_generated_return_prepare.py",
+   "to": "tests/data/test_generated_return_prepare.py"
+  },
+  {
+   "from": "tests/test_generated_return_probe.py",
+   "to": "tests/execution/test_generated_return_probe.py"
+  },
+  {
+   "from": "tests/test_generated_return_replay.py",
+   "to": "tests/research/test_generated_return_replay.py"
+  },
+  {
+   "from": "tests/test_generated_supply_boundaries.py",
+   "to": "tests/strategy/test_generated_supply_boundaries.py"
+  },
+  {
+   "from": "tests/test_held_equivalent_entry_ft10.py",
+   "to": "tests/execution/test_held_equivalent_entry_ft10.py"
+  },
+  {
+   "from": "tests/test_historical_panel_strategy.py",
+   "to": "tests/strategy/test_historical_panel_strategy.py"
+  },
+  {
+   "from": "tests/test_historical_return_strategy.py",
+   "to": "tests/research/test_historical_return_strategy.py"
+  },
+  {
+   "from": "tests/test_historical_trend_strategy.py",
+   "to": "tests/strategy/test_historical_trend_strategy.py"
+  },
+  {
+   "from": "tests/test_history_capacity_cohort.py",
+   "to": "tests/research/test_history_capacity_cohort.py"
+  },
+  {
+   "from": "tests/test_host_coarse_drain.py",
+   "to": "tests/runtime/test_host_coarse_drain.py"
+  },
+  {
+   "from": "tests/test_hub_backup_in_existing_entry.py",
+   "to": "tests/risk/test_hub_backup_in_existing_entry.py"
+  },
+  {
+   "from": "tests/test_hub_known_selection_refusal.py",
+   "to": "tests/runtime/test_hub_known_selection_refusal.py"
+  },
+  {
+   "from": "tests/test_isolated_analysis_original.py",
+   "to": "tests/research/test_isolated_analysis_original.py"
+  },
+  {
+   "from": "tests/test_isolated_history.py",
+   "to": "tests/risk/test_isolated_history.py"
+  },
+  {
+   "from": "tests/test_isolated_view_recheck.py",
+   "to": "tests/execution/test_isolated_view_recheck.py"
+  },
+  {
+   "from": "tests/test_keep_oos_successor.py",
+   "to": "tests/research/test_keep_oos_successor.py"
+  },
+  {
+   "from": "tests/test_leader_following_research.py",
+   "to": "tests/research/test_leader_following_research.py"
+  },
+  {
+   "from": "tests/test_liquidity_wick.py",
+   "to": "tests/research/test_liquidity_wick.py"
+  },
+  {
+   "from": "tests/test_live_daily_native.py",
+   "to": "tests/data/test_live_daily_native.py"
+  },
+  {
+   "from": "tests/test_live_entry_observation_retention.py",
+   "to": "tests/risk/test_live_entry_observation_retention.py"
+  },
+  {
+   "from": "tests/test_live_execution.py",
+   "to": "tests/data/test_live_execution.py"
+  },
+  {
+   "from": "tests/test_live_existing_management_recovery.py",
+   "to": "tests/execution/test_live_existing_management_recovery.py"
+  },
+  {
+   "from": "tests/test_live_first_entry_v1.py",
+   "to": "tests/execution/test_live_first_entry_v1.py"
+  },
+  {
+   "from": "tests/test_live_limit_market.py",
+   "to": "tests/execution/test_live_limit_market.py"
+  },
+  {
+   "from": "tests/test_live_net_quantity.py",
+   "to": "tests/risk/test_live_net_quantity.py"
+  },
+  {
+   "from": "tests/test_live_net_targets.py",
+   "to": "tests/execution/test_live_net_targets.py"
+  },
+  {
+   "from": "tests/test_live_retirement_signer.py",
+   "to": "tests/data/test_live_retirement_signer.py"
+  },
+  {
+   "from": "tests/test_live_rule_exit_evaluation.py",
+   "to": "tests/execution/test_live_rule_exit_evaluation.py"
+  },
+  {
+   "from": "tests/test_live_rule_horizon.py",
+   "to": "tests/risk/test_live_rule_horizon.py"
+  },
+  {
+   "from": "tests/test_live_rule_renewal_watchdog.py",
+   "to": "tests/deploy/test_live_rule_renewal_watchdog.py"
+  },
+  {
+   "from": "tests/test_live_target_add_gate.py",
+   "to": "tests/risk/test_live_target_add_gate.py"
+  },
+  {
+   "from": "tests/test_live_target_add_risk.py",
+   "to": "tests/risk/test_live_target_add_risk.py"
+  },
+  {
+   "from": "tests/test_live_target_native.py",
+   "to": "tests/execution/test_live_target_native.py"
+  },
+  {
+   "from": "tests/test_live_target_root_legs.py",
+   "to": "tests/risk/test_live_target_root_legs.py"
+  },
+  {
+   "from": "tests/test_live_target_worker_permit.py",
+   "to": "tests/risk/test_live_target_worker_permit.py"
+  },
+  {
+   "from": "tests/test_loop_scan.py",
+   "to": "tests/tools/test_loop_scan.py"
+  },
+  {
+   "from": "tests/test_loop_workflow.py",
+   "to": "tests/tools/test_loop_workflow.py"
+  },
+  {
+   "from": "tests/test_macos_backup_v1.py",
+   "to": "tests/research/test_macos_backup_v1.py"
+  },
+  {
+   "from": "tests/test_macos_claude_launch.py",
+   "to": "tests/runtime/test_macos_claude_launch.py"
+  },
+  {
+   "from": "tests/test_macos_paper_backup_v1.py",
+   "to": "tests/research/test_macos_paper_backup_v1.py"
+  },
+  {
+   "from": "tests/test_mark_price_deviation.py",
+   "to": "tests/research/test_mark_price_deviation.py"
+  },
+  {
+   "from": "tests/test_mini_backup_capacity_budget.py",
+   "to": "tests/research/test_mini_backup_capacity_budget.py"
+  },
+  {
+   "from": "tests/test_model_review_rules.py",
+   "to": "tests/tools/test_model_review_rules.py"
+  },
+  {
+   "from": "tests/test_money_path_ci.py",
+   "to": "tests/risk/test_money_path_ci.py"
+  },
+  {
+   "from": "tests/test_multicoin_official_ft10.py",
+   "to": "tests/risk/test_multicoin_official_ft10.py"
+  },
+  {
+   "from": "tests/test_native_bo2_resident_bridge.py",
+   "to": "tests/research/test_native_bo2_resident_bridge.py"
+  },
+  {
+   "from": "tests/test_native_closed_flow.py",
+   "to": "tests/execution/test_native_closed_flow.py"
+  },
+  {
+   "from": "tests/test_native_daily_summary.py",
+   "to": "tests/data/test_native_daily_summary.py"
+  },
+  {
+   "from": "tests/test_native_development_continuation.py",
+   "to": "tests/runtime/test_native_development_continuation.py"
+  },
+  {
+   "from": "tests/test_native_development_custody.py",
+   "to": "tests/execution/test_native_development_custody.py"
+  },
+  {
+   "from": "tests/test_native_expression_profile_guard.py",
+   "to": "tests/research/test_native_expression_profile_guard.py"
+  },
+  {
+   "from": "tests/test_native_history_host_contract.py",
+   "to": "tests/research/test_native_history_host_contract.py"
+  },
+  {
+   "from": "tests/test_native_history_host_monitor.py",
+   "to": "tests/research/test_native_history_host_monitor.py"
+  },
+  {
+   "from": "tests/test_native_operational_snapshot.py",
+   "to": "tests/research/test_native_operational_snapshot.py"
+  },
+  {
+   "from": "tests/test_native_paper_host.py",
+   "to": "tests/runtime/test_native_paper_host.py"
+  },
+  {
+   "from": "tests/test_native_public_candle_hedge.py",
+   "to": "tests/execution/test_native_public_candle_hedge.py"
+  },
+  {
+   "from": "tests/test_native_registered_nr.py",
+   "to": "tests/research/test_native_registered_nr.py"
+  },
+  {
+   "from": "tests/test_native_registered_snapshot_scope.py",
+   "to": "tests/runtime/test_native_registered_snapshot_scope.py"
+  },
+  {
+   "from": "tests/test_native_research_source_layout.py",
+   "to": "tests/research/test_native_research_source_layout.py"
+  },
+  {
+   "from": "tests/test_native_supervisor.py",
+   "to": "tests/execution/test_native_supervisor.py"
+  },
+  {
+   "from": "tests/test_native_uninitialized_successor.py",
+   "to": "tests/data/test_native_uninitialized_successor.py"
+  },
+  {
+   "from": "tests/test_native_userns_owner.py",
+   "to": "tests/execution/test_native_userns_owner.py"
+  },
+  {
+   "from": "tests/test_net_edge.py",
+   "to": "tests/risk/test_net_edge.py"
+  },
+  {
+   "from": "tests/test_net_edge_calibration.py",
+   "to": "tests/risk/test_net_edge_calibration.py"
+  },
+  {
+   "from": "tests/test_node_main_846_installation.py",
+   "to": "tests/runtime/test_node_main_846_installation.py"
+  },
+  {
+   "from": "tests/test_not_selected_retention.py",
+   "to": "tests/data/test_not_selected_retention.py"
+  },
+  {
+   "from": "tests/test_nr_feedback_replay.py",
+   "to": "tests/research/test_nr_feedback_replay.py"
+  },
+  {
+   "from": "tests/test_nr_joint_feedback_acceptance.py",
+   "to": "tests/research/test_nr_joint_feedback_acceptance.py"
+  },
+  {
+   "from": "tests/test_nr_joint_research_neighbor.py",
+   "to": "tests/strategy/test_nr_joint_research_neighbor.py"
+  },
+  {
+   "from": "tests/test_nr_native_feedback_diagnostic.py",
+   "to": "tests/research/test_nr_native_feedback_diagnostic.py"
+  },
+  {
+   "from": "tests/test_nr_normal_shadow_source.py",
+   "to": "tests/execution/test_nr_normal_shadow_source.py"
+  },
+  {
+   "from": "tests/test_nr_paper_fill_fee.py",
+   "to": "tests/risk/test_nr_paper_fill_fee.py"
+  },
+  {
+   "from": "tests/test_nr_paper_outcome.py",
+   "to": "tests/risk/test_nr_paper_outcome.py"
+  },
+  {
+   "from": "tests/test_nr_paper_process.py",
+   "to": "tests/risk/test_nr_paper_process.py"
+  },
+  {
+   "from": "tests/test_nr_paper_runtime.py",
+   "to": "tests/risk/test_nr_paper_runtime.py"
+  },
+  {
+   "from": "tests/test_nr_selected_shadow.py",
+   "to": "tests/data/test_nr_selected_shadow.py"
+  },
+  {
+   "from": "tests/test_opportunity_provenance.py",
+   "to": "tests/research/test_opportunity_provenance.py"
+  },
+  {
+   "from": "tests/test_owner_attention_scope.py",
+   "to": "tests/runtime/test_owner_attention_scope.py"
+  },
+  {
+   "from": "tests/test_paired_backtest.py",
+   "to": "tests/research/test_paired_backtest.py"
+  },
+  {
+   "from": "tests/test_pairing_v1.py",
+   "to": "tests/data/test_pairing_v1.py"
+  },
+  {
+   "from": "tests/test_panel_from_pit.py",
+   "to": "tests/research/test_panel_from_pit.py"
+  },
+  {
+   "from": "tests/test_paper_account_snapshot.py",
+   "to": "tests/research/test_paper_account_snapshot.py"
+  },
+  {
+   "from": "tests/test_paper_comparison_callback.py",
+   "to": "tests/research/test_paper_comparison_callback.py"
+  },
+  {
+   "from": "tests/test_paper_drawdown_bound.py",
+   "to": "tests/research/test_paper_drawdown_bound.py"
+  },
+  {
+   "from": "tests/test_paper_forward_comparison.py",
+   "to": "tests/research/test_paper_forward_comparison.py"
+  },
+  {
+   "from": "tests/test_path_manifest.py",
+   "to": "tests/tools/test_path_manifest.py"
+  },
+  {
+   "from": "tests/test_pit_history.py",
+   "to": "tests/research/test_pit_history.py"
+  },
+  {
+   "from": "tests/test_pit_native_panel_build.py",
+   "to": "tests/research/test_pit_native_panel_build.py"
+  },
+  {
+   "from": "tests/test_pool12_multi_account.py",
+   "to": "tests/risk/test_pool12_multi_account.py"
+  },
+  {
+   "from": "tests/test_projection_byte_budget.py",
+   "to": "tests/runtime/test_projection_byte_budget.py"
+  },
+  {
+   "from": "tests/test_quarantine_unknown_research.py",
+   "to": "tests/research/test_quarantine_unknown_research.py"
+  },
+  {
+   "from": "tests/test_r143_daily_ordinary_coexistence.py",
+   "to": "tests/risk/test_daily_ordinary_coexistence.py"
+  },
+  {
+   "from": "tests/test_r185_expired_same_run_recovery.py",
+   "to": "tests/execution/test_expired_same_run_recovery.py"
+  },
+  {
+   "from": "tests/test_r187_api_bound_adoption.py",
+   "to": "tests/runtime/test_api_bound_adoption.py"
+  },
+  {
+   "from": "tests/test_r187_component_cutover.py",
+   "to": "tests/data/test_component_cutover.py"
+  },
+  {
+   "from": "tests/test_r187_cutover_rotation_lock.py",
+   "to": "tests/execution/test_cutover_rotation_lock.py"
+  },
+  {
+   "from": "tests/test_r187_maintenance_predecessor.py",
+   "to": "tests/execution/test_maintenance_predecessor.py"
+  },
+  {
+   "from": "tests/test_r187_source_assets.py",
+   "to": "tests/research/test_source_assets.py"
+  },
+  {
+   "from": "tests/test_r326_stage_directory_retirement.py",
+   "to": "tests/research/test_stage_directory_retirement.py"
+  },
+  {
+   "from": "tests/test_r40_account_native_bridge.py",
+   "to": "tests/risk/test_account_native_bridge.py"
+  },
+  {
+   "from": "tests/test_r40_account_projection.py",
+   "to": "tests/runtime/test_account_projection.py"
+  },
+  {
+   "from": "tests/test_r40_cancel_terminal.py",
+   "to": "tests/risk/test_cancel_terminal.py"
+  },
+  {
+   "from": "tests/test_r40_model_delete_terminal.py",
+   "to": "tests/risk/test_model_delete_terminal.py"
+  },
+  {
+   "from": "tests/test_r40_native_projection.py",
+   "to": "tests/runtime/test_native_projection.py"
+  },
+  {
+   "from": "tests/test_r40_ordinary_account_bridge.py",
+   "to": "tests/risk/test_ordinary_account_bridge.py"
+  },
+  {
+   "from": "tests/test_r40_prepare_native_bridge.py",
+   "to": "tests/data/test_prepare_native_bridge.py"
+  },
+  {
+   "from": "tests/test_r40_status_writer_roundtrip.py",
+   "to": "tests/runtime/test_status_writer_roundtrip.py"
+  },
+  {
+   "from": "tests/test_r41_capacity.py",
+   "to": "tests/data/test_capacity.py"
+  },
+  {
+   "from": "tests/test_r41_closed_jobs_integration.py",
+   "to": "tests/research/test_closed_jobs_integration.py"
+  },
+  {
+   "from": "tests/test_r41_closed_jobs_v1.py",
+   "to": "tests/research/test_closed_jobs_v1.py"
+  },
+  {
+   "from": "tests/test_r41_consume_cost_observation.py",
+   "to": "tests/research/test_consume_cost_observation.py"
+  },
+  {
+   "from": "tests/test_r41_continuing_plan.py",
+   "to": "tests/research/test_continuing_plan.py"
+  },
+  {
+   "from": "tests/test_r41_cost_application_chain.py",
+   "to": "tests/ledger/test_cost_application_chain.py"
+  },
+  {
+   "from": "tests/test_r41_cost_application_packaging.py",
+   "to": "tests/ledger/test_cost_application_packaging.py"
+  },
+  {
+   "from": "tests/test_r41_cost_feedback_v1.py",
+   "to": "tests/data/test_cost_feedback_v1.py"
+  },
+  {
+   "from": "tests/test_r41_cost_http.py",
+   "to": "tests/data/test_cost_http.py"
+  },
+  {
+   "from": "tests/test_r41_cost_observation.py",
+   "to": "tests/ledger/test_cost_observation.py"
+  },
+  {
+   "from": "tests/test_r41_cost_quote_price_units.py",
+   "to": "tests/data/test_cost_quote_price_units.py"
+  },
+  {
+   "from": "tests/test_r41_cost_quote_units_v2.py",
+   "to": "tests/data/test_cost_quote_units_v2.py"
+  },
+  {
+   "from": "tests/test_r41_cost_quote_window_v2.py",
+   "to": "tests/data/test_cost_quote_window_v2.py"
+  },
+  {
+   "from": "tests/test_r41_cost_quote_wiring_edges.py",
+   "to": "tests/data/test_cost_quote_wiring_edges.py"
+  },
+  {
+   "from": "tests/test_r41_cost_quote_wiring_v2.py",
+   "to": "tests/data/test_cost_quote_wiring_v2.py"
+  },
+  {
+   "from": "tests/test_r41_cost_sidework.py",
+   "to": "tests/research/test_cost_sidework.py"
+  },
+  {
+   "from": "tests/test_r41_cost_status_v1.py",
+   "to": "tests/runtime/test_cost_status_v1.py"
+  },
+  {
+   "from": "tests/test_r41_cost_window_seal_v1.py",
+   "to": "tests/execution/test_cost_window_seal_v1.py"
+  },
+  {
+   "from": "tests/test_r41_diagnostic_authority_policy.py",
+   "to": "tests/research/test_diagnostic_authority_policy.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_gzip_bridge.py",
+   "to": "tests/runtime/test_feedback_gzip_bridge.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_reception.py",
+   "to": "tests/research/test_feedback_reception.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_record_budget.py",
+   "to": "tests/research/test_feedback_record_budget.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_source_retention.py",
+   "to": "tests/research/test_feedback_source_retention.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_state_guard.py",
+   "to": "tests/research/test_feedback_state_guard.py"
+  },
+  {
+   "from": "tests/test_r41_feedback_successor_completion.py",
+   "to": "tests/research/test_feedback_successor_completion.py"
+  },
+  {
+   "from": "tests/test_r41_historical_plan.py",
+   "to": "tests/research/test_historical_plan.py"
+  },
+  {
+   "from": "tests/test_r41_history_runtime.py",
+   "to": "tests/research/test_history_runtime.py"
+  },
+  {
+   "from": "tests/test_r41_incident_request_gate.py",
+   "to": "tests/risk/test_incident_request_gate.py"
+  },
+  {
+   "from": "tests/test_r41_incident_root_source.py",
+   "to": "tests/execution/test_incident_root_source.py"
+  },
+  {
+   "from": "tests/test_r41_incident_starting_view.py",
+   "to": "tests/risk/test_incident_starting_view.py"
+  },
+  {
+   "from": "tests/test_r41_input_support_closure.py",
+   "to": "tests/execution/test_input_support_closure.py"
+  },
+  {
+   "from": "tests/test_r41_native_exit_guard.py",
+   "to": "tests/execution/test_native_exit_guard.py"
+  },
+  {
+   "from": "tests/test_r41_packaging_import_argv.py",
+   "to": "tests/ledger/test_packaging_import_argv.py"
+  },
+  {
+   "from": "tests/test_r41_pair_context_runtime.py",
+   "to": "tests/ledger/test_pair_context_runtime.py"
+  },
+  {
+   "from": "tests/test_r41_pair_context_v1.py",
+   "to": "tests/research/test_pair_context_v1.py"
+  },
+  {
+   "from": "tests/test_r41_pair_legacy_seen.py",
+   "to": "tests/ledger/test_pair_legacy_seen.py"
+  },
+  {
+   "from": "tests/test_r41_result_api.py",
+   "to": "tests/data/test_result_api.py"
+  },
+  {
+   "from": "tests/test_r41_result_delivery.py",
+   "to": "tests/data/test_result_delivery.py"
+  },
+  {
+   "from": "tests/test_r41_status_gzip.py",
+   "to": "tests/runtime/test_status_gzip.py"
+  },
+  {
+   "from": "tests/test_r41_throughput.py",
+   "to": "tests/research/test_throughput.py"
+  },
+  {
+   "from": "tests/test_r41_turnover_contention.py",
+   "to": "tests/data/test_turnover_contention.py"
+  },
+  {
+   "from": "tests/test_r44_node_runtime.py",
+   "to": "tests/research/test_node_runtime.py"
+  },
+  {
+   "from": "tests/test_r44_result_delivery_fairness.py",
+   "to": "tests/runtime/test_result_delivery_fairness.py"
+  },
+  {
+   "from": "tests/test_r44_stopped098.py",
+   "to": "tests/execution/test_stopped098.py"
+  },
+  {
+   "from": "tests/test_r51_core_layout.py",
+   "to": "tests/runtime/test_core_layout.py"
+  },
+  {
+   "from": "tests/test_r53_analysis_gate_integrity.py",
+   "to": "tests/runtime/test_analysis_gate_integrity.py"
+  },
+  {
+   "from": "tests/test_r53_local_n1.py",
+   "to": "tests/research/test_local_n1.py"
+  },
+  {
+   "from": "tests/test_r53_local_once.py",
+   "to": "tests/runtime/test_local_once.py"
+  },
+  {
+   "from": "tests/test_r53_local_readiness.py",
+   "to": "tests/research/test_local_readiness.py"
+  },
+  {
+   "from": "tests/test_r53_loop_main_errors.py",
+   "to": "tests/research/test_loop_main_errors.py"
+  },
+  {
+   "from": "tests/test_r53_mini_runtime.py",
+   "to": "tests/research/test_mini_runtime.py"
+  },
+  {
+   "from": "tests/test_r53_optional_history_containment.py",
+   "to": "tests/ledger/test_optional_history_containment.py"
+  },
+  {
+   "from": "tests/test_r53_semantic_ast_v1.py",
+   "to": "tests/research/test_semantic_ast_v1.py"
+  },
+  {
+   "from": "tests/test_r55_api_bootstrap.py",
+   "to": "tests/runtime/test_api_bootstrap.py"
+  },
+  {
+   "from": "tests/test_r55_atomic_publish_active.py",
+   "to": "tests/ledger/test_atomic_publish_active.py"
+  },
+  {
+   "from": "tests/test_r55_capacity_factory.py",
+   "to": "tests/data/test_capacity_factory.py"
+  },
+  {
+   "from": "tests/test_r55_clean_api_factory.py",
+   "to": "tests/data/test_clean_api_factory.py"
+  },
+  {
+   "from": "tests/test_r55_current_report_assemble.py",
+   "to": "tests/runtime/test_current_report_assemble.py"
+  },
+  {
+   "from": "tests/test_r55_entry_docs.py",
+   "to": "tests/tools/test_entry_docs.py"
+  },
+  {
+   "from": "tests/test_r55_feedback_delivery.py",
+   "to": "tests/data/test_feedback_delivery.py"
+  },
+  {
+   "from": "tests/test_r55_feedback_native_mini.py",
+   "to": "tests/ledger/test_feedback_native_mini.py"
+  },
+  {
+   "from": "tests/test_r55_frozen_feedback_decision.py",
+   "to": "tests/ledger/test_frozen_feedback_decision.py"
+  },
+  {
+   "from": "tests/test_r55_ft10_execution.py",
+   "to": "tests/execution/test_ft10_execution.py"
+  },
+  {
+   "from": "tests/test_r55_health_only_api.py",
+   "to": "tests/runtime/test_health_only_api.py"
+  },
+  {
+   "from": "tests/test_r55_identity_freeze.py",
+   "to": "tests/data/test_identity_freeze.py"
+  },
+  {
+   "from": "tests/test_r55_local_host.py",
+   "to": "tests/runtime/test_local_host.py"
+  },
+  {
+   "from": "tests/test_r55_macos_vm_recovery.py",
+   "to": "tests/research/test_macos_vm_recovery.py"
+  },
+  {
+   "from": "tests/test_r55_native_bo1_packaging.py",
+   "to": "tests/ledger/test_native_bo1_packaging.py"
+  },
+  {
+   "from": "tests/test_r55_native_boot_recovery.py",
+   "to": "tests/execution/test_native_boot_recovery.py"
+  },
+  {
+   "from": "tests/test_r55_native_closed_jobs.py",
+   "to": "tests/research/test_native_closed_jobs.py"
+  },
+  {
+   "from": "tests/test_r55_native_fresh_catalogue.py",
+   "to": "tests/research/test_native_fresh_catalogue.py"
+  },
+  {
+   "from": "tests/test_r55_native_h9_diagnostic_config.py",
+   "to": "tests/research/test_native_h9_diagnostic_config.py"
+  },
+  {
+   "from": "tests/test_r55_native_h9_next_arm.py",
+   "to": "tests/research/test_native_h9_next_arm.py"
+  },
+  {
+   "from": "tests/test_r55_native_h9_node_analysis.py",
+   "to": "tests/research/test_native_h9_node_analysis.py"
+  },
+  {
+   "from": "tests/test_r55_native_h9_packaging.py",
+   "to": "tests/research/test_native_h9_packaging.py"
+  },
+  {
+   "from": "tests/test_r55_native_mr1_contract.py",
+   "to": "tests/research/test_native_mr1_contract.py"
+  },
+  {
+   "from": "tests/test_r55_native_resident.py",
+   "to": "tests/research/test_native_resident.py"
+  },
+  {
+   "from": "tests/test_r55_node_research_config.py",
+   "to": "tests/research/test_node_research_config.py"
+  },
+  {
+   "from": "tests/test_r55_ordinary_test_rotation.py",
+   "to": "tests/data/test_ordinary_test_rotation.py"
+  },
+  {
+   "from": "tests/test_r55_package_receipt_lookup.py",
+   "to": "tests/data/test_package_receipt_lookup.py"
+  },
+  {
+   "from": "tests/test_r55_result_capacity.py",
+   "to": "tests/data/test_result_capacity.py"
+  },
+  {
+   "from": "tests/test_r55_worker_refusal.py",
+   "to": "tests/runtime/test_worker_refusal.py"
+  },
+  {
+   "from": "tests/test_r57_feedback_replay.py",
+   "to": "tests/ledger/test_feedback_replay.py"
+  },
+  {
+   "from": "tests/test_range_compression.py",
+   "to": "tests/research/test_range_compression.py"
+  },
+  {
+   "from": "tests/test_read_projection_v1.py",
+   "to": "tests/runtime/test_read_projection_v1.py"
+  },
+  {
+   "from": "tests/test_rebuild_drawdown_peak.py",
+   "to": "tests/risk/test_rebuild_drawdown_peak.py"
+  },
+  {
+   "from": "tests/test_registered_return_drawdown.py",
+   "to": "tests/data/test_registered_return_drawdown.py"
+  },
+  {
+   "from": "tests/test_registered_return_paper_custody.py",
+   "to": "tests/risk/test_registered_return_paper_custody.py"
+  },
+  {
+   "from": "tests/test_registered_rule_position_policy.py",
+   "to": "tests/risk/test_registered_rule_position_policy.py"
+  },
+  {
+   "from": "tests/test_rejected_retention.py",
+   "to": "tests/data/test_rejected_retention.py"
+  },
+  {
+   "from": "tests/test_report_automatic_correction.py",
+   "to": "tests/runtime/test_report_automatic_correction.py"
+  },
+  {
+   "from": "tests/test_report_retired_money.py",
+   "to": "tests/runtime/test_report_retired_money.py"
+  },
+  {
+   "from": "tests/test_report_sender_import_compat.py",
+   "to": "tests/runtime/test_report_sender_import_compat.py"
+  },
+  {
+   "from": "tests/test_reporting_frontpage_v1.py",
+   "to": "tests/runtime/test_reporting_frontpage_v1.py"
+  },
+  {
+   "from": "tests/test_reporting_intake_v1.py",
+   "to": "tests/runtime/test_reporting_intake_v1.py"
+  },
+  {
+   "from": "tests/test_repository_budget.py",
+   "to": "tests/tools/test_repository_budget.py"
+  },
+  {
+   "from": "tests/test_research_activity_v1.py",
+   "to": "tests/data/test_research_activity_v1.py"
+  },
+  {
+   "from": "tests/test_research_allocation.py",
+   "to": "tests/research/test_research_allocation.py"
+  },
+  {
+   "from": "tests/test_research_api_v1.py",
+   "to": "tests/runtime/test_research_api_v1.py"
+  },
+  {
+   "from": "tests/test_research_batch.py",
+   "to": "tests/research/test_research_batch.py"
+  },
+  {
+   "from": "tests/test_research_container_cpus.py",
+   "to": "tests/runtime/test_research_container_cpus.py"
+  },
+  {
+   "from": "tests/test_research_contract_v1.py",
+   "to": "tests/data/test_research_contract_v1.py"
+  },
+  {
+   "from": "tests/test_research_cpu_quota.py",
+   "to": "tests/research/test_research_cpu_quota.py"
+  },
+  {
+   "from": "tests/test_research_evaluation.py",
+   "to": "tests/research/test_research_evaluation.py"
+  },
+  {
+   "from": "tests/test_research_fee_attempt.py",
+   "to": "tests/research/test_research_fee_attempt.py"
+  },
+  {
+   "from": "tests/test_research_fee_host_bridge.py",
+   "to": "tests/research/test_research_fee_host_bridge.py"
+  },
+  {
+   "from": "tests/test_research_fee_host_e2e.py",
+   "to": "tests/research/test_research_fee_host_e2e.py"
+  },
+  {
+   "from": "tests/test_research_fee_snapshot.py",
+   "to": "tests/research/test_research_fee_snapshot.py"
+  },
+  {
+   "from": "tests/test_research_funding_clock.py",
+   "to": "tests/research/test_research_funding_clock.py"
+  },
+  {
+   "from": "tests/test_research_generator.py",
+   "to": "tests/research/test_research_generator.py"
+  },
+  {
+   "from": "tests/test_research_pbo.py",
+   "to": "tests/research/test_research_pbo.py"
+  },
+  {
+   "from": "tests/test_research_queue_wait.py",
+   "to": "tests/data/test_research_queue_wait.py"
+  },
+  {
+   "from": "tests/test_research_reservation_shards.py",
+   "to": "tests/research/test_research_reservation_shards.py"
+  },
+  {
+   "from": "tests/test_research_reservation_snapshot.py",
+   "to": "tests/research/test_research_reservation_snapshot.py"
+  },
+  {
+   "from": "tests/test_research_sharpe.py",
+   "to": "tests/research/test_research_sharpe.py"
+  },
+  {
+   "from": "tests/test_research_summary_v2.py",
+   "to": "tests/data/test_research_summary_v2.py"
+  },
+  {
+   "from": "tests/test_research_tail_shards.py",
+   "to": "tests/research/test_research_tail_shards.py"
+  },
+  {
+   "from": "tests/test_retention_candidate_compatibility.py",
+   "to": "tests/data/test_retention_candidate_compatibility.py"
+  },
+  {
+   "from": "tests/test_retention_evidence.py",
+   "to": "tests/data/test_retention_evidence.py"
+  },
+  {
+   "from": "tests/test_retention_pending_recovery.py",
+   "to": "tests/data/test_retention_pending_recovery.py"
+  },
+  {
+   "from": "tests/test_reviewed_funding_pages.py",
+   "to": "tests/research/test_reviewed_funding_pages.py"
+  },
+  {
+   "from": "tests/test_reviewed_research_queue.py",
+   "to": "tests/research/test_reviewed_research_queue.py"
+  },
+  {
+   "from": "tests/test_roadmap_entry.py",
+   "to": "tests/tools/test_roadmap_entry.py"
+  },
+  {
+   "from": "tests/test_roadmap_rules.py",
+   "to": "tests/tools/test_roadmap_rules.py"
+  },
+  {
+   "from": "tests/test_run_research_block.py",
+   "to": "tests/research/test_run_research_block.py"
+  },
+  {
+   "from": "tests/test_runtime_commission_permit.py",
+   "to": "tests/risk/test_runtime_commission_permit.py"
+  },
+  {
+   "from": "tests/test_shared_coarse_scheduler.py",
+   "to": "tests/runtime/test_shared_coarse_scheduler.py"
+  },
+  {
+   "from": "tests/test_short_research_history.py",
+   "to": "tests/research/test_short_research_history.py"
+  },
+  {
+   "from": "tests/test_source_frozen_compat.py",
+   "to": "tests/data/test_source_frozen_compat.py"
+  },
+  {
+   "from": "tests/test_strategy_size_contract.py",
+   "to": "tests/ledger/test_strategy_size_contract.py"
+  },
+  {
+   "from": "tests/test_strategy_source_size.py",
+   "to": "tests/research/test_strategy_source_size.py"
+  },
+  {
+   "from": "tests/test_successor07_retirement.py",
+   "to": "tests/research/test_successor07_retirement.py"
+  },
+  {
+   "from": "tests/test_successor_pending.py",
+   "to": "tests/research/test_successor_pending.py"
+  },
+  {
+   "from": "tests/test_superseded_retention.py",
+   "to": "tests/data/test_superseded_retention.py"
+  },
+  {
+   "from": "tests/test_test_unknown_trade_count.py",
+   "to": "tests/data/test_test_unknown_trade_count.py"
+  },
+  {
+   "from": "tests/test_trend_direction_research.py",
+   "to": "tests/research/test_trend_direction_research.py"
+  },
+  {
+   "from": "tests/test_trend_entry_mode_research.py",
+   "to": "tests/research/test_trend_entry_mode_research.py"
+  },
+  {
+   "from": "tests/test_ts_ridge_sweep.py",
+   "to": "tests/research/test_ts_ridge_sweep.py"
+  },
+  {
+   "from": "tests/test_two_day_momentum.py",
+   "to": "tests/research/test_two_day_momentum.py"
+  },
+  {
+   "from": "tests/test_typed_funding_events.py",
+   "to": "tests/research/test_typed_funding_events.py"
+  },
+  {
+   "from": "tests/test_upload_recovery.py",
+   "to": "tests/runtime/test_upload_recovery.py"
+  },
+  {
+   "from": "tests/test_utc_hour_research.py",
+   "to": "tests/research/test_utc_hour_research.py"
+  },
+  {
+   "from": "tests/test_v7_candidate_retirement.py",
+   "to": "tests/research/test_v7_candidate_retirement.py"
+  },
+  {
+   "from": "tests/test_vec_panel_screen.py",
+   "to": "tests/research/test_vec_panel_screen.py"
+  },
+  {
+   "from": "tests/test_warm_compat.py",
+   "to": "tests/risk/test_warm_compat.py"
+  },
+  {
+   "from": "tests/test_weekly_replay_inputs.py",
+   "to": "tests/research/test_weekly_replay_inputs.py"
+  },
+  {
+   "from": "tests/test_weekly_venue_observation.py",
+   "to": "tests/research/test_weekly_venue_observation.py"
+  },
+  {
+   "from": "tests/test_windows_input_versions.py",
+   "to": "tests/ledger/test_windows_input_versions.py"
+  },
+  {
+   "from": "tests/test_windows_supply_core.py",
+   "to": "tests/research/test_windows_supply_core.py"
+  },
+  {
+   "from": "tests/test_windows_supply_crypto.py",
+   "to": "tests/data/test_windows_supply_crypto.py"
+  },
+  {
+   "from": "tools/account_report_source.py",
+   "to": "qf/ledger/account_report_source.py"
+  },
+  {
+   "from": "tools/account_wallet_source.py",
+   "to": "qf/ledger/account_wallet_source.py"
+  },
+  {
+   "from": "tools/alpha_factory.py",
+   "to": "qf/research/alpha_factory.py"
+  },
+  {
+   "from": "tools/alpha_grammar.py",
+   "to": "qf/research/alpha_grammar.py"
+  },
+  {
+   "from": "tools/build_input_support.py",
+   "to": "qf/execution/build_input_support.py"
+  },
+  {
+   "from": "tools/build_research_queue.py",
+   "to": "qf/research/build_research_queue.py"
+  },
+  {
+   "from": "tools/check_repository_budget.py",
+   "to": "tools/repository_checks/check_repository_budget.py"
+  },
+  {
+   "from": "tools/closed_day_source.py",
+   "to": "qf/research/closed_day_source.py"
+  },
+  {
+   "from": "tools/generate_research_candidates.py",
+   "to": "qf/research/generate_research_candidates.py"
+  },
+  {
+   "from": "tools/loop/INSTALL.md",
+   "to": "docs/CONTINUOUS_LOOP_INSTALL.md"
+  },
+  {
+   "from": "tools/macos_claude_field_launchagent.json",
+   "to": "deploy/mini/launchd/com.quant-fabric.claude-field-check.json"
+  },
+  {
+   "from": "tools/macos_claude_field_permissions.json",
+   "to": "deploy/mini/claude-field-permissions.json"
+  },
+  {
+   "from": "tools/macos_claude_remote_control.json",
+   "to": "deploy/mini/launchd/com.quant-fabric.claude-independent-audit.json"
+  },
+  {
+   "from": "tools/macos_claude_restart_launchagent.json",
+   "to": "deploy/mini/launchd/com.quant-fabric.claude-daily-restart.json"
+  },
+  {
+   "from": "tools/money_path_ci.py",
+   "to": "tools/repository_checks/money_path_ci.py"
+  },
+  {
+   "from": "tools/panel_from_pit.py",
+   "to": "qf/research/panel_from_pit.py"
+  },
+  {
+   "from": "tools/r55_current_report_assemble.py",
+   "to": "qf/runtime/report/assemble.py"
+  },
+  {
+   "from": "tools/rebuild_drawdown_peak.py",
+   "to": "qf/risk/rebuild_drawdown_peak.py"
+  },
+  {
+   "from": "tools/report_sources/r55_account_readout.Source.py",
+   "to": "qf/runtime/report/account_readout.py"
+  },
+  {
+   "from": "tools/report_sources/r55_automatic_correction.Source.py",
+   "to": "qf/runtime/report/automatic_correction.py"
+  },
+  {
+   "from": "tools/report_sources/r55_child_executable_identity.Source.py",
+   "to": "qf/runtime/report/child_executable_identity.py"
+  },
+  {
+   "from": "tools/report_sources/r55_current_daily_summary.Source.py",
+   "to": "qf/runtime/report/current_daily_summary.py"
+  },
+  {
+   "from": "tools/report_sources/r55_current_snapshot.Source.py",
+   "to": "qf/runtime/report/current_snapshot.py"
+  },
+  {
+   "from": "tools/report_sources/r55_wallet_overview.Source.py",
+   "to": "qf/runtime/report/wallet_overview.py"
+  },
+  {
+   "from": "tools/report_sources/r82_service_sender.Source.py",
+   "to": "qf/runtime/report/service_sender.py"
+  },
+  {
+   "from": "tools/research_batch.py",
+   "to": "qf/research/research_batch.py"
+  },
+  {
+   "from": "tools/research_pbo.py",
+   "to": "qf/research/diagnostics/pbo.py"
+  },
+  {
+   "from": "tools/run_closed_day_panel.py",
+   "to": "qf/research/run_closed_day_panel.py"
+  },
+  {
+   "from": "tools/run_research_block.py",
+   "to": "qf/research/run_research_block.py"
+  },
+  {
+   "from": "tools/validate_current_entry.py",
+   "to": "tools/repository_checks/validate_current_entry.py"
+  },
+  {
+   "from": "tools/vec_panel_screen.py",
+   "to": "qf/research/vec_panel_screen.py"
+  }
+ ]
+}

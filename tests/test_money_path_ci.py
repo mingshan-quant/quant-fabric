@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 import re
 import tempfile
 import unittest
@@ -214,6 +215,17 @@ class SplitJobsTest(MoneyPathCiTest):
         self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
         self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])
 
+    def test_main_pushes_are_never_cancelled(self):
+        # #1244: with one group per ref, three merges in 24 seconds cancelled the first two
+        # main runs, so those commits were never compared with their parents.
+        text = (Path(__file__).resolve().parents[1] /
+                ".github/workflows/money-path-tests.yml").read_text()
+        block = text[text.index("\nconcurrency:\n"):text.index("\nenv:\n")]
+        self.assertIn("group: money-path-tests-${{ github.event_name == 'pull_request' "
+                      "&& github.ref || github.sha }}", block)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", block)
+        self.assertNotIn("cancel-in-progress: true", block)
+
 class BaseSelectionTest(unittest.TestCase):
     """Which commit the base job tests (Main's counterexamples on #1196 3f3d28b)."""
 
@@ -290,6 +302,95 @@ class BaseSelectionTest(unittest.TestCase):
         self.commit("d")
         self.assertEqual(self.choose("push", before=before)[:2], (0, before))
         self.assertEqual(self.choose("push", before="0" * 40)[:2], (0, parent))
+
+    def test_jobs_use_the_base_map_and_keep_the_actual_commit(self):
+        repo = self.dir / "r"
+        repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.invalid")
+        self.git("config", "user.name", "t")
+        old = "executor/fence.py"
+        moved = "qf/risk/fence.py"
+        def write(name, text):
+            target = repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text)
+        write(old, "SETTING = 1\n")
+        rules = lambda target: json.dumps({"schema": 1, "rules": [{"from": old, "to": target}]})
+        write("deploy/layout_map.json", rules(moved))
+        layout_tool = Path(__file__).resolve().parents[1] / "tools/repository_layout.py"
+        write("tools/repository_layout.py", layout_tool.read_text())
+        self.git("add", ".")
+        self.git("commit", "-qm", "base map")
+        base = self.git("rev-parse", "HEAD")
+
+        (repo / moved).parent.mkdir(parents=True)
+        self.git("mv", old, moved)
+        write("deploy/layout_map.json", rules("qf/risk/incorrect.py"))
+        self.git("add", ".")
+        self.git("commit", "-qm", "move plus an untrusted change to the map")
+        head = self.git("rev-parse", "HEAD")
+
+        probe_runner = """
+import argparse, json, subprocess
+from pathlib import Path
+p = argparse.ArgumentParser()
+p.add_argument("--root", type=Path)
+p.add_argument("--out", type=Path)
+a = p.parse_args()
+head = subprocess.check_output(["git", "-C", str(a.root), "rev-parse", "HEAD"], text=True).strip()
+value = (a.root / "executor/fence.py").read_text()
+a.out.write_text(json.dumps([head, value, (a.root / "qf/risk/fence.py").exists()]))
+"""
+        bin_dir = self.dir / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "python").symlink_to(Path(sys.executable).resolve())
+
+        def run_step(name, directory):
+            directory.mkdir()
+            (directory / "money_path_ci.py").write_text(probe_runner)
+            marker = f"      - name: {name}\n        run: "
+            block = self.text.split(marker, 1)[1].split("\n      - ", 1)[0]
+            step = block[2:] if block.startswith("|\n") else block
+            (directory / "github_env").touch()
+            env = dict(os.environ, BASE=base, RUNNER_TEMP=str(directory), GITHUB_WORKSPACE=str(repo),
+                       GITHUB_ENV=str(directory / "github_env"),
+                       PATH=str(bin_dir) + os.pathsep + os.environ.get("PATH", os.defpath))
+            return subprocess.run(["bash", "-eo", "pipefail", "-c", step], cwd=repo,
+                                  env=env, capture_output=True, text=True)
+
+        # The matrix run steps take the tree from these: the base checkout, and the laid-out head.
+        self.assertIn("TREE: ${{ runner.temp }}/base\n", self.text)
+        self.assertIn("TREE: ${{ env.HEAD_TREE }}\n", self.text)
+        def laid_out(label, directory):
+            if label == "base":
+                return directory / "base"
+            lines = (directory / "github_env").read_text().splitlines()
+            return Path([line for line in lines if line.startswith("HEAD_TREE=")][-1].split("=", 1)[1])
+
+        base_run = self.dir / "run-base"
+        head_run = self.dir / "run-head"
+        for name, label, directory, commit in (
+            ("Check out the base", "base", base_run, base),
+            ("Lay out this tree", "head", head_run, head),
+        ):
+            result = run_step(name, directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            subprocess.run([sys.executable, str(directory / "money_path_ci.py"), "--root",
+                            str(laid_out(label, directory)), "--out", str(directory / f"{label}.json")],
+                           check=True)
+            self.assertEqual(json.loads((directory / f"{label}.json").read_text()),
+                             [commit, "SETTING = 1\n", False])
+        self.assertEqual(self.git("show", f"{head}:{moved}"), "SETTING = 1")
+        self.assertFalse((repo / old).exists())
+
+        write(old, "SETTING = 2\n")
+        self.git("add", old)
+        self.git("commit", "-qm", "colliding source")
+        collision = run_step("Lay out this tree", self.dir / "collision")
+        self.assertNotEqual(collision.returncode, 0)
+        self.assertIn("view collision", collision.stdout + collision.stderr)
+        self.assertFalse((self.dir / "collision" / "head.json").exists())
 
     def test_compare_refuses_results_from_another_tree_or_base(self):
         stale, head, tip = self.repo()

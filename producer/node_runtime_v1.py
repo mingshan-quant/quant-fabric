@@ -177,13 +177,21 @@ def installed_source_name(git_path):
  return git_path.removeprefix('core/')
 
 
-def installation_plan(repo,commit):
+def installation_plan(repo,commit,*,source=None):
  _need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'fixed_node_commit')
  repo=Path(repo).resolve()
  def git(*args):return subprocess.check_output(['git','-C',str(repo),'--no-replace-objects',*args],stderr=subprocess.DEVNULL,timeout=10)
- _need(git('cat-file','-t',commit).strip()==b'commit','node_commit_object')
- _need(0<int(git('cat-file','-s',commit+':producer/node_installation_v1.json'))<=8192,'node_installation_policy_bound')
- policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
+ policy_name='producer/node_installation_v1.json'
+ if source is None:
+  _need(git('cat-file','-t',commit).strip()==b'commit','node_commit_object')
+  _need(0<int(git('cat-file','-s',commit+':'+policy_name))<=8192,'node_installation_policy_bound')
+ else:
+  _need(source.repo==repo and source.commit==commit,'node_git_source_identity')
+ def read(name,limit=262144):
+  return git('show',commit+':'+name) if source is None else source.read(name,max_bytes=limit)
+ policy_raw=read(policy_name,8192)
+ _need(0<len(policy_raw)<=8192,'node_installation_policy_bound')
+ policy=json.loads(policy_raw)
  directories=SOURCE_DIRS
  declared=policy.get('source_files')
  policies=(SOURCE_FILES,PRE_FORWARD_SOURCE_FILES,PRE_FEE_SOURCE_FILES,SHARDLESS_SOURCE_FILES,
@@ -193,41 +201,46 @@ def installation_plan(repo,commit):
  main_history=any(required is p for p in MAIN_HISTORY_POLICIES)
  _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories),'node_installation_allowlist')
  if required is PRE_FORWARD_SOURCE_FILES:
-  plan=git('show',commit+':producer/fine_analysis_plan_v4_research.py')
+  plan=read('producer/fine_analysis_plan_v4_research.py')
   _need(b'expression_dynamic_research_v1' not in plan,'node_legacy_source_requires_forward_module')
  if required is not SOURCE_FILES and required is not PRE_FORWARD_SOURCE_FILES and not (main_history and len(required)==62):
   # A historical manifest is valid only if it does not hide this new import.
   for name in required:
    if name.endswith('.py'):
-    source=git('show',commit+':'+name)
+    raw=read(name)
     if name=='producer/node_runtime_v1.py':
-     try:tree=ast.parse(source)
+     try:tree=ast.parse(raw)
      except (SyntaxError,ValueError) as error:raise ValueError('node_legacy_source_invalid') from error
      imports=[alias.name for node in ast.walk(tree) if isinstance(node,ast.Import) for alias in node.names]
      imports += [node.module or '' for node in ast.walk(tree) if isinstance(node,ast.ImportFrom)]
      imports += [alias.name for node in ast.walk(tree) if isinstance(node,ast.ImportFrom) for alias in node.names]
      _need(not any('research_fee_snapshot' in module.split('.') for module in imports),'node_legacy_source_requires_fee_module')
     else:
-     _need(b'research_fee_snapshot' not in source,'node_legacy_source_requires_fee_module')
+     _need(b'research_fee_snapshot' not in raw,'node_legacy_source_requires_fee_module')
   # Historical releases must not declare a list which hides code they import.
-  previous_input=git('show',commit+':core/producer/input_versions.py')
+  previous_input=read('core/producer/input_versions.py')
   if (main_history and len(required)<=60) or (not main_history and required is not PRE_FEE_SOURCE_FILES):
    _need(b'research_tail_shards' not in previous_input,'node_legacy_source_requires_tail_modules')
   if (main_history and len(required)==60) or (not main_history and required is SHARDLESS_SOURCE_FILES):
-   previous_tail=git('show',commit+':core/producer/automatic_research_tail.py')
+   previous_tail=read('core/producer/automatic_research_tail.py')
    _need(b'research_tail_shards' not in previous_tail,'node_legacy_source_requires_tail_modules')
   if (main_history and len(required)==58) or (not main_history and required is LEGACY_SOURCE_FILES):
    _need(b'automatic_research_tail' not in previous_input and b'research_reservation_snapshot' not in previous_input,'node_legacy_source_requires_tail_modules')
- names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
+ names=source.names() if source is not None else [p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
  selected=sorted(n for n in names if n in required)
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')
  rows={}
  for n in selected:
-  row=git('ls-tree','-z',commit,'--',n).split(b'\0');_need(len(row)==2 and row[0].startswith((b'100644 blob ',b'100755 blob ')),'node_regular_source_blob')
-  raw=git('show',commit+':'+n);_need(0<len(raw)<=262144,'node_source_bound')
+  path=n
+  if source is None:
+   row=git('ls-tree','-z',commit,'--',path).split(b'\0')
+   _need(len(row)==2 and row[0].startswith((b'100644 blob ',b'100755 blob ')),'node_regular_source_blob')
+  else:
+   path,_=source.position(n)
+  raw=read(n);_need(0<len(raw)<=262144,'node_source_bound')
   target=installed_source_name(n)
   _need(target not in rows and not target.endswith(('.cmd','.vbs','.ps1')),'node_target_boundary')
-  rows[target]={'git_path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+  rows[target]={'git_path':path,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  result={'schema_version':policy['schema_version'],'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
  result['source_layout']='R53_CORE_SOURCE_CANDIDATE'
  return result
@@ -253,17 +266,22 @@ LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/
  "executor/__init__.py","executor/account_native_client.py","executor/daily_probe_ctl.py","executor/position_policy.py")
 
 
-def local_installation_plan(repo,commit,tag,*,engine_image=LOCAL_IMAGE):
+def local_installation_plan(repo,commit,tag,*,engine_image=LOCAL_IMAGE,source=None):
  _need(type(engine_image) is str and engine_image in LOCAL_ENGINES,'local_fixed_source_or_engine')
  _need(type(tag)is str and re.fullmatch(
   r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
   else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',tag),'local_fixed_tag')
- result=installation_plan(repo,commit)
+ result=installation_plan(repo,commit) if source is None else installation_plan(repo,commit,source=source)
  _need(result['schema_version']==3,'local_current_core_required')
  for name in LOCAL_EXTRAS:
-  raw=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','show',commit+':'+name],timeout=10)
+  path=name
+  if source is None:
+   raw=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','show',commit+':'+name],timeout=10)
+  else:
+   path,_=source.position(name)
+   raw=source.read(name,max_bytes=262144)
   _need(0<len(raw)<=262144,'local_optional_source_bound')
-  result['files'][name]={'git_path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+  result['files'][name]={'git_path':path,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  for row in result['files'].values():
   tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',row['git_path']],timeout=10).decode().split()
   _need(tree[0]in('100644','100755'),'local_regular_source');row['mode']=tree[0]
@@ -2345,16 +2363,16 @@ def _host_command(evidence,label,args,*,stdin=None,timeout=30):
  return result.returncode
 
 
-def _verify_local_source(repo,commit,tag,manifest):
+def _verify_local_source(repo,commit,tag,manifest,*,source=None):
  _need(repo is not None and commit==manifest['source_commit']and tag==manifest['source_tag'],'local_authenticated_source_required')
  resolved=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','rev-parse','--verify','refs/tags/'+tag+'^{commit}'],timeout=10).decode().strip()
  _need(resolved==commit,'local_tag_commit_mismatch')
- expected=local_installation_plan(repo,commit,tag,engine_image=manifest['engine_image'])
+ expected=local_installation_plan(repo,commit,tag,engine_image=manifest['engine_image'],source=source)
  _need(expected['files']==manifest['files']and expected['engine_image']==manifest['engine_image']
   and expected['engine_profile']==manifest['engine_profile'],'local_git_manifest_mismatch')
 
 
-def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_commit=None,source_tag=None):
+def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_commit=None,source_tag=None,source=None):
  """Explicit one-shot Host adoption; Docker volumes outlive every observer.
 
  Existing volume/pointer/container means inspect, never overwrite or reseed.
@@ -2373,7 +2391,7 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
  if pointer.exists():raise FileExistsError('local_existing_pointer_inspect_required')
  value=_local_source_contract(root)
  _need(value['engine_image']==LOCAL_IMAGE,'local_once_engine_not_adopted')
- _verify_local_source(source_repo,source_commit,source_tag,value)
+ _verify_local_source(source_repo,source_commit,source_tag,value,source=source)
  evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
  identity=hashlib.sha256(str(root).encode()).hexdigest()[:20]
  names={'source':'qf-r55-'+identity+'-source','data':'qf-r55-'+identity+'-data'}
@@ -2477,13 +2495,27 @@ def main():
     and bool(v.ca_file),'native_explicit_entry_and_CA_required')
    return _inside_native_resident(v.root,v.ca_file)
   return _inside_cache(v.root)if v.inside_cache else _inside_worker(v.root,v.item)if v.inside_worker else _inside_local_once(v.root)
- a=argparse.ArgumentParser();a.add_argument('--node-config',type=Path,required=True);a.add_argument('--source-root',type=Path);a.add_argument('--source-commit');a.add_argument('--check-paths',action='store_true');a.add_argument('--local-source-tag');a.add_argument('--start-local-once',type=Path);a.add_argument('--preregister-local',action='store_true');v=a.parse_args()
+ a=argparse.ArgumentParser();a.add_argument('--node-config',type=Path,required=True);a.add_argument('--source-root',type=Path);a.add_argument('--source-commit');a.add_argument('--source-layout-map',type=Path);a.add_argument('--check-paths',action='store_true');a.add_argument('--local-source-tag');a.add_argument('--start-local-once',type=Path);a.add_argument('--preregister-local',action='store_true');v=a.parse_args()
+ source=None
+ if v.source_layout_map is not None:
+  _need(v.source_root is not None and v.source_commit is not None,'node_layout_source_required')
+  # This host tool comes from the launcher's own checkout, never the input tree.
+  tool_root=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parent),'rev-parse','--show-toplevel'],timeout=10).decode().strip()
+  sys.path.insert(0,tool_root)
+  try:
+   from tools.repository_layout import GitSource,load_map
+  finally:
+   sys.path.pop(0)
+  source=GitSource(v.source_root,v.source_commit,load_map(v.source_layout_map))
  node=load_node(v.node_config,require_paths=v.check_paths);out={'node':node,'launch_plan':execution_plan(node),'actual_core_started':False,'actual_node_accepted':False}
  # The local profile consumes its bound I.resolve input, never the legacy
  # Windows/default config path checked by --check-paths.
  if v.start_local_once is not None:return start_local_once(node,v.start_local_once,preregister=v.preregister_local,
-  source_repo=v.source_root,source_commit=v.source_commit,source_tag=v.local_source_tag)
+  source_repo=v.source_root,source_commit=v.source_commit,source_tag=v.local_source_tag,source=source)
  _need(not v.preregister_local,'local_registration_requires_explicit_host_entry')
- if v.source_root is not None:_need(v.source_commit is not None,'node_source_commit_required');out['installation_plan']=local_installation_plan(v.source_root,v.source_commit,v.local_source_tag)if v.local_source_tag else installation_plan(v.source_root,v.source_commit)
+ if v.source_root is not None:
+  _need(v.source_commit is not None,'node_source_commit_required')
+  out['installation_plan']=(local_installation_plan(v.source_root,v.source_commit,v.local_source_tag,source=source)
+   if v.local_source_tag else installation_plan(v.source_root,v.source_commit,source=source))
  print(json.dumps(out,sort_keys=True));return 0
 if __name__=='__main__':raise SystemExit(main())
