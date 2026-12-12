@@ -1,0 +1,51 @@
+{
+  "scope": "PURELY SYNTHETIC post-cost values; not a quant-fabric backtest or profit claim",
+  "null": "Each phase has exactly zero expected net profit across two equally likely common states.",
+  "states": [
+    {
+      "state": "common_positive_shock",
+      "probability": 0.5,
+      "seven_phase_net_values": [
+        9.7,
+        9.8,
+        9.9,
+        10.0,
+        10.1,
+        10.2,
+        10.3
+      ],
+      "phase_mean": 10.0,
+      "phase_sample_sd": 0.21602468994692872,
+      "phase_population_sd": 0.20000000000000004,
+      "criterion_mean_positive_sd_le_half_mean": true
+    },
+    {
+      "state": "common_negative_shock",
+      "probability": 0.5,
+      "seven_phase_net_values": [
+        -9.7,
+        -9.8,
+        -9.9,
+        -10.0,
+        -10.1,
+        -10.2,
+        -10.3
+      ],
+      "phase_mean": -10.0,
+      "phase_sample_sd": 0.21602468994692872,
+      "phase_population_sd": 0.20000000000000004,
+      "criterion_mean_positive_sd_le_half_mean": false
+    }
+  ],
+  "each_phase_expected_net": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "criterion_pass_probability_under_this_null": 0.5,
+  "cross_phase_dependence": "Each phase is a positive multiple of the same sign; pairwise correlation 1."
+}
