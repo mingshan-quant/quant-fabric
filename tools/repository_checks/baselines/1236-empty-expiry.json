@@ -1,0 +1,9 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": [
+    "tests/test_r187_exact_helper_integration.py",
+    "tests/execution/test_live_net_targets.py"
+  ],
+  "evidence": "Base b7615dff0a2a01b1c45941be6b82e96b73927300 omits SOL from idle_validation_pairs after the prior expiry projection has no stock, trade, quote or remaining contribution. The integration case requires a witnessed quote, the same original trade on the other symbol, unchanged history and stable first order attribution. The unit case checks offsetting contributions, absent or non-flat evidence and quote expiry. No return claim."
+}

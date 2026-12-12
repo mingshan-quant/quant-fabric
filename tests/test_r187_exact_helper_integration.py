@@ -436,7 +436,12 @@ class ExactHelperIntegration(unittest.TestCase):
 
         self._check_restarted_net_plan(validation_method=NET_VALIDATION_ENVELOPE)
 
-    def _check_restarted_net_plan(self, *, validation_method=None):
+    def test_netted_minimum_after_empty_expiry(self):
+        from executor.live_net_targets import NET_VALIDATION_ENVELOPE
+
+        self._check_restarted_net_plan(validation_method=NET_VALIDATION_ENVELOPE, empty_expiry=True)
+
+    def _check_restarted_net_plan(self, *, validation_method=None, empty_expiry=False):
         from base64 import b64encode
         from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
         from executor.account_native_ordinary import OrdinaryAccount
@@ -532,6 +537,31 @@ class ExactHelperIntegration(unittest.TestCase):
             root.venue, root.venue_source_sha256 = venue, account_pin
             root.reconciled = True
             self.assertIn(self.digest,revision['validation_weights']['shares'][other])
+            if empty_expiry:
+                from executor.account_gate_v1 import encoded
+
+                # The previous exit-only rule withdrew without any fill. The
+                # historical expiry input and its exact projection remain.
+                old_boundary = stamp(now - timedelta(hours=1))
+                empty = dict(initial_active={}, initial_expired={self.old: '0.001'},
+                             active={}, expired={}, fresh={}, expired_packages=[self.old])
+                previous = dict(run_id=run, writer_package_sha256=self.old, boundary=old_boundary,
+                                revision=revision['revision'], revision_sha256=revision['revision_sha256'],
+                                decision_sha256='9'*64, contributions={}, entry_boundaries={},
+                                targets={other: '0'}, expiry_inputs={other: empty}, initial_order_quotes={})
+                previous['targets_sha256'] = digest(previous)
+                stock = dict(targets_sha256=previous['targets_sha256'], pair=other, trade_id=None,
+                             latest_trade_id=None, holding='0', entry_filled='0', exit_filled='0',
+                             target_quantity='0', active={}, carried={}, released_stock_pending='0',
+                             expired_packages=[self.old])
+                binding = (root.gate.scope, run)
+                with self.consumer.connect() as db:
+                    db.execute('CREATE TABLE IF NOT EXISTS live_rule_net_targets (scope,run_id,boundary,revision,targets_sha256,body)')
+                    db.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?,?,?)',
+                               (*binding, old_boundary, previous['revision'], previous['targets_sha256'], encoded(previous)))
+                    db.execute('CREATE TABLE IF NOT EXISTS live_rule_expiry_projections (scope,run_id,pair,revision,boundary,body,body_sha256)')
+                    db.execute('INSERT INTO live_rule_expiry_projections VALUES (?,?,?,?,?,?,?)',
+                               (*binding, other, previous['revision'], old_boundary, encoded(stock), digest(stock)))
             if validation_method:
                 # The final offer read can race a new Worker decision. It
                 # must leave that decision for the pricing path to freeze.
@@ -551,7 +581,8 @@ class ExactHelperIntegration(unittest.TestCase):
             self.assertEqual(plan['pairs'][original]['state'], 'ORIGINAL_TRADE')
             if validation_method:
                 with self.consumer.connect() as db:
-                    stored = json.loads(db.execute('SELECT body FROM live_rule_net_targets').fetchone()[0])
+                    stored = json.loads(db.execute('SELECT body FROM live_rule_net_targets WHERE boundary=?',
+                                                   (observed_at,)).fetchone()[0])
                 self.assertEqual(stored['idle_validation_pairs'], [other])
                 self.assertEqual(stored['contributions'][self.digest][original], '-0.006')
             self.assertEqual(plan['pairs'][other]['state'], 'OPEN')
@@ -644,7 +675,7 @@ class ExactHelperIntegration(unittest.TestCase):
             basis = json.loads(raw)['entry_attribution_basis']
             self.assertEqual(basis['order_sha256'], digest(proposal['order']))
             self.assertEqual(basis['targets_sha256'], plan['targets_sha256'])
-            self.assertIsNone(basis['prior_targets_sha256'])
+            self.assertEqual(basis['prior_targets_sha256'], previous['targets_sha256'] if empty_expiry else None)
             entry = proposal['entry']
             guard.control.write_bytes(C._json(projection))
             self.assertEqual((account_dir/(account_pin+'.json')).read_bytes(), account_original)
@@ -825,7 +856,13 @@ class ExactHelperIntegration(unittest.TestCase):
                 new_root.prepare_rule_net_targets(snapshot, expiring_control, loaded, sizes=sizes,
                                                   target_trade_ids=set())
         with self.consumer.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (1,))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_targets').fetchone(), (2 if empty_expiry else 1,))
+            if empty_expiry:
+                self.assertEqual(db.execute('SELECT body FROM live_rule_net_targets WHERE boundary=?',
+                                            (old_boundary,)).fetchone(), (encoded(previous),))
+                self.assertEqual(db.execute('SELECT body FROM live_rule_expiry_projections WHERE boundary=?',
+                                            (old_boundary,)).fetchone(), (encoded(stock),))
+                self.assertEqual(stored['expiry_inputs'][other]['initial_expired'], empty['initial_expired'])
             self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?', (self.old,)).fetchone(), ('RUNNING',))
 
     def test_worker_rollback_and_old_control_against_newer_root_publication(self):

@@ -89,9 +89,34 @@ def validation_vote_sides(revision, decision):
     return {symbol: 'buy' if count > 0 else 'sell' for symbol, count in counts.items() if count}
 
 
-def _idle_validation_symbols(previous, symbols, resets=()):
+def _empty_expiry(prior, symbol, stock):
+    """Only a bound, never-filled, fully released projection can be idle."""
+    inputs = prior['expiry_inputs'][symbol]
+    return (stock is not None and stock.get('pair') == symbol
+            and stock.get('targets_sha256') == prior['targets_sha256']
+            and isinstance(inputs.get('expired_packages'), list)
+            and stock.get('expired_packages') == inputs['expired_packages']
+            and stock.get('trade_id', False) is None and stock.get('latest_trade_id', False) is None
+            and all(stock.get(k) == '0' for k in ('holding', 'target_quantity', 'entry_filled',
+                                                  'exit_filled', 'released_stock_pending'))
+            and stock.get('active') == stock.get('carried') == {}
+            and inputs.get('active') == inputs.get('expired') == inputs.get('fresh') == {}
+            and all(isinstance(prior.get(k), dict) for k in
+                    ('targets', 'entry_boundaries', 'contributions', 'initial_order_quotes'))
+            and prior['targets'].get(symbol, '0') == '0'
+            and prior.get('entry_expired_targets', {}).get(symbol, '0') == '0'
+            and symbol not in prior['initial_order_quotes']
+            and not any(symbol in cells for cells in prior['entry_boundaries'].values()))
+
+
+def _idle_validation_symbols(previous, symbols, resets=(), *, witnessed_projections=None):
     prior = previous or {}
     committed = set(prior.get('expiry_inputs', {}))
+    # Do not clear any history or waive an offsetting contribution. Only the
+    # next witnessed entry can use the ordinary idle validation envelope.
+    for symbol in committed.intersection(witnessed_projections or ()):
+        if _empty_expiry(prior, symbol, witnessed_projections[symbol]):
+            committed.remove(symbol)
     for positions in prior.get('contributions', {}).values():
         committed.update(positions)
     return set(symbols) - (committed - set(resets))
@@ -180,7 +205,7 @@ def _validation_sizes(revision, decision, envelopes, idle_symbols):
 
 def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_packages=(), validation_envelopes=None,
                         validation_basis_sha256=None, idle_validation_pairs=None, protection_resets=None,
-                        initial_order_quotes=None, expired_quote_resets=()):
+                        initial_order_quotes=None, expired_quote_resets=(), witnessed_projections=None):
     """Apply once to each rule's desired quantities, independently of fills.
 
     Sizes are approved base quantities for the exact signals, with explicit
@@ -216,8 +241,17 @@ def apply_rule_decision(revision, decision, sizes, previous, *, now, exit_only_p
         _require(type(idle_validation_pairs) is list and idle_validation_pairs == sorted(idle)
                  and idle <= set(validation_envelopes or {}) and sha(validation_basis_sha256)
                  and cleared <= idle
-                 and (same or _idle_validation_symbols(previous, idle, cleared) == idle),
+                 and (same or _idle_validation_symbols(previous, idle, cleared,
+                                                        witnessed_projections=witnessed_projections) == idle),
                  'live_net_validation_idle_basis')
+        if witnessed_projections and not same:
+            sides = validation_vote_sides(revision, decision)
+            for symbol in idle.intersection(witnessed_projections):
+                quote = (initial_order_quotes or {}).get(symbol) or {}
+                _require(symbol in sides and quote.get('pair') == symbol and quote.get('side') == sides[symbol]
+                         and validation_envelopes[symbol] is not None
+                         and utc(quote['observed_at']) <= now < utc(quote['valid_until']),
+                         'live_net_validation_expiry_quote')
         if resets and not same:
             _require(previous is not None and all(
                 set(item) == {'trade_id', 'closed_at'} and type(item['trade_id']) is int and item['trade_id'] > 0
