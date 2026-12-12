@@ -37,6 +37,47 @@ class FineWriter(FreshCatalogue):
   again=L._local_reserve(self.root,R,analysis=spec)
   self.assertEqual(again['attempt_id'],job['attempt_id'])
   self.assertEqual(L._local_job_binding(self.root,job),job)
+ def _selected_default(self):
+  body=dict(schema='qf.fine-analysis-request.v1',terminal_record_id='c'*64,trades=51,
+            fee_multiplier=2,economic_qualification='NOT_GRANTED')
+  request=dict(body,request_id=B.F.digest(body),isolated_originals={})
+  self.plan['request']=body;self.plan['identity']['request_id']=request['request_id']
+  with patch.object(B,'request_for_terminal',return_value=request):
+   receipt=B.persist_request(self.root,'fixture',minimum_trades=B.RESIDENT_MINIMUM_TRADES)
+  return dict(self.analysis,selection_sha256=receipt['selection_sha256'])
+
+ def test_selected_default_preserves_selection_and_attempt(self):
+  spec=self._selected_default()
+  job=L._local_reserve(self.root,R,analysis=spec)
+  self.assertEqual(L._fine_analysis_job_spec(job),spec)
+  self.assertEqual(L._local_job_binding(self.root,job),job)
+  self.assertEqual(A.prepare.call_args.kwargs['minimum_trades'],B.RESIDENT_MINIMUM_TRADES)
+  self.assertEqual(L._local_reserve(self.root,R,analysis=spec),job)
+  with self.assertRaisesRegex(ValueError,'local_committed_identity_changed'):
+   L._local_reserve(self.root,R,analysis=self.analysis)
+  self.assertEqual([j for j in S.jobs(self.root) if j.get('stage')=='FINE_ANALYSIS'],[job])
+
+ def test_selected_default_rechecks_request_and_selection_on_reload(self):
+  job=L._local_reserve(self.root,R,analysis=self._selected_default())
+  for suffix in ('.30.selection','.json'):
+   path=self.root/'freeze/fine-analysis-requests'/('c'*64+suffix)
+   original=path.read_bytes()
+   path.write_bytes(b'{}\n')
+   with self.assertRaises(ValueError):L._local_job_binding(self.root,job)
+   path.unlink()
+   with self.assertRaises((OSError,ValueError)):L._local_job_binding(self.root,job)
+   path.write_bytes(original)
+   self.assertEqual(L._local_job_binding(self.root,job),job)
+
+ def test_selected_default_cannot_be_downgraded_to_unselected(self):
+  job=L._local_reserve(self.root,R,analysis=self._selected_default())
+  state=S.state_locked(self.root)
+  row=next(j for j in state['supply']['jobs'] if j.get('attempt_id')==job['attempt_id'])
+  row.pop('analysis_selection_sha256',None)
+  S.save_state(self.root,state)
+  with self.assertRaisesRegex(ValueError,'fine_analysis_frozen_candidate_changed'):
+   L._local_job_binding(self.root,row)
+
  def test_failed_commit_recovers_original_intent(self):
   save=S.save_state;calls=[]
   def fail(root,state):
