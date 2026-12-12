@@ -19,6 +19,19 @@ class PitLineage(unittest.TestCase):
   self.manifest=self.root/'manifest.json';self.manifest.write_bytes(encode({'tasks':tasks}));self.manifest_sha=sha(self.manifest.read_bytes())
  def call(self):
   return L.validate(self.manifest,self.base.packet,self.base.futures,self.pit,self.base.source,manifest_sha256=self.manifest_sha,packet_sha256=sha(self.base.packet),pit_sha256=sha(self.pit),strategy_sha256=sha(self.base.source))
+ def test_build_from_archive_without_sibling_projection(self):
+  self.pit=L.project_activity(self.manifest,self.base.packet)
+  self.assertEqual(json.loads(gzip.decompress(self.pit)),self.base.pit)
+  self.assertEqual(self.pit,L.project_activity(self.manifest,self.base.packet))
+  self.assertEqual(self.call()['checked_rows'],60)
+ def test_project_missing_archive_or_gap(self):
+  state=json.loads(self.manifest.read_bytes())
+  state['tasks']['0']['end_ms']=3600000
+  self.manifest.write_bytes(encode(state))
+  with self.assertRaisesRegex(ValueError,'archive_gap'):L.project_activity(self.manifest,self.base.packet)
+  del state['tasks']['0']
+  self.manifest.write_bytes(encode(state))
+  with self.assertRaisesRegex(ValueError,'archive_missing'):L.project_activity(self.manifest,self.base.packet)
  def test_positive_repeated_original(self):
   a=self.call();self.assertEqual(a,self.call());self.assertEqual(a['checked_rows'],60);self.assertEqual(a['quote_decimal_rounding_rows'],0);self.assertEqual(a['manifest_input_fingerprint'],'UNVERIFIED');self.assertEqual(a['economic_qualification'],'NOT_GRANTED')
  def test_decimal_rounding_is_exposed_and_overlap_conflict_rejected(self):
