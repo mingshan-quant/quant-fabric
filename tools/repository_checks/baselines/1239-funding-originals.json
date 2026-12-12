@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/input_versions.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_funding_parent_lineage.py"],
+  "data": {
+    "method": "Compare the default download path, an archived complete receipt and the same child using the frozen index and content-addressed pages. Verify every selected symbol, interval and event. Reject altered, missing or mismatched originals. The original publication check remains mandatory."
+  },
+  "evidence": "https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7652486706. Base 3638f9a202ec1f53d4636186a51c14add6839cd2 passed 370/373. Candidate passed 373/373. Logs 0248381c9b3a2ccd946fabb59a076b825eb3f92473ca5f8b1d8aa69c2d4de938 and f02e9638cb0997eef2d6dea4f54737ee0ef399bc4f0e0bd352a3ec942c5f71e5. With #1281 in an isolated replay, 0/30 versus 30/30 archive bindings. No live adoption or economic result."
+}
