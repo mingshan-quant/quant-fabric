@@ -4,12 +4,12 @@
   "module": "Stage A repository layout",
   "data": {
     "method": "replay",
-    "parent": "57f9f846cdbf9b8255dcf03ad2615c21f9dee3a0",
-    "relocated": "b5d1d6bac07e3ef42f722273719cea6da6517acc",
+    "parent": "3a381ea681d84b9b1b05f899d97cdea0bd8cba33",
+    "relocated": "c10997daa13ce105c3aec6dc72dee7ecd1eb703c",
     "layout_mapping_blob": "3714ccbb1bb4326ec0df33e80994224f0fa7956d",
-    "inverse_tree_proof_sha256": "c6884a8f890691e1d8f3e0f90154ab4392ccaede48fd9bb372ac064801b5bdcb",
-    "mini_installation_replay_sha256": "a603d2a64487afaa199888dcf26f39108b815d76a0e0a233e7a03921d5b1f53f",
-    "hub_release_replay_sha256": "abaabc5aff9bbbabc01ec9f81411f2f666d7fbd204ac4a619d0509b5176fec97"
+    "inverse_tree_proof_sha256": "4a590c6466bf3e7516c4205fff954a95e5da6494dd13d4b7dfb3832a845d284e",
+    "mini_installation_replay_sha256": "c60f0f4e1161f891220fd8e886fcd1adf8323bf78a200fb7d85b7ba7905c1ebd",
+    "hub_release_replay_sha256": "1a64dbb0d321298e0476575d844ba79ba31edefe43a90d00bde5cb71b2570813"
   },
-  "evidence": "The approved map produced 699 exact renames. Inverting the mapped tree recovered all 915 parent paths with identical modes and blob IDs. Mini installation recovered the same 96 source members and identical source archive and rejected a missing map. Both Hub builders produced the same 65-member source archive with the original financial profile pin. The recovery verifier validated the bytes using a synthetic profile and rejected a tampered member. This claim covers the pure move and these build and recovery paths."
+  "evidence": "The approved map produced 699 exact renames. Inverting the mapped tree recovered all 917 parent paths with identical modes and blob IDs. Mini installation recovered the same 96 source members and identical source archive and rejected a missing map. Both Hub builders produced the same 65-member source archive with the original financial profile pin. The recovery verifier validated the bytes using a synthetic profile and rejected a tampered member. This claim covers the pure move and these build and recovery paths."
 }
