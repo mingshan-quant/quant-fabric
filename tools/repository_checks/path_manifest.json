@@ -430,6 +430,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/export_fine_analysis.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "离线诊断接收原选择、完整研究账及细筛实际使用的行情与资金费原件（#1239）"
+  },
+  {
    "path": "tools/engine_upgrade_inventory.py",
    "goal": "G1",
    "owner": "tools",
