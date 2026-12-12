@@ -93,6 +93,34 @@ class FineExportTest(unittest.TestCase):
             self.assertIsNone(e.export(self.root, target))
             self.assertEqual(target.getvalue(), b'')
 
+    def test_other_request_in_flight_or_reserving_blocks_all_output(self):
+        other = dict(stage='FINE_ANALYSIS', analysis_request_id='c' * 64,
+                     candidate_hash='f' * 64, param_id='other', item='2')
+        for status in (None, 'FINE_ANALYSIS_RESERVED', 'RESEARCHING', 'RECONCILE_REQUIRED', 'UNKNOWN'):
+            with self.subTest(status=status):
+                if status is None:
+                    intent = dict(job=dict(other, status='FINE_ANALYSIS_RESERVED'))
+                    state = dict(supply=dict(jobs=[]), native_test=dict(fine_analysis=dict(reservation_intent=intent)))
+                else:
+                    state = dict(supply=dict(jobs=[dict(other, status=status)]))
+                before = encode(state)
+                self.state.write_bytes(before)
+                stream = io.BytesIO()
+                self.assertIsNone(e.export(self.root, stream))
+                self.assertEqual(stream.getvalue(), b'')
+                self.assertEqual(self.state.read_bytes(), before)
+
+    def test_other_terminal_or_non_analysis_job_does_not_block(self):
+        for stage, status in (('FINE_ANALYSIS', 'FINE_ANALYSIS_FAILED'),
+                              ('FINE_ANALYSIS', 'FINE_ANALYSIS_RESULT_READY'),
+                              ('FINE_ANALYSIS', 'FINE_ANALYSIS_CANCELLED'),
+                              ('RESEARCH', 'RESEARCHING')):
+            with self.subTest(status=status):
+                job = dict(stage=stage, status=status, analysis_request_id='c' * 64,
+                           candidate_hash='f' * 64, param_id='other', item='2')
+                self.state.write_bytes(encode(dict(supply=dict(jobs=[job]))))
+                self.assertEqual(e.export(self.root, io.BytesIO())['request'], self.request['request_id'])
+
     def test_changed_execution_funding_packet_config_and_selection(self):
         for path, error in [(self.futures / self.funding, 'execution_data'), (self.futures / self.normal, 'packet_data'),
                             (self.run / 'config.json', 'execution'), (self.policy, 'selection_changed')]:

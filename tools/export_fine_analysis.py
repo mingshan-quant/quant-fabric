@@ -39,9 +39,18 @@ def read(path, limit=16_000_000):
 
 
 def selected(root, state):
-    # Same order as the diagnostic input publisher. Preserve failed and unresolved jobs.
-    jobs = closed_jobs_v1.load(root, state)['supply']['jobs']
-    seen = {j.get('analysis_request_id') for j in jobs if j.get('stage') == 'FINE_ANALYSIS'}
+    # A reservation intent precedes the job row. Leave the shared slot to recovery
+    # until this ledger has a terminal state, even for a different request.
+    ledger = closed_jobs_v1.load(root, state)
+    if ledger.get('native_test', {}).get('fine_analysis', {}).get('reservation_intent') is not None:
+        return None
+    seen = set()
+    for job in ledger['supply']['jobs']:
+        if job.get('stage') != 'FINE_ANALYSIS':
+            continue
+        if job.get('status') not in ('FINE_ANALYSIS_FAILED', 'FINE_ANALYSIS_RESULT_READY', 'FINE_ANALYSIS_CANCELLED'):
+            return None
+        seen.add(job['analysis_request_id'])
     directory = root / 'freeze/fine-analysis-requests'
     require(directory.resolve() == directory and directory.is_dir(), 'requests')
     for path in sorted(directory.glob('*.json')):
