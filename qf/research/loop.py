@@ -397,6 +397,15 @@ def iteration(root, *, run=None, guard=guardrails, package_fn=None):
     return "PROGRESS"
 
 
+def _resident_finite_input(identity):
+    # Only the dedicated original-expression publication can supply a finite
+    # diagnostic. Ordinary inputs and forward experiments retain their routes.
+    return (os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
+            and os.environ.get('QF_LOCAL_RESEARCH_ONLY')=='1'
+            and identity.get('analysis_only') is True
+            and identity.get('analysis_publication_contract')=='MULTIPARENT_FUNDING_V1')
+
+
 def _fine_analysis_native(root,analysis,plan):
     """Reconstruct the existing F8 execution profile without claiming its identity."""
     from producer import runtime_context_v1 as R
@@ -435,7 +444,18 @@ def _fine_analysis_fields(root,analysis):
         if forward and selection is not None:
             # Forward plans have a separate scientific request. Never substitute a finite receipt.
             raise ValueError('fine_analysis_forward_selection_scope')
-        if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
+        if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':
+            from producer import runtime_context_v1 as R
+            if forward or selection is None or not R.native_mode():
+                raise ValueError('fine_analysis_v4_isolation_required')
+            # Re-resolve the immutable input on every reload. Discovery alone
+            # cannot authorize an unbound, ordinary or forward request.
+            try:
+                context=R.local_context(root,analysis['input_version'])
+            except ValueError as error:
+                raise ValueError('fine_analysis_v4_isolation_required') from error
+            if not _resident_finite_input(context['manifest']['identity']):
+                raise ValueError('fine_analysis_v4_isolation_required')
         from producer import fine_analysis_plan_v4_research as V4
         import research_item as Runner
         build=V4.prepare_forward if forward else V4.prepare
@@ -1253,7 +1273,8 @@ def _fine_analysis_discover(root):
                         and originals.get('original_config_sha256')==request.get('execution_config_sha256')):
                         spec={'experiment_id':request['experiment_id'],'input_version':folder.name,
                               'pit_manifest_path':str(source),'selection_sha256':selection}
-                        if identity.get('analysis_only') is True and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1':
+                        if (_resident_finite_input(identity) or
+                                (identity.get('analysis_only') is True and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1')):
                             spec['plan_schema']='qf.fine-analysis-plan.v4-research'
                         return spec
                     continue

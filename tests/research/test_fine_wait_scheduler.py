@@ -199,6 +199,13 @@ class FineInputDiscoveryTest(unittest.TestCase):
      self.assertEqual(L._fine_analysis_discover(root),dict(expected,plan_schema='qf.fine-analysis-plan.v4-research'))
     with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}):
      self.assertEqual(L._fine_analysis_discover(root),expected)
+    with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'0','QF_NATIVE_TEST_RESIDENT':'1','QF_LOCAL_RESEARCH_ONLY':'1'}):
+     self.assertEqual(L._fine_analysis_discover(root),expected)
+     identity['analysis_publication_contract']='MULTIPARENT_FUNDING_V1';write()
+     self.assertEqual(L._fine_analysis_discover(root),dict(expected,plan_schema='qf.fine-analysis-plan.v4-research'))
+     with patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'0'}):
+      self.assertEqual(L._fine_analysis_discover(root),expected)
+     del identity['analysis_publication_contract'];write()
     for key,bad in [('request_id','f'*64),('packet_sha256','f'*64),('original_config_sha256','f'*64),('terminal_record_id','f'*64)]:
      old=orig[key];orig[key]=bad;write();self.assertIsNone(L._fine_analysis_discover(root));orig[key]=old
     generic['funding_index_path']='../outside';write();self.assertIsNone(L._fine_analysis_discover(root));generic['funding_index_path']='freeze/index.json'
