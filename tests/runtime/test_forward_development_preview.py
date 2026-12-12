@@ -12,11 +12,9 @@ from producer.contract_v1 import ContractError, sha256
 from tests import test_development_pool_diagnostics as pool
 from tools.forward_development_preview import forward_preview
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'core/producer'))
-try:
+CORE = str(Path(__file__).resolve().parents[2] / 'core/producer')
+with patch.object(sys, 'path', [CORE, *sys.path]):
     import pack_new
-finally:
-    sys.path.pop(0)
 
 
 class ForwardPreview(unittest.TestCase):
@@ -53,7 +51,8 @@ class ForwardPreview(unittest.TestCase):
                 (store / (sha256(data) + '.json')).write_bytes(data)
             for data in files.values():
                 (store / (sha256(data) + '.blob')).write_bytes(data)
-            req, loaded, _, end = pack_new._development_inputs(root, sha256(raw))
+            with patch.object(sys, 'path', [CORE, *sys.path]):
+                req, loaded, _, end = pack_new._development_inputs(root, sha256(raw))
             self.assertEqual(loaded, files)
             self.assertEqual(end, kwargs['not_after'])
             self.assertEqual(req, json.loads(raw))
