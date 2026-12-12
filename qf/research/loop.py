@@ -464,10 +464,9 @@ def _fine_analysis_fields(root,analysis):
         plan=build(root,analysis['experiment_id'],analysis['input_version'],runner=Runner,**options)
     else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'],**options)
     if selection is not None:
-        if version is None:
-            request=dict(plan['request'],request_id=plan['identity']['request_id'])
-        else:
-            request=Bridge.published_request(root,plan['identity']['terminal_record_id'],plan['identity']['request_id'])
+        request=Bridge.published_request(root,plan['identity']['terminal_record_id'],plan['identity']['request_id'])
+        if version is None and request!=dict(plan['request'],request_id=plan['identity']['request_id']):
+            raise ValueError('fine_analysis_request_changed')
         if Bridge.require_request_selection(root,request,**options)!=selection:
             raise ValueError('fine_analysis_selection_changed')
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'],**options)
@@ -486,7 +485,7 @@ def _fine_analysis_fields(root,analysis):
     if evidence=='PACKET_BOUND':fields['analysis_input_evidence']='PACKET_BOUND'
     if version is not None:
         fields['analysis_plan_schema']=version
-        if selection is not None:fields['analysis_selection_sha256']=selection
+    if selection is not None:fields['analysis_selection_sha256']=selection
     return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
 
 
@@ -517,12 +516,12 @@ def _local_job_binding(root,job):
                 'FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
             or job['attempt_id']!=S.digest({'candidate_hash':job['candidate_hash'],'item':job['item'],'batch_id':job['batch_id']})):
             raise ValueError('fine_analysis_job_binding')
-        if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
-            # Legacy v4 jobs also have a frozen batch, but no selection pin.
-            batch=R.C._safe(root,'freeze/batch'+job['batch_id'][1:]+'.json')
-            candidate=dict(expected,item=job['item'],attempt_id=job['attempt_id'])
-            if S.load(batch).get('candidates')!=[candidate]:
-                raise ValueError('fine_analysis_frozen_candidate_changed')
+        # Check the frozen candidate even if a selected job lost its selection field.
+        # Older unselected jobs keep their original batch and do not acquire a new pin.
+        batch=R.C._safe(root,'freeze/batch'+job['batch_id'][1:]+'.json')
+        candidate=dict(expected,item=job['item'],attempt_id=job['attempt_id'])
+        if S.load(batch).get('candidates')!=[candidate]:
+            raise ValueError('fine_analysis_frozen_candidate_changed')
         return rows[0]
     _,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
     rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]

@@ -1,0 +1,6 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/research/test_expression_funding_provider.py"],
+  "evidence": "#1239 comment 7649432231. Isolated request 584d7c68 failed lookahead with expression_panel_raw_funding despite a verified RAW_MS_FUNDING_EXIT_ENTRY_V1 input. Expose only verified settled events strictly before each query to the generic research adapter. Tests reject unbound, incomplete or wrong-clock funding. Follow-up 7650606689 preserves the runner bytes for retained results and checks the reconstructed binding against the fee model. No qualification, source change to a strategy or runtime adoption."
+}
