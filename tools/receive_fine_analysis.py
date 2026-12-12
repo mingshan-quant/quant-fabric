@@ -1,8 +1,11 @@
 """Join one pinned TEST export to the matching host coarse receipt.
 
 Run python -m tools.receive_fine_analysis --help in the offline repository_layout
-view. For a complete source set, give absolute paths, the original PIT and
+view. For the source set, give absolute paths, the original PIT and
 configuration hashes and the digest of the entire frozen coarse ledger.
+Supply --funding-pages DIR with the source set to include the archived
+<sha256>.json objects needed by MULTIPARENT_FUNDING_V1. Without that
+directory the legacy overlay contains only the funding index.
 Keep that snapshot for replays. Appending rows changes the input identity.
 Use the request and selection from the receiver's independent queue snapshot,
 and the SHA256 of a successfully completed export. The output is a data-only
@@ -182,7 +185,35 @@ def project_pit(packet, pit, manifest_sha256):
     return sources
 
 
-def add_sources(overlay, *, pit, pit_sha256, template, coarse_config, config_sha256, funding_index, blocks_sha256):
+def project_funding(pool, raw_index, directory):
+    """Project the selected pool by digest. Host paths in the index are historical."""
+    from producer import funding_source_lineage_v1 as lineage
+
+    index = lineage._json(raw_index)
+    pages = {}
+    for symbol in pool:
+        entries = index.get(symbol) if isinstance(index, dict) else None
+        require(isinstance(entries, list) and entries, 'funding_entries')
+        for entry in entries:
+            require(isinstance(entry, dict) and isinstance(entry.get('sha256'), str)
+                    and re.fullmatch('[0-9a-f]{64}', entry['sha256'])
+                    and type(entry.get('bytes')) is int and 0 < entry['bytes'] <= 8_000_000,
+                    'funding_pin')
+            filename = entry['sha256'] + '.json'
+            member = PREFIX + 'funding-pages/' + filename
+            require(member not in pages, 'duplicate_funding_page')
+            path = directory / filename
+            require(path.resolve() == path and path.is_file()
+                    and path.stat().st_size == entry['bytes'], 'funding_source')
+            data = path.read_bytes()
+            require(len(data) == entry['bytes'] and research.digest(data) == entry['sha256'],
+                    'funding_bytes')
+            pages[member] = data
+    return pages
+
+
+def add_sources(overlay, *, pit, pit_sha256, template, coarse_config, config_sha256, funding_index,
+                blocks_sha256, funding_pages=None):
     from producer import expression_renderer_research_v1 as renderer
     require(research.digest(overlay[PREFIX + 'coarse/blocks.jsonl']) == blocks_sha256, 'coarse_snapshot')
     packet_raw, = (raw for key, raw in overlay.items() if key.endswith('/PACKET.json'))
@@ -190,7 +221,10 @@ def add_sources(overlay, *, pit, pit_sha256, template, coarse_config, config_sha
     sources = project_pit(packet, pit, pit_sha256)
     sources[PREFIX + 'template.py'] = checked_file(template, renderer.TEMPLATE_SHA256)
     sources[PREFIX + 'coarse-config.json'] = checked_file(coarse_config, config_sha256)
-    sources[PREFIX + 'funding-index.json'] = checked_file(funding_index, packet['exact_funding_index_sha256'])
+    index = checked_file(funding_index, packet['exact_funding_index_sha256'])
+    sources[PREFIX + 'funding-index.json'] = index
+    if funding_pages is not None:
+        sources.update(project_funding(packet['pool'], index, funding_pages))
     require(sources.keys().isdisjoint(overlay), 'duplicate_member')
     overlay.update(sources)
 
@@ -217,12 +251,16 @@ if __name__ == '__main__':
         parser.add_argument(arg, type=Path)
     for arg in ('sha256', 'request', 'selection'):
         parser.add_argument('--' + arg, required=True)
-    group = parser.add_argument_group('complete TEST sources (provide all or none)')
+    group = parser.add_argument_group('TEST sources (provide all or none)')
+    parser.add_argument('--funding-pages', type=Path, help='archived funding object directory, requires TEST sources')
     keys = ('pit', 'template', 'coarse_config', 'funding_index', 'pit_sha256', 'config_sha256', 'blocks_sha256')
     for key in keys:
         group.add_argument('--' + key.replace('_', '-'), type=str if key.endswith('sha256') else Path)
     args = vars(parser.parse_args())
     sources = {k: args.pop(k) for k in keys}
-    if any(sources.values()) and not all(sources.values()):
+    pages = args.pop('funding_pages')
+    if (pages is not None or any(sources.values())) and not all(sources.values()):
         parser.error('incomplete TEST source arguments')
+    if pages is not None:
+        sources['funding_pages'] = pages
     receive(**args, sources=sources if all(sources.values()) else None)
