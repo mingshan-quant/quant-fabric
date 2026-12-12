@@ -8,9 +8,105 @@ from datetime import timezone
 from decimal import Decimal
 import json
 import re
+from pathlib import Path
 
 from executor import intake_v1, live_first_entry_v1 as entry
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
+
+
+def forward_diagnostics(directory, *, freeze_raw, packet_raw, request_id, attempt_id,
+                        strategy_sha256, reports=None, frozen_terminal_raw=None):
+    """Assemble immutable SDK artifacts and run the existing S24 diagnostic reader.
+
+    Supply the original freeze or just its diagnostic pins, engine and window
+    for a pre-registration check. The latter cannot enter forward_preview.
+    Request and attempt IDs must come from the independent job ledger.
+    """
+    from producer.fine_analysis_bridge import _small_regular_file
+
+    remaining = entry.DEVELOPMENT_DIAGNOSTIC_MAX
+
+    def read(name, *, empty=False):
+        nonlocal remaining
+        path = root / name
+        if path.resolve() != path:
+            raise ContractError('preview_artifact_path')
+        raw = _small_regular_file(path, remaining, empty=empty)
+        remaining -= len(raw)
+        return raw.decode('utf-8')
+
+    try:
+        root = Path(directory)
+        freeze = strict_json(freeze_raw)
+        keys = entry._DEVELOPMENT_POOL_PINS | entry._FORWARD_POOL_PINS | {'start', 'end', 'engine'}
+        if not isinstance(freeze, dict) or not keys <= freeze.keys() or freeze['engine'] != '2026.11':
+            raise ContractError('preview_forward_pins')
+        if freeze.keys() != keys:
+            entry._holdout_freeze(freeze_raw)
+        if type(packet_raw) is not bytes or len(packet_raw) > remaining:
+            raise ContractError('preview_packet')
+        remaining -= len(packet_raw)
+        packet_text = packet_raw.decode()
+        packet = entry._pool_pinned_json(packet_text, freeze['pool_packet_sha256'])
+        result_text = read('result.json')
+        result = entry._pool_pinned_json(result_text, freeze['pool_result_sha256'])
+        if (result['attempt_id'] != attempt_id or result['analysis_request_id'] != request_id
+                or result['execution_status'] != 'COMPLETE' or result['qualification'] != 'NOT_GRANTED'):
+            raise ContractError('preview_terminal_identity')
+        plan_text = read('execution/forward-plan.json')
+        plan = entry._pool_pinned_json(plan_text, freeze['pool_forward_plan_sha256'])
+        strategy = plan['strategy_class']
+        if not entry._FORWARD_CLASS.fullmatch(strategy):
+            raise ContractError('preview_strategy_class')
+        if sha256(read('execution/strategies/' + strategy.lower() + '.py').encode()) != strategy_sha256:
+            raise ContractError('preview_strategy_source')
+        stages = {}
+        # Never use filenames from the result. Reconstruct the entire grid including the terminal.
+        tags = ['lookahead', 'recursive']
+        for point in packet['rebalance_points']:
+            clock = point['decision_candle_open_ms']
+            if type(clock) is not int or not 0 <= clock < 10**16:
+                raise ContractError('preview_stage_clock')
+            tags.append(f'generic_recursive_{clock}')
+        if len(set(tags)) != len(tags):
+            raise ContractError('preview_stage_clock')
+        for tag in tags:
+            stages[tag] = dict(receipt=read(tag + '.execution.json'),
+                               stdout=read(tag + '.stdout.txt', empty=True),
+                               stderr=read(tag + '.stderr.txt', empty=True))
+        terminal = read('execution/forward-terminal.json')
+        if frozen_terminal_raw is not None:
+            # Some original freezes pin a separately archived JSON representation.
+            # Require both originals. Never manufacture bytes to match a digest.
+            if (type(frozen_terminal_raw) is not bytes
+                    or sha256(frozen_terminal_raw) != freeze['pool_forward_terminal_sha256']
+                    or canonical(strict_json(frozen_terminal_raw)) != terminal.encode()):
+                raise ContractError('preview_terminal_original')
+            terminal = frozen_terminal_raw.decode()
+        diagnostics = dict(schema='qf.live.development-forward-pool-diagnostics.v1',
+                           freeze_sha256=sha256(freeze_raw), strategy=strategy, engine=freeze['engine'],
+                           packet_original=packet_text, result_original=result_text,
+                           plan_original=plan_text, terminal_original=terminal,
+                           lookahead=dict(exit_code=result['reports']['lookahead']['core_result']['exit_code'],
+                                          csv=read('lookahead.csv')), recursive=stages)
+        if reports is not None:
+            if set(reports) != {'baseline_report', 'candidate_report'}:
+                raise ContractError('preview_drawdown_reports')
+            for key, raw in reports.items():
+                if (type(raw) is not bytes or len(raw) > remaining
+                        or sha256(raw) != freeze['pool_realized_drawdown'][key + '_sha256']):
+                    raise ContractError('preview_drawdown_reports')
+                remaining -= len(raw)
+            diagnostics['realized_drawdown_originals'] = {k: v.decode() for k, v in reports.items()}
+        assembled = canonical(diagnostics)
+        pairs = [symbol[:-4] + '/USDT:USDT' for symbol in packet['pool']]
+        entry._holdout_diagnostics(freeze_raw, assembled, strategy, freeze['engine'],
+                                   development_pairs=pairs, strategy_source_sha256=strategy_sha256)
+        return assembled
+    except ContractError:
+        raise
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError) as exc:
+        raise ContractError('preview_invalid_artifacts') from exc
 
 
 def forward_preview(originals, inputs, *, strategy, evaluation_sha256, registration_sha256,
