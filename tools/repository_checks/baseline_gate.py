@@ -97,7 +97,8 @@ def check_claim(claim, changed=()):
 
 def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
     root = Path(root)
-    prefixes, found = set(), False
+    prefixes, physical_base = set(), False
+    found = False
     for rev in (base, head):  # union: a PR cannot lift its own guard by editing the manifest
         for manifest_path in manifest_paths:
             try:
@@ -105,10 +106,25 @@ def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
             except subprocess.CalledProcessError:
                 continue
             prefixes |= set(guarded_prefixes(json.loads(raw)))
+            physical_base |= rev == base and manifest_path == MANIFEST_PATHS[1]
             found = True
-    # --no-renames: a move out of a guarded path shows both the deleted source and the new file
+    legacy_names = {}
+    if physical_base:
+        try:
+            layout = json.loads(git(root, "show", f"{base}:deploy/layout_map.json"))
+            if layout["schema"] != 1 or not layout["rules"]:
+                raise ValueError("unsupported layout map")
+            legacy_names = {rule["to"]: rule["from"] for rule in layout["rules"]}
+            if len(legacy_names) != len(layout["rules"]) or any(
+                src.endswith("/") or dst.endswith("/") for dst, src in legacy_names.items()
+            ):
+                raise ValueError("expected distinct Stage A file mappings")
+        except (KeyError, TypeError, ValueError, AttributeError, subprocess.CalledProcessError):
+            return dict(schema="qf.baseline-gate.v0", ok=False,
+                        error="valid Stage A file map required at base")
+    # --no-renames keeps the guarded deletion visible during the transition.
     changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
-    touched = sorted(f for f in changed if is_guarded(f, prefixes))
+    touched = sorted(f for f in changed if is_guarded(f, prefixes) or is_guarded(legacy_names.get(f, f), prefixes))
     claims = sorted(f for f in changed if f.startswith(CLAIM_DIRS) and f.endswith(".json"))
     result = dict(schema="qf.baseline-gate.v0", verifies="paths_and_claim_format_only",
                   guarded_changes=touched, claims={}, ok=True)

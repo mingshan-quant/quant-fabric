@@ -26,8 +26,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         # Run the gate as it stands on the base branch, so a PR cannot weaken the check that judges it.
         run: |
-          git show "$BASE:judge/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null \
-            || cp judge/baseline_gate.py "$RUNNER_TEMP/baseline_gate.py"
+          if ! git show "$BASE:tools/repository_checks/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null; then
+            git show "$BASE:judge/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py"
+          fi
           python3 -I "$RUNNER_TEMP/baseline_gate.py" --base "$BASE" --head "$HEAD"
       - name: Budget self-check (candidate, authoritative=false)
         if: ${{ !cancelled() }}
