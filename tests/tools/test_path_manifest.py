@@ -36,6 +36,36 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual(result["unreferenced"], [])
         self.assertEqual(result["unlisted"], ["m.json"])
 
+    def test_projected_view_uses_committed_paths_without_an_index(self):
+        layout = json.dumps({"schema": 1, "rules": [
+            {"from": "executor/worker.py", "to": "qf/execution/worker.py"},
+            {"from": "judge/path_manifest.json", "to": "tools/repository_checks/path_manifest.json"},
+        ]})
+        manifest = json.dumps({"review_by": "2099-01-01", "entries": [
+            {"path": "executor/worker.py", "consumer": "Hub service"},
+            {"path": "deploy/"}, {"path": "judge/"}, {"path": "m.json"},
+        ]})
+        d = self.repo({
+            "qf/execution/worker.py": "pass\n",
+            "tools/repository_checks/path_manifest.json": manifest,
+            "deploy/layout_map.json": layout,
+        }, [])
+        subprocess.run(["git", "-C", str(d), "-c", "user.name=Test", "-c",
+                        "user.email=test@example.invalid", "commit", "-qm", "physical layout"], check=True)
+        view = d.parent / (d.name + "-view")
+        subprocess.run(["git", "-C", str(d), "worktree", "add", "-q", "--detach",
+                        "--no-checkout", str(view), "HEAD"], check=True)
+        for name, raw in {"judge/path_manifest.json": manifest, "deploy/layout_map.json": layout}.items():
+            target = view / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(raw)
+        self.assertEqual(M.git(view, "ls-files"), "")
+        result = M.report(view)
+        self.assertEqual(result["files"], 4)
+        self.assertEqual(result["unlisted"], [])
+        self.assertEqual(result["dangling"], [])
+        self.assertEqual(result["unreferenced"], [])
+
     def test_unlisted_and_dangling(self):
         d = self.repo({"a/x.py": "import y\n", "a/y.py": "", "b.md": ""}, ["a/", "gone/"])
         r = M.report(d, "m.json")
