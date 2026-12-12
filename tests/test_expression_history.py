@@ -93,3 +93,20 @@ class HistoricalSelection(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'existing route'):
                     self.run_selection(**flags)
                 self.assertEqual(read.call_args.kwargs['development_receipt'], self.packet['coarse_original_receipt'])
+
+    @patch.dict(os.environ, QF_NATIVE_TEST_RESIDENT='1', QF_NATIVE_TEST_OFFLINE_ONCE='1')
+    def test_unlisted_legacy_uses_original_development_verifier_only_if_absent(self):
+        verified = (dict(block_id=self.block, spec=self.receipt['spec']),
+                    self.file.read_bytes(), None, self.selected)
+        self.listings.write_bytes(line(dict(self.entry, block_id='c'*64)))
+        with patch.object(blocks, 'fine_book_source', return_value=verified) as read:
+            self.assertEqual(self.run_selection(), self.selected)
+            read.assert_called_once_with(self.root, self.question,
+                                         development_receipt=self.packet['coarse_original_receipt'])
+            read.reset_mock()
+            for bad in (line(self.entry)*2, line(dict(self.entry, question_id='other')),
+                        line(dict(self.entry, quantile=0.3))):
+                self.listings.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    self.run_selection()
+            read.assert_not_called()

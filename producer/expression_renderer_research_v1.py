@@ -91,6 +91,12 @@ def _historical_selection(state, packet):
         if path.resolve() != path or not path.is_file():
             raise ValueError('expression_history_source')
     matches = [r for r in R.read_jsonl(history) if r['block_id'] == block]
+    if not matches:
+        # Older development requests predate selection_scope. Absence of a BY
+        # listing still requires the complete original development selection.
+        row, raw_receipt, _, selected = R.fine_book_source(
+            state, question, development_receipt=packet['coarse_original_receipt'])
+        return row, raw_receipt, selected
     if len(matches) != 1 or matches[0]['question_id'] != question:
         raise ValueError('expression_history_listing')
     listing = matches[0]
