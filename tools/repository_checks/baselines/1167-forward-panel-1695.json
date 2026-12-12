@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/execution/account_native_ordinary.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "window": "Replay signed source f19da7f682639853674478cc6a7051515758b138a10327d9b1c78aa5cf9e905c on 30 closed public futures histories at 09:00 and 10:00 JST on 2026-12-03 and 2026-12-10. Use Freqtrade 2026.11, one CPU, no network, normal and exit-only evaluation. Test same-clock changes, cyclic permutation of whole pair histories, and loss of the final closed panel row for each pair."
+  },
+  "evidence": "Against cdad430027db33c2839015aac1aa62fdc4765013 both suites matched all 12 receipts and 360 pair results each. The first perturbation changed no signals. Rotating inputs changed 66 pair results identically in both arms. All 900 missing-row outputs remained neutral. First suite CPU fell from 10.095 to 2.972 seconds while peak RSS rose from 382476 to 412732 KiB. Offline semantic equivalence only. See https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7659043903 and Mini evidence index SHA-256 32fcbef9597ee531b2fc4145bf7b5bd8f3ce559370373f3f773a6481b6573954."
+}

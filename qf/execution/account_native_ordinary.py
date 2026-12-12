@@ -1471,9 +1471,10 @@ _FROZEN_PANEL_REUSE_SOURCES = frozenset({
     '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
 })
 
-# These six verified adapters read unmodified copies of the same closed
+# These verified adapters read unmodified copies of the same closed
 # panel, in provider order. Keep this list independent of future join users.
 _FORWARD_PANEL_SOURCES = frozenset({
+    'f19da7f682639853674478cc6a7051515758b138a10327d9b1c78aa5cf9e905c',
     'c1c1203606d87490c8518564e9dbe771de4ae38139bf2720024f47bc8016cfff',
     '1ca54293207507d5baaefb3b9cdf5d72d5be06ad9a369c0eaf44050b6da658df',
     'f7c608f9fef1e32e8a69eb0453845df109ec40c219ea722bc617a746ed399610',
