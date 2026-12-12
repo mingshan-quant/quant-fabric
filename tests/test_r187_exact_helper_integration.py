@@ -562,6 +562,58 @@ class ExactHelperIntegration(unittest.TestCase):
                     db.execute('CREATE TABLE IF NOT EXISTS live_rule_expiry_projections (scope,run_id,pair,revision,boundary,body,body_sha256)')
                     db.execute('INSERT INTO live_rule_expiry_projections VALUES (?,?,?,?,?,?,?)',
                                (*binding, other, previous['revision'], old_boundary, encoded(stock), digest(stock)))
+                # Probe the account filter before the downstream idle test can
+                # mask a missing guard. The normal positive path below still
+                # runs through sizing, restart and original order attribution.
+                def check_history(trades=(), orders=()):
+                    sample = dict(trades=snapshot['trades'] + list(trades),
+                                  orders=snapshot['orders'] + list(orders))
+                    sample['snapshot_sha256'] = sha256(C._json(sample))
+                    gate = dict(projection, snapshot_sha256=sample['snapshot_sha256'])
+                    class ObservedDecision(Exception):
+                        pass
+
+                    guard.control.write_bytes(canonical(gate))
+                    try:
+                        with (patch('executor.freqtrade_supervisor.live_limit_market_metadata', return_value=metadata),
+                              patch('executor.freqtrade_supervisor.live_limit_market', return_value=market) as price,
+                              patch('executor.live_net_targets.apply_rule_decision', side_effect=ObservedDecision) as apply):
+                            with self.assertRaises(ObservedDecision):
+                                root.prepare_rule_net_targets(sample, gate, loaded, target_trade_ids=set(),
+                                                              price_initial=True, batch_book=book)
+                    finally:
+                        guard.control.write_bytes(canonical(projection))
+                    price.assert_called_once()
+                    apply.assert_called_once()
+                    self.assertNotIn(other, apply.call_args.kwargs['idle_validation_pairs'])
+                    self.assertNotIn(other, apply.call_args.kwargs['witnessed_projections'])
+
+                with self.subTest(history='closed trade'):
+                    check_history(trades=[dict(id=8, is_short=False, is_open=False, pair=other)])
+                with self.subTest(history='canceled order'):
+                    check_history(orders=[dict(id=3, ft_trade_id=8, ft_pair=other, order_id='14',
+                                               ft_order_side='buy', ft_is_open=False, filled=None, status='canceled')])
+
+                def set_prior(row):
+                    pin = row['targets_sha256']
+                    bound = dict(stock, targets_sha256=pin)
+                    with self.consumer.connect() as db:
+                        db.execute('UPDATE live_rule_net_targets SET targets_sha256=?,body=? WHERE boundary=?',
+                                   (pin, encoded(row), old_boundary))
+                        db.execute('UPDATE live_rule_expiry_projections SET body=?,body_sha256=? WHERE boundary=?',
+                                   (encoded(bound), digest(bound), old_boundary))
+
+                with self.subTest(history='existing quote'):
+                    quote = dict(pair=other, side='buy', observed_at=stamp(now-timedelta(seconds=1)),
+                                 valid_until=stamp(now+timedelta(seconds=1)))
+                    quoted = dict(previous, initial_order_quotes={other: quote})
+                    del quoted['targets_sha256']
+                    quoted['targets_sha256'] = digest(quoted)
+                    set_prior(quoted)
+                    try:
+                        check_history()
+                    finally:
+                        set_prior(previous)
             if validation_method:
                 # The final offer read can race a new Worker decision. It
                 # must leave that decision for the pricing path to freeze.

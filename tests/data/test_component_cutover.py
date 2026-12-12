@@ -191,6 +191,24 @@ class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
   value['source_commit']=self.receiver if version=='old' else self.commit
   profile.write_bytes(canonical(value))
   return super().package(version)
+ def test_netted_minimum_after_empty_expiry(self):
+  # The component cutover deliberately changes source. Admission must stop
+  # before the same-source fixture can publish or use an idle projection.
+  from executor.live_account_v1 import LiveAccountRoot
+  from producer.contract_v1 import ContractError
+  self.assertNotEqual(self.receiver,self.commit)
+  self.assertEqual(self.oldrec['account_gate_scope']['source_commit'],self.receiver)
+  with patch.object(LiveAccountRoot,'publish_rule_inputs',side_effect=AssertionError('unexpected publication')):
+   with self.assertRaisesRegex(ContractError,'^live_rule_account_or_engine_changed$'):
+    super().test_netted_minimum_after_empty_expiry()
+  with self.consumer.connect() as db:
+   status,record=db.execute('SELECT status,record FROM runs WHERE digest=?',(self.digest,)).fetchone()
+   self.assertEqual((status,json.loads(record)['account_gate_scope']['source_commit']),('PREPARED',self.commit))
+   self.assertEqual(db.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                    ('RUNNING',self.oldraw))
+   for table in ('live_rule_revisions','live_rule_publications','live_rule_net_targets'):
+    if db.execute('SELECT 1 FROM sqlite_schema WHERE name=?',(table,)).fetchone():
+     self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone(),(0,))
  def test_archived_payload_is_refused_before_new_preparation_or_any_runtime_write(self):
   from producer.contract_v1 import sha256
   with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
