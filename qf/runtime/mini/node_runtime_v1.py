@@ -917,6 +917,12 @@ def _stage_spec(root,job,execution,tag,interval):
    binding['generic_analysis_adapter']['contract'].update(v4_startup=json.loads(S.canonical(proposal['startup_proposal'])),
     receipt_path=str(receipt),receipt_sha256=original['coarse_original_receipt'],
     source_root=str(root),package_sha256=package_pin['sha256'])
+   if 'funding_rate_last' in original.get('expression',''):
+    funding=binding.get('research_funding_clock')
+    _need(type(funding)is dict and 'lineage' in funding,'generic_funding_unbound')
+    binding['generic_analysis_adapter']['contract']['funding_pins']={
+     'clock':funding['sha256'],'lineage':funding['lineage']['sha256'],
+     'manifest':funding['contract']['manifest']['sha256'],'binding':S.digest(funding['contract'])}
    if forward:
     ancestor=item/'execution'/'finite-strategy.py'
     _need(not ancestor.is_symlink() and ancestor.is_file()

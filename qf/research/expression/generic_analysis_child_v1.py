@@ -40,6 +40,46 @@ def panel_provider(packet, data_root, binding, events):
     return before
 
 
+def pinned(path,digest):
+    p=Path(path)
+    if not p.is_absolute() or p.is_symlink() or p.resolve()!=p or not p.is_file():
+        raise ValueError('generic_analysis_source_changed')
+    raw=p.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('generic_analysis_source_changed')
+    return raw
+
+
+def bound_panel(packet, contract):
+    """Rebuild the same raw clock from pinned files, without changing the runner."""
+    from types import ModuleType
+    import sys
+
+    pins = contract.get('funding_pins')
+    if type(pins) is not dict or set(pins) != {'clock', 'lineage', 'manifest', 'binding'}:
+        raise ValueError('generic_funding_pins')
+    root = Path(contract['source_root']) / 'producer'
+    data = Path(contract['data_root'])
+    raw = pinned(data / 'MANIFEST.json', pins['manifest'])
+    # By first query the runner has loaded the pinned lineage reader for fees.
+    lineage = sys.modules.get('producer.funding_source_lineage_v1')
+    helper = root / 'funding_source_lineage_v1.py'
+    if getattr(lineage, '__file__', None) != str(helper):
+        raise ValueError('generic_funding_lineage')
+    pinned(helper, pins['lineage'])
+    path = root / 'research_funding_clock.py'
+    model = ModuleType('_qf_panel_clock')
+    model.__file__ = str(path)
+    exec(compile(pinned(path, pins['clock']), str(path), 'exec'), model.__dict__)
+    pairs = [symbol[:-4] + '/USDT:USDT' for symbol in packet['pool']]
+    binding = model.make_binding(data, json.loads(raw), pairs, manifest_bytes=raw)
+    encoded = json.dumps(binding, ensure_ascii=False, sort_keys=True, separators=(',', ':'),
+                         allow_nan=False).encode()
+    if hashlib.sha256(encoded).hexdigest() != pins['binding']:
+        raise ValueError('generic_funding_binding')
+    events = model.load_events(binding, manifest_bytes=raw)
+    return panel_provider(packet, contract['data_root'], binding, events)
+
+
 def install(contract):
     global _DECODER
     import pandas as pd
@@ -47,7 +87,7 @@ def install(contract):
     keys={'data_root','packet_path','packet_sha256','strategy_path','strategy_sha256','candidate_hash','attempt_id','mode','timerange'}
     activity_keys={'activity_path','activity_sha256','original_futures_dir'}
     v4_keys={'v4_startup','receipt_path','receipt_sha256','source_root','package_sha256'}
-    if (type(contract) is not dict or (set(contract)-v4_keys-{'forward'}) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
+    if (type(contract) is not dict or (set(contract)-v4_keys-{'forward','funding_pins'}) not in (keys,keys|{'clock_ms'},keys|activity_keys,keys|activity_keys|{'clock_ms'})
             or ('forward' in contract and not v4_keys<=set(contract))
             or (bool(set(contract)&v4_keys) and not v4_keys<=set(contract))
             or contract['mode'] not in ('lookahead-analysis','recursive-analysis')):
@@ -55,13 +95,6 @@ def install(contract):
     clock=contract.get('clock_ms')
     if clock is not None and (contract['mode']!='recursive-analysis' or type(clock)is not int or clock%3600000):
         raise ValueError('generic_analysis_clock')
-    def pinned(path,digest):
-        p=Path(path)
-        if not p.is_absolute() or p.is_symlink() or p.resolve()!=p or not p.is_file():
-            raise ValueError('generic_analysis_source_changed')
-        raw=p.read_bytes()
-        if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('generic_analysis_source_changed')
-        return raw
     packet=json.loads(pinned(contract['packet_path'],contract['packet_sha256']))
     strategy_bytes=pinned(contract['strategy_path'],contract['strategy_sha256'])
     if v4_keys<=set(contract):
@@ -132,17 +165,20 @@ def install(contract):
             strategy_sha256=contract['strategy_sha256'])
     from freqtrade.data.dataprovider import DataProvider
     from freqtrade.configuration.timerange import TimeRange
-    attach_funding = None
-    if v4_keys <= set(contract) and 'funding_rate_last' in packet.get('expression', ''):
-        def attach_funding(binding, load_events):
-            # The runner supplies its pinned funding module after loading the adapter.
-            before = panel_provider(packet, contract['data_root'], binding, load_events(binding))
-            def signal_events(self, *, pair, until_ms):
-                stop = TimeRange.parse_timerange(self._config.get('timerange')).stopts
-                if not stop or until_ms > stop * 1000:
-                    raise ValueError('generic_funding_future')
-                return before(pair, until_ms)
-            DataProvider.get_qf_panel_funding = signal_events
+    needs_funding = v4_keys <= set(contract) and 'funding_rate_last' in packet.get('expression', '')
+    if needs_funding != ('funding_pins' in contract):
+        raise ValueError('generic_funding_pins')
+    if needs_funding:
+        before = None
+        def signal_events(self, *, pair, until_ms):
+            nonlocal before
+            stop = TimeRange.parse_timerange(self._config.get('timerange')).stopts
+            if not stop or type(until_ms) is not int or until_ms > stop * 1000:
+                raise ValueError('generic_funding_future')
+            if before is None:
+                before = bound_panel(packet, contract)
+            return before(pair, until_ms)
+        DataProvider.get_qf_panel_funding = signal_events
     previous=DataProvider.get_pair_dataframe
     def bounded(self,pair,timeframe=None,candle_type=''):
         frame=previous(self,pair,timeframe,candle_type)
@@ -210,7 +246,7 @@ def install(contract):
             print('QF_GENERIC_RECURSIVE_V1 '+json.dumps({'packet_sha256':contract['packet_sha256'],'clock_ms':clock,
                 'samples':samples},sort_keys=True,separators=(',',':'),allow_nan=False),flush=True)
         RecursiveAnalysis.analyze_indicators=observe
-        return attach_funding
+        return
     if contract['mode']=='lookahead-analysis':
         from freqtrade.optimize.analysis.lookahead import LookaheadAnalysis
         from freqtrade.optimize.analysis.lookahead_helpers import LookaheadAnalysisSubFunctions
@@ -266,4 +302,3 @@ def install(contract):
                 if value is not None:updated[key]=value
             return updated
         LookaheadAnalysisSubFunctions.calculate_config_overrides=staticmethod(economics)
-    return attach_funding

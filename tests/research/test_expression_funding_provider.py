@@ -57,3 +57,38 @@ class PanelFunding(unittest.TestCase):
                     events = {}
                 with self.assertRaises(ValueError):
                     child.panel_provider(self.packet, '/fixture', binding, events)
+
+    def test_rebuild_requires_pinned_inputs_and_identical_fee_binding(self):
+        import hashlib
+        import json
+        from pathlib import Path
+        import sys
+        import tempfile
+        import types
+        from unittest.mock import patch
+        digest = lambda raw: hashlib.sha256(raw).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp).resolve()
+            root = data / 'producer'
+            root.mkdir()
+            helper = root / 'funding_source_lineage_v1.py'
+            helper.write_bytes(b'')
+            lineage = types.SimpleNamespace(__file__=str(helper))
+            (data / 'MANIFEST.json').write_bytes(b'{}')
+            binding = dict(self.binding, data_root=str(data))
+            source = (f'def make_binding(*a, **kw): return {binding!r}\n'
+                      f'def load_events(*a, **kw): return {self.events!r}\n').encode()
+            (root / 'research_funding_clock.py').write_bytes(source)
+            encoded = json.dumps(binding, sort_keys=True, separators=(',', ':')).encode()
+            pins = dict(clock=digest(source), lineage=digest(b''),
+                        manifest=digest(b'{}'), binding=digest(encoded))
+            contract = dict(source_root=str(data), data_root=str(data), funding_pins=pins)
+            with patch.dict(sys.modules, {'producer.funding_source_lineage_v1': lineage}):
+                get = child.bound_panel(self.packet, contract)
+                self.assertEqual(get(self.pair, self.hour)['events'], tuple(self.events[self.pair][:1]))
+                for name in pins:
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        child.bound_panel(self.packet, dict(contract, funding_pins={**pins, name: '0'*64}))
+                for invalid in (None, {}, dict(pins, unexpected=True)):
+                    with self.assertRaises(ValueError):
+                        child.bound_panel(self.packet, dict(contract, funding_pins=invalid))
