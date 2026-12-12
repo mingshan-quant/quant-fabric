@@ -13,9 +13,11 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A newer push to the same PR replaces the older run. Each push to main gets its own group
+# and is never cancelled, so merges seconds apart are each compared with their parent (#1244).
 concurrency:
-  group: money-path-tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: money-path-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   PR_HEAD: ${{ github.event.pull_request.head.sha }}
   BEFORE: ${{ github.event.before }}
