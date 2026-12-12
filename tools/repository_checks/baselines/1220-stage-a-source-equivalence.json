@@ -4,12 +4,12 @@
   "module": "Stage A repository layout",
   "data": {
     "method": "replay",
-    "parent": "1d30e5d76ff06223d3c6c9f8ade8aecfd6df7238 2e9568361478dc9153e7a40cf2caa77747f6fb41 21cf8c70f4bfbf00b2ff82ca8d5aa2c025e47c9b",
-    "relocated": "65e610eeb4e9028e86d2b26671e4dadc2479fb35",
+    "parent": "3c5212e120a54ee8ee8e9f4a7a0349960669d95e",
+    "relocated": "8f26c760e0130115c3187893e8e3215a7ed266b2",
     "layout_mapping_blob": "3714ccbb1bb4326ec0df33e80994224f0fa7956d",
-    "inverse_tree_proof_sha256": "90b04c129c55a5fc76291939b04df47df72b41cdaea5a747a092638001933054",
-    "mini_installation_replay_sha256": "81cd536da2d2af79198464397931f1beb6e7656ca5c3922be1e7edcbf2a6a33f",
-    "hub_release_replay_sha256": "9d08419e90894c3b60c61e7db49609c793bc398d625427059831fa01da48f20b"
+    "inverse_tree_proof_sha256": "89c33330c8facfd4905da15a6a17fd3722581c8691895906720d0db7009d31a0",
+    "mini_installation_replay_sha256": "ef5882f9fba468e833d3f9d65ab9b9ad0134423aadece3c8e604754b7a95bc5b",
+    "hub_release_replay_sha256": "a6728a61fd08ba1c21314c14ea4cb3b4f22172039ba11b7fdcc8262497222b62"
   },
   "evidence": "The approved map produced 699 exact renames. Inverting the mapped tree recovered all 914 parent paths with identical modes and blob IDs. Mini installation recovered the same 96 source members and identical source archive and rejected a missing map. Both Hub builders produced the same 65-member source archive with the original financial profile pin. The recovery verifier validated the bytes using a synthetic profile and rejected a tampered member. This claim covers the pure move and these build and recovery paths."
 }
