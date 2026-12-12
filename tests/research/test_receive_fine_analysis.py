@@ -220,3 +220,91 @@ class PitProjectionTest(unittest.TestCase):
             receiver.add_sources({receiver.PREFIX+'coarse/blocks.jsonl': b'first\nsecond\n'},
                                  pit=None, pit_sha256=None, template=None, coarse_config=None,
                                  config_sha256=None, funding_index=None, blocks_sha256=sha(b'first\n'))
+
+
+class FundingPagesTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.pages = {}
+        self.entries = []
+        for raw in (b'first', b'second'):
+            name = sha(raw) + '.json'
+            (self.root / name).write_bytes(raw)
+            self.pages[receiver.PREFIX + 'funding-pages/' + name] = raw
+            self.entries.append(dict(sha256=sha(raw), bytes=len(raw), path='/old/host/unused'))
+        self.index = {'BTCUSDT': self.entries, 'UNUSED': []}
+
+    def project(self):
+        return receiver.project_funding(['BTCUSDT'], encode(self.index), self.root)
+
+    def test_all_pages_of_selected_symbols_only(self):
+        self.assertEqual(self.project(), self.pages)
+
+    def test_missing_symbol_empty_or_repeated_page(self):
+        for entries in (None, [], self.entries * 2):
+            with self.subTest(entries=entries):
+                self.index['BTCUSDT'] = entries
+                with self.assertRaisesRegex(ValueError, 'funding'):
+                    self.project()
+
+    def test_malformed_pins_and_wrong_length(self):
+        for change in (dict(sha256='../other'), dict(bytes=True), dict(bytes=4),
+                       dict(bytes=8_000_001), dict(bytes=0)):
+            with self.subTest(change=change):
+                self.index['BTCUSDT'] = [self.entries[0] | change]
+                with self.assertRaisesRegex(ValueError, 'funding'):
+                    self.project()
+
+    def test_missing_changed_and_linked_objects(self):
+        path = self.root / (sha(b'second') + '.json')
+        path.write_bytes(b'second'[::-1])
+        with self.assertRaisesRegex(ValueError, 'funding'):
+            self.project()
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, 'funding'):
+            self.project()
+        other = self.root / 'elsewhere'
+        other.write_bytes(b'second')
+        path.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, 'funding'):
+            self.project()
+
+    def test_duplicate_json_keys_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            receiver.project_funding(['BTCUSDT'], b'{"BTCUSDT":[],"BTCUSDT":[]}', self.root)
+
+    def test_source_mode_uses_packet_index_and_publishes_only_when_complete(self):
+        from unittest.mock import patch
+        from producer import expression_renderer_research_v1 as renderer
+
+        index = self.root / 'index.json'
+        index.write_bytes(encode(self.index))
+        config = self.root / 'config.json'
+        config.write_bytes(b'{}')
+        packet = dict(pool=['BTCUSDT'], exact_funding_index_sha256=sha(index.read_bytes()))
+        original = {'book/PACKET.json': encode(packet), receiver.PREFIX + 'coarse/blocks.jsonl': b'log'}
+        sources = dict(pit=None, pit_sha256=None, template=config, coarse_config=config,
+                       config_sha256=sha(b'{}'), funding_index=index, blocks_sha256=sha(b'log'),
+                       funding_pages=self.root)
+        out = self.root / 'received.tar'
+        with patch.object(receiver, 'join', side_effect=lambda *_: original.copy()), \
+                patch.object(receiver, 'project_pit', return_value={}), \
+                patch.object(renderer, 'TEMPLATE_SHA256', sha(b'{}')):
+            index.write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError, 'source_digest'):
+                receiver.receive(None, None, out, sources=sources)
+            self.assertFalse(out.exists())
+            index.write_bytes(encode(self.index))
+            last = self.root / (sha(b'second') + '.json')
+            last.unlink()
+            with self.assertRaisesRegex(ValueError, 'funding'):
+                receiver.receive(None, None, out, sources=sources)
+            self.assertFalse(out.exists())
+            last.write_bytes(b'second')
+            receiver.receive(None, None, out, sources=sources)
+        with tarfile.open(out) as result:
+            self.assertEqual(result.extractfile(receiver.PREFIX + 'funding-index.json').read(), index.read_bytes())
+            for name, raw in self.pages.items():
+                self.assertEqual(result.extractfile(name).read(), raw)
