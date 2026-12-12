@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "executor/account_native_ordinary.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "window": "Six pinned forward strategies on the same 30 public 1h futures histories through 2026-12-03 and 2026-12-10 at 09:00 and 10:00 JST. Also compare independently perturbed same-clock inputs and exit-only evaluation. Check full revision 11 on 500 closed hours at 2026-12-12 14:00 JST in isolated Freqtrade 2026.11."
+  },
+  "evidence": "All 72 receipts and 2160 pair results matched the original, including both 72-entry historical samples and 25 changed pair results on the synthetic same-clock inputs. CPU seconds in the hooks fell from 22.902 to 14.776 versus 57f9f846. Under 135m pressure the base lost the control revision, while the candidate completed in 19.219s and matched the full-speed reference decision SHA-256 48a6e8a4137582574feca47bad7f8846740293ce9343fbb1b22c0f355b0482b5. Offline signal equivalence only. Freeze https://github.com/quant-fabric-labs/quant-fabric/pull/1257#issuecomment-7645467934 and local evidence index SHA-256 e9b12d3fd22eb852a5effd17c8bcc70446daf20ca385083fd24c10f4fe40d6c1."
+}

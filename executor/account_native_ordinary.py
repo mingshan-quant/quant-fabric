@@ -1471,16 +1471,17 @@ _FROZEN_PANEL_REUSE_SOURCES = frozenset({
     '005b37595b0b60a23ff9857b1c18c4fa190e21899ff981dc2be046f8bca59cf1',
 })
 
-# These signed forward strategies can reuse the joined market fields while
-# continuing to evaluate their own panel for each peer.
-_FROZEN_PANEL_JOIN_REUSE_SOURCES = _FROZEN_PANEL_REUSE_SOURCES | {
+# These six verified adapters read unmodified copies of the same closed
+# panel, in provider order. Keep this list independent of future join users.
+_FORWARD_PANEL_SOURCES = frozenset({
     'c1c1203606d87490c8518564e9dbe771de4ae38139bf2720024f47bc8016cfff',
     '1ca54293207507d5baaefb3b9cdf5d72d5be06ad9a369c0eaf44050b6da658df',
     'f7c608f9fef1e32e8a69eb0453845df109ec40c219ea722bc617a746ed399610',
     'c4e89d7794f8997ff92008a39e2e7bd6d25aa18fb017142c44ba49800ff32b77',
     '6ddb2a979b93b3caeda4890a9ddf840d0cad3fa91219b6b1856169294c83ed19',
     '8ff257592eefdc00d90f0e5bc89a66dadfacc6cf3490b11f24e408b940290659',
-}
+})
+_FROZEN_PANEL_JOIN_REUSE_SOURCES = _FROZEN_PANEL_REUSE_SOURCES | _FORWARD_PANEL_SOURCES
 
 
 def _readonly_panel_result(value):
@@ -1492,7 +1493,56 @@ def _readonly_panel_result(value):
 
 
 @contextmanager
+def _reuse_forward_panel(strategy, provider):
+    """Reuse the signed adapter's first cacheable result within one analyze call."""
+    spec = strategy.panel_spec
+    if (type(provider) is not RuleDataProvider or not provider._reuse_closed_panel
+            or tuple(spec.pairs) != provider.pairs or 'funding_rate_last' in spec.expression
+            or '_evaluate_panel' in vars(strategy)):
+        yield
+        return
+
+    original = strategy._evaluate_panel
+    generation = provider._panel_rows
+    cached = None
+    frozen = None
+
+    def evaluate(peers, clocks, funding):
+        nonlocal cached, frozen
+        if (funding is not None or strategy.panel_spec is not spec or strategy.dp is not provider
+                or provider._panel_rows is not generation or tuple(peers) != provider.pairs):
+            cached = None
+            return original(peers, clocks, funding)
+
+        # The adapter admits only immutable scalar frames. Check against its
+        # owned snapshots even when another observation has the same clock.
+        if (cached is not None and cached is strategy._panel_evaluation_cache
+                and cached[1] == tuple(clocks) and len(cached[2]) == len(peers)
+                and all(frame.equals(prior) for frame, prior in zip(peers.values(), cached[2]))):
+            return frozen
+
+        result = original(peers, clocks, funding)
+        cached = strategy._panel_evaluation_cache
+        if cached is not None and cached[3] is result:
+            frozen = _readonly_panel_result(result)
+        else:
+            cached = None
+        return result
+
+    strategy._evaluate_panel = evaluate
+    try:
+        yield
+    finally:
+        del strategy._evaluate_panel
+
+
+@contextmanager
 def _reuse_frozen_panel(source, strategy, provider):
+    if (source['strategy_sha256'] in _FORWARD_PANEL_SOURCES
+            and all(provider._panel_rows.get(pair) for pair in provider.pairs)):
+        with _reuse_forward_panel(strategy, provider):
+            yield
+        return
     if (source['strategy_sha256'] not in _FROZEN_PANEL_REUSE_SOURCES
             or not all(provider._panel_rows.get(pair) for pair in provider.pairs)):
         yield
