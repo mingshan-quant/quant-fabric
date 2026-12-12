@@ -170,6 +170,16 @@ class SplitJobsTest(MoneyPathCiTest):
             self.assertIn('git show "$BASE:tools/money_path_ci.py"', jobs[name])
             self.assertNotIn("--against", jobs[name])
 
+    def test_main_pushes_are_never_cancelled(self):
+        # #1244: with one group per ref, three merges in 24 seconds cancelled the first two
+        # main runs, so those commits were never compared with their parents.
+        text = (Path(__file__).resolve().parents[1] /
+                ".github/workflows/money-path-tests.yml").read_text()
+        block = text[text.index("\nconcurrency:\n"):text.index("\nenv:\n")]
+        self.assertIn("group: money-path-tests-${{ github.event_name == 'pull_request' "
+                      "&& github.ref || github.sha }}", block)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", block)
+        self.assertNotIn("cancel-in-progress: true", block)
 
 class BaseSelectionTest(unittest.TestCase):
     """Which commit the base job tests (Main's counterexamples on #1196 3f3d28b)."""
