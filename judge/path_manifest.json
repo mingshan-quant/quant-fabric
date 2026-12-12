@@ -353,6 +353,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/receive_fine_analysis.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "离线接收细筛原件，核对原选择、执行数据和粗筛母账，交付诊断输入层（#1239）"
+  },
+  {
    "path": "tools/repository_layout.py",
    "goal": "O1",
    "owner": "tools",
