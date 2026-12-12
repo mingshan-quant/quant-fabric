@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "producer/expression_renderer_research_v1.py",
+  "kind": "fix",
+  "tests": ["tests/test_expression_history.py"],
+  "data": {
+    "method": "Replay the original first listing of a historical BY selection in isolated TEST only. Check missing or duplicate listings, prefix mismatch, receipt corruption, wrong question, symlink and unchanged development and resident routing. Keep the current handoff separate."
+  },
+  "evidence": "Base 3a381ea681d84b9b1b05f899d97cdea0bd8cba33 with candidate tests had one failure and one error. Candidate passed all 243 tests in the same offline Freqtrade container. Combined log SHA-256 b1666b943ee7c0096eeb2b80ca0be68cab9f46dc13696b2789b301524ebae58d. Original prefix replay and acceptance criteria are recorded at https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7647183766. No change to eligibility, deployment or live routing."
+}

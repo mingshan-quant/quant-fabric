@@ -3,6 +3,7 @@ import ast
 import hashlib
 import json
 import math
+import os
 import re
 
 TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
@@ -76,6 +77,51 @@ def fixed_window_template(original):
     raise ValueError('expression_renderer_correlation_shape')
 
 
+def _historical_selection(state, packet):
+    """Replay the first recorded BY listing for offline diagnosis only."""
+    import run_research_block as R
+
+    block = packet['coarse_original_block']
+    question = packet['question_id']
+    if not re.fullmatch('[0-9a-f]{64}', block):
+        raise ValueError('expression_history_block')
+    log = state / 'blocks.jsonl'
+    history = state / 'survivors.jsonl'
+    for path in (log, history, state / 'receipts' / (block + '.json')):
+        if path.resolve() != path or not path.is_file():
+            raise ValueError('expression_history_source')
+    matches = [r for r in R.read_jsonl(history) if r['block_id'] == block]
+    if len(matches) != 1 or matches[0]['question_id'] != question:
+        raise ValueError('expression_history_listing')
+    listing = matches[0]
+    size = listing.get('listed_prefix', {}).get('bytes')
+    raw = R.read_log_bytes(log)
+    if type(size) is not int or not 0 < size <= len(raw):
+        raise ValueError('expression_history_prefix')
+    prefix = raw[:size]
+    if hashlib.sha256(prefix).hexdigest() != listing['listed_prefix']['sha256']:
+        raise ValueError('expression_history_prefix')
+    lines = R.decode_log(prefix, log)
+    # A matching receipt alone does not prove that this was the first selection.
+    if not R.bound_first_listing(listing, R.first_by_listings(prefix, {block})):
+        raise ValueError('expression_history_unverified')
+    rows = [r for r in R.family_results(lines).values() if r['block_id'] == block]
+    if len(rows) != 1 or rows[0]['status'] != 'DONE':
+        raise ValueError('expression_history_terminal')
+    row = rows[0]
+    raw_receipt = R.bound_receipt_bytes(state, row)
+    receipt = json.loads(raw_receipt)
+    if (receipt['block_id'] != block or receipt['status'] != 'DONE'
+            or receipt['spec'] != row['spec'] or question not in receipt['effective_ids']
+            or row['spec']['funding_mark_source'] != R.EXACT_FUNDING_MARKS):
+        raise ValueError('expression_history_receipt')
+    selected = [r for r in receipt['output']['rows'] if r['id'] == question]
+    if (len(selected) != 1 or selected[0]['status'] != 'COMPLETE'
+            or any(selected[0][k] != listing[k] for k in ('expr', 'rebalance', 'quantile'))):
+        raise ValueError('expression_history_coordinate')
+    return row, raw_receipt, selected[0]
+
+
 def render_from_original(*,root,coarse_state,experiment_id,packet_bytes,template_bytes):
     """Reconstruct selection from original terminal and receipt, not caller values."""
     import sys
@@ -91,8 +137,12 @@ def render_from_original(*,root,coarse_state,experiment_id,packet_bytes,template
     if request.get('packet_sha256')!=hashlib.sha256(packet_bytes).hexdigest():
         raise ValueError('expression_renderer_terminal_packet_changed')
     try:
-        row,receipt_raw,_,selected=R.fine_book_source(coarse_state,packet['question_id'],
-            development_receipt=packet['coarse_original_receipt'])
+        if ('selection_scope' not in request and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE') == '1'
+                and os.environ.get('QF_NATIVE_TEST_RESIDENT') == '1'):
+            row,receipt_raw,selected = _historical_selection(Path(coarse_state), packet)
+        else:
+            row,receipt_raw,_,selected=R.fine_book_source(coarse_state,packet['question_id'],
+                development_receipt=packet['coarse_original_receipt'])
         if (row['block_id']!=packet['coarse_original_block']
             or hashlib.sha256(receipt_raw).hexdigest()!=packet['coarse_original_receipt']):
             raise ValueError('expression_renderer_receipt_changed')
