@@ -32,6 +32,21 @@ def _request_selection(root, request, minimum_trades):
     return directory / f'{terminal}.{minimum_trades}.selection', value
 
 
+def published_request(root, terminal, request_id):
+    """Recover the finite request bound to a reconstructed analysis plan."""
+    if type(terminal) is not str or not re.fullmatch('[0-9a-f]{64}', terminal):
+        raise ValueError('fine_bridge_terminal_identity')
+    directory = Path(root).resolve() / 'freeze' / 'fine-analysis-requests'
+    if directory.resolve() != directory:
+        raise ValueError('fine_bridge_directory_boundary')
+    request = json.loads(_small_regular_file(directory / (terminal + '.json'), 50_000))
+    if (type(request) is not dict or request.get('terminal_record_id') != terminal
+            or request.get('request_id') != request_id
+            or F.digest({k: v for k, v in request.items() if k != 'request_id'}) != request_id):
+        raise ValueError('fine_bridge_request_identity')
+    return request
+
+
 def require_request_selection(root, request, *, minimum_trades):
     """Read the exact policy receipt for the unchanged scientific request."""
     path, value = _request_selection(root, request, minimum_trades)

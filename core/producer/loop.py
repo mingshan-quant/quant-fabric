@@ -422,7 +422,7 @@ def _fine_analysis_fields(root,analysis):
     from producer import fine_analysis_bridge as Bridge
     from producer import fine_analysis_plan_v1 as A
     base={'experiment_id','input_version','pit_manifest_path'}
-    if (type(analysis) is not dict or set(analysis) not in (base,base|{'plan_schema'},base|{'selection_sha256'})
+    if (type(analysis) is not dict or not base <= set(analysis) <= base|{'plan_schema','selection_sha256'}
         or any(type(analysis[k]) is not str or not analysis[k] for k in analysis)):
         raise ValueError('fine_analysis_reservation_spec')
     version=analysis.get('plan_schema')
@@ -432,14 +432,20 @@ def _fine_analysis_fields(root,analysis):
     if version is not None and version!='qf.fine-analysis-plan.v4-research' and not forward:
         raise ValueError('fine_analysis_plan_schema')
     if version is not None:
+        if forward and selection is not None:
+            # Forward plans have a separate scientific request. Never substitute a finite receipt.
+            raise ValueError('fine_analysis_forward_selection_scope')
         if os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1':raise ValueError('fine_analysis_v4_isolation_required')
         from producer import fine_analysis_plan_v4_research as V4
         import research_item as Runner
         build=V4.prepare_forward if forward else V4.prepare
-        plan=build(root,analysis['experiment_id'],analysis['input_version'],runner=Runner)
+        plan=build(root,analysis['experiment_id'],analysis['input_version'],runner=Runner,**options)
     else:plan=A.prepare(root,analysis['experiment_id'],analysis['input_version'],**options)
     if selection is not None:
-        request=dict(plan['request'],request_id=plan['identity']['request_id'])
+        if version is None:
+            request=dict(plan['request'],request_id=plan['identity']['request_id'])
+        else:
+            request=Bridge.published_request(root,plan['identity']['terminal_record_id'],plan['identity']['request_id'])
         if Bridge.require_request_selection(root,request,**options)!=selection:
             raise ValueError('fine_analysis_selection_changed')
     proof=A.verify_pit(root,analysis['experiment_id'],analysis['input_version'],analysis['pit_manifest_path'],**options)
@@ -449,15 +455,26 @@ def _fine_analysis_fields(root,analysis):
     if proof.get('plan_id')!=proof_plan or proof.get('pit_projection')!=evidence:
         raise ValueError('fine_analysis_pit_plan_changed')
     identity=plan['identity'];native,fields=_fine_analysis_native(root,analysis,plan)
-    fields.update(stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
+    fields=dict(fields,stage='FINE_ANALYSIS',local_plan_id=plan['plan_id'],continuing_plan_id=plan['plan_id'],
         analysis_plan_id=plan['plan_id'],analysis_native_plan_id=native['plan_id'],
         analysis_request_id=identity['request_id'],analysis_terminal_id=identity['terminal_record_id'],
         analysis_experiment_id=analysis['experiment_id'],analysis_input_version=analysis['input_version'],
         analysis_pit_manifest_path=analysis['pit_manifest_path'],analysis_execution_timerange=identity['timerange'],
         candidate_hash=S.digest({'schema':'qf.fine-analysis-candidate.v1','plan_id':plan['plan_id']}))
     if evidence=='PACKET_BOUND':fields['analysis_input_evidence']='PACKET_BOUND'
-    if version is not None:fields['analysis_plan_schema']=version
+    if version is not None:
+        fields['analysis_plan_schema']=version
+        if selection is not None:fields['analysis_selection_sha256']=selection
     return dict(plan,strategy_sha256=identity['strategy_sha256']),fields
+
+
+def _fine_analysis_job_spec(job):
+    """Rebuild the reservation for the writer, native child and loaded source check."""
+    spec={'experiment_id':job.get('analysis_experiment_id'),'input_version':job.get('analysis_input_version'),
+          'pit_manifest_path':job.get('analysis_pit_manifest_path')}
+    if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
+    if 'analysis_selection_sha256' in job:spec['selection_sha256']=job['analysis_selection_sha256']
+    return spec
 
 
 def _local_job_binding(root,job):
@@ -466,9 +483,7 @@ def _local_job_binding(root,job):
     if type(job)is not dict:raise ValueError("local_full_persistent_job_binding")
     state=S.state_locked(root)
     if job.get('stage')=='FINE_ANALYSIS':
-        spec={'experiment_id':job.get('analysis_experiment_id'),'input_version':job.get('analysis_input_version'),
-              'pit_manifest_path':job.get('analysis_pit_manifest_path')}
-        if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
+        spec=_fine_analysis_job_spec(job)
         _,expected=_fine_analysis_fields(root,spec)
         rows=[row for row in state['supply']['jobs'] if row.get('candidate_hash')==expected['candidate_hash']]
         lifecycle={'item','batch_id','attempt_id','status','reserved_at','starting_at','pid','born','started_at',
@@ -480,6 +495,12 @@ def _local_job_binding(root,job):
                 'FINE_ANALYSIS_RESULT_READY','FINE_ANALYSIS_FAILED'}
             or job['attempt_id']!=S.digest({'candidate_hash':job['candidate_hash'],'item':job['item'],'batch_id':job['batch_id']})):
             raise ValueError('fine_analysis_job_binding')
+        if job.get('analysis_plan_schema')=='qf.fine-analysis-plan.v4-research':
+            # Legacy v4 jobs also have a frozen batch, but no selection pin.
+            batch=R.C._safe(root,'freeze/batch'+job['batch_id'][1:]+'.json')
+            candidate=dict(expected,item=job['item'],attempt_id=job['attempt_id'])
+            if S.load(batch).get('candidates')!=[candidate]:
+                raise ValueError('fine_analysis_frozen_candidate_changed')
         return rows[0]
     _,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
     rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]
@@ -608,7 +629,9 @@ def _local_reserve(root,R,*,analysis=None):
         if len(matches)>1:raise ValueError("local_duplicate_candidate")
         if matches:
             if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
-            if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
+            if (any(matches[0].get(k)!=v for k,v in fields.items())
+                    or (analysis is not None and matches[0].get('analysis_selection_sha256')!=fields.get('analysis_selection_sha256'))):
+                raise ValueError("local_committed_identity_changed")
             return matches[0]
         if analysis is not None and any(j.get('status')=='FINE_ANALYSIS_RESERVED' for j in jobs):
             raise BlockingIOError('fine_analysis_existing_reservation')
@@ -1228,8 +1251,11 @@ def _fine_analysis_discover(root):
                         and originals.get('terminal_record_id')==request.get('terminal_record_id')
                         and originals.get('packet_sha256')==request.get('packet_sha256')
                         and originals.get('original_config_sha256')==request.get('execution_config_sha256')):
-                        return {'experiment_id':request['experiment_id'],'input_version':folder.name,
-                                'pit_manifest_path':str(source),'selection_sha256':selection}
+                        spec={'experiment_id':request['experiment_id'],'input_version':folder.name,
+                              'pit_manifest_path':str(source),'selection_sha256':selection}
+                        if identity.get('analysis_only') is True and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1':
+                            spec['plan_schema']='qf.fine-analysis-plan.v4-research'
+                        return spec
                     continue
                 originals=identity['expression_originals']
                 if (manifest.is_file() and not manifest.is_symlink() and config.get('research_expression_b') is True and config.get('research_expression_variant')=='F8_DECISION_ONLY_V1'

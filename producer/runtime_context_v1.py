@@ -1624,9 +1624,7 @@ def loaded_execution(root, runner, *, native_h9=False, plan_view=None, analysis_
         if len(rows)!=1 or rows[0].get('attempt_id')!=analysis_job.get('attempt_id'):
             raise ValueError('fine_analysis_loaded_job_changed')
         AnalysisLoop._local_job_binding(root,rows[0])
-        spec={'experiment_id':analysis_job['analysis_experiment_id'],'input_version':analysis_job['analysis_input_version'],
-              'pit_manifest_path':analysis_job['analysis_pit_manifest_path']}
-        if 'analysis_plan_schema' in analysis_job:spec['plan_schema']=analysis_job['analysis_plan_schema']
+        spec=AnalysisLoop._fine_analysis_job_spec(analysis_job)
         prepared,_=AnalysisLoop._fine_analysis_fields(root,spec)
         active_plan,_=AnalysisLoop._fine_analysis_native(root,spec,prepared)
         for relative in ('producer/loop.py','producer/fine_analysis_plan_v1.py','producer/fine_analysis_bridge.py',

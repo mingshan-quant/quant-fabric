@@ -1375,9 +1375,7 @@ def _fine_analysis_context(root,job,core):
  rows=[j for j in S.jobs(root) if j.get('candidate_hash')==job.get('candidate_hash')]
  _need(len(rows)==1 and rows[0].get('attempt_id')==job.get('attempt_id'),'fine_analysis_current_job_changed')
  L._local_job_binding(root,rows[0])
- spec={'experiment_id':job['analysis_experiment_id'],'input_version':job['analysis_input_version'],
-       'pit_manifest_path':job['analysis_pit_manifest_path']}
- if 'analysis_plan_schema' in job:spec['plan_schema']=job['analysis_plan_schema']
+ spec=L._fine_analysis_job_spec(job)
  prepared,_=L._fine_analysis_fields(root,spec);native,_=L._fine_analysis_native(root,spec,prepared)
  _fine_analysis_engine(native,R)
  context=R.local_context(root,job['analysis_input_version'])

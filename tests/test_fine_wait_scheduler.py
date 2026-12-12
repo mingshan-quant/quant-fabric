@@ -194,6 +194,11 @@ class FineInputDiscoveryTest(unittest.TestCase):
     expected={'experiment_id':'trial','input_version':version,'pit_manifest_path':str(root/'freeze/index.json'),
               'selection_sha256':admitted['selection_sha256']}
     self.assertEqual(L._fine_analysis_discover(root),expected)
+    identity['analysis_only']=True;write()
+    with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}):
+     self.assertEqual(L._fine_analysis_discover(root),dict(expected,plan_schema='qf.fine-analysis-plan.v4-research'))
+    with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}):
+     self.assertEqual(L._fine_analysis_discover(root),expected)
     for key,bad in [('request_id','f'*64),('packet_sha256','f'*64),('original_config_sha256','f'*64),('terminal_record_id','f'*64)]:
      old=orig[key];orig[key]=bad;write();self.assertIsNone(L._fine_analysis_discover(root));orig[key]=old
     generic['funding_index_path']='../outside';write();self.assertIsNone(L._fine_analysis_discover(root));generic['funding_index_path']='freeze/index.json'
