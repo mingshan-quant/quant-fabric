@@ -1,0 +1,12 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/risk/net_edge.py",
+  "kind": "fix",
+  "tests": [
+    "tests/risk/test_net_edge.py"
+  ],
+  "data": {
+    "method": "Pure forecast cost arithmetic on a fixed settlement clock. Compare a signed rate sum to the nonnegative sizing cost over 150 direction, rate and strength combinations. Check missing quotes, clock boundaries, fee, slippage, net strength and peer budget. No change to active sizing or historical P&L. Reject a skipped first settlement even if the reported next timestamp is beyond the window."
+  },
+  "evidence": "Frozen at https://github.com/quant-fabric-labs/quant-fabric/issues/1265#issuecomment-7653490850. Base 2d21d095129cd8a6f67d3d8aca1a91d3cd20cca7 lacks the forecast_cost API, failing six new methods with 18 errors including subtests. Candidate passes 74/74 net edge, calibration, dynamic and registered position tests in each isolated 2026.10 and 2026.11 image. Signed strength exceeded gross in 42 of 150 cases, sizing strength in zero. Separate historical arithmetic check on 5472 events, SHA256 b627196f4a2e9595df6e690d7d1b4ddbb66e0869c9c2a8a0fe6a3245033a6c96. No profitability claim. Follow-up https://github.com/quant-fabric-labs/quant-fabric/issues/1265#issuecomment-7654788082. On both engines bcd5c226 failed 12 new subcases and the revised candidate passed 76/76. Historical replay SHA256 faea8b2477926fef8bd18a8d0e371b2e16291f5b96b2c33e684bdbe1a257dd2d reproduced the prior counts."
+}

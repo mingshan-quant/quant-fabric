@@ -6,6 +6,7 @@ measure how much of the predicted edge survives fees, funding and slippage.
 Round trip = entry fee + exit fee + funding over the holding periods + slippage.
 """
 from decimal import Decimal, InvalidOperation
+from typing import NamedTuple, Optional
 
 _ZERO = Decimal(0)
 
@@ -51,6 +52,65 @@ def net_edge(predicted_edge, fee_rate, funding_rate, periods, slippage):
     if not net.is_finite():
         raise ValueError("net edge is not finite")
     return net
+
+
+class ForecastCost(NamedTuple):
+    status: str
+    periods: Optional[int]
+    signed_funding: Optional[Decimal]
+    sizing_funding: Optional[Decimal]
+    net_strength: Optional[Decimal]
+
+
+def forecast_cost(*, strength, fee_rate, slippage, side, entry_ms, holding_ms,
+                  grace_ms, next_ms, interval_ms, events):
+    """Estimate one forecast's costs per unit notional, without crediting rebates.
+
+    The caller supplies a verified schedule and one (timestamp_ms, estimated
+    long rate) per settlement in (entry, entry + holding + grace], in order.
+    Quotes must be available at decision time. Never infer future rates from
+    the last quote. UNKNOWN supplies no tradable net strength. The caller
+    retains an unverified peer's gross weight for budget calculations only.
+    """
+    if side not in ('long', 'short'):
+        raise ValueError('forecast side must be long or short')
+    gross = _dec(strength, 'strength')
+    if gross < 0:
+        raise ValueError('forecast strength must be nonnegative')
+    unknown = ForecastCost('UNKNOWN', None, None, None, None)
+    if (any(type(x) is not int for x in (entry_ms, holding_ms, grace_ms, next_ms))
+            or entry_ms < 0 or holding_ms <= 0 or grace_ms < 0 or next_ms < entry_ms):
+        return unknown
+    # Check the first settlement even when the reported time is outside the
+    # window. A skipped interval could otherwise look like zero funding.
+    if interval_ms is not None and (type(interval_ms) is not int or interval_ms <= 0
+                                    or next_ms - entry_ms > interval_ms):
+        return unknown
+    end = entry_ms + holding_ms + grace_ms
+    periods = 0
+    if next_ms <= end:
+        if interval_ms is None:
+            return unknown
+        if next_ms == entry_ms:
+            next_ms += interval_ms
+        periods = 1 + (end - next_ms) // interval_ms
+    if not isinstance(events, (list, tuple)) or len(events) != periods:
+        return unknown
+    total = _ZERO
+    for i, event in enumerate(events):
+        if (not isinstance(event, (list, tuple)) or len(event) != 2
+                or type(event[0]) is not int or event[0] != next_ms + i * interval_ms):
+            return unknown
+        try:
+            total += _dec(event[1], 'funding rate')
+        except (ArithmeticError, ValueError):
+            return unknown
+    signed = total if side == 'long' else -total
+    payable = max(_ZERO, signed)
+    # Already summed over the window. Apply once, never once per event.
+    net = net_edge(gross, fee_rate, payable, 1, slippage)
+    return ForecastCost('ESTIMATED' if periods else 'NO_SETTLEMENT_IN_HOLD',
+                        periods, signed, payable, net)
 
 
 MIN_CALIBRATION_SAMPLES = 30
