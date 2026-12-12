@@ -451,6 +451,13 @@
    "why": "离线诊断接收原选择、完整研究账及细筛实际使用的行情与资金费原件（#1239）"
   },
   {
+   "path": "tools/forward_research_handoff.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "从已收账的有限诊断原件只读重建独立前向研究请求，供隔离验收（#1239）"
+  },
+  {
    "path": "tools/engine_upgrade_inventory.py",
    "goal": "G1",
    "owner": "tools",
