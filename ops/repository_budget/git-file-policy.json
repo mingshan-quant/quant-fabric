@@ -22,7 +22,7 @@
     "ops",
     "judge",
     "trade",
-    "lab"
+    "lab","qf"
   ],
   "allowed_root_files": [
     "SOP.md",

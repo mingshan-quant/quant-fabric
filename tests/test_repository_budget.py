@@ -43,7 +43,9 @@ class RepositoryBudget(unittest.TestCase):
     def test_only_exact_local01_freeze_sql_source_is_allowed(self):
         name = "deploy/r55_local01_new_writes_freeze.sql"
         self.assertTrue(self.run_case({name: b"-- fixed public migration source\nSELECT 1;\n"})["ok"])
-        for other in ("deploy/other.sql", "deploy/R55_local01_new_writes_freeze.sql",
+        relocated = "deploy/hub/migrations/r55_local01_new_writes_freeze.sql"
+        self.assertTrue(self.run_case({relocated: b"SELECT 1;\n"})["ok"])
+        for other in ("deploy/other.sql", "deploy/hub/migrations/other.sql", "deploy/R55_local01_new_writes_freeze.sql",
                       "deploy/r55_local01_new_writes_freeze.SQL", "tools/r55_local01_new_writes_freeze.sql"):
             with self.subTest(path=other):
                 self.assertIn("type_not_allowed", self.codes(self.run_case({other: b"SELECT 1;\n"})))
@@ -348,6 +350,68 @@ class RepositoryBudget(unittest.TestCase):
             self.assertEqual(report["responsibility_budget"]["delta_bytes"], 2)
             self.assertFalse(report["responsibility_budget"]["enforced"])
             self.assertFalse(report["semantic_review_or_deployment_accepted"])
+
+    def test_cli_counts_only_identical_moves_from_the_base_map_as_relocations(self):
+        with tempfile.TemporaryDirectory(prefix="qf-layout-budget-") as d:
+            root = Path(d)
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", d, *args], stderr=subprocess.PIPE).decode().strip()
+
+            def write(name, text):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+
+            git("init", "-q")
+            git("config", "user.name", "Budget fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            old, new = "executor/candidate.py", "qf/risk/candidate.py"
+            old_policy, new_policy = (
+                "ops/repository_budget/git-file-policy.json", "tools/repository_budget/git-file-policy.json",
+            )
+            approved = {"schema": 1, "rules": [{"from": old, "to": new}, {"from": old_policy, "to": new_policy}]}
+            original = "# Existing content\n" * 20000
+            write(old, original)
+            write(old_policy, json.dumps(dict(POLICY, max_changed_files=1)))
+            write("deploy/layout_map.json", json.dumps(approved))
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+
+            def run_case(case):
+                git("checkout", "-q", "--detach", base)
+                for source, target in ((old, new), (old_policy, new_policy)):
+                    (root / target).parent.mkdir(parents=True, exist_ok=True)
+                    git("mv", source, target)
+                write("README.md", "# Current navigation\n")
+                if case == "content change":
+                    write(new, original + "# additional content\n")
+                elif case == "mode change":
+                    (root / new).chmod(0o755)
+                elif case == "duplicate source":
+                    write(old, original)
+                elif case == "changed map":
+                    write("deploy/layout_map.json", json.dumps(dict(approved, source="candidate")))
+                git("add", ".")
+                git("commit", "-qm", case)
+                head = git("rev-parse", "HEAD")
+                cli = ROOT / "tools/check_repository_budget.py"
+                result = subprocess.run(["python3", "-I", "-B", str(cli), "--root", d, "--base", base, "--head", head],
+                                        capture_output=True)
+                return result.returncode, json.loads(result.stdout)
+
+            code, result = run_case("exact rename")
+            self.assertEqual(code, 0, result)
+            self.assertEqual(result["exact_layout_relocations"], 2)
+            self.assertEqual(result["budgeted_changed_files"], 1)
+            self.assertEqual(result["changed_bytes"], len("# Current navigation\n"))
+            for case in ("content change", "mode change", "duplicate source", "changed map"):
+                with self.subTest(case=case):
+                    code, result = run_case(case)
+                    self.assertEqual(code, 1, (case, result))
+                    self.assertIn("file_byte_cap", self.codes(result))
+                    self.assertIn("changed_file_count", self.codes(result))
 
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
         cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),
