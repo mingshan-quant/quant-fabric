@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/loop.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_fine_analysis_writer.py", "tests/research/test_fine_wait_scheduler.py"],
+  "data": {
+    "method": "Compare the original owner, wait-only dispatch and publication-bound single-slot dispatch. Match the immutable receipt, version, funding parents, request and selected finite plan. Refuse unmatched, busy or paused dispatch. Use the existing worker without signer transport."
+  },
+  "evidence": "Same Stage A tests, SDK 2026.11. Parent b168637a8334443f07897fb6546fba046d50fb71 failed 3 of 225 tests. Candidate 225/225. Logs db6b0cf12778b5f35964dd42fa9143deb1ee6a2db2315c74fe69c2e2d8a083f5 and 01d9b9d0f15739368ce98cf19e5e2be54159e202545a4ceaf866ff9242f2d22d. https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7651783806 Reentry after reservation, original 833eb15008f297d47ca6e46161cf591f17b2cd4f failed 1 of 244. Fix 244/244. Logs 0a880a6b735042a9e34e2403084af7553839b06062b5cbf9285a83b173fde958 and 5073d59cc43e0bbb2f84d94873cedada2e42b868eec78a6befab49f32006b9a4. https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7652335875"
+}

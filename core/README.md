@@ -1,6 +1,6 @@
 # 共享研究核心
 
-现役研究算法、任务与共用runner放在`core/producer`和`core/runner`，沿[节点适配](../producer/node_runtime_v1.py)运行。
+旧布局视图中的研究算法、任务与共用runner放在`core/producer`和`core/runner`，沿[节点适配](../qf/runtime/mini/node_runtime_v1.py)运行。
 
 工程从[AGENTS](../AGENTS.md)接续，任务读[当前队列#233](https://github.com/quant-fabric-labs/quant-fabric/issues/233)。事实取节点原账与观测时刻，实际运行核加载tag、配置和开关读回；源码、发布、安装、加载及后效分别取证。
 

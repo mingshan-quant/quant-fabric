@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/loop.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_fine_analysis_writer.py"],
+  "data": {
+    "method": "Compare a selected default plan under the original writer, persistence alone and persistence with receipt and frozen batch checks. Exercise re-entry, reload, loss of selection, changed and missing originals. Keep unselected reservations and research-only routing unchanged."
+  },
+  "evidence": "Base 0e7c8cd1828df34b8c78a3d751ea84ca1587ca35. New cases 0/3, 1/3 and 3/3. Identical offline fine-analysis and diagnostic suites 195/198 and 198/198. Evidence index SHA-256 b0d1039219e7733c6d00b99d47190ba11c2b06cf2211bf9ac07416033d4cb4b6. https://github.com/quant-fabric-labs/quant-fabric/issues/1239#issuecomment-7651126187"
+}

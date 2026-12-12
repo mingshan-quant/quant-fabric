@@ -98,7 +98,7 @@ G1 优先，O1、G2 为 G1 服务。
 
 ## ⑤ 分歧试运行表
 
-实验表在 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)（E1–E12）；新增实验先核空号再登记，不覆盖旧编号。
+实验表在 [docs/decisions/EXPERIMENTS.md](docs/decisions/EXPERIMENTS.md)（E1–E12）；新增实验先核空号再登记，不覆盖旧编号。
 
 确定性修复有旧败新过和适用独审即推进；表中观察窗用于后效复评，不阻已判清的采用或现役合格首样。各臂先冻结输入与通过/淘汰条件，未成熟写UNKNOWN，不以关单代完成。
 

@@ -213,7 +213,11 @@ class NodeInstallationLayout(unittest.TestCase):
         self.assertEqual(original['files'].keys(), relocated['files'].keys())
         for name, pin in original['files'].items():
             actual = relocated['files'][name]
-            self.assertEqual(actual, dict(pin, git_path=self.source.position(pin['git_path'])[0]))
+            self.assertEqual(actual, pin)
+            logical = pin['git_path']
+            self.assertEqual(relocated['source_git_paths'].get(logical, logical),
+                             self.source.position(logical)[0])
+        self.assertNotIn('source_git_paths', original)
 
         parent_tag = 'r53-mini-a0-parent'
         new_tag = 'r53-mini-a0-relocated'
@@ -224,12 +228,24 @@ class NodeInstallationLayout(unittest.TestCase):
         self.assertEqual(new_plan['files'].keys(), old_plan['files'].keys())
         for name, pin in old_plan['files'].items():
             path, mode = self.source.position(pin['git_path'])
-            self.assertEqual(new_plan['files'][name], dict(pin, git_path=path, mode=mode))
+            self.assertEqual(new_plan['files'][name], dict(pin, mode=mode))
+            self.assertEqual(new_plan['source_git_paths'].get(pin['git_path'], pin['git_path']), path)
+        self.assertNotIn('source_git_paths', old_plan)
         node._verify_local_source(self.repo, self.parent, parent_tag, old_plan)
         node._verify_local_source(self.repo, self.relocated, new_tag, new_plan, source=self.source)
         with self.assertRaisesRegex(ValueError, 'local_git_manifest_mismatch'):
             node._verify_local_source(self.repo, self.relocated, new_tag,
-                                      dict(new_plan, files=old_plan['files']), source=self.source)
+                                      dict(new_plan, source_git_paths={}), source=self.source)
+        wrong = dict(new_plan['source_git_paths'])
+        wrong[self.policy] = 'unrelated/source.json'
+        with self.assertRaisesRegex(ValueError, 'local_git_manifest_mismatch'):
+            node._verify_local_source(self.repo, self.relocated, new_tag,
+                                      dict(new_plan, source_git_paths=wrong), source=self.source)
+        wrong_files = dict(new_plan['files'])
+        wrong_files[self.policy] = dict(wrong_files[self.policy], git_path='wrong.py')
+        with self.assertRaisesRegex(ValueError, 'local_git_manifest_mismatch'):
+            node._verify_local_source(self.repo, self.relocated, new_tag,
+                                      dict(new_plan, files=wrong_files), source=self.source)
 
     def test_mini_cli_reads_the_pinned_relocated_policy(self):
         mapping = self.scratch / 'map.json'
@@ -251,7 +267,8 @@ class NodeInstallationLayout(unittest.TestCase):
         observed = json.loads(run.stdout)
         self.assertIs(observed['actual_core_started'], False)
         self.assertEqual(observed['installation_plan']['source_commit'], self.relocated)
-        self.assertEqual(observed['installation_plan']['files'][self.policy]['git_path'],
+        self.assertEqual(observed['installation_plan']['files'][self.policy]['git_path'], self.policy)
+        self.assertEqual(observed['installation_plan']['source_git_paths'][self.policy],
                          self.source.position(self.policy)[0])
 
 
