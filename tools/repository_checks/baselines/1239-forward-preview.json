@@ -1,0 +1,6 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/runtime/test_forward_development_preview.py"],
+  "evidence": "#1239 7650874111. Minimal S24 evidence is refused by the Mini package reader, and the three extra Mini fields alone fail Hub intake. Compare the original verified pool inputs with an unsigned TEST preview using both readers. No grant, activation or signer."
+}
