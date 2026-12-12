@@ -1,9 +1,12 @@
 import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "judge"))
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
+sys.path[:0] = [str(ROOT / "tools/repository_checks"), str(ROOT / "judge")]
 import baseline_gate as G
+
+
+REPO_MANIFEST = next(ROOT / path for path in G.MANIFEST_PATHS if (ROOT / path).is_file())
 
 
 def claim(**over):
@@ -44,6 +47,64 @@ class BaselineGateTest(unittest.TestCase):
     def gate(self):
         return G.gate(self.d, self.base, self.commit())
 
+    def test_relocated_base_uses_only_its_approved_map(self):
+        self.run_git("rm", "judge/path_manifest.json", "g/x.py")
+        self.write("tools/repository_checks/path_manifest.json", json.dumps({
+            "entries": [{"path": "g/", "baseline": True}, {"path": "docs/"}]}))
+        map_path = "deploy/layout_map.json"
+        self.write(map_path, json.dumps({"schema": 1, "rules": [{
+            "from": "g/x.py", "to": "qf/execution/x.py"}]}))
+        self.write("qf/execution/x.py", "a = 1\n")
+        self.base = self.commit()
+        self.write(map_path, json.dumps({"schema": 1, "rules": [{
+            "from": "docs/x.py", "to": "qf/execution/x.py"}]}))
+        self.write("qf/execution/x.py", "a = 2\n")
+        result = self.gate()
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["guarded_changes"], ["qf/execution/x.py"])
+
+    def test_relocated_guard_covers_new_files_even_if_head_removes_it(self):
+        self.run_git("rm", "judge/path_manifest.json", "g/x.py")
+        manifest_path = "tools/repository_checks/path_manifest.json"
+        manifest = {"entries": [{"path": "g/", "baseline": True}, {"path": "docs/"}],
+                    "physical_baseline_prefixes": ["qf/execution/", "qf/research/", "deploy/freqtrade/"]}
+        self.write(manifest_path, json.dumps(manifest))
+        self.write("deploy/layout_map.json", json.dumps({"schema": 1, "rules": [
+            {"from": "g/x.py", "to": "qf/execution/x.py"}]}))
+        self.write("qf/execution/x.py", "a = 1\n")
+        self.base = self.commit()
+
+        self.write("docs/new.md", "new documentation\n")
+        self.assertTrue(self.gate()["ok"])
+
+        manifest["physical_baseline_prefixes"] = []
+        self.write(manifest_path, json.dumps(manifest))
+        protected = ["deploy/freqtrade/new_patch.py", "qf/execution/new_money_path.py",
+                     "qf/research/new_research.py"]
+        for path in protected:
+            self.write(path, "pass\n")
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["guarded_changes"], protected)
+        self.assertIn("without a claim", result["error"])
+
+        test_path = "tests/execution/test_new.py"
+        self.write(test_path, "def test_new():\n    assert True\n")
+        self.write("tools/repository_checks/baselines/x.json", json.dumps(
+            claim(kind="fix", tests=[test_path], evidence="replay:old-fail-new-pass")))
+        result = self.gate()
+        self.assertTrue(result["ok"], result)
+
+    def test_fix_claim_accepts_changed_nested_tests_only(self):
+        for path in ("tests/execution/test_new.py", "tests/tools/test_new.py"):
+            with self.subTest(path=path):
+                fixed = claim(kind="fix", tests=[path], evidence="replay:old-fail-new-pass")
+                self.assertEqual(G.check_claim(fixed, changed=(path,)), [])
+                self.assertTrue(G.check_claim(fixed, changed=()))
+        traversal = "tests/../tools/test_new.py"
+        fixed = claim(kind="fix", tests=[traversal], evidence="replay:old-fail-new-pass")
+        self.assertTrue(G.check_claim(fixed, changed=(traversal,)))
+
     def test_unguarded_change_passes(self):
         self.write("docs/a.md", "y\n")
         self.assertTrue(self.gate()["ok"])
@@ -75,7 +136,7 @@ class BaselineGateTest(unittest.TestCase):
     def test_unknown_caller_is_not_registered_as_consumer(self):
         # built at runtime so the test file itself does not count as a reference to the module
         target = 'runtime/hub/' + 'model_actual_usage' + '_reconciler' + '.py'
-        m = json.loads((Path(__file__).resolve().parents[1] / 'judge/path_manifest.json').read_text())
+        m = json.loads(REPO_MANIFEST.read_text())
         hit = [e for e in m['entries'] if e['path'] == target]
         self.assertEqual(len(hit), 1)
         self.assertFalse(hit[0].get('consumer'), 'unconfirmed caller must not count as a consumer')
@@ -151,6 +212,8 @@ class BaselineGateTest(unittest.TestCase):
         self.run_git("mv", "judge", "tools_tmp")
         (self.d / "tools/repository_checks").mkdir(parents=True)
         self.run_git("mv", "tools_tmp/path_manifest.json", "tools/repository_checks/path_manifest.json")
+        self.write("deploy/layout_map.json", json.dumps({"schema": 1, "rules": [{
+            "from": "docs/old.md", "to": "docs/new.md"}]}))
         self.base = self.commit()
         self.write("g/x.py", "a = 2\n")
         self.assertFalse(self.gate()["ok"])
@@ -179,9 +242,10 @@ class BaselineGateTest(unittest.TestCase):
         self.assertIn("pull_request", wf)
         self.assertNotIn("write", wf)
         self.assertIn("$BASE:judge/baseline_gate.py", wf)
+        self.assertIn("$BASE:tools/repository_checks/baseline_gate.py", wf)
 
     def test_manifest_guards_money_and_pipeline_paths(self):
-        m = json.loads((ROOT / "judge/path_manifest.json").read_text())
+        m = json.loads(REPO_MANIFEST.read_text())
         self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "third_party/"} <= set(G.guarded_prefixes(m)))
 
 

@@ -230,6 +230,7 @@ def installation_plan(repo,commit,*,source=None):
  selected=sorted(n for n in names if n in required)
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')
  rows={}
+ moved={}
  for n in selected:
   path=n
   if source is None:
@@ -240,8 +241,11 @@ def installation_plan(repo,commit,*,source=None):
   raw=read(n);_need(0<len(raw)<=262144,'node_source_bound')
   target=installed_source_name(n)
   _need(target not in rows and not target.endswith(('.cmd','.vbs','.ps1')),'node_target_boundary')
-  rows[target]={'git_path':path,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+  # Installed readers bind the original logical name. Keep Git locations separate.
+  if path!=n:moved[n]=path
+  rows[target]={'git_path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  result={'schema_version':policy['schema_version'],'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
+ if moved:result['source_git_paths']=moved
  result['source_layout']='R53_CORE_SOURCE_CANDIDATE'
  return result
 
@@ -281,9 +285,11 @@ def local_installation_plan(repo,commit,tag,*,engine_image=LOCAL_IMAGE,source=No
    path,_=source.position(name)
    raw=source.read(name,max_bytes=262144)
   _need(0<len(raw)<=262144,'local_optional_source_bound')
-  result['files'][name]={'git_path':path,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+  if path!=name:result.setdefault('source_git_paths',{})[name]=path
+  result['files'][name]={'git_path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  for row in result['files'].values():
-  tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',row['git_path']],timeout=10).decode().split()
+  physical=result.get('source_git_paths',{}).get(row['git_path'],row['git_path'])
+  tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',physical],timeout=10).decode().split()
   _need(tree[0]in('100644','100755'),'local_regular_source');row['mode']=tree[0]
  result.update(source_tag=tag,engine_image=engine_image,engine_profile=LOCAL_ENGINES[engine_image],
   scope='LOCAL_UNSIGNED_ONE_EXISTING_PLAN',installation='NOT_PERFORMED')
@@ -2367,6 +2373,7 @@ def _verify_local_source(repo,commit,tag,manifest,*,source=None):
  _need(resolved==commit,'local_tag_commit_mismatch')
  expected=local_installation_plan(repo,commit,tag,engine_image=manifest['engine_image'],source=source)
  _need(expected['files']==manifest['files']and expected['engine_image']==manifest['engine_image']
+  and expected.get('source_git_paths')==manifest.get('source_git_paths')
   and expected['engine_profile']==manifest['engine_profile'],'local_git_manifest_mismatch')
 
 

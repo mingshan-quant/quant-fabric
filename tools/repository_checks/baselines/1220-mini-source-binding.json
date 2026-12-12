@@ -1,0 +1,6 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": ["tests/test_repository_layout.py"],
+  "evidence": "#1262 comment 7648298177. Physical paths in loaded_files broke original history, archive and retained results. Preserve logical git_path, verify relocated paths independently against Git and keep the unmoved manifest unchanged. Source identity, tag, bytes and mode are all checked."
+}

@@ -8,6 +8,20 @@
   "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）",
   "consumer": "仓外消费者（Hub cron/systemd、Mini launchd 等按部署路径调用）；登记了的文件不再列为无引用线索"
  },
+ "physical_baseline_prefixes": [
+  "deploy/freqtrade/",
+  "deploy/hub/bin/",
+  "qf/data/",
+  "qf/execution/",
+  "qf/ledger/",
+  "qf/research/",
+  "qf/risk/",
+  "qf/runtime/api/",
+  "qf/runtime/mini/",
+  "qf/runtime/ops/",
+  "qf/runtime/reporting/",
+  "qf/strategy/"
+ ],
  "review_by": "2027-01-10",
  "entries": [
   {
@@ -35,8 +49,8 @@
    "path": "GOALS.md",
    "goal": "G1",
    "owner": "docs",
-   "status": "move:docs/GOALS.md",
-   "why": "目标与授权；/goal、外部任务、恢复脚本读回新路径后迁入"
+   "status": "keep",
+   "why": "目标与授权；保留 /goal、外部任务、恢复脚本共用的根入口"
   },
   {
    "path": "SOP.md",
@@ -86,6 +100,13 @@
    "owner": "tools",
    "status": "move:tools/repository_checks/",
    "why": "裁判：采集、账本、记分、仓库检查"
+  },
+  {
+   "path": "tools/repository_checks/",
+   "goal": "O1",
+   "owner": "checks",
+   "status": "keep",
+   "why": "阶段 A 后裁判、路径清单和基线声明的实际入口"
   },
   {
    "path": "executor/",
@@ -146,6 +167,13 @@
    "owner": "deploy",
    "status": "rewrite",
    "why": "巡检与日报改为由裁判账本直接生成（§13）"
+  },
+  {
+   "path": "deploy/layout_map.json",
+   "goal": "O1",
+   "owner": "deploy",
+   "status": "keep",
+   "why": "阶段 A 迁移映射（#1245），repository_layout.py 的输入"
   },
   {
    "path": "deploy/owner_r187/",
@@ -514,6 +542,13 @@
    "why": "Mac mini 上 Claude 终端的启动与权限配置；恢复入口，读回前不动"
   },
   {
+   "path": "tools/hub_release_source.py",
+   "goal": "O1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "从真实 Git 对象出 Hub 发布源码包（#1249）"
+  },
+  {
    "path": "tools/loop/",
    "goal": "O1",
    "owner": "tools",
@@ -554,6 +589,13 @@
    "owner": "docs",
    "status": "keep",
    "why": "被本清单取代；清单合入后归档"
+  },
+  {
+   "path": "docs/decisions/EXPERIMENTS.md",
+   "goal": "G2",
+   "owner": "docs",
+   "status": "keep",
+   "why": "AGENTS.md 第⑤章引用的分歧试运行表（E1–E12）"
   },
   {
    "path": "docs/HISTORY.md",

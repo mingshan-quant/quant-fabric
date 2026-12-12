@@ -43,23 +43,38 @@ def report(root, manifest_path=None, today=None):
     root = Path(root)
     manifest_path = manifest_path or default_manifest(root)
     manifest = json.loads((root / manifest_path).read_text())
-    files = set(git(root, "ls-files").split("\n")) - {""}
+    index = root / git(root, "rev-parse", "--git-path", "index").rstrip("\n")
+    # The CI compatibility view has a real HEAD but is built without a checkout.
+    revision = () if index.is_file() else ("HEAD",)
+    tracked = (git(root, "ls-tree", "-rz", "--name-only", *revision, ok=(0, 128))
+               if revision else git(root, "ls-files", "-z"))
+    files = set(tracked.split("\0")) - {""}
+    physical_by_name = {path: path for path in files}
+    layout_path = root / "deploy/layout_map.json"
+    if layout_path.is_file() or manifest_path == MANIFEST_PATHS[1]:
+        layout = json.loads(layout_path.read_text())
+        if layout.get("schema") != 1 or not layout.get("rules"):
+            raise RuntimeError("physical manifest requires the Stage A layout map")
+        for rule in layout["rules"]:
+            if rule["to"] in files:
+                physical_by_name[rule["from"]] = rule["to"]
     seen, dangling = set(), []
     for entry in manifest["entries"]:
-        hit = covered(entry["path"], files)
+        hit = {physical_by_name[name] for name in covered(entry["path"], physical_by_name)}
         if not hit and entry["path"] != ".github":
             dangling.append(entry["path"])
         seen |= hit
     today = today or datetime.date.today()
     expired = datetime.date.fromisoformat(manifest["review_by"]) < today
     unreferenced = []
-    external = {e["path"] for e in manifest["entries"] if e.get("consumer")}
+    external = {physical_by_name.get(e["path"], e["path"]) for e in manifest["entries"] if e.get("consumer")}
     stems = {}
     for f in files:
         if f.endswith(".py") and not Path(f).name.startswith(("test_", "__")):
             stems.setdefault(Path(f).stem, []).append(f)
     for stem, paths in sorted(stems.items()):
-        hits = set(git(root, "grep", "-l", "-w", "-F", stem, ok=(0, 1)).split("\n")) - {""} if stem else set()
+        hits = git(root, "grep", "-l", "-w", "-F", "-e", stem, *revision, ok=(0, 1)) if stem else ""
+        hits = {path.removeprefix("HEAD:") if revision else path for path in hits.splitlines()}
         if not (hits - set(paths) - {manifest_path}):
             unreferenced.extend(p for p in paths if p not in external)
     return dict(schema="qf.path-manifest-report.v0", files=len(files),

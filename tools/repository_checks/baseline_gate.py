@@ -2,8 +2,8 @@
 
 A PR that changes a guarded module must carry a baseline claim in the right shape.
 
-Guarded paths are manifest entries with "baseline": true (position manager,
-strategy pipeline, execution). Such a PR must add or change at least one claim
+Guarded paths come from manifest entries with "baseline": true and the active
+layout's directory guards. Such a PR must add or change at least one claim
 file judge/baselines/*.json, or tools/repository_checks/baselines/*.json once the
 checks move there (schema qf.baseline-claim.v0):
 
@@ -31,14 +31,24 @@ from pathlib import Path
 MANIFEST_PATHS = ("judge/path_manifest.json", "tools/repository_checks/path_manifest.json")
 CLAIM_DIRS = ("judge/baselines/", "tools/repository_checks/baselines/")
 COSTS = ("fees", "funding", "slippage")
+FIX_TEST_PATH = re.compile(r"tests/(?:[A-Za-z0-9_-]+/)*test_[A-Za-z0-9_]+\.py")
 
 
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
 
 
-def guarded_prefixes(manifest):
-    return [e["path"] for e in manifest["entries"] if e.get("baseline")]
+def guarded_prefixes(manifest, *, physical=False):
+    prefixes = [entry["path"] for entry in manifest["entries"] if entry.get("baseline")]
+    if physical:
+        directories = manifest.get("physical_baseline_prefixes", [])
+        if not isinstance(directories, list) or any(
+            not isinstance(path, str) or re.fullmatch(r"(?:[A-Za-z0-9_-]+/)+", path) is None
+            for path in directories
+        ):
+            raise ValueError("invalid physical baseline guard directories")
+        prefixes.extend(directories)
+    return prefixes
 
 
 def is_guarded(path, prefixes):
@@ -57,7 +67,7 @@ def check_claim(claim, changed=()):
         tests = claim.get("tests")
         if not isinstance(tests, list) or not tests:
             return errs + ["fix needs tests: regression tests that fail on base"]
-        outside = [t for t in tests if not (isinstance(t, str) and re.fullmatch(r"tests/test_[A-Za-z0-9_]+\.py", t) and t in changed)]
+        outside = [t for t in tests if not (isinstance(t, str) and FIX_TEST_PATH.fullmatch(t) and t in changed)]
         if outside:
             errs.append("fix tests must be test files changed in this PR: " + ", ".join(map(str, outside)))
         return errs
@@ -97,18 +107,35 @@ def check_claim(claim, changed=()):
 
 def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
     root = Path(root)
-    prefixes, found = set(), False
+    prefixes, physical_base = set(), False
+    found = False
     for rev in (base, head):  # union: a PR cannot lift its own guard by editing the manifest
         for manifest_path in manifest_paths:
             try:
                 raw = git(root, "show", f"{rev}:{manifest_path}")
             except subprocess.CalledProcessError:
                 continue
-            prefixes |= set(guarded_prefixes(json.loads(raw)))
+            physical = manifest_path == MANIFEST_PATHS[1]
+            prefixes.update(guarded_prefixes(json.loads(raw), physical=physical))
+            physical_base |= rev == base and physical
             found = True
-    # --no-renames: a move out of a guarded path shows both the deleted source and the new file
+    legacy_names = {}
+    if physical_base:
+        try:
+            layout = json.loads(git(root, "show", f"{base}:deploy/layout_map.json"))
+            if layout["schema"] != 1 or not layout["rules"]:
+                raise ValueError("unsupported layout map")
+            legacy_names = {rule["to"]: rule["from"] for rule in layout["rules"]}
+            if len(legacy_names) != len(layout["rules"]) or any(
+                src.endswith("/") or dst.endswith("/") for dst, src in legacy_names.items()
+            ):
+                raise ValueError("expected distinct Stage A file mappings")
+        except (KeyError, TypeError, ValueError, AttributeError, subprocess.CalledProcessError):
+            return dict(schema="qf.baseline-gate.v0", ok=False,
+                        error="valid Stage A file map required at base")
+    # --no-renames keeps the guarded deletion visible during the transition.
     changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
-    touched = sorted(f for f in changed if is_guarded(f, prefixes))
+    touched = sorted(f for f in changed if is_guarded(f, prefixes) or is_guarded(legacy_names.get(f, f), prefixes))
     claims = sorted(f for f in changed if f.startswith(CLAIM_DIRS) and f.endswith(".json"))
     result = dict(schema="qf.baseline-gate.v0", verifies="paths_and_claim_format_only",
                   guarded_changes=touched, claims={}, ok=True)
