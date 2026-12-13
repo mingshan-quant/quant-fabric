@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/research/input_versions.py",
+  "tests": ["tests/test_diagnostic_input_handoff.py"],
+  "data": {
+    "method": "Replay the same 16 handoff tests with the base and candidate input modules. Separately compare the unchanged resident and candidate on an isolated copy of the frozen catalogue. Never replace the receiver journal or overwrite an existing receipt."
+  },
+  "evidence": "Issue #1239, comments 7680540690 and 7680703617. On 722d9aa17d65bc8c06f7ebfbea5ee924f7d5ce5e the missing-copy test stays unready and invalid originals are silently skipped. The suite records thirteen assertion failures including subtests. All 16 pass on the candidate. A receipt can survive an interruption before projection. The same request resumes on that inode without changing the journal. With 5020 jobs and 798 requests in isolation, the old module reports exhausted windows. The candidate admits one bound receipt and produces analysis-only plan ea2ffd9530272390fd397468926b0d40d7fc52f9e05b5d26bab381f8808db4c1 twice without adding a second copy. No execution, economic result or operational adoption is claimed."
+}
