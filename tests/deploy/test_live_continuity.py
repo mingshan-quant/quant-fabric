@@ -355,6 +355,21 @@ class Hermes(unittest.TestCase):
                 job["failure_deliver"] = override
                 self.m.binding()
 
+    def test_deliver_cannot_redirect_with_unchanged_route_digest(self):
+        script, config, jobs = self.route_fixture()
+        self.assertEqual(self.m.check_binding(config, jobs, script), config["job_id"])
+        for target in ("local", "other", None):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                self.m.check_binding(config, [dict(jobs[0], deliver=target)], script)
+
+    def test_enabled_home_alias_is_a_second_writer(self):
+        script, config, jobs = self.route_fixture()
+        alias = dict(jobs[0], id="b" * 12, script="~/scripts/" + script.name, enabled=False)
+        with patch.dict(os.environ, HOME=str(self.m.HERMES)):
+            self.assertEqual(self.m.check_binding(config, [*jobs, alias], script), config["job_id"])
+            with self.assertRaises(ValueError):
+                self.m.check_binding(config, [*jobs, dict(alias, enabled=True)], script)
+
     def test_preflight_without_scheduler_or_ledger(self):
         script, config, jobs = self.route_fixture()
         self.assertTrue(callable(getattr(self.m, "check_binding", None)))
