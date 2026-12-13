@@ -1731,23 +1731,37 @@ class ExactHelperIntegration(unittest.TestCase):
         evidence.update(freqtrade_version='2026.11', qualification=DEVELOPMENT,
                         formal_qualification='NOT_GRANTED')
         files['evidence.json'] = json.dumps(evidence, allow_nan=False).encode()
-        manifest, archive = self.signed_archive(dict(manifest, strategy_class='DiagnosticStrategy',
-                                                    package_version='development-exact'), files)
-        digest = identity_hash(manifest)
+        original_time = datetime.now(timezone.utc)
+
+        def signed_development(payload):
+            # Use the same nomination envelope as the Mini packer. Both the
+            # positive and the single-pair control must reach their own gates.
+            declared_pairs = json.loads(payload['config_fragment.json'])['pairs']
+            freeze, pin = install_development_originals(
+                self.consumer, payload, original_time, recursive_pairs=declared_pairs)
+            registration = self.consumer.register_live_holdout(
+                freeze, source=self.commit, clock=lambda: original_time.replace(microsecond=0),
+                kind=DEVELOPMENT)
+            request = dict(schema='qf.native.development-package.v1', strategy_class='DiagnosticStrategy',
+                           files={name: sha256(raw) for name, raw in payload.items()},
+                           freeze_sha256=freeze, registration_sha256=registration,
+                           evaluation_sha256=pin, not_after=manifest['expires_at'])
+            signed, blob = self.signed_archive(dict(manifest, strategy_class=request['strategy_class'],
+                package_version='development-' + sha256(canonical(request))), payload)
+            return signed, blob, pin
+
+        signed, archive, evaluation = signed_development(files)
+        digest = identity_hash(signed)
         result_packet = dict(digest=digest, receipt_id='package-'+digest,
-                             archive_sha256=sha256(archive), expires_at=manifest['expires_at'])
+                             archive_sha256=sha256(archive), expires_at=signed['expires_at'])
         with self.intake.connect() as conn:
             conn.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
-                         (digest, 'VERIFIED', canonical(manifest), archive, result_packet['receipt_id']))
+                         (digest, 'VERIFIED', canonical(signed), archive, result_packet['receipt_id']))
         original = self.cfgpath.read_bytes()
-        original_time = datetime.now(timezone.utc)
-        freeze, evaluation = install_development_originals(self.consumer, files, original_time, recursive_pairs=pairs)
-        self.consumer.register_live_holdout(freeze, source=self.commit,
-            clock=lambda:original_time.replace(microsecond=0), kind=DEVELOPMENT)
         fragment = json.loads(files['config_fragment.json'])
         one_pair_files = dict(files)
         one_pair_files['config_fragment.json'] = canonical(dict(fragment,pairs=pairs[:1]))
-        one_manifest, one_archive = self.signed_archive(dict(manifest,package_version='development-one'),one_pair_files)
+        one_manifest, one_archive, one_evaluation = signed_development(one_pair_files)
         one_digest = identity_hash(one_manifest)
         one_packet = dict(digest=one_digest,receipt_id='package-'+one_digest,
                           archive_sha256=sha256(one_archive),expires_at=one_manifest['expires_at'])
@@ -1755,7 +1769,7 @@ class ExactHelperIntegration(unittest.TestCase):
             conn.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
                          (one_digest,'VERIFIED',canonical(one_manifest),one_archive,one_packet['receipt_id']))
         with self.assertRaisesRegex(AssertionError,'MULTICOIN_SUCCESSOR_REQUIRED'):
-            self.prepare_via_coordinator(one_packet,None,running=True,development=evaluation)
+            self.prepare_via_coordinator(one_packet,None,running=True,development=one_evaluation)
         self.assert_no_new_exact_preparation(one_packet,original)
         saved_coverage = self.fee['coverage']['pairs']
         self.fee['coverage']['pairs'] = pairs[:1]

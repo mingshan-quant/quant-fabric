@@ -849,6 +849,36 @@ class Consumer:
         """Publish only the prospective sampling plan matching these signed inputs."""
         return self._publish_live_first(digest, native_profile, now, PROBE, plan_sha256)
 
+    def _bind_development_request(self, target, owner, manifest, files, originals):
+        """Check the Mini nomination committed by the signed package version."""
+        version = manifest['package_version']
+        if not version.startswith('development-'):
+            return  # Earlier development packages did not carry a nomination.
+        pin = version.removeprefix('development-')
+        if not HEX.fullmatch(pin):
+            raise ContractError('live_development_request_binding')
+        freeze, evaluation, _, registration, _, _ = originals
+        expiry = manifest['expires_at']
+        expected = dict(schema='qf.native.development-package.v1',
+                        strategy_class=manifest['strategy_class'], not_after=expiry,
+                        files={name: sha256(raw) for name, raw in files.items()},
+                        freeze_sha256=sha256(freeze), registration_sha256=sha256(registration),
+                        evaluation_sha256=sha256(evaluation))
+        # The producer can cap the signed lifetime below the requested cutoff.
+        # Use expiry only if it reconstructs the exact signed nomination.
+        if sha256(canonical(expected)) == pin:
+            return
+        try:
+            raw = self._holdout_original(target.parent / 'originals', owner, pin, 50_000)
+        except FileNotFoundError as exc:
+            raise ContractError('live_development_request_binding') from exc
+        request = strict_json(raw)
+        if type(request) is not dict or type(request.get('not_after')) is not str:
+            raise ContractError('live_development_request_binding')
+        expected['not_after'] = request['not_after']
+        if request != expected or utc(expiry) > utc(request['not_after']):
+            raise ContractError('live_development_request_binding')
+
     def _publish_live_first(self, digest, native_profile, now, kind, original_pin):
         from executor.engineering_source_v1 import publish_nonce
         from executor.native_prepare_profile import execution_run_id, protected
@@ -880,6 +910,8 @@ class Consumer:
             inputs = dict(probe=probe, signed_at=self._probe_package_time(manifest))
         else:
             originals, exposure = self._holdout_originals(target, owner, original_pin, kind=kind)
+            if kind == DEVELOPMENT:
+                self._bind_development_request(target, owner, manifest, files, originals)
             decision = verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'],
                                                  exposure_raw=exposure, kind=kind)
             inputs = dict(holdout=(originals, exposure))
