@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "deploy/hub/bin/qf-live-continuity.py",
+  "tests": ["tests/deploy/test_live_continuity.py"],
+  "evidence": "#1167 comments 7665630162 and 7665647267. The renewal checks on 2026-12-13 bracketed a 526.912 s service gap without sampling it. Gap.test_uncovered_service_interval replays all 180 whole-second phases at three-minute cadence with the observed maximum delay on the second check. Base has no separate probe. Synthetic replay and local receipt joins do not prove deployed coverage or a real delivery."
+}
