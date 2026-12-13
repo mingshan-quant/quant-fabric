@@ -67,6 +67,12 @@ def parsed(value):
 def atomic(path, value):
     p = Path(path)
     raw = json.dumps(value, sort_keys=True, allow_nan=False).encode()
+    # The optional gap snapshot must not displace heartbeat fields or cross
+    # current_snapshot's 16 KiB read limit. The pending gaps stay in memory.
+    if len(raw) > 16384 and p.name == "guardian_heartbeat.json" and "entry_observation_gaps" in value:
+        original = dict(value)
+        del original["entry_observation_gaps"]
+        raw = json.dumps(original, sort_keys=True, allow_nan=False).encode()
     with open(str(p) + ".tmp", "wb") as f:
         f.write(raw); f.flush(); os.fsync(f.fileno())
     os.replace(str(p) + ".tmp", p)
@@ -640,32 +646,69 @@ def entry_observation_reason(value):
     return "UNKNOWN"
 
 
-def write_entry_observation(event):
-    """Use the existing bounded Freqtrade file, without copying to stderr."""
+def _entry_gap(gaps, kind, reason):
+    if gaps is not None:
+        gaps[kind] = min(2**31 - 1, gaps.get(kind, 0) + 1)
+        gaps.update(last_reason=reason, last_kind=kind, last_at=stamp())
+
+
+def write_entry_observation(event, *, gaps=None, analysis_state=None):
+    """Return True only for a complete local write and flush, never a trade ACK."""
+    reason = "NO_RECEIVER"
+    kind = "CALLBACK" if type(event) is dict and event.get("kind") == "CALLBACK" else "ANALYSIS"
     try:
         logger = logging.getLogger()
         for handler in logger.handlers:
             if (isinstance(handler, RotatingFileHandler) and handler.baseFilename == FREQTRADE_LOG
                     and handler.maxBytes > 0 and handler.backupCount > 0):
-                message = json.dumps(event, separators=(",", ":"))
-                record = logger.makeRecord("quant_fabric.entry", logging.INFO, __file__, 0,
+                reason = "FILTERED"
+                if handler.level > logging.INFO:
+                    break
+                reason = "SAMPLE_UNAVAILABLE"
+                # A stream may fail after making bytes visible. Bind repeated
+                # observations to the original cache key, not the sampling time.
+                if analysis_state is not None:
+                    key = json.dumps([event["run_id"], event["pair"], analysis_state],
+                                     sort_keys=True, allow_nan=False)
+                    event = dict(event, analysis_key=hashlib.sha256(key.encode()).hexdigest())
+                if gaps:
+                    event = dict(event, prior_observation_gaps=dict(gaps))
+                message = json.dumps(event, separators=(",", ":"), allow_nan=False)
+                source = globals().get("__file__", "qf_runtime_bootstrap.py")
+                record = logger.makeRecord("quant_fabric.entry", logging.INFO, source, 0,
                     "qf_entry_observation %s", (message,), None)
+                reason = "FILTERED"
                 filtered = handler.filter(record)
                 if not filtered:
                     break
                 if isinstance(filtered, logging.LogRecord):
                     record = filtered
-                # Keep the handler's lock and rotation. emit() reports write
-                # faults on stderr, which is not rotated by this handler.
-                with handler.lock:
+                # Never wait for another logger or invoke emit()'s stderr fallback.
+                reason = "BUSY"
+                if not handler.lock.acquire(False):
+                    break
+                try:
+                    reason = "WRITE_UNKNOWN"
                     if handler.shouldRollover(record):
                         handler.doRollover()
-                    if handler.stream is not None:
-                        handler.stream.write(handler.format(record) + handler.terminator)
-                        handler.flush()
-                break
+                    if handler.stream is None:
+                        break
+                    line = handler.format(record) + handler.terminator
+                    if "qf_entry_observation " + message not in line:
+                        reason = "FILTERED"
+                        break
+                    written = handler.stream.write(line)
+                    handler.flush()
+                    if written != len(line):
+                        break
+                finally:
+                    handler.lock.release()
+                if gaps:
+                    gaps.clear()
+                return True
     except Exception:
-        pass  # Missing observation is a coverage gap and must never change execution.
+        pass  # Do not copy private exceptions or raw events to diagnostics.
+    _entry_gap(gaps, kind, reason)
 
 
 def install_entry_book_observer(exchange, entry_book_scope, *, clock=stamp):
@@ -1511,10 +1554,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
     pending_observations = ContextVar("qf_entry_observations", default=None)
     entry_book_scope = ContextVar("qf_entry_rate_order_book", default=None)
     last_analysis = {}
+    observation_gaps = {}
 
     def flush_entry_observations(cursor, attempts, allowed, reason, forecasts):
         for event in attempts:
-            write_entry_observation(event)
+            # A callback is evidence of one attempt. Never queue or repeat it.
+            write_entry_observation(event, gaps=observation_gaps)
         try:
             if cursor.get("state") != "CACHED_AFTER_PROCESS":
                 return
@@ -1533,16 +1578,17 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 state = (signal_at, row["enter_long"], row["enter_short"], suppression, allowed, gate_reason, forecast)
                 if last_analysis.get(pair) == state:
                     continue
-                last_analysis[pair] = state
-                write_entry_observation(dict(kind="ANALYSIS", run_id=binding["run_id"], pair=pair,
+                event = dict(kind="ANALYSIS", run_id=binding["run_id"], pair=pair,
                     at=at.isoformat().replace("+00:00", "Z"), signal_at=signal_at,
                     cache_updated_at=row["cache_updated_at"],
                     enter_long=row["enter_long"], enter_short=row["enter_short"],
                     commission_signal_suppression=suppression,
                     gate_before_process=allowed, gate_reason=gate_reason,
-                    **({"forecast": forecast} if forecast is not None else {})))
+                    **({"forecast": forecast} if forecast is not None else {}))
+                if write_entry_observation(event, gaps=observation_gaps, analysis_state=state) is True:
+                    last_analysis[pair] = state
         except Exception:
-            pass  # Incomplete sampling never changes the original process result.
+            _entry_gap(observation_gaps, "ANALYSIS", "SAMPLE_UNAVAILABLE")
 
     def process(bot):
         allowed, reason = guard.allow()
@@ -1613,6 +1659,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             prefetch_status = history_prefetch_status(bot)
             if prefetch_status is not None:
                 heartbeat['history_prefetch'] = prefetch_status
+            # Previous flush only. Publish before attempting any new log IO.
+            if attempts is not None and observation_gaps:
+                heartbeat["entry_observation_gaps"] = dict(observation_gaps)
             atomic(state_root / "guardian_heartbeat.json", heartbeat)
             if attempts is not None:
                 flush_entry_observations(cursor, attempts, allowed, reason, forecasts)

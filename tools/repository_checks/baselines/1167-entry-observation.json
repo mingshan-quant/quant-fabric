@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/execution/freqtrade_bootstrap.py",
+  "tests": ["tests/execution/test_entry_observation.py"],
+  "evidence": "#1315 F-44 (7676142459) and W32 (7676143349), #1167 7679368859. On 98d0567b5b5e9fced18c27f90b06397bbaf86c69 an absent or filtering log handler consumes the analysis cursor before recovery. The new fixture observes the same closed candle on recovery and suppresses the next unchanged sample. A post-write failure may leave two visible records under one analysis key. The next heartbeat and recovered log report the pending gap. A synthetic unknown entry is invoked only once. No SDK, trading or deployed latency claim."
+}
