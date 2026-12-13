@@ -131,7 +131,10 @@ def consume_journal(reader,out=None):
  return reader.pin()
 
 def streamed_data_file(name):
- return name in (JOURNAL,UNSIGNED_JOURNAL) or re.fullmatch(
+ # Only these two frozen inputs can outgrow the ordinary per-file bound.
+ return name in (JOURNAL,UNSIGNED_JOURNAL,
+  'runtime/freeze/fine-analysis-sources/coarse/blocks.jsonl',
+  'runtime/freeze/fine-analysis-sources/pit/manifest.json') or re.fullmatch(
   r'(?:qf-paper/rolling|papers/(?:prospective_cohorts/[^/]+/rolling|[A-Za-z0-9][A-Za-z0-9_.-]{0,127}))/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
   name) is not None
 
@@ -1039,7 +1042,7 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
    for n,pin in files.items():
     path=root/n;need(ident(path.lstat())==ids[n],'SNAPSHOT_CHANGED')
     info=tarfile.TarInfo(n);info.size,info.mode,info.uid,info.gid=pin['bytes'],pin['mode'],1000,1000
-    if n==JOURNAL:
+    if streamed_data_file(n):
      with journal_reader(path,limits['data'],expected=ids[n])as reader:
       tf.addfile(info,reader);pin.update(reader.pin())
     else:

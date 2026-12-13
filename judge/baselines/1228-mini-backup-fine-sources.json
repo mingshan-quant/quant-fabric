@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/runtime/mini/backup_v1.py",
+  "kind": "fix",
+  "tests": ["tests/research/test_macos_backup_v1.py"],
+  "data": {
+    "method": "Compare generated capture and restore helpers with the same two oversized frozen inputs and a pending signed cursor. Retain the total data bound and the ordinary file cap on near misses. Check split secrets and snapshot races."
+  },
+  "evidence": "Issue #1228 comment 7669923272 records the two original failures. On cb250c30a9ee28aaac7731fe286c2ae59dcf53cd all three new tests hit REGULAR_BOUND. The candidate passes all three. In isolated ARM 2026.11 tests the five suites went from 219 passed and one skipped to 222 passed and the same skip. The two original files (21631193 and 17170193 bytes) copied read-only into a temporary fixture restored with matching hashes and modes and an unchanged synthetic cursor. This does not verify a full scheduled backup."
+}
