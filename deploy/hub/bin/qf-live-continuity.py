@@ -194,12 +194,12 @@ def transition(previous, point, opened):
     return None
 
 
-def reader(name):
+def reader(name, *, timeout=2):
     path = HERMES / "cron" / name
     info = path.lstat()
     require(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode)
             and info.st_uid == 0 and not info.st_mode & 0o022)
-    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=timeout)
     db.execute("PRAGMA query_only=ON")
     return db
 
@@ -218,35 +218,59 @@ def execution(job):
     return eid
 
 
-def receipt(job, eid):
-    with closing(reader("executions.db")) as db:
-        result = db.execute(
-            """SELECT delivery_outcome FROM executions WHERE job_id=? AND id=?
-               AND source='builtin' AND status='completed' AND finished_at IS NOT NULL""",
-            (job, eid)).fetchall()
-    with closing(reader("deliveries.db")) as db:
-        sends = db.execute(
-            "SELECT status,for_failure,finished_at IS NOT NULL FROM deliveries WHERE execution_id=?",
-            (eid,)).fetchall()
-    if result == [("delivered",)] and sends == [("delivered", 0, 1)]:
-        return "ACK"
-    if (result == [("failed",)] and sends == [("failed", 0, 1)]) or (
-            result == [("not_configured",)] and not sends):
-        return "RETRY"
-    return "UNRESOLVED"
+RECEIPT_BATCH = 16
+
+
+def receipts(job, eids):
+    """Read each shared store once. No lock wait or per-incident timeout."""
+    require(0 < len(eids) <= RECEIPT_BATCH)
+    marks = ",".join("?" for _ in eids)
+    deadline = time.monotonic() + 0.25
+
+    def grouped(name, sql, args):
+        # Cooperative VM budget for both indexed reads together, not a bound
+        # on OS I/O. Keep execution()'s separate ownership check unchanged.
+        require(time.monotonic() < deadline)
+        with closing(reader(name, timeout=0)) as db:
+            db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+            grouped_rows = {row[0]: row[1:] for row in db.execute(sql, args)}
+        require(time.monotonic() < deadline)
+        return grouped_rows
+
+    executions = grouped("executions.db",
+        f"""SELECT id,count(*),min(delivery_outcome) FROM executions
+            WHERE job_id=? AND id IN ({marks}) AND source='builtin'
+            AND status='completed' AND finished_at IS NOT NULL GROUP BY id""", (job, *eids))
+    deliveries = grouped("deliveries.db",
+        f"""SELECT execution_id,count(*),min(status),min(for_failure),min(finished_at IS NOT NULL)
+            FROM deliveries WHERE execution_id IN ({marks}) GROUP BY execution_id""", eids)
+    outcomes = {}
+    for eid in eids:
+        result, sends = executions.get(eid), deliveries.get(eid)
+        if result == (1, "delivered") and sends == (1, "delivered", 0, 1):
+            outcomes[eid] = "ACK"
+        elif (result == (1, "failed") and sends == (1, "failed", 0, 1)) or (
+                result == (1, "not_configured") and sends is None):
+            outcomes[eid] = "RETRY"
+        else:
+            outcomes[eid] = "UNRESOLVED"
+    return outcomes
 
 
 # Provision this schema once, offline, before enabling a reviewed job. An
 # absent or damaged database must not silently create a second event history.
 LEGACY_PENDING = "CREATE UNIQUE INDEX pending ON attempts((1)) WHERE outcome IS NULL"
 INCIDENT_PENDING = "CREATE UNIQUE INDEX pending ON attempts(incident) WHERE outcome IS NULL"
+SCAN = """CREATE TABLE IF NOT EXISTS receipt_scan(
+          singleton INTEGER PRIMARY KEY CHECK(singleton=1), after_incident TEXT NOT NULL)"""
+HISTORY = "CREATE INDEX IF NOT EXISTS event_attempts ON attempts(incident,kind)"
 SCHEMA = """
 CREATE TABLE observations(eid TEXT PRIMARY KEY, point TEXT NOT NULL);
 CREATE TABLE events(incident TEXT, kind TEXT, scope TEXT, at REAL, missing INTEGER,
                     delivered INTEGER DEFAULT 0,
                     PRIMARY KEY (incident,kind));
 CREATE TABLE attempts(eid TEXT PRIMARY KEY, incident TEXT, kind TEXT, outcome TEXT);
-""" + INCIDENT_PENDING + ";"
+""" + INCIDENT_PENDING + ";" + SCAN + ";" + HISTORY + ";"
 
 
 def set_pending_index(db, *, legacy):
@@ -265,6 +289,11 @@ def set_pending_index(db, *, legacy):
         if current[0] != target:
             db.execute("DROP INDEX pending")
             db.execute(target)
+        if not legacy:
+            # Also provision an existing incident-index ledger from the first
+            # candidate. A rollback leaves the cursor intact for a later resume.
+            db.execute(SCAN)
+            db.execute(HISTORY)
 
 
 def record(db, eid, point):
@@ -284,22 +313,38 @@ def record(db, eid, point):
                    (incident, kind, scope, point["at"], point["missing"]))
 
 
-def dispatch(db, job, eid):
-    pending = db.execute(
-        "SELECT eid,incident,kind FROM attempts WHERE outcome IS NULL ORDER BY rowid").fetchall()
-    unresolved = False
+def recheck_pending(db, job):
+    """One rotating batch in the caller's transaction, without any new sends."""
+    require(db.in_transaction)
+    cursor = db.execute("SELECT after_incident FROM receipt_scan WHERE singleton=1").fetchone()
+    after = cursor[0] if cursor else ""
+    # Seek on the unique per-incident index. Wrap at most once. Even while
+    # every tick adds one new attempt, each sweep advances by up to 16.
+    query = "SELECT eid,incident,kind FROM attempts WHERE outcome IS NULL AND incident"
+    pending = db.execute(query + ">? ORDER BY incident LIMIT ?", (after, RECEIPT_BATCH)).fetchall()
+    if cursor and len(pending) < RECEIPT_BATCH:
+        pending += db.execute(query + "<=? ORDER BY incident LIMIT ?",
+                              (after, RECEIPT_BATCH - len(pending))).fetchall()
+    if not pending:
+        return
+    db.execute("INSERT OR REPLACE INTO receipt_scan VALUES(1,?)", (pending[-1][1],))
+    try:
+        outcomes = receipts(job, [row[0] for row in pending])
+    except (OSError, ValueError, sqlite3.Error):
+        # Advance the scan even during a shared outage. Keep all ambiguous
+        # attempts pending, and still allow an independent incident to open.
+        return
     for last, incident, kind in pending:
-        try:
-            outcome = receipt(job, last)
-        except (OSError, ValueError, sqlite3.Error):
-            # A delivery-store outage must not roll back an observed recovery.
-            outcome = "UNRESOLVED"
+        outcome = outcomes.get(last)
         if outcome not in ("ACK", "RETRY"):
-            unresolved = True
             continue
         db.execute("UPDATE attempts SET outcome=? WHERE eid=?", (outcome, last))
         if outcome == "ACK":
             db.execute("UPDATE events SET delivered=1 WHERE incident=? AND kind=?", (incident, kind))
+
+
+def dispatch(db, job, eid):
+    recheck_pending(db, job)
     # Only each incident's oldest undelivered event can run. An ambiguous
     # attempt holds that incident. First sends precede retries, then rotate
     # confirmed failures by oldest attempt, still returning one message per job.
@@ -314,7 +359,7 @@ def dispatch(db, job, eid):
                      WHERE a.incident=e.incident AND a.kind=e.kind), e.rowid
            LIMIT 1""").fetchone()
     if not row:
-        return None if unresolved else ""
+        return None if db.execute("SELECT 1 FROM attempts WHERE outcome IS NULL LIMIT 1").fetchone() else ""
     incident, kind, at, missing = row
     db.execute("INSERT INTO attempts(eid,incident,kind) VALUES(?,?,?)", (eid, incident, kind))
     label = "连续两次运行正常且门禁与心跳推进"
