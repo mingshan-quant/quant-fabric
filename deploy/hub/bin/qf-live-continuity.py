@@ -148,7 +148,14 @@ def sample():
     now = time.time()
     require(issued <= now)
     if len(version) == 2:
-        require(now < expires and 0 <= now - version[1] <= 30)
+        require(version[1] <= now)
+        stale = []
+        if now >= expires:
+            stale.append("gate expired")
+        if now - version[1] > 30:
+            stale.append("heartbeat stale")
+        if stale:
+            return {"state": "UNKNOWN", "problem": ", ".join(stale)}
         state = "UP"
     else:
         # Only assert a service interruption, never infer that all positions
@@ -286,6 +293,10 @@ def dispatch(db, job, eid):
     return f"QF #1167 {kind} {when} {label}，事件 {incident}"
 
 
+class ProbeFailure(RuntimeError):
+    """Stable, non-sensitive reasons for Hermes incident grouping."""
+
+
 def step(db, job, eid):
     # Commit the attempt before returning any stdout to Hermes. Across a
     # crash with ambiguous delivery, retain the head and signal probe failure.
@@ -296,9 +307,17 @@ def step(db, job, eid):
         point = observe()
         record(db, eid, point)
         message = dispatch(db, job, eid)
-        if not message and point["state"] == "UNKNOWN":
-            return None
-        return message
+    # Raise only after the observation and pending attempt have committed.
+    # Hermes groups equal error prefixes. Never include timestamps or raw exceptions.
+    if not message:
+        problems = []
+        if point["state"] == "UNKNOWN":
+            problems.append(point.get("problem", "observation unverified"))
+        if message is None:
+            problems.append("delivery unverified")
+        if problems:
+            raise ProbeFailure("QF #1167 " + ", ".join(problems))
+    return message
 
 
 def binding():
@@ -334,13 +353,18 @@ def main():
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=rw", uri=True, timeout=2)) as db:
         db.execute("PRAGMA synchronous=FULL")
         message = step(db, job, eid)
-    require(message is not None)
     if message:
         print(message, flush=True)
 
 
-if __name__ == "__main__":
+def cli():
     try:
         main()
+    except ProbeFailure as exc:
+        sys.exit(str(exc))
     except Exception:
         sys.exit("QF #1167 continuity observation or delivery unverified")
+
+
+if __name__ == "__main__":
+    cli()

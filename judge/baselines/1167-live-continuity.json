@@ -3,5 +3,5 @@
   "kind": "fix",
   "module": "deploy/hub/bin/qf-live-continuity.py",
   "tests": ["tests/deploy/test_live_continuity.py"],
-  "evidence": "#1167 comments 7665630162 and 7665647267. The renewal checks on 2026-12-13 bracketed a 526.912 s service gap without sampling it. Gap.test_uncovered_service_interval replays all 180 whole-second phases at three-minute cadence with the observed maximum delay on the second check. Base has no separate probe. Synthetic replay and local receipt joins do not prove deployed coverage or a real delivery."
+  "evidence": "#1167 comments 7665630162 and 7665647267. The renewal checks on 2026-12-13 bracketed a 526.912 s service gap without sampling it. Gap.test_uncovered_service_interval replays all 180 whole-second phases at three-minute cadence with the observed maximum delay on the second check. Base has no separate probe. Synthetic replay and local receipt joins do not prove deployed coverage or a real delivery. PR #1298 comment 7666442706 records the shared stderr signature on 155b0d52. Probe.test_stale_inputs_are_distinct_from_delivery_failures and Journal.test_simultaneous_failure_preserves_pending_attempt fail there. Require distinct stable errors for stale and blocked observations, no inferred DOWN or ACK, and the same pending attempt until resolution."
 }

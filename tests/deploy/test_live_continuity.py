@@ -85,6 +85,28 @@ class Probe(unittest.TestCase):
         self.unit.side_effect = lambda name: [name != self.m.SUPERVISOR, "same"]
         self.assertEqual(self.m.observe()["state"], "DOWN")
 
+    def test_stale_inputs_are_distinct_from_delivery_failures(self):
+        # Both services remain running. A stale gate or heartbeat cannot prove DOWN.
+        m = self.m
+        with sqlite3.connect(":memory:") as db:
+            db.executescript(m.SCHEMA)
+            self.addCleanup(db.close)
+            for eid, gate, beat, reason in [
+                ("a", 1000, 970, "gate expired"),
+                ("b", 1006, 969, "heartbeat stale"),
+                ("c", 1000, 969, "gate expired, heartbeat stale"),
+                ("d", 1000, 970, "gate expired"),
+                ("e", 1006, 1001, "observation unverified"),
+            ]:
+                self.gate["valid_until"] = iso(gate)
+                self.beat["at"] = iso(beat)
+                with self.assertRaisesRegex(RuntimeError, "^QF #1167 " + reason + "$"):
+                    m.step(db, "job", eid)
+                self.assertFalse(db.in_transaction)
+            states = [json.loads(row[0])["state"] for row in db.execute("SELECT point FROM observations")]
+            self.assertEqual(states, ["UNKNOWN"] * 5)
+            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone(), (0,))
+
     def test_unreliable_sources(self):
         for doc, key, value in [
                 (self.sw, "run_id", "../x"), (self.sw, "phase", "OFF"),
@@ -169,7 +191,8 @@ class Journal(unittest.TestCase):
         self.db.close()
         self.db = sqlite3.connect(self.file)
         self.assertEqual(self.fire(180), "")
-        self.assertIsNone(self.fire(360, "UP"))
+        with self.assertRaisesRegex(RuntimeError, "^QF #1167 delivery unverified$"):
+            self.fire(360, "UP")
         self.assertEqual(self.fire(540, "UP", "RETRY"), first)
         recovery = self.fire(720, "UP", "ACK")
         self.assertIn("RECOVERY", recovery)
@@ -181,6 +204,17 @@ class Journal(unittest.TestCase):
         self.assertEqual(self.fire(1260, outcome="ACK"), "")
         self.assertEqual(self.db.execute("SELECT sum(delivered) FROM events").fetchone(), (3,))
 
+    def test_simultaneous_failure_preserves_pending_attempt(self):
+        self.fire(0)
+        opening = self.fire(180)
+        for t in (360, 540):
+            with self.assertRaisesRegex(RuntimeError, "^QF #1167 gate expired, delivery unverified$"):
+                self.fire(t, "UNKNOWN", problem="gate expired")
+        self.assertEqual(self.db.execute("SELECT eid,outcome FROM attempts").fetchall(), [("180", None)])
+        self.assertEqual(self.db.execute("SELECT delivered FROM events").fetchall(), [(0,)])
+        self.assertEqual(self.fire(720, "UP", "RETRY"), opening)
+        self.assertIn("RECOVERY", self.fire(900, "UP", "ACK"))
+
     def test_worsening_and_receipt_store_outage(self):
         self.fire(0)
         first = self.fire(180)
@@ -188,11 +222,14 @@ class Journal(unittest.TestCase):
         worse = self.fire(540, identity="both", missing=3)
         self.assertIn("WORSENED", worse)
         self.assertEqual(worse.split()[-1], first.split()[-1])
-        self.assertIsNone(self.fire(720, identity="both", missing=3))
-        self.assertIsNone(self.fire(900, "UP"))
+        with self.assertRaisesRegex(RuntimeError, "^QF #1167 delivery unverified$"):
+            self.fire(720, identity="both", missing=3)
+        with self.assertRaisesRegex(RuntimeError, "^QF #1167 delivery unverified$"):
+            self.fire(900, "UP")
         with patch.object(self.m, "observe", return_value=point(1080, "UP")), \
                 patch.object(self.m, "receipt", side_effect=sqlite3.OperationalError):
-            self.assertIsNone(self.m.step(self.db, "job", "1080"))
+            with self.assertRaisesRegex(RuntimeError, "^QF #1167 delivery unverified$"):
+                self.m.step(self.db, "job", "1080")
         self.assertIn("RECOVERY", self.fire(1260, "PAUSED", "ACK"))
 
     def test_discontinuities_and_pauses(self):
@@ -202,7 +239,8 @@ class Journal(unittest.TestCase):
                   point(180, "PAUSED"), point(180, "UP")]:
             self.assertIsNone(m.transition(point(0), p, []))
         self.fire(0)
-        self.assertIsNone(self.fire(180, "UNKNOWN"))
+        with self.assertRaisesRegex(RuntimeError, "^QF #1167 observation unverified$"):
+            self.fire(180, "UNKNOWN")
         self.assertEqual(self.fire(360), "")
         self.assertIn("OPEN", self.fire(540))
         for t, state in [(720, "PAUSED"), (900, "PAUSED"), (1080, "UP"), (1260, "UP")]:
@@ -263,6 +301,17 @@ class Hermes(unittest.TestCase):
         with self.send:
             self.send.execute("INSERT INTO deliveries SELECT * FROM deliveries")
         self.assertEqual(self.m.receipt("job", self.eid), "UNRESOLVED")
+
+    def test_cli_preserves_incident_reason_and_hides_unexpected_errors(self):
+        m = self.m
+        for failure, expected in [
+            (m.ProbeFailure("QF #1167 gate expired"), "QF #1167 gate expired"),
+            (m.ProbeFailure("QF #1167 delivery unverified"), "QF #1167 delivery unverified"),
+            (PermissionError("private data"), "QF #1167 continuity observation or delivery unverified"),
+        ]:
+            with patch.object(m, "main", side_effect=failure), self.assertRaises(SystemExit) as result:
+                m.cli()
+            self.assertEqual(result.exception.code, expected)
 
     def test_pin_script_and_route(self):
         m = self.m
