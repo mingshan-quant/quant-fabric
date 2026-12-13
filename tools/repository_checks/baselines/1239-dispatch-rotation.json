@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "runtime/hub/qf_development_dispatch.py",
+  "tests": ["tests/test_qf_development_dispatch.py"],
+  "data": {
+    "method": "Run the same local SQLite queue and publisher double on both revisions. Reject 30 packages individually at 121-second intervals before a healthy package. Interrupt nomination, publication and receipt bookkeeping in separate cases."
+  },
+  "evidence": "Issue #1239 comments 7673819545 and 7673991075. Base 818ed28b3f01c7d4cb0d3b69f3411d90d3b765b3 fails three new ordering tests. The bounded rotation reaches the healthy package on tick 31, moves past pre-receipt interruptions and revisits skipped work under continuous arrivals. Both revisions reconcile an interrupted write without issuing the receipt twice. These tests measure scheduling only."
+}

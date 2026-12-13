@@ -238,13 +238,34 @@ def deferred(db, now, key):
     return row and row[0] > now
 
 
+def rotation(db, rows, receipts):
+    """Finish a bounded round before admitting arrivals to the next round."""
+    db.execute("CREATE TABLE IF NOT EXISTS rotation (id INTEGER PRIMARY KEY, last INTEGER, "
+               "high INTEGER, package TEXT)")
+    checkpoint = db.execute("SELECT last, high, package FROM rotation WHERE id = 1").fetchone()
+    last, high, previous = checkpoint or (0, 0, None)
+    end = rows[-1][0] if rows else 0
+
+    def rank(row):
+        # An interrupted publisher may have written its receipt before recording
+        # success. Let scan reconcile that file under the usual checks first.
+        if previous and row[1] == previous and os.path.lexists(receipts / (previous + ".json")):
+            return -1
+        return 0 if last < row[0] <= high else 1
+
+    for rowid, package, raw in sorted(rows, key=rank):
+        # Keep the original high watermark until we wrap. Extending it on every
+        # tick would let a steady stream of arrivals starve earlier retries.
+        yield rowid, package, raw, high if last < rowid <= high else end
+
+
 def scan(gate, root, db, now):
     selected = gate["checked_release"](root)
     denied = policy(gate, root, selected[1])
     receipts = root / "14_ledgers/research_live_consumer_v1/live_entry_receipts"
     private(receipts, directory=True)
     clock = datetime.fromtimestamp(now, timezone.utc)
-    for rowid, package, raw in queue(root):
+    for rowid, package, raw, high in rotation(db, queue(root), receipts):
         # Invalid keys must never alias the global "scan" backoff or enter a path.
         key = package if package is not None else f"invalid-row-{rowid}"
         if deferred(db, now, key):
@@ -274,6 +295,11 @@ def scan(gate, root, db, now):
                     remember(db, now, key, "EXISTING", pin)
                 continue
             need(not prior, "dispatch_receipt_lost")
+            # Commit only scheduling position before either slow operation. A
+            # timeout is not a verdict. Retry, veto and receipt state stay keyed
+            # by the package digest, never by the intake row number.
+            with db:
+                db.execute("INSERT OR REPLACE INTO rotation VALUES (1,?,?,?)", (rowid, high, key))
             request = nomination(gate, receipts / "originals", manifest, db=db, now=now)
             attempted = True
             with gate["_controller"](root, selected) as (controller, kind):

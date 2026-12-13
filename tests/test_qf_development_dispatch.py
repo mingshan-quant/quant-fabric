@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import runpy
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -188,6 +189,77 @@ class Dispatch(unittest.TestCase):
         self.tick(120)
         self.assertEqual(self.calls, [PACKAGE, second])
         self.assertEqual(self.history()[-1], (second, 'PUBLISHED', pin(self.receipt_bytes(second))))
+
+    def test_backoff_saturation_does_not_starve_later_nomination(self):
+        bad = [PACKAGE] + [f'{n:064x}' for n in range(29)]
+        healthy = 'f' * 64
+        for key in bad[1:] + [healthy]:
+            self.insert(key=key)
+        self.eligible.add(healthy)
+        attempts = []
+        publish = self.publish_live_holdout
+
+        def reject(package, *args, **kwargs):
+            attempts.append(package)
+            if package != healthy:
+                raise ValueError('fixture_rejected')
+            return publish(package, *args, **kwargs)
+
+        with patch.object(self, 'publish_live_holdout', reject):
+            for i in range(31):
+                self.tick(121 * i)
+                self.assertEqual(len(attempts), i + 1)
+        self.assertEqual(attempts, bad + [healthy])
+        self.assertEqual(self.calls, [healthy])
+        self.assertEqual(self.history()[-1], (healthy, 'PUBLISHED', pin(self.receipt_bytes(healthy))))
+
+    def test_restart_after_interruption_before_receipt_rotates_then_retries(self):
+        second = 'e' * 64
+        self.insert(key=second)
+        self.eligible.add(second)
+        # BaseException exits the tick without recording a failure or a receipt.
+        with patch.object(self, 'publish_live_holdout', side_effect=SystemExit):
+            with self.assertRaises(SystemExit):
+                self.tick()
+        self.assertEqual(self.history(), [])
+        self.assertFalse(self.target.exists())
+        self.tick(121)
+        self.assertEqual(self.calls, [second])
+        self.tick(242)
+        self.assertEqual(self.calls, [second, PACKAGE])
+
+    def test_nomination_interruption_and_continuous_arrivals(self):
+        second = 'e' * 64
+        self.insert(key=second)
+        self.eligible.add(second)
+        tick = runpy.run_path(str(ENTRY))['tick']
+        with patch.dict(tick.__globals__, nomination=lambda *a, **kw: sys.exit()):
+            with self.assertRaises(SystemExit):
+                tick(self.gate, self.root, self.state, NOW)
+        self.assertFalse(self.calls)
+        for i in range(1, 4):
+            late = f'{i:064x}'
+            self.insert(key=late)
+            self.eligible.add(late)
+            self.tick(i * 121)
+        self.assertEqual(self.calls, [second, PACKAGE, f'{1:064x}'])
+
+    def test_interrupted_write_recovers_receipt_before_next_nomination(self):
+        second = 'f' * 64
+        self.eligible.add(second)
+        self.insert(key=second)
+        self.after_write = lambda: sys.exit()
+        with self.assertRaises(SystemExit):
+            self.tick()
+        self.assertEqual(self.history(), [])
+        stat = self.target.stat()
+        self.after_write = lambda: None
+        self.tick(121)
+        self.assertEqual(self.calls, [PACKAGE, second])
+        self.assertEqual(self.history(), [
+            (PACKAGE, 'EXISTING', pin(self.receipt_bytes(PACKAGE))),
+            (second, 'PUBLISHED', pin(self.receipt_bytes(second)))])
+        self.assertEqual(stat.st_ino, self.target.stat().st_ino)
 
     def test_failed_attempt_ends_tick_and_next_tick_recovers_original(self):
         second = 'f'*64
