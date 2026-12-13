@@ -2355,6 +2355,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     proof["frozen_paper_members_with_verified_owners"]=frozen_members
    if not guest_stage:docker.remove_volume(volume,run);volume_known=False
    verify_current('INSTANCE_CHANGED_PROMOTE',yield_writer=guest_stage)
+   # A writer yield may outlast the earlier unsigned check: recheck its original identity.
+   if unsigned_source:need(docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)==unsigned_source,
+     'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,state['instance'],index_pin,index,seed,captured_pin)

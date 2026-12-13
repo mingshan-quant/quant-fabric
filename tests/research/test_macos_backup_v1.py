@@ -2039,8 +2039,20 @@ class Backups(unittest.TestCase):
  def test_backup_yield_interrupt_leaves_no_lock_and_original_run_resumes(self):
   self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="interrupt")
 
+ def test_unsigned_journal_identity_changed_during_last_yield_is_refused(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="unsigned-swap")
+
+ def test_unsigned_journal_identity_kept_during_last_yield_promotes(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="unsigned-keep")
+
  def exercise_guest_transfer_late_source_check(self,source_conflict,*,retained_complete=False,writer=None):
   source,runtime,_,cursor,plist,_,_,fake=self.paired()
+  if writer in ("unsigned-swap","unsigned-keep"):
+   # --guest-stage together with --unsigned-journal-volume, as run on the Mini.
+   data_fixture(self.root/"unsigned")
+   fake.unsigned_journal=(self.root/"unsigned",dict(volume="unsigned-vol",created_at="stable-created-time"))
+   real_once=B.once
+   self.enterContext(patch.object(B,"once",lambda *a,**k:real_once(*a,unsigned_journal_volume="unsigned-vol",**k)))
   directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
   archive=stage/"archive.tar.gz"
   first=B.once(plist,directory,fake)
@@ -2065,9 +2077,14 @@ class Backups(unittest.TestCase):
     fake.shared.clear()
     if writer=="identity":fake.data_created_at="different_volume"
     if writer=="other":fake.fail="writer-list"
+   if writer in ("unsigned-swap","unsigned-keep") and len(naps)==3:
+    # The writer that rejoined after capture leaves during the promotion pause;
+    # the unsigned volume keeps its name and may still be replaced (A to B).
+    fake.shared.clear()
+    if writer=="unsigned-swap":fake.unsigned_journal[1]["created_at"]="replacement-time"
   def rejoin(source,target):
    plain_rename(source,target)
-   if writer=="rejoin" and target==directory/(run+".captured.tar.gz"):fake.shared["e"*64]=other_writer
+   if writer in ("rejoin","unsigned-swap","unsigned-keep") and target==directory/(run+".captured.tar.gz"):fake.shared["e"*64]=other_writer
   def simulated():
    stack=contextlib.ExitStack()
    stack.enter_context(patch.object(B.time,"monotonic",lambda:clock[0]))
@@ -2098,7 +2115,7 @@ class Backups(unittest.TestCase):
    if "qf.backup.purpose=capture" in argv and "proof=capture_guest_archive" in code:
     lifecycle.append("capture")
     with patch.object(B,"core_modules",return_value=(S,F)):
-     return okay(B.capture_guest_archive(source,archive))
+     return okay(B.capture_guest_archive(source,archive,**({"unsigned_journal":fake.unsigned_journal}if fake.unsigned_journal else{})))
    if "qf.backup.purpose=restore" in argv and "proof=restore_guest_archive" in code:
     lifecycle.append("restore")
     self.assertNotIn("--interactive",argv)
@@ -2168,6 +2185,19 @@ class Backups(unittest.TestCase):
    kept=B.decode((directory/"RUN_STATE.json").read_bytes())
    self.assertEqual((kept["run_id"],[key for key in kept if "yield" in key]),(run,[]))
    pause=[yield_pause]*2
+   if writer in ("unsigned-swap","unsigned-keep"):
+    self.assertEqual(naps,[yield_pause]*3)
+    if writer=="unsigned-keep":
+     self.assertEqual((waiting["state"],waiting["run_id"]),("VERIFIED",run))
+     self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+     return
+    # Same name, new identity: refuse and keep the original index, run and verified archive.
+    self.assertEqual((waiting["state"],waiting.get("reason"),waiting["run_id"]),
+     ("INSPECT_REQUIRED","UNSIGNED_JOURNAL_VOLUME_CHANGED",run))
+    self.assertEqual((directory/(run+".captured.tar.gz")).read_bytes(),archive.read_bytes())
+    self.assertFalse((directory/(run+".tar.gz")).exists())
+    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+    return
    if writer in ("brief","interrupt"):
     self.assertEqual((waiting["state"],waiting["run_id"],naps),("VERIFIED",run,pause if writer=="brief" else [yield_pause]))
     self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
