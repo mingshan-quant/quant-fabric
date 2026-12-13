@@ -1,0 +1,18 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "summary": "Derive a third research template in which a rolling mean nested inside rolling correlation depends only on its declared window. Preserve both previous identities.",
+  "tests": ["tests/research/test_expression_renderer_original.py"],
+  "evidence": {
+    "base": "c7d9aa625ab486212d9d7a45d835b037ccdb2858",
+    "issue": "https://github.com/quant-fabric-labs/quant-fabric/issues/1218#issuecomment-7670878010",
+    "request_sha256": "39713f6b4d712ac6402ff0a64b34b54d2a06312ac06e0b32af93f9dbee642a00",
+    "packet_sha256": "d6b20244a9a5a2a6c98c9a0ec74d9f57b4b28125d61ecb7d4cf9192a2d247758",
+    "candidate_template_sha256": "acf2a33730f3746bcd8e4975d632b757840833d77abd43bf0f1012fdbe2dcc91",
+    "candidate_rendered_sha256": "971a6787bc05729151ca8a37bb0c27324560953a188d20f754aef9e3369390f3",
+    "comparison_index_sha256": "7a0c4ee0ad35a83b519e2ab77cc8f32b12dd0027628507a3beb653ed7cc1a077",
+    "method": "Compare evaluate_panel scores to their full-history bytes on the same six closed nonterminal decisions, 30 pairs and 239, 244, 254 and 264-hour histories. Isolated ARM64 Freqtrade 2026.11, same PIT data and original selection.",
+    "mismatches_out_of_720": {"original": 718, "correlation_only": 713, "mean_only_control": 713, "nested": 0},
+    "controls": "All four kept the original books and ranks, matched 180 prefix scores and rejected all six 238-hour windows as WARMUP. The input and runtime were unchanged. No SDK diagnosis, deployment, economic qualification or gain follows."
+  }
+}
