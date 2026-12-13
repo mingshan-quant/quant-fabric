@@ -1484,6 +1484,55 @@ class Backups(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,"WAIT_DEPENDENCY"):
    with B.snapshot_boundary(runtime,timeout=0):self.fail("legacy writer not coordinated")
 
+ def test_fine_sources_stream_through_generated_helpers_and_restore_pins(self):
+  source=self.root/'source';source.mkdir();_,jobs,cursor=data_fixture(source,3,True,True)
+  names=('runtime/freeze/fine-analysis-sources/coarse/blocks.jsonl',
+         'runtime/freeze/fine-analysis-sources/pit/manifest.json')
+  pins={}
+  for name in names:
+   path=source/name;path.parent.mkdir(parents=True);h=B.hashlib.sha256()
+   with path.open('wb')as out:
+    block=b' '*65536
+    for _ in range(B.MINI_LIMITS['file']//len(block)+1):out.write(block);h.update(block)
+    out.write(b'{}\n');h.update(b'{}\n')
+   path.chmod(0o640);pins[name]=dict(mode=0o640,bytes=path.stat().st_size,sha256=h.hexdigest())
+  def generated(action):
+   ns={};exec(B.helper_source(action).rsplit('\ntry:\n',1)[0],ns);return ns
+  buf=io.BytesIO();meta=generated('capture')['capture_tree'](source,buf)
+  self.assertEqual({n:meta['files'][n] for n in names},pins)
+  self.assertEqual(B.validate_archive(buf.getvalue()),meta)
+  dest=self.root/'restored';dest.mkdir()
+  proof=generated('restore')['restore_tree'](buf.getvalue(),dest,modules=(S,F))
+  self.assertEqual((proof['jobs'],proof['cursor']),(len(jobs),cursor))
+  for name,pin in pins.items():
+   path=dest/name
+   self.assertEqual(dict(B.data_file_pin(path,name,B.MINI_LIMITS),mode=stat.S_IMODE(path.stat().st_mode)),pin)
+
+ def test_fine_sources_keep_siblings_and_total_bounded(self):
+  source=self.root/'source';source.mkdir();runtime,_,_=data_fixture(source)
+  folder=runtime/'freeze/fine-analysis-sources';limits=dict(B.MINI_LIMITS,file=4096)
+  for suffix in ('coarse/blocks.jsonl.tmp','pit/blocks.jsonl','coarse/manifest.json','other/pit/manifest.json'):
+   path=folder/suffix;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'x'*4097)
+   with self.subTest(suffix=suffix),self.assertRaisesRegex(B.Refusal,'REGULAR_BOUND'):self.archive(source,limits=limits)
+   raw,_=self.archive(source)
+   with self.assertRaisesRegex(B.Refusal,'ARCHIVE_FILE_TYPE_BOUND'):B.validate_archive(raw,limits)
+   path.unlink()
+  for suffix in ('coarse/blocks.jsonl','pit/manifest.json'):(folder/suffix).write_bytes(b'x'*8192)
+  raw,meta=self.archive(source,limits=limits)
+  small=dict(limits,data=meta['logical_bytes']-1)
+  with self.assertRaisesRegex(B.Refusal,'DATA_BOUND'):self.archive(source,limits=small)
+  with self.assertRaisesRegex(B.Refusal,'ARCHIVE_LOGICAL_BOUND'):B.validate_archive(raw,small)
+
+ def test_fine_source_split_secret_and_snapshot_change(self):
+  source=self.root/'source';source.mkdir();runtime,_,_=data_fixture(source)
+  path=runtime/'freeze/fine-analysis-sources/pit/manifest.json';path.parent.mkdir(parents=True)
+  limits=dict(B.MINI_LIMITS,file=4096)
+  path.write_bytes(b'x'*(16384-7)+b'PRIVATE KEY-----')
+  with self.assertRaisesRegex(B.Refusal,'PRIVATE_KEY_CONTENT'):self.archive(source,limits=limits)
+  path.write_bytes(b'x'*16384)
+  with self.assertRaisesRegex(B.Refusal,'SNAPSHOT_CHANGED'):
+   self.archive(source,limits=limits,before_second=lambda:path.write_bytes(b'x'*16385))
+
  def test_journal_reader_streams_beyond_old_per_file_cap(self):
   source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source,3,True,True)
   journal=source/B.JOURNAL;block=b'{}\n'*32768;h=B.hashlib.sha256();rows=0
