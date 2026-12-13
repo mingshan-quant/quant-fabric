@@ -71,7 +71,24 @@ def forward_manifest(gate, raw, now):
         return manifest
 
 
-def nomination(gate, directory, manifest, existing=None):
+def evaluation_binding(gate, path):
+    if path.lstat().st_size > 50_000:
+        return None
+    raw = gate["_read"](path, 50_000, owner=os.geteuid())
+    if b"qf.live.development-evaluation.v1" not in raw:
+        return None
+    item = gate["_json"](raw)
+    if type(item) is not dict or item.get("schema") != "qf.live.development-evaluation.v1":
+        return None
+    freeze = item["freeze_sha256"]
+    need(HEX.fullmatch(freeze) and digest(raw) == path.stem, "dispatch_evaluation")
+    record = path.parent / (freeze + ".registered.json")
+    if not os.path.lexists(record):
+        return None
+    return freeze, digest(gate["_read"](record, 8192, owner=os.geteuid()))
+
+
+def nomination(gate, directory, manifest, existing=None, *, db, now):
     """Recover only the exact signed Mini request. Never choose the latest positive result."""
     read = gate["_read"]
     parse = gate["_json"]
@@ -80,6 +97,7 @@ def nomination(gate, directory, manifest, existing=None):
     files = {name: item["sha256"] for name, item in manifest["files"].items()}
     expiry = manifest["expires_at"]
     boundary = directory / (pin + ".json")
+    discovering = False
     if os.path.lexists(boundary):
         raw = read(boundary, 50_000, owner=os.geteuid())
         need(digest(raw) == pin, "dispatch_request_changed")
@@ -96,22 +114,28 @@ def nomination(gate, directory, manifest, existing=None):
     else:
         # A capped lifetime cannot be inferred. Without the original nomination,
         # only an exact preimage including the signed expiry can match.
+        discovering = True
         paths = directory.glob("*.json")
     for path in paths:
-        if not HEX.fullmatch(path.stem) or path.lstat().st_size > 50_000:
+        if not HEX.fullmatch(path.stem):
             continue
-        raw = read(path, 50_000, owner=os.geteuid())
-        if b"qf.live.development-evaluation.v1" not in raw:
+        # An unbound directory entry must not put every package in backoff.
+        # A named original, and all checks after the pin matches, remain strict.
+        issue = "original:" + path.stem
+        try:
+            candidate = evaluation_binding(gate, path)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError) as error:
+            if not discovering:
+                raise
+            if not deferred(db, now, issue):
+                block(db, now, issue, error)
             continue
-        item = parse(raw)
-        if type(item) is not dict or item.get("schema") != "qf.live.development-evaluation.v1":
+        if candidate is None:
             continue
-        freeze = item["freeze_sha256"]
-        need(HEX.fullmatch(freeze) and digest(raw) == path.stem, "dispatch_evaluation")
-        record = directory / (freeze + ".registered.json")
-        if not os.path.lexists(record):
-            continue
-        registration = digest(read(record, 8192, owner=os.geteuid()))
+        freeze, registration = candidate
+        if discovering and db.execute("SELECT 1 FROM progress WHERE package=? AND failures>0",
+                                      (issue,)).fetchone():
+            remember(db, now, issue, "RECOVERED")
         value = dict(schema="qf.native.development-package.v1", files=files,
                      strategy_class=manifest["strategy_class"], not_after=expiry,
                      freeze_sha256=freeze, registration_sha256=registration, evaluation_sha256=path.stem)
@@ -242,14 +266,15 @@ def scan(gate, root, db, now):
                 need(not prior or prior[0] == pin, "dispatch_receipt_changed")
                 if not prior:
                     existing = gate["_json"](raw)["original_sha256"]
-                    request = nomination(gate, receipts / "originals", manifest, existing)
+                    request = nomination(gate, receipts / "originals", manifest, existing,
+                                         db=db, now=now)
                     need(receipt(gate, target, key, request, manifest) == pin, "dispatch_receipt_changed")
                 if not prior or db.execute("SELECT 1 FROM progress WHERE package=? AND failures>0",
                                            (key,)).fetchone():
                     remember(db, now, key, "EXISTING", pin)
                 continue
             need(not prior, "dispatch_receipt_lost")
-            request = nomination(gate, receipts / "originals", manifest)
+            request = nomination(gate, receipts / "originals", manifest, db=db, now=now)
             attempted = True
             with gate["_controller"](root, selected) as (controller, kind):
                 need(kind == KIND, "dispatch_kind")

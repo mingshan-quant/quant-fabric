@@ -10,6 +10,7 @@ import runpy
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = ROOT / 'runtime/hub/qf_development_dispatch.py'
@@ -301,6 +302,110 @@ class Dispatch(unittest.TestCase):
         self.tick()
         self.assertIn('dispatch_conflict', self.events.getvalue())
         self.assertFalse(self.calls)
+
+    def test_bad_unrelated_evaluation_cannot_block_discovery(self):
+        good = self.originals / (self.evaluation + '.json')
+        bad = self.originals / ('b'*64 + '.json')
+        raw = good.read_bytes()
+        put(bad, raw)
+        original_issue = 'original:' + bad.stem
+        second = 'f'*64
+        self.eligible.add(second)
+        self.insert(key=second)
+        with patch.object(Path, 'glob', autospec=True, side_effect=lambda *_: iter([bad, good])):
+            self.tick()
+            self.assertEqual(self.calls, [PACKAGE])
+            self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE, second])
+        self.assertEqual(self.history(), [
+            (original_issue, 'BLOCKED/dispatch_evaluation', None),
+            (PACKAGE, 'PUBLISHED', pin(self.receipt_bytes(PACKAGE))),
+            (second, 'PUBLISHED', pin(self.receipt_bytes(second)))])
+        self.assertEqual(bad.read_bytes(), raw)
+
+    def test_exact_match_stops_before_unrelated_broken_original(self):
+        good = self.originals / (self.evaluation + '.json')
+        bad = self.originals / ('b'*64 + '.json')
+        put(bad, good.read_bytes())
+        with patch.object(Path, 'glob', autospec=True, return_value=iter([good, bad])):
+            self.tick()
+        self.assertEqual(self.history(), [(PACKAGE, 'PUBLISHED', pin(self.receipt_bytes(PACKAGE)))])
+
+    def test_unreadable_and_malformed_candidates_are_isolated(self):
+        good = self.originals / (self.evaluation + '.json')
+        invalid = self.originals / ('b'*64 + '.json')
+        linked = self.originals / ('c'*64 + '.json')
+        missing_field = self.originals / ('d'*64 + '.json')
+        put(invalid, b'{"schema":"qf.live.development-evaluation.v1",')
+        linked.symlink_to(good)
+        put(missing_field, encode(dict(schema='qf.live.development-evaluation.v1')))
+        with patch.object(Path, 'glob', autospec=True,
+                          return_value=iter([invalid, linked, missing_field, good])):
+            self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertEqual([v[:2] for v in self.history()[:-1]], [
+            ('original:' + invalid.stem, 'BLOCKED/JSONDecodeError'),
+            ('original:' + linked.stem, 'BLOCKED/OSError'),
+            ('original:' + missing_field.stem, 'BLOCKED/KeyError')])
+        self.assertTrue(linked.is_symlink())
+
+    def test_unreadable_registration_only_blocks_its_candidate(self):
+        freeze = '7'*64
+        ev = self.original(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=freeze))
+        registration = self.originals / (freeze + '.registered.json')
+        registration.symlink_to(self.registration)
+        bad = self.originals / (ev + '.json')
+        good = self.originals / (self.evaluation + '.json')
+        with patch.object(Path, 'glob', autospec=True, return_value=iter([bad, good])):
+            self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertEqual(self.history()[0], ('original:' + ev, 'BLOCKED/OSError', None))
+
+    def test_repaired_original_resolves_once_without_changing_request(self):
+        good = self.originals / (self.evaluation + '.json')
+        original = good.read_bytes()
+        put(good, original + b'\n')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [
+            ('original:' + self.evaluation, 'BLOCKED/dispatch_evaluation', None),
+            (PACKAGE, 'BLOCKED/dispatch_nomination_unresolved', None)])
+        put(good, original)
+        self.tick(120)
+        self.tick(240)
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertEqual(self.history()[2:], [
+            ('original:' + self.evaluation, 'RECOVERED', None),
+            (PACKAGE, 'PUBLISHED', pin(self.receipt_bytes(PACKAGE)))])
+
+    def test_explicit_evaluation_failure_never_uses_discovery(self):
+        self.original(self.request)
+        path = self.originals / (self.evaluation + '.json')
+        put(path, path.read_bytes() + b'\n')
+        with patch.object(Path, 'glob', autospec=True) as discovery:
+            self.tick()
+        discovery.assert_not_called()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_evaluation', None)])
+
+    def test_existing_receipt_cannot_fall_back_to_a_different_original(self):
+        saved = dict(json.loads(self.receipt_bytes(PACKAGE)), original_sha256='b'*64)
+        raw = encode(saved)
+        put(self.target, raw)
+        put(self.originals / ('b'*64 + '.json'), (self.originals / (self.evaluation + '.json')).read_bytes())
+        with patch.object(Path, 'glob', autospec=True) as discovery:
+            self.tick()
+        discovery.assert_not_called()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_evaluation', None)])
+        self.assertEqual(self.target.read_bytes(), raw)
+
+    def test_matched_request_with_wrong_freeze_still_fails_closed(self):
+        freeze = self.originals / (self.request['freeze_sha256'] + '.json')
+        put(freeze, freeze.read_bytes() + b'\n')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_forward_scope', None)])
 
     def test_capped_expiry_requires_protected_request(self):
         self.prepare('2028-01-05T00:00:00Z')
