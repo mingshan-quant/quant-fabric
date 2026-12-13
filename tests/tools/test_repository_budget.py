@@ -8,11 +8,16 @@ import unittest
 import copy
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("budget_under_test", ROOT / "tools/check_repository_budget.py")
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
+# New layout first, then the old-layout compatibility view (#1220).
+BUDGET = next(ROOT / name for name in ("tools/repository_checks/check_repository_budget.py",
+                                       "tools/check_repository_budget.py") if (ROOT / name).is_file())
+POLICY_FILE = next(ROOT / name for name in ("tools/repository_budget/git-file-policy.json",
+                                            "ops/repository_budget/git-file-policy.json") if (ROOT / name).is_file())
+spec = importlib.util.spec_from_file_location("budget_under_test", BUDGET)
 budget = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(budget)
-POLICY = json.loads((ROOT / "ops/repository_budget/git-file-policy.json").read_bytes())
+POLICY = json.loads(POLICY_FILE.read_bytes())
 
 
 class RepositoryBudget(unittest.TestCase):
@@ -234,7 +239,7 @@ class RepositoryBudget(unittest.TestCase):
             (root / "tools").mkdir(); (root / "tools/public.py").write_text("pass\n")
             git("add", "."); git("commit", "-qm", "positive")
             good = git("rev-parse", "HEAD")
-            command = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"), "--root", d, "--base", base, "--head", good]
+            command = ["python3", "-I", "-B", "-S", str(BUDGET), "--root", d, "--base", base, "--head", good]
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(result.returncode, 0, result.stdout)
             fake = "gh" + "p_" + "X" * 32
@@ -262,7 +267,7 @@ class RepositoryBudget(unittest.TestCase):
             (root / "governance/git-file-policy.json").write_text("invalid legacy")
             git("add", "."); git("commit", "-qm", "new policy")
             head = git("rev-parse", "HEAD")
-            cmd = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"),
+            cmd = ["python3", "-I", "-B", "-S", str(BUDGET),
                    "--root", d, "--base", base, "--head", head]
             result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(result.returncode, 0, result.stdout)
@@ -338,7 +343,7 @@ class RepositoryBudget(unittest.TestCase):
             (root / "SOP.md").write_bytes("中".encode())
             git("add", "."); git("commit", "-qm", "positive byte delta")
             head = git("rev-parse", "HEAD")
-            cmd = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"),
+            cmd = ["python3", "-I", "-B", "-S", str(BUDGET),
                    "--root", d, "--base", base, "--head", head]
             observed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertNotEqual(base, head)
@@ -396,7 +401,7 @@ class RepositoryBudget(unittest.TestCase):
                 git("add", ".")
                 git("commit", "-qm", case)
                 head = git("rev-parse", "HEAD")
-                cli = ROOT / "tools/check_repository_budget.py"
+                cli = BUDGET
                 result = subprocess.run(["python3", "-I", "-B", str(cli), "--root", d, "--base", base, "--head", head],
                                         capture_output=True)
                 return result.returncode, json.loads(result.stdout)

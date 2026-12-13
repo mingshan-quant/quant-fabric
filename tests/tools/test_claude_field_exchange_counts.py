@@ -9,7 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / 'AGENTS.md').is_file())
+sys.path.insert(0, str(ROOT))
 from tools import claude_field_exchange_counts as C
 
 
@@ -158,8 +159,10 @@ class Counts(unittest.TestCase):
 
     def test_launcher_receives_one_exact_fixed_command(self):
         from tools.macos_claude_launch import field_command
-        root = Path(__file__).resolve().parents[1]
-        settings = root/'tools/macos_claude_field_permissions.json'
+        root = ROOT
+        # New layout first, then the old-layout compatibility view (#1220).
+        settings = next(root/name for name in ('deploy/mini/claude-field-permissions.json',
+                                               'tools/macos_claude_field_permissions.json') if (root/name).is_file())
         allowed = json.loads(settings.read_bytes())['permissions']['allow']
         rules = [rule for rule in allowed if 'readonly-tools/claude_field_exchange_counts.py' in rule]
         self.assertEqual(len(rules), 1)

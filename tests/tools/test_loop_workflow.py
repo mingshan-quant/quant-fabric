@@ -8,7 +8,7 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = next(path for path in pathlib.Path(__file__).resolve().parents if (path / 'AGENTS.md').is_file())
 WF = yaml.safe_load((ROOT / 'tools/loop/loop.yml').read_text())
 ON = WF.get('on', WF.get(True))
 

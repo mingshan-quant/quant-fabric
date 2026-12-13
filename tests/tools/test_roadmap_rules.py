@@ -2,7 +2,7 @@
 import sys, unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
 TEXT = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
 
 

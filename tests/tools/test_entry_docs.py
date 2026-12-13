@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=next(path for path in Path(__file__).resolve().parents if (path/'AGENTS.md').is_file())
 spec=importlib.util.spec_from_file_location('entry_r55',ROOT/'tools/repository_checks/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 
