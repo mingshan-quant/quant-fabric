@@ -4,7 +4,10 @@ import pathlib
 import subprocess
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = next(path for path in pathlib.Path(__file__).resolve().parents if (path / 'AGENTS.md').is_file())
+# New layout first, then the old-layout compatibility view (#1220).
+INSTALL = next(ROOT / name for name in ('docs/CONTINUOUS_LOOP_INSTALL.md', 'tools/loop/INSTALL.md')
+               if (ROOT / name).is_file())
 
 
 class Scan(unittest.TestCase):
@@ -45,6 +48,6 @@ if [ -n "$q" ]; then jq -r "$q" "$f"; else cat "$f"; fi
         self.assertNotEqual(self._scan([]).returncode, 0)
 
     def test_install_reuses_the_unique_issue(self):
-        text = (ROOT / 'tools/loop/INSTALL.md').read_text(encoding='utf-8')
+        text = INSTALL.read_text(encoding='utf-8')
         self.assertIn('复用当前唯一 open 的 `loop-status` 议题', text)
         self.assertNotIn('开一个议题，打标签 `loop-status`', text)

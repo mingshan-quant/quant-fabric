@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
 sys.path.insert(0, str(ROOT / "tools"))
 import engine_upgrade_inventory as E  # noqa: E402
 

@@ -88,7 +88,10 @@ class FieldLiveRelease(unittest.TestCase):
         self.assertEqual(self.observe()["state"], "NO_ACTIVE_LIVE_RELEASE")
 
     def test_audit_permissions_remove_all_release_globs(self):
-        policy = Path(probe.__file__).with_name("macos_claude_field_permissions.json")
+        root = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
+        # New layout first, then the old-layout compatibility view (#1220).
+        policy = next(root / name for name in ("deploy/mini/claude-field-permissions.json",
+                                               "tools/macos_claude_field_permissions.json") if (root / name).is_file())
         rules = json.loads(policy.read_bytes())["permissions"]["allow"]
         self.assertFalse(any("/releases/*/SOURCE_MANIFEST.json" in rule for rule in rules))
         exact = [rule for rule in rules if "readonly-tools/claude_field_live_release.py" in rule]
