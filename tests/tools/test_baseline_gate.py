@@ -22,7 +22,9 @@ def claim(**over):
 
 class BaselineGateTest(unittest.TestCase):
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp())
+        repo = tempfile.TemporaryDirectory()
+        self.addCleanup(repo.cleanup)
+        self.d = Path(repo.name)
         self.run_git("init", "-q")
         self.run_git("config", "user.email", "t@t")
         self.run_git("config", "user.name", "t")
@@ -46,6 +48,68 @@ class BaselineGateTest(unittest.TestCase):
 
     def gate(self):
         return G.gate(self.d, self.base, self.commit())
+
+    def use_repository_guards(self):
+        self.run_git("rm", "judge/path_manifest.json")
+        self.run_git("config", "core.quotePath", "true")
+        self.write("tools/repository_checks/path_manifest.json", REPO_MANIFEST.read_text())
+        self.write("deploy/layout_map.json", (ROOT / "deploy/layout_map.json").read_text())
+        self.base = self.commit()
+
+    def test_f18_non_ascii_risk_path_needs_claim(self):
+        self.use_repository_guards()
+        path = "qf/risk/测试.py"
+        self.write(path, "pass\n")
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["guarded_changes"], [path])
+        self.assertIn("without a claim", result["error"])
+
+        proof = "tools/repository_checks/baselines/测试.json"
+        self.write(proof, json.dumps(claim(module=path)))
+        result = self.gate()
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["claims"], {proof: []})
+
+    def test_f18_string_costs_and_boolean_returns_are_rejected(self):
+        self.use_repository_guards()
+        path = "qf/risk/new.py"
+        self.write(path, "pass\n")
+        proof = "tools/repository_checks/baselines/x.json"
+        c = claim(module=path, pass_line={})
+        c["data"]["costs"] = dict.fromkeys(G.COSTS, "false")
+        for side, value in (("baseline", False), ("candidate", True)):
+            c[side]["metrics"] = {"net_return_after_costs": value, "max_drawdown": 0}
+        self.write(proof, json.dumps(c))
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertIn("costs not included: fees, funding, slippage", result["claims"][proof])
+        self.assertTrue(any("b_ret" in error and "c_ret" in error for error in result["claims"][proof]))
+
+        c["data"]["costs"] = dict.fromkeys(G.COSTS, True)
+        c["baseline"]["metrics"]["net_return_after_costs"] = 0
+        c["candidate"]["metrics"]["net_return_after_costs"] = 1
+        self.write(proof, json.dumps(c))
+        self.assertTrue(self.gate()["ok"])
+
+    def test_control_characters_in_git_paths_survive_add_and_delete(self):
+        paths = ['g/a\nb.py', 'g/c\rd.py', 'g/e\tf.py', 'g/x"y.py', 'g/u\\v.py']
+        for path in paths:
+            self.write(path, "pass\n")
+        self.write("docs/note\ng/fake.py", "text\n")
+        proof = "judge/baselines/line\nbreak.json"
+        self.write(proof, json.dumps(claim()))
+        head = self.commit()
+        result = G.gate(self.d, self.base, head)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["guarded_changes"], sorted(paths))
+        self.assertEqual(result["claims"], {proof: []})
+        self.base = head
+        self.run_git("rm", "--", *paths, proof)
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["guarded_changes"], sorted(paths))
+        self.assertIn("without a claim", result["error"])
 
     def test_relocated_base_uses_only_its_approved_map(self):
         self.run_git("rm", "judge/path_manifest.json", "g/x.py")
@@ -170,6 +234,43 @@ class BaselineGateTest(unittest.TestCase):
         errs = self.gate()["claims"]["judge/baselines/x.json"]
         self.assertTrue(any("funding" in e and "slippage" in e for e in errs))
 
+    def test_each_cost_requires_json_true(self):
+        for key in G.COSTS:
+            for value in (False, "false", "true", 1, 1.0, None, [True], {"value": True}):
+                with self.subTest(key=key, value=value):
+                    c = claim()
+                    c["data"]["costs"][key] = value
+                    self.assertIn("costs not included: " + key, G.check_claim(c))
+
+    def test_each_metric_and_pass_line_requires_finite_json_number(self):
+        for value in (False, True, "0.01", None, [], {}, float("inf"), float("nan"), 10**400):
+            for key, side, metric in (
+                ("b_ret", "baseline", "net_return_after_costs"),
+                ("c_ret", "candidate", "net_return_after_costs"),
+                ("b_dd", "baseline", "max_drawdown"),
+                ("c_dd", "candidate", "max_drawdown"),
+                ("need", "pass_line", "min_net_gain"),
+            ):
+                with self.subTest(key=key, value=value):
+                    c = claim()
+                    target = c[side] if side == "pass_line" else c[side]["metrics"]
+                    target[metric] = value
+                    self.assertTrue(any(key in error for error in G.check_claim(c)))
+
+    def test_malformed_cost_or_pass_line_container_is_rejected(self):
+        for value in (None, False, 0, "", "true", [], [True]):
+            with self.subTest(value=value):
+                self.assertTrue(G.check_claim(claim(pass_line=value)))
+                self.assertTrue(G.check_claim(claim(data={"method": "replay", "costs": value})))
+        c = claim()
+        del c["pass_line"]
+        self.assertEqual(G.check_claim(c), [])
+
+    def test_malformed_claim_sections_return_errors(self):
+        for c in ([], claim(data=True), claim(baseline=None), claim(candidate="1")):
+            with self.subTest(c=c):
+                self.assertTrue(G.check_claim(c))
+
     def test_equivalence_needs_evidence_only(self):
         self.run_git("mv", "g/x.py", "g/y.py")
         self.write("judge/baselines/move.json", json.dumps({"schema": "qf.baseline-claim.v0", "kind": "equivalence",
@@ -195,6 +296,17 @@ class BaselineGateTest(unittest.TestCase):
         self.write("judge/baselines/fix.json", json.dumps(fix))
         errs = self.gate()["claims"]["judge/baselines/fix.json"]
         self.assertTrue(any("changed in this PR" in e for e in errs))
+
+    def test_deleted_test_cannot_support_a_fix(self):
+        test = "tests/test_old.py"
+        self.write(test, "def test_old(): pass\n")
+        self.base = self.commit()
+        self.run_git("rm", test)
+        self.write("g/x.py", "a = 2\n")
+        self.write("judge/baselines/fix.json", json.dumps(claim(kind="fix", tests=[test])))
+        result = self.gate()
+        self.assertFalse(result["ok"], result)
+        self.assertIn(test, result["claims"]["judge/baselines/fix.json"][0])
 
     def test_move_out_of_guarded_path_needs_claim(self):
         (self.d / "docs").mkdir(exist_ok=True)

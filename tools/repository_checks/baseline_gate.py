@@ -24,7 +24,7 @@ Substantive release stays with the independent reviewer rerunning from fixed
 base/head. Its output says so in "verifies".
 Exit 1 on any failure.
 """
-import argparse, json, math, re, subprocess, sys
+import argparse, json, math, os, re, subprocess, sys
 from pathlib import Path
 
 # Both tree generations (DIRECTORY_MAP rule 1): judge/ now, tools/repository_checks/ after the move.
@@ -34,8 +34,26 @@ COSTS = ("fees", "funding", "slippage")
 FIX_TEST_PATH = re.compile(r"tests/(?:[A-Za-z0-9_-]+/)*test_[A-Za-z0-9_]+\.py")
 
 
-def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
+def git(root, *args, text=True):
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=text, check=True).stdout
+
+
+def changed_paths(root, base, head):
+    # --no-renames keeps guarded deletions visible and gives one path per status.
+    # Read bytes: text mode translates CR/CRLF even with NUL-separated paths.
+    raw = git(root, "diff", "--no-renames", "--name-status", "-z", f"{base}...{head}", text=False)
+    fields = raw.split(b"\0")
+    return {os.fsdecode(fields[i + 1]): fields[i] for i in range(0, len(fields) - 1, 2)}
+
+
+def finite_number(value):
+    # JSON booleans are Python int subclasses. Numeric strings are not numbers.
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # JSON integers can exceed the range of a float.
+        return False
 
 
 def guarded_prefixes(manifest, *, physical=False):
@@ -56,6 +74,8 @@ def is_guarded(path, prefixes):
 
 
 def check_claim(claim, changed=()):
+    if not isinstance(claim, dict):
+        return ["claim must be an object"]
     errs = []
     if claim.get("schema") != "qf.baseline-claim.v0":
         errs.append("schema must be qf.baseline-claim.v0")
@@ -71,32 +91,37 @@ def check_claim(claim, changed=()):
         if outside:
             errs.append("fix tests must be test files changed in this PR: " + ", ".join(map(str, outside)))
         return errs
+    if not isinstance(data, dict):
+        return errs + ["data must be an object"]
     if data.get("method") not in ("replay", "backtest"):
         errs.append("data.method must be replay or backtest")
     if kind == "equivalence":
         return errs
     if kind != "improvement":
         return errs + ["kind must be improvement, equivalence or fix"]
-    if not claim.get("baseline", {}).get("source"):
+    if not isinstance(claim.get("baseline"), dict) or not claim["baseline"].get("source"):
         errs.append("baseline.source is required")
-    missing = [c for c in COSTS if not (data.get("costs") or {}).get(c)]
+    costs = data.get("costs")
+    missing = [c for c in COSTS if not isinstance(costs, dict) or costs.get(c) is not True]
     if missing:
         errs.append("costs not included: " + ", ".join(missing))
+    pass_line = claim.get("pass_line", {})
+    if not isinstance(pass_line, dict):
+        return errs + ["pass_line must be an object"]
     try:
         b, c = claim["baseline"]["metrics"], claim["candidate"]["metrics"]
-        nums = dict(b_ret=b["net_return_after_costs"], c_ret=c["net_return_after_costs"],
-                    b_dd=b["max_drawdown"], c_dd=c["max_drawdown"],
-                    need=(claim.get("pass_line") or {}).get("min_net_gain", 0))
-        v = {k: float(x) for k, x in nums.items()}
-        bad = sorted(k for k, x in v.items() if not math.isfinite(x))
-        if bad:  # NaN compares false and Infinity always wins: neither proves anything
-            raise ValueError("non-finite metrics: " + ", ".join(bad))
+        v = dict(b_ret=b["net_return_after_costs"], c_ret=c["net_return_after_costs"],
+                 b_dd=b["max_drawdown"], c_dd=c["max_drawdown"],
+                 need=pass_line.get("min_net_gain", 0))
+        bad = sorted(k for k, x in v.items() if not finite_number(x))
+        if bad:
+            raise ValueError("non-numeric or non-finite metrics: " + ", ".join(bad))
         if v["need"] < 0:
             errs.append("pass_line.min_net_gain must not be negative")
         gain = v["c_ret"] - v["b_ret"]
-        if not math.isfinite(gain):  # finite inputs can still overflow when subtracted
+        if not finite_number(gain):  # finite inputs can still overflow when subtracted
             errs.append("net gain overflows to non-finite")
-        if not gain > v["need"]:
+        elif not gain > v["need"]:
             errs.append(f"net gain {gain:.6g} does not exceed pass line {v['need']:.6g}")
         if v["c_dd"] > v["b_dd"]:
             errs.append("candidate max_drawdown is worse than baseline")
@@ -133,10 +158,8 @@ def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
         except (KeyError, TypeError, ValueError, AttributeError, subprocess.CalledProcessError):
             return dict(schema="qf.baseline-gate.v0", ok=False,
                         error="valid Stage A file map required at base")
-    # --no-renames keeps the guarded deletion visible during the transition.
-    changed = [f for f in git(root, "diff", "--no-renames", "--name-only", f"{base}...{head}").split("\n") if f]
+    changed = changed_paths(root, base, head)
     touched = sorted(f for f in changed if is_guarded(f, prefixes) or is_guarded(legacy_names.get(f, f), prefixes))
-    claims = sorted(f for f in changed if f.startswith(CLAIM_DIRS) and f.endswith(".json"))
     result = dict(schema="qf.baseline-gate.v0", verifies="paths_and_claim_format_only",
                   guarded_changes=touched, claims={}, ok=True)
     if not found:  # no manifest means no guard list: fail closed rather than pass everything
@@ -144,8 +167,8 @@ def gate(root, base, head, manifest_paths=MANIFEST_PATHS):
         return result
     if not touched:
         return result
-    live_claims = [f for f in claims if git(root, "ls-tree", "--name-only", head, f).strip()]
-    in_head = {f for f in changed if git(root, "ls-tree", "--name-only", head, f).strip()}
+    in_head = {f for f, status in changed.items() if status != b"D"}
+    live_claims = sorted(f for f in in_head if f.startswith(CLAIM_DIRS) and f.endswith(".json"))
     if not live_claims:
         result.update(ok=False, error="guarded paths changed without a claim in " + " or ".join(CLAIM_DIRS))
         return result
@@ -167,7 +190,7 @@ def main():
     ap.add_argument("--head", required=True)
     a = ap.parse_args()
     r = gate(a.root, a.base, a.head)
-    print(json.dumps(r, ensure_ascii=False, indent=1))
+    print(json.dumps(r, indent=1))  # Escape even non-UTF-8 Git paths as valid JSON.
     sys.exit(0 if r["ok"] else 1)
 
 
