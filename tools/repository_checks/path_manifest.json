@@ -169,6 +169,14 @@
    "why": "巡检与日报改为由裁判账本直接生成（§13）"
   },
   {
+   "path": "deploy/hub/bin/qf-live-continuity.py",
+   "goal": "O1",
+   "owner": "deploy",
+   "status": "keep",
+   "baseline": true,
+   "why": "核对实盘服务连续性与 Hermes 投递回执，识别两次续供检查之间的中断（#1167）"
+  },
+  {
    "path": "deploy/layout_map.json",
    "goal": "O1",
    "owner": "deploy",
