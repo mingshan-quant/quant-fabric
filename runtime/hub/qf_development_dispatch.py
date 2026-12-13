@@ -49,22 +49,26 @@ def policy(gate, root, manifest):
     return set(data["denied"]) | {VETO}
 
 
-def queue(gate, root, now):
+def queue(root):
     path = root / "14_ledgers/research_intake_v1/intake.sqlite3"
     private(path)
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=.25)) as db:
         db.execute("PRAGMA trusted_schema=OFF")
-        # Narrow the read without retaining a transaction while inspecting custody.
-        rows = db.execute("SELECT digest, manifest FROM packages WHERE status='VERIFIED' "
-                          "AND instr(manifest, ?) > 0 ORDER BY rowid", (b'"development-',)).fetchall()
-    for key, raw in rows:
-        need(type(key) is str and HEX.fullmatch(key), "dispatch_package")
-        manifest = gate["_json"](raw)
-        version = manifest.get("package_version", "")
-        if (version.startswith("development-") and manifest.get("test") is True
-                and re.fullmatch("QFForward[0-9a-f]{16}", manifest.get("strategy_class", ""))
-                and datetime.fromisoformat(manifest["expires_at"].replace("Z", "+00:00")) > now):
-            yield key, manifest
+        # Defer decoding to the per-row boundary, including malformed SQLite TEXT.
+        return db.execute(
+            "SELECT rowid, CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 "
+            "AND digest NOT GLOB '*[^0-9a-f]*' AND length(digest)=64 THEN digest END, "
+            "CAST(manifest AS BLOB) FROM packages WHERE status='VERIFIED' "
+            "AND instr(manifest, ?) > 0 ORDER BY rowid", (b'"development-',)).fetchall()
+
+
+def forward_manifest(gate, raw, now):
+    manifest = gate["_json"](raw)
+    version = manifest.get("package_version", "")
+    if (version.startswith("development-") and manifest.get("test") is True
+            and re.fullmatch("QFForward[0-9a-f]{16}", manifest.get("strategy_class", ""))
+            and datetime.fromisoformat(manifest["expires_at"].replace("Z", "+00:00")) > now):
+        return manifest
 
 
 def nomination(gate, directory, manifest, existing=None):
@@ -216,11 +220,17 @@ def scan(gate, root, db, now):
     receipts = root / "14_ledgers/research_live_consumer_v1/live_entry_receipts"
     private(receipts, directory=True)
     clock = datetime.fromtimestamp(now, timezone.utc)
-    for key, manifest in queue(gate, root, clock):
+    for rowid, package, raw in queue(root):
+        # Invalid keys must never alias the global "scan" backoff or enter a path.
+        key = package if package is not None else f"invalid-row-{rowid}"
         if deferred(db, now, key):
             continue
         attempted = False
         try:
+            need(HEX.fullmatch(key), "dispatch_package")
+            manifest = forward_manifest(gate, raw, clock)
+            if manifest is None:
+                continue
             need(not denied.intersection({key, manifest["package_version"].removeprefix("development-")}),
                  "dispatch_veto")
             target = receipts / (key + ".json")

@@ -327,6 +327,25 @@ class Dispatch(unittest.TestCase):
         self.assertIn('BLOCKED/', self.events.getvalue())
         self.assertNotIn('PUBLISHED', self.events.getvalue())
 
+    def test_malformed_row_does_not_back_off_the_scan(self):
+        self.db.execute("DELETE FROM packages")
+        bad = encode(dict(self.manifest, expires_at="not-a-time"))
+        with self.db:
+            self.db.executemany("INSERT INTO packages VALUES(?, 'VERIFIED', ?)", [
+                ("scan", bad), ("7"*64, bad), ("8"*64, b'{"package_version":"development-'),
+            ])
+            self.db.execute("INSERT INTO packages VALUES(?, 'VERIFIED', CAST(? AS TEXT))",
+                            ("9"*64, b'{"package_version":"development-\xff"}'))
+        self.insert()
+        self.tick()
+        self.tick(1)
+        self.assertEqual(self.calls, [PACKAGE])
+        with sqlite3.connect(self.state / "dispatch.sqlite3") as db:
+            rows = db.execute("SELECT package, result FROM events ORDER BY rowid").fetchall()
+        self.assertEqual([key for key, _ in rows], ["invalid-row-1", "7"*64, "8"*64, "9"*64, PACKAGE])
+        self.assertTrue(all(result.startswith("BLOCKED/") for _, result in rows[:-1]))
+        self.assertEqual(rows[-1][1], "PUBLISHED")
+
     def test_denied_nomination_does_not_starve_next_package(self):
         self.db.execute('DELETE FROM packages')
         blocked = 'f'*64
