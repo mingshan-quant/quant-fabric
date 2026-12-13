@@ -313,7 +313,7 @@ class Hermes(unittest.TestCase):
                 m.cli()
             self.assertEqual(result.exception.code, expected)
 
-    def test_pin_script_and_route(self):
+    def route_fixture(self):
         m = self.m
         m.HERMES = self.files["executions.db"].parent
         script = m.HERMES / "scripts/continuity.py"
@@ -321,20 +321,76 @@ class Hermes(unittest.TestCase):
         script.write_bytes(SCRIPT.read_bytes())
         m.__file__ = str(script)
         job = dict(id="a" * 12, script=script.name, enabled=True, no_agent=True, deliver="origin",
-                   origin={"platform": "fixture"}, schedule={"kind": "cron", "expr": "*/3 * * * *"})
+                   origin={"platform": "fixture", "chat_id": "fixture-only"},
+                   schedule={"kind": "cron", "expr": "*/3 * * * *"})
         config = dict(job_id=job["id"], script_sha256=sha256(script.read_bytes()).hexdigest(),
                       route_sha256=m.digest([script.name, "origin", job["origin"]]))
         jobs = [job]
-        with patch.object(m, "read", side_effect=lambda p: config if p.name == "binding.json"
-                          else {"jobs": jobs}):
-            self.assertEqual(m.binding(), job["id"])
-            jobs.append(dict(job, id="b" * 12))
+        self.enterContext(patch.object(m, "read", side_effect=lambda p: config if p.name == "binding.json"
+                                       else {"jobs": jobs}))
+        return script, config, jobs
+
+    def test_pin_script_and_route(self):
+        script, config, jobs = self.route_fixture()
+        job = jobs[0]
+        self.assertEqual(self.m.binding(), job["id"])
+        jobs.append(dict(job, id="b" * 12))
+        with self.assertRaises(ValueError):
+            self.m.binding()
+        jobs.pop()
+        with patch.dict(job, origin=dict(job["origin"], chat_id="changed")):
             with self.assertRaises(ValueError):
-                m.binding()
-            jobs.pop()
-            job["origin"] = {}
-            with self.assertRaises(ValueError):
-                m.binding()
+                self.m.binding()
+        script.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            self.m.binding()
+
+    def test_failure_route_must_inherit_pinned_origin(self):
+        _, _, jobs = self.route_fixture()
+        job = jobs[0]
+        job["failure_deliver"] = None
+        self.assertEqual(self.m.binding(), job["id"])
+        for override in ("local", "other", ["origin", "other"], "origin", False):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                job["failure_deliver"] = override
+                self.m.binding()
+
+    def test_preflight_without_scheduler_or_ledger(self):
+        script, config, jobs = self.route_fixture()
+        self.assertTrue(callable(getattr(self.m, "check_binding", None)))
+        with patch.object(self.m, "read", side_effect=AssertionError), patch.object(
+                self.m.sqlite3, "connect", side_effect=AssertionError):
+            self.assertEqual(self.m.check_binding(config, jobs, script), config["job_id"])
+            for change in ({"enabled": False}, {"failure_deliver": "local"}, {"no_agent": False}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    self.m.check_binding(config, [dict(jobs[0], **change)], script)
+
+    def test_reject_fallback_or_redirect_even_if_pinned(self):
+        script, config, jobs = self.route_fixture()
+        job = jobs[0]
+        valid = job["origin"]
+        for deliver, origin in [
+            ("origin", "fixture"), ("origin", {"platform": "fixture"}),
+            ("origin", dict(valid, chat_id=" ")), ("origin", dict(valid, chat_id=True)),
+            ("origin", dict(valid, platform="API_SERVER")), ("origin", dict(valid, platform=" ")),
+            ("all", valid), ("other:destination", valid),
+        ]:
+            with self.subTest(deliver=deliver, origin=origin), self.assertRaises(ValueError):
+                job.update(deliver=deliver, origin=origin)
+                config["route_sha256"] = self.m.digest([script.name, deliver, origin])
+                self.m.binding()
+
+    def test_duplicate_script_aliases(self):
+        script, _, jobs = self.route_fixture()
+        alias = script.with_name("alias.py")
+        alias.symlink_to(script)
+        other = dict(jobs[0], id="b" * 12, enabled=False)
+        jobs.append(other)
+        self.assertEqual(self.m.binding(), jobs[0]["id"])
+        for path in ("./" + script.name, str(script), alias.name):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                other.update(script=path, enabled=True)
+                self.m.binding()
 
 
 if __name__ == "__main__":
