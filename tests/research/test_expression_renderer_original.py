@@ -51,6 +51,15 @@ class FixedWindowTemplate(unittest.TestCase):
    self.assertEqual(M.fixed_window_template(original), fixed)
    legacy = M.render(template_bytes=original, **options)
    candidate = M.render(template_bytes=fixed, **options)
+   third = fixed.replace(b'def ts_corr', b'def ts_mean(x, d): return x\\ndef ts_corr')
+   with patch.object(M, 'NESTED_WINDOW_TEMPLATE_SHA256', hashlib.sha256(third).hexdigest()):
+    nested = M.render(template_bytes=third, **options)
+    self.assertEqual(nested['qualification'], 'NOT_GRANTED')
+    self.assertEqual(nested['identity']['request_id'], request['request_id'])
+    for key in ('scientific_id', 'strategy_class', 'source_sha256'):
+     self.assertEqual(len({v[key] for v in (legacy, candidate, nested)}), 3)
+    with self.assertRaisesRegex(ValueError, 'expression_renderer_template_changed'):
+     M.render(template_bytes=third + b' ', **options)
    with self.assertRaisesRegex(ValueError, 'expression_renderer_template_changed'):
     M.render(template_bytes=fixed + b'\n', **options)
    with self.assertRaisesRegex(ValueError, 'expression_renderer_template_changed'):
@@ -80,3 +89,52 @@ class FixedWindowTemplate(unittest.TestCase):
   right[-3,1] = np.inf
   self.assertTrue(np.isnan(correlation(left, right, width)[-1,:2]).all())
   self.assertTrue(np.isfinite(correlation(left, right, width)[-1,2]))
+
+ def test_nested_correlation_is_stable_with_shorter_history(self):
+  scope = {'np':np, 'TOL':1e-10}
+  exec(M._FIXED_CORRELATION, scope)
+  exec(M._FIXED_MEAN, scope)
+  mean, corr = scope['ts_mean'], scope['ts_corr']
+  x, y = np.random.default_rng(39713).normal(size=(2, 401, 30))
+  def score(a, b):
+   return -corr(mean(a, 72), mean(b, 6), 168)[-1]
+  expected = score(x, y)
+  self.assertTrue(np.isfinite(expected).all())
+  for n in (239, 244, 254, 264):
+   self.assertEqual(score(x[-n:], y[-n:]).tobytes(), expected.tobytes())
+  self.assertTrue(np.isnan(score(x[-238:], y[-238:])).all())
+  for col, value in enumerate(expected):
+   a = np.convolve(x[:,col], np.ones(72)/72, mode='valid')[-168:]
+   b = np.convolve(y[:,col], np.ones(6)/6, mode='valid')[-168:]
+   self.assertAlmostEqual(value, -np.corrcoef(a, b)[0,1], places=12)
+
+ def test_rolling_mean_rejects_bad_windows_and_recovers(self):
+  scope = {'np':np, 'TOL':1e-10}
+  exec(M._FIXED_MEAN, scope)
+  mean = scope['ts_mean']
+  x = np.array([[1., 8., 5.], [np.nan, np.inf, 5.], [2., -1., 5.], [4., 1., 5.]])
+  expected = np.array([[np.nan]*3, [np.nan, np.nan, 5.], [np.nan, np.nan, 5.], [3., 0., 5.]])
+  np.testing.assert_array_equal(mean(x, 2), expected)
+  self.assertTrue(np.isnan(mean(x, 5)).all())
+  np.testing.assert_array_equal(mean(x[2:], 1), x[2:])
+
+ def test_nested_template_pins_each_stage_and_rejects_substitution(self):
+  def template(correlation, mean):
+   return ('exec(' + repr(correlation + '\n' + mean + '\n') + ')\n').encode()
+  def sha(raw):return hashlib.sha256(raw).hexdigest()
+  original_mean = 'def ts_mean(x, d): return 0'
+  original = template('def ts_corr(x, y, d): return 0', original_mean)
+  corr_only = template(M._FIXED_CORRELATION, original_mean)
+  nested = template(M._FIXED_CORRELATION, M._FIXED_MEAN)
+  with patch.multiple(M, TEMPLATE_SHA256=sha(original), FIXED_WINDOW_TEMPLATE_SHA256=sha(corr_only),
+                      NESTED_WINDOW_TEMPLATE_SHA256=sha(nested)):
+   self.assertEqual(M.nested_window_template(original), nested)
+   self.assertEqual(M.fixed_window_template(original), corr_only)
+   with self.assertRaisesRegex(ValueError, 'expression_renderer_template_changed'):
+    M.nested_window_template(corr_only)
+   with patch.object(M, '_FIXED_MEAN', original_mean):
+    with self.assertRaisesRegex(ValueError, 'expression_renderer_nested_template_changed'):
+     M.nested_window_template(original)
+   with patch.object(M, '_FIXED_CORRELATION', original_mean):
+    with self.assertRaisesRegex(ValueError, 'expression_renderer_fixed_template_changed'):
+     M.nested_window_template(original)

@@ -8,6 +8,7 @@ import re
 
 TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
 FIXED_WINDOW_TEMPLATE_SHA256='41d366aa9a38dd1624ddd371b728ec22355d6cbd6098a9eb58a2b2d7ad7488c6'
+NESTED_WINDOW_TEMPLATE_SHA256='acf2a33730f3746bcd8e4975d632b757840833d77abd43bf0f1012fdbe2dcc91'
 
 _FORWARD_EXIT = '''    def populate_exit_trend(self, dataframe, metadata):
         result = super().populate_exit_trend(dataframe, metadata)
@@ -44,10 +45,48 @@ _FIXED_CORRELATION = '''def ts_corr(x, y, d):
     return out'''
 
 
+_FIXED_MEAN = '''def ts_mean(x, d):
+    """Anchor sums and flat-window detection to the window's first sample."""
+    out = np.full(x.shape, np.nan)
+    windows = x.shape[0] - d + 1
+    if windows < 1:
+        return out
+    anchor = x[:windows]
+    total = np.zeros(anchor.shape)
+    squares = np.zeros(anchor.shape)
+    with np.errstate(invalid='ignore', over='ignore'):
+        for lag in range(d):
+            delta = x[lag:lag + windows] - anchor
+            total += delta
+            squares += delta * delta
+        mean = total / d
+        second = squares / d
+        flat = second - mean * mean <= TOL * second
+        result = np.where(flat, x[d - 1:], anchor + mean)
+        out[d - 1:] = np.where(np.isfinite(second) & np.isfinite(result), result, np.nan)
+    return out'''
+
+
 def fixed_window_template(original):
     """Derive a separate research template from the pinned original bytes."""
     if type(original) is not bytes or hashlib.sha256(original).hexdigest() != TEMPLATE_SHA256:
         raise ValueError('expression_renderer_template_changed')
+    candidate = _replace_window_operator(original, 'ts_corr', _FIXED_CORRELATION)
+    if hashlib.sha256(candidate).hexdigest() != FIXED_WINDOW_TEMPLATE_SHA256:
+        raise ValueError('expression_renderer_fixed_template_changed')
+    return candidate
+
+
+def nested_window_template(original):
+    """Derive a third identity for ts_corr expressions with rolling means."""
+    fixed = fixed_window_template(original)
+    candidate = _replace_window_operator(fixed, 'ts_mean', _FIXED_MEAN)
+    if hashlib.sha256(candidate).hexdigest() != NESTED_WINDOW_TEMPLATE_SHA256:
+        raise ValueError('expression_renderer_nested_template_changed')
+    return candidate
+
+
+def _replace_window_operator(original, name, replacement):
     source = original.decode('utf-8')
     for node in ast.parse(source).body:
         if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
@@ -60,7 +99,7 @@ def fixed_window_template(original):
             continue
         embedded = literal.value
         functions = [definition for definition in ast.parse(embedded).body
-                     if isinstance(definition, ast.FunctionDef) and definition.name == 'ts_corr']
+                     if isinstance(definition, ast.FunctionDef) and definition.name == name]
         if not functions:
             continue
         if len(functions) != 1:
@@ -69,11 +108,10 @@ def fixed_window_template(original):
         old_literal = ast.get_source_segment(source, literal)
         if embedded.count(old_function) != 1 or source.count(old_literal) != 1:
             break
-        updated = embedded.replace(old_function, _FIXED_CORRELATION, 1)
-        candidate = source.replace(old_literal, repr(updated), 1).encode('utf-8')
-        if hashlib.sha256(candidate).hexdigest() != FIXED_WINDOW_TEMPLATE_SHA256:
-            raise ValueError('expression_renderer_fixed_template_changed')
-        return candidate
+        updated = embedded.replace(old_function, replacement, 1)
+        return source.replace(old_literal, repr(updated), 1).encode('utf-8')
+    if name == 'ts_mean':
+        raise ValueError('expression_renderer_mean_shape')
     raise ValueError('expression_renderer_correlation_shape')
 
 
@@ -164,7 +202,7 @@ def render(*,template_bytes,packet_bytes,request,selected,min_n):
     if type(template_bytes)is not bytes:
         raise ValueError('expression_renderer_template_changed')
     template_sha256=digest(template_bytes)
-    if template_sha256 not in (TEMPLATE_SHA256,FIXED_WINDOW_TEMPLATE_SHA256):
+    if template_sha256 not in (TEMPLATE_SHA256,FIXED_WINDOW_TEMPLATE_SHA256,NESTED_WINDOW_TEMPLATE_SHA256):
         raise ValueError('expression_renderer_template_changed')
     if type(packet_bytes)is not bytes or type(request)is not dict or type(selected)is not dict:
         raise ValueError('expression_renderer_input')
