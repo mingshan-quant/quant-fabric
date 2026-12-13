@@ -310,8 +310,12 @@ class Handoff(unittest.TestCase):
         selection, proof = bridge._request_selection(self.root, body, 30)
         S.atomic(selection, proof)
         S.atomic(self.request.with_name('2'*64+'.json'), body)
-        choice, = I._analysis_packets(self.root, set(), 'freeze/fine-analysis-sources/')
-        self.assertEqual(choice[1], body)
+        self.req.update(body)
+        self.original.update({k: body[k] for k in ('terminal_record_id', 'packet_sha256', 'request_id')})
+        with patch('producer.expression_pit_lineage_v1.project_activity', return_value=b'projection'):
+            plan = self.plan()
+        self.assertTrue(plan['ready'])
+        self.assertEqual(plan['identity']['expression_analysis_originals']['request_id'], body['request_id'])
         self.assertFalse(target.exists())
 
     def test_journal_change_between_selection_and_copy_is_rejected(self):
