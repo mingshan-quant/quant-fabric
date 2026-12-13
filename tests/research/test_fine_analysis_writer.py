@@ -249,3 +249,146 @@ class FineWriter(FreshCatalogue):
   with patch.dict('os.environ',{'QF_NATIVE_TEST_OFFLINE_ONCE':'0'}):
    with self.assertRaisesRegex(ValueError,'isolation_required'):L._local_reserve(self.root,R,analysis=spec)
   self.assertFalse([x for x in S.jobs(self.root) if x.get('stage')=='FINE_ANALYSIS'])
+
+ def _snapshot(self):
+  from producer import macos_backup_v1 as backup
+  with S.snapshot_writes(self.root):
+   pass  # Initialize the same pair of owner-created lock files as the resident.
+  patcher=patch.object(backup,'core_modules',return_value=(S,None))
+  patcher.start()
+  self.addCleanup(patcher.stop)
+  return backup
+
+ def test_snapshot_blocks_new_fine_reservation_and_keeps_original_wait(self):
+  backup=self._snapshot()
+  state=self.root/'state/continuation.json'
+  before=state.read_bytes()
+  with backup.snapshot_boundary(self.root.resolve(),timeout=.2):
+   backup.quiescent(self.root)
+   with self.assertRaises(S.LockBusy):
+    L._local_reserve(self.root,R,analysis=self.analysis)
+   self.assertEqual(state.read_bytes(),before)
+   with patch.dict('os.environ',{'QF_LOCAL_RESEARCH_ONLY':'1'}),patch.object(S,'control',return_value={'pause_new':False}),\
+        patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L,'_fine_analysis_discover',return_value=self.analysis),\
+        patch.object(L,'run_research') as run:
+    self.assertEqual(L._fine_when_waiting(self.root,'WAIT_RESOURCE'),'WAIT_RESOURCE')
+    run.assert_not_called()
+    self.assertEqual(state.read_bytes(),before)
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  self.assertEqual(job['status'],'FINE_ANALYSIS_RESERVED')
+  self.assertEqual(L._fine_analysis_pending(self.root),job)
+
+ def test_snapshot_defers_fine_start_and_cancel_even_after_discovery(self):
+  backup=self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  state=self.root/'state/continuation.json'
+  before=state.read_bytes()
+  with self.assertRaisesRegex(RuntimeError,'interrupted snapshot'):
+   with backup.snapshot_boundary(self.root.resolve(),timeout=.2):
+    backup.quiescent(self.root)
+    with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(R,'loaded_execution'),\
+         patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'execution_guard',return_value={'ok':True}),\
+         patch('throughput.child_environment',return_value={}),patch.object(L.subprocess,'Popen',side_effect=AssertionError('launched during capture')):
+     with self.assertRaises(S.LockBusy):
+      L.run_research(self.root,job,python='/python')
+    with self.assertRaises(S.LockBusy):
+     L._fine_analysis_cancel_unstarted(self.root,job['item'],job['attempt_id'])
+    self.assertEqual(state.read_bytes(),before)
+    raise RuntimeError('interrupted snapshot')
+  self.assertEqual(L._fine_analysis_pending(self.root),job)
+  self.assertFalse((self.root/'items'/job['item']).exists())
+  self.assertEqual(L._local_reserve(self.root,R,analysis=self.analysis),job)
+
+ def test_snapshot_sees_busy_before_spawn_and_during_fine_child(self):
+  backup=self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  seen=[]
+  def check():
+   # The short STARTING fence must be gone. The durable job now refuses capture.
+   with backup.snapshot_boundary(self.root.resolve(),timeout=.2):
+    with self.assertRaises(backup.Refusal) as busy:
+     backup.quiescent(self.root)
+    self.assertEqual((busy.exception.code,busy.exception.diagnostic['condition']),('WAIT_BUSY','research_jobs'))
+    seen.append(S.state_locked(self.root)['supply']['jobs'][-1]['status'])
+  from unittest.mock import Mock
+  child=Mock(pid=1234)
+  def poll():
+   check()
+   return 0
+  child.poll.side_effect=poll
+  child.wait.return_value=0
+  def spawn(*args,**kwargs):
+   check()
+   return child
+  with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(R,'loaded_execution'),\
+       patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'execution_guard',return_value={'ok':True}),\
+       patch('throughput.child_environment',return_value={}),patch.object(L.subprocess,'Popen',side_effect=spawn),\
+       patch('psutil.Process') as process,patch.object(L,'finish_research') as finish:
+   process.return_value.create_time.return_value=456.0
+   self.assertEqual(L.run_research(self.root,job,python='/python'),0)
+   finish.assert_called_once()
+  self.assertEqual(seen,['STARTING','RESEARCHING'])
+
+ def test_fine_discovery_cannot_finish_an_intent_inside_capture(self):
+  backup=self._snapshot()
+  with backup.snapshot_boundary(self.root.resolve(),timeout=.2),patch.object(S,'jobs') as jobs:
+   with self.assertRaises(S.LockBusy):
+    L._fine_analysis_pending(self.root)
+   jobs.assert_not_called()
+
+ def test_stale_stage_cannot_bypass_the_fine_start_fence(self):
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(R,'loaded_execution',side_effect=AssertionError('revalidated a stale stage')) as validate:
+   with self.assertRaisesRegex(ValueError,'local_launch_reservation_changed'):
+    L.run_research(self.root,dict(job,stage='OTHER'),python='/python')
+   validate.assert_not_called()
+  self.assertEqual(L._fine_analysis_pending(self.root),job)
+
+ def test_missing_plan_cannot_route_fine_work_to_the_legacy_launcher(self):
+  backup=self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  state=S.state_locked(self.root)
+  row=state['supply']['jobs'][-1]
+  self.assertEqual(row['attempt_id'],job['attempt_id'])
+  del row['local_plan_id']
+  S.save_state(self.root,state)
+  pending=L._fine_analysis_pending(self.root)
+  self.assertEqual(pending,row)
+  ledger=self.root/'state/continuation.json'
+  before=ledger.read_bytes()
+  with backup.snapshot_boundary(self.root.resolve(),timeout=.2):
+   backup.quiescent(self.root)
+   with patch('throughput.child_environment',return_value={}),patch.object(L.subprocess,'Popen',side_effect=AssertionError('legacy launch')) as launch:
+    for bad in (pending,dict(pending,local_plan_id=''),dict(pending,stage='OTHER')):
+     with self.assertRaisesRegex(ValueError,'fine_analysis_missing_local_plan'):
+      L.run_research(self.root,bad,python='/python')
+    launch.assert_not_called()
+   self.assertEqual(ledger.read_bytes(),before)
+   self.assertFalse((self.root/'items'/job['item']).exists())
+
+ def test_fine_gate_contention_preserves_published_wait_and_supports_reentry(self):
+  import fcntl,os
+  self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  root=self.root.resolve()
+  (root/'freeze/fine-analysis-requests').mkdir(exist_ok=True)
+  (root/'state/native_input_versions').mkdir(exist_ok=True)
+  gate=root/'state/.core-snapshot-gate.lock'
+  # A writer arriving after an outer reader has entered must not stall that reader.
+  with S.snapshot_writes(root),gate.open('rb') as fd:
+   fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   self.assertEqual(L._fine_analysis_pending(root),job)
+   self.assertEqual(L._local_reserve(root,R,analysis=self.analysis),job)
+  with gate.open('rb') as fd:
+   fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   with self.assertRaises(S.LockBusy):
+    L._fine_analysis_discover(root)
+   with patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'1'}),patch.object(S,'control',return_value={'pause_new':False}),\
+        patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L,'_fine_publication',return_value=('v','r')),\
+        patch.object(L,'run_research') as launch:
+    self.assertEqual(L._fine_when_waiting(root,'WAIT_FINE_ANALYSIS',prepare_only=True),'WAIT_FINE_ANALYSIS')
+    launch.assert_not_called()
+  self.assertEqual(L._fine_analysis_pending(root),job)
+  cancelled=L._fine_analysis_cancel_unstarted(root,job['item'],job['attempt_id'])
+  self.assertEqual(cancelled['status'],'FINE_ANALYSIS_CANCELLED')
+  self.assertEqual(cancelled['attempt_id'],job['attempt_id'])

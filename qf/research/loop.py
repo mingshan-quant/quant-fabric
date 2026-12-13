@@ -6,7 +6,7 @@ The original scheduler may wake/recover this script; it does not create batches.
 """
 import argparse
 import hashlib
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import os
 from pathlib import Path
 import subprocess
@@ -103,17 +103,28 @@ def run_research(root, job, python=PY, control_poll=None, *, admission=None):
     root = Path(root)
     key = job["candidate_hash"]
     local = bool(job.get("local_plan_id"))
+    # A partial fine reservation must never fall through to the legacy
+    # launcher, which has neither local-plan validation nor a snapshot fence.
+    if not local and (job.get("stage") == "FINE_ANALYSIS" or job.get("status") == "FINE_ANALYSIS_RESERVED"):
+        raise ValueError("fine_analysis_missing_local_plan")
     from throughput import child_environment
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     if local:
         R, runner = _local_runtime(root)
         os.environ["QF_JOB_ATTEMPT"] = job["attempt_id"]
-        with S.lock(root/"state/.core-write.lock"):
+        # Fine work enters after native_iteration releases its snapshot fence.
+        # Exclude capture until STARTING is durable. From there quiescent()
+        # refuses the busy job, without holding a reader across the child.
+        fine = job.get("stage") == "FINE_ANALYSIS"
+        fence = S.snapshot_writes(root, wait=False) if fine else nullcontext()
+        with fence, S.lock(root/"state/.core-write.lock"):
             state = S.state_locked(root)
             job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
+            if fine != (job.get("stage") == "FINE_ANALYSIS"):
+                raise ValueError("local_launch_reservation_changed")
             _local_job_binding(root,job)
             try:
-                if job.get('stage')=='FINE_ANALYSIS':
+                if fine:
                     if job.get('status')!='FINE_ANALYSIS_RESERVED':
                         raise ValueError('fine_analysis_not_reserved_no_replay')
                     active=R.local_pointer(state)
@@ -624,7 +635,8 @@ def _local_reserve(root,R,*,analysis=None):
     """One frozen-plan reservation under the original writer/queue protocol."""
     import re
     root = Path(root)
-    with S.lock(root/"state/.core-write.lock"):
+    fence = S.snapshot_writes(root, wait=False) if analysis is not None else nullcontext()
+    with fence, S.lock(root/"state/.core-write.lock"):
         state = S.state_locked(root);supply = state["supply"]
         jobs=supply["jobs"];native=R.local_pointer(state)
         if any([S.record_isolation(state,j) for j in jobs[96:] if not _late_receipt(root,j)]):S.save_state(root,state)
@@ -1195,9 +1207,15 @@ def _native_after_registered(root, delivery_wait, python, run):
     return _run_catalogue_job(root,job,python,run)
 
 
+def _fine_jobs(root):
+    # S.jobs can finish a pending batch intent even during discovery.
+    with S.snapshot_writes(root, wait=False):
+        return S.jobs(root)
+
+
 def _fine_analysis_pending(root):
     """One analysis reservation shares the original resident's wait slot."""
-    rows=[j for j in S.jobs(root) if j.get('stage')=='FINE_ANALYSIS' and j.get('status')=='FINE_ANALYSIS_RESERVED']
+    rows=[j for j in _fine_jobs(root) if j.get('stage')=='FINE_ANALYSIS' and j.get('status')=='FINE_ANALYSIS_RESERVED']
     if len(rows)>1:raise ValueError('fine_analysis_multiple_reservations')
     return rows[0] if rows else None
 
@@ -1208,7 +1226,7 @@ def _fine_analysis_cancel_unstarted(root,item,attempt):
     root=Path(root)
     if type(item)is not str or not item.isdigit() or type(attempt)is not str or not re.fullmatch('[0-9a-f]{64}',attempt):
         raise ValueError('fine_analysis_cancel_identity')
-    with S.lock(root/'state/.core-write.lock'):
+    with S.snapshot_writes(root, wait=False), S.lock(root/'state/.core-write.lock'):
         state=S.state_locked(root);matches=[j for j in state['supply']['jobs'] if j.get('item')==item]
         if len(matches)!=1 or matches[0].get('attempt_id')!=attempt:raise ValueError('fine_analysis_cancel_identity')
         job=matches[0]
@@ -1243,7 +1261,7 @@ def _fine_analysis_discover(root, *, publication=None):
     root=Path(root);requests=root/'freeze/fine-analysis-requests';versions=root/'state/native_input_versions'
     manifest=root/'freeze/expression-b-originals/pit_manifest.json'
     if not requests.is_dir() or not versions.is_dir():return None
-    jobs=S.jobs(root);seen={j.get('analysis_request_id') for j in jobs if j.get('stage')=='FINE_ANALYSIS'}
+    jobs=_fine_jobs(root);seen={j.get('analysis_request_id') for j in jobs if j.get('stage')=='FINE_ANALYSIS'}
     candidates=[]
     for path in sorted(requests.glob('*.json')):
         if path.is_symlink() or not path.is_file() or path.stat().st_size>50000:continue

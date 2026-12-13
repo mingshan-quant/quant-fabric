@@ -324,8 +324,10 @@ class FineReservationReentryTest(unittest.TestCase):
                  analysis_input_version='b'*64,analysis_request_id='c'*64,attempt_id='e'*64,
                  analysis_plan_schema='qf.fine-analysis-plan.v4-research',analysis_selection_sha256='d'*64)
         state['supply']['jobs'].append(job)
-        root=Path('/tmp')
-        with ExitStack() as stack:
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp, ExitStack() as stack:
+            root=Path(tmp)
+            (root/'state').mkdir()
             def stub(obj,name,**kwargs):
                 return stack.enter_context(patch.object(obj,name,**kwargs))
             stack.enter_context(patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'1','QF_LOCAL_RESEARCH_ONLY':'1'}))
