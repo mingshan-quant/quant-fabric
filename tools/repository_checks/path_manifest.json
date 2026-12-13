@@ -177,6 +177,20 @@
    "why": "核对实盘服务连续性与 Hermes 投递回执，识别两次续供检查之间的中断（#1167）"
   },
   {
+   "path": "deploy/hub/qf-development-dispatch.service",
+   "goal": "G1",
+   "owner": "deploy",
+   "status": "keep",
+   "why": "前向开发收据扫描的独立 Hub 单元，按原提名和保管发布器核验（#1239）"
+  },
+  {
+   "path": "deploy/hub/development-dispatch.md",
+   "goal": "O1",
+   "owner": "deploy",
+   "status": "keep",
+   "why": "开发收据扫描单元的采用前提、核回与退回步骤（#1239）"
+  },
+  {
    "path": "deploy/layout_map.json",
    "goal": "O1",
    "owner": "deploy",
