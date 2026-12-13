@@ -54,6 +54,8 @@ class Dispatch(unittest.TestCase):
                               'CREATE TABLE runs(digest TEXT);')
         self.events = io.StringIO()
         self.calls = []
+        self.qualification = 'NOT_GRANTED'
+        self.eligible = {PACKAGE}
         self.before_lock = lambda: None
         self.after_write = lambda: None
         self.in_lock = False
@@ -134,14 +136,14 @@ class Dispatch(unittest.TestCase):
 
     def publish_live_holdout(self, package, profile, *, now, evaluation_sha256, kind):
         self.assertTrue(self.isolated and self.in_lock)
-        self.assertEqual((package, profile, now, evaluation_sha256, kind),
-                         (PACKAGE, self.root / 'profile', self.clock(), self.evaluation,
+        self.assertEqual((profile, now, evaluation_sha256, kind),
+                         (self.root / 'profile', self.clock(), self.evaluation,
                           'FROZEN_DEVELOPMENT_MINIMUM_V1'))
-        self.assertFalse(os.path.lexists(self.target))
+        self.assertIn(package, self.eligible)
         self.calls.append(package)
-        output = put(self.target, encode(dict(schema_version=1, kind=kind, package_sha256=package,
-                     original_sha256=evaluation_sha256, decision=dict(economic_qualification='NOT_GRANTED'),
-                     evidence_sha256='d'*64, valid_until=self.manifest['expires_at'])))
+        target = self.live_entry_receipt_path(package)
+        self.assertFalse(os.path.lexists(target))
+        output = put(target, self.receipt_bytes(package))
         self.after_write()
         return output
 
@@ -162,6 +164,103 @@ class Dispatch(unittest.TestCase):
                          (self.target.stat().st_ino, self.target.stat().st_mtime_ns))
         self.assertEqual(self.calls, [PACKAGE])
         self.assertEqual(self.events.getvalue().count('PUBLISHED'), 1)
+
+    def receipt_bytes(self, package):
+        return encode(dict(schema_version=1, kind='FROZEN_DEVELOPMENT_MINIMUM_V1',
+                           package_sha256=package, original_sha256=self.evaluation,
+                           decision=dict(economic_qualification=self.qualification),
+                           evidence_sha256='d'*64, valid_until=self.manifest['expires_at']))
+
+    def history(self):
+        with closing(sqlite3.connect((self.state / 'dispatch.sqlite3').as_uri() + '?mode=ro',
+                                     uri=True)) as db:
+            return db.execute('SELECT package, result, receipt FROM events ORDER BY rowid').fetchall()
+
+    def test_one_publication_per_tick_with_two_eligible_rows(self):
+        second = 'f'*64
+        self.eligible.add(second)
+        self.insert(key=second)
+        self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertFalse(self.live_entry_receipt_path(second).exists())
+        self.assertEqual(self.history(), [(PACKAGE, 'PUBLISHED', pin(self.receipt_bytes(PACKAGE)))])
+        self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE, second])
+        self.assertEqual(self.history()[-1], (second, 'PUBLISHED', pin(self.receipt_bytes(second))))
+
+    def test_failed_attempt_ends_tick_and_next_tick_recovers_original(self):
+        second = 'f'*64
+        self.eligible.add(second)
+        self.insert(key=second)
+
+        def interrupt():
+            raise InterruptedError()
+
+        self.after_write = interrupt
+        self.tick()
+        item = self.target.stat()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertFalse(self.live_entry_receipt_path(second).exists())
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/InterruptedError', None)])
+        self.after_write = lambda: None
+        self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE, second])
+        self.assertEqual(self.history()[1:], [
+            (PACKAGE, 'EXISTING', pin(self.receipt_bytes(PACKAGE))),
+            (second, 'PUBLISHED', pin(self.receipt_bytes(second)))])
+        self.assertEqual((item.st_ino, item.st_mtime_ns),
+                         (self.target.stat().st_ino, self.target.stat().st_mtime_ns))
+
+    def test_matching_hash_cannot_grant_economic_qualification(self):
+        self.qualification = 'GRANTED'
+        self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertEqual(self.target.read_bytes(), self.receipt_bytes(PACKAGE))
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_conflict', None)])
+
+    def test_other_frozen_engine_is_out_of_scope(self):
+        self.freeze['engine'] = '2026.10'
+        self.prepare()
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_forward_scope', None)])
+
+    def test_request_must_match_its_name_before_canonical_reconstruction(self):
+        raw = encode(self.request)
+        # Same JSON value, different original bytes under the approved name.
+        put(self.originals / (pin(raw) + '.json'), raw + b'\n')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/dispatch_request_changed', None)])
+
+    def test_receipt_created_between_scan_and_lock(self):
+        raw = self.receipt_bytes(PACKAGE)
+        self.before_lock = lambda: put(self.target, raw)
+        self.tick()
+        self.assertTrue(self.isolated)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'EXISTING', pin(raw))])
+        self.assertEqual(self.target.read_bytes(), raw)
+
+    def test_interrupted_nonce_cleanup_cannot_be_counted_or_overwritten(self):
+        # publish_nonce links a complete file before removing its staging name.
+        stage = self.target.parent / '.nonce-stage-test'
+        raw = self.receipt_bytes(PACKAGE)
+        put(stage, raw)
+        os.link(stage, self.target)
+        item = self.target.stat()
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history(), [(PACKAGE, 'BLOCKED/publisher_file', None)])
+        self.assertEqual(self.target.stat().st_nlink, 2)
+        self.assertEqual(self.target.read_bytes(), raw)
+        # Simulate the publisher completing its own cleanup outside the scanner.
+        stage.unlink()
+        self.tick(120)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.history()[-1], (PACKAGE, 'EXISTING', pin(raw)))
+        self.assertEqual((item.st_ino, item.st_mtime_ns),
+                         (self.target.stat().st_ino, self.target.stat().st_mtime_ns))
 
     def test_registration_retry_and_transition_deduplication(self):
         raw = self.registration.read_bytes()
