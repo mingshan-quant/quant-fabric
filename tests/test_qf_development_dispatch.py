@@ -1,5 +1,5 @@
 """Isolated launcher contract. No live profile, key, system service or network."""
-from contextlib import contextmanager, redirect_stdout
+from contextlib import closing, contextmanager, redirect_stdout
 from datetime import datetime, timezone
 from hashlib import sha256
 import io
@@ -340,7 +340,7 @@ class Dispatch(unittest.TestCase):
         self.tick()
         self.tick(1)
         self.assertEqual(self.calls, [PACKAGE])
-        with sqlite3.connect(self.state / "dispatch.sqlite3") as db:
+        with closing(sqlite3.connect(self.state / "dispatch.sqlite3")) as db:
             rows = db.execute("SELECT package, result FROM events ORDER BY rowid").fetchall()
         self.assertEqual([key for key, _ in rows], ["invalid-row-1", "7"*64, "8"*64, "9"*64, PACKAGE])
         self.assertTrue(all(result.startswith("BLOCKED/") for _, result in rows[:-1]))
