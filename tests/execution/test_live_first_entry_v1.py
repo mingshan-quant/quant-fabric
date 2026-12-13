@@ -326,7 +326,7 @@ class LiveFirstPreparation(unittest.TestCase):
 
     def package(self, *, diagnostic=False, plan_changes=None, registered_sampling=True, qualified=True,
                 trained=None, threshold=1, fit=None, origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None,
-                development=False):
+                development=False, nominate=None):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -362,6 +362,8 @@ class LiveFirstPreparation(unittest.TestCase):
         meta.update(generated_at=self.now.strftime('%Y-%m-%dT%H:%M:%SZ'), expires_at=self.expiry)
         if trained is not None:
             meta.update(strategy_class='Frozen', package_version=f'checkpoint-{trained}-{threshold}')
+        if nominate:
+            meta.update(package_version=nominate(meta, files))
         raw = build(source, meta, self.key)
         signed, _ = unpack(raw)
         self.store.register(signed['producer_id'], self.key.public_key().public_bytes_raw().hex(), signed,
@@ -375,14 +377,80 @@ class LiveFirstPreparation(unittest.TestCase):
     def prepare(self, digest):
         return self.consumer.prepare(digest, now=self.now, native_profile=self.profile, execution_mode='LIVE')
 
-    def development_package(self):
+    def development_package(self, *, nominate=None):
         from executor.account_native_client import OFFICIAL_FT11_ENGINE
         from test_r55_ft10_execution import profile as execution_profile
 
         settings = json.loads(self.profile.read_bytes())
         settings['execution_profile'] = execution_profile(OFFICIAL_FT11_ENGINE)
         self.profile.write_bytes(canonical(settings))
-        return self.package(development=True)
+        return self.package(development=True, nominate=nominate)
+
+    def nominated_development(self, *, extra_days=0, change=None):
+        """Two independently positive assessments of the same frozen inputs."""
+        def nominate(meta, files):
+            frozen, self.chosen = install_development_originals(self.consumer, files, self.now)
+            other, self.alternative = install_development_originals(self.consumer, files, self.now, gross='1.01')
+            self.assertEqual(frozen, other)
+            self.assertNotEqual(self.chosen, self.alternative)
+            registration = self.consumer.register_live_holdout(
+                frozen, source='d' * 40, clock=lambda: self.now, kind=DEVELOPMENT)
+            cutoff = self.now + timedelta(hours=1, days=extra_days)
+            request = dict(schema='qf.native.development-package.v1',
+                           strategy_class=meta['strategy_class'], not_after=cutoff.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                           files={name: sha256(raw) for name, raw in files.items()},
+                           freeze_sha256=frozen, registration_sha256=registration, evaluation_sha256=self.chosen)
+            if change:
+                request.update(change)
+            self.original = canonical(request)
+            return 'development-' + sha256(self.original)
+
+        digest, _ = self.development_package(nominate=nominate)
+        self.target = self.consumer.live_entry_receipt_path(digest)
+        self.request = self.target.parent / 'originals' / (sha256(self.original) + '.json')
+        self.publish = lambda pin: self.consumer.publish_live_holdout(
+            digest, self.profile, now=self.now, evaluation_sha256=pin, kind=DEVELOPMENT)
+
+    def test_development_rejects_a_different_positive_evaluation_before_writing(self):
+        self.nominated_development()
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.alternative)
+        self.assertFalse(self.target.exists())
+        pin = self.publish(self.chosen)
+        identity = self.target.stat()
+        self.assertEqual(pin, self.publish(self.chosen))
+        self.assertEqual(identity.st_ino, self.target.stat().st_ino)
+        self.assertEqual(sha256(self.target.read_bytes()), pin)
+        self.assertEqual(json.loads(self.target.read_bytes())['original_sha256'], self.chosen)
+
+    def test_development_shortened_expiry_needs_the_original_nomination(self):
+        self.nominated_development(extra_days=31)
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.chosen)
+        self.assertFalse(self.target.exists())
+        self.request.write_bytes(self.original)
+        self.request.chmod(0o600)
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.alternative)
+        self.assertFalse(self.target.exists())
+        self.publish(self.chosen)
+        self.assertEqual(json.loads(self.target.read_bytes())['valid_until'], self.expiry)
+
+    def test_development_protected_nomination_cannot_substitute_registration(self):
+        self.nominated_development(change={'registration_sha256': '0' * 64})
+        self.request.write_bytes(self.original)
+        self.request.chmod(0o600)
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.chosen)
+        self.assertFalse(self.target.exists())
+
+    def test_development_protected_nomination_cannot_extend_authority(self):
+        self.nominated_development(extra_days=-1)
+        self.request.write_bytes(self.original)
+        self.request.chmod(0o600)
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.chosen)
+        self.assertFalse(self.target.exists())
 
     def test_development_minimum_requires_custody_and_reopens_exact_prepared_binding(self):
         from contextlib import nullcontext
