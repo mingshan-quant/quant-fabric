@@ -238,14 +238,33 @@ def receipt(job, eid):
 
 # Provision this schema once, offline, before enabling a reviewed job. An
 # absent or damaged database must not silently create a second event history.
+LEGACY_PENDING = "CREATE UNIQUE INDEX pending ON attempts((1)) WHERE outcome IS NULL"
+INCIDENT_PENDING = "CREATE UNIQUE INDEX pending ON attempts(incident) WHERE outcome IS NULL"
 SCHEMA = """
 CREATE TABLE observations(eid TEXT PRIMARY KEY, point TEXT NOT NULL);
 CREATE TABLE events(incident TEXT, kind TEXT, scope TEXT, at REAL, missing INTEGER,
                     delivered INTEGER DEFAULT 0,
                     PRIMARY KEY (incident,kind));
 CREATE TABLE attempts(eid TEXT PRIMARY KEY, incident TEXT, kind TEXT, outcome TEXT);
-CREATE UNIQUE INDEX pending ON attempts((1)) WHERE outcome IS NULL;
-"""
+""" + INCIDENT_PENDING + ";"
+
+
+def set_pending_index(db, *, legacy):
+    """Offline only, with the job paused. Never rewrite events or attempts.
+
+    If several receipts are outstanding, restoring the singleton index raises
+    IntegrityError and rolls back the swap. Resolve receipts before downgrading.
+    """
+    require(not db.in_transaction and type(legacy) is bool)
+    target = LEGACY_PENDING if legacy else INCIDENT_PENDING
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        current = db.execute(
+            "SELECT sql FROM sqlite_master WHERE type='index' AND name='pending'").fetchone()
+        require(current and current[0] in (LEGACY_PENDING, INCIDENT_PENDING))
+        if current[0] != target:
+            db.execute("DROP INDEX pending")
+            db.execute(target)
 
 
 def record(db, eid, point):
@@ -266,23 +285,36 @@ def record(db, eid, point):
 
 
 def dispatch(db, job, eid):
-    pending = db.execute("SELECT eid,incident,kind FROM attempts WHERE outcome IS NULL").fetchone()
-    if pending:
-        last, incident, kind = pending
+    pending = db.execute(
+        "SELECT eid,incident,kind FROM attempts WHERE outcome IS NULL ORDER BY rowid").fetchall()
+    unresolved = False
+    for last, incident, kind in pending:
         try:
             outcome = receipt(job, last)
         except (OSError, ValueError, sqlite3.Error):
             # A delivery-store outage must not roll back an observed recovery.
-            return None
-        if outcome == "UNRESOLVED":
-            return None
+            outcome = "UNRESOLVED"
+        if outcome not in ("ACK", "RETRY"):
+            unresolved = True
+            continue
         db.execute("UPDATE attempts SET outcome=? WHERE eid=?", (outcome, last))
         if outcome == "ACK":
             db.execute("UPDATE events SET delivered=1 WHERE incident=? AND kind=?", (incident, kind))
+    # Only each incident's oldest undelivered event can run. An ambiguous
+    # attempt holds that incident. First sends precede retries, then rotate
+    # confirmed failures by oldest attempt, still returning one message per job.
     row = db.execute(
-        "SELECT incident,kind,at,missing FROM events WHERE delivered=0 ORDER BY rowid LIMIT 1").fetchone()
+        """SELECT e.incident,e.kind,e.at,e.missing FROM events e
+           WHERE e.delivered=0
+             AND NOT EXISTS (SELECT 1 FROM attempts a
+                             WHERE a.incident=e.incident AND a.outcome IS NULL)
+             AND NOT EXISTS (SELECT 1 FROM events prior WHERE prior.incident=e.incident
+                             AND prior.delivered=0 AND prior.rowid<e.rowid)
+           ORDER BY (SELECT max(a.rowid) FROM attempts a
+                     WHERE a.incident=e.incident AND a.kind=e.kind), e.rowid
+           LIMIT 1""").fetchone()
     if not row:
-        return ""
+        return None if unresolved else ""
     incident, kind, at, missing = row
     db.execute("INSERT INTO attempts(eid,incident,kind) VALUES(?,?,?)", (eid, incident, kind))
     label = "连续两次运行正常且门禁与心跳推进"
@@ -299,7 +331,7 @@ class ProbeFailure(RuntimeError):
 
 def step(db, job, eid):
     # Commit the attempt before returning any stdout to Hermes. Across a
-    # crash with ambiguous delivery, retain the head and signal probe failure.
+    # crash with ambiguous delivery, retain that incident's pending attempt.
     with db:
         db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT 1 FROM observations WHERE eid=?", (eid,)).fetchone():

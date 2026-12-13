@@ -180,9 +180,119 @@ class Journal(unittest.TestCase):
         self.addCleanup(lambda: self.db.close())
 
     def fire(self, t, state="DOWN", outcome="UNRESOLVED", **changes):
+        def receipt(job, eid):
+            if isinstance(outcome, dict):
+                return outcome.get(eid, "UNRESOLVED")
+            return outcome
+
         with patch.object(self.m, "observe", return_value=point(t, state, **changes)), \
-                patch.object(self.m, "receipt", return_value=outcome):
+                patch.object(self.m, "receipt", side_effect=receipt):
             return self.m.step(self.db, "job", str(t))
+
+    def test_f14_independent_open_reaches_receiver_before_first_ack(self):
+        # One scope, two distinct incidents. The in-memory sink records only
+        # committed stdout candidates. A return from step is not a receipt.
+        inbox, failures = [], []
+        for t, state in enumerate(("DOWN", "DOWN", "UP", "UP", "DOWN", "DOWN")):
+            try:
+                message = self.fire(t * 180, state)
+            except self.m.ProbeFailure as exc:
+                failures.append((t * 180, str(exc)))
+                continue
+            if message:
+                self.assertFalse(self.db.in_transaction)
+                inbox.append((t * 180, message.split()[2], message.split()[-1]))
+        a, b = (self.m.digest(["run", eid]) for eid in ("180", "900"))
+        self.assertEqual(self.db.execute(
+            "SELECT incident,kind,delivered FROM events ORDER BY rowid").fetchall(),
+            [(a, "OPEN", 0), (a, "RECOVERY", 0), (b, "OPEN", 0)])
+        self.assertEqual(inbox, [(180, "OPEN", a), (900, "OPEN", b)])
+        self.assertEqual(failures, [(t, "QF #1167 delivery unverified") for t in (360, 540, 720)])
+        self.assertEqual(self.db.execute(
+            "SELECT eid,incident,kind,outcome FROM attempts ORDER BY rowid").fetchall(),
+            [("180", a, "OPEN", None), ("900", b, "OPEN", None)])
+
+        self.db.close()
+        self.db = sqlite3.connect(self.file)
+        self.assertEqual(self.fire(900), "")
+        with self.assertRaisesRegex(self.m.ProbeFailure, "delivery unverified"):
+            self.fire(1080, outcome={"900": "ACK"})
+        self.assertEqual(self.db.execute("SELECT delivered FROM events ORDER BY rowid").fetchall(),
+                         [(0,), (0,), (1,)])
+        recovery = self.fire(1260, outcome={"180": "ACK"})
+        self.assertIn("RECOVERY", recovery)
+        self.assertTrue(recovery.endswith(a))
+        self.assertEqual(self.fire(1440, outcome={"1260": "ACK"}), "")
+        self.assertEqual(self.db.execute("SELECT eid,outcome FROM attempts ORDER BY rowid").fetchall(),
+                         [("180", "ACK"), ("900", "ACK"), ("1260", "ACK")])
+
+    def test_confirmed_retries_do_not_starve_a_new_incident_or_overtake_open(self):
+        self.fire(0)
+        first = self.fire(180)
+        for t, state in [(360, "UP"), (540, "UP"), (720, "DOWN")]:
+            self.assertEqual(self.fire(t, state, "RETRY"), first)
+        second = self.fire(900, outcome="RETRY")
+        self.assertIn("OPEN", second)
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.fire(1080, outcome={"900": "RETRY"}), first)
+        self.assertEqual(self.fire(1260), second)
+        with self.assertRaisesRegex(self.m.ProbeFailure, "delivery unverified"):
+            self.fire(1440)
+
+    def test_one_unreadable_receipt_does_not_hide_another_scope(self):
+        self.fire(0)
+        first = self.fire(180)
+        with self.assertRaises(self.m.ProbeFailure):
+            self.fire(360, scope="other")
+        second = self.fire(540, scope="other")
+        self.assertNotEqual(first, second)
+        with patch.object(self.m, "observe", return_value=point(720, scope="other")), \
+                patch.object(self.m, "receipt", side_effect=[sqlite3.OperationalError, "ACK"]):
+            with self.assertRaisesRegex(self.m.ProbeFailure, "delivery unverified"):
+                self.m.step(self.db, "job", "720")
+        self.assertEqual(self.db.execute("SELECT eid,outcome FROM attempts ORDER BY rowid").fetchall(),
+                         [("180", None), ("540", "ACK")])
+        self.assertEqual(self.db.execute("SELECT scope,delivered FROM events ORDER BY rowid").fetchall(),
+                         [("run", 0), ("other", 1)])
+
+    def test_offline_index_roundtrip_keeps_the_journal_and_refuses_lossy_downgrade(self):
+        def snapshot():
+            return [self.db.execute(f"SELECT rowid,* FROM {table} ORDER BY rowid").fetchall()
+                    for table in ("observations", "events", "attempts")]
+
+        self.m.set_pending_index(self.db, legacy=True)
+        self.fire(0)
+        first = self.fire(180)
+        with self.assertRaises(self.m.ProbeFailure):
+            self.fire(360, "UP")
+        with self.assertRaises(self.m.ProbeFailure):
+            self.fire(540, "UP")
+        old = snapshot()
+        self.m.set_pending_index(self.db, legacy=False)
+        self.m.set_pending_index(self.db, legacy=False)
+        self.assertEqual(snapshot(), old)
+        with self.assertRaises(self.m.ProbeFailure):
+            self.fire(720)
+        self.assertIn("OPEN", self.fire(900))
+        both = snapshot()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.m.set_pending_index(self.db, legacy=True)
+        self.assertEqual(snapshot(), both)
+        with self.assertRaises(self.m.ProbeFailure):
+            self.fire(1080, outcome={"900": "ACK"})
+        one = snapshot()
+        self.m.set_pending_index(self.db, legacy=True)
+        self.assertEqual(snapshot(), one)
+        self.assertEqual(self.fire(1260, outcome={"180": "RETRY"}), first)
+        self.assertIn("RECOVERY", self.fire(1440, outcome={"1260": "ACK"}))
+
+    def test_offline_swap_rejects_unrecognized_index(self):
+        self.db.execute("DROP INDEX pending")
+        self.db.execute("CREATE INDEX pending ON attempts(eid)")
+        with self.assertRaises(ValueError):
+            self.m.set_pending_index(self.db, legacy=False)
+        self.assertEqual(self.db.execute("SELECT sql FROM sqlite_master WHERE name='pending'").fetchone(),
+                         ("CREATE INDEX pending ON attempts(eid)",))
 
     def test_durable_fifo_and_recurrence(self):
         self.assertEqual(self.fire(0), "")

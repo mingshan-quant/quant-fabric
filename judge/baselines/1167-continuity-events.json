@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "deploy/hub/bin/qf-live-continuity.py",
+  "tests": ["tests/deploy/test_live_continuity.py"],
+  "evidence": "#1315 comment 7676142459 F-14 and #1167 comments 7677713572 and 7677732212. On f6828090b1684babd84c0a17b92654bfae28581a, Journal.test_f14_independent_open_reaches_receiver_before_first_ack records three events but only one attempt. With incident-scoped pending receipts the isolated sink gets OPEN at 180 and 900 seconds. A's recovery waits for A's own ACK. Confirmed retries cannot occupy every fresh slot. Switch the index offline with the observer paused. Downgrade requires at most one outstanding receipt and preserves all rows. Synthetic observations and receipts do not establish scheduler coverage, routing or external delivery."
+}
