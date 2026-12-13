@@ -386,7 +386,7 @@ class LiveFirstPreparation(unittest.TestCase):
         self.profile.write_bytes(canonical(settings))
         return self.package(development=True, nominate=nominate)
 
-    def nominated_development(self, *, extra_days=0, change=None):
+    def nominated_development(self, *, extra_days=0, change=None, version=None):
         """Two independently positive assessments of the same frozen inputs."""
         def nominate(meta, files):
             frozen, self.chosen = install_development_originals(self.consumer, files, self.now)
@@ -403,13 +403,19 @@ class LiveFirstPreparation(unittest.TestCase):
             if change:
                 request.update(change)
             self.original = canonical(request)
-            return 'development-' + sha256(self.original)
+            return version if version is not None else 'development-' + sha256(self.original)
 
         digest, _ = self.development_package(nominate=nominate)
         self.target = self.consumer.live_entry_receipt_path(digest)
         self.request = self.target.parent / 'originals' / (sha256(self.original) + '.json')
         self.publish = lambda pin: self.consumer.publish_live_holdout(
             digest, self.profile, now=self.now, evaluation_sha256=pin, kind=DEVELOPMENT)
+
+    def test_development_malformed_nomination_is_not_a_legacy_package(self):
+        self.nominated_development(version='development-exact')
+        with self.assertRaisesRegex(ContractError, 'live_development_request_binding'):
+            self.publish(self.chosen)
+        self.assertFalse(self.target.exists())
 
     def test_development_rejects_a_different_positive_evaluation_before_writing(self):
         self.nominated_development()
