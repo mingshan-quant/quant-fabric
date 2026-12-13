@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "deploy/hub/bin/qf-live-continuity.py",
+  "tests": ["tests/deploy/test_live_continuity.py"],
+  "evidence": "#1315 F-14 (7676142459) and #1167 (7677713572, 7677732212, 7679522075, 7680036632). On f6828090b1684babd84c0a17b92654bfae28581a the six-point case records three events but one attempt. The isolated sink now gets OPEN at 180 and 900 seconds. A's recovery waits for A's own ACK. At 90 pending incidents 49d95fc932cae1cc334155abff9bdc1d32daf753 opens the stores 180 times before selecting a fresh OPEN. The rotating 16-item batch opens each store at most once without waiting on locks. Test partial ACKs, restart, persistent arrivals and outages. Provision the cursor offline while paused, including on the first candidate's ledger. The singleton downgrade must refuse multiple outstanding attempts without losing records. No claim about deployed backlog, latency, routing or delivery."
+}
