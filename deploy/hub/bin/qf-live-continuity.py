@@ -320,24 +320,38 @@ def step(db, job, eid):
     return message
 
 
-def binding():
-    config = read(PRIVATE / "binding.json")
+def check_binding(config, jobs, script):
+    """Check the proposed enabled jobs before activation and again at execution."""
     job = config["job_id"]
     require(re.fullmatch("[0-9a-f]{12}", job))
-    jobs = read(HERMES / "cron/jobs.json")["jobs"]
     matches = [j for j in jobs if j["id"] == job]
     require(len(matches) == 1)
     spec = matches[0]
-    script = Path(__file__).resolve(strict=True)
-    relative = str(script.relative_to(HERMES / "scripts"))
+    script = script.resolve(strict=True)
+    scripts = HERMES / "scripts"
+    relative = str(script.relative_to(scripts))
+    # Hermes expands and resolves both absolute and relative script names.
+    active = [(scripts / Path(j["script"]).expanduser()).resolve() for j in jobs
+              if j.get("enabled") and j.get("script")]
+    # A failure override takes precedence over deliver. A missing or non-push
+    # origin can silently select a different home channel in Hermes.
+    origin = spec.get("origin")
+    require(spec.get("deliver") == "origin" and spec.get("failure_deliver") is None
+            and isinstance(origin, dict))
+    platform, chat = origin.get("platform"), origin.get("chat_id")
+    require(isinstance(platform, str) and platform.strip().lower() not in ("", "api_server", "local")
+            and type(chat) in (str, int) and chat and str(chat).strip())
     require(spec["script"] == relative and spec["no_agent"] is True and spec["enabled"] is True
-            and sum(j.get("script") == relative and j.get("enabled") is True for j in jobs) == 1
+            and active.count(script) == 1
             and spec["schedule"]["kind"] == "cron" and spec["schedule"]["expr"] == "*/3 * * * *"
-            and isinstance(spec["deliver"], str) and spec["deliver"].strip().lower() not in ("", "local")
-            and (spec["deliver"] != "origin" or bool(spec["origin"]))
-            and digest([relative, spec["deliver"], spec["origin"]]) == config["route_sha256"]
+            and digest([relative, "origin", origin]) == config["route_sha256"]
             and sha256(script.read_bytes()).hexdigest() == config["script_sha256"])
     return job
+
+
+def binding():
+    return check_binding(read(PRIVATE / "binding.json"), read(HERMES / "cron/jobs.json")["jobs"],
+                         Path(__file__))
 
 
 def main():

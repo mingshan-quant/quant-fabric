@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "deploy/hub/bin/qf-live-continuity.py",
+  "tests": ["tests/deploy/test_live_continuity.py"],
+  "evidence": "#1167 comments 7667650909 and 7668007860. In the Hermes 0.23.5 replay, failure_deliver=local suppressed the failure after the pinned probe recorded an observation. On 4f795aa965289fe045833411fcea6131cd6a1b80, the new Hermes tests expose 5 overrides, 8 invalid or redirected origins and 3 script aliases, plus the absent preflight. Check the same proposed enabled job before activation and at runtime. Require inherited delivery and one active resolved script. The scheduler can still suppress errors if misconfigured, so probe failure alone never proves delivery."
+}
