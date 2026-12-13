@@ -239,6 +239,19 @@ class Handoff(unittest.TestCase):
             project.assert_called_once()
         self.assertEqual((self.log.read_bytes(), self.slot.read_bytes(), S.state_locked(self.root)), before)
 
+    def test_interrupted_after_bound_copy_can_resume_without_replacing_it(self):
+        target = self.queued_receipt()
+        journal = self.log.read_bytes()
+        with patch('producer.expression_pit_lineage_v1.project_activity', side_effect=OSError('interrupted')):
+            with self.assertRaisesRegex(OSError, 'interrupted'):
+                self.plan()
+        self.assertEqual(target.read_bytes(), self.origin.read_bytes())
+        inode = target.stat().st_ino
+        self.assertFalse((self.root/'freeze/fine-analysis-inputs'/self.request.name).exists())
+        with patch('producer.expression_pit_lineage_v1.project_activity', return_value=b'projection'):
+            self.assertTrue(self.plan()['identity']['analysis_only'])
+        self.assertEqual((target.stat().st_ino, self.log.read_bytes()), (inode, journal))
+
     def test_missing_outside_frozen_selection_stays_pending(self):
         target = self.queued_receipt()
         other = dict(self.row, block_id='b'*64, receipt_sha256='3'*64)
@@ -246,6 +259,13 @@ class Handoff(unittest.TestCase):
             self.log.write_bytes(b''.join(S.canonical(r)+b'\n' for r in rows))
             self.assertFalse(self.plan()['ready'])
             self.assertFalse(target.exists())
+        self.log.write_bytes(S.canonical(dict(self.row, attempt_outcome='INTERRUPTED'))+b'\n')
+        self.assertFalse(self.plan()['ready'])
+        self.assertFalse(target.exists())
+        self.log.write_bytes(b'')
+        with self.assertRaisesRegex(ValueError, 'fine_bridge_state_boundary'):
+            self.plan()
+        self.assertFalse(target.exists())
         self.log.write_bytes(S.canonical(self.row)+b'\n')
         self.origin.unlink()
         self.assertFalse(self.plan()['ready'])
@@ -259,6 +279,14 @@ class Handoff(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.plan()
                 self.assertFalse(target.exists())
+        changed = dict(self.row['spec'], fee_bps=999)
+        self.assertNotEqual(changed, self.row['spec'])
+        old = {k: v for k, v in self.row.items() if k != 'attempt_start'}
+        for row in (dict(self.row, spec=changed), old):
+            self.log.write_bytes(S.canonical(row)+b'\n')
+            with self.assertRaisesRegex(ValueError, 'diagnostic_receipt_identity'):
+                self.plan()
+            self.assertFalse(target.exists())
         self.log.write_bytes(S.canonical(self.row)+b'\n')
         saved = self.origin.read_bytes()
         self.origin.write_bytes(saved+b' ')
@@ -269,6 +297,29 @@ class Handoff(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan()
         self.assertFalse(target.exists())
+
+    def test_missing_rejects_rebound_book_with_invalid_lineage(self):
+        target = self.queued_receipt()
+        packet, proof = S.load(self.origin.with_name('PACKET.json')), S.load(self.origin)
+        for fields, inputs in ((dict(uncommitted_receipt_sha256='1'*64), {}),
+                               (dict(effective_ids=['9'*64]), {}),
+                               ({}, dict(input_source='a'*64))):
+            with self.subTest(fields=fields, inputs=inputs):
+                data = S.canonical(dict(proof, **fields))
+                pin = S.digest(data)
+                raw = S.canonical(dict(packet, coarse_original_receipt=pin, **inputs))
+                book = self.origin.parent.parent/S.digest(raw)
+                S.exclusive(book/'PACKET.json', raw)
+                S.exclusive(book/'RECEIPT.json', data)
+                self.log.write_bytes(S.canonical(dict(self.row, receipt_sha256=pin))+b'\n')
+                del self.req['request_id']
+                self.req.update(packet_sha256=book.name)
+                self.req['request_id'] = bridge.F.digest(self.req)
+                S.atomic(self.request, self.req)
+                S.atomic(self.selection, bridge._request_selection(self.root, self.req, 30)[1])
+                with self.assertRaisesRegex(ValueError, 'diagnostic_receipt_identity'):
+                    self.plan()
+                self.assertFalse(target.exists())
 
     def test_missing_rejects_links_and_conflicting_writer(self):
         target = self.queued_receipt()
