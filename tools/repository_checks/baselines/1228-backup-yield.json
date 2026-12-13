@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/runtime/mini/backup_v1.py",
+  "tests": ["tests/research/test_macos_backup_v1.py"],
+  "data": {
+    "method": "Use a disposable backup directory, a fake container runner and a simulated monotonic clock and sleep. Run the same seven test_backup_yield* checks on the base, the first head and the current patch. The yield limits in the tests are written independently of the module: 1s pauses, at most 15 tries within 15s. Before the late guest checks, OTHER_DATA_WRITER must still refuse at once, with no pause and an unchanged run state. Only the late capture and promote checks may retry, and both share one budget. Each retry rereads the selector. A changed data volume, another refusal, waking at or past the deadline, or an interrupt must keep the original run unpromoted, leave no boundary lock, and let the original run resume."
+  },
+  "evidence": "Issue #1228 comment 7680542955 with follow-up 7680703881. Base 722d9aa17d65bc8c06f7ebfbea5ee924f7d5ce5e fails all seven checks. The first head fails two of them: waking exactly at the deadline, and waking past it. The current patch passes all seven. Hub helper code is identical across the compared revisions. Time in these tests is simulated, so no absolute wall-clock bound is claimed, and they do not cover repeated backup cycles. These tests cover bounded yielding, refusal preservation and resumption only. Backup latency and adoption require separate measurements."
+}
